@@ -571,15 +571,8 @@ export interface DividendPayoutResult {
   amountPerShare: number; // 원화(국내) 또는 환산 원화(해외)
   amountForeign?: number; // 외화 주당 금액 (해외주식 달러 등)
   currency?: string; // 통화코드 (USD, KRW 등)
-  frequency?: DividendFrequency; // 배당 빈도 (건수 기반 추정)
+  frequency?: DividendFrequency; // 배당 빈도 — 라우트(/api/finance/dividend)가 판정해 채운다
   isEstimated?: boolean; // true = 예상 지급 (전년도 패턴 기반 추정)
-}
-
-function inferFrequency(count: number): DividendFrequency {
-  if (count >= 10) return "monthly";
-  if (count >= 3) return "quarterly";
-  if (count >= 2) return "semiannual";
-  return "annual";
 }
 
 export async function fetchDividendDomestic(
@@ -626,8 +619,8 @@ export async function fetchDividendDomestic(
         };
       })
       .filter((r) => r.payoutDate && r.amountPerShare > 0);
-    const frequency = inferFrequency(rows.length);
-    return rows.map((r) => ({ ...r, frequency }));
+    // frequency는 라우트가 올해·작년 회차로 판정해 일괄 적용한다(7단계) — 여기서 따로 계산하지 않는다(#382)
+    return rows;
   } catch (e) {
     console.error(`[KIS 국내배당 조회 오류 - ${ticker}]:`, e);
     return [];
@@ -685,10 +678,7 @@ export async function fetchDividendOverseas(
           return { payoutDate, amountPerShare: amountForeign, amountForeign, currency };
         })
         .filter((r) => r.payoutDate && r.amountPerShare > 0);
-      if (rows.length > 0) {
-        const frequency = inferFrequency(rows.length);
-        return rows.map((r) => ({ ...r, frequency }));
-      }
+      if (rows.length > 0) return rows; // frequency는 라우트 7단계에서 일괄 적용(#382)
     } catch (e) {
       console.error(`[KIS 해외배당 조회 오류 - ${ticker}/${excd}/${prdtTypeCd}]:`, e);
     }

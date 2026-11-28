@@ -59,7 +59,7 @@ describe("5.162 확정 문구", () => {
     expect(html).toContain("지급일에 보유한 수량 기준 · 세전 추정");
     // InfoHint 본문은 닫힌 상태에서 렌더되지 않아 소스 문자열로 확인
     const src = readFileSync(resolve(__dirname, "../dividend-chart.tsx"), "utf8");
-    expect(src).toContain("거래 기록이 있으면 지급일에 갖고 있던 수량, 없으면 지금 수량으로 계산해요. 판 종목은 빠져요. 액면분할한 종목은 분할 전 배당이 실제와 다를 수 있어요.");
+    expect(src).toContain("거래 기록이 있으면 지급일에 갖고 있던 수량, 없으면 지금 수량으로 계산해요. 판 종목은 판 뒤 지급부터 빠져요. 액면분할한 종목은 분할 전 배당이 실제와 다를 수 있어요.");
     expect(html).not.toContain("지금 보유 종목 기준");
   });
   it("빈 상태 둘째 줄", () => {

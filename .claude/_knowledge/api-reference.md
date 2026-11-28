@@ -269,7 +269,7 @@ Body: { message: string(필수, 최대 2000자 절단), nickname?: string, conta
 fetchStocksFromKorea(tickers, todayStr, token, key, secret)       // 국내 주식
 fetchStocksFromKisOverseas(tickers, todayStr, token, key, secret) // 해외 주식 (NAS→NYS→AMS 순 시도, 비활성 시 즉시 종료)
 fetchExchangeRateFromKis(token, key, secret, todayStr)            // 환율 (USD, JPY)
-fetchDividendDomestic(ticker, fdt, tdt, token, key, secret)       // 국내 배당 [국내주식-145]
+fetchDividendDomestic(ticker, fdt, tdt, token, key, secret)       // 국내 배당 [국내주식-145] — frequency는 라우트가 채움(5.186 빈도 중복 정리)
 fetchDividendOverseas(ticker, excd, fdt, tdt, token, key, secret) // 해외 배당 [해외주식-052]
 fetchDomesticHistoricalPrice(ticker, dateStr, token, key, secret) // 국내 과거 종가 (roll-back 5일, 실패 시 진단 로그)
 fetchOverseasHistoricalPrice(ticker, dateStr, token, key, secret, preferredExcd?) // 해외 과거 종가

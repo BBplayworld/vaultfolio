@@ -457,7 +457,7 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
                   <div
                     key={t.id}
                     className={`space-y-2 rounded-lg border p-3 transition-colors ${excluded ? "bg-muted/20 opacity-50 cursor-not-allowed"
-                        : active ? "bg-card cursor-pointer" : "bg-muted/30 opacity-60 cursor-pointer"
+                        : active ? "bg-card dark:bg-muted cursor-pointer" : "bg-muted/30 opacity-60 cursor-pointer"
                       }`}
                     onClick={() => toggleSelect(t.id)}
                   >

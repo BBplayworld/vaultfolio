@@ -91,10 +91,10 @@ export function PromptPreviewDialog({
                 onClick={() => setSelectedIdx(i)}
                 className={`flex-1 flex flex-col items-center gap-0.5 px-2 py-1.5 rounded text-sm transition-colors ${
                   i === selectedIdx
-                    ? "bg-background shadow-sm font-medium"
+                    // 다크 선택 칸 = InlineSelector 규약(면 foreground/15 + ring, 글자 foreground로 대비 ≥4.5) — 라이트는 기존 그대로(#383)
+                    ? "bg-background dark:bg-foreground/15 dark:ring-1 dark:ring-inset dark:ring-foreground/50 shadow-sm font-medium text-brand dark:text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
-                style={i === selectedIdx ? { color: MAIN_PALETTE[0] } : undefined}
               >
                 <span>{t.label}</span>
                 {t.sublabel && (
