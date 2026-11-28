@@ -269,7 +269,7 @@ Body: { message: string(필수, 최대 2000자 절단), nickname?: string, conta
 fetchStocksFromKorea(tickers, todayStr, token, key, secret)       // 국내 주식
 fetchStocksFromKisOverseas(tickers, todayStr, token, key, secret) // 해외 주식 (NAS→NYS→AMS 순 시도, 비활성 시 즉시 종료)
 fetchExchangeRateFromKis(token, key, secret, todayStr)            // 환율 (USD, JPY)
-fetchDividendDomestic(ticker, fdt, tdt, token, key, secret)       // 국내 배당 [국내주식-145] — F_DT~T_DT는 기준일 기준(5.186 qa 간접 확정), 행 날짜는 지급일 divi_pay_dt. frequency는 라우트가 채움
+fetchDividendDomestic(ticker, fdt, tdt, token, key, secret)       // 국내 배당 [국내주식-145] — frequency는 라우트가 채움(5.186 빈도 중복 정리)
 fetchDividendOverseas(ticker, excd, fdt, tdt, token, key, secret) // 해외 배당 [해외주식-052]
 fetchDomesticHistoricalPrice(ticker, dateStr, token, key, secret) // 국내 과거 종가 (roll-back 5일, 실패 시 진단 로그)
 fetchOverseasHistoricalPrice(ticker, dateStr, token, key, secret, preferredExcd?) // 해외 과거 종가
@@ -329,7 +329,7 @@ interface ICacheStorage {
   acquireUpbitLock(ttlSec): string|null / releaseUpbitLock(token)
   reserveGeminiDaily(todayStr, n, limit): number|null     // Lua 원자 예약(null=한도 초과)
 
-  getDividend(cacheKey) / setDividend(cacheKey, data, ttlSec?)   // 키 `${ticker}-${type}-v14`(v12 type 포함·v13 지난 달 추정 0·v14 작년 기준일·올해 지급 합침), 빈 결과 TTL 600
+  getDividend(cacheKey) / setDividend(cacheKey, data, ttlSec?)   // 키 v12(type 포함), 빈 결과 TTL 600
   getRefPrice(ticker, actualDate, adj?) / setRefPrice(ticker, actualDate, price, period, adj?)
     // dateStr은 KIS 실거래일 (res.date) — 응답일 기준 저장
   getRefDateForRequest(ticker, requestDate, period) / setRefDateForRequest(...)
