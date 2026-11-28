@@ -574,7 +574,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                     key={stock.id}
                     className={`rounded-xl border p-4 transition-all duration-200 ${
                       stock.selected
-                        ? "bg-card border-primary/20 shadow-sm"
+                        ? "bg-card dark:bg-muted border-primary/20 shadow-sm"
                         : "bg-muted/10 border-muted opacity-60"
                     }`}
                   >

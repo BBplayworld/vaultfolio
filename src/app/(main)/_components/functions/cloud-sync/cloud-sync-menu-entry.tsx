@@ -241,7 +241,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
             {/* 덮임 안내(#84) — 덮인 내 변경이 1건 이상일 때만. 라이브 영역은 항상 마운트 */}
             <div aria-live="polite">
               {cs.overwriteEntries.length > 0 && (
-                <div data-testid="sync-overwrite-card" className="rounded-lg bg-card shadow-xs p-3 space-y-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 duration-200">
+                <div data-testid="sync-overwrite-card" className="rounded-lg bg-card dark:bg-muted shadow-xs p-3 space-y-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 duration-200">
                   <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                     <History aria-hidden className="size-3.5 shrink-0 text-primary" /> <span>바뀐 내 변경 <span className="tabular-nums">{cs.overwriteEntries.length}</span>건</span>
                   </p>
@@ -260,7 +260,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
             </div>
 
             {/* 카드 1: 다른 기기 동기화 링크 */}
-            <div className="rounded-lg bg-card/50 shadow-xs p-3 space-y-2.5">
+            <div className="rounded-lg bg-card/50 dark:bg-muted shadow-xs p-3 space-y-2.5">
               <Label className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
                 <Link2 className="size-3.5 text-primary" /> 다른 기기 동기화 링크
               </Label>
@@ -287,7 +287,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
             </div>
 
             {/* 카드 2: 동기화 코드 (Sync Code) */}
-            <div className="rounded-lg bg-card/50 shadow-xs p-3 space-y-2.5">
+            <div className="rounded-lg bg-card/50 dark:bg-muted shadow-xs p-3 space-y-2.5">
               <Label className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
                 <KeyRound className="size-3.5 text-primary" /> PWA/네이티브 앱 연동 코드
               </Label>

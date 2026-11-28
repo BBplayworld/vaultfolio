@@ -355,7 +355,7 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
               {loans.map((item) => (
                 <div
                   key={item.id}
-                  className={`rounded-lg border p-3 transition-colors ${item.selected ? "bg-card border-border" : "bg-muted/30 border-muted opacity-60"}`}
+                  className={`rounded-lg border p-3 transition-colors ${item.selected ? "bg-card dark:bg-muted border-border" : "bg-muted/30 border-muted opacity-60"}`}
                 >
                   <div className="flex items-start gap-3">
                     <button type="button" className="mt-0.5 flex-shrink-0" onClick={() => toggleSelect(item.id)}>
