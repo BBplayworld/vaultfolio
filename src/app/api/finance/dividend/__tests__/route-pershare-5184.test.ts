@@ -40,7 +40,8 @@ afterEach(() => vi.useRealTimers());
 
 // qa-facts 목(체험 데모 6종목형)
 const DEMO: Array<[string, "domestic" | "foreign", Raw[], Raw[], number]> = [
-  ["005930", "domestic", [{ payoutDate: "2026-04-17", amountPerShare: 566 }, ...q(2026, [5, 8, 11], 370, "20")], [{ payoutDate: "2025-04-18", amountPerShare: 365 }, ...q(2025, [5, 8, 11], 361, "20")], 370],
+  // 5.186(#382): 국내 조회는 기준일 기준 — 작년 12/31 기준·올해 4월 지급 결산배당(566)은 작년 조회에만 온다(실제 KIS 모양)
+  ["005930", "domestic", q(2026, [5, 8, 11], 370, "20"), [...q(2025, [5, 8, 11], 361, "20"), { payoutDate: "2026-04-17", amountPerShare: 566 }], 370],
   ["000660", "domestic", [...q(2026, [1, 4], 375, "20"), ...q(2026, [10], 500, "20")], q(2025, [1, 4, 7, 10], 300, "20"), 500],
   ["AAPL", "foreign", q(2026, [2, 5, 8, 11], 0.26, "10", true), q(2025, [2, 5, 8, 11], 0.25, "10", true), 0.26],
   ["NVDA", "foreign", q(2026, [3, 6, 9], 0.01, "11", true), q(2025, [3, 6, 9, 12], 0.01, "11", true), 0.01],
@@ -69,6 +70,8 @@ describe("최근 1주당 = 서버 추정 기준 회차", () => {
     kis["005930:2025"] = DEMO[0][3];
     const data = await call("005930", "domestic");
     expect(latestPerSharePayout(data, TODAY)!.payoutDate).toBe("2026-11-20");
+    // 작년 조회에서 합친 4월 결산배당이 올해 확정 회차로 들어온다(행 수·월로 판정)
+    expect(data.filter((d) => !d.isEstimated).map((d) => d.payoutDate.slice(5, 7)).sort()).toEqual(["04", "05", "08", "11"]);
   });
 });
 

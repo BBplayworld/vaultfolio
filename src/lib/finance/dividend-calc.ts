@@ -265,3 +265,28 @@ export function roundedAnnual(calc: Pick<DividendCalcResult, "annual">): { paid:
   const expected = Math.round(calc.annual.expected);
   return { paid, expected, total: paid + expected };
 }
+
+// 표시 목록의 연도 경계(#382) — 서버 라우트(/api/finance/dividend) 7단계 전용. 빈도·추정 판정(inferEstimatedPayouts) 뒤에만 적용하고 그 입력은 바꾸지 않는다.
+// 국내 예탁원 조회 기간은 기준일 기준이라, 작년 12/31 기준·올해 4월 지급 결산배당은 작년 조회에만 온다.
+// ① 올해 조회 + 작년 조회(국내만) 중 지급일 연도 = 올해인 행만 남긴다(내년 지급 행 혼입 방어)
+// ② 지급일+주당이 같은 행은 1번만(두 조회에 같은 회차가 와도 한 번)
+// ③ 확정 행이 있는 달의 추정 행은 버린다(같은 달 이중 합산 방지)
+export function mergeDisplayPayouts(
+  thisYear: readonly DividendPayoutResult[],
+  prevYearForMerge: readonly DividendPayoutResult[],
+  estimated: readonly DividendPayoutResult[],
+  year: number,
+): DividendPayoutResult[] {
+  const inYear = (p: DividendPayoutResult) => p.payoutDate.startsWith(`${year}-`);
+  const seen = new Set<string>();
+  const confirmed: DividendPayoutResult[] = [];
+  for (const p of [...thisYear, ...prevYearForMerge]) {
+    const key = `${p.payoutDate}|${p.amountPerShare}`;
+    if (!inYear(p) || seen.has(key)) continue;
+    seen.add(key);
+    confirmed.push(p);
+  }
+  const confirmedMonths = new Set(confirmed.map((p) => p.payoutDate.slice(0, 7)));
+  const est = estimated.filter((p) => inYear(p) && !confirmedMonths.has(p.payoutDate.slice(0, 7)));
+  return [...confirmed, ...est];
+}
