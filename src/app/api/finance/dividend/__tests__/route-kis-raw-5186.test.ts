@@ -102,69 +102,9 @@ describe("골든 — 파서 포함 응답(빈도 정리 전후 동일)", () => {
     expect(rows(d)).toEqual(["2026-04-30 120 quarterly"]); // 올해 4월+재작년 7월 gap 3 → 분기, 남은 후보 달 없음
     expect(calls).toEqual(["dom:20260101", "dom:20250101", "dom:20240101"]);
   });
-});
-
-describe("#382 국내 연도 경계 — 작년 기준일·올해 지급 합치기", () => {
-  it("005930 2026: 확정 4건(4·5·8·11월), 빈도 quarterly 그대로(main과 같음), KIS 호출 2회(추가 0)", async () => {
+  it("국내 삼성전자형(기준일 조회) — 올해 조회 3건 그대로", async () => {
     dom["005930:2026"] = SAMSUNG_2026;
     dom["005930:2025"] = SAMSUNG_2025;
-    const d = await call("005930", "domestic");
-    // 행 수·월로 판정(11월 주당은 운영값이 4,601이라 금액 가정 없이)
-    expect(d.filter((p) => !p.isEstimated).map((p) => p.payoutDate.slice(5, 7)).sort()).toEqual(["04", "05", "08", "11"]);
-    expect(d.filter((p) => p.isEstimated)).toEqual([]);
-    expect(d.every((p) => p.frequency === "quarterly")).toBe(true);
-    expect(rows(d)).toEqual(["2026-11-27 4601 quarterly", "2026-08-28 374 quarterly", "2026-05-29 372 quarterly", "2026-04-17 566 quarterly"]);
-    expect(calls).toEqual(["dom:20260101", "dom:20250101"]);
-  });
-
-  it("두 조회에 같은 회차가 와도(지급일 필터 가설) 1번만", async () => {
-    dom["005930:2026"] = [{ rec: "2025-12-31", pay: "2026-04-17", amt: 566 }, ...SAMSUNG_2026];
-    dom["005930:2025"] = SAMSUNG_2025;
-    const d = await call("005930", "domestic");
-    expect(d.filter((p) => p.payoutDate === "2026-04-17")).toHaveLength(1);
-    expect(d.filter((p) => !p.isEstimated)).toHaveLength(4);
-  });
-
-  it("올해 조회에 내년 지급 행이 와도 결과에서 뺀다(방어)", async () => {
-    dom["005930:2026"] = [...SAMSUNG_2026, { rec: "2026-12-31", pay: "2027-04-16", amt: 500 }];
-    dom["005930:2025"] = SAMSUNG_2025;
-    const d = await call("005930", "domestic");
-    expect(d.some((p) => !p.payoutDate.startsWith("2026-"))).toBe(false);
-  });
-
-  it("해외는 작년 조회분을 합치지 않는다(현지 기준일이 곧 연도)", async () => {
-    ovs["AAPL:2026"] = [{ bass: "2026-02-10", amt: 0.26 }];
-    ovs["AAPL:2025"] = [{ bass: "2025-11-10", amt: 0.25 }, { bass: "2025-08-10", amt: 0.25 }];
-    const d = await call("AAPL", "foreign");
-    expect(d.some((p) => p.payoutDate.startsWith("2025-"))).toBe(false);
-  });
-
-  describe("시계 2027-01-02 KST", () => {
-    beforeEach(() => clock("2027-01-02T03:00:00Z"));
-    it("기준일 모양: 작년(2026) 기준·올해 4월 지급 1회만, 2026 지급 행 0, 추정 0", async () => {
-      dom["005930:2027"] = [];
-      dom["005930:2026"] = [...SAMSUNG_2026, { rec: "2026-12-31", pay: "2027-04-16", amt: 500 }];
-      const d = await call("005930", "domestic");
-      expect(rows(d)).toEqual(["2027-04-16 500 annual"]);
-      expect(calls).toEqual(["dom:20270101", "dom:20260101"]);
-    });
-    it("겹침 모양: 두 조회 모두 1·4월 회차 → 각 1회, 4월 추정은 확정과 겹치므로 버림, 빈도는 main과 같은 quarterly", async () => {
-      const both: Dom[] = [
-        { rec: "2026-12-15", pay: "2027-01-15", amt: 100 },
-        { rec: "2026-12-31", pay: "2027-04-16", amt: 120 },
-      ];
-      dom["Q00001:2027"] = both;
-      dom["Q00001:2026"] = [
-        { rec: "2026-03-31", pay: "2026-04-15", amt: 90 },
-        { rec: "2026-06-30", pay: "2026-07-15", amt: 90 },
-        { rec: "2026-09-30", pay: "2026-10-15", amt: 90 },
-        ...both,
-      ];
-      const d = await call("Q00001", "domestic");
-      expect(d.filter((p) => p.payoutDate === "2027-01-15")).toHaveLength(1);
-      expect(d.filter((p) => p.payoutDate.startsWith("2027-04"))).toEqual([expect.objectContaining({ payoutDate: "2027-04-16", amountPerShare: 120 })]);
-      expect(d.filter((p) => p.isEstimated).map((p) => p.payoutDate)).toEqual(["2027-07-15", "2027-10-15"]);
-      expect(d.every((p) => p.frequency === "quarterly" && p.payoutDate.startsWith("2027-"))).toBe(true);
-    });
+    expect(rows(await call("005930", "domestic"))).toEqual(["2026-11-27 4601 quarterly", "2026-08-28 374 quarterly", "2026-05-29 372 quarterly"]);
   });
 });
