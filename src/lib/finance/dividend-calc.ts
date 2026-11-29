@@ -95,15 +95,19 @@ export function latestPaidPayout<T extends Pick<DividendPayoutResult, "payoutDat
  * 표 `최근 1주당`(#377, 5.184) — 지난 달 추정을 뺀 확정 회차(추정 아님·이번 달 이하) 중 지급일이 가장 늦은 1건.
  * 서버(route.ts inferEstimatedPayouts)가 예상 금액으로 쓰는 '최신 실지급'과 같은 회차다. 사용자 수량과 무관.
  * 확정 회차가 없으면 남은 회차(예상·미래 확정) 중 가장 이른 1건, 그것도 없으면 null. 순수 함수.
+ * 특별배당(special, #386, 5.187)은 정기 회차가 있으면 고르지 않는다(서버 예상 금액도 정기 회차 기준).
  */
-export function latestPerSharePayout<T extends Pick<DividendPayoutResult, "payoutDate" | "isEstimated">>(
+export function latestPerSharePayout<T extends Pick<DividendPayoutResult, "payoutDate" | "isEstimated" | "special">>(
   payouts: readonly T[],
   todayKst: string,
 ): T | null {
+  // 특별배당(#386)은 정기 회차가 하나라도 있으면 후보에서 뺀다 — 합계 검산이 '정기 1주당 × 회차 + 특별'로 읽힌다
+  const regular = payouts.filter((p) => !p.special);
+  const pool = regular.length > 0 ? regular : payouts;
   const nowMonth = todayKst.slice(0, 7);
   let latest: T | null = null;
   let earliest: T | null = null;
-  for (const p of payouts) {
+  for (const p of pool) {
     if (!p.payoutDate || isPastEstimate(p, todayKst)) continue;
     if (!p.isEstimated && p.payoutDate.slice(0, 7) <= nowMonth) {
       if (!latest || p.payoutDate >= latest.payoutDate) latest = p; // 같은 날이면 나중 행(서버 정렬과 같음)

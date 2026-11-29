@@ -64,6 +64,8 @@ interface StockDividendRow {
   monthlyActual: number;
   monthlyForeignActual: number;
   frequency?: DividendFrequency;
+  /** 특별배당 회차(#386) — 그때 보유한 달만. 금액은 합계에 이미 들어 있고 안내 1줄·배지 sr 접미에만 쓴다 */
+  specials: Array<{ month: number; perShare: number }>;
 }
 
 interface Props {
@@ -76,6 +78,11 @@ interface Props {
 const monthsIn = (state: DividendMonthState[], want: DividendMonthState) =>
   state.flatMap((st, i) => (st === want ? [i + 1] : []));
 const cents = (v: number) => Math.round(v * 100) / 100;
+
+/** 특별배당 안내 1줄(#386) — "12월 특별배당 1주당 20,000원 포함", 여러 건이면 쉼표로 잇는다 */
+export function specialDividendNote(specials: ReadonlyArray<{ month: number; perShare: number }>): string {
+  return `${specials.map(({ month, perShare }) => `${month}월 특별배당 1주당 ${perShare.toLocaleString()}원`).join(", ")} 포함`;
+}
 
 export function MonthlyDividendStocks({ selectedMonth, groups, calc }: Props) {
   const { exchangeRates } = useAssetData();
@@ -98,6 +105,10 @@ export function MonthlyDividendStocks({ selectedMonth, groups, calc }: Props) {
         .map((st, i) => ({ month: i + 1, state: st }))
         .filter((c): c is { month: number; state: MonthChipState } => c.state !== "none");
       const m = selectedMonth !== undefined ? selectedMonth - 1 : -1;
+      const specials = payouts
+        .filter((p) => p.special && !p.isEstimated)
+        .map((p) => ({ month: Number(p.payoutDate.slice(5, 7)), perShare: p.amountPerShare }))
+        .filter(({ month }) => d.monthState[month - 1] === "paid" || d.monthState[month - 1] === "expected");
       return {
         stock,
         chips,
@@ -114,6 +125,7 @@ export function MonthlyDividendStocks({ selectedMonth, groups, calc }: Props) {
         monthlyActual: m >= 0 ? Math.round(d.perMonth.paid[m]) : 0,
         monthlyForeignActual: m >= 0 ? cents(d.perMonth.paidForeign[m]) : 0,
         frequency: firstPayout.frequency,
+        specials,
       };
     })
     .filter((r): r is StockDividendRow => r !== null);
@@ -173,13 +185,15 @@ export function MonthlyDividendStocks({ selectedMonth, groups, calc }: Props) {
             <span role="columnheader" data-testid="dividend-col-total" className="text-right">{selectedMonth !== undefined ? `${selectedMonth}월 합계` : "올해 합계"}</span>
           </div>
           <div role="rowgroup" className="divide-y">
-            {filtered.map(({ stock, chips, perShareForeign, perShareKRW, currency, annualTotal, annualForeign, annualActual, annualForeignActual, monthlyTotal, monthlyForeign, monthlyActual, monthlyForeignActual, frequency }) => {
+            {filtered.map(({ stock, chips, perShareForeign, perShareKRW, currency, annualTotal, annualForeign, annualActual, annualForeignActual, monthlyTotal, monthlyForeign, monthlyActual, monthlyForeignActual, frequency, specials }) => {
               const ticker = normalizeTicker(stock);
               const isDomestic = DOMESTIC_CATEGORIES.has(stock.category);
               const displayTotal = selectedMonth !== undefined ? monthlyTotal : annualTotal;
               const displayForeign = selectedMonth !== undefined ? monthlyForeign : annualForeign;
               const displayActual = selectedMonth !== undefined ? monthlyActual : annualActual;
               const displayForeignActual = selectedMonth !== undefined ? monthlyForeignActual : annualForeignActual;
+              const shownSpecials = selectedMonth !== undefined ? specials.filter((x) => x.month === selectedMonth) : specials;
+              const specialMonths = new Set(specials.map((x) => x.month));
               return (
                 <div
                   key={stock.id}
@@ -217,7 +231,7 @@ export function MonthlyDividendStocks({ selectedMonth, groups, calc }: Props) {
                           data-selected={selected ? "true" : undefined}
                           className={`h-6 px-2 py-0.5 text-xs tabular-nums ${CHIP_MOTION} ${selected ? CHIP_SELECTED[state] : CHIP_SHAPE[state]}`}
                         >
-                          {month}월<span className="sr-only">{CHIP_SR_SUFFIX[state]}</span>
+                          {month}월<span className="sr-only">{CHIP_SR_SUFFIX[state]}{state !== "inactive" && specialMonths.has(month) ? ", 특별배당 포함" : ""}</span>
                         </Badge>
                       );
                     })}
@@ -253,6 +267,11 @@ export function MonthlyDividendStocks({ selectedMonth, groups, calc }: Props) {
                       {formatCurrency(displayTotal)}
                     </p>
                   </div>
+                  {shownSpecials.length > 0 && (
+                    <p data-testid="dividend-special-note" className="col-span-full mt-1 max-sm:mt-0 text-right text-xs tabular-nums text-muted-foreground break-keep text-pretty">
+                      {specialDividendNote(shownSpecials)}
+                    </p>
+                  )}
                 </div>
               );
             })}

@@ -24,7 +24,7 @@ const TODAY = "2026-11-28";
 const q = (y: number, ms: number[], amt: number, d = "15", usd = false): Raw[] =>
   ms.map((m) => ({ payoutDate: `${y}-${String(m).padStart(2, "0")}-${d}`, amountPerShare: amt, ...(usd ? { amountForeign: amt, currency: "USD" } : {}) }));
 
-type Out = { payoutDate: string; amountPerShare: number; amountForeign?: number; isEstimated?: boolean };
+type Out = { payoutDate: string; amountPerShare: number; amountForeign?: number; isEstimated?: boolean; special?: boolean };
 async function call(ticker: string, type: "domestic" | "foreign"): Promise<Out[]> {
   const { GET } = await import("../route");
   const p = GET(new NextRequest(`https://example.test/api/finance/dividend?ticker=${ticker}&type=${type}`));
@@ -40,7 +40,8 @@ afterEach(() => vi.useRealTimers());
 
 // qa-facts 목(체험 데모 6종목형)
 const DEMO: Array<[string, "domestic" | "foreign", Raw[], Raw[], number]> = [
-  ["005930", "domestic", [{ payoutDate: "2026-04-17", amountPerShare: 566 }, ...q(2026, [5, 8, 11], 370, "20")], [{ payoutDate: "2025-04-18", amountPerShare: 365 }, ...q(2025, [5, 8, 11], 361, "20")], 370],
+  // 11월: 운영 실측 4,601(2026-11-29 qa-diag 1절, 특별배당 #386) — 예전 목 370은 이 결함을 가렸다. 최근 1주당은 정기 08월 370
+  ["005930", "domestic", [{ payoutDate: "2026-04-17", amountPerShare: 566 }, ...q(2026, [5, 8], 370, "20"), { payoutDate: "2026-11-20", amountPerShare: 4601 }], [{ payoutDate: "2025-04-18", amountPerShare: 365 }, ...q(2025, [5, 8, 11], 361, "20")], 370],
   ["000660", "domestic", [...q(2026, [1, 4], 375, "20"), ...q(2026, [10], 500, "20")], q(2025, [1, 4, 7, 10], 300, "20"), 500],
   ["AAPL", "foreign", q(2026, [2, 5, 8, 11], 0.26, "10", true), q(2025, [2, 5, 8, 11], 0.25, "10", true), 0.26],
   ["NVDA", "foreign", q(2026, [3, 6, 9], 0.01, "11", true), q(2025, [3, 6, 9, 12], 0.01, "11", true), 0.01],
@@ -64,11 +65,13 @@ describe("최근 1주당 = 서버 추정 기준 회차", () => {
       expect(e.amountForeign).toBe(p.amountForeign);
     }
   });
-  it("삼성전자형: 4월 특별 566원이 아니라 11월 확정 370원", async () => {
+  it("삼성전자형: 4월 566원(1.6배)은 정기, 11월 4,601원은 특별 — 최근 1주당은 정기 08월 370원", async () => {
     kis["005930:2026"] = DEMO[0][2];
     kis["005930:2025"] = DEMO[0][3];
     const data = await call("005930", "domestic");
-    expect(latestPerSharePayout(data, TODAY)!.payoutDate).toBe("2026-11-20");
+    expect(data.find((d) => d.payoutDate === "2026-04-17")?.special).toBeUndefined();
+    expect(data.find((d) => d.payoutDate === "2026-11-20")).toMatchObject({ amountPerShare: 4601, special: true });
+    expect(latestPerSharePayout(data, TODAY)!.payoutDate).toBe("2026-08-20");
   });
 });
 
