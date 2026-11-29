@@ -573,6 +573,7 @@ export interface DividendPayoutResult {
   currency?: string; // 통화코드 (USD, KRW 등)
   frequency?: DividendFrequency; // 배당 빈도 — 라우트(/api/finance/dividend)가 판정해 채운다
   isEstimated?: boolean; // true = 예상 지급 (전년도 패턴 기반 추정)
+  special?: boolean; // true = 국내 특별배당(직전 정기 회차의 8배 초과, #386). 합계에는 넣고 '최근 1주당'·예상 금액 기준에서는 뺀다
 }
 
 export async function fetchDividendDomestic(

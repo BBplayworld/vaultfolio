@@ -14,12 +14,14 @@ import { fetchDividendDomestic, fetchDividendOverseas } from "@/lib/finance/fina
 import type { DividendPayoutResult, DividendFrequency } from "@/lib/finance/finance-service";
 import { getCacheStorage } from "@/lib/cache-storage";
 import { getKisAccessToken } from "@/lib/finance/kis-token";
+import { markDomesticSpecials } from "@/lib/finance/dividend-outlier";
 
 const KIS_APP_KEY = process.env.KIS_APP_KEY || "";
 const KIS_APP_SECRET = process.env.KIS_APP_SECRET || "";
 // v12: 캐시 키에 type 포함(type=domestic으로 해외 티커를 조회해 빈 배열을 30일 저장 → 전 사용자 배당 공백되던 오염 경로 차단)
 // v13(#376, 5.183): 지난 달 추정 생성 중단 — 이전 버전 캐시에 남은 지난 달 추정을 버린다
-const DIVIDEND_CACHE_VERSION = "v13";
+// v15(#386, 5.187): 국내 특별배당 회차에 special:true — 표시가 없는 v13 응답을 버린다(v14는 5.186에서 쓰고 되돌려 건너뜀)
+const DIVIDEND_CACHE_VERSION = "v15";
 // 실패·빈 결과 음성 캐시 — 반복 호출 방지용 짧은 TTL(정상 결과 30일과 분리)
 const DIVIDEND_EMPTY_TTL_SEC = 600;
 const DIVIDEND_TYPES = ["domestic", "foreign"] as const;
@@ -80,6 +82,7 @@ function inferFrequencyFromMonths(months: number[]): DividendFrequency {
 // 올해 실제 데이터 기준으로 예상 지급 생성
 // - 빈도 판단 우선순위: 올해 월 간격 → 작년 건수 → 올해 1건+작년 1건 월 간격 → annual
 // - 금액: 최신 실제 지급액 사용 (평균 아닌 가장 최근)
+// - 특별배당(special, #386)은 빈도·금액 기준에서 뺀다(정기 회차만). 그 달은 이미 지급 행이 있어 예상 후보에서도 빠진다
 function inferEstimatedPayouts(
   thisYearFiltered: DividendPayoutResult[],
   prevYear: DividendPayoutResult[],
@@ -89,11 +92,12 @@ function inferEstimatedPayouts(
   const [todayYear, todayMonth] = todayStr.split("-");
   const currentMonthEnd = `${todayYear}-${todayMonth}-31`;
 
-  const actualPayouts = thisYearFiltered
-    .filter((p) => p.payoutDate <= currentMonthEnd && !p.isEstimated)
+  const confirmedUpToNow = thisYearFiltered.filter((p) => p.payoutDate <= currentMonthEnd && !p.isEstimated);
+  const actualPayouts = confirmedUpToNow
+    .filter((p) => !p.special)
     .sort((a, b) => a.payoutDate.localeCompare(b.payoutDate));
   const actualMonths = actualPayouts.map((p) => parseInt(p.payoutDate.split("-")[1], 10));
-  const actualMonthsSet = new Set(actualMonths);
+  const actualMonthsSet = new Set(confirmedUpToNow.map((p) => parseInt(p.payoutDate.split("-")[1], 10)));
 
   const debugInfo: Record<string, unknown> = {
     actualPayouts: actualPayouts.map((p) => ({ payoutDate: p.payoutDate, amountPerShare: p.amountPerShare })),
@@ -277,11 +281,11 @@ export async function GET(request: Request) {
       log(`[배당 재작년 조회 완료 - ${ticker}]: ${prevYearRaw.length}건`);
     }
 
-    // 5단계: 해외주식 이상값 필터
+    // 5단계: 해외는 이상값 필터(불변), 국내는 특별배당 표시만(행·금액 유지, #386)
     const thisYearFiltered =
       type === "foreign"
         ? filterOverseasOutliers(thisYearRaw, prevYearRaw)
-        : thisYearRaw;
+        : markDomesticSpecials(thisYearRaw, prevYearRaw);
 
     // 6단계: 예상 지급 추정
     const { payouts: estimated, frequency: finalFrequency, debugInfo } = inferEstimatedPayouts(
