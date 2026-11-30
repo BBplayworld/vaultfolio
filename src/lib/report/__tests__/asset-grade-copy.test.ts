@@ -300,7 +300,7 @@ describe("재설계 4·5차 금지어 — 불리기 블록·표시 값·허브 �
     const board = texts[1][1];
     expect(board).toContain("이하에 닿았어요");
     expect(board).toContain("이상에 닿았어요");
-    expect(visibleText(read("stock-label-block.tsx"))).toContain("평단보다 낮은 종목 없음");
+    expect(visibleText(read("stock-label-block.tsx"))).toContain("평단 아래"); // 5.191 1차: 평단 아래 종목이 있을 때만
   });
   it("메모는 점검 한 장 입력 칸에만 — 캡처 숨김 칸 안, 링크 변환 없음, 카드·허브·새 소식에 메모 값 없음", () => {
     const block = read("stock-label-block.tsx");
@@ -311,7 +311,7 @@ describe("재설계 4·5차 금지어 — 불리기 블록·표시 값·허브 �
     const formEnd = block.indexOf("function ReviewSheet(");
     expect(formStart).toBeGreaterThan(0);
     expect((block.slice(0, formStart) + block.slice(formEnd)).match(/\.memo\b/g)).toBeNull();
-    expect(block.slice(formStart, formEnd)).toContain('plan?.memo ? "메모" : null');
+    expect(block.slice(formStart, formEnd)).toContain('plan?.memo ? { t: "메모", hit: false } : null'); // 5.191 닿은 조건 강조 조각
     expect(block).not.toMatch(/href=|<a |linkify|dangerouslySetInnerHTML/);
     expect(hub).not.toMatch(/\.plan\b|memo/);
   });
@@ -340,11 +340,11 @@ describe("재설계 6차 — 옛 낱말 0건, 새 용어·정의 문장", () => 
   });
   it("행 점수는 `N점`(옛 `점수 N` 꼴 0건), 기준은 목록 머리 1줄 `점수 5점 만점`", () => {
     for (const [name, text] of texts) expect(text, name).not.toMatch(/점수 (\$\{|\d(?!점))/);
-    expect(texts[0][1]).toContain("점수 5점 만점 · 측정 중은 보유");
+    expect(texts[0][1]).toContain("/5점"); // 5.191: 행 `N/5점`, 목록 머리 캡션 삭제
   });
   it("새 용어가 정해진 자리에 있다 — 묶음·버튼·수익률 정의", () => {
     const block = texts[0][1];
-    for (const w of ["평단 대비 수익 · 내 {text.noun}", "평단 대비 수익률", "정한 날 대비", "점검일 대비", "오늘 정함", "평단보다 낮은 종목 없음", "점검 대상에서 빼면", "최근 3개월 거래", "지금까지", "다음 점검까지", "수익률은 평단 대비예요.", "내 주식 전체"]) expect(block, w).toContain(w);
+    for (const w of ["평단 대비 수익", "평단 대비 수익률", "정한 날 대비", "점검일 대비", "오늘 정함", "평단 아래", "다시 볼 조건·메모를 지웠어요", "최근 3개월 거래", "지금까지", "다음 점검까지", "수익률은 평단 대비예요.", "내 주식 전체"]) expect(block, w).toContain(w);
     expect(block.match(/"그대로 두기"/g)!.length).toBeGreaterThanOrEqual(3); // 두 묶음 버튼 + 기록 줄 — 같은 낱말(COO 수정 1)
     expect(block).not.toMatch(/계속 장기 보유|장기 보유하세요/);
     const board = texts[1][1];

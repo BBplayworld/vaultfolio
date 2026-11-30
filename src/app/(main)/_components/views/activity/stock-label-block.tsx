@@ -12,6 +12,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronRight, List, X } from "lucide-react";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { SKELETON_FILL } from "@/components/ui/skeleton";
 import { useAssetData } from "@/contexts/asset-data-context";
@@ -21,8 +22,8 @@ import { buildCryptoLabelBase, buildGrowBoards, cryptoTotal, firstGrowView, held
 import { computePick, cryptoPickInput, pickAfterOf, stockPickInput } from "@/lib/asset/grow-pick";
 import {
   BOARD_AXES, BOARD_BUCKETS, HOLD_SCORE_BANDS, SCORE_MIN_DAYS, addMonthsKst, boardRowRank, boardScale, boardSummary, boardTotal, bucketOf,
-  buildAxisGroups, checkMonthsOf, dueReasonText, hitOf, monthDayText, nextCheckDateText, pctText, scalePos,
-  type BoardAxis, type BoardBucket, type BoardGroup, type BoardRow, type BoardSummary,
+  buildAxisGroups, checkMonthsOf, hitOf, monthDayText, nextCheckDateText, pctText, scalePos,
+  type BoardAxis, type BoardBucket, type BoardGroup, type BoardRow, type BoardSummary, type DueReason,
 } from "@/lib/asset/grow-board";
 import {
   cleanStockPlan, isStockLabelRevisit, reviewsOf, STOCK_LABEL_CYCLES, STOCK_PLAN_MEMO_MAX, STOCK_PLAN_RANGE,
@@ -55,6 +56,8 @@ const FOLD = "grid ease-out motion-safe:transition-[grid-template-rows]";
 const fillTone = (v: number) => (v >= 0 ? "bg-rose-500 dark:bg-rose-400" : "bg-blue-500 dark:bg-blue-400");
 const pctTone = (v: number) => (Math.round(v * 10) === 0 ? "text-muted-foreground" : getProfitLossColor(v));
 /** `+231만원` — 축약 금액에 부호 */
+// 조건·메모가 있는 점검 대상을 빼면 지워진다는 안내(5.191 — 상시 문구 대신 토스트·aria-describedby 같은 문장)
+export const PLAN_DROP_TOAST = "다시 볼 조건·메모를 지웠어요";
 const wonText = (v: number) => `${Math.round(v) > 0 ? "+" : ""}${formatShortCurrency(Math.round(v))}`;
 
 /** 0 기준 가로 막대 — 이익은 0에서 오른쪽, 손실은 0에서 왼쪽. 눈금은 화면 전체 공통 */
@@ -76,20 +79,13 @@ function KeepLine({ s }: { s: BoardSummary["keep"] }) {
   if (s.count === 0) return <span className="text-muted-foreground">아직 없어요</span>;
   return (
     <>
-      {s.count}종목 수익률 {s.rate === null ? <span className="text-muted-foreground">—</span> : <b className={`font-bold ${pctTone(s.rate)}`}>{pctText(s.rate)}</b>}
-      <span aria-hidden className="text-muted-foreground"> · </span>
-      {s.low === 0 ? "평단보다 낮은 종목 없음" : s.low === s.count ? <><b className="font-bold">모두</b> 평단보다 낮음</> : <><b className="font-bold">{s.low}종목</b> 평단보다 낮음</>}
+      {s.count}종목 {s.rate === null ? <span className="text-muted-foreground">—</span> : <b className={`font-bold ${pctTone(s.rate)}`}>{pctText(s.rate)}</b>}
+      {/* 5.191: 평단 아래 종목이 있을 때만 덧붙인다(없음 문구 삭제) */}
+      {s.low > 0 && <><span aria-hidden className="text-muted-foreground"> · </span>{s.low === s.count ? <><b className="font-bold">모두</b> 평단 아래</> : <><b className="font-bold">{s.low}종목</b> 평단 아래</>}</>}
     </>
   );
 }
 
-function CheckLine({ s }: { s: BoardSummary["check"] }) {
-  if (s.count === 0) return <span className="text-muted-foreground">아직 없어요</span>;
-  if (s.due === 0) return <>{s.count}종목 · 점검 차례 없음</>;
-  if (s.count === 1) return <>1종목 · 점검 차례</>; // 1종목에 `모두`는 어색하다(5.127 qa D3) — `1종목 · 점검 차례 없음`과 같은 꼴
-  if (s.due === s.count) return <>{s.count}종목 <b className="font-bold">모두</b> 점검 차례</>;
-  return <>{s.count}종목 중 <b className="font-bold">{s.due}종목</b> 점검 차례</>;
-}
 
 /**
  * 기준 패널 — 첫 행 `내 주식 전체`(무채색 막대)와 묶음 행을 같은 눈금으로 나란히. 0·`전체 ±x%` 라벨·점선 없음(6차 ③).
@@ -132,7 +128,7 @@ export function AxisPanel({ axis, groups, total, scale, filterKey, onGroup }: {
                 data-rate={pctText(g.rate)}
                 data-profit={Math.round(g.profit)}
                 aria-pressed={on}
-                aria-label={`${g.label} ${g.count}종목 ${pctText(g.rate)} ${wonText(g.profit)}, 누르면 아래 종목을 이 묶음으로 걸러요`}
+                aria-label={`${g.label} ${g.count}종목 ${pctText(g.rate)}, 누르면 아래 종목을 이 묶음으로 걸러요`}
                 onClick={() => onGroup(g)}
                 className={`${cols} -mx-2 min-h-13 w-[calc(100%+1rem)] items-center rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 ${on ? "bg-foreground/8" : "hover:bg-muted/40"}`}
               >
@@ -143,7 +139,6 @@ export function AxisPanel({ axis, groups, total, scale, filterKey, onGroup }: {
                 <ZeroBar value={g.rate} scale={scale} className="h-2.5" zeroTick />
                 <span className="text-right tabular-nums">
                   <span className={`block text-base font-bold ${pctTone(g.rate)}`}>{pctText(g.rate)}</span>
-                  <span className="block text-xs text-muted-foreground">{wonText(g.profit)}</span>
                 </span>
               </button>
             </li>
@@ -194,9 +189,11 @@ export function planDraftDirty(d: PlanDraft, saved: StockLabelPlan | undefined):
 }
 
 /** 다시 볼 조건 — 요약 1줄(누르면 폼). 값은 사용자가 비운 칸에 직접 넣는다(예시 숫자·프리셋 없음) */
-function PlanEditor({ row, plan, cycleMonths, open, onOpen, onSave, pct = true }: {
+function PlanEditor({ row, plan, cycleMonths, open, onOpen, onSave, pct = true, hit = null }: {
   /** false = 부동산·실물(기간·메모만 — ±% 칸 없음) */
   pct?: boolean;
+  /** 점검 차례 이유(5.191) — 닿은 조건만 DUE 색 `+25% 이상 도달`·`3개월 지남` */
+  hit?: DueReason | null;
   row: BoardRow;
   plan: StockLabelPlan | undefined;
   cycleMonths: number | null;
@@ -225,12 +222,13 @@ function PlanEditor({ row, plan, cycleMonths, open, onOpen, onSave, pct = true }
   const wasOpen = useRef(open);
   useEffect(() => { if (wasOpen.current && !open) flush(); wasOpen.current = open; }, [open]);
   const months = plan?.months ?? cycleMonths;
-  const summary = [
-    pct && plan?.down !== undefined ? `−${plan.down}% 이하` : null,
-    pct && plan?.up !== undefined ? `+${plan.up}% 이상` : null,
-    plan && ((pct && (plan.down !== undefined || plan.up !== undefined)) || plan.months !== undefined) && months !== null ? `${months}개월` : null,
-    plan?.memo ? "메모" : null,
-  ].filter(Boolean).join(" · ");
+  const parts: { t: string; hit: boolean }[] = [
+    pct && plan?.down !== undefined ? { t: `−${plan.down}% 이하`, hit: hit?.kind === "down" } : null,
+    pct && plan?.up !== undefined ? { t: `+${plan.up}% 이상`, hit: hit?.kind === "up" } : null,
+    plan && ((pct && (plan.down !== undefined || plan.up !== undefined)) || plan.months !== undefined) && months !== null ? { t: `${months}개월`, hit: hit?.kind === "date" } : null,
+    plan?.memo ? { t: "메모", hit: false } : null,
+  ].filter((x): x is { t: string; hit: boolean } => x !== null);
+  const summary = parts.map((p) => p.t).join(" · ");
   const field = "flex min-h-10 items-center gap-1 rounded-lg bg-background px-2.5 text-sm shadow-[inset_0_0_0_1px] shadow-foreground/20 focus-within:ring-2 focus-within:ring-ring/50";
   const bare = "h-auto min-w-0 flex-1 border-0 bg-transparent p-0 text-base font-semibold shadow-none tabular-nums focus-visible:ring-0 dark:bg-transparent md:text-sm";
   const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter") e.currentTarget.blur(); };
@@ -244,7 +242,16 @@ function PlanEditor({ row, plan, cycleMonths, open, onOpen, onSave, pct = true }
         className="grid min-h-11 w-full grid-cols-[auto_minmax(0,1fr)_0.875rem] items-center gap-x-2 rounded-lg bg-background px-3 text-left text-sm shadow-[inset_0_0_0_1px] shadow-foreground/14 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-safe:transition-transform"
       >
         <span className="whitespace-nowrap font-bold">{summary ? "다시 볼 조건" : "다시 볼 조건 정하기"}</span>
-        <span className="truncate text-right text-muted-foreground tabular-nums">{summary}</span>
+        <span className="truncate text-right text-muted-foreground tabular-nums">
+          {parts.map((p, i) => (
+            <span key={p.t}>
+              {i > 0 && " · "}
+              {p.hit
+                ? <b data-testid="grow-plan-hit" className={`font-semibold ${DUE_TEXT}`}>{p.t.endsWith("개월") ? `${p.t} 지남` : `${p.t} 도달`}</b>
+                : p.t}
+            </span>
+          ))}
+        </span>
         <ChevronRight aria-hidden className="size-3.5 text-muted-foreground" />
       </button>
     );
@@ -290,7 +297,6 @@ function PlanEditor({ row, plan, cycleMonths, open, onOpen, onSave, pct = true }
           <span className="ml-auto whitespace-nowrap text-xs text-muted-foreground tabular-nums">{Array.from(draft.memo).length}/{STOCK_PLAN_MEMO_MAX}</span>
         </label>
       </div>
-      <p className="text-xs text-muted-foreground text-pretty break-keep">내가 정한 조건이에요. 앱이 권하는 값이 아니에요</p>
     </div>
   );
 }
@@ -318,25 +324,40 @@ export function ReviewSheet({ row, labels, nowMs, planOpen, onPlanOpen, onChoose
   // 부동산·실물 — 값이 내가 넣은 숫자라 ±% 조건·이력 값·바닥 줄이 없다
   const own = row.kind === "real" || row.kind === "physical";
   const nextId = `grow-next-${row.key}`;
-  // 버튼 아래 `그대로 두면 다음 점검은 {날짜}`는 차례인 행에서만 — 차례가 아닌 행은 이유 줄에 이미 `다음 점검 {날짜}`가 있어 같은 낱말에 날짜가 둘이 된다(ui-review R-6)
-  const showNext = row.due && !row.checkedToday && nextIfSame !== null && label !== null;
+  const dropId = `grow-drop-${row.key}`;
+  // 5.191: 다음 점검 날짜는 `그대로 두기` 바로 아래 칸 1줄(이유 줄 삭제). 차례면 지금 그대로 둘 때의 날짜, 아니면 예정 날짜
+  const nextText = label === null ? null
+    : row.due && !row.checkedToday ? nextIfSame
+      : row.nextCheckMs !== null ? nextCheckDateText(row.nextCheckMs, nowMs) : null;
+  const showNext = nextText !== null;
+  // 조건·메모가 있는 점검 대상에서 빼면 지워진다 — 상시 문구 대신 누를 때 토스트(+ 버튼 aria-describedby)
+  const planHasContent = !!plan; // 저장된 조건은 빈 값이 정리돼 있다(cleanStockPlan) — 현행 경고 문구와 같은 조건
+  // 기간 이유가 다시 볼 조건 줄에 표시될 수 없을 때(주기·장기 보유 기간) — 그 자리 1줄
+  const planShowsMonths = !!plan && ((!own && (plan.down !== undefined || plan.up !== undefined)) || plan.months !== undefined);
+  const dateDue = row.due && !row.checkedToday && row.dueReason?.kind === "date" && !(label === "check" && planShowsMonths) ? row.dueReason : null;
   const choices: { choice: StockReviewChoice; text: string }[] = label === "keep"
     ? [{ choice: "same", text: "그대로 두기" }, { choice: "check", text: "점검 대상으로" }, { choice: "none", text: "정하지 않음" }]
     : label === "check"
       ? [{ choice: "same", text: "그대로 두기" }, { choice: "keep", text: "장기 보유로" }, { choice: "none", text: "정하지 않음" }]
       : [{ choice: "keep", text: "장기 보유" }, { choice: "check", text: "점검 대상" }];
-  const reason = row.due && row.dueReason
-    ? { text: `점검 차례 · ${dueReasonText(row.dueReason)}`, cls: DUE_TEXT }
-    : row.checkedToday && row.nextCheckMs !== null
-      ? { text: `오늘 점검함 · 다음 점검 ${nextCheckDateText(row.nextCheckMs, nowMs)}`, cls: "text-muted-foreground" }
-      : label !== null && row.nextCheckMs !== null
-        ? { text: `다음 점검 ${nextCheckDateText(row.nextCheckMs, nowMs)}`, cls: "text-muted-foreground" }
-        : null;
   return (
     <div data-testid="grow-sheet" className="flex flex-col gap-3 pt-1">
       {row.labelKey && (
         <>
-          {reason && <p data-testid="grow-sheet-reason" className={`text-xs text-pretty break-keep ${reason.cls}`}>{reason.text}</p>}
+          {/* 정한 날 대비(5.191, 대표 결정 ②) — 라벨 1 + 숫자, 설명 0. 정한 날이 없으면 DOM 0 */}
+          {row.since && (
+            <p data-testid="grow-sheet-since" data-kind={row.since.kind} className="flex min-h-7 items-center justify-between gap-3 text-sm">
+              <span className="text-muted-foreground">{row.since.kind === "checked" ? "점검일 대비" : "정한 날 대비"}</span>
+              {row.since.today
+                ? <span className="text-muted-foreground">{row.since.kind === "checked" ? "오늘 점검함" : "오늘 정함"}</span>
+                : <b className={`text-base font-bold tabular-nums ${pctTone(row.since.pct)}`}>{pctText(row.since.pct)}</b>}
+            </p>
+          )}
+          {dateDue && dateDue.kind === "date" && (
+            <p data-testid="grow-sheet-due" className={`text-xs text-pretty break-keep ${DUE_TEXT}`}>
+              {dateDue.source === "keep" ? `장기 보유 ${dateDue.months}개월 지남` : `점검 주기 ${dateDue.months}개월 지남`}
+            </p>
+          )}
           {own && onEditValue && <OwnValueBox row={row} onEdit={onEditValue} />}
           <div>
           <div className={`grid gap-1.5 ${choices.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
@@ -349,8 +370,12 @@ export function ReviewSheet({ row, labels, nowMs, planOpen, onPlanOpen, onChoose
                   data-testid={`grow-choice-${choice}`}
                   aria-disabled={done || undefined}
                   aria-label={done ? `${row.name} 오늘 점검함` : `${row.name} ${text}`}
-                  aria-describedby={choice === "same" && showNext ? nextId : undefined}
-                  onClick={() => { if (!done) onChoose(row, choice); }}
+                  aria-describedby={choice === "same" && showNext ? nextId : planHasContent && (choice === "keep" || choice === "none") ? dropId : undefined}
+                  onClick={() => {
+                    if (done) return;
+                    onChoose(row, choice);
+                    if (planHasContent && (choice === "keep" || choice === "none")) toast(PLAN_DROP_TOAST);
+                  }}
                   className={`flex min-h-11 items-center justify-center rounded-lg px-1 text-sm font-semibold leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[transform,background-color] motion-safe:duration-150 ${done ? "cursor-default bg-transparent text-muted-foreground shadow-[inset_0_0_0_1px] shadow-border" : "bg-muted hover:bg-muted/80 active:scale-[0.96]"}`}
                 >
                   <span className="inline-flex items-center gap-1 whitespace-nowrap">{done && <Check aria-hidden className="size-3.5" />}{done ? "오늘 점검함" : text}</span>
@@ -360,20 +385,23 @@ export function ReviewSheet({ row, labels, nowMs, planOpen, onPlanOpen, onChoose
           </div>
           {/* 다음 점검 날짜는 버튼 밖 바로 아래 한 줄(#242) — 버튼 안 글자는 낱말 1줄, 세 버튼 높이 같음. 연도가 붙어도 320에서 1줄 */}
           {showNext && (
-            <p id={nextId} data-testid="grow-choice-next" className="mt-1.5 flex flex-wrap gap-x-1 text-2xs font-medium text-muted-foreground tabular-nums">
-              <span className="whitespace-nowrap">그대로 두면 다음 점검은</span><span className="whitespace-nowrap">{nextIfSame}</span>
-            </p>
+            <div className={`mt-1.5 grid gap-1.5 ${choices.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+              <p id={nextId} data-testid="grow-choice-next" className="pl-1 text-2xs font-medium text-muted-foreground tabular-nums whitespace-nowrap">다음 점검 {nextText}</p>
+            </div>
           )}
+          {planHasContent && <span id={dropId} className="sr-only">{PLAN_DROP_TOAST}</span>}
           </div>
           {label === "check" && (
-            <PlanEditor pct={!own} row={row} plan={plan} cycleMonths={labels.cycle.months} open={planOpen} onOpen={onPlanOpen} onSave={(p) => onSavePlan(row, p)} />
+            <PlanEditor pct={!own} hit={row.due && !row.checkedToday ? row.dueReason : null} row={row} plan={plan} cycleMonths={labels.cycle.months} open={planOpen} onOpen={onPlanOpen} onSave={(p) => onSavePlan(row, p)} />
           )}
-          {plan && <p data-testid="grow-plan-warn" className="text-xs text-muted-foreground text-pretty break-keep">점검 대상에서 빼면 다시 볼 조건과 메모도 지워져요</p>}
-          {(label !== null || history.length > 0) && (
+          {history.length > 0 && (
             <div data-testid="grow-history">
-              <p className="mb-1 text-xs text-muted-foreground tabular-nums">
-                {history.length === 0 ? "아직 점검 기록이 없어요" : `최근 기록 · 점검 ${history.length}번 · 그대로 ${history.filter((r) => r.choice === "same").length}번`}
-              </p>
+              {/* 5.191: 머리 줄은 3건 넘을 때만(보이는 행이 전부면 개수 반복) */}
+              {history.length > 3 && (
+                <p className="mb-1 text-xs text-muted-foreground tabular-nums">
+                  {`최근 기록 · 점검 ${history.length}번 · 그대로 ${history.filter((r) => r.choice === "same").length}번`}
+                </p>
+              )}
               {history.slice(0, 3).map((r) => (
                 // 선택 낱말은 어느 폭에서도 온전히 보인다(말줄임 없음). 낱말 + 값이 한 줄에 안 들어가면 값이 같은 행 둘째 줄 오른쪽으로 내려간다(ui-review R-1·qa D1)
                 <p key={`${r.t}@${r.at}`} data-testid="grow-history-row" className="flex min-h-7 flex-wrap items-center gap-x-1.5 text-sm">
@@ -383,7 +411,9 @@ export function ReviewSheet({ row, labels, nowMs, planOpen, onPlanOpen, onChoose
                   <span data-testid="grow-history-choice" className="whitespace-nowrap">{historyText(r)}</span>
                   {/* 그날 가격부터 다음 기록(다음 점검까지)·지금(지금까지)까지. 값이 없으면 비운다. 부동산·실물은 가격이 시세가 아니라 값이 없다 */}
                   {(() => {
-                    const a = own ? null : afterOf?.(r) ?? null;
+                    // 맨 위 `정한 날 대비`와 같은 기록(지금까지)이면 %를 다시 쓰지 않는다(5.191)
+                    const a0 = own ? null : afterOf?.(r) ?? null;
+                    const a = a0 && a0.kind === "now" && row.since && !row.since.today ? null : a0;
                     return a
                       ? <span data-testid="grow-history-after" data-kind={a.kind} className="ml-auto whitespace-nowrap text-right text-xs text-muted-foreground tabular-nums">{a.kind === "now" ? "지금까지" : "다음 점검까지"} <b className={`text-sm font-bold ${pctTone(a.pct)}`}>{pctText(a.pct)}</b></span>
                       : null;
@@ -397,7 +427,10 @@ export function ReviewSheet({ row, labels, nowMs, planOpen, onPlanOpen, onChoose
       {!own && (
       <div className="flex min-h-8 items-center justify-between gap-2 border-t border-border pt-2 text-xs text-muted-foreground dark:border-border/40">
         {/* 가운뎃점 뒤에서만 줄이 바뀐다(320 `· 이` / `앱 기록` 끊김 방지, ui-review R-5) */}
-        <span className="flex flex-wrap gap-x-1 tabular-nums"><span className="whitespace-nowrap">최근 3개월 거래 {row.tradeCount}건 ·</span>{" "}<span className="whitespace-nowrap">이 앱 기록</span></span>
+        <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
+          최근 3개월 거래 {row.tradeCount}건
+          <span data-screenshot-hide className="inline-flex"><InfoHint summary="이 앱에 기록한 거래만 세요" /></span>
+        </span>
         <button type="button" data-testid="grow-row-open" onClick={() => onOpenPage(row)} className="inline-flex min-h-10 items-center gap-0.5 whitespace-nowrap text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
           {/* 낱말 = 도착 화면 제목. 코인은 보유 건이 하나면 그 코인의 매수/매도 내역, 여럿이면 상세 › 암호화폐 */}
           {row.kind === "crypto" ? (row.groupStockIds.length === 1 ? "매수/매도 내역" : "암호화폐") : "종목 페이지"} <ChevronRight aria-hidden className="size-4" />
@@ -425,19 +458,10 @@ function BoardRowItem({ row, scale, open, onToggle, children }: {
   if (row.score.state !== "none") {
     meta.push({
       key: "score",
-      node: <span data-testid="grow-row-score" data-state={row.score.state} data-score={row.score.state === "score" ? row.score.score : ""}>{row.score.state === "score" ? `${row.score.score}점` : "측정 중"}</span>,
+      node: <span data-testid="grow-row-score" data-state={row.score.state} data-score={row.score.state === "score" ? row.score.score : ""}>{row.score.state === "score" ? `${row.score.score}/5점` : "측정 중"}</span>,
     });
   }
-  // 정한 날이 없으면 칸 자체가 없다(`—`·0% 없음). 기준일이 오늘이면 % 대신 `오늘 정함`·`오늘 점검함`
-  if (row.since) {
-    meta.push({
-      key: "since",
-      node: row.since.today
-        ? <span data-testid="grow-row-since" data-kind={row.since.kind} data-today="true">{row.since.kind === "checked" ? "오늘 점검함" : "오늘 정함"}</span>
-        : <span data-testid="grow-row-since" data-kind={row.since.kind}>{row.since.kind === "checked" ? "점검일 대비" : "정한 날 대비"} <b className="font-semibold text-foreground">{pctText(row.since.pct)}</b></span>,
-    });
-  }
-  if (row.dropNote) meta.push({ key: "drop", node: <span data-testid="grow-row-drop">{row.dropNote}</span> });
+  // 5.191: 정한 날 대비 %는 펼친 화면 맨 위 한 줄로, 뺌 표시는 이력으로(행 둘째 줄 = 보유 기간 · 점수)
   return (
     <li data-testid="grow-row" data-key={row.key} data-kind={row.kind} data-ticker={row.labelKey ?? ""} data-label={row.labelState} data-due={row.due ? "true" : "false"}>
       <button
@@ -687,14 +711,16 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
       {view !== "own" && (
       <section data-testid="grow-total-card" className={`min-w-0 ${SECTION}`}>
         <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-          <span>평단 대비 수익 · 내 {text.noun} {rows.length}종목</span>
+          <span>평단 대비 수익</span>
           <span data-screenshot-hide className="inline-flex">
             {view === "stock" ? (
               <InfoHint summary="판 종목의 손익은 넣지 않아요.">
+                <p data-testid="grow-total-count" className="text-pretty break-keep tabular-nums">내 주식 {rows.length}종목의 합이에요.</p>
                 <p className="text-pretty break-keep">수익률은 평단 대비예요. 지금 가격이 내가 산 평균 가격보다 얼마나 오르내렸는지예요. 상세 › 주식 &apos;전체&apos;의 손익과 같은 값이에요.</p>
               </InfoHint>
             ) : (
               <InfoHint summary="판 코인의 손익은 넣지 않아요.">
+                <p data-testid="grow-total-count" className="text-pretty break-keep tabular-nums">내 코인 {rows.length}종목의 합이에요.</p>
                 <p className="text-pretty break-keep">수익률은 평단 대비예요. 지금 가격이 내가 산 평균 가격보다 얼마나 오르내렸는지예요. 상세 › 암호화폐의 평가손익과 같은 값이에요.</p>
               </InfoHint>
             )}
@@ -708,7 +734,6 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
         ) : (
           <p data-testid="grow-total" data-state="unpriced" className="text-sm text-muted-foreground text-pretty break-keep">시세를 불러오면 합계가 보여요.</p>
         )}
-        {summary.first && <p data-testid="grow-guide" className="text-sm text-pretty break-keep">{text.guide}</p>}
         {/* 라벨 행과 `내 선택` 패널은 한 덩어리 — 닫힌 패널이 카드 간격을 하나 더 만들지 않게.
             배당 줄 제거(5.188 P1) 뒤 첫 사용자·내 선택 없음이면 행이 0개라 빈 덩어리(카드 간격 1칸)를 두지 않는다 */}
         {(!summary.first || showPick || pickHasPanel) && (
@@ -718,8 +743,6 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
               <>
                 <dt className="text-xs text-muted-foreground">장기 보유</dt>
                 <dd data-testid="grow-summary-keep" className="min-w-0 tabular-nums break-keep"><KeepLine s={summary.keep} /></dd>
-                <dt className="text-xs text-muted-foreground">점검 대상</dt>
-                <dd data-testid="grow-summary-check" className="min-w-0 tabular-nums break-keep"><CheckLine s={summary.check} /></dd>
               </>
             )}
             {showPick && (
@@ -770,7 +793,7 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
           </p>
         ) : axes.length > 0 && activeFilter && (
           <p data-testid="grow-filter-fact" className="text-sm tabular-nums text-pretty break-keep">
-            {activeFilter.label} {activeFilter.count}종목 {wonText(activeFilter.profit)} <b className={`font-bold ${pctTone(activeFilter.rate)}`}>{pctText(activeFilter.rate)}</b>
+            {activeFilter.label} {activeFilter.count}종목 <b className={`font-bold ${pctTone(activeFilter.rate)}`}>{pctText(activeFilter.rate)}</b>
           </p>
         )}
         {axes.length > 0 && openAxis && axes.some((a) => a.value === openAxis) && (
@@ -791,7 +814,7 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
               </span>
             ) : (
             <span data-testid="grow-score-hint" data-screenshot-hide className="inline-flex">
-              <InfoHint summary="점수는 보유 기간 대비 수익을 5점 만점으로 매긴 거예요.">
+              <InfoHint summary="%는 평단 대비 수익률, 점수는 보유 기간 대비 수익을 5점 만점으로 매긴 거예요.">
                 {/* 괄호 뒤 조사 금지(C114), 팝오버 높이를 줄이려 기준표는 한 문단 */}
                 <p className="text-pretty break-keep">평단 대비 수익률을 1년 기준 연 환산 수익률로 바꿔 매겨요. 오래 가진 종목과 최근에 산 종목을 같은 잣대로 보기 위해서예요.</p>
                 {/* 구간표 — 2열 격자(5점|4점 / 3점|2점 / 1점), 칸 높이 같음, 가운뎃점 없음(ui-review 재검수) */}
@@ -807,10 +830,9 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
             </span>
             )}
           </SectionHeader>
-          <span className="whitespace-nowrap text-sm text-muted-foreground">{text.right}</span>
+          {view === "own" && <span className="whitespace-nowrap text-sm text-muted-foreground">{text.right}</span>}
         </div>
         {/* 행 2줄 `N점`·`측정 중`의 기준을 목록 머리에서 바로(qa 권고, 상세는 ⓘ). 좁은 폭에서는 어절 단위로 감긴다. 부동산·실물은 점수가 없다 */}
-        {view !== "own" && <p data-testid="grow-score-caption" className="-mt-1 text-xs text-muted-foreground tabular-nums text-pretty break-keep">점수 5점 만점 · 측정 중은 보유 {Math.round(SCORE_MIN_DAYS / 30.5)}개월 미만</p>}
         {view === "own" && summary.first && <p data-testid="grow-guide" className="text-sm text-pretty break-keep">{text.guide}</p>}
         <div data-testid="grow-buckets" className="flex flex-col gap-3">
           {buckets.map((b) => (
@@ -868,7 +890,7 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
                   onChange={(v) => setCycle(Number(v) as StockLabelCycleMonths)}
                   options={CYCLE_OPTIONS}
                 />
-                <p data-testid="grow-cycle-caption" className="mt-1.5 text-xs text-muted-foreground text-pretty break-keep">다시 볼 조건에 기간을 정하지 않은 점검 대상은 이 기간이 지나면 점검 차례로 보여요.</p>
+                <p data-testid="grow-cycle-caption" className="mt-1.5 text-xs text-muted-foreground text-pretty break-keep">기간을 정하지 않은 점검 대상에 써요</p>
               </div>
             </div>
           </div>
