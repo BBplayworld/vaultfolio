@@ -135,7 +135,7 @@ describe("월별 막대 MonthlyLogBlock", () => {
     const p11 = tagOf(html, "monthly-log-panel-2026-11");
     expect(p11).toContain("grid-rows-[0fr]");
     expect(p11).toMatch(/inert=""/);
-    expect(html).toMatch(/monthly-log-group-2026-11-loans" data-delta="-1000000"[^>]*>.*?\u2212221,000,000원.*?text-blue-600[^"]*">\u22121,000,000원/);
+    expect(html).toMatch(/monthly-log-group-2026-11-loans" data-delta="-1000000"[^>]*>.*?\u2212221,000,000원.*?text-blue-700[^"]*">\u22121,000,000원/);
     const deltas = [...html.matchAll(/monthly-log-group-2026-11-[a-zA-Z]+" data-delta="(-?\d+)"/g)].map((m) => Number(m[1]));
     expect(deltas.reduce((a, b) => a + b, 0)).toBe(4_000_000);
     expect(html).not.toContain("monthly-log-group-2026-11-crypto");

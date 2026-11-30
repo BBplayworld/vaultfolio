@@ -39,14 +39,15 @@
 | **브랜드(확인·제출·선택)** | `variant="brand"` / `--brand` / `MAIN_PALETTE[0]` | **#5b6fbf 인디고** (라이트·다크 동일, foreground #fff) |
 | **중요·강조(순자산·경고성 배지·주의 유도)** | `ASSET_THEME.important` / `importantHex` | **주황 `text-orange-600 dark:text-orange-400` / #ff8904** |
 | **본문 크기 순자산 금액 글자(#5.191)** | `ASSET_THEME.importantText` | **`text-orange-700 dark:text-orange-400`** — `text-sm` 금액(상세 패널·Hero 끝 값)은 important(라이트 3.59)로 4.5 미달이라 이 토큰. 대표 결정 2026-11-30 "상세·성과 전반 순자산은 주황" |
-| 이익 / 매수 | `ASSET_THEME.profit` (`getProfitLossColor(v)`) | **빨강** `text-rose-600 dark:text-rose-400` |
-| 손실 / 매도 | `ASSET_THEME.loss` | **파랑** `text-blue-600 dark:text-blue-400` |
+| 이익 / 매수 / 입금·상환 | `ASSET_THEME.profit` (`getProfitLossColor(v)`) | **빨강** `text-rose-700 dark:text-rose-400` (#5.192 R3: 라이트 600은 캔버스 4.03·Hero 틴트 3.57로 미달 → 700 = 5.37·4.75) |
+| 손실 / 매도 / 출금·차입 | `ASSET_THEME.loss` | **파랑** `text-blue-700 dark:text-blue-400` (#5.192 R3, Hero 틴트 5.38) |
 | 부채·임차보증금 차감 | `ASSET_THEME.liability` | rose 계열 |
 | 삭제·위험 | `variant="destructive"` / `--destructive` | oklch 레드 |
 | 정보 아이콘류 | sky(아이콘 한정) | `text-sky-600/70 dark:text-sky-400/70` |
 
 **불변 규칙**
-- **손익=한국 관습**: 이익=빨강·손실=파랑. 직접 하드코딩 금지, `getProfitLossColor()` 사용.
+- **손익=한국 관습**: 이익=빨강·손실=파랑. 직접 하드코딩 금지(`text-red-500`·`text-blue-500` 등 금지), `getProfitLossColor()`·`ASSET_THEME.profit`/`loss` 사용.
+- **손익색 예외(손익이 아니어도 빨강·파랑을 쓰는 곳)는 아래뿐이다** (#5.192 R2 대표 결정 A안 2026-11-30): ① 매수=빨강·매도=파랑 ② 현금 **입금=빨강·출금=파랑** ③ 대출 **상환=빨강·차입(추가 대출)=파랑**. 값은 위 profit/loss 토큰 그대로. 그 밖(PIN 필수 표시·정보 문구 등)에 손익색 금지 — 주의 유도는 `importantText`.
 - **파랑은 손익 전용.** 정보성 텍스트(환율 등)는 파랑 금지 → 중립 `text-muted-foreground`. (정보 "아이콘"만 sky 허용 — 형태로 구분됨)
 - **순자산/중요 수치는 주황(`important`)** 으로 1순위 강조. 브랜드 인디고는 "액션·선택"에만.
 - **주황(`important`)은 "순자산" 전용이 아니라 화면 전체의 범용 강조색이다** — 검정 배경·흰 전경·회색 제목이라는 기본 톤 위에서 **사용자가 눈여겨봐야 할 항목**(마감 임박·미백업·높은 심각도 배지 등)을 튀지 않게 부각시킬 때 1순위로 쓴다. 삭제·위험(`destructive`)만큼 강하지 않되 `text-muted-foreground`보다 확실히 눈에 띄어야 하는 "주의 유도" 톤에 적합. 예: 세금 캘린더 `severity==="high"` 배지(`bg-orange-500/10 text-orange-600 dark:text-orange-400`), 백업 미실시 경고(`backup-nudge.tsx`), 오래된 백업 안내(`tool-menu.tsx`). 새로운 강조·경고성 UI를 만들 때 색을 새로 고르지 말고 이 토큰부터 검토한다.

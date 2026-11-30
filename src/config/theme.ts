@@ -29,8 +29,9 @@ export const ASSET_THEME = {
   liability: "text-rose-600 dark:text-rose-400",
   liabilityBg: "bg-rose-600",
   // ===== 수익/손실 =====
-  profit: "text-rose-600 dark:text-rose-400",
-  loss: "text-blue-600 dark:text-blue-400",
+  // 라이트 rose-700·blue-700(5.192 R3) — 600은 캔버스·Hero 틴트·muted 면 위 4.5 미달. 다크 400 유지
+  profit: "text-rose-700 dark:text-rose-400",
+  loss: "text-blue-700 dark:text-blue-400",
 
   // ===== 자산 탭 요약 헤더 (총 평가금액 박스) =====
   summaryHeader: "rounded-lg bg-primary/5 px-4 py-3 flex items-center justify-between",
