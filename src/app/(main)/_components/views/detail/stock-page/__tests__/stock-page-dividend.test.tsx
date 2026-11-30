@@ -1,5 +1,5 @@
 // #317(5.159) 종목 한 장 배당 줄 — 상태별 렌더, 값 = 배당 표 그 종목 행 합계, 엔화는 요청 0, GA title
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Stock } from "@/types/asset";
 import { computeDividends, dividendStockKey } from "@/lib/finance/dividend-calc";
@@ -19,6 +19,10 @@ vi.mock("../../../activity/use-dividend-data", async (importOriginal) => {
 });
 import { StockPageDividendRow } from "../stock-page-view";
 
+// 시스템 시각 고정(C176, 5.192) — 아래 날짜 상수가 실행 시각을 따라가면 연초·월 경계에서 기대값이 어긋난다. 파일 전체 Date만 가짜로
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2026-11-30T03:00:00Z"));
+afterAll(() => { vi.useRealTimers(); });
 const TODAY = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 const YEAR = TODAY.slice(0, 4);
 const stock = (o: Partial<Stock>): Stock =>

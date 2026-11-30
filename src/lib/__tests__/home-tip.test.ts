@@ -173,6 +173,9 @@ describe("세금 임박 경계(결산 창 11/5 = 10월 결산)", () => {
 
 describe("새 소식 팁(#159) 우선순위·조건", () => {
   it("기록 없음 + 자산 있음 → whats_new(시드 전부, 맨 위 항목 제목)", () => {
+    // 시스템 시각을 today와 같은 날로 고정(C176, 5.192) — 기대 개수 newBadgeIds()는 실행 시각의 90일 창을 쓰므로 실제 시각이면 날짜가 지날수록 어긋난다
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-15T03:00:00Z"));
     const t = pickWn("2026-11-15");
     // 개수 = 시트에 보이는 안 본 항목(시트 '새'와 같은 수, 5.125 qa D-1)
     expect(t).toMatchObject({ kind: "whats_new", count: newBadgeIds(undefined, null).size, title: WHATS_NEW[0].title });

@@ -118,9 +118,11 @@ function mockServer() {
   });
 }
 
+// 시스템 시각 고정 값 — describe 수집 단계(beforeEach 전)에서 쓰는 연도도 이 값에서 뽑는다(C176, 5.192)
+const FIXED_NOW = new Date("2026-11-08T03:00:00Z");
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-11-08T03:00:00Z"));
+  vi.setSystemTime(FIXED_NOW);
   mockServer();
   keys = await deriveKeys("test-pass-123!", AID);
 });
@@ -323,7 +325,8 @@ describe("되돌리기 (R1·R2·R3)", () => {
 });
 
 describe("앱 자동 갱신 필드는 내 변경이 아니다", () => {
-  const thisYear = new Date().getFullYear();
+  // 수집 단계는 가짜 시각 밖이라 new Date()면 실제 연도가 된다 → 고정 시각의 연도(코드 쪽은 beforeEach 고정 시각으로 '올해'를 판정)
+  const thisYear = FIXED_NOW.getFullYear();
   const data = (mut: (d: AssetData) => void): AssetData => {
     const d = getFixtureData();
     d.stocks = [stock(10)] as never;

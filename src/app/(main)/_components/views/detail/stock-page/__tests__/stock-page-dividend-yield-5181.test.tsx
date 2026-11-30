@@ -1,5 +1,5 @@
 // #371(5.181) 종목 한 장 배당 줄 둘째 줄 `세전 추정` 자리 → `투입 대비 X%(세전)` — 탭 값 일치(C150, 화면 문자열 단계)·숨김 3조건·첫 줄 불변
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Stock, Transaction } from "@/types/asset";
 import { computeDividends } from "@/lib/finance/dividend-calc";
@@ -29,6 +29,10 @@ import { StockPageDividendRow } from "../stock-page-view";
 import { DividendCard } from "../../../activity/dividend-chart";
 import { buildDividendGroups } from "../../../activity/use-dividend-data";
 
+// 시스템 시각 고정(C176, 5.192) — 아래 날짜 상수가 실행 시각을 따라가면 연초·월 경계에서 기대값이 어긋난다. 파일 전체 Date만 가짜로
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2026-11-30T03:00:00Z"));
+afterAll(() => { vi.useRealTimers(); });
 const TODAY = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 const YEAR = TODAY.slice(0, 4);
 const stock = (o: Partial<Stock>): Stock =>

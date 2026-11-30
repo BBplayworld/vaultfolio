@@ -1,5 +1,5 @@
 // #329(5.166) 받은 배당 기록 — 결론 줄 셋째 자리 3상태·계산값 불변·문자열 합(C150)·입금 폼 결선(소스 고정)
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -17,6 +17,10 @@ vi.mock("../use-dividend-data", async (importOriginal) => ({ ...(await importOri
 import { DividendCard } from "../dividend-chart";
 import { buildDividendGroups } from "../use-dividend-data";
 
+// 시스템 시각 고정(C176, 5.192) — 아래 날짜 상수가 실행 시각을 따라가면 연초·월 경계에서 기대값이 어긋난다. 파일 전체 Date만 가짜로
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2026-11-30T03:00:00Z"));
+afterAll(() => { vi.useRealTimers(); });
 const TODAY = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 const YEAR = TODAY.slice(0, 4);
 const stock = (o: Partial<Stock> = {}): Stock =>
