@@ -183,6 +183,8 @@ describe("결산 파일 diff 범위(정적 검사)", () => {
       .filter((l) => !l.includes('<CauseBlock key={month} scope="month" mapped={mapped} estimatedLabel={estimatedLabel} />'))
       // 5.189(P2): 지난 변화 배지 '예측'→'추정' 1:1 — 결과 타입 1줄만 허용(계산 무변경)
       .filter((l) => l !== '-  estimatedLabel: "예측" | "일부 예측";')
+      // 5.190(#392): 배당 입금 id 집합을 computeSettlementCauses에 넘기는 인자 1줄만 허용(원인 계산 함수 무변경, 호출 인자 추가)
+      .filter((l) => l !== "-        liveCash: summary.cashValue, exchangeHistory: readExchangeHistory(), assetData, rates: exchangeRates,")
       // 5.158(#311): 계산 실패 시 오류를 받아 console 1회 남기는 3줄 + 오류 안내 문구 1줄만 허용 — 계산·GA 줄은 그대로
       .filter((l) => !["-  const computed = useMemo((): { ok: true; value: SettlementResult } | { ok: false } => {", "-    } catch {", "-      return { ok: false };"].includes(l) && !l.includes('<span data-testid="settlement-error">결산을 불러오지 못했어요'))
       .filter((l) => !l.startsWith("-import ") && !l.includes('animationDelay: "120ms"') && !l.startsWith("-export function SettlementView(") && !l.includes('data-testid="prep-ics-button"') && !l.startsWith("-export function SettlementAiButton(") && !l.includes('data-testid="settlement-ai-button"') && !l.includes("AI에게 {name} 변화 물어보기") && !FIRST_RECORD_EDITS.some((t) => l.includes(t)));

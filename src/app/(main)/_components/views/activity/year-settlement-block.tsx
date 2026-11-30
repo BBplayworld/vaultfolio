@@ -52,7 +52,7 @@ type Live = ReturnType<typeof buildLiveAttributionCurr>;
  * 연 탭 결산 모델. null = 블록 없음(올해 값 없음·첫 해 시작점 없음). 읽기 전용 — 인자로 받은 값만 쓴다.
  * 열린 해: 앵커 → 올해 enrich 월 → 실시간. 닫힌 해(1/1~1/10): 끝점 = 그 해 마지막 enrich 월 기록, 끝값 = 년도별 그 해 항목.
  */
-export function buildYearSettlementModel({ assetData, monthly, daily, rates, exchangeHistory, summary, today }: {
+export function buildYearSettlementModel({ assetData, monthly, daily, rates, exchangeHistory, summary, today, dividendIds }: {
   assetData: AssetData;
   monthly: MonthlyAssetSnapshot[];
   daily: DailyAssetSnapshot[];
@@ -60,6 +60,7 @@ export function buildYearSettlementModel({ assetData, monthly, daily, rates, exc
   exchangeHistory: Record<string, { USD: number; JPY: number }>;
   summary: Parameters<typeof buildLiveAttributionCurr>[2];
   today: string;
+  dividendIds?: ReadonlySet<string>; // 배당으로 적은 현금 거래 id(5.190) — 없으면 종전과 같다
 }): YearSettlementModel | null {
   const target = resolveYearTarget(assetData.yearlyNetAssets ?? [], today);
   if (!target) return null;
@@ -85,7 +86,7 @@ export function buildYearSettlementModel({ assetData, monthly, daily, rates, exc
     : buildLiveAttributionCurr(assetData, rates, summary);
   const liveCash = closed ? endSnap?.breakdown?.cash ?? 0 : summary.cashValue;
   const run = (pts: MonthlyAssetSnapshot[], deltaNet: number) =>
-    computeChainCauses({ points: pts, live: live!, deltaNet, endDate: endDate!, liveCash, exchangeHistory, assetData, rates });
+    computeChainCauses({ points: pts, live: live!, deltaNet, endDate: endDate!, liveCash, exchangeHistory, assetData, rates, dividendIds });
   const split = points && live
     ? splitYearChain(points, heroStart, heroDelta, run)
     : { kind: "estimated-only" as const, total: Math.round(heroDelta), period: null, measured: null };
@@ -114,7 +115,8 @@ export function buildYearSettlementModel({ assetData, monthly, daily, rates, exc
     conclusion,
     phrase,
     periodNote: !conclusion && period && hasGroupRows ? yearPeriodNoteText(period) : null,
-    incomeHint: yearIncomeHint(phrase, isYearCashTracked(assetData, measuredStart, liveCash, endDate ?? today), groups?.income),
+    incomeHint: yearIncomeHint(phrase, isYearCashTracked(assetData, measuredStart, liveCash, endDate ?? today), groups?.income,
+      !!split.measured?.mapped.causes.some((c) => c.key === "dividend")),
     help: yearHelpText(groups?.income),
     showCashLink: !closed && !!split.measured?.mapped.showUnrecordedHint && (assetData.cash?.length ?? 0) >= 1,
   };

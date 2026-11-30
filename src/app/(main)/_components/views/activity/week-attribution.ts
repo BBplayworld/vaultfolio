@@ -3,8 +3,8 @@
 // (change-hero.tsx의 matchRecordedTransferDetail을 쓰므로 lib이 아니라 뷰 폴더에 둔다 — lib→뷰 역의존 방지)
 
 import {
-  attachCauseDates, buildLiveAttributionCurr, computeAttributionSince, formatAttributionDate, formatAttributionSentence,
-  getAttributionItems, getAttributionOffset, getAttributionRecords, sortCausesByDate,
+  attachCauseDates, buildLiveAttributionCurr, computeAttributionSince, dividendInflowOf, formatAttributionDate, formatAttributionSentence,
+  getAttributionItems, getAttributionOffset, getAttributionRecords, sortCausesByDate, splitDividendItem,
   type AttributionDisplayItem, type AttributionRecord, type AttributionTransfer, type PeriodAttribution,
 } from "@/lib/report/asset-report";
 import type { AssetData, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
@@ -22,7 +22,7 @@ export interface AttributionView {
 }
 
 /** sinceDate 이하 가장 최근 기록 → 실시간 끝점의 원인 분해. 비교할 과거 기록이 없으면 null */
-export function computeAttributionView({ assetData, rates, summary, daily, monthly, exchangeHistory, sinceDate }: {
+export function computeAttributionView({ assetData, rates, summary, daily, monthly, exchangeHistory, sinceDate, dividendIds }: {
   assetData: AssetData;
   rates: { USD: number; JPY: number };
   summary: AssetSummary;
@@ -30,25 +30,29 @@ export function computeAttributionView({ assetData, rates, summary, daily, month
   monthly: MonthlyAssetSnapshot[];
   exchangeHistory: Record<string, { USD: number; JPY: number }>;
   sinceDate: string;
+  dividendIds?: ReadonlySet<string>; // 배당으로 적은 현금 거래 id(5.190) — 호출처가 읽어 넘긴다. 없으면 종전과 같다
 }): AttributionView | null {
   const liveCurr = buildLiveAttributionCurr(assetData, rates, summary);
   const attr = computeAttributionSince(daily, monthly, exchangeHistory, sinceDate, assetData, rates, liveCurr, true); // 시작일 당일 기록 createdAt 보정(#252) — Hero 경로만
   if (!attr) return null;
-  const records = getAttributionRecords(attr, assetData, rates);
+  const records = getAttributionRecords(attr, assetData, rates, dividendIds);
   // 내부 이동 상쇄(#103): 결산과 같은 짝 함수의 내역을 넘긴다. 기록 짝이 없어도 잔차 짝(매수↔현금 정리 등)은 상쇄된다
   const transfer: AttributionTransfer = matchRecordedTransferDetail(assetData, attr.windowFrom ?? attr.fromDate, attr.windowTo ?? attr.toDate, rates);
+  // 배당 입금(5.190): 항목 단계에서 현금 입금 안의 배당 몫만 뗀다(합계 불변). 같은 창 — computeAttributionSince의 첫 구간 = 시작일 포함
+  const base = getAttributionItems(attr, transfer);
+  const items = splitDividendItem(base, dividendInflowOf(attr, assetData, dividendIds, rates, true));
   return {
     attr,
     transfer,
-    causes: sortCausesByDate(attachCauseDates(getAttributionItems(attr, transfer), records)),
+    causes: sortCausesByDate(attachCauseDates(items, records)),
     records,
     offsetTotal: getAttributionOffset(attr, transfer),
-    sentence: formatAttributionSentence(attr, transfer),
+    sentence: items === base ? formatAttributionSentence(attr, transfer) : items.map((i) => `${i.label} ${i.text}`).join(" · "),
     rangeLabel: `${formatAttributionDate(attr.fromDate)} → ${formatAttributionDate(attr.toDate)}`,
   };
 }
 
-// ── 자산 변화 › 주 '최근 7일'(4.79 #153) — Hero 원인 항목을 결산 어휘 6줄로 합산만 한다(새 계산 없음) ──
+// ── 자산 변화 › 주 '최근 7일'(4.79 #153) — Hero 원인 항목을 결산 어휘 6줄(배당 입금이 있으면 7줄, 5.190)로 합산만 한다(새 계산 없음) ──
 
 
 const DAY_MS = 86_400_000;
@@ -80,28 +84,29 @@ export function weekLineOf(key: AttributionDisplayItem["key"]): SettlementCauseK
   if (key === "price:stock" || key === "price:crypto") return "price";
   if (key === "price:realEstate" || key === "price:physical") return "valuation";
   if (key === "fx") return "fx";
+  if (key === "dividend") return "dividend";
   if (key === "income" || key.startsWith("buy:") || key.startsWith("sell:")) return "income";
   if (key === "debt") return "loan";
   return "unrecorded"; // cash·deposit·unrecorded·price(레거시 통합 시세, O-3)
 }
 
-const WEEK_LINE_ORDER: SettlementCauseKey[] = ["price", "valuation", "fx", "income", "loan", "unrecorded"];
+const WEEK_LINE_ORDER: SettlementCauseKey[] = ["price", "valuation", "fx", "dividend", "income", "loan", "unrecorded"];
 
 /**
- * 6줄 합산. 각 줄 = 그룹 Hero 항목 원값 합(원 반올림), 기록 안 된 변화 = round(deltaNet) − 나머지 줄 합(1만 원 미만 잔차 흡수).
+ * 6~7줄 합산(배당 입금 줄은 Hero 항목에 있을 때만). 각 줄 = 그룹 Hero 항목 원값 합(원 반올림), 기록 안 된 변화 = round(deltaNet) − 나머지 줄 합(1만 원 미만 잔차 흡수).
  * |round(deltaNet)| < 1만이면 줄 없이 빈 목록(CauseBlock이 '뚜렷한 변화 원인이 없어요'). 예측 = 그룹 항목 중 estimated 하나라도.
  */
 export function mapWeekCauses(view: Pick<AttributionView, "attr" | "causes">): SettlementCauses {
   const deltaNet = Math.round(view.attr.deltaNet);
-  const sum: Record<SettlementCauseKey, number> = { price: 0, valuation: 0, fx: 0, income: 0, loan: 0, unrecorded: 0 };
-  const est: Record<SettlementCauseKey, boolean> = { price: false, valuation: false, fx: false, income: false, loan: false, unrecorded: false };
+  const sum: Record<SettlementCauseKey, number> = { price: 0, valuation: 0, fx: 0, dividend: 0, income: 0, loan: 0, unrecorded: 0 };
+  const est: Record<SettlementCauseKey, boolean> = { price: false, valuation: false, fx: false, dividend: false, income: false, loan: false, unrecorded: false };
   for (const c of view.causes) {
     const line = weekLineOf(c.key);
     sum[line] += c.amount;
     est[line] ||= !!c.estimated;
   }
-  const rounded = { price: Math.round(sum.price), valuation: Math.round(sum.valuation), fx: Math.round(sum.fx), income: Math.round(sum.income), loan: Math.round(sum.loan) };
-  const unrecorded = deltaNet - rounded.price - rounded.valuation - rounded.fx - rounded.income - rounded.loan;
+  const rounded = { price: Math.round(sum.price), valuation: Math.round(sum.valuation), fx: Math.round(sum.fx), dividend: Math.round(sum.dividend), income: Math.round(sum.income), loan: Math.round(sum.loan) };
+  const unrecorded = deltaNet - rounded.price - rounded.valuation - rounded.fx - rounded.dividend - rounded.income - rounded.loan;
   if (Math.abs(deltaNet) < WEEK_NEGLIGIBLE) return { causes: [], deltaNet, showUnrecordedHint: false };
   const amounts: Record<SettlementCauseKey, number> = { ...rounded, unrecorded };
   const causes: SettlementCause[] = WEEK_LINE_ORDER

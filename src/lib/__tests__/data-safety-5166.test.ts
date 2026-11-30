@@ -535,7 +535,9 @@ describe("T8 관대 읽기", () => {
   });
 });
 
-describe("T9 엔진 불변: 표시 유무로 원인 전 행·순자산·공유 토큰 동일", () => {
+// 5.190(#392) 의도 변경: 결산 매핑 단계가 배당 표시 id를 받아 순유입에서 '배당 입금'을 뗀다. 엔진 입력·효과 합계·저장·공유 토큰은 그대로,
+// id를 넘기지 않으면(= 태그 없는 사용자·구버전 호출) 종전과 바이트 동일
+describe("T9 엔진 불변: 표시 유무로 엔진 입력·순자산·공유 토큰 동일, 매핑만 순유입 → 배당 입금 이동(5.190)", () => {
   const snap = (month: string, date: string, cash: number): MonthlyAssetSnapshot => ({
     month, date, netAsset: cash, financialAsset: cash,
     breakdown: { realEstate: 0, stocks: 0, crypto: 0, cash, loans: 0, tenantDeposit: 0 },
@@ -551,16 +553,16 @@ describe("T9 엔진 불변: 표시 유무로 원인 전 행·순자산·공유 �
     dep(T2, 1_000_000, "2026-10-12"),
     dep(T3, 400_000, "2026-10-20", { type: "withdrawal" }),
   ];
-  const run = () => {
+  const run = (dividendIds?: ReadonlySet<string>) => {
     const assetData = getAssetData();
     const { mapped, estimatedLabel, cashTracked } = computeSettlementCauses({
       start: S, end: E, live: LIVE, deltaNet: E.netAsset - S.netAsset, startDate: S.date!, endDate: E.date!,
-      liveCash: 0, exchangeHistory: {}, assetData, rates: RATES,
+      liveCash: 0, exchangeHistory: {}, assetData, rates: RATES, dividendIds,
     });
     return { assetData, mapped, estimatedLabel, cashTracked, year: groupYearSettlement(mapped), net: assetData.cash.reduce((s, c) => s + c.balance, 0) };
   };
 
-  it("배당 표시를 붙이기 전·후로 엔진 입력(assetData)과 원인 행(홈·월·연 공용)·연 묶음·순자산이 한 값도 다르지 않다", async () => {
+  it("배당 표시를 붙이기 전·후로 엔진 입력(assetData)·순자산·공유 토큰은 같고, id를 넘기면 순유입 몫만 배당 입금으로 옮긴다", async () => {
     seed("A", { cash: [acct("k1", 13_000_000)], cashTransactions: txs() });
     const plain = run();
     const plainToken = await generateShareToken(plain.assetData, RATES);
@@ -568,10 +570,26 @@ describe("T9 엔진 불변: 표시 유무로 원인 전 행·순자산·공유 �
 
     putDividendTag(T1, { ticker: "005930", name: "삼성전자" }); // 기록만 입금을 배당으로
     putDividendTag(T2);
-    const tagged = run();
+    // id를 넘기지 않는 호출(엔진·매핑은 저장소를 읽지 않는다) — 종전과 같은 값
+    const untouched = run();
+    expect(untouched.mapped).toEqual(plain.mapped);
+    expect(untouched.year).toEqual(plain.year);
+    // 화면 호출(id 집합 전달) — 바뀌는 기대값: 순유입 2,600,000 → −400,000, 배당 입금 +3,000,000(반영 1,000,000 + 기록만 2,000,000 중 옮긴 몫)
+    const tagged = run(new Set(Object.keys(readDividendTags(getAssetData().cashTransactions))));
+    const amt = (m: typeof plain.mapped, k: string) => m.causes.find((c) => c.key === k)?.amount ?? 0;
+    expect(amt(plain.mapped, "income")).toBe(2_600_000);
+    expect(amt(tagged.mapped, "dividend")).toBe(3_000_000);
+    expect(amt(tagged.mapped, "income")).toBe(-400_000);
+    // 지킬 불변: 새 순유입 + 배당 입금 = 옛 순유입, 그 밖 행·합계·Δ순자산 동일
+    expect(amt(tagged.mapped, "income") + amt(tagged.mapped, "dividend")).toBe(amt(plain.mapped, "income"));
+    expect(tagged.mapped.causes.filter((c) => c.key !== "income" && c.key !== "dividend")).toEqual(plain.mapped.causes.filter((c) => c.key !== "income"));
+    expect(tagged.mapped.causes.reduce((s, c) => s + c.amount, 0)).toBe(plain.mapped.causes.reduce((s, c) => s + c.amount, 0));
+    expect(tagged.mapped.deltaNet).toBe(plain.mapped.deltaNet);
+    // 연: 넣은 돈 → 꺼낸 돈(−400,000), 불어난 돈에 배당 입금 행
+    expect(tagged.year.income).toBe(-400_000);
+    expect(tagged.year.growth?.rows.map((r) => [r.key, r.amount])).toEqual([["dividend", 3_000_000]]);
+    expect(tagged.year.unrecorded).toEqual(plain.year.unrecorded);
     expect(tagged.assetData).toEqual(plain.assetData);
-    expect(tagged.mapped).toEqual(plain.mapped);
-    expect(tagged.year).toEqual(plain.year);
     expect(tagged.estimatedLabel).toBe(plain.estimatedLabel);
     expect(tagged.cashTracked).toBe(plain.cashTracked);
     expect(tagged.net).toBe(plain.net);
@@ -586,6 +604,8 @@ describe("T9 엔진 불변: 표시 유무로 원인 전 행·순자산·공유 �
       "lib/report/settlement.ts", "lib/report/year-settlement.ts", "lib/report/asset-report.ts", "lib/report/home-today.ts", "lib/report/asset-grade.ts",
       "lib/asset/snapshot-storage.ts", "lib/finance/dividend-calc.ts", "lib/trade/cash-tx-utils.ts", "types/transaction.ts", "types/asset.ts",
       "app/(main)/_components/views/activity/change-hero.tsx",
+      // 5.190: 배당 입금 분리는 호출처(useDividendTxIds)가 id 집합을 넘기는 방식 — 매핑·주·연 모듈도 저장소를 읽지 않는다
+      "app/(main)/_components/views/activity/week-attribution.ts", "app/(main)/_components/views/activity/year-settlement-block.tsx", "lib/ai-prompts.ts",
     ]) {
       expect(read(f)).not.toMatch(/cash-tx-tags|cashTxTags|received-dividend/);
     }

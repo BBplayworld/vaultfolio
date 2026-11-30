@@ -5,7 +5,7 @@
 
 import { cashLinkId } from "@/lib/trade/linked-record";
 import { resyncInflowDate } from "@/lib/asset/resync/apply";
-import { assetIdRegisteredDate } from "./settlement";
+import { assetIdRegisteredDate, DIVIDEND_CAUSE_LABEL } from "./settlement";
 import { deriveBaseSnapshot, type PositionLike, type TxLike } from "@/lib/trade/trade-utils";
 import type { AssetData, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
 
@@ -289,7 +289,9 @@ export function getOrderedCauses(attr: PeriodAttribution): AttributionCause[] {
 // 홈 헤더(축약 라벨+만원)·성적표 원인분해(서술형 문장+원 단위)가 모두 이 함수를 쓴다
 // — 뷰가 잔차를 각자 다시 계산하면 임계값이 갈려 두 화면 합계가 어긋난다(과거 P1 회귀 지점).
 export interface AttributionDisplayItem {
-  key: AttributionCauseKey | "unrecorded"; // unrecorded: 내부 이동 상쇄 뒤 남는 몫(#103, 결산 '기록 안 된 변화'와 같은 문자열)
+  // unrecorded: 내부 이동 상쇄 뒤 남는 몫(#103, 결산 '기록 안 된 변화'와 같은 문자열)
+  // dividend: 표시 단계에서 income 항목에서 떼어 낸 배당 입금(5.190, splitDividendItem) — 엔진 효과 키가 아니다
+  key: AttributionCauseKey | "unrecorded" | "dividend";
   label: string;    // 축약 라벨(부호 방향 반영)
   sentence: string; // 서술형 문장
   amount: number;   // 색상 판정용 원값
@@ -369,7 +371,8 @@ export function offsetAttributionEffects(attr: PeriodAttribution, transfer: Attr
 }
 
 const ORDER_UNRECORDED = 99;
-const displayOrder = (k: AttributionCauseKey | "unrecorded") => (k === "unrecorded" ? ORDER_UNRECORDED : CAUSE_ORDER[k]);
+const displayOrder = (k: AttributionCauseKey | "unrecorded" | "dividend") =>
+  (k === "unrecorded" ? ORDER_UNRECORDED : k === "dividend" ? CAUSE_ORDER.income - 0.5 : CAUSE_ORDER[k]); // 배당 입금은 현금 입금 바로 앞
 function getAttributionItemsBase(attr: PeriodAttribution): AttributionDisplayItem[] {
   const causes = [...getOrderedCauses(attr)];
   // 임계값 미만이라 펼치지 못한 원인들의 합(잔차)은 **부호가 같은 원인 중 절대값 최대**에 얹는다 —
@@ -499,7 +502,7 @@ export interface AttributionRecord {
   id: string;
   date: string;       // YYYY-MM-DD
   createdAt: string;  // 같은 날짜 내 입력 순 정렬용
-  causeKey: AttributionCauseKey;
+  causeKey: AttributionCauseKey | "dividend"; // dividend = 배당으로 적은 입금(5.190, 호출처가 id 집합을 넘길 때만)
   label: string;      // 원인 라벨과 같은 표기("현금 출금"·"주식 매수" 등)
   title: string;      // 계좌·종목·대출명
   amount: number;     // KRW, 순자산 원인 방향 부호(입금·매수·상환 +, 출금·매도·추가 대출 −)
@@ -509,19 +512,22 @@ export function getAttributionRecords(
   attr: PeriodAttribution,
   assetData: AssetData,
   rates: { USD: number; JPY: number },
+  // 배당으로 적은 현금 거래 id(5.190) — 호출처가 읽어 넘긴다(엔진은 분류 저장소를 읽지 않는다). 없으면 종전과 같다
+  dividendIds?: ReadonlySet<string>,
 ): AttributionRecord[] {
   const from = attr.windowFrom ?? attr.fromDate;
   const to = attr.windowTo ?? attr.toDate;
   const records: AttributionRecord[] = [];
   const push = (r: Omit<AttributionRecord, "label">) =>
-    records.push({ ...r, label: causeShortLabel(r.causeKey, r.amount) });
+    records.push({ ...r, label: r.causeKey === "dividend" ? DIVIDEND_CAUSE_LABEL : causeShortLabel(r.causeKey, r.amount) });
 
   // 현금·대출: [from, to] (전체 기간 첫 구간 규칙), 주식·코인: (from, to]
   for (const t of assetData.cashTransactions || []) {
     if (!t.reflected || !inCashLoanWindow(t, from, to, true, !!attr.startDayGated)) continue;
     const amount = (t.type === "deposit" ? t.amount : -t.amount) * krwMul(t.currency, rates);
     const title = (assetData.cash ?? []).find((c) => c.id === t.cashId)?.name ?? "삭제된 계좌";
-    push({ id: t.id, date: t.date, createdAt: t.createdAt, causeKey: "income", title, amount });
+    const causeKey = t.type === "deposit" && dividendIds?.has(t.id) ? "dividend" as const : "income" as const;
+    push({ id: t.id, date: t.date, createdAt: t.createdAt, causeKey, title, amount });
   }
   for (const t of assetData.transactions || []) {
     if (!t.reflected || !inFlowWindow(t.date, from, to, false)) continue;
@@ -559,14 +565,14 @@ export function attachCauseDates(
   items: AttributionDisplayItem[],
   records: AttributionRecord[],
 ): AttributionDisplayItem[] {
-  const range = new Map<AttributionCauseKey, { min: string; max: string }>();
+  const range = new Map<AttributionRecord["causeKey"], { min: string; max: string }>();
   for (const r of records) {
     const cur = range.get(r.causeKey);
     if (!cur) range.set(r.causeKey, { min: r.date, max: r.date });
     else range.set(r.causeKey, { min: r.date < cur.min ? r.date : cur.min, max: r.date > cur.max ? r.date : cur.max });
   }
   return items.map((item) => {
-    const d = range.get(item.key as AttributionCauseKey); // unrecorded는 기록 날짜 없음
+    const d = range.get(item.key as AttributionRecord["causeKey"]); // unrecorded는 기록 날짜 없음
     if (!d) return item;
     const dateLabel = d.min === d.max
       ? formatAttributionDate(d.min)
@@ -1134,6 +1140,66 @@ function reflectedCashInflow(
     reflected += (t.type === "deposit" ? t.amount : -t.amount) * krwMul(t.currency, rates);
   }
   return reflected;
+}
+
+// ── 배당 입금 분리(5.190 S1) — 엔진 효과·합계는 그대로, 표시 단계에서 income 안의 배당 몫 D만 떼어 낸다 ──
+// 배당 표시는 분리 저장 키에 있고 엔진은 그 저장소를 읽지 않는다. 호출처가 배당으로 적은 현금 거래 id 집합을 넘긴다.
+
+/**
+ * 구간 원인 income 안의 배당 입금 몫 D(KRW, ≥ 0).
+ *  - 반영 입금: reflectedCashInflow와 같은 창(inCashLoanWindow, 같은 includeFrom·startGate)·같은 환산(krwMul)으로 합한다
+ *  - 기록만(미반영) 입금: 엔진이 unreflectedShift로 income에 옮긴 양수 몫(= income 효과 − 반영 순유입) 중
+ *    min(기록만 배당 입금 합, 옮긴 몫)만 더한다. 옮겨지지 않은 몫은 종전대로 기록 안 된 변화
+ *  - 출금·모르는 id·거래가 사라진 id는 0. id 집합이 비면 0(종전과 같은 결과)
+ * includeFrom은 그 구간을 만든 호출(computeAttributionBetween·computeAttributionSince)에 넘긴 값과 같아야 한다.
+ */
+export function dividendInflowOf(
+  attr: PeriodAttribution,
+  assetData: AssetData,
+  dividendIds: ReadonlySet<string> | undefined,
+  rates: { USD: number; JPY: number },
+  includeFrom: boolean,
+): number {
+  if (!dividendIds || dividendIds.size === 0) return 0;
+  const from = attr.windowFrom ?? attr.fromDate;
+  const to = attr.windowTo ?? attr.toDate;
+  const gate = !!attr.startDayGated;
+  let reflected = 0;
+  let recordOnly = 0;
+  for (const t of assetData.cashTransactions || []) {
+    if (t.type !== "deposit" || !dividendIds.has(t.id) || !inCashLoanWindow(t, from, to, includeFrom, gate)) continue;
+    const krw = t.amount * krwMul(t.currency, rates);
+    if (t.reflected) reflected += krw;
+    else recordOnly += krw;
+  }
+  const incomeTotal = attr.effects.filter((e) => e.key === "income").reduce((s, e) => s + e.amount, 0);
+  const shifted = incomeTotal - attr.incomeEffect; // 정밀 분기의 unreflectedShift(예측 분기는 0)
+  const fromRecordOnly = recordOnly > 0 && shifted > 0 ? Math.min(recordOnly, shifted) : 0;
+  return Math.max(0, reflected) + fromRecordOnly;
+}
+
+/**
+ * 홈·주·일 원인 항목(getAttributionItems 결과)에서 배당 입금을 현금 입금 항목 바로 앞 줄로 뗀다. 합계 불변(키 간 이동).
+ *  - D < 1만(CAUSE_DISPLAY_MIN)이거나 income 항목이 없으면 그대로 돌려준다(태그 없는 사용자 = 입력 배열 그대로)
+ *  - 남은 현금 입금이 1만 미만이면 따로 두지 않고 배당 입금 줄에 합친다(0만원 줄 방지 — 잔차를 큰 원인에 얹는 기존 규칙과 같다)
+ */
+export function splitDividendItem(items: AttributionDisplayItem[], dividend: number): AttributionDisplayItem[] {
+  const idx = items.findIndex((i) => i.key === "income");
+  if (idx < 0 || !(dividend >= CAUSE_DISPLAY_MIN)) return items;
+  const income = items[idx];
+  const rest = income.amount - dividend;
+  const divAmount = Math.abs(rest) < CAUSE_DISPLAY_MIN ? income.amount : dividend;
+  const divItem: AttributionDisplayItem = {
+    key: "dividend", label: DIVIDEND_CAUSE_LABEL, amount: divAmount, text: fmtManwon(divAmount),
+    sentence: `${DIVIDEND_CAUSE_LABEL}으로 ${fmtManwon(divAmount)} ${divAmount >= 0 ? "늘었어요" : "줄었어요"}.`,
+  };
+  const next = [...items];
+  if (divAmount === income.amount) next.splice(idx, 1, divItem);
+  else {
+    const c = makeCause("income", rest, income.estimated);
+    next.splice(idx, 1, divItem, { key: c.key, label: c.label, sentence: c.sentence, amount: c.amount, text: fmtManwon(c.amount), ...(c.estimated ? { estimated: true } : {}) });
+  }
+  return next;
 }
 
 // 기간[from, to] 내 반영된 주식 거래 체결액을 KRW로 환산해 매수/매도로 나눠 합산.

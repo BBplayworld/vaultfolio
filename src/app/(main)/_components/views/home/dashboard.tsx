@@ -24,6 +24,7 @@ import { ChevronRight, ChevronDown, ChevronUp, Trophy } from "lucide-react";
 import { tierLabel } from "@/lib/report/asset-grade";
 import { TIER_STYLE } from "../activity/asset-report-view";
 import { computeAttributionView } from "../activity/week-attribution";
+import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import type { ReactNode } from "react";
 import { displayShareWidths, MIN_DONUT_PCT } from "@/lib/report/min-share";
 import { pickTopCause, weekTrendTitle } from "@/lib/report/home-today";
@@ -696,6 +697,7 @@ interface HeaderChange {
 function useHeaderNetChange(): HeaderChange | null {
   const { assetData, exchangeRates, snapshotVersion, previousVisitDate, getAssetSummary } = useAssetData();
   const todayStr = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+  const dividendIds = useDividendTxIds(); // 배당 입금 줄(5.190)
   return useMemo(() => {
     const yesterday = new Date(Date.now() + 9 * 60 * 60 * 1000);
     yesterday.setDate(yesterday.getDate() - 1);
@@ -711,6 +713,7 @@ function useHeaderNetChange(): HeaderChange | null {
       monthly: readMonthlySnapshots(),
       exchangeHistory: readExchangeHistory(),
       sinceDate,
+      dividendIds,
     });
     if (!view) return null;
     const { attr } = view;
@@ -731,7 +734,7 @@ function useHeaderNetChange(): HeaderChange | null {
       records: view.records,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previousVisitDate, todayStr, assetData, exchangeRates, snapshotVersion]);
+  }, [previousVisitDate, todayStr, assetData, exchangeRates, snapshotVersion, dividendIds]);
 }
 
 function DailyNetAssetTrend() {

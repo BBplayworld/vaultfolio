@@ -8,7 +8,7 @@
  *  - 쓰기는 이 훅에 없다. 저장은 컨텍스트의 addCashTransaction·addCashTransactionWithBalance(tag 인자)가 거래와 함께 한다
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { readDividendTags, type DividendTag } from "@/lib/asset/cash-tx-tags";
 
@@ -21,4 +21,10 @@ export function useDividendTags(): Record<string, DividendTag> {
   }, [assetData]);
 
   return tags;
+}
+
+/** 배당으로 적은 현금 거래 id 집합(5.190) — 결산·홈·주·일 원인 계산에 넘긴다(엔진은 저장소를 읽지 않는다). 표시가 없으면 빈 집합 */
+export function useDividendTxIds(): ReadonlySet<string> {
+  const tags = useDividendTags();
+  return useMemo(() => new Set(Object.keys(tags)), [tags]);
 }

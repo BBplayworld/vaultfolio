@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { readExchangeHistory } from "@/lib/finance/profit-utils";
+import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import { buildLiveAttributionCurr } from "@/lib/report/asset-report";
 import {
   listSettlementMonths, SETTLEMENT_ICS_PATH, pickSettlementMonth,
@@ -55,6 +56,7 @@ export function SettlementView({ initialMonth, source, focus }: { initialMonth?:
   const firstRecord = useMemo(() => (snapshotVersion >= 0 ? pickFirstRecordStart(readDailySnapshots(), assetData, today) : null), [snapshotVersion, assetData, today]);
   const [month, setMonth] = useState(() => initialMonth ?? pickSettlementMonth(readMonthlySnapshots(), kstToday()));
   const [aiOpen, setAiOpen] = useState(false);
+  const dividendIds = useDividendTxIds(); // 배당 입금 줄(5.190)
 
   const computed = useMemo((): { ok: true; value: SettlementResult } | { ok: false; error: unknown } => {
     try {
@@ -64,13 +66,13 @@ export function SettlementView({ initialMonth, source, focus }: { initialMonth?:
       const { prevValue, currValue, delta, pct } = settlementDelta(w, summary.netAsset);
       const { mapped, estimatedLabel, cashTracked } = computeSettlementCauses({
         start, end: w.end, live, deltaNet: delta, startDate: w.startDate, endDate: w.endDate,
-        liveCash: summary.cashValue, exchangeHistory: readExchangeHistory(), assetData, rates: exchangeRates,
+        liveCash: summary.cashValue, exchangeHistory: readExchangeHistory(), assetData, rates: exchangeRates, dividendIds,
       });
       return { ok: true, value: { window: w, prevValue, currValue, delta, pct, mapped, live, estimatedLabel, cashTracked } };
     } catch (error) {
       return { ok: false, error };
     }
-  }, [monthly, month, today, firstRecord, assetData, exchangeRates, summary]);
+  }, [monthly, month, today, firstRecord, assetData, exchangeRates, summary, dividendIds]);
 
   // 결산 계산 실패 — 화면 마운트당 console 1회, 오류 이름·메시지만(자산 값·월 값은 남기지 않는다, #311). GA 변경 0
   const errorLoggedRef = useRef(false);

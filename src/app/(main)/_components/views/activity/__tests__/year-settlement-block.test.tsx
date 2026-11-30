@@ -200,7 +200,7 @@ describe("ui-review R-1~R-3", () => {
   });
   it("R-3 도움말 2개의 묶음 이름 안 공백은 U+00A0", async () => {
     const { YEAR_SETTLE_COPY } = await import("@/lib/report/year-settlement");
-    expect(YEAR_SETTLE_COPY.help).toBe(`받은 배당은 계좌 잔액에 들어 있어 넣은${NB}돈 또는 기록 안 된 변화에 포함돼요`);
+    expect(YEAR_SETTLE_COPY.help).toBe(`배당 입금으로 적은 배당은 불어난${NB}돈에, 적지 않은 배당은 넣은${NB}돈 또는 기록 안 된 변화에 들어가요`); // 5.190 문구
     expect(YEAR_SETTLE_COPY.periodHint).toBe(`달마다 남긴 기록이 없어 넣은${NB}돈과 불어난${NB}돈을 나누지 못해요`);
   });
   it("R-2 새 소식: 경로는 제목, 본문은 월 기록이 쌓인 기간 + 묶음 이름 3개(U+00A0)", async () => {
