@@ -29,8 +29,8 @@ describe("computeMonthComposition — 비교 구간·반올림 차", () => {
     expect(byKey.stocks.deltaText).toBe("+4%p");
     expect([c.startLabel, c.endLabel].join(" → ")).toBe(settlementRangeLabel(win(monthly, "2026-10")));
   });
-  it("증감 = round(끝) − round(시작), 합은 100%(±1), 사실 문장은 큰 순서 2개", () => {
-    for (const i of c.items) expect(i.delta).toBe(Math.round(i.endRatio) - Math.round(i.startRatio));
+  it("증감 = round(끝 원값 − 시작 원값), 합은 100%(±1), 사실 문장은 큰 순서 2개", () => {
+    for (const i of c.items) expect(i.delta).toBe(Math.sign(i.endRatio - i.startRatio) * Math.round(Math.abs(i.endRatio - i.startRatio)) || 0);
     expect(Math.abs(c.items.reduce((s, i) => s + i.startRatio, 0) - 100)).toBeLessThan(1e-9);
     expect(c.sentence).toBe("이 구간 동안 부동산 −4%p, 주식 +4%p");
     expect(COMPOSITION_KEYS).toHaveLength(5);
@@ -53,6 +53,35 @@ describe("computeMonthComposition — 비교 구간·반올림 차", () => {
   it("부채는 분모에 넣지 않는다(loans 무시)", () => {
     const m5 = [snap("2026-09", "2026-09-30", bd(500, 500, 0, 0, 9999)), snap("2026-10", "2026-10-31", bd(500, 500, 0, 0, 1))];
     expect(computeMonthComposition(win(m5, "2026-10"))!.items[0].startPct).toBe(50);
+  });
+});
+
+describe("computeMonthComposition — 원값 차(5.188 D1)", () => {
+  // qa-facts 2026-11-30 데모 전체·월: 현금성 2.476% → 2.524%(+0.05%p)가 '+1%p'로 보이던 결함
+  it("반올림 경계를 넘는 +0.05%p는 '변화 없음', 시작·끝은 소수 1자리(2.5% → 2.5%)", () => {
+    const m = [snap("2026-09", "2026-09-30", bd(0, 97524, 0, 2476)), snap("2026-10", "2026-10-31", bd(0, 97476, 0, 2524))];
+    const cash = computeMonthComposition(win(m, "2026-10"))!.items.find((i) => i.key === "cash")!;
+    expect(cash.delta).toBe(0);
+    expect([cash.startText, cash.endText, cash.deltaText]).toEqual(["2.5%", "2.5%", "변화 없음"]);
+    expect(computeMonthComposition(win(m, "2026-10"))!.sentence).toBe("이 구간 동안 구성이 거의 같아요");
+  });
+  it("정수로 같아 보이는 2.6% → 3.4%(+0.8%p)는 '+1%p', 시작·끝은 소수 1자리", () => {
+    const m = [snap("2026-09", "2026-09-30", bd(0, 974, 0, 26)), snap("2026-10", "2026-10-31", bd(0, 966, 0, 34))];
+    const cash = computeMonthComposition(win(m, "2026-10"))!.items.find((i) => i.key === "cash")!;
+    expect([cash.startText, cash.endText, cash.deltaText]).toEqual(["2.6%", "3.4%", "+1%p"]);
+  });
+  it("±0.5%p 경계: +0.5는 +1%p, −0.5는 −1%p, ±0.49는 변화 없음", () => {
+    const m = [snap("2026-09", "2026-09-30", bd(0, 900, 0, 100)), snap("2026-10", "2026-10-31", bd(0, 895, 0, 105))];
+    const r = computeMonthComposition(win(m, "2026-10"))!;
+    expect(r.items.find((i) => i.key === "cash")!.deltaText).toBe("+1%p");
+    expect(r.items.find((i) => i.key === "stocks")!.deltaText).toBe("−1%p");
+    const m2 = [snap("2026-09", "2026-09-30", bd(0, 9000, 0, 1000)), snap("2026-10", "2026-10-31", bd(0, 8951, 0, 1049))];
+    expect(computeMonthComposition(win(m2, "2026-10"))!.items.map((i) => i.deltaText)).toEqual(["변화 없음", "변화 없음"]);
+  });
+  it("정수 표시 차와 delta가 같으면 정수 표시 그대로(62% → 58% −4%p)", () => {
+    const m = [snap("2026-09", "2026-09-30", bd(620, 200, 30, 150)), snap("2026-10", "2026-10-31", bd(580, 240, 20, 160))];
+    const re = computeMonthComposition(win(m, "2026-10"))!.items.find((i) => i.key === "realEstate")!;
+    expect([re.startText, re.endText]).toEqual(["62%", "58%"]);
   });
 });
 
