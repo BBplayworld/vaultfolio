@@ -98,3 +98,6 @@ html.dark .due{color:oklch(87% 0.065 274.039)}
 /* PeriodDetail(r3 색 점검): 라이트 = 면 없음 + 위 헤어라인(손익색 4.5 확보), 다크 = muted/50 면 */
 .pd{border-top:1px solid var(--border);padding:8px 0 0}
 html.dark .pd{border-top:0;border-radius:10px;background:color-mix(in oklab,var(--muted) 50%,transparent);padding:8px 12px}
+/* 순자산 글자(본문 크기) = importantText: 라이트 orange-700(4.5↑), 다크 orange-400 */
+.impT{color:oklch(55.3% 0.195 38.402)}
+html.dark .impT{color:oklch(75% 0.183 55.934)}
