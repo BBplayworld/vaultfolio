@@ -33,3 +33,10 @@ describe("원인 배지 문구 — 추정", () => {
     expect(p).not.toContain("(예측)");
   });
 });
+
+describe("5.189 sr 공백 — '산 값' 꼬리표 앞 글자 공백", () => {
+  it("꼬리표 span 앞에 공백 글자가 있고 ml-1 여백만으로 붙이지 않는다(DOM `…원 산 값`)", () => {
+    const src = readFileSync(`${A}/profit-chart.tsx`, "utf8");
+    expect(src).toContain(`{" "}<span data-testid="profit-stock-from-purchase" className="whitespace-nowrap">산 값`);
+  });
+});

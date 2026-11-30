@@ -703,7 +703,8 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                                         <p className="text-sm text-muted-foreground tabular-nums">
                                           {formatPriceByMode(refValue)}
                                           {/* 기간 중 산 종목은 시작 값이 기준 종가가 아니라 평단×수량(5.188 qa R-1) — 같은 muted 글자, 새 색·모양 0 */}
-                                          {fromPurchase && <span data-testid="profit-stock-from-purchase" className="ml-1 whitespace-nowrap">산 값<span className="sr-only">(기간 중 산 종목이라 시작 값은 평단 기준)</span></span>}
+                                          {/* 앞 공백은 글자로 둔다 — ml-1만 있으면 DOM·스크린 리더가 `…원산 값`으로 붙여 읽는다(5.188 ui-review 권고, 시각 여백은 같은 수준) */}
+                                          {fromPurchase && <>{" "}<span data-testid="profit-stock-from-purchase" className="whitespace-nowrap">산 값<span className="sr-only">(기간 중 산 종목이라 시작 값은 평단 기준)</span></span></>}
                                           {" "}→ {formatPriceByMode(currentValue)}
                                         </p>
                                       </>
