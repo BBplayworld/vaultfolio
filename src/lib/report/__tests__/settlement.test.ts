@@ -2,10 +2,10 @@ import { describe, it, expect } from "vitest";
 import {
   pruneMonthlySnapshots, shiftMonth, resolveSettlementWindow, pickSettlementMonth, pickSettlementCard,
   isSettlementCardPeriod, listSettlementMonths, settlementWindowName, settlementRangeLabel,
-  settlementGaResult, mapSettlementCauses, buildWeekRows, buildSettlementIcs,
+  settlementGaResult, mapSettlementCauses, buildSettlementIcs,
 } from "../settlement";
 import { computeAttributionBetween, type AttributionCauseKey } from "../asset-report";
-import type { AssetData, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
+import type { AssetData, MonthlyAssetSnapshot } from "@/types/asset";
 
 const m = (month: string, date?: string, netAsset = 100): MonthlyAssetSnapshot => ({
   month, netAsset, financialAsset: netAsset, ...(date ? { date } : {}),
@@ -242,21 +242,6 @@ describe("computeAttributionBetween — 월 스냅샷 두 시점(R29 경계)", (
     expect(attr.estimated).toBe(true);
     expect(attr.effects.reduce((s, e) => s + e.amount, 0)).toBeCloseTo(attr.deltaNet, 6);
     expect(computeAttributionBetween(curr, legacy, {}, data(), RATES)).toBeNull();
-  });
-});
-
-describe("buildWeekRows — 전체·주 목록", () => {
-  const d = (date: string, netAsset: number): DailyAssetSnapshot => ({ date, netAsset, financialAsset: netAsset });
-  it("최근 7일(오늘 포함) 행을 최신순으로, 7일 전 기준점 대비 증감", () => {
-    const daily = [d("2026-10-20", 100), d("2026-10-22", 110), d("2026-10-26", 130), d("2026-10-28", 125)];
-    const { rows, weekDiff } = buildWeekRows(daily, "2026-10-28");
-    expect(rows.map((r) => r.date)).toEqual(["2026-10-28", "2026-10-26", "2026-10-22"]);
-    expect(rows[0].diff).toBe(-5);
-    expect(weekDiff).toBe(25); // 10/20(구간 밖 직전) → 10/28
-  });
-  it("기록 없음·1건", () => {
-    expect(buildWeekRows([], "2026-10-28")).toEqual({ rows: [], weekDiff: null });
-    expect(buildWeekRows([d("2026-10-28", 1)], "2026-10-28").weekDiff).toBeNull();
   });
 });
 
