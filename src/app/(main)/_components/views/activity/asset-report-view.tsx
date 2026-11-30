@@ -86,6 +86,7 @@ function StarRating({ score, size = "sm", muted = false, tight = false }: { scor
 // 트로피 티어 색 — 테두리 대신 그림자(드롭섀도) 관례.
 // 등급이 높을수록 채도·글로우가 강해진다(bronze 은은 → platinum 강렬한 블룸).
 // export: 홈 화면 순자산 헤더의 미니 트로피 배지(dashboard.tsx)도 같은 팔레트 재사용.
+// 등급색은 트로피 아이콘·그림자 전용 — 글자에 쓰지 않는다(5.192 E6: gold 흰 위 2.13 등 대비 미달). 등급 이름·점수 글자는 text-foreground
 export const TIER_STYLE: Record<GradeTier, { color: string; shadow: string }> = {
   bronze: { color: "text-amber-700/80 dark:text-amber-600", shadow: "drop-shadow-[0_2px_6px_rgba(180,83,9,0.28)]" },
   silver: { color: "text-slate-400", shadow: "drop-shadow-[0_2px_9px_rgba(148,163,184,0.45)]" },
@@ -466,7 +467,7 @@ export function AssetReportView() {
               <div data-testid="report-tabs" role="tablist" aria-label="화면 칸" className="grid grid-cols-2 gap-1 rounded-xl bg-card p-1 dark:shadow-xs">
                 {([
                   { value: "grow" as const, title: "내 자산 점검", sub: growSub },
-                  { value: "grade" as const, title: "자산 성적표", sub: <><span className={tierStyle.color}>{tierLabel(grade.tier)}</span> <span className="tabular-nums">{grade.overall.toFixed(1)}점</span></> },
+                  { value: "grade" as const, title: "자산 성적표", sub: <><span className="text-foreground">{tierLabel(grade.tier)}</span> <span className="tabular-nums">{grade.overall.toFixed(1)}점</span></> },
                 ]).map((t) => (
                   <button
                     key={t.value}
@@ -507,7 +508,7 @@ export function AssetReportView() {
               {showSegment && <span data-testid="report-grade-hint" className="absolute right-3 top-3 inline-flex">{gradeHint}</span>}
               <Trophy className={`mx-auto size-14 sm:size-16 ${tierStyle.color} ${tierStyle.shadow}`} strokeWidth={1.75} />
               <div>
-                <p className={`text-2xl font-bold ${tierStyle.color}`}>{tierLabel(grade.tier)}</p>
+                <p className="text-2xl font-bold text-foreground">{tierLabel(grade.tier)}</p>
                 <div className="mt-1.5 flex items-center justify-center gap-2">
                   <StarRating score={grade.overall} size="lg" />
                   <span className="text-lg font-bold tabular-nums text-foreground">{grade.overall.toFixed(1)}</span>
@@ -521,7 +522,7 @@ export function AssetReportView() {
                   </p>
                 )}
                 {gradeDelta?.tierChange && (
-                  <p className={`mt-0.5 text-sm font-semibold ${gradeDelta.tierChange === "up" ? tierStyle.color : "text-muted-foreground"}`}>
+                  <p className={`mt-0.5 text-sm font-semibold ${gradeDelta.tierChange === "up" ? "text-foreground" : "text-muted-foreground"}`}>
                     {gradeDelta.tierChange === "up" ? `${tierLabel(grade.tier)} 승급!` : "등급이 내려갔어요"}
                   </p>
                 )}

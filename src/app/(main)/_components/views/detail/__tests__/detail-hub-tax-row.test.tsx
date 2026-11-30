@@ -22,15 +22,15 @@ describe("상세 허브 세금 행", () => {
     expect(html).toContain("data-screenshot-hide");
     expect(html).toContain("lg:col-span-2");
     expect(html).toContain("세금 일정과 연말 절세 시뮬레이션");
-    expect(html).not.toContain("text-orange-600");
+    expect(html).not.toContain("text-orange-700");
   });
   it("임박이면 날짜만 주황, 아니면 muted", () => {
     h.line = { dueLabel: "12/1~12/15", title: "종합부동산세 신고·납부", imminent: true };
     const html = renderToStaticMarkup(<DetailHub />);
     expect(html).toContain("12/1~12/15");
     expect(html).toContain("종합부동산세 신고·납부");
-    expect(html).toContain("text-orange-600");
+    expect(html).toContain("text-orange-700");
     h.line = { dueLabel: "12/1~12/15", title: "종합부동산세 신고·납부", imminent: false };
-    expect(renderToStaticMarkup(<DetailHub />)).not.toContain("text-orange-600");
+    expect(renderToStaticMarkup(<DetailHub />)).not.toContain("text-orange-700");
   });
 });

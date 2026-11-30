@@ -4,6 +4,7 @@
 // 코인은 국내/해외·증권사 분할 개념이 없어 증권사 select 대신 거래소(exchange) select만 두고,
 // resolveMatch도 symbol 단일 매칭으로 단순화했다(S-4.30).
 
+import { ASSET_THEME } from "@/config/theme";
 import { useState, useRef, useMemo } from "react";
 import { track, trackParse } from "@/lib/analytics/ga";
 import { ImageUp, Loader2, CheckSquare, Square } from "lucide-react";
@@ -379,7 +380,7 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
                     </button>
                     <div className="flex-1 min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2">
-                        <span className={`text-xs font-bold ${t.type === "buy" ? "text-red-500" : "text-blue-500"}`}>
+                        <span className={`text-xs font-bold ${t.type === "buy" ? ASSET_THEME.profit : ASSET_THEME.loss}`}>
                           {t.type === "buy" ? "매수" : "매도"}
                         </span>
                         <span className="text-sm font-medium truncate">{t.name}</span>

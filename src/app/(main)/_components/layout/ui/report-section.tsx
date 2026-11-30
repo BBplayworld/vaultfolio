@@ -3,11 +3,12 @@
 
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { ASSET_THEME } from "@/config/theme";
 
 // 대주제 섹션 외피 — 라이트는 배경 톤차(카드 흰색 vs 캔버스)만으로 구분, 다크만 그림자.
 export const SECTION = "rounded-xl bg-card p-4 space-y-3 dark:shadow-sm";
 // 근거 접기 안 소그룹 라벨 — 뱃지 형태(brand 톤)로 산식 단위를 구분
-export const GROUP_BADGE = "inline-block rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary";
+export const GROUP_BADGE = `inline-block rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold ${ASSET_THEME.primary.badgeText}`;
 
 // 대주제 섹션 아이콘 색 톤 — 제목 텍스트(text-foreground)는 공통으로 유지하고 아이콘 글자색만
 // 섹션별로 달리해 "지금 몇 번째 큰 단락인지"를 은은하게 구분한다. 임의의 새 색을 만들지 않고

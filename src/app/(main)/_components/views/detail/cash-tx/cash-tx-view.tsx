@@ -122,11 +122,11 @@ export function CashTxView() {
         <div className="flex flex-wrap justify-between gap-x-3 gap-y-2 rounded-lg bg-muted/30 dark:bg-card dark:rounded-xl dark:shadow-sm px-3 py-3">
           <div>
             <p className="text-sm text-muted-foreground">입금</p>
-            <p className="text-sm font-bold tabular-nums whitespace-nowrap text-red-500 dark:text-rose-400">+{formatCurrencyDisplay(stats.dep, currency)}</p>
+            <p className={`text-sm font-bold tabular-nums whitespace-nowrap ${ASSET_THEME.profit}`}>+{formatCurrencyDisplay(stats.dep, currency)}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">출금</p>
-            <p className="text-sm font-bold tabular-nums whitespace-nowrap text-blue-500 dark:text-blue-400">−{formatCurrencyDisplay(stats.wd, currency)}</p>
+            <p className={`text-sm font-bold tabular-nums whitespace-nowrap ${ASSET_THEME.loss}`}>−{formatCurrencyDisplay(stats.wd, currency)}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">순유입</p>
@@ -168,7 +168,7 @@ export function CashTxView() {
                     {dividendTag?.stockName && <p data-testid="tx-dividend-stock" className="text-sm max-[360px]:text-xs text-muted-foreground truncate">{dividendTag.stockName}</p>}
                     {t.memo && <TxMemo memo={t.memo} />}
                   </div>
-                  <span className={`text-sm font-bold tabular-nums shrink-0 max-[360px]:ml-auto ${isDep ? "text-red-500 dark:text-rose-400" : "text-blue-500 dark:text-blue-400"}`}>
+                  <span className={`text-sm font-bold tabular-nums shrink-0 max-[360px]:ml-auto ${isDep ? ASSET_THEME.profit : ASSET_THEME.loss}`}>
                     {isDep ? "+" : "−"}{formatCurrencyDisplay(t.amount, t.currency)}
                   </span>
                   <Button size="icon" variant="secondary" className="size-7.5 shrink-0" title="삭제" aria-label="거래 삭제" onClick={() => confirmDelete(t)}>

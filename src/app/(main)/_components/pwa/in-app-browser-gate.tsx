@@ -17,6 +17,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import { InAppExternalGuide } from "./in-app-external-guide";
 import { Z_LAYER } from "@/config/theme";
 import { isTrialMode } from "@/lib/trial/trial-mode";
+import { ASSET_THEME } from "@/config/theme";
 
 /**
  * 인앱 브라우저 하드 게이트 — 카카오톡·네이버 등 인앱 브라우저 진입 시 앱 전체를 가리고
@@ -131,7 +132,7 @@ export function InAppBrowserGate() {
             <div className="flex flex-col items-center gap-4">
               <Label className="text-sm font-medium flex items-center gap-1.5">
                 {pin.length === 4 ? <Lock className="size-3.5 text-primary" /> : <Unlock className="size-3.5 text-muted-foreground" />}
-                데이터 전송용 PIN 번호 <span className="text-rose-500 font-semibold">(4자리, 필수)</span>
+                데이터 전송용 PIN 번호 <span className={`${ASSET_THEME.importantText} font-semibold`}>(4자리, 필수)</span>
               </Label>
               <InputOTP maxLength={4} value={pin} onChange={setPin} autoFocus>
                 <InputOTPGroup>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ASSET_THEME } from "@/config/theme";
 import { useState, useRef, useMemo } from "react";
 import { track, trackParse } from "@/lib/analytics/ga";
 import { ImageUp, Loader2, CheckSquare, Square } from "lucide-react";
@@ -470,7 +471,7 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
                       </button>
                       <div className="flex-1 min-w-0 space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <span className={`text-xs font-bold ${t.type === "buy" ? "text-red-500" : "text-blue-500"}`}>
+                          <span className={`text-xs font-bold ${t.type === "buy" ? ASSET_THEME.profit : ASSET_THEME.loss}`}>
                             {t.type === "buy" ? "매수" : "매도"}
                           </span>
                           <span className="text-sm font-medium truncate">{t.name}</span>

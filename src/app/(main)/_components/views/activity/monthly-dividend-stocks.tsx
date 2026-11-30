@@ -239,11 +239,11 @@ export function MonthlyDividendStocks({ selectedMonth, groups, calc }: Props) {
                   <div role="cell" data-testid="dividend-stock-pershare" className="text-right max-sm:whitespace-nowrap">
                     {!isDomestic && currency === "USD" ? (
                       <>
-                        <p className="text-xs tabular-nums" style={{ color: MAIN_PALETTE[10] }}>${perShareForeign.toFixed(4)}</p>
+                        <p className="text-xs tabular-nums text-foreground">${perShareForeign.toFixed(4)}</p>
                         <p className="text-xs tabular-nums text-muted-foreground">{perShareKRW.toLocaleString()}원</p>
                       </>
                     ) : (
-                      <p className="text-xs tabular-nums" style={{ color: MAIN_PALETTE[10] }}>{perShareKRW.toLocaleString()}원</p>
+                      <p className="text-xs tabular-nums text-foreground">{perShareKRW.toLocaleString()}원</p>
                     )}
                     <p className="text-xs tabular-nums break-keep text-muted-foreground">지금 {stock.quantity}주</p>
                   </div>

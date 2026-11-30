@@ -16,6 +16,8 @@ export const ASSET_THEME = {
   },
   primary: {
     text: "text-primary",
+    // 라벨 배지 글자(bg-primary/10 면 위) — 라이트 text-primary(indigo-500)는 4.01~4.08로 미달 → indigo-700(7.07), 다크 현행(5.192 C4·E9)
+    badgeText: "text-indigo-700 dark:text-primary",
     bgLight: "bg-primary/10",
     border: "border-indigo-600",
   },
@@ -72,7 +74,7 @@ export const ASSET_THEME = {
   cardAmountProfitRow: "flex flex-row items-center gap-1 mt-0.5",
   cardAmountSub: "text-sm font-bold tabular-nums",
   cardAmountRate: "text-sm font-bold tabular-nums",
-  categoryBox: "rounded bg-primary/10 px-2 py-1 text-xs text-primary font-medium font-semibold",
+  categoryBox: "rounded bg-primary/10 px-2 py-1 text-xs text-indigo-700 dark:text-primary font-medium font-semibold",
   todayBox: "inline-flex items-center gap-0.5 rounded bg-muted/60 px-1.5 py-0.5 font-semibold tabular-nums shrink-0",
   inputHeader: "flex items-center justify-between gap-2 px-4 py-2.5 border-primary/30 bg-primary/15 dark:bg-primary/5 border-b-0",
   liabilityBadge: "flex items-center justify-between text-sm rounded-md bg-rose-500/5 border border-rose-200/30 dark:border-rose-900/30 px-2.5 py-1.5",

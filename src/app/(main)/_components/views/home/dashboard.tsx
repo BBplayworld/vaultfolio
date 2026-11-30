@@ -213,11 +213,11 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
                 <span className={`rounded-full flex-shrink-0 size-2.5`} style={{ backgroundColor: color }} />
                 <span className={`text-foreground truncate text-sm`}>{name}</span>
                 <span className={`ml-auto text-sm ${key === 'liability' ? ASSET_THEME.liability : ASSET_THEME.text.default}`}>{fmt(value)}</span>
-                <span className={`font-bold text-sm`} style={{ color: color }}>({pct.toFixed(1)}%)</span>
+                <span className="font-bold text-sm text-foreground tabular-nums">({pct.toFixed(1)}%)</span>
               </div>
             );
           }
-          // 홈: 금액·% 열 정렬(tabular-nums, % 고정폭), 행 높이 40px(상하 gap 0으로 카드 높이 유지)
+          // 홈: 금액·% 열 정렬(tabular-nums, % 고정폭), 행 높이 40px(상하 gap 0으로 카드 높이 유지). % 글자는 foreground — 식별은 점이 맡는다(5.192 C3, §1.3)
           return (
             <div
               key={name}
@@ -229,7 +229,7 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
               <span className="rounded-full flex-shrink-0 size-2.5" style={{ backgroundColor: color }} />
               <span className="text-foreground truncate text-sm min-w-0 whitespace-nowrap">{name}</span>
               <span data-testid={`donut-legend-amount-${key}`} className={`ml-auto text-sm tabular-nums whitespace-nowrap ${key === 'liability' ? ASSET_THEME.liability : ASSET_THEME.text.default}`}>{fmt(value)}</span>
-              <span data-testid={`donut-legend-pct-${key}`} className="w-[4.5rem] shrink-0 text-right font-bold text-sm tabular-nums" style={{ color: color }}>({pct.toFixed(1)}%)</span>
+              <span data-testid={`donut-legend-pct-${key}`} className="w-[4.5rem] shrink-0 text-right font-bold text-sm tabular-nums text-foreground">({pct.toFixed(1)}%)</span>
             </div>
           );
         })}
@@ -426,7 +426,7 @@ export function NetAssetSummaryBox({
             className="absolute top-2 right-2 p-2 inline-flex items-center gap-1 sm:gap-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           >
             <Trophy className={`size-4 sm:size-5 lg:size-6 ${TIER_STYLE[grade.tier].color} ${TIER_STYLE[grade.tier].shadow}`} strokeWidth={2} />
-            <span className={`text-sm md:text-base font-bold tabular-nums ${TIER_STYLE[grade.tier].color}`}>{grade.overall}</span>
+            <span className="text-sm md:text-base font-bold tabular-nums text-foreground">{grade.overall}</span>
           </button>
         )}
         <div className={hasRightSide ? "flex items-center justify-between" : ""}>
