@@ -61,7 +61,7 @@ describe("WHATS_NEW 데이터 형식", () => {
     expect(e.body).toBe("증권사 화면의 총 평가금액과 맞춘 결과가 같으면 한\u00a0줄로 알려 줘요");
     expect(e.featureId).toBeUndefined();
     expect(e.trialHidden).toBe(true);
-    expect(WHATS_NEW.filter((x) => x.trialHidden).map((x) => x.id)).toEqual(["20261127-02", "20261127-04"]);
+    expect(WHATS_NEW.filter((x) => x.trialHidden).map((x) => x.id)).toEqual(["20261130-02", "20261127-02", "20261127-04"]);
   });
 
   it("5.166 받은 배당(5.173 #350 보충): 본문은 하단 `상세`부터 계좌 펼침까지 모든 단계, id·바로 가기 유지(C148)", () => {
@@ -105,12 +105,13 @@ describe("WHATS_NEW 데이터 형식", () => {
     expect(WHATS_NEW.filter((x) => x.id.startsWith("20261130"))).toHaveLength(2); // 릴리스당 1줄(C86) — 5.188 1줄 + 5.189 1줄
   });
 
-  it("5.189 P2 추정: 배지가 기록 모자란 구간에만 붙어 바로 가기 없음, 1줄(C86·C87)", () => {
+  it("5.189 P2 추정: 배지가 기록 모자란 구간에만 붙어 바로 가기 없음, 체험 기본 화면에 배지가 없어 숨김, 1줄(C86·C87·C126)", () => {
     const e = WHATS_NEW.find((x) => x.id === "20261130-02")!;
     expect(WHATS_NEW[1]).toBe(e);
     expect(e.title).toBe("지난 변화를 어림한 원인은 추정으로 적어요");
     expect(e.body).toBe("변화 원인 배지의 예측을 추정으로 바꿨어요");
     expect(e.featureId).toBeUndefined();
+    expect(e.trialHidden).toBe(true);
   });
 
   it("길이: title 2~32자, body 48자 이하", () => {

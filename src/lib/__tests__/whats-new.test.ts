@@ -84,10 +84,10 @@ describe("visibleWhatsNew — 체험에서 볼 수 없는 항목 숨김(C126, 5.
   it("체험이 아니면 목록 그대로, 체험이면 trialHidden 항목만 빠진다", () => {
     expect(visibleWhatsNew(WHATS_NEW, false)).toBe(WHATS_NEW);
     const hidden = WHATS_NEW.filter((x) => x.trialHidden).map((x) => x.id);
-    expect(hidden).toEqual(["20261127-02", "20261127-04"]);
+    expect(hidden).toEqual(["20261130-02", "20261127-02", "20261127-04"]);
     const trial = visibleWhatsNew(WHATS_NEW, true);
-    expect(trial).toHaveLength(WHATS_NEW.length - 2);
-    expect(trial.some((x) => x.id === "20261127-02" || x.id === "20261127-04")).toBe(false);
+    expect(trial).toHaveLength(WHATS_NEW.length - hidden.length);
+    expect(trial.some((x) => hidden.includes(x.id))).toBe(false);
   });
   it("체험: 홈 팁 N = 시트 '새' 개수이고 숨긴 항목은 시트 목록·제목에도 없다(실제 목록, C127)", () => {
     const trial = visibleWhatsNew(WHATS_NEW, true);
