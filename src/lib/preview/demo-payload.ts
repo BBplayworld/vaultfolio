@@ -120,10 +120,38 @@ function alignDailyToCashTx(out: Record<string, unknown>): void {
   });
 }
 
+type DemoYear = { year?: unknown; netAsset?: number; note?: string };
+
+/**
+ * 작년 말 값을 월 기록과 잇는다(5.193 #398 B2, 데모 전용).
+ * 데모 JSON의 작년 말 값(@PY)은 '월 기록이 모두 올해인' 기준일(4~12월)에 맞춰 적혀 있다. 기준일이 1~3월이면 월 기록이 작년 12월에 걸쳐
+ * 연 체인의 시작은 그 12월 기록인데 Hero의 시작은 @PY 값이라 둘이 어긋난다(1/11 기록 안 된 변화 75%, 1/1~1/10 `11/28 이후 결산`).
+ * 작년 12월 월 기록이 있으면: 작년 말 값 = 그 기록의 순자산, 원래 값은 재작년 말 항목으로 옮긴다(그 해 결산의 시작).
+ * 재작년 항목이 이미 있거나 작년 항목이 없으면 그대로 둔다. 작년 항목이 목록 맨 앞인 순서는 유지한다.
+ */
+function linkPrevYearEnd(out: Record<string, unknown>, today: string): void {
+  const ad = out.assetData as { yearlyNetAssets?: DemoYear[] } | undefined;
+  const monthly = (out.snapshots as { monthly?: { month?: unknown; netAsset?: number }[] } | undefined)?.monthly;
+  const list = ad?.yearlyNetAssets;
+  if (!ad || !Array.isArray(list) || !Array.isArray(monthly)) return;
+  const py = Number(today.slice(0, 4)) - 1;
+  const dec = monthly.find((m) => m?.month === `${py}-12`);
+  const idx = list.findIndex((y) => y?.year === py);
+  if (typeof dec?.netAsset !== "number" || idx < 0 || list.some((y) => y?.year === py - 1)) return;
+  const authored = list[idx];
+  ad.yearlyNetAssets = [
+    ...list.slice(0, idx),
+    { ...authored, netAsset: dec.netAsset },
+    ...list.slice(idx + 1),
+    { ...authored, year: py - 1 },
+  ];
+}
+
 /** 데모 원본(JSON)의 날짜 토큰을 기준일(YYYY-MM-DD, KST) 기준으로 변환한 새 객체. 원본은 변경하지 않는다. */
 export function materializeDemo(raw: unknown, today: string): Record<string, unknown> {
   const out = walk(raw, today) as Record<string, unknown>;
   alignDailyToCashTx(out);
+  linkPrevYearEnd(out, today);
   return out;
 }
 

@@ -307,7 +307,17 @@ describe("평단 재기준 전후 원인 분해 일치(기록 원가를 같은 �
       const a = causes(after, RATES_LIVE, today);
       const b = causes(before, RATES_LIVE, today);
       expect(b.year).not.toBe("null");
-      for (const key of ["home", "1w", "1m", "3m", "ytd", "month", "year"] as const) expect(a[key], key).toEqual(b[key]);
+      // 5.193 #398 B2: 1~3월에는 재작년 말 항목(12/31 예측 앵커)이 생겨 3개월·올해(computePeriodAttribution, 화면 미사용)의 시작점이 그 앵커가 된다 —
+      // 그 구간의 코인 매수 추정(매수일 × 평단 × 수량)이 평단을 따르므로 주식 케이스(위)와 같은 규칙: 합계는 같고 매수·시세 사이에서만 옮겨 간다
+      const anchored = p.assetData.yearlyNetAssets.some((y) => y.year < Number(today.slice(0, 4)) - 1);
+      for (const key of ["home", "1w", "1m", "month", "year", ...(anchored ? [] : ["3m", "ytd"] as const)] as const) expect(a[key], key).toEqual(b[key]);
+      if (anchored) for (const key of ["3m", "ytd"] as const) {
+        const x = a[key]!; const y = b[key]!;
+        const sum = (o: Record<string, number>) => Object.values(o).reduce((m, v) => m + v, 0);
+        expect(Math.abs(sum(x) - sum(y)), key).toBeLessThanOrEqual(3);
+        const diff = Object.keys({ ...x, ...y }).filter((c) => Math.abs((x[c] ?? 0) - (y[c] ?? 0)) > 2);
+        for (const c of diff) expect(["buy:crypto", "price", "price:crypto"], `${key}.${c}`).toContain(c);
+      }
       // 주식 원가 칸은 건드리지 않는다 — 코인 칸과 합계만
       for (const [i, r] of after.daily.entries()) if (r.cost && before.daily[i].cost) { expect(r.cost.stock).toBe(before.daily[i].cost!.stock); expect(r.cost.total - before.daily[i].cost!.total).toBe(r.cost.crypto - before.daily[i].cost!.crypto); }
       expect(nextData.cryptoTransactions).toBe(before.data.cryptoTransactions); // 거래 단가는 옮기지 않는다(올해 결산 '넣은 돈'에 번진다)

@@ -345,3 +345,54 @@ function materializeDemoRawDaily(today: string) {
 function materializeDemoRawMonthly(today: string) {
   return (materializeDemo({ snapshots: demoRaw.snapshots }, today) as unknown as P).snapshots.monthly;
 }
+
+describe("5.193 #398 B2 — 1~3월에도 작년 말 값이 월 기록과 이어진다", () => {
+  it("스윕: 연 원인 합(기간 행 포함) = Hero, 기록 전 행 ≤ Hero, 측정 구간 기록 안 된 변화 ≤ 20%, 1/1~1/10은 닫힌 `2026년 결산`(증감 > 0)", () => {
+    const bad: string[] = [];
+    for (const today of SWEEP_DAYS) {
+      const { year } = screensAt(today);
+      if (!year) { bad.push(`${today} 연 없음`); continue; }
+      const early = today >= "2027-01-01" && today <= "2027-01-10";
+      if (year.title !== (early ? "2026년 결산" : "올해 결산")) bad.push(`${today} 제목 ${year.title}`);
+      if (early && !(year.total > 0)) bad.push(`${today} 증감 ${year.total}`);
+      if (Math.abs(year.period ?? 0) > Math.abs(year.total)) bad.push(`${today} 기록 전 ${year.period} > ${year.total}`);
+      if (!unrecordedOk(year)) bad.push(`${today} 기록 안 된 변화 ${amountOf(year, "unrecorded")} / ${year.delta}`);
+      if (Math.abs((year.period ?? 0) + year.causes.reduce((s, c) => s + c.amount, 0) - year.total) >= 10) bad.push(`${today} 합 ≠ Hero`);
+    }
+    expect(bad).toEqual([]);
+  });
+  it("스윕: 보이는 월 결산 창(@M-2·@M-1·@M0)마다 기록 안 된 변화 ≤ 20%, 원인 합 = 증감", () => {
+    const bad: string[] = [];
+    for (const today of SWEEP_DAYS) {
+      for (const m of screensAt(today).months) {
+        if (!unrecordedOk(m)) bad.push(`${today} ${m.month} ${amountOf(m, "unrecorded")} / ${m.delta}`);
+        if (m.causes.reduce((s, c) => s + c.amount, 0) !== m.delta) bad.push(`${today} ${m.month} 합 ≠ 증감`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it.each(["2026-11-30", "2026-12-20", "2027-03-05"])("%s: 연 결론이 보이고 넣은 돈 비중 20~40", (today) => {
+    const { year } = screensAt(today);
+    expect(year!.conclusion!.n).toBeGreaterThanOrEqual(20);
+    expect(year!.conclusion!.n).toBeLessThanOrEqual(40);
+  });
+  it("2027-01-10: `2026년 결산` = 작년 말 기록 − 재작년 말, 원인 합 = Hero", () => {
+    const { year } = screensAt("2027-01-10");
+    const p = load("2027-01-10");
+    const dec = p.snapshots.monthly.find((m) => m.month === "2026-12")!;
+    expect(year!.title).toBe("2026년 결산");
+    expect(year!.total).toBe(Math.round(dec.netAsset) - 527_300_000);
+    expect((year!.period ?? 0) + year!.causes.reduce((s, c) => s + c.amount, 0)).toBe(year!.total);
+  });
+  it("작년 12월 월 기록이 있을 때만 작년 말 = 그 기록, 원래 값은 재작년 말로(목록 맨 앞은 작년 항목)", () => {
+    const jan = load("2027-01-10");
+    const dec = jan.snapshots.monthly.find((m) => m.month === "2026-12")!;
+    expect(jan.assetData.yearlyNetAssets.map((y) => [y.year, y.netAsset])).toEqual([[2026, dec.netAsset], [2025, 527_300_000]]);
+    const mar = load("2027-03-05");
+    expect(mar.assetData.yearlyNetAssets.map((y) => y.year)).toEqual([2026, 2025]);
+    expect(mar.assetData.yearlyNetAssets[0].netAsset).toBe(mar.snapshots.monthly.find((m) => m.month === "2026-12")!.netAsset);
+    for (const today of ["2026-11-30", "2026-12-31", "2027-04-01"]) {
+      expect(load(today).assetData.yearlyNetAssets.map((y) => [y.year, y.netAsset]), today).toEqual([[Number(today.slice(0, 4)) - 1, 527_300_000]]);
+    }
+  });
+});
