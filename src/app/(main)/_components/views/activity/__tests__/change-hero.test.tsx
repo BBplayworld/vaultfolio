@@ -124,3 +124,23 @@ describe("월 탭 원인 정렬·접기(A2)", () => {
     expect(Number(html.match(/data-testid="cause-more" data-value="-?\d+" data-width="([\d.]+)"/)?.[1])).toBe(4.2);
   });
 });
+
+// 5.191 ui R4·R5 — 블록 안 모든 행이 같은 금액 열 폭(--cause-amt)을 써 트랙 폭이 같고, md 이상은 금액이 트랙 바로 옆
+import { causeAmountWidth } from "../change-hero";
+describe("원인 행 금액 열 공유(ui R5)·md 왼쪽 정렬(ui R4)", () => {
+  it("가장 긴 금액(펼침·외 N개 포함)으로 폭을 정한다", () => {
+    expect(causeAmountWidth(["+1,000원", "+10,000,000원", "−5원"])).toBe("calc(9.9ch + 1.2em)"); // `+10,000,000` 부호·숫자 9 + 쉼표 2 × 0.45
+    const html = renderToStaticMarkup(<CauseBlock scope="month" mapped={F2} estimatedLabel="추정" />);
+    // F2 가장 긴 금액 = +2,000,000원(9자리 문자) — 접힌 행까지 포함
+    expect(html).toContain(`--cause-amt:${causeAmountWidth(["+2,000,000원"])}`);
+  });
+  it("모든 행·외 N개 줄이 같은 열 정의(var(--cause-amt))와 md:justify-start, 360 미만 이름 5.5rem", () => {
+    const html = renderToStaticMarkup(<CauseBlock scope="month" mapped={F2} estimatedLabel="추정" />);
+    const grids = [...html.matchAll(/data-testid="cause-(?:row|more)"[^>]*class="([^"]*)"/g)].map((m) => m[1].match(/grid-cols-\[[^\]]+\](?: max-\[360px\]:grid-cols-\[[^\]]+\])? md:grid-cols-\[[^\]]+\]/)![0]);
+    expect(grids.length).toBe(F2.causes.length + 1);
+    expect(new Set(grids).size).toBe(1);
+    expect(grids[0]).toContain("var(--cause-amt,auto)");
+    expect(grids[0]).toContain("max-[360px]:grid-cols-[minmax(0,5.5rem)");
+    expect(html).toMatch(/data-testid="cause-row"[^>]*class="[^"]*md:justify-start/);
+  });
+});

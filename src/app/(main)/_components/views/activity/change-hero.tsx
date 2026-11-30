@@ -407,8 +407,19 @@ export interface CauseBarRow {
   hint?: string;           // 행 이름 뒤 도움말(InfoHint summary)
   hintBody?: ReactNode;    // 도움말 본문(연 기간 행 입출금 안내)
 }
-// md 이상은 막대 트랙 상한 24rem(ui R3) — 넓은 화면에서 이름 → 금액 시선 거리·최소 막대가 점처럼 보이는 것 방지
-const CAUSE_GRID = "grid min-h-8 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto_1rem] md:grid-cols-[minmax(0,7rem)_minmax(0,24rem)_auto_1rem] items-center gap-x-2";
+// 행 열 = 이름 | 트랙 | 금액 | 쉐브론. 금액 열 폭은 블록 안 모든 행이 같은 값(`--cause-amt`, CauseBarRows가 가장 긴 금액으로 정함)이라
+// 행마다 트랙 폭이 같다(ui R5 — 100% 막대 끝 = 다른 행 트랙 끝). md 이상 트랙 상한 24rem + 왼쪽 정렬(ui R3·R4 — 금액이 트랙 바로 옆),
+// 360 미만(max-[360px], 경계 규약 #332)은 이름 열 5.5rem·이름 줄바꿈 허용(320 트랙 확보)
+const CAUSE_GRID = "grid min-h-8 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_var(--cause-amt,auto)_1rem] max-[360px]:grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_var(--cause-amt,auto)_1rem] md:grid-cols-[minmax(0,7rem)_minmax(0,24rem)_var(--cause-amt,auto)_1rem] md:justify-start items-center gap-x-2 text-sm";
+/** 금액 열 폭(ui R5) — 가장 긴 금액 문자열 기준. 숫자·부호 1ch, 쉼표 0.45ch, 끝 `원`+여유 1.2em(320 실측: `+10,000,000원` 글자 103px ↔ 열 ≈104px) */
+export function causeAmountWidth(texts: readonly string[]): string {
+  const ch = Math.max(1, ...texts.map((t) => {
+    const body = t.replace(/원$/, "");
+    const commas = (body.match(/,/g) ?? []).length;
+    return body.length - commas + commas * 0.45;
+  }));
+  return `calc(${Math.round(ch * 100) / 100}ch + 1.2em)`;
+}
 /** 막대 길이(%) — |값| ÷ 보이는 행 최댓값, 최소 3% */
 export function causeBarWidth(amount: number, max: number): number {
   if (max <= 0) return 3;
@@ -430,7 +441,7 @@ function CauseBarLine({ row, max, groupEstimated, estimatedLabel, i, animate = t
       style={animate ? { animationDelay: `${Math.min(i, 5) * 40}ms`, animationFillMode: "backwards" } : undefined}
     >
       <span className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-sm text-muted-foreground">
-        <span className="whitespace-nowrap">{row.label}</span>
+        <span className="whitespace-nowrap max-[360px]:whitespace-normal max-[360px]:break-keep">{row.label}</span>
         {row.hint && <span data-screenshot-hide className="inline-flex"><InfoHint summary={row.hint}>{row.hintBody}</InfoHint></span>}
         {row.estimated && !groupEstimated && <span data-testid="cause-estimated-badge" className={CAUSE_BADGE}>{estimatedLabel}</span>}
       </span>
@@ -460,8 +471,10 @@ export function CauseBarRows({ rows, total, groupEstimated, estimatedLabel }: {
   // 그룹 배지가 없고 추정 행이 접힌 쪽에만 있을 때 `외 N개` 줄에 같은 문구 배지
   const restOnlyEstimated = !groupEstimated && rest.some((c) => c.estimated) && !top.some((c) => c.estimated);
   const restWidth = causeBarWidth(restSum, max);
+  // 금액 열 폭 공유 — 보이는 행·펼침 행·`외 N개` 금액 중 가장 긴 문자열
+  const amtWidth = causeAmountWidth([...ordered.map((r) => signed(r.amount)), ...(folded ? [restSum === 0 ? formatPriceByMode(0) : signed(restSum)] : [])]);
   return (
-    <div>
+    <div data-testid="cause-rows" style={{ "--cause-amt": amtWidth } as React.CSSProperties}>
       {top.map((r, i) => <CauseBarLine key={r.key} row={r} max={max} groupEstimated={groupEstimated} estimatedLabel={estimatedLabel} i={i} />)}
       {folded && (
         <>
