@@ -1,0 +1,1319 @@
+{
+ "home-375-light": [
+  {
+   "t": "550,699,200원",
+   "r": 2.81,
+   "need": 3,
+   "size": 24,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight text-orange-600 dark:t",
+   "tid": "",
+   "y": 184
+  },
+  {
+   "t": "▲ +3만원",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 16,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "whitespace-nowrap",
+   "tid": "",
+   "y": 218
+  },
+  {
+   "t": "( 0.0% )",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-sm font-bold ml-1 whitespace-nowrap",
+   "tid": "",
+   "y": 220
+  },
+  {
+   "t": "+14만원",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "shrink-0 text-sm font-semibold tabular-nums text-rose-600 dark:text-rose-400",
+   "tid": "home-cause-line",
+   "y": 246
+  },
+  {
+   "t": "( 90.6 %)",
+   "r": 4.19,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "rgb(91, 111, 191)",
+   "fg": [
+    91,
+    111,
+    191
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "w-[4.5rem] shrink-0 text-right font-bold text-sm tabular-nums",
+   "tid": "donut-legend-pct-realEstate",
+   "y": 632
+  },
+  {
+   "t": "( 6.0 %)",
+   "r": 1.75,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "rgb(214, 183, 46)",
+   "fg": [
+    214,
+    183,
+    46
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "w-[4.5rem] shrink-0 text-right font-bold text-sm tabular-nums",
+   "tid": "donut-legend-pct-financial",
+   "y": 672
+  },
+  {
+   "t": "2,050만원",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 400,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "ml-auto text-sm tabular-nums whitespace-nowrap text-rose-600 dark:text-rose-400",
+   "tid": "donut-legend-amount-liability",
+   "y": 712
+  },
+  {
+   "t": "( 3.5 %)",
+   "r": 3.64,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "rgb(192, 98, 90)",
+   "fg": [
+    192,
+    98,
+    90
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "w-[4.5rem] shrink-0 text-right font-bold text-sm tabular-nums",
+   "tid": "donut-legend-pct-liability",
+   "y": 712
+  },
+  {
+   "t": "세금",
+   "r": 3.2,
+   "need": 4.5,
+   "size": 12,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    239,
+    230
+   ],
+   "cls": "rounded bg-orange-500/10 dark:bg-orange-500/5 px-1.5 py-0.5 text-xs font-bold text-orange-",
+   "tid": "home-tip",
+   "y": 1018
+  }
+ ],
+ "d-hub-375-light": [
+  {
+   "t": "~11/30",
+   "r": 2.83,
+   "need": 4.5,
+   "size": 14,
+   "w": 500,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    228,
+    229,
+    230
+   ],
+   "cls": "font-medium tabular-nums text-orange-600 dark:text-orange-400",
+   "tid": "detail-hub-tax-sub",
+   "y": 845
+  }
+ ],
+ "d-stock-375-light": [
+  {
+   "t": "+ 2,425,300원",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 16,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-base font-bold tabular-nums whitespace-nowrap text-rose-600 dark:text-rose-400",
+   "tid": "",
+   "y": 258
+  },
+  {
+   "t": "( + 20.03 %)",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-sm font-bold tabular-nums whitespace-nowrap text-rose-600 dark:text-rose-400",
+   "tid": "",
+   "y": 261
+  },
+  {
+   "t": "31.3 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "whitespace-nowrap text-sm font-semibold text-primary tabular-nums",
+   "tid": "stock-row-share",
+   "y": 633
+  },
+  {
+   "t": "+ 585,000원",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 633
+  },
+  {
+   "t": "( + 14.8 %)",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 633
+  },
+  {
+   "t": "국내주식",
+   "r": 3.28,
+   "need": 4.5,
+   "size": 11,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    217,
+    217,
+    235
+   ],
+   "cls": "inline-flex items-center justify-center border w-fit whitespace-nowrap shrink-0 [&>svg]:si",
+   "tid": "stock-page-entry",
+   "y": 678
+  },
+  {
+   "t": "국내",
+   "r": 3.63,
+   "need": 4.5,
+   "size": 11,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    229,
+    228,
+    244
+   ],
+   "cls": "inline-flex items-center justify-center border w-fit whitespace-nowrap [&>svg]:size-3 gap-",
+   "tid": "detail-sub-tile",
+   "y": 1049
+  },
+  {
+   "t": "+ 585,000원 ( + 14.8 %)",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    243,
+    243,
+    243
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400",
+   "tid": "profit-text",
+   "y": 1047
+  },
+  {
+   "t": "26.6 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "whitespace-nowrap text-sm font-semibold text-primary tabular-nums",
+   "tid": "stock-row-share",
+   "y": 1122
+  },
+  {
+   "t": "+ 897,300원",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 1134
+  },
+  {
+   "t": "( + 30.3 %)",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 1134
+  },
+  {
+   "t": "15.2 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "whitespace-nowrap text-sm font-semibold text-primary tabular-nums",
+   "tid": "stock-row-share",
+   "y": 1222
+  },
+  {
+   "t": "+ 315,000원",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 1234
+  },
+  {
+   "t": "( + 16.7 %)",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 1234
+  },
+  {
+   "t": "10.2 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "whitespace-nowrap text-sm font-semibold text-primary tabular-nums",
+   "tid": "stock-row-share",
+   "y": 1321
+  },
+  {
+   "t": "+ 308,000원",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 1321
+  },
+  {
+   "t": "( + 26.1 %)",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 1321
+  },
+  {
+   "t": "10.2 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "whitespace-nowrap text-sm font-semibold text-primary tabular-nums",
+   "tid": "stock-row-share",
+   "y": 1397
+  },
+  {
+   "t": "+ 120,000원",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 1397
+  },
+  {
+   "t": "( + 8.8 %)",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 1397
+  },
+  {
+   "t": "6.5 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "whitespace-nowrap text-sm font-semibold text-primary tabular-nums",
+   "tid": "stock-row-share",
+   "y": 1472
+  },
+  {
+   "t": "+ 200,000원",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 1484
+  },
+  {
+   "t": "( + 26.7 %)",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 1484
+  }
+ ],
+ "d-re-375-light": [
+  {
+   "t": "+ 35,840,000원",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 16,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-base font-bold tabular-nums whitespace-nowrap text-rose-600 dark:text-rose-400",
+   "tid": "",
+   "y": 250
+  },
+  {
+   "t": "( + 7.2 %)",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-sm font-bold tabular-nums whitespace-nowrap text-rose-600 dark:text-rose-400",
+   "tid": "",
+   "y": 253
+  },
+  {
+   "t": "100.0 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-semibold text-primary",
+   "tid": "row-share",
+   "y": 498
+  },
+  {
+   "t": "+ 35,840,000원",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 498
+  },
+  {
+   "t": "( + 7.2 %)",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 498
+  }
+ ],
+ "d-crypto-375-light": [
+  {
+   "t": "+ 1,000,000원",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 16,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-base font-bold tabular-nums whitespace-nowrap text-rose-600 dark:text-rose-400",
+   "tid": "",
+   "y": 250
+  },
+  {
+   "t": "( + 16.67 %)",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-sm font-bold tabular-nums whitespace-nowrap text-rose-600 dark:text-rose-400",
+   "tid": "",
+   "y": 253
+  },
+  {
+   "t": "100.0 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "font-semibold text-primary",
+   "tid": "row-share",
+   "y": 458
+  },
+  {
+   "t": "+ 1,000,000원",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 456
+  },
+  {
+   "t": "( + 16.7 %)",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 456
+  }
+ ],
+ "d-cash-375-light": [
+  {
+   "t": "72.3 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-semibold text-primary",
+   "tid": "row-share",
+   "y": 594
+  },
+  {
+   "t": "17.3 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-semibold text-primary",
+   "tid": "row-share",
+   "y": 703
+  },
+  {
+   "t": "10.3 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-semibold text-primary",
+   "tid": "row-share",
+   "y": 779
+  }
+ ],
+ "d-loan-375-light": [
+  {
+   "t": "− 88,833원",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "font-bold tabular-nums text-rose-600 dark:text-rose-400",
+   "tid": "",
+   "y": 254
+  },
+  {
+   "t": "− 106만원",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "font-bold tabular-nums text-rose-600 dark:text-rose-400",
+   "tid": "",
+   "y": 254
+  },
+  {
+   "t": "100.0 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-semibold text-primary",
+   "tid": "row-share",
+   "y": 498
+  },
+  {
+   "t": "20,500,000원",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums leading-tight text-rose-600 dark:text-rose-400",
+   "tid": "detail-list-box-loans",
+   "y": 489
+  }
+ ],
+ "p-hub-375-light": [],
+ "p-div-375-light": [],
+ "p-report-375-light": [
+  {
+   "t": "골드",
+   "r": 2.13,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "lab(72.7183 31.8672 97.9407)",
+   "fg": [
+    254,
+    154,
+    0
+   ],
+   "bg": [
+    255,
+    255,
+    255
+   ],
+   "cls": "text-amber-500",
+   "tid": "report-tab-grade",
+   "y": 206
+  }
+ ],
+ "home-375-dark": [
+  {
+   "t": "( 90.6 %)",
+   "r": 4.14,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "rgb(91, 111, 191)",
+   "fg": [
+    91,
+    111,
+    191
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "w-[4.5rem] shrink-0 text-right font-bold text-sm tabular-nums",
+   "tid": "donut-legend-pct-realEstate",
+   "y": 632
+  },
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 1171
+  }
+ ],
+ "d-hub-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 949
+  }
+ ],
+ "d-stock-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 1649
+  }
+ ],
+ "d-crypto-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 597
+  }
+ ],
+ "d-cash-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 912
+  }
+ ],
+ "d-loan-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 615
+  }
+ ],
+ "p-hub-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 828
+  }
+ ],
+ "p-div-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 471
+  }
+ ],
+ "p-report-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 1255
+  }
+ ]
+}

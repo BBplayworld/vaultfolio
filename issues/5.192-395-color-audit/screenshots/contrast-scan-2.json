@@ -1,0 +1,2016 @@
+{
+ "d-stockpage-375-light": [
+  {
+   "t": "국내주식",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 11,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "inline-flex items-center justify-center border w-fit whitespace-nowrap shrink-0 [&>svg]:si",
+   "tid": "stock-page-head",
+   "y": 188
+  }
+ ],
+ "d-cash-row-375-light": [
+  {
+   "t": "72.3 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-semibold text-primary",
+   "tid": "row-share",
+   "y": 594
+  },
+  {
+   "t": "17.3 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-semibold text-primary",
+   "tid": "row-share",
+   "y": 703
+  },
+  {
+   "t": "10.3 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-semibold text-primary",
+   "tid": "row-share",
+   "y": 779
+  }
+ ],
+ "p-grade-375-light": [
+  {
+   "t": "골드",
+   "r": 1.48,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "lab(72.7183 31.8672 97.9407)",
+   "fg": [
+    254,
+    154,
+    0
+   ],
+   "bg": [
+    215,
+    215,
+    215
+   ],
+   "cls": "text-amber-500",
+   "tid": "report-tab-grade",
+   "y": 206
+  },
+  {
+   "t": "골드",
+   "r": 2.13,
+   "need": 3,
+   "size": 24,
+   "w": 700,
+   "color": "lab(72.7183 31.8672 97.9407)",
+   "fg": [
+    254,
+    154,
+    0
+   ],
+   "bg": [
+    255,
+    255,
+    255
+   ],
+   "cls": "text-2xl font-bold text-amber-500",
+   "tid": "report-panel-grade",
+   "y": 336
+  },
+  {
+   "t": "+ 37,909,200원",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 20,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    243,
+    243,
+    243
+   ],
+   "cls": "font-semibold tabular-nums text-rose-600 dark:text-rose-400 text-xl md:text-2xl font-bold",
+   "tid": "report-panel-grade",
+   "y": 611
+  },
+  {
+   "t": "( + 7.1 %)",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 16,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    243,
+    243,
+    243
+   ],
+   "cls": "text-base font-bold tabular-nums text-rose-600 dark:text-rose-400",
+   "tid": "report-panel-grade",
+   "y": 614
+  },
+  {
+   "t": "+ 37,473,968원",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    243,
+    243,
+    243
+   ],
+   "cls": "font-semibold tabular-nums text-rose-600 dark:text-rose-400 text-sm font-bold",
+   "tid": "report-panel-grade",
+   "y": 698
+  },
+  {
+   "t": "( + 7.3 %)",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    243,
+    243,
+    243
+   ],
+   "cls": "text-sm font-semibold tabular-nums text-rose-600 dark:text-rose-400",
+   "tid": "report-panel-grade",
+   "y": 718
+  },
+  {
+   "t": "+ 435,232원",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    243,
+    243,
+    243
+   ],
+   "cls": "font-semibold tabular-nums text-rose-600 dark:text-rose-400 text-sm font-bold",
+   "tid": "report-panel-grade",
+   "y": 766
+  },
+  {
+   "t": "( + 2.1 %)",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    243,
+    243,
+    243
+   ],
+   "cls": "text-sm font-semibold tabular-nums text-rose-600 dark:text-rose-400",
+   "tid": "report-panel-grade",
+   "y": 786
+  },
+  {
+   "t": "연도별 자산 변화 보기",
+   "r": 4.12,
+   "need": 4.5,
+   "size": 14,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    243,
+    243,
+    243
+   ],
+   "cls": "text-pretty break-keep",
+   "tid": "axis-link-growth",
+   "y": 1150
+  },
+  {
+   "t": "주식 X-Ray 보기",
+   "r": 4.12,
+   "need": 4.5,
+   "size": 14,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    243,
+    243,
+    243
+   ],
+   "cls": "text-pretty break-keep",
+   "tid": "axis-link-diversification",
+   "y": 1383
+  },
+  {
+   "t": "현금 보기",
+   "r": 4.12,
+   "need": 4.5,
+   "size": 14,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    243,
+    243,
+    243
+   ],
+   "cls": "text-pretty break-keep",
+   "tid": "axis-link-habit",
+   "y": 1420
+  }
+ ],
+ "p-change-day-375-light": [
+  {
+   "t": "5.38억",
+   "r": 3.58,
+   "need": 4.5,
+   "size": 11,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    255,
+    255
+   ],
+   "cls": "hidden min-[375px]:max-sm:inline",
+   "tid": "",
+   "y": 612
+  },
+  {
+   "t": "5.39억",
+   "r": 3.58,
+   "need": 4.5,
+   "size": 11,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    255,
+    255
+   ],
+   "cls": "hidden min-[375px]:max-sm:inline",
+   "tid": "",
+   "y": 710
+  },
+  {
+   "t": "5.39억",
+   "r": 3.58,
+   "need": 4.5,
+   "size": 11,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    255,
+    255
+   ],
+   "cls": "hidden min-[375px]:max-sm:inline",
+   "tid": "",
+   "y": 808
+  },
+  {
+   "t": "5.5억",
+   "r": 3.58,
+   "need": 4.5,
+   "size": 11,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    255,
+    255
+   ],
+   "cls": "hidden min-[375px]:max-sm:inline",
+   "tid": "",
+   "y": 906
+  },
+  {
+   "t": "5.5억",
+   "r": 3.58,
+   "need": 4.5,
+   "size": 11,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    255,
+    255
+   ],
+   "cls": "hidden min-[375px]:max-sm:inline",
+   "tid": "",
+   "y": 906
+  }
+ ],
+ "p-change-month-375-light": [
+  {
+   "t": "진행 중",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "inline-block rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary whites",
+   "tid": "monthly-log-toggle-2026-11",
+   "y": 1056
+  },
+  {
+   "t": "+10,000,000원",
+   "r": 3.8,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    235,
+    235,
+    235
+   ],
+   "cls": "sm:min-w-28 sm:shrink-0 sm:text-right font-semibold text-rose-600 dark:text-rose-400",
+   "tid": "monthly-log-group-2026-11-realEstate",
+   "y": 1136
+  },
+  {
+   "t": "+511,956원",
+   "r": 3.8,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    235,
+    235,
+    235
+   ],
+   "cls": "sm:min-w-28 sm:shrink-0 sm:text-right font-semibold text-rose-600 dark:text-rose-400",
+   "tid": "monthly-log-group-2026-11-stocks",
+   "y": 1184
+  },
+  {
+   "t": "+190,272원",
+   "r": 3.8,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    235,
+    235,
+    235
+   ],
+   "cls": "sm:min-w-28 sm:shrink-0 sm:text-right font-semibold text-rose-600 dark:text-rose-400",
+   "tid": "monthly-log-group-2026-11-crypto",
+   "y": 1232
+  },
+  {
+   "t": "−54,000원",
+   "r": 4.4,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(44.0605 29.0279 -86.0352)",
+   "fg": [
+    21,
+    93,
+    252
+   ],
+   "bg": [
+    235,
+    235,
+    235
+   ],
+   "cls": "sm:min-w-28 sm:shrink-0 sm:text-right font-semibold text-blue-600 dark:text-blue-400",
+   "tid": "monthly-log-group-2026-11-cash",
+   "y": 1280
+  },
+  {
+   "t": "+500,000원",
+   "r": 3.8,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    235,
+    235,
+    235
+   ],
+   "cls": "sm:min-w-28 sm:shrink-0 sm:text-right font-semibold text-rose-600 dark:text-rose-400",
+   "tid": "monthly-log-group-2026-11-loans",
+   "y": 1328
+  },
+  {
+   "t": "+20,000,000원",
+   "r": 3.8,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    235,
+    235,
+    235
+   ],
+   "cls": "sm:min-w-28 sm:shrink-0 sm:text-right font-semibold text-rose-600 dark:text-rose-400",
+   "tid": "monthly-log-group-2026-10-realEstate",
+   "y": 1205
+  },
+  {
+   "t": "+854,251원",
+   "r": 3.8,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    235,
+    235,
+    235
+   ],
+   "cls": "sm:min-w-28 sm:shrink-0 sm:text-right font-semibold text-rose-600 dark:text-rose-400",
+   "tid": "monthly-log-group-2026-10-stocks",
+   "y": 1253
+  },
+  {
+   "t": "+1,802,575원",
+   "r": 3.8,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    235,
+    235,
+    235
+   ],
+   "cls": "sm:min-w-28 sm:shrink-0 sm:text-right font-semibold text-rose-600 dark:text-rose-400",
+   "tid": "monthly-log-group-2026-10-crypto",
+   "y": 1301
+  },
+  {
+   "t": "−1,470,000원",
+   "r": 4.4,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(44.0605 29.0279 -86.0352)",
+   "fg": [
+    21,
+    93,
+    252
+   ],
+   "bg": [
+    235,
+    235,
+    235
+   ],
+   "cls": "sm:min-w-28 sm:shrink-0 sm:text-right font-semibold text-blue-600 dark:text-blue-400",
+   "tid": "monthly-log-group-2026-10-cash",
+   "y": 1349
+  },
+  {
+   "t": "+500,000원",
+   "r": 3.8,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    235,
+    235,
+    235
+   ],
+   "cls": "sm:min-w-28 sm:shrink-0 sm:text-right font-semibold text-rose-600 dark:text-rose-400",
+   "tid": "monthly-log-group-2026-10-loans",
+   "y": 1397
+  }
+ ],
+ "p-change-year-375-light": [
+  {
+   "t": "진행 중",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "inline-block rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary shrink",
+   "tid": "year-inprogress",
+   "y": 214
+  },
+  {
+   "t": "+12,024,146원",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    243,
+    243,
+    243
+   ],
+   "cls": "shrink-0 text-sm font-semibold tabular-nums text-rose-600 dark:text-rose-400",
+   "tid": "year-settle-period-row",
+   "y": 634
+  },
+  {
+   "t": "+ 44,859,200원 ( + 8.9 %)",
+   "r": 4.25,
+   "need": 4.5,
+   "size": 14,
+   "w": 500,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    247,
+    247,
+    255
+   ],
+   "cls": "text-sm font-medium text-rose-600 dark:text-rose-400",
+   "tid": "",
+   "y": 1129
+  },
+  {
+   "t": "550,699,200원",
+   "r": 3.37,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    247,
+    247,
+    255
+   ],
+   "cls": "text-sm font-bold text-orange-600 dark:text-orange-400",
+   "tid": "",
+   "y": 1152
+  }
+ ],
+ "settings-375-light": [
+  {
+   "t": "·",
+   "r": 2.22,
+   "need": 4.5,
+   "size": 14,
+   "w": 400,
+   "color": "oklab(0.449999 -0.00000452995 0.00001055 / 0.5)",
+   "fg": [
+    163,
+    164,
+    165
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "mx-1.5 text-muted-foreground/50",
+   "tid": "welcome-trust",
+   "y": 142
+  },
+  {
+   "t": "·",
+   "r": 2.22,
+   "need": 4.5,
+   "size": 14,
+   "w": 400,
+   "color": "oklab(0.449999 -0.00000452995 0.00001055 / 0.5)",
+   "fg": [
+    163,
+    164,
+    165
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "mx-1.5 text-muted-foreground/50",
+   "tid": "welcome-trust",
+   "y": 142
+  },
+  {
+   "t": "551,159,778원",
+   "r": 2.81,
+   "need": 3,
+   "size": 24,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight text-orange-600 dark:t",
+   "tid": "welcome-preview-net",
+   "y": 560
+  },
+  {
+   "t": "▲ +128만원",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 16,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "whitespace-nowrap",
+   "tid": "welcome-preview-net",
+   "y": 594
+  },
+  {
+   "t": "( +1.3% )",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-sm font-bold ml-1 whitespace-nowrap",
+   "tid": "welcome-preview-net",
+   "y": 596
+  },
+  {
+   "t": "실제 자산을 입력하면 이 화면이 내 포트폴리오로 채워집",
+   "r": 4.3,
+   "need": 4.5,
+   "size": 11,
+   "w": 400,
+   "color": "lab(47.8878 1.65477 -5.77283)",
+   "fg": [
+    113,
+    113,
+    123
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-2xs text-center text-pretty break-keep text-zinc-500 dark:text-zinc-400",
+   "tid": "",
+   "y": 882
+  }
+ ],
+ "more-375-light": [
+  {
+   "t": "·",
+   "r": 2.22,
+   "need": 4.5,
+   "size": 14,
+   "w": 400,
+   "color": "oklab(0.449999 -0.00000452995 0.00001055 / 0.5)",
+   "fg": [
+    163,
+    164,
+    165
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "mx-1.5 text-muted-foreground/50",
+   "tid": "welcome-trust",
+   "y": 142
+  },
+  {
+   "t": "·",
+   "r": 2.22,
+   "need": 4.5,
+   "size": 14,
+   "w": 400,
+   "color": "oklab(0.449999 -0.00000452995 0.00001055 / 0.5)",
+   "fg": [
+    163,
+    164,
+    165
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "mx-1.5 text-muted-foreground/50",
+   "tid": "welcome-trust",
+   "y": 142
+  },
+  {
+   "t": "551,159,778원",
+   "r": 2.81,
+   "need": 3,
+   "size": 24,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight text-orange-600 dark:t",
+   "tid": "welcome-preview-net",
+   "y": 560
+  },
+  {
+   "t": "▲ +128만원",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 16,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "whitespace-nowrap",
+   "tid": "welcome-preview-net",
+   "y": 594
+  },
+  {
+   "t": "( +1.3% )",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-sm font-bold ml-1 whitespace-nowrap",
+   "tid": "welcome-preview-net",
+   "y": 596
+  },
+  {
+   "t": "실제 자산을 입력하면 이 화면이 내 포트폴리오로 채워집",
+   "r": 4.3,
+   "need": 4.5,
+   "size": 11,
+   "w": 400,
+   "color": "lab(47.8878 1.65477 -5.77283)",
+   "fg": [
+    113,
+    113,
+    123
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-2xs text-center text-pretty break-keep text-zinc-500 dark:text-zinc-400",
+   "tid": "",
+   "y": 882
+  }
+ ],
+ "tax-375-light": [
+  {
+   "t": "연금계좌",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 483
+  },
+  {
+   "t": "2월 급여",
+   "r": 3.2,
+   "need": 4.5,
+   "size": 12,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    239,
+    230
+   ],
+   "cls": "shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums bg-orange-500/10 dark:bg-ora",
+   "tid": "",
+   "y": 576
+  },
+  {
+   "t": "연금계좌",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 672
+  },
+  {
+   "t": "국내주식",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 852
+  },
+  {
+   "t": "4월분 급여",
+   "r": 3.2,
+   "need": 4.5,
+   "size": 12,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    239,
+    230
+   ],
+   "cls": "shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums bg-orange-500/10 dark:bg-ora",
+   "tid": "",
+   "y": 945
+  },
+  {
+   "t": "~5/31",
+   "r": 3.2,
+   "need": 4.5,
+   "size": 12,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    239,
+    230
+   ],
+   "cls": "shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums bg-orange-500/10 dark:bg-ora",
+   "tid": "",
+   "y": 1133
+  },
+  {
+   "t": "부동산",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 1257
+  },
+  {
+   "t": "국내주식",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 1257
+  },
+  {
+   "t": "예적금",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 1257
+  },
+  {
+   "t": "~5/31",
+   "r": 3.2,
+   "need": 4.5,
+   "size": 12,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    239,
+    230
+   ],
+   "cls": "shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums bg-orange-500/10 dark:bg-ora",
+   "tid": "",
+   "y": 1313
+  },
+  {
+   "t": "해외주식",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 1437
+  },
+  {
+   "t": "국내주식",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 1437
+  },
+  {
+   "t": "6/1",
+   "r": 3.2,
+   "need": 4.5,
+   "size": 12,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    239,
+    230
+   ],
+   "cls": "shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums bg-orange-500/10 dark:bg-ora",
+   "tid": "",
+   "y": 1530
+  },
+  {
+   "t": "부동산",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 1626
+  },
+  {
+   "t": "~7/31",
+   "r": 3.2,
+   "need": 4.5,
+   "size": 12,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    239,
+    230
+   ],
+   "cls": "shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums bg-orange-500/10 dark:bg-ora",
+   "tid": "",
+   "y": 1719
+  },
+  {
+   "t": "부동산",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 1815
+  },
+  {
+   "t": "국내주식",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 2011
+  },
+  {
+   "t": "~9/30",
+   "r": 3.2,
+   "need": 4.5,
+   "size": 12,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    239,
+    230
+   ],
+   "cls": "shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums bg-orange-500/10 dark:bg-ora",
+   "tid": "",
+   "y": 2104
+  },
+  {
+   "t": "부동산",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 2200
+  },
+  {
+   "t": "11 월",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-semibold text-primary",
+   "tid": "",
+   "y": 2250
+  },
+  {
+   "t": "이번 달",
+   "r": 3.59,
+   "need": 4.5,
+   "size": 12,
+   "w": 700,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "rounded bg-primary/10 px-1.5 py-0.5 text-xs font-bold text-primary",
+   "tid": "",
+   "y": 2250
+  },
+  {
+   "t": "~11/30",
+   "r": 3.2,
+   "need": 4.5,
+   "size": 12,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    239,
+    230
+   ],
+   "cls": "shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums bg-orange-500/10 dark:bg-ora",
+   "tid": "",
+   "y": 2293
+  },
+  {
+   "t": "부동산",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 2385
+  },
+  {
+   "t": "12/1~12/15",
+   "r": 3.2,
+   "need": 4.5,
+   "size": 12,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    239,
+    230
+   ],
+   "cls": "shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums bg-orange-500/10 dark:bg-ora",
+   "tid": "",
+   "y": 2478
+  },
+  {
+   "t": "부동산",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 2574
+  },
+  {
+   "t": "~12/31",
+   "r": 3.2,
+   "need": 4.5,
+   "size": 12,
+   "w": 700,
+   "color": "lab(57.1026 64.2584 89.8886)",
+   "fg": [
+    245,
+    74,
+    0
+   ],
+   "bg": [
+    255,
+    239,
+    230
+   ],
+   "cls": "shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums bg-orange-500/10 dark:bg-ora",
+   "tid": "",
+   "y": 2631
+  },
+  {
+   "t": "연금계좌",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 2727
+  },
+  {
+   "t": "국내주식",
+   "r": 4.01,
+   "need": 4.5,
+   "size": 12,
+   "w": 500,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    239,
+    238,
+    255
+   ],
+   "cls": "rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary",
+   "tid": "",
+   "y": 2880
+  }
+ ],
+ "d-re-dark-fix-375-light": [
+  {
+   "t": "+ 35,840,000원",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 16,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-base font-bold tabular-nums whitespace-nowrap text-rose-600 dark:text-rose-400",
+   "tid": "",
+   "y": 250
+  },
+  {
+   "t": "( + 7.2 %)",
+   "r": 3.56,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    226,
+    227,
+    245
+   ],
+   "cls": "text-sm font-bold tabular-nums whitespace-nowrap text-rose-600 dark:text-rose-400",
+   "tid": "",
+   "y": 253
+  },
+  {
+   "t": "100.0 %",
+   "r": 4.08,
+   "need": 4.5,
+   "size": 14,
+   "w": 600,
+   "color": "lab(48.295 38.3129 -81.9673)",
+   "fg": [
+    97,
+    95,
+    255
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-semibold text-primary",
+   "tid": "row-share",
+   "y": 498
+  },
+  {
+   "t": "+ 35,840,000원",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 498
+  },
+  {
+   "t": "( + 7.2 %)",
+   "r": 4.03,
+   "need": 4.5,
+   "size": 14,
+   "w": 700,
+   "color": "lab(49.1882 81.577 36.0311)",
+   "fg": [
+    236,
+    0,
+    63
+   ],
+   "bg": [
+    240,
+    242,
+    244
+   ],
+   "cls": "text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap",
+   "tid": "profit-text",
+   "y": 498
+  }
+ ],
+ "d-stockpage-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 880
+  }
+ ],
+ "d-cash-row-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 912
+  }
+ ],
+ "p-grade-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 1840
+  }
+ ],
+ "p-change-day-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 1158
+  }
+ ],
+ "p-change-month-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 1772
+  }
+ ],
+ "p-change-year-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 1273
+  }
+ ],
+ "settings-375-dark": [
+  {
+   "t": "·",
+   "r": 2.89,
+   "need": 4.5,
+   "size": 14,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.5)",
+   "fg": [
+    88,
+    92,
+    100
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "mx-1.5 text-muted-foreground/50",
+   "tid": "welcome-trust",
+   "y": 142
+  },
+  {
+   "t": "·",
+   "r": 2.89,
+   "need": 4.5,
+   "size": 14,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.5)",
+   "fg": [
+    88,
+    92,
+    100
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "mx-1.5 text-muted-foreground/50",
+   "tid": "welcome-trust",
+   "y": 142
+  },
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 1129
+  }
+ ],
+ "more-375-dark": [
+  {
+   "t": "·",
+   "r": 2.89,
+   "need": 4.5,
+   "size": 14,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.5)",
+   "fg": [
+    88,
+    92,
+    100
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "mx-1.5 text-muted-foreground/50",
+   "tid": "welcome-trust",
+   "y": 142
+  },
+  {
+   "t": "·",
+   "r": 2.89,
+   "need": 4.5,
+   "size": 14,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.5)",
+   "fg": [
+    88,
+    92,
+    100
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "mx-1.5 text-muted-foreground/50",
+   "tid": "welcome-trust",
+   "y": 142
+  },
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 1129
+  }
+ ],
+ "tax-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 3275
+  }
+ ],
+ "d-re-dark-fix-375-dark": [
+  {
+   "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+   "r": 3.71,
+   "need": 4.5,
+   "size": 12,
+   "w": 400,
+   "color": "oklab(0.739998 -0.00140217 -0.0159209 / 0.6)",
+   "fg": [
+    105,
+    108,
+    116
+   ],
+   "bg": [
+    11,
+    13,
+    18
+   ],
+   "cls": "text-xs md:text-sm text-muted-foreground dark:text-muted-foreground/60 mt-1 break-keep tex",
+   "tid": "",
+   "y": 619
+  }
+ ]
+}
