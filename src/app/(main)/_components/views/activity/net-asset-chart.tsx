@@ -462,7 +462,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
       {activeView === "daily" ? (
         dayBars.length > 0 && (
           <PeriodBars
-            key="day"
+            key="day-bars"
             period="day"
             title="일별 기록"
             hint={DAY_BARS_HINT}
@@ -490,7 +490,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
         </section>
       ) : (
         <PeriodBars
-          key="year"
+          key="year-bars"
           period="year"
           title="연도별 기록"
           hint={YEAR_BARS_HINT}

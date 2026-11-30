@@ -144,6 +144,7 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
     return () => cancelAnimationFrame(r);
   }, []);
 
+  // 칸은 52(md 64)에서 늘어나되 최대 112 — 칸이 적은 넓은 화면에서 막대 하나가 카드 절반을 차지하지 않게, 남는 폭은 양쪽 auto 여백(넘칠 땐 여백 0이라 잘림 없음)
   // ←/→ roving tabindex
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -184,7 +185,7 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
         aria-label={`${title} 막대`}
         onScroll={syncEdge}
         onKeyDown={onKey}
-        className={`flex snap-x overflow-x-auto scroll-px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${fadeClass(edge)}`}
+        className={`flex snap-x overflow-x-auto scroll-px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto ${fadeClass(edge)}`}
       >
         {bars.map((b, i) => {
           const isSel = b.id === selected.id;
@@ -205,7 +206,7 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
               aria-label={ariaOf(b)}
               tabIndex={isSel ? 0 : -1}
               onClick={() => onSelect(b.id)}
-              className={`relative flex h-[152px] shrink-0 grow basis-13 md:basis-16 snap-start flex-col items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[box-shadow] motion-safe:duration-150 ${isSel ? BAR_SELECTED : ""}`}
+              className={`relative flex h-[152px] shrink-0 grow basis-13 md:basis-16 max-w-28 snap-start flex-col items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[box-shadow] motion-safe:duration-150 ${isSel ? BAR_SELECTED : ""}`}
             >
               {/* 위 라벨 22 + 플롯 104 — 라벨은 막대 위 6px */}
               <span className="flex h-[126px] w-full flex-col items-center justify-end">
