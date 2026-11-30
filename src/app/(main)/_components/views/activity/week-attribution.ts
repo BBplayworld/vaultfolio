@@ -3,7 +3,7 @@
 // (change-hero.tsx의 matchRecordedTransferDetail을 쓰므로 lib이 아니라 뷰 폴더에 둔다 — lib→뷰 역의존 방지)
 
 import {
-  attachCauseDates, buildLiveAttributionCurr, computeAttributionSince, dividendInflowOf, formatAttributionDate, formatAttributionSentence,
+  attachCauseDates, buildLiveAttributionCurr, CAUSE_DISPLAY_MIN, computeAttributionSince, dividendInflowOf, formatAttributionDate, formatAttributionSentence,
   getAttributionItems, getAttributionOffset, getAttributionRecords, sortCausesByDate, splitDividendItem,
   type AttributionDisplayItem, type AttributionRecord, type AttributionTransfer, type PeriodAttribution,
 } from "@/lib/report/asset-report";
@@ -19,6 +19,8 @@ export interface AttributionView {
   offsetTotal: number;                // 내부 이동 상쇄 합(원)
   sentence: string | null;
   rangeLabel: string;                 // "M/D → M/D" (fromDate/toDate 기준 표기)
+  // 1만 원 미만이라 Hero 항목으로 떼지 않은 배당 입금 몫(원, 5.193 #399) — 주·일 배당 입금 줄 전용. 10원 미만·1만 이상·배당 없음이면 키 없음(종전과 같은 객체)
+  smallDividend?: number;
 }
 
 /** sinceDate 이하 가장 최근 기록 → 실시간 끝점의 원인 분해. 비교할 과거 기록이 없으면 null */
@@ -40,7 +42,10 @@ export function computeAttributionView({ assetData, rates, summary, daily, month
   const transfer: AttributionTransfer = matchRecordedTransferDetail(assetData, attr.windowFrom ?? attr.fromDate, attr.windowTo ?? attr.toDate, rates);
   // 배당 입금(5.190): 항목 단계에서 현금 입금 안의 배당 몫만 뗀다(합계 불변). 같은 창 — computeAttributionSince의 첫 구간 = 시작일 포함
   const base = getAttributionItems(attr, transfer);
-  const items = splitDividendItem(base, dividendInflowOf(attr, assetData, dividendIds, rates, true));
+  const dividend = dividendInflowOf(attr, assetData, dividendIds, rates, true);
+  const items = splitDividendItem(base, dividend);
+  // 홈 Hero는 만원 단위라 1만 미만 배당을 따로 두지 않는다(splitDividendItem 기준 유지). 원 단위인 주·일 줄만 쓰도록 몫을 넘긴다(#399)
+  const smallDividend = Math.round(dividend) >= WEEK_LINE_MIN && dividend < CAUSE_DISPLAY_MIN ? dividend : undefined;
   return {
     attr,
     transfer,
@@ -49,6 +54,7 @@ export function computeAttributionView({ assetData, rates, summary, daily, month
     offsetTotal: getAttributionOffset(attr, transfer),
     sentence: items === base ? formatAttributionSentence(attr, transfer) : items.map((i) => `${i.label} ${i.text}`).join(" · "),
     rangeLabel: `${formatAttributionDate(attr.fromDate)} → ${formatAttributionDate(attr.toDate)}`,
+    ...(smallDividend !== undefined ? { smallDividend } : {}),
   };
 }
 
@@ -93,10 +99,11 @@ export function weekLineOf(key: AttributionDisplayItem["key"]): SettlementCauseK
 const WEEK_LINE_ORDER: SettlementCauseKey[] = ["price", "valuation", "fx", "dividend", "income", "loan", "unrecorded"];
 
 /**
- * 6~7줄 합산(배당 입금 줄은 Hero 항목에 있을 때만). 각 줄 = 그룹 Hero 항목 원값 합(원 반올림), 기록 안 된 변화 = round(deltaNet) − 나머지 줄 합(1만 원 미만 잔차 흡수).
+ * 6~7줄 합산(배당 입금 줄은 Hero 항목에 있거나 1만 미만 배당 몫이 있을 때). 각 줄 = 그룹 Hero 항목 원값 합(원 반올림), 기록 안 된 변화 = round(deltaNet) − 나머지 줄 합(1만 원 미만 잔차 흡수).
+ * 1만 미만 배당(smallDividend, #399): 배당 입금 줄 = round(D), 현금 입금 항목(income)이 있으면 순유입 줄에서 같은 금액을 뺀다(부호 무관) — 항목이 없으면(1만 미만이라 빠짐) 항등식이 기록 안 된 변화에서 줄인다.
  * |round(deltaNet)| < 1만이면 줄 없이 빈 목록(CauseBlock이 '뚜렷한 변화 원인이 없어요'). 예측 = 그룹 항목 중 estimated 하나라도.
  */
-export function mapWeekCauses(view: Pick<AttributionView, "attr" | "causes">): SettlementCauses {
+export function mapWeekCauses(view: Pick<AttributionView, "attr" | "causes" | "smallDividend">): SettlementCauses {
   const deltaNet = Math.round(view.attr.deltaNet);
   const sum: Record<SettlementCauseKey, number> = { price: 0, valuation: 0, fx: 0, dividend: 0, income: 0, loan: 0, unrecorded: 0 };
   const est: Record<SettlementCauseKey, boolean> = { price: false, valuation: false, fx: false, dividend: false, income: false, loan: false, unrecorded: false };
@@ -106,6 +113,12 @@ export function mapWeekCauses(view: Pick<AttributionView, "attr" | "causes">): S
     est[line] ||= !!c.estimated;
   }
   const rounded = { price: Math.round(sum.price), valuation: Math.round(sum.valuation), fx: Math.round(sum.fx), dividend: Math.round(sum.dividend), income: Math.round(sum.income), loan: Math.round(sum.loan) };
+  const small = view.smallDividend !== undefined && !view.causes.some((c) => c.key === "dividend") ? Math.round(view.smallDividend) : 0;
+  if (small >= WEEK_LINE_MIN) {
+    rounded.dividend = small;
+    // 현금 입금 항목(income)이 있으면 부호와 무관하게 그 안의 배당 몫을 뺀다(splitDividendItem rest = income − dividend와 같은 규칙, qa D-1: 출금과 함께면 순유입이 음수)
+    if (view.causes.some((c) => c.key === "income")) rounded.income -= small;
+  }
   const unrecorded = deltaNet - rounded.price - rounded.valuation - rounded.fx - rounded.dividend - rounded.income - rounded.loan;
   if (Math.abs(deltaNet) < WEEK_NEGLIGIBLE) return { causes: [], deltaNet, showUnrecordedHint: false };
   const amounts: Record<SettlementCauseKey, number> = { ...rounded, unrecorded };

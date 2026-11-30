@@ -52,7 +52,7 @@
     "loans": [
       { "id": "demo_loan_credit", "type": "credit", "name": "신용대출", "balance": 20500000, "interestRate": 5.2, "startDate": "@M-12D01", "institution": "데모은행" }
     ],
-    "yearlyNetAssets": [{ "year": "@PY", "netAsset": 505840000, "note": "데모 — 작년 말 수동 입력" }],
+    "yearlyNetAssets": [{ "year": "@PY", "netAsset": 527300000, "note": "데모 — 작년 말 수동 입력" }],
     "transactions": [
       { "id": "demo_tx_1", "stockId": "demo_st_samsung", "ticker": "005930", "stockName": "삼성전자", "type": "buy", "quantity": 10, "price": 60000, "currency": "KRW", "date": "@M-3D15", "reflected": true, "reflectedAt": "@M-3D15", "createdAt": "@M-3D15" },
       { "id": "demo_tx_2", "stockId": "demo_st_samsung", "ticker": "005930", "stockName": "삼성전자", "type": "buy", "quantity": 10, "price": 62000, "currency": "KRW", "date": "@M-2D08", "reflected": true, "reflectedAt": "@M-2D08", "createdAt": "@M-2D08" },
@@ -62,9 +62,10 @@
       { "id": "demo_tx_6", "stockId": "demo_st_pension", "ticker": "360750", "stockName": "TIGER 미국S&P500", "type": "buy", "quantity": 5, "price": 20800, "currency": "KRW", "date": "@M0D02", "reflected": true, "reflectedAt": "@M0D02", "createdAt": "@M0D02" }
     ],
     "cashTransactions": [
+      { "id": "demo_ctx_5", "cashId": "demo_cash_bank", "type": "withdrawal", "amount": 1500000, "currency": "KRW", "date": "@M-3D20", "memo": "외부 출금", "reflected": true, "reflectedAt": "@M-3D20", "createdAt": "@M-3D20" },
       { "id": "demo_ctx_1", "cashId": "demo_cash_bank", "type": "deposit", "amount": 3000000, "currency": "KRW", "recurring": true, "date": "@M-3D25", "memo": "월급", "reflected": true, "reflectedAt": "@M-3D25", "createdAt": "@M-3D25" },
-      { "id": "demo_ctx_2", "cashId": "demo_cash_bank", "type": "deposit", "amount": 1000000, "currency": "KRW", "recurring": false, "date": "@M-2D25", "memo": "외부 입금", "reflected": true, "reflectedAt": "@M-2D25", "createdAt": "@M-2D25" },
-      { "id": "demo_ctx_3", "cashId": "demo_cash_bank", "type": "withdrawal", "amount": 1500000, "currency": "KRW", "date": "@M-1D20", "memo": "외부 출금", "reflected": true, "reflectedAt": "@M-1D20", "createdAt": "@M-1D20" },
+      { "id": "demo_ctx_2", "cashId": "demo_cash_bank", "type": "deposit", "amount": 3000000, "currency": "KRW", "recurring": true, "date": "@M-2D25", "memo": "월급", "reflected": true, "reflectedAt": "@M-2D25", "createdAt": "@M-2D25" },
+      { "id": "demo_ctx_3", "cashId": "demo_cash_bank", "type": "deposit", "amount": 3000000, "currency": "KRW", "recurring": true, "date": "@M-1D25", "memo": "월급", "reflected": true, "reflectedAt": "@M-1D25", "createdAt": "@M-1D25" },
       { "id": "demo_ctx_4", "cashId": "demo_cash_savings", "type": "deposit", "amount": 500000, "currency": "KRW", "recurring": true, "date": "@M0D01", "memo": "적금 입금", "reflected": true, "reflectedAt": "@M0D01", "createdAt": "@M0D01" }
     ],
     "loanTransactions": [
@@ -79,13 +80,13 @@
   },
   "snapshots": {
     "monthly": [
-      { "month": "@M-3", "netAsset": 517840000, "financialAsset": 40000000 },
-      { "month": "@M-2", "date": "@M-2D28", "netAsset": 517729210, "financialAsset": 33389210,
-        "breakdown": {"realEstate": 505840000, "stocks": 13039210, "crypto": 5000000, "cash": 15350000, "loans": 21500000, "tenantDeposit": 0},
+      { "month": "@M-3", "netAsset": 536216410, "financialAsset": 28376410 },
+      { "month": "@M-2", "date": "@M-2D28", "netAsset": 539296410, "financialAsset": 30956410,
+        "breakdown": {"realEstate": 529840000, "stocks": 13039210, "crypto": 5000000, "cash": 12917200, "loans": 21500000, "tenantDeposit": 0},
         "fx": {"USD": 1350, "JPY": 925}, "fxBase": {"USD": 5525010, "JPY": 0},
-        "cost": {"total": 531911500, "stock": 11761500, "crypto": 4800000, "realEstate": 500000000} },
-      { "month": "@M-1", "date": "@M-1D28", "netAsset": 539405170, "financialAsset": 34565170,
-        "breakdown": {"realEstate": 525840000, "stocks": 13885170, "crypto": 6800000, "cash": 13880000, "loans": 21000000, "tenantDeposit": 0},
+        "cost": {"total": 529478700, "stock": 11761500, "crypto": 4800000, "realEstate": 500000000} },
+      { "month": "@M-1", "date": "@M-1D28", "netAsset": 546405170, "financialAsset": 34565170,
+        "breakdown": {"realEstate": 532840000, "stocks": 13885170, "crypto": 6800000, "cash": 13880000, "loans": 21000000, "tenantDeposit": 0},
         "fx": {"USD": 1380, "JPY": 925}, "fxBase": {"USD": 6412170, "JPY": 0},
         "cost": {"total": 531929000, "stock": 12049000, "crypto": 6000000, "realEstate": 500000000} },
       { "month": "@M0", "date": "@M0D03", "netAsset": 550289277, "financialAsset": 34949277,
@@ -94,9 +95,9 @@
         "cost": {"total": 532080500, "stock": 12289500, "crypto": 6000000, "realEstate": 500000000} }
     ],
     "daily": [
-      { "date": "@D-28", "netAsset": 538505170, "financialAsset": 34265170 },
-      { "date": "@D-21", "netAsset": 539205170, "financialAsset": 34465170 },
-      { "date": "@D-14", "netAsset": 539805170, "financialAsset": 35453277 },
+      { "date": "@D-28", "netAsset": 546705170, "financialAsset": 34365170 },
+      { "date": "@D-21", "netAsset": 547105170, "financialAsset": 34765170 },
+      { "date": "@D-14", "netAsset": 547505170, "financialAsset": 35165170 },
       { "date": "@D-7", "netAsset": 550221949, "financialAsset": 34881949,
         "breakdown": {"realEstate": 535840000, "stocks": 14189949, "crypto": 6900000, "cash": 13792000, "loans": 20500000, "tenantDeposit": 0},
         "fx": {"USD": 1396, "JPY": 925}, "fxBase": {"USD": 6538724, "JPY": 0},

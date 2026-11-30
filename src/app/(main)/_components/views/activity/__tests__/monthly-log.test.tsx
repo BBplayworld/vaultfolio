@@ -37,7 +37,8 @@ vi.mock("../change-hero", async (orig) => ({
 import { SettlementView } from "../settlement-view";
 import { buildMonthlyBars, MonthlyLogBlock } from "../monthly-log-block";
 import { buildMonthlyLog, buildMonthlyLogChanges, MONTHLY_LOG_KEYS } from "@/lib/report/monthly-log";
-import { shiftMonth } from "@/lib/report/settlement";
+import { resolveSettlementWindow, settlementWindowName, shiftMonth } from "@/lib/report/settlement";
+import { materializeDemo } from "@/lib/preview/demo-payload";
 
 const snap = (month: string, date: string, netAsset: number): MonthlyAssetSnapshot => ({ month, date, netAsset, financialAsset: netAsset });
 const render = (initialMonth?: string) => renderToStaticMarkup(<SettlementView initialMonth={initialMonth} source="menu" />);
@@ -108,11 +109,11 @@ describe("월별 막대 MonthlyLogBlock", () => {
   // 11월: 주식 +5,000,000, 대출 220,000,000 → 221,000,000(증가) — 순자산 +4,000,000
   const live = { breakdown: { realEstate: 600_000_000, stocks: 45_000_000, crypto: 0, cash: 0, loans: 221_000_000, tenantDeposit: 0, physical: 0 }, netAsset: 424_000_000 };
   const log = buildMonthlyLog(monthly, TODAY, live);
-  const at = (month: string) => renderToStaticMarkup(<MonthlyLogBlock log={log} today={TODAY} month={month} onSelect={() => {}} />);
+  const at = (month: string) => renderToStaticMarkup(<MonthlyLogBlock log={log} today={TODAY} month={month} onSelect={() => {}} monthly={monthly} />);
   const html = at("2026-11");
 
   it("칸 = 기록된 달(기록 없는 9월 칸 없음), 오래된 → 최근, 이번 달 진행 중·점선", () => {
-    const bars = buildMonthlyBars(log, TODAY);
+    const bars = buildMonthlyBars(log, TODAY, monthly);
     expect(bars.map((b) => b.id)).toEqual(["2026-07", "2026-08", "2026-10", "2026-11"]);
     expect(html).not.toContain("period-bar-2026-09");
     expect(html).toMatch(/data-testid="period-bar-2026-11"[^>]*data-current=""/);
@@ -148,9 +149,35 @@ describe("월별 막대 MonthlyLogBlock", () => {
   it("13개월 픽스처: 칸 13개, 해 넘김 1월 칸만 연도 둘째 줄", () => {
     const many = Array.from({ length: 12 }, (_, i) => snap(shiftMonth("2026-10", -i), `${shiftMonth("2026-10", -i)}-20`, 100_000_000 + i));
     const big = buildMonthlyLog(many, TODAY, { breakdown: null, netAsset: 100_000_000 });
-    const bars = buildMonthlyBars(big, TODAY);
+    const bars = buildMonthlyBars(big, TODAY, many);
     expect(bars).toHaveLength(13);
     expect(bars.filter((b) => b.subLabel).map((b) => b.id)).toEqual(["2026-01"]);
+  });
+});
+
+// 5.193 #398 p2① — 상세 패널 이름 = 그 달 결산 Hero 이름(settlementWindowName). 축 라벨은 짧은 `N월` 그대로
+describe("월별 막대 상세 패널 이름 = 결산 Hero 이름", () => {
+  const demoRaw = JSON.parse(readFileSync("src/lib/preview/demo-data.json", "utf8"));
+  const TODAY = "2026-12-01";
+  const monthly = (materializeDemo(demoRaw, TODAY) as unknown as { snapshots: { monthly: MonthlyAssetSnapshot[] } }).snapshots.monthly;
+  const log = buildMonthlyLog(monthly, TODAY, { breakdown: null, netAsset: 550_699_200 });
+  const nameAt = (month: string) => {
+    const html = renderToStaticMarkup(<MonthlyLogBlock log={log} today={TODAY} month={month} onSelect={() => {}} monthly={monthly} />);
+    return html.match(/data-testid="period-detail-name"[^>]*>([^<]*)</)?.[1];
+  };
+  it("체험 12/1: 11월 `11월 결산`·10월 `10월 결산`·이번 달 `12월 · 진행 중`·첫 달 `9월`", () => {
+    expect(nameAt("2026-11")).toBe("11월 결산");
+    expect(nameAt("2026-10")).toBe("10월 결산");
+    expect(nameAt("2026-12")).toBe("12월 · 진행 중");
+    expect(nameAt("2026-09")).toBe("9월");
+  });
+  it("모든 칸 이름이 같은 달 결산 Hero 이름(settlementWindowName + 진행 중 배지)과 같고, 축 라벨은 `N월`", () => {
+    for (const b of buildMonthlyBars(log, TODAY, monthly)) {
+      const { name, inProgress } = settlementWindowName(resolveSettlementWindow(monthly, b.id, TODAY), TODAY);
+      expect(b.name, b.id).toBe(inProgress ? `${name} · 진행 중` : name);
+      expect(b.ariaName, b.id).toBe(name);
+      expect(b.label, b.id).toBe(`${Number(b.id.slice(5, 7))}월`);
+    }
   });
 });
 

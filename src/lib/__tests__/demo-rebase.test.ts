@@ -10,7 +10,11 @@ import { computeAssetCost, computeNetAsset } from "@/contexts/asset-data-context
 import { buildLiveAttributionCurr } from "../report/asset-report";
 import { resolveSettlementWindow, UNRECORDED_HINT_RATIO } from "../report/settlement";
 import { computeSettlementCauses, settlementDelta } from "@/app/(main)/_components/views/activity/change-hero";
-import type { AssetData, MonthlyAssetSnapshot } from "@/types/asset";
+import type { AssetData, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
+import { computeAttributionView, mapWeekCauses, resolveWeekHero, weekFallbackSince, weekSinceDate } from "@/app/(main)/_components/views/activity/week-attribution";
+import { dayYesterday } from "@/app/(main)/_components/views/activity/use-day-hero";
+import { buildYearSettlementModel } from "@/app/(main)/_components/views/activity/year-settlement-block";
+import { withDisplayCurrentYear } from "@/lib/asset/yearly-auto";
 import previewData from "@/app/(main)/_components/layout/onboarding/welcome-preview-data.json";
 
 const demoRaw = JSON.parse(readFileSync(path.resolve(__dirname, "../preview/demo-data.json"), "utf8"));
@@ -97,6 +101,7 @@ describe("체험 홈 Hero 전일 대비 |Δ| ≤ 순자산의 0.5%", () => {
 
 describe("체험 7일·허브·결산 — 기록 안 된 변화 < 50%", () => {
   it.each(["2026-11-13", "2026-12-20", "2027-03-05"])("%s: 7일(D-7 → 현재)", (today) => {
+    vi.setSystemTime(new Date(`${today}T03:00:00Z`)); // 5.193: 실시간 끝점 날짜 = 기준일(C176). 11-13 고정이면 3/1 입금이 구간 밖으로 빠진다
     const p = load(today);
     const d7 = p.snapshots.daily.find((d) => d.breakdown)!;
     const start = { ...d7, month: d7.date.slice(0, 7) } as MonthlyAssetSnapshot;
@@ -108,6 +113,7 @@ describe("체험 7일·허브·결산 — 기록 안 된 변화 < 50%", () => {
     }
   });
   it.each(["2026-11-13", "2026-12-20"])("%s: 허브·결산(직전 월 기록 → 현재) 증감이 상식 범위이고 원인 합 = Hero 증감", (today) => {
+    vi.setSystemTime(new Date(`${today}T03:00:00Z`)); // 5.193: 기준일 고정(C176)
     const p = load(today);
     const w = resolveSettlementWindow(p.snapshots.monthly, today.slice(0, 7), today);
     expect(w.start?.breakdown).toBeTruthy();
@@ -164,6 +170,7 @@ describe("실시간 시세 재기준(R1) — 실제 시세 근사 + 0.4x~2.5x �
   });
   it.each([0.4, 0.7, 1, 1.5, 2.5])("시세 ×%s·USD 1470: 전일 대비 |Δ| ≤ 0.5%, 7일 기록 안 된 변화 < 50%, 허브·결산 원인 합 = 증감", (scale) => {
     for (const today of ["2026-11-13", "2026-12-20"]) {
+      vi.setSystemTime(new Date(`${today}T03:00:00Z`)); // 5.193: 기준일 고정(C176)
       const p = load(today);
       const { data, rates } = liveAt(p, scale, 1470);
       const r = rebased(p, data, rates, today);
@@ -197,5 +204,195 @@ describe("실시간 시세 재기준(R1) — 실제 시세 근사 + 0.4x~2.5x �
     expect(rebaseDemoRows(p.snapshots.daily as never, { stocks: 1, crypto: 1 }, 1, 1)).toEqual(p.snapshots.daily);
     expect(JSON.stringify(p.snapshots.daily)).toBe(before);
     expect(rebaseRatio(5, 0)).toBe(1);
+  });
+});
+
+// ── 5.193 #398 체험 첫인상 — 화면과 같은 함수로 일·주·월·연 원인을 계산해 기준일 스윕으로 고정한다 ──
+// 계산 조건(spec §8): materializeDemo, JSON 가격(체험은 시세 갱신 없음), USD 1430·JPY 925, rebaseDemoRows, 시스템 시각 = 기준일 03:00Z(C176)
+const SCREEN_RATES = { USD: 1430, JPY: 925 };
+
+interface ScreenCauses { delta: number; causes: { key: string; amount: number }[] }
+interface ScreenMonth extends ScreenCauses { month: string; valuation: number }
+interface ScreenYear extends ScreenCauses { title: string; total: number; period: number | null; conclusion: { n: number; m: number } | null }
+
+/** 기준일 하나의 체험 성과 › 자산 변화 4기간(일·주는 Hero 경로, 월은 보이는 결산 창 전부, 연은 표시용 올해 항목 포함) */
+function screensAt(today: string): { day: ScreenCauses | null; week: ScreenCauses | null; months: ScreenMonth[]; year: ScreenYear | null } {
+  vi.setSystemTime(new Date(`${today}T03:00:00Z`));
+  const p = load(today);
+  const data = p.assetData;
+  const n = computeNetAsset(data, SCREEN_RATES);
+  const summary = { ...n, ...computeAssetCost(data, SCREEN_RATES) } as never;
+  const ref = pickRebaseRef(p.snapshots.daily as never, today)!;
+  const ks = rebaseRatio(n.stockValue, ref.stocks);
+  const kc = rebaseRatio(n.cryptoValue, ref.crypto);
+  const daily = rebaseDemoRows(p.snapshots.daily as never, ref, ks, kc) as unknown as DailyAssetSnapshot[];
+  const monthly = rebaseDemoRows(p.snapshots.monthly as never, ref, ks, kc) as unknown as MonthlyAssetSnapshot[];
+  const args = { assetData: data, rates: SCREEN_RATES, summary, daily, monthly, exchangeHistory: {} };
+  const asLines = (v: ReturnType<typeof computeAttributionView>): ScreenCauses | null => {
+    if (!v) return null;
+    const m = mapWeekCauses(v);
+    return { delta: m.deltaNet, causes: m.causes };
+  };
+  const day = asLines(computeAttributionView({ ...args, sinceDate: dayYesterday(today) }));
+  let wv = computeAttributionView({ ...args, sinceDate: weekSinceDate(today) });
+  if (resolveWeekHero(wv, today).kind === "insufficient") {
+    const f = weekFallbackSince(daily, today);
+    if (f) wv = computeAttributionView({ ...args, sinceDate: f });
+  }
+  const week = asLines(wv);
+  const live = buildLiveAttributionCurr(data, SCREEN_RATES, summary);
+  const months: ScreenMonth[] = [];
+  for (const month of [...new Set([...monthly.map((m) => m.month), today.slice(0, 7)])].sort()) {
+    const w = resolveSettlementWindow(monthly, month, today, null);
+    if (!w.start) continue;
+    const { delta } = settlementDelta(w, n.netAsset);
+    const { mapped } = computeSettlementCauses({ start: w.start, end: w.end, live, deltaNet: delta, startDate: w.startDate, endDate: w.endDate, liveCash: n.cashValue, exchangeHistory: {}, assetData: data, rates: SCREEN_RATES });
+    months.push({ month, delta: Math.round(delta), causes: mapped.causes, valuation: mapped.causes.find((c) => c.key === "valuation")?.amount ?? 0 });
+  }
+  const yd = { ...data, yearlyNetAssets: withDisplayCurrentYear(data.yearlyNetAssets, Number(today.slice(0, 4)), n.netAsset) };
+  const ym = buildYearSettlementModel({ assetData: yd, monthly, daily, rates: SCREEN_RATES, exchangeHistory: {}, summary, today });
+  const year: ScreenYear | null = ym ? {
+    title: ym.title, total: ym.total, period: ym.period?.amount ?? null, conclusion: ym.conclusion,
+    // 측정 구간(기간 행 뒤) 증감과 원인 — 묶음 합 = 측정 구간 증감
+    delta: ym.total - (ym.period?.amount ?? 0),
+    causes: [
+      { key: "income", amount: ym.groups?.income ?? 0 },
+      { key: "growth", amount: ym.groups?.growth?.amount ?? 0 },
+      { key: "loan", amount: ym.groups?.loan ?? 0 },
+      { key: "unrecorded", amount: ym.groups?.unrecorded?.amount ?? 0 },
+    ],
+  } : null;
+  return { day, week, months, year };
+}
+
+const amountOf = (c: ScreenCauses | null, key: string) => c?.causes.find((x) => x.key === key)?.amount ?? 0;
+/** |기록 안 된 변화| ≤ |증감| × 0.2 (spec §8) */
+const unrecordedOk = (c: ScreenCauses | null) => !c || Math.abs(amountOf(c, "unrecorded")) <= Math.abs(c.delta) * 0.2;
+
+describe("5.193 #398 A — 넣은 돈 비중과 월 결산 기록 안 된 변화", () => {
+  it.each(["2026-11-30", "2026-12-20"])("%s: 연 결론이 보이고 넣은 돈 비중 20~40, 기록 전 행 ≤ 연 증감, 측정 구간 기록 안 된 변화 ≤ 20%", (today) => {
+    const { year } = screensAt(today);
+    expect(year?.title).toBe("올해 결산");
+    expect(year!.conclusion).not.toBeNull();
+    expect(year!.conclusion!.n).toBeGreaterThanOrEqual(20);
+    expect(year!.conclusion!.n).toBeLessThanOrEqual(40);
+    expect(Math.abs(year!.period ?? 0)).toBeLessThanOrEqual(Math.abs(year!.total));
+    expect(unrecordedOk(year)).toBe(true);
+  });
+  it.each(["2026-11-30", "2026-12-20"])("%s: 보이는 월 결산 창마다 기록 안 된 변화 ≤ 20%, 원인 합 = 증감, 지난 달 평가 갱신은 과반이 아니다", (today) => {
+    const { months } = screensAt(today);
+    expect(months).toHaveLength(3);
+    for (const m of months) {
+      expect(unrecordedOk(m), m.month).toBe(true);
+      expect(m.causes.reduce((s, c) => s + c.amount, 0), m.month).toBe(m.delta);
+    }
+    const last = months[1]; // @M-1(지난 달 결산)
+    expect(last.valuation).toBeLessThan(last.delta / 2);
+  });
+});
+
+/** 2026-11-30 + 2026-12-01 ~ 2027-03-31 매일(월초·월말·연말·2월 28일 포함) */
+const SWEEP_DAYS: string[] = (() => {
+  const out = ["2026-11-30"];
+  for (let t = Date.parse("2026-12-01T00:00:00Z"); t <= Date.parse("2027-03-31T00:00:00Z"); t += 86_400_000) out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+})();
+
+describe("5.193 #398 B1 — 매월 1~7일에도 일·주 기록이 그날까지의 입출금만 반영", () => {
+  it("스윕: 일·주 기록 안 된 변화 ≤ 증감 20%, `넣은 돈 +x`·`기록 안 된 변화 −x` 짝 0, 원인 합 = 증감", () => {
+    const bad: string[] = [];
+    for (const today of SWEEP_DAYS) {
+      const { day, week } = screensAt(today);
+      for (const [tab, c] of [["일", day], ["주", week]] as const) {
+        if (!c) { bad.push(`${today} ${tab} 없음`); continue; }
+        const income = amountOf(c, "income");
+        const unrec = amountOf(c, "unrecorded");
+        if (!unrecordedOk(c)) bad.push(`${today} ${tab} 기록 안 된 변화 ${unrec} / 증감 ${c.delta}`);
+        if (income > 0 && Math.abs(unrec + income) < 10) bad.push(`${today} ${tab} 짝 ${income}/${unrec}`);
+        if (Math.abs(c.causes.reduce((s, x) => s + x.amount, 0) - c.delta) >= 10) bad.push(`${today} ${tab} 합 ≠ 증감`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it.each(["2026-12-01", "2027-01-01", "2027-03-01"])("%s(1일): 일 탭 = 시세·환율·넣은 돈 +500,000, 기록 안 된 변화 없음", (today) => {
+    const { day } = screensAt(today);
+    expect(amountOf(day, "income")).toBe(500_000);
+    expect(amountOf(day, "unrecorded")).toBe(0);
+  });
+  it("월 기록은 건드리지 않고, 일별 기록은 기록 날짜 뒤 입출금만큼만 되돌린다(같은 날짜는 그대로)", () => {
+    const p = load("2026-12-01");
+    const raw = materializeDemoRawDaily("2026-12-01");
+    const d1 = p.snapshots.daily.find((d) => d.date === "2026-11-30")!;
+    const r1 = raw.find((d) => d.date === "2026-11-30")!;
+    expect(r1.netAsset - d1.netAsset).toBe(500_000); // 12/1 적금 입금
+    const d7 = p.snapshots.daily.find((d) => d.date === "2026-11-24")!;
+    const r7 = raw.find((d) => d.date === "2026-11-24")!;
+    expect(r7.netAsset - d7.netAsset).toBe(3_500_000); // 11/25 월급 + 12/1 적금
+    expect(r7.breakdown!.cash - d7.breakdown!.cash).toBe(3_500_000);
+    expect(r7.cost!.total - d7.cost!.total).toBe(3_500_000);
+    expect(r7.breakdown!.stocks).toBe(d7.breakdown!.stocks);
+    const p2 = load("2026-12-02");
+    const raw2 = materializeDemoRawDaily("2026-12-02");
+    expect(p2.snapshots.daily.find((d) => d.date === "2026-12-01")!.netAsset).toBe(raw2.find((d) => d.date === "2026-12-01")!.netAsset); // 같은 날짜
+    expect(JSON.stringify(load("2026-12-01").snapshots.monthly)).toBe(JSON.stringify(materializeDemoRawMonthly("2026-12-01")));
+  });
+});
+
+/** 토큰만 바꾼 일·월 기록(되돌림 전) — 비교용. materializeDemo에서 스냅샷만 빼서 다시 토큰 변환한다 */
+function materializeDemoRawDaily(today: string) {
+  return (materializeDemo({ snapshots: demoRaw.snapshots }, today) as unknown as P).snapshots.daily;
+}
+function materializeDemoRawMonthly(today: string) {
+  return (materializeDemo({ snapshots: demoRaw.snapshots }, today) as unknown as P).snapshots.monthly;
+}
+
+describe("5.193 #398 B2 — 1~3월에도 작년 말 값이 월 기록과 이어진다", () => {
+  it("스윕: 연 원인 합(기간 행 포함) = Hero, 기록 전 행 ≤ Hero, 측정 구간 기록 안 된 변화 ≤ 20%, 1/1~1/10은 닫힌 `2026년 결산`(증감 > 0)", () => {
+    const bad: string[] = [];
+    for (const today of SWEEP_DAYS) {
+      const { year } = screensAt(today);
+      if (!year) { bad.push(`${today} 연 없음`); continue; }
+      const early = today >= "2027-01-01" && today <= "2027-01-10";
+      if (year.title !== (early ? "2026년 결산" : "올해 결산")) bad.push(`${today} 제목 ${year.title}`);
+      if (early && !(year.total > 0)) bad.push(`${today} 증감 ${year.total}`);
+      if (Math.abs(year.period ?? 0) > Math.abs(year.total)) bad.push(`${today} 기록 전 ${year.period} > ${year.total}`);
+      if (!unrecordedOk(year)) bad.push(`${today} 기록 안 된 변화 ${amountOf(year, "unrecorded")} / ${year.delta}`);
+      if (Math.abs((year.period ?? 0) + year.causes.reduce((s, c) => s + c.amount, 0) - year.total) >= 10) bad.push(`${today} 합 ≠ Hero`);
+    }
+    expect(bad).toEqual([]);
+  });
+  it("스윕: 보이는 월 결산 창(@M-2·@M-1·@M0)마다 기록 안 된 변화 ≤ 20%, 원인 합 = 증감", () => {
+    const bad: string[] = [];
+    for (const today of SWEEP_DAYS) {
+      for (const m of screensAt(today).months) {
+        if (!unrecordedOk(m)) bad.push(`${today} ${m.month} ${amountOf(m, "unrecorded")} / ${m.delta}`);
+        if (m.causes.reduce((s, c) => s + c.amount, 0) !== m.delta) bad.push(`${today} ${m.month} 합 ≠ 증감`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it.each(["2026-11-30", "2026-12-20", "2027-03-05"])("%s: 연 결론이 보이고 넣은 돈 비중 20~40", (today) => {
+    const { year } = screensAt(today);
+    expect(year!.conclusion!.n).toBeGreaterThanOrEqual(20);
+    expect(year!.conclusion!.n).toBeLessThanOrEqual(40);
+  });
+  it("2027-01-10: `2026년 결산` = 작년 말 기록 − 재작년 말, 원인 합 = Hero", () => {
+    const { year } = screensAt("2027-01-10");
+    const p = load("2027-01-10");
+    const dec = p.snapshots.monthly.find((m) => m.month === "2026-12")!;
+    expect(year!.title).toBe("2026년 결산");
+    expect(year!.total).toBe(Math.round(dec.netAsset) - 527_300_000);
+    expect((year!.period ?? 0) + year!.causes.reduce((s, c) => s + c.amount, 0)).toBe(year!.total);
+  });
+  it("작년 12월 월 기록이 있을 때만 작년 말 = 그 기록, 원래 값은 재작년 말로(목록 맨 앞은 작년 항목)", () => {
+    const jan = load("2027-01-10");
+    const dec = jan.snapshots.monthly.find((m) => m.month === "2026-12")!;
+    expect(jan.assetData.yearlyNetAssets.map((y) => [y.year, y.netAsset])).toEqual([[2026, dec.netAsset], [2025, 527_300_000]]);
+    const mar = load("2027-03-05");
+    expect(mar.assetData.yearlyNetAssets.map((y) => y.year)).toEqual([2026, 2025]);
+    expect(mar.assetData.yearlyNetAssets[0].netAsset).toBe(mar.snapshots.monthly.find((m) => m.month === "2026-12")!.netAsset);
+    for (const today of ["2026-11-30", "2026-12-31", "2027-04-01"]) {
+      expect(load(today).assetData.yearlyNetAssets.map((y) => [y.year, y.netAsset]), today).toEqual([[Number(today.slice(0, 4)) - 1, 527_300_000]]);
+    }
   });
 });

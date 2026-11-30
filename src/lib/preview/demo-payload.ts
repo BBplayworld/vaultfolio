@@ -87,9 +87,72 @@ function walk(node: unknown, today: string): unknown {
   return node;
 }
 
+type DemoRow = { date?: unknown; netAsset?: number; financialAsset?: number; breakdown?: Record<string, number>; cost?: Record<string, number> };
+type DemoCashTx = { type?: unknown; amount?: unknown; currency?: unknown; date?: unknown; reflected?: unknown };
+
+/**
+ * 일별 기록을 '그 날짜까지의 입출금만 반영한 값'으로 맞춘다(5.193 #398 B1, 데모 전용).
+ * 데모 JSON의 일별 기록(@D-n)은 지금 상태(모든 거래 반영 뒤)로 적혀 있는데, 이번 달 거래(@M0Dn)는 달력 날짜라
+ * 매월 1~7일에는 기록보다 뒤 날짜가 된다. 그러면 원인 분해가 그 입금을 한 번 더 세어 `넣은 돈 +x`·`기록 안 된 변화 −x` 짝이 생긴다.
+ * 기록 날짜보다 뒤 날짜인 반영 원화 입출금만큼 그 기록의 현금·순자산·금융자산·총원가를 되돌린다.
+ *  - 같은 날짜는 되돌리지 않는다(기록이 그날 거래를 담고 있다 — 엔진의 시작일 당일 보정과 같은 경계)
+ *  - 월 기록은 그 달까지의 거래만 담도록 적혀 있어 건드리지 않는다. 주식·코인 거래도 건드리지 않는다(실시간 재기준 배율의 분모가 일별 기록의 주식·코인 평가라서)
+ */
+function alignDailyToCashTx(out: Record<string, unknown>): void {
+  const snaps = out.snapshots as { daily?: DemoRow[] } | undefined;
+  const txs = (out.assetData as { cashTransactions?: DemoCashTx[] } | undefined)?.cashTransactions;
+  if (!Array.isArray(snaps?.daily) || !Array.isArray(txs)) return;
+  snaps.daily = snaps.daily.map((row) => {
+    const date = row?.date;
+    if (typeof date !== "string") return row;
+    let later = 0;
+    for (const t of txs) {
+      if (t.reflected !== true || (t.currency ?? "KRW") !== "KRW" || typeof t.date !== "string" || t.date <= date || typeof t.amount !== "number") continue;
+      later += t.type === "deposit" ? t.amount : t.type === "withdrawal" ? -t.amount : 0;
+    }
+    if (later === 0) return row;
+    const next: DemoRow = { ...row };
+    if (typeof row.netAsset === "number") next.netAsset = row.netAsset - later;
+    if (typeof row.financialAsset === "number") next.financialAsset = row.financialAsset - later;
+    if (row.breakdown) next.breakdown = { ...row.breakdown, cash: row.breakdown.cash - later };
+    if (row.cost) next.cost = { ...row.cost, total: row.cost.total - later };
+    return next;
+  });
+}
+
+type DemoYear = { year?: unknown; netAsset?: number; note?: string };
+
+/**
+ * 작년 말 값을 월 기록과 잇는다(5.193 #398 B2, 데모 전용).
+ * 데모 JSON의 작년 말 값(@PY)은 '월 기록이 모두 올해인' 기준일(4~12월)에 맞춰 적혀 있다. 기준일이 1~3월이면 월 기록이 작년 12월에 걸쳐
+ * 연 체인의 시작은 그 12월 기록인데 Hero의 시작은 @PY 값이라 둘이 어긋난다(1/11 기록 안 된 변화 75%, 1/1~1/10 `11/28 이후 결산`).
+ * 작년 12월 월 기록이 있으면: 작년 말 값 = 그 기록의 순자산, 원래 값은 재작년 말 항목으로 옮긴다(그 해 결산의 시작).
+ * 재작년 항목이 이미 있거나 작년 항목이 없으면 그대로 둔다. 작년 항목이 목록 맨 앞인 순서는 유지한다.
+ */
+function linkPrevYearEnd(out: Record<string, unknown>, today: string): void {
+  const ad = out.assetData as { yearlyNetAssets?: DemoYear[] } | undefined;
+  const monthly = (out.snapshots as { monthly?: { month?: unknown; netAsset?: number }[] } | undefined)?.monthly;
+  const list = ad?.yearlyNetAssets;
+  if (!ad || !Array.isArray(list) || !Array.isArray(monthly)) return;
+  const py = Number(today.slice(0, 4)) - 1;
+  const dec = monthly.find((m) => m?.month === `${py}-12`);
+  const idx = list.findIndex((y) => y?.year === py);
+  if (typeof dec?.netAsset !== "number" || idx < 0 || list.some((y) => y?.year === py - 1)) return;
+  const authored = list[idx];
+  ad.yearlyNetAssets = [
+    ...list.slice(0, idx),
+    { ...authored, netAsset: dec.netAsset },
+    ...list.slice(idx + 1),
+    { ...authored, year: py - 1 },
+  ];
+}
+
 /** 데모 원본(JSON)의 날짜 토큰을 기준일(YYYY-MM-DD, KST) 기준으로 변환한 새 객체. 원본은 변경하지 않는다. */
 export function materializeDemo(raw: unknown, today: string): Record<string, unknown> {
-  return walk(raw, today) as Record<string, unknown>;
+  const out = walk(raw, today) as Record<string, unknown>;
+  alignDailyToCashTx(out);
+  linkPrevYearEnd(out, today);
+  return out;
 }
 
 /** KST 오늘 날짜(YYYY-MM-DD) — 앱 전반과 같은 기준 */

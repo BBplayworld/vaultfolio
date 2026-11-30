@@ -342,6 +342,12 @@ describe("데모 시드 — 무조작 화면 값과 정합표(C132, AC-24)", () 
         const h = (v: unknown) => createHash("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 16);
     expect([h(raw.assetData), h(raw.snapshots), h(raw.xrayClassifications)]).toEqual(SEED_HASH);
   });
+  it("지금 값(부동산·주식·코인·현금·대출)은 5.193 앞과 같다 — 바뀐 것은 거래 이력·작년 말 값·과거 기록뿐(#398 §3 불변)", () => {
+    const h = (v: unknown) => createHash("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 16);
+    const a = raw.assetData;
+    expect(h({ realEstate: a.realEstate, stocks: a.stocks, crypto: a.crypto, cash: a.cash, loans: a.loans })).toBe("95b46d0029de0f19");
+  });
 });
 // 5.189 D5: 9월 기록 netAsset(+150,000 오타 정정)·현금 잔액(상환·매수 604,000 반영)만 바꿈 — 이름표·종목·평단·수량 무변경
-const SEED_HASH = ["69021946351519a0", "9b64009667fc21fd", "758c136fb63c0bc2"];
+// 5.193 #398 A: 입출금 이력 3건(월급 2건·출금 1건)·작년 말 값·과거 월·일 기록(부동산 평가 사다리·현금)만 바꿈 — 지금 값은 아래 테스트가 고정
+const SEED_HASH = ["ad68145e724faf20", "ae0452edca0aee0a", "758c136fb63c0bc2"];

@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { AttributionDisplayItem } from "@/lib/report/asset-report";
 import { CAUSE_DISPLAY_MIN, offsetAttributionEffects } from "@/lib/report/asset-report";
-import { buildWeekRows } from "@/lib/report/settlement";
 import { featureTitleOf } from "@/lib/analytics/ga";
 import { APP_FEATURES } from "@/config/app-features";
 import { viewToKey } from "@/lib/feature-usage";
@@ -130,31 +129,6 @@ describe("T6 빈 날", () => {
     const v = computeAttributionView({ ...sc, sinceDate: weekSinceDate(TODAY) })!;
     expect(v.attr.fromDate).toBe("2026-11-02");
     expect(resolveWeekHero(v, TODAY)).toEqual({ kind: "since", title: "11/2 이후" });
-  });
-});
-
-describe("buildWeekRows extendFrom(4.79)", () => {
-  const daily = ["2026-11-04", "2026-11-05", "2026-11-09", "2026-11-12"].map((date, i) => ({ date, netAsset: 100 + i * 10, financialAsset: 0 }));
-  it("생략하면 main과 같다, 지정하면 그 날짜 행부터(weekDiff 불변)", () => {
-    const base = buildWeekRows(daily, "2026-11-12");
-    expect(buildWeekRows(daily, "2026-11-12", "2026-11-07")).toEqual(base); // 창 안이면 무시
-    const ext = buildWeekRows(daily, "2026-11-12", "2026-11-05");
-    expect(ext.rows.map((r) => r.date)).toEqual(["2026-11-12", "2026-11-09", "2026-11-05"]);
-    expect(ext.rows[2].diff).toBe(10); // 전일 대비는 원본 정렬 기준
-    expect(ext.weekDiff).toBe(base.weekDiff);
-  });
-});
-
-describe("T7 buildWeekRows 출력 main 동일", () => {
-  it("7일 행(최신순)·전일 대비·7일 전 대비 값", () => {
-    const daily = ["2026-11-04", "2026-11-06", "2026-11-09", "2026-11-12"].map((date, i) => ({ date, netAsset: 100 + i * 10, financialAsset: 0 }));
-    const r = buildWeekRows(daily, "2026-11-12");
-    expect(r.rows).toEqual([
-      { date: "2026-11-12", netAsset: 130, diff: 10 },
-      { date: "2026-11-09", netAsset: 120, diff: 10 },
-      { date: "2026-11-06", netAsset: 110, diff: 10 },
-    ]);
-    expect(r.weekDiff).toBe(30);
   });
 });
 
