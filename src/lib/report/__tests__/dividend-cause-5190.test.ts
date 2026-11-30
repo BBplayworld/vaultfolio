@@ -330,3 +330,67 @@ describe("이름·도움말 문구(C133)", () => {
     expect(yearIncomeHint("올해", true, -1)).toBe("올해 출금에서 입금을 뺀 금액이에요");
   });
 });
+
+// 5.193 #399 — 1만 원 미만 배당 입금이 주·일 줄에서 `기록 안 된 변화`·`순유입`으로 섞이던 결함(qa 재현 A·B·C, 2026-12-01 D 실행).
+// 홈 Hero(만원 단위)는 splitDividendItem 1만 기준 그대로 — 원 단위인 주·일 줄만 배당 입금 줄을 D로 만든다.
+describe("5.193 #399 1만 원 미만 배당 입금 — 주·일 줄", () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(NOW_ISO)); });
+  afterEach(() => vi.useRealTimers());
+  type Steps = Parameters<typeof buildScenario>[0];
+  const run = (steps: Steps, amount: number, since: string, tagged = true) => {
+    const s = buildScenario(steps);
+    const id = s.assetData.cashTransactions.find((t) => t.amount === amount)!.id;
+    const v = computeAttributionView({ ...s, sinceDate: since, ...(tagged ? { dividendIds: new Set([id]) } : {}) })!;
+    const plain = computeAttributionView({ ...s, sinceDate: since })!;
+    return { v, plain, w: mapWeekCauses(v), pw: mapWeekCauses(plain) };
+  };
+  it("A 배당 9,000 단독(주): 배당 입금 9,000, 기록 안 된 변화 없음, 합 = 증감", () => {
+    const { w, pw } = run([deposit("2026-11-09", 9_000)], 9_000, "2026-11-05");
+    expect(amt(pw, "unrecorded")).toBe(9_000); // 고치기 전 동작(태그 없음과 같다)
+    expect(amt(w, "dividend")).toBe(9_000);
+    expect(amt(w, "unrecorded")).toBe(0);
+    expect(sum(w)).toBe(w.deltaNet);
+    expect(w.causes.filter((c) => c.key !== "dividend" && c.key !== "unrecorded")).toEqual(pw.causes.filter((c) => c.key !== "unrecorded"));
+  });
+  it("B 일반 입금 3,000,000 + 배당 9,000(주): 배당 입금 9,000 · 순유입 3,000,000", () => {
+    const { w, pw } = run([deposit("2026-11-07", 3_000_000), deposit("2026-11-09", 9_000)], 9_000, "2026-11-05");
+    expect(amt(pw, "income")).toBe(3_009_000);
+    expect(amt(w, "dividend")).toBe(9_000);
+    expect(amt(w, "income")).toBe(3_000_000);
+    expect(amt(w, "unrecorded")).toBe(amt(pw, "unrecorded"));
+    expect(sum(w)).toBe(w.deltaNet);
+    const keys = w.causes.map((c) => c.key);
+    expect(keys.indexOf("dividend")).toBe(keys.indexOf("income") - 1);
+    expect(causeHintsFor("week", w).income).toBe(WEEK_INCOME_HINT_WITH_DIVIDEND);
+  });
+  it("C 배당 9,000 오늘(일·주): 둘 다 배당 입금 9,000, 기록 안 된 변화 없음", () => {
+    for (const since of ["2026-11-11", "2026-11-05"]) {
+      const { w } = run([deposit("2026-11-12", 9_000)], 9_000, since);
+      expect(amt(w, "dividend"), since).toBe(9_000);
+      expect(amt(w, "unrecorded"), since).toBe(0);
+      expect(sum(w), since).toBe(w.deltaNet);
+    }
+  });
+  it("홈 Hero는 그대로 — 1만 미만 배당은 따로 두지 않는다(causes·sentence가 태그 없음과 같다)", () => {
+    const { v, plain } = run([deposit("2026-11-07", 3_000_000), deposit("2026-11-09", 9_000)], 9_000, "2026-11-05");
+    const rows = (cs: AttributionDisplayItem[]) => cs.map((c) => [c.key, c.label, c.amount, c.text]);
+    expect(rows(v.causes)).toEqual(rows(plain.causes)); // 날짜 표기는 원인 기록 목록 분류(5.190)를 따라 다를 수 있다
+    expect(v.sentence).toBe(plain.sentence);
+    expect(v.smallDividend).toBe(9_000);
+  });
+  it("D 대조 배당 15,000·태그 없음: 화면에 넘기는 객체에 새 키가 없다(주·일·홈 출력이 종전과 같은 함수·같은 입력)", () => {
+    const d = run([deposit("2026-11-09", 15_000)], 15_000, "2026-11-05");
+    expect("smallDividend" in d.v).toBe(false);
+    expect(amt(d.w, "dividend")).toBe(15_000);
+    expect(d.w).toEqual(mapWeekCauses({ attr: d.v.attr, causes: d.v.causes }));
+    const none = run([deposit("2026-11-09", 9_000)], 9_000, "2026-11-05", false);
+    expect("smallDividend" in none.v).toBe(false);
+    expect(JSON.stringify(none.v)).toBe(JSON.stringify(none.plain));
+    expect(JSON.stringify(none.w)).toBe(JSON.stringify(none.pw));
+  });
+  it("10원 미만 배당은 줄을 만들지 않는다(줄 기준 WEEK_LINE_MIN과 같다)", () => {
+    const { v, w, pw } = run([deposit("2026-11-07", 3_000_000), deposit("2026-11-09", 9)], 9, "2026-11-05");
+    expect("smallDividend" in v).toBe(false);
+    expect(w).toEqual(pw);
+  });
+});
