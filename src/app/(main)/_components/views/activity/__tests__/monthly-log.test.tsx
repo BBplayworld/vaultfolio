@@ -61,7 +61,7 @@ describe("월 탭 인라인 카드 monthly-log-block", () => {
     expect(html.match(/id="monthly-log-block"/g)?.length).toBe(1);
     const block = html.indexOf('id="monthly-log-block"');
     expect(html.indexOf('data-testid="cause-bars"')).toBeLessThan(block);
-    expect(block).toBeLessThan(html.indexOf('data-testid="settlement-ai-button"'));
+    expect(block).toBeLessThan(html.indexOf('data-testid="ai-ask-row"'));
     expect(html).not.toMatch(/monthly-log-button|monthly-log-sheet|monthly-log-table|role="dialog"/);
     expect(html).not.toContain("금액 아래 숫자는"); // 5.191 캡션 삭제(범례가 대신)
   });

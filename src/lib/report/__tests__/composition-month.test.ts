@@ -129,6 +129,14 @@ describe("문구·색·렌더", () => {
   it("색은 MAIN_PALETTE 고정 매핑", () => {
     expect(COMPOSITION_COLORS).toEqual({ realEstate: MAIN_PALETTE[0], physical: MAIN_PALETTE[8], stocks: MAIN_PALETTE[4], crypto: MAIN_PALETTE[3], cash: MAIN_PALETTE[5] });
   });
+  it("5.191 접힘 줄: 결론 낱말(가장 큰 |%p|)·기본 접힘·문장 줄 없음", () => {
+    const monthly = [snap("2026-09", "2026-09-30", bd(620, 200, 30, 150)), snap("2026-10", "2026-10-31", bd(580, 240, 20, 160))];
+    const html = renderToStaticMarkup(createElement(CompositionBlock, { w: win(monthly, "2026-10") }));
+    expect(html).toMatch(/data-testid="composition-fold"[^>]*aria-expanded="false"/);
+    expect(html).toMatch(/data-testid="composition-fold-summary"[^>]*>부동산 −4%p</);
+    expect(html).not.toContain("composition-sentence");
+    expect(html).toMatch(/role="region"[^>]*inert=""/);
+  });
   it("블록 DOM: 배지·막대 2줄·행·손익색 0·금액 0·실제 비중 폭, 숨김이면 빈 출력", () => {
     const monthly = [snap("2026-09", "2026-09-30", bd(620, 200, 30, 150)), snap("2026-10", "2026-10-31", bd(580, 240, 20, 160))];
     const html = renderToStaticMarkup(createElement(CompositionBlock, { w: win(monthly, "2026-10") }));
@@ -153,7 +161,7 @@ describe("결산 파일 diff 범위(정적 검사)", () => {
     expect(view.match(/<CompositionBlock /g)).toHaveLength(1);
     expect(view).toContain("<CauseBlock key={month} scope=\"month\" mapped={mapped} estimatedLabel={estimatedLabel} cashTracked={cashTracked} />");
     expect(view.indexOf("<CauseBlock")).toBeLessThan(view.indexOf("<CompositionBlock"));
-    expect(view.indexOf("<CompositionBlock")).toBeLessThan(view.indexOf("SettlementAiButton name"));
+    expect(view.indexOf("<CompositionBlock")).toBeLessThan(view.indexOf('data-testid="ai-ask-row"')); // 5.191 통합 카드 안 순서: 구성 → AI
   });
   it("같은 부모 안 형제 key가 겹치지 않는다(월 이동 시 cause-block 누적 방지)", () => {
     const keys = [...view.matchAll(/<(CauseBlock|CompositionBlock) key=(\{[^}]*\}(?:`[^`]*`\})?)/g)].map((m) => m[2]);

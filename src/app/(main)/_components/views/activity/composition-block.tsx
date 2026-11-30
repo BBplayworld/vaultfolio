@@ -1,10 +1,10 @@
 "use client";
 
-// 월 탭 "자산 구성 변화" 블록(#83, 4.51) — 결산 구간 시작→끝 자산군 비중(총자산 기준). 계산은 computeMonthComposition.
-// 금액·버튼(InfoHint 제외)·리본·범례 없음. 숨김이면 null.
+// 월 탭 자산 구성(#83, 4.51 → 5.191 통합 카드 접힘 줄) — 결산 구간 시작→끝 자산군 비중(총자산 기준). 계산은 computeMonthComposition.
+// 금액·리본·범례 없음. 숨김이면 null.
 
-import { useEffect, useRef } from "react";
-import { ChartColumnStacked } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ChartColumn, ChevronDown } from "lucide-react";
 import { MAIN_PALETTE, pickOnColor } from "@/config/theme";
 import { trackScreen } from "@/lib/analytics/ga";
 import {
@@ -12,8 +12,6 @@ import {
 } from "@/lib/report/composition";
 import type { SettlementWindow } from "@/lib/report/settlement";
 import { InfoHint } from "../../layout/ui/info-hint";
-import { SECTION, SectionHeader } from "../../layout/ui/report-section";
-import { BODY_ENTER } from "./change-hero";
 
 // change-hero의 CAUSE_BADGE와 같은 값(해당 파일 무변경 조건으로 비공개 상수를 복제하지 않고 값만 맞춘다)
 const BADGE = "shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground";
@@ -63,71 +61,90 @@ function Bar({ side, items, delay }: { side: "start" | "end"; items: MonthCompos
   );
 }
 
-export function CompositionBlock({ w, liveBreakdown }: { w: SettlementWindow; liveBreakdown?: CompositionBreakdown | null }) {
+/** 접힌 줄 결론 낱말 — 가장 큰 |%p| 1개(`현금성 +1%p`), 모두 0이면 `거의 같아요`. 값은 행 delta 그대로(계산 0) */
+export function compositionSummary(items: readonly MonthCompositionItem[]): string {
+  const top = items.filter((i) => i.delta !== 0).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0];
+  return top ? `${top.label} ${top.deltaText}` : "거의 같아요";
+}
+
+// 5.191: 월 통합 카드 안 접힘 줄(`자산 구성` + 결론 낱말) → 펼치면 현행 두 막대 + 자산군 행(문장 줄 삭제). 기본 접힘·저장 안 함.
+// GA 화면 키 activity:change:composition은 '블록이 보임' → '처음 펼침'으로 의미가 바뀐다(판독 경계 = 머지 시각)
+export function CompositionBlock({ w, liveBreakdown, itemClass = "", rowClass = "flex min-h-11 w-full items-center gap-2.5 text-left" }: {
+  w: SettlementWindow; liveBreakdown?: CompositionBreakdown | null;
+  itemClass?: string; // 통합 카드 행 사이 헤어라인
+  rowClass?: string;  // 통합 카드 행 버튼 모양(settlement-view가 다른 행과 같은 상수를 넘긴다)
+}) {
   const c = computeMonthComposition(w, liveBreakdown);
-  const ref = useRef<HTMLElement>(null);
-  const shown = !!c;
-  // 화면에 들어오면 GA 화면 키 1회(월 이동 재마운트는 trackScreen이 같은 키를 걸러냄). 숨김이면 보내지 않는다
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const sent = useRef(false);
   useEffect(() => {
-    const el = ref.current;
-    if (!shown || !el) return;
-    if (typeof IntersectionObserver === "undefined") { trackScreen("activity:change:composition"); return; }
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) { trackScreen("activity:change:composition"); io.disconnect(); }
-    });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [shown]);
+    if (!open || sent.current) return;
+    sent.current = true;
+    trackScreen("activity:change:composition");
+  }, [open]);
   if (!c) return null;
 
   return (
-    <section
-      ref={ref}
-      data-testid="composition-block"
-      aria-labelledby="composition-title"
-      className={`${SECTION} ${BODY_ENTER}`}
-    >
-      <SectionHeader
-        icon={ChartColumnStacked}
-        title="자산 구성 변화"
-        titleTestId="composition-title"
-        badge={
-          <>
-            <span data-testid="composition-badge" className={BADGE}>총자산 기준</span>
-            <span data-screenshot-hide data-testid="composition-hint"><InfoHint summary={c.items.some((i) => i.key === "physical") ? COMPOSITION_HINT_PHYSICAL : COMPOSITION_HINT} /></span>
-          </>
-        }
-      />
-      <p data-testid="composition-sentence" className="text-sm font-medium text-pretty break-keep">{c.sentence}</p>
-      <div data-testid="composition-compare" aria-hidden="true" className="space-y-1.5">
-        <div data-testid="composition-label-start" className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">{c.startLabel}</div>
-        <Bar side="start" items={c.items} delay={0} />
-        <Bar side="end" items={c.items} delay={60} />
-        <div data-testid="composition-label-end" className="text-xs font-semibold text-foreground tabular-nums whitespace-nowrap">{c.endLabel}</div>
+    <div data-testid="composition-block" className={itemClass}>
+      <button
+        type="button"
+        data-testid="composition-fold"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((v) => !v)}
+        className={rowClass}
+      >
+        <ChartColumn aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <span id="composition-title" data-testid="composition-title" className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">자산 구성</span>
+        <span data-testid="composition-fold-summary" className="shrink-0 whitespace-nowrap text-sm text-muted-foreground tabular-nums">{compositionSummary(c.items)}</span>
+        <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />
+      </button>
+      <div
+        id={panelId}
+        role="region"
+        aria-labelledby="composition-title"
+        {...(open ? {} : { inert: true, "aria-hidden": true })}
+        className={`grid ease-out motion-safe:transition-[grid-template-rows] motion-safe:duration-200 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="space-y-3 pb-3">
+            <div className="flex items-center gap-1.5">
+              <span data-testid="composition-badge" className={BADGE}>총자산 기준</span>
+              <span data-screenshot-hide data-testid="composition-hint"><InfoHint summary={c.items.some((i) => i.key === "physical") ? COMPOSITION_HINT_PHYSICAL : COMPOSITION_HINT} /></span>
+            </div>
+            <div data-testid="composition-compare" aria-hidden="true" className="space-y-1.5">
+              <div data-testid="composition-label-start" className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">{c.startLabel}</div>
+              <Bar side="start" items={c.items} delay={0} />
+              <Bar side="end" items={c.items} delay={60} />
+              <div data-testid="composition-label-end" className="text-xs font-semibold text-foreground tabular-nums whitespace-nowrap">{c.endLabel}</div>
+            </div>
+            <span data-testid="composition-sr-range" className="sr-only">{c.startLabel}부터 {c.endLabel}까지 비교</span>
+            <ul data-testid="composition-rows" className="pt-1 sm:grid sm:grid-cols-2 sm:gap-x-8">
+              {c.items.map((it, i) => (
+                <li
+                  key={it.key}
+                  data-testid={`composition-row-${it.key}`}
+                  aria-label={ariaRow(it)}
+                  className={`grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-2 py-1.5 text-sm ${ENTER} [animation-fill-mode:backwards]`}
+                  style={{ animationDelay: `${i * 25}ms` }}
+                >
+                  <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: COMPOSITION_COLORS[it.key] }} />
+                  <span aria-hidden className="text-muted-foreground break-keep">{COMPOSITION_LABELS[it.key]}</span>
+                  <span aria-hidden className="tabular-nums text-foreground whitespace-nowrap">{it.startText} → {it.endText}</span>
+                  <span
+                    aria-hidden
+                    data-testid={`composition-delta-${it.key}`}
+                    className={`min-w-14 text-right tabular-nums whitespace-nowrap ${it.delta === 0 ? "font-normal text-muted-foreground" : "font-semibold text-foreground"}`}
+                  >
+                    {it.deltaText}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </div>
-      <span data-testid="composition-sr-range" className="sr-only">{c.startLabel}부터 {c.endLabel}까지 비교</span>
-      <ul data-testid="composition-rows" className="pt-1 sm:grid sm:grid-cols-2 sm:gap-x-8">
-        {c.items.map((it, i) => (
-          <li
-            key={it.key}
-            data-testid={`composition-row-${it.key}`}
-            aria-label={ariaRow(it)}
-            className={`grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-2 py-1.5 text-sm ${ENTER} [animation-fill-mode:backwards]`}
-            style={{ animationDelay: `${i * 25}ms` }}
-          >
-            <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: COMPOSITION_COLORS[it.key] }} />
-            <span aria-hidden className="text-muted-foreground break-keep">{COMPOSITION_LABELS[it.key]}</span>
-            <span aria-hidden className="tabular-nums text-foreground whitespace-nowrap">{it.startText} → {it.endText}</span>
-            <span
-              aria-hidden
-              data-testid={`composition-delta-${it.key}`}
-              className={`min-w-14 text-right tabular-nums whitespace-nowrap ${it.delta === 0 ? "font-normal text-muted-foreground" : "font-semibold text-foreground"}`}
-            >
-              {it.deltaText}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    </div>
   );
 }
