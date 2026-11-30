@@ -639,7 +639,8 @@ parseNumberFromCommas(value): number
 formatCurrency(value): string           // "₩1,234,567"
 formatShortCurrency(value): string      // "2.3억원" · "9,999만원" (0.1억·만원 단위 버림)
 formatShortCurrencyDecimal(value): string // "2.01억원" · "1.13백만원" · "2.9만원" (소수 둘째 자리 버림·끝 0 제거)
-formatNarrowKRW(value, { signed?, tiny? }): string // 640 미만 칸·막대 한 줄 "5.67억"·"+0.88억"·"+877만"·"−6.6만" (원 생략·floor·끝 0 제거·U+2212. 억 소수는 글자 예산 tiny(<375) 3·그 외 4 안에서 최대 2, 만은 정수부 1자리일 때만 소수 1. 1천만 미만 증감은 4.95와 같은 문자열, 4.96. formatCalendarDiff·formatCompactKRW 대체)
+formatNarrowKRW(value, { signed?, tiny?, unit? }): string // (5.191) unit:"man" = 단위 글자 없는 만원 수(≥1억 `1.2억`, ≥1만 정수 쉼표 `+2,168`, 1천~1만 소수 1 `+0.6`, 1천 미만 `0`) — 기간 막대 라벨
+// 기존: // 640 미만 칸·막대 한 줄 "5.67억"·"+0.88억"·"+877만"·"−6.6만" (원 생략·floor·끝 0 제거·U+2212. 억 소수는 글자 예산 tiny(<375) 3·그 외 4 안에서 최대 2, 만은 정수부 1자리일 때만 소수 1. 1천만 미만 증감은 4.95와 같은 문자열, 4.96. formatCalendarDiff·formatCompactKRW 대체)
 // 두 함수 모두 원 단위 정수를 표시 최소 단위로 정수 나눗셈해 버린다(#129). 축약 버림 표기를 새로 만들 때 곱셈 뒤 Math.floor 금지 — 이 함수 재사용
 calculateHoldingDays(purchaseDate): number
 formatHoldingPeriod(purchaseDate): string  // "1년 3개월" 형식
@@ -844,7 +845,8 @@ readCompleteProfitCache(tickers, period, basis?) → ProfitRefResponse | null
 ## config/theme.ts
 
 ```typescript
-ASSET_THEME = { important, primary: {text, bg, bgLight}, text: {default, muted}, categoryBox, todayBox, liability, ... }
+ASSET_THEME = { important, importantText, primary: {text, bg, bgLight}, text: {default, muted}, categoryBox, todayBox, liability, ... }
+// importantText(5.191) = `text-orange-700 dark:text-orange-400` — 본문 크기 순자산 금액 글자(important orange-600은 흰 카드 위 3.59로 본문 4.5 미달)
 getProfitLossColor(value: number): string   // >0 수익색 / <0 손실색 / =0 기본색
 
 // 인증카드 캡처 DOM 전용 토큰 (sm: 없음 — R32).
@@ -1208,3 +1210,16 @@ computePriceChange(points) → % | null
 - `computeExchangeTotals(crypto)` → `BrokerTotalRow[]`(broker-totals와 같은 행 모양, units = 원). 모집단 = 수량>0 전체(목록의 `value>0` 필터 미사용 — 헤더 `getAssetSummary().cryptoValue·cryptoProfit`과 같음). 합계 target은 헤더와 같은 순서·같은 식으로 더한 값의 `Math.round`, `apportionUnits`로 행 합 = 헤더 표시값. 비중 `largestRemainderTenths`(합 1000). 정렬 = 평가금 내림차순, 미지정 맨 아래. 코인 수 = 거래소 안 심볼(대소문자 무시) 고유 수.
 - `exactExchangeLabel(raw)` — 공백·대소문자를 뺀 값이 `cryptoExchanges` 라벨·value와 **완전히 같을 때만** 라벨. 부분 일치가 필요한 가져오기·맞추기는 기존 `matchExchangeHint`(`resync/crypto.ts`)를 그대로 쓴다. 자유 텍스트 묶음 키는 공백만 뺀 글자 그대로.
 - GA: `feature_use` category `crypto_exchange_open` → title `상세·암호화폐·거래소별 열기`(`ga.ts` 허용 목록·`featureTitleOf`).
+
+
+## 5.191 성과 UI 정돈 유틸
+- `settlementWindowName(w, today)` — (5.191) 날짜 구간 이름 제거: range도 `N월`(이번 달이면 `inProgress`), settled `N월 결산`. 결산 Hero·허브 카드 설명·홈 결산 팁이 같은 함수(C65). 홈 팁 range 제목 = `N월 변화를 볼 수 있어요`
+- `resolveDayHero(view, yesterday, endNet)` — (5.191) `title: "오늘"` + `range`(`어제 → 지금`/`M/D 기록 → 지금`) + `startDate`
+- `buildWeekBarPoints(records, today, heroStart, maxWeeks=8)`(week-attribution.ts) — 주별 막대 지난 칸: 경계 today−7k 이하·7일 창 안 가장 최근 기록, k=1은 Hero 시작점, 창이 비면 건너뜀. 기록 = 30일 원본 + 장기 아카이브(`readDailyArchive`, 읽기만)
+- `periodBarsFloor(values)`·`periodBarHeight(net, floor, max)`·`formatAxisFloor(floor)`·`periodBarLabel(diff)`(period-bars.tsx) — 잘린 축 시작·단조 높이·범례 축 값·막대 라벨
+- `causeBarWidth(amount, max)`·`orderMonthCauses(rows)`(change-hero.tsx) — 원인 막대 길이(최소 3%)·|금액| 순 안정 정렬(제네릭)
+- `yearCauseRows(model)`(year-settlement-block.tsx) — 연 원인 평탄화(순유입·불어난 돈 하위 줄·대출·기록 안 된 변화·`1~9월(기록 전)`), 계산 0
+- `buildMonthlyBars(log, today)`(monthly-log-block.tsx) — 월별 막대 칸(증감 = buildMonthlyLogChanges)
+- `compositionSummary(items)`(composition-block.tsx) — 구성 접힘 줄 결론 낱말
+- `PLAN_DROP_TOAST`(stock-label-block.tsx) — `다시 볼 조건·메모를 지웠어요`(조건 있는 점검 대상에서 `장기 보유로`·`정하지 않음` 시 토스트 + aria-describedby)
+- `pickHeadline` count 문장 — (5.191) `N번 중 M번 오름`/`N번 모두 오름`/`N번 중 오른 것 없음`(`그때보다`는 ⓘ)
