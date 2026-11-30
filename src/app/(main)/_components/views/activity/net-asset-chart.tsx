@@ -3,7 +3,8 @@
 import { useReturnFocusOnClose } from "@/lib/restore-focus";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Pencil, Trash2 } from "lucide-react";
-import { yearlyAutoCaption, yearlyAutoCaptionText, yearlyEditDefaults } from "@/lib/asset/yearly-auto";
+import { withDisplayCurrentYear, yearlyAutoCaption, yearlyAutoCaptionText, yearlyEditDefaults } from "@/lib/asset/yearly-auto";
+import { isTrialMode } from "@/lib/trial/trial-mode";
 import {
   Area, AreaChart,
   XAxis, YAxis, CartesianGrid, ResponsiveContainer,
@@ -253,6 +254,12 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   const { assetData, deleteYearlyNetAsset, snapshotVersion, getAssetSummary, exchangeRates } = useAssetData();
   // 자산·환율이 바뀔 때만 다시 계산(연 원인 useMemo가 매 렌더 무효화되지 않게)
   const summary = useMemo(() => getAssetSummary(), [getAssetSummary]);
+  // 체험은 스냅샷 쓰기가 막혀 올해 항목이 없다 — 표시용으로만 올해 항목(지금 순자산)을 더한다(5.189 D4, 저장 0). 운영은 저장된 값 그대로
+  const trial = isTrialMode();
+  const yearData = useMemo(() => {
+    const list = trial ? withDisplayCurrentYear(assetData.yearlyNetAssets, kstYear(), summary.netAsset) : assetData.yearlyNetAssets;
+    return list === assetData.yearlyNetAssets ? assetData : { ...assetData, yearlyNetAssets: list };
+  }, [trial, assetData, summary.netAsset]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const returnFocus = useReturnFocusOnClose(isDialogOpen); // FAB 시트 경유로 열렸다면 닫힘 후 FAB로 복귀(#118)
   const [editingItem, setEditingItem] = useState<YearlyNetAsset | undefined>();
@@ -298,7 +305,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   const currentYear = new Date().getFullYear();
 
   // 올해 항목은 saveSnapshots에서 종가 기준으로 자동 upsert됨
-  const allYearlyData = [...assetData.yearlyNetAssets].sort((a, b) => a.year - b.year);
+  const allYearlyData = [...yearData.yearlyNetAssets].sort((a, b) => a.year - b.year);
   const last5YearsData = allYearlyData.slice(-5);
 
   const dailyChartData = dailySnapshots.map(s => ({
@@ -361,14 +368,14 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
     try {
       const ver = snapshotVersion >= 0;
       const model = buildYearSettlementModel({
-        assetData, monthly: ver ? readMonthlySnapshots() : [], daily: ver ? readDailySnapshots() : [],
+        assetData: yearData, monthly: ver ? readMonthlySnapshots() : [], daily: ver ? readDailySnapshots() : [],
         rates: exchangeRates, exchangeHistory: readExchangeHistory(), summary, today: todayKst,
       });
       return { model, error: false };
     } catch {
       return { model: null, error: true };
     }
-  }, [view, activeView, snapshotVersion, todayKst, assetData, exchangeRates, summary]);
+  }, [view, activeView, snapshotVersion, todayKst, yearData, exchangeRates, summary]);
   // 첫 해(직전 해 값 없음) — 시작점 기록이 있으면 Hero 제목·증감·시작값을 블록과 같은 점으로 채운다(같은 객체 → AC-8)
   const openModel = yearSettle?.model && !yearSettle.model.target.closed && allYearlyData.at(-1)?.year === yearSettle.model.target.year ? yearSettle.model : null;
   const firstYear = openModel?.firstStart && heroPrevYear === null ? openModel : null;

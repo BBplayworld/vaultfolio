@@ -25,3 +25,13 @@ export function yearlyAutoCaptionText(c: YearlyAutoCaption): string {
 export function yearlyEditDefaults(editData: YearlyNetAsset, currentYear: number): YearlyNetAsset {
   return editData.note === "자동" && editData.year < currentYear ? { ...editData, note: "" } : editData;
 }
+
+/**
+ * 체험 전용(5.189 D4) — 체험은 스냅샷 쓰기가 막혀 올해 '자동' 항목이 생기지 않아 연 Hero가 빈칸이었다.
+ * 표시용으로만 올해 항목(지금 순자산, note "자동")을 더한 사본을 돌려준다. 저장 호출 없음.
+ * 올해 항목이 이미 있거나 올해보다 뒤 항목이 있으면 입력 그대로(같은 배열).
+ */
+export function withDisplayCurrentYear(list: YearlyNetAsset[], year: number, netAsset: number): YearlyNetAsset[] {
+  if (list.some((y) => y.year >= year)) return list;
+  return [...list, { year, netAsset: Math.round(netAsset), note: "자동" }];
+}
