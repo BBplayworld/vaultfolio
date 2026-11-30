@@ -353,6 +353,8 @@ const UNRECORDED_HINT = "새로 등록한 자산이나 직접 고친 잔액처�
 // 배당 입금(5.190) — 월·연·주 공통. 배당 입금 줄이 보일 때(D ≥ 10원)만 순유입 도움말을 INCOME_HINT_WITH_DIVIDEND로 바꾼다
 export const DIVIDEND_HINT = "현금 입금에 배당으로 적은 금액이에요";
 export const INCOME_HINT_WITH_DIVIDEND = "배당 입금을 뺀 입금에서 출금을 뺀 금액이에요";
+// 주·일 순유입은 짝 없는 매매를 포함한다(주 정의 유지, qa D-1·ui R-1)
+export const WEEK_INCOME_HINT_WITH_DIVIDEND = "넣고 뺀 돈에서 배당 입금을 뺀 금액이에요. 입출금 기록 없이 사고판 금액도 여기에 들어가요";
 export const CAUSE_HINT: Record<"month" | "year" | "week", Partial<Record<string, string>>> = {
   month: {
     dividend: DIVIDEND_HINT,
@@ -464,6 +466,14 @@ function MonthCauseRows({ mapped, estimatedLabel, groupEstimated, hints }: {
 // footer: 원인 줄 아래 슬롯(주 탭 — 기록 내역·종목 등락 보기, 4.79). 없으면 렌더 diff 0
 // cashTracked: 월 탭 — computeSettlementCauses가 계산에 쓴 값. false면 순유입 도움말을 실제 계산(사고판 금액 순액)에 맞춘다
 const MONTH_INCOME_HINT_UNTRACKED = "입출금 기록이 없어 사고판 금액의 차이로 계산했어요";
+/** 원인 줄 도움말 — 월 현금 미등록 갈래 + 배당 입금 줄이 있을 때 순유입 문구(5.190).
+ *  배당 입금 줄이 없으면 종전 객체 그대로. 주·일은 주 정의 문구, 월 현금 미등록 도움말은 덮지 않는다 */
+export function causeHintsFor(scope: "month" | "year" | "week", mapped: SettlementCauses | undefined, cashTracked?: boolean): Partial<Record<string, string>> {
+  const untracked = scope === "month" && cashTracked === false;
+  const base = untracked ? { ...CAUSE_HINT.month, income: MONTH_INCOME_HINT_UNTRACKED } : CAUSE_HINT[scope];
+  if (untracked || !mapped?.causes.some((c) => c.key === "dividend")) return base;
+  return { ...base, income: scope === "week" ? WEEK_INCOME_HINT_WITH_DIVIDEND : INCOME_HINT_WITH_DIVIDEND };
+}
 export function CauseBlock({ scope, mapped, estimatedLabel, status, footer, cashTracked }: {
   scope: "month" | "year" | "week";
   mapped?: SettlementCauses;
@@ -472,11 +482,7 @@ export function CauseBlock({ scope, mapped, estimatedLabel, status, footer, cash
   footer?: ReactNode;
   cashTracked?: boolean;
 }) {
-  const baseHints = scope === "month" && cashTracked === false
-    ? { ...CAUSE_HINT.month, income: MONTH_INCOME_HINT_UNTRACKED }
-    : CAUSE_HINT[scope];
-  // 배당 입금 줄이 있으면 순유입 도움말에 '배당 입금을 뺀'을 밝힌다(5.190). 없으면 종전 객체 그대로
-  const hints = mapped?.causes.some((c) => c.key === "dividend") ? { ...baseHints, income: INCOME_HINT_WITH_DIVIDEND } : baseHints;
+  const hints = causeHintsFor(scope, mapped, cashTracked);
   // 예측 행이 2개 이상이면 행마다 같은 배지를 반복하지 않고 제목 옆에 1개만 둔다(연 탭 B안은 첫 구간이 늘 예측, ui-review)
   const groupEstimated = !status && (mapped?.causes.filter((c) => c.estimated).length ?? 0) >= 2;
   return (

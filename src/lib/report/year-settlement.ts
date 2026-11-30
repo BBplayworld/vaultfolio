@@ -225,7 +225,7 @@ export const yearHelpText = (income: number | null | undefined) => (isYearIncome
 // hasDividend(5.190): 불어난 돈에 배당 입금 행이 있으면 넣은 돈(꺼낸 돈)에서 배당 입금을 뺐음을 밝힌다. 없으면 종전 문장
 export const yearIncomeHint = (phrase: string, cashTracked: boolean, income?: number | null, hasDividend = false) =>
   isYearIncomeOut(income)
-    ? (cashTracked ? (hasDividend ? `${phrase} 출금에서 배당 입금이 아닌 입금을 뺀 금액이에요` : `${phrase} 출금에서 입금을 뺀 금액이에요`) : `입출금 기록이 없어 ${phrase} 판 금액에서 산 금액을 뺀 금액으로 계산했어요`)
+    ? (cashTracked ? (hasDividend ? `${phrase} 출금에서 입금을 뺀 금액이에요. 배당 입금은 불어난\u00a0돈으로 셌어요` : `${phrase} 출금에서 입금을 뺀 금액이에요`) : `입출금 기록이 없어 ${phrase} 판 금액에서 산 금액을 뺀 금액으로 계산했어요`)
     : (cashTracked ? (hasDividend ? `${phrase} 배당 입금을 뺀 입금에서 출금을 뺀 금액이에요` : `${phrase} 입금에서 출금을 뺀 금액이에요`) : `입출금 기록이 없어 ${phrase} 사고판 금액의 차이로 계산했어요`);
 export const yearGrowthSingleHint = (row: SettlementCause) => GROWTH_SINGLE_HINT[row.key as (typeof GROWTH_KEYS)[number]];
 export const yearPeriodDateText = (period: YearPeriodRow) => `${mdOf(period.until)} 기록까지`;

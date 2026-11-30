@@ -117,7 +117,7 @@ describe("WHATS_NEW 데이터 형식", () => {
   it("5.190 배당 입금: 도착 화면 줄이 조건부라 바로 가기 없음, 체험 데모 배당 표시 0이라 숨김, 1줄(C86·C87·C126)", () => {
     const e = WHATS_NEW.find((x) => x.id === "20261130-03")!;
     expect(WHATS_NEW[2]).toBe(e);
-    expect(e.title).toBe("배당 입금으로 적은 돈은 결산에서 불어난 돈으로 보여요");
+    expect(e.title).toBe("배당 입금으로 적은 돈은 결산에서 넣은 돈과 따로 보여요");
     expect(e.body).toBe("성과 › 자산 변화 결산에서 넣은 돈과 따로 배당 입금 줄로 나눠 보여요");
     expect(e.featureId).toBeUndefined();
     expect(e.trialHidden).toBe(true);

@@ -4,9 +4,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyImportedPayload, buildExportPayload, getAssetData, saveAssetData } from "../../asset/asset-storage";
 import { putDividendTag, readDividendTags } from "../../asset/cash-tx-tags";
-import { CAUSE_HINT, computeChainCauses, computeSettlementCauses, DIVIDEND_HINT } from "@/app/(main)/_components/views/activity/change-hero";
+import { CAUSE_HINT, causeHintsFor, computeChainCauses, computeSettlementCauses, DIVIDEND_HINT, INCOME_HINT_WITH_DIVIDEND, WEEK_INCOME_HINT_WITH_DIVIDEND } from "@/app/(main)/_components/views/activity/change-hero";
 import { computeAttributionView, mapWeekCauses } from "@/app/(main)/_components/views/activity/week-attribution";
-import { buildScenario, deposit, NOW_ISO, withdraw } from "@/app/(main)/_components/views/activity/__tests__/week-fixtures";
+import { buildScenario, deposit, NOW_ISO, stockBuy, withdraw } from "@/app/(main)/_components/views/activity/__tests__/week-fixtures";
 import { buildYearConclusion, groupYearSettlement, yearGrowthSingleHint, yearIncomeHint, YEAR_SETTLE_COPY } from "../year-settlement";
 import { CAUSE_DISPLAY_MIN, computeAttributionBetween, dividendInflowOf, getAttributionRecords, splitDividendItem, type AttributionDisplayItem } from "../asset-report";
 import { DIVIDEND_CAUSE_LABEL, mapSettlementCauses, SETTLEMENT_CAUSE_LABEL } from "../settlement";
@@ -287,6 +287,24 @@ describe("홈·주·일·원인 기록 목록 — 같은 이름 '배당 입금'"
     expect(sum(w)).toBe(w.deltaNet);
     expect(sum(w)).toBe(sum(plainW));
   });
+  it("qa D-1 재현: 11/07 배당 입금 300,000 + 11/09 현금 미연결 매수 700,000 → 주 배당 입금 300,000·순유입 700,000, 순유입 도움말은 주 정의(사고판 금액 포함)", () => {
+    const s = buildScenario([deposit("2026-11-07", 300_000), stockBuy("2026-11-09", "s_sam", 10, 70_000)]);
+    const id = s.assetData.cashTransactions.find((t) => t.amount === 300_000)!.id;
+    const w = mapWeekCauses(computeAttributionView({ ...s, sinceDate: "2026-11-05", dividendIds: new Set([id]) })!);
+    expect(amt(w, "dividend")).toBe(300_000);
+    expect(amt(w, "income")).toBe(700_000);
+    expect(causeHintsFor("week", w).income).toBe(WEEK_INCOME_HINT_WITH_DIVIDEND);
+    expect(WEEK_INCOME_HINT_WITH_DIVIDEND).toBe("넣고 뺀 돈에서 배당 입금을 뺀 금액이에요. 입출금 기록 없이 사고판 금액도 여기에 들어가요");
+    // 배당 입금 줄이 없으면 종전 주 문구
+    const plain = mapWeekCauses(computeAttributionView({ ...s, sinceDate: "2026-11-05" })!);
+    expect(causeHintsFor("week", plain)).toBe(CAUSE_HINT.week);
+  });
+  it("월 도움말: 배당 입금 줄이 있으면 새 문구, 현금 미등록(cashTracked=false)이면 미등록 문구 유지", () => {
+    const m = { causes: [{ key: "dividend" as const, amount: 100, estimated: false }, { key: "income" as const, amount: 100, estimated: false }], deltaNet: 200, showUnrecordedHint: false };
+    expect(causeHintsFor("month", m, true).income).toBe(INCOME_HINT_WITH_DIVIDEND);
+    expect(causeHintsFor("month", m, false).income).toBe("입출금 기록이 없어 사고판 금액의 차이로 계산했어요");
+    expect(causeHintsFor("month", { ...m, causes: [m.causes[1]] }, true)).toBe(CAUSE_HINT.month);
+  });
   it("splitDividendItem: 1만 미만 D는 그대로, 남은 현금 입금이 1만 미만이면 배당 입금 줄에 합침", () => {
     const income: AttributionDisplayItem = { key: "income", label: "현금 입금", sentence: "", amount: 205_000, text: "+21만원" };
     expect(splitDividendItem([income], CAUSE_DISPLAY_MIN - 1)).toEqual([income]);
@@ -308,5 +326,7 @@ describe("이름·도움말 문구(C133)", () => {
     expect(YEAR_SETTLE_COPY.helpOut).toBe("배당 입금으로 적은 배당은 불어난 돈에, 적지 않은 배당은 꺼낸 돈 또는 기록 안 된 변화에 들어가요");
     expect(yearIncomeHint("올해", true, 1, true)).toBe("올해 배당 입금을 뺀 입금에서 출금을 뺀 금액이에요");
     expect(yearIncomeHint("올해", true, 1)).toBe("올해 입금에서 출금을 뺀 금액이에요");
+    expect(yearIncomeHint("올해", true, -1, true)).toBe("올해 출금에서 입금을 뺀 금액이에요. 배당 입금은 불어난\u00a0돈으로 셌어요");
+    expect(yearIncomeHint("올해", true, -1)).toBe("올해 출금에서 입금을 뺀 금액이에요");
   });
 });
