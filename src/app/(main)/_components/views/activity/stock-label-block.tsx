@@ -37,7 +37,6 @@ import { useCryptoTxViewStore } from "@/stores/crypto-tx-view-store";
 import { GrowKindTabs, OwnValueBox, PICK_FILTER_LABEL, PickLine, PickPanel, type PickFilter } from "./grow-pick-panel";
 import { clearGrowOpenKey, getGrowView, peekGrowOpenKey, setGrowView } from "./report-tab";
 import { DUE_TEXT } from "./grow-due-entry";
-import { useDividendAnnualTotals } from "./performance-hub";
 import { InfoHint } from "../../layout/ui/info-hint";
 import { InlineSelector } from "../../layout/ui/inline-selector";
 import { SECTION, SectionHeader } from "../../layout/ui/report-section";
@@ -90,14 +89,6 @@ function CheckLine({ s }: { s: BoardSummary["check"] }) {
   if (s.count === 1) return <>1종목 · 점검 차례</>; // 1종목에 `모두`는 어색하다(5.127 qa D3) — `1종목 · 점검 차례 없음`과 같은 꼴
   if (s.due === s.count) return <>{s.count}종목 <b className="font-bold">모두</b> 점검 차례</>;
   return <>{s.count}종목 중 <b className="font-bold">{s.due}종목</b> 점검 차례</>;
-}
-
-function DividendLine() {
-  const { isLoading, failedCount, annualAtHeldQty } = useDividendAnnualTotals();
-  if (isLoading) return <span aria-hidden className={`inline-block h-4 w-32 rounded align-middle ${SKELETON_FILL}`} />;
-  if (failedCount > 0) return <span className="text-muted-foreground">배당 정보를 불러오지 못했어요</span>;
-  if (annualAtHeldQty > 0) return <>1년 약 {formatShortCurrency(annualAtHeldQty)}<span className="ml-1.5 inline-block rounded bg-muted/70 px-1.5 text-xs text-muted-foreground">지금 수량 기준 가정</span></>;
-  return <span className="text-muted-foreground">올해 예정된 배당이 없어요</span>;
 }
 
 /**
@@ -701,7 +692,6 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
             {view === "stock" ? (
               <InfoHint summary="판 종목의 손익은 넣지 않아요.">
                 <p className="text-pretty break-keep">수익률은 평단 대비예요. 지금 가격이 내가 산 평균 가격보다 얼마나 오르내렸는지예요. 상세 › 주식 &apos;전체&apos;의 손익과 같은 값이에요.</p>
-                <p className="text-pretty break-keep">배당은 올해 지급·예정 배당을 지금 가진 수량으로 계산한 가정이에요. 실제로 받는 금액과 다를 수 있어요.</p>
               </InfoHint>
             ) : (
               <InfoHint summary="판 코인의 손익은 넣지 않아요.">
@@ -719,7 +709,9 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
           <p data-testid="grow-total" data-state="unpriced" className="text-sm text-muted-foreground text-pretty break-keep">시세를 불러오면 합계가 보여요.</p>
         )}
         {summary.first && <p data-testid="grow-guide" className="text-sm text-pretty break-keep">{text.guide}</p>}
-        {/* 라벨 행과 `내 선택` 패널은 한 덩어리 — 닫힌 패널이 카드 간격을 하나 더 만들지 않게 */}
+        {/* 라벨 행과 `내 선택` 패널은 한 덩어리 — 닫힌 패널이 카드 간격을 하나 더 만들지 않게.
+            배당 줄 제거(5.188 P1) 뒤 첫 사용자·내 선택 없음이면 행이 0개라 빈 덩어리(카드 간격 1칸)를 두지 않는다 */}
+        {(!summary.first || showPick || pickHasPanel) && (
         <div>
           <dl data-testid="grow-summary" className="grid grid-cols-[3.75rem_minmax(0,1fr)] items-baseline gap-x-2 gap-y-1.5 text-sm">
             {!summary.first && (
@@ -728,12 +720,6 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
                 <dd data-testid="grow-summary-keep" className="min-w-0 tabular-nums break-keep"><KeepLine s={summary.keep} /></dd>
                 <dt className="text-xs text-muted-foreground">점검 대상</dt>
                 <dd data-testid="grow-summary-check" className="min-w-0 tabular-nums break-keep"><CheckLine s={summary.check} /></dd>
-              </>
-            )}
-            {view === "stock" && (
-              <>
-                <dt className="text-xs text-muted-foreground">배당</dt>
-                <dd data-testid="grow-next-dividend" className="min-w-0 tabular-nums text-pretty break-keep"><DividendLine /></dd>
               </>
             )}
             {showPick && (
@@ -752,6 +738,7 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
             </div>
           )}
         </div>
+        )}
         {axes.length > 0 && (
           <div data-testid="grow-axes" role="group" aria-label="기준별로 보기" className="grid rounded-lg bg-muted/50 p-0.5" style={{ gridTemplateColumns: `repeat(${axes.length}, minmax(0, 1fr))` }}>
             {axes.map((a) => {

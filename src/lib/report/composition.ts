@@ -61,9 +61,9 @@ export interface MonthCompositionItem {
   /** 반올림 정수 비중 */
   startPct: number;
   endPct: number;
-  /** round(끝) − round(시작) */
+  /** round(끝 원값 − 시작 원값) — ±0.5%p 미만이면 0(변화 없음, 5.188 D1) */
   delta: number;
-  /** 행 표시용: "62%" / "<1%" / "0%" */
+  /** 행 표시용: "62%" / "<1%" / "0%". 정수 표시 차가 delta와 어긋나면 소수 1자리("2.5%") */
   startText: string;
   endText: string;
   /** 행 표시용: "+4%p" / "−4%p" / "변화 없음" */
@@ -79,6 +79,16 @@ export interface MonthComposition {
 
 const MINUS = "\u2212"; // U+2212
 const pctText = (ratio: number, pct: number) => (ratio > 0 && pct === 0 ? "<1%" : `${pct}%`);
+// 소수 1자리 표시 — 정수로 보이는 시작·끝 차가 delta와 다를 때만(예: 2.5% → 2.5% 변화 없음, 2.6% → 3.4% +1%p)
+const pctText1 = (ratio: number) => {
+  const t = Math.round(ratio * 10) / 10;
+  return ratio > 0 && t === 0 ? "<0.1%" : `${t.toFixed(1)}%`;
+};
+// 원값 차 반올림. 부호 대칭(−0.5 → −1), −0 제거
+export const roundDeltaPp = (raw: number) => {
+  const r = Math.sign(raw) * Math.round(Math.abs(raw));
+  return r === 0 ? 0 : r;
+};
 export const formatDeltaPp = (d: number) => (d === 0 ? "변화 없음" : `${d > 0 ? "+" : MINUS}${Math.abs(d)}%p`);
 
 const sumOf = (b: CompositionBreakdown) => COMPOSITION_KEYS.reduce((s, k) => s + Math.max(valueOf(b, k), 0), 0);
@@ -105,10 +115,13 @@ export function computeMonthComposition(w: SettlementWindow, liveBreakdown?: Com
     if (sv <= 0 && ev <= 0) continue;
     const startRatio = (sv / sTotal) * 100, endRatio = (ev / eTotal) * 100;
     const startPct = Math.round(startRatio), endPct = Math.round(endRatio);
-    const delta = endPct - startPct;
+    const delta = roundDeltaPp(endRatio - startRatio);
+    const precise = endPct - startPct !== delta;
     items.push({
       key, label: COMPOSITION_LABELS[key], startRatio, endRatio, startPct, endPct, delta,
-      startText: pctText(startRatio, startPct), endText: pctText(endRatio, endPct), deltaText: formatDeltaPp(delta),
+      startText: precise ? pctText1(startRatio) : pctText(startRatio, startPct),
+      endText: precise ? pctText1(endRatio) : pctText(endRatio, endPct),
+      deltaText: formatDeltaPp(delta),
     });
   }
   const movers = items.filter((i) => i.delta !== 0)

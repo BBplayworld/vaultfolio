@@ -161,8 +161,11 @@ describe("computeMarketCompare — F1 두 블록 × 3기간", () => {
 });
 
 describe("기존 계산과 교차 검산(A14·A5)", () => {
+  // 5.188 D2부터 기간 수익은 기간 중 산 종목을 평단부터 센다. 교차 검산은 기간 전부터 보유한 종목으로 한다
+  // (픽스처 기본 매수일 2026-11-10은 기준일 뒤라 그대로면 기간 중 산 종목이 된다)
+  const HELD = (list: Stock[]) => list.map((st) => ({ ...st, purchaseDate: "2025-01-02" }));
   it("국내 주식형만: 새 함수 % = profit-chart 식(Σ수익/Σ기준값, computePeriodStockProfitTotal)", () => {
-    const krOnly = F1.slice(0, 3);
+    const krOnly = HELD(F1.slice(0, 3));
     const cell = computePeriodCell("kr", "weekly", classifyHoldings(krOnly, PEERS).kr, REFS, IDX);
     const profit = computePeriodStockProfitTotal(krOnly, WEEKLY, DAILY, { USD: 1400, JPY: 900 })!;
     const refValue = krOnly.reduce((s, st) => s + WEEKLY[st.ticker!]!.refPrice * st.quantity, 0);
@@ -170,13 +173,24 @@ describe("기존 계산과 교차 검산(A14·A5)", () => {
   });
 
   it("미국: 환율을 바꿔도 값이 같다(달러 가격, A5) — 기존 식도 같은 환율이면 환율이 약분된다", () => {
-    const usOnly = F1.slice(3, 5);
+    const usOnly = HELD(F1.slice(3, 5));
     const cell = computePeriodCell("us", "monthly", classifyHoldings(usOnly, PEERS).us, REFS, IDX);
     for (const usd of [1000, 1500]) {
       const profit = computePeriodStockProfitTotal(usOnly, MONTHLY, DAILY, { USD: usd, JPY: 900 })!;
       const refValue = usOnly.reduce((s, st) => s + MONTHLY[st.ticker!]!.refPrice * st.quantity * usd, 0);
       expect(cell.holdingsRate).toBeCloseTo((profit / refValue) * 100, 10);
     }
+  });
+
+  it("기간 중 산 종목: 시장과 비교는 지수와 같은 구간(기준 종가 → 끝 종가)을 유지, 기간 수익만 평단부터(5.188 D2)", () => {
+    const krOnly = F1.slice(0, 3); // 매수일 2026-11-10 > 1주 기준일 2026-11-03
+    const cell = computePeriodCell("kr", "weekly", classifyHoldings(krOnly, PEERS).kr, REFS, IDX);
+    const startSum = krOnly.reduce((s, st) => s + WEEKLY[st.ticker!]!.refPrice * st.quantity, 0);
+    const endSum = krOnly.reduce((s, st) => s + DAILY[st.ticker!]!.refPrice * st.quantity, 0);
+    expect(cell.holdingsRate).toBeCloseTo((endSum / startSum - 1) * 100, 10);
+    const profit = computePeriodStockProfitTotal(krOnly, WEEKLY, DAILY, { USD: 1400, JPY: 900 })!;
+    const vsAvg = krOnly.reduce((s, st) => s + (DAILY[st.ticker!]!.refPrice - st.averagePrice) * st.quantity, 0);
+    expect(Math.abs(profit - vsAvg)).toBeLessThanOrEqual(1);
   });
 });
 

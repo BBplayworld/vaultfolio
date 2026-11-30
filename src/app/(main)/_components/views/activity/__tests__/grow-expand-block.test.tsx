@@ -97,8 +97,9 @@ describe("주식만 가진 사람(AC-1) — 5.125와 다른 곳은 `내 선택` 
     expect(html).not.toMatch(/grow-pick|내 선택|grow-kinds/);
     expect(html.match(/data-testid="grow-guide"/g)).toHaveLength(1);
     expect(inner(html, "grow-guide")).toBe("종목을 누르면 장기 보유·점검 대상을 정할 수 있어요");
-    // 카드 라벨 행은 배당뿐
-    expect([...html.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map((m) => m[1])).toEqual(["배당"]);
+    // 카드 라벨 행은 없다(배당 줄 제거 5.188 P1) — 빈 라벨 덩어리도 두지 않는다
+    expect([...html.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map((m) => m[1])).toEqual([]);
+    expect(html).not.toContain('data-testid="grow-summary"');
   });
   it("처음인데 매수 3건 이상이면 매수 문장 + 안내 1줄", () => {
     const tx = [1, 2, 3].map((i) => ({ id: `t${i}`, stockId: "a", ticker: "AAA", stockName: "n", type: "buy", quantity: 1, price: i === 3 ? 500 : 50, currency: "USD", date: ago(5), reflected: true, createdAt: "" }));
@@ -116,7 +117,7 @@ describe("주식만 가진 사람(AC-1) — 5.125와 다른 곳은 `내 선택` 
 describe("`내 선택` 결론 줄(AC-3·3b·4)", () => {
   it("넷째 라벨 행 `내 선택` — 건수 문장은 펼침 버튼, 닫힌 패널은 inert로 마운트돼 있다", () => {
     const html = render({ stocks: STOCKS }, COUNT);
-    expect([...html.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map((m) => m[1])).toEqual(["장기 보유", "점검 대상", "배당", "내 선택"]);
+    expect([...html.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map((m) => m[1])).toEqual(["장기 보유", "점검 대상", "내 선택"]);
     const dd = tag(html, "grow-pick")!;
     expect([attr(dd, "data-state"), attr(dd, "data-n"), attr(dd, "data-up")]).toEqual(["count", "3", "2"]);
     expect(inner(html, "grow-pick")).toBe("3번 중 2번은 그때보다 오름");

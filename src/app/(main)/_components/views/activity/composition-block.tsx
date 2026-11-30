@@ -27,8 +27,9 @@ export const COMPOSITION_COLORS: Record<CompositionKey, string> = {
 const ENTER = "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-2 motion-safe:duration-300";
 
 function ariaRow(i: MonthCompositionItem): string {
-  if (i.delta === 0) return `${i.label} ${i.startPct}%에서 ${i.endPct}%, 변화 없음`;
-  return `${i.label} ${i.startPct}%에서 ${i.endPct}%, ${Math.abs(i.delta)}%포인트 ${i.delta > 0 ? "증가" : "감소"}`;
+  // 보이는 글자(startText·endText)와 같은 값을 읽는다(5.188 D1 소수 1자리 포함)
+  if (i.delta === 0) return `${i.label} ${i.startText}에서 ${i.endText}, 변화 없음`;
+  return `${i.label} ${i.startText}에서 ${i.endText}, ${Math.abs(i.delta)}%포인트 ${i.delta > 0 ? "증가" : "감소"}`;
 }
 
 function Bar({ side, items, delay }: { side: "start" | "end"; items: MonthCompositionItem[]; delay: number }) {

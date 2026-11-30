@@ -78,18 +78,17 @@ describe("① 종합 카드", () => {
     expect(html).not.toContain('data-testid="grow-axes"');
     expect(html).toMatch(/data-testid="grow-row-rate" data-rate=""/);
   });
-  it("배당 행: 조회 중 스켈레톤 / 실패 / 1년 약 N원 + 가정 표시 / 0이면 없음 문장", () => {
-    const line = (div: typeof h.div) => render(SIX, mk({}), { div }).match(/<dd data-testid="grow-next-dividend"[^>]*>(.*?)<\/dd>/)![1];
-    expect(line({ isLoading: true, failedCount: 0, annualAtHeldQty: 0 })).toMatch(/<span aria-hidden="true" class="inline-block h-4 w-32/);
-    expect(text(line({ isLoading: false, failedCount: 1, annualAtHeldQty: 0 }))).toBe("배당 정보를 불러오지 못했어요");
-    expect(text(line({ isLoading: false, failedCount: 0, annualAtHeldQty: 172_000 }))).toBe("1년 약 17만원지금 수량 기준 가정");
-    expect(text(line({ isLoading: false, failedCount: 0, annualAtHeldQty: 0 }))).toBe("올해 예정된 배당이 없어요");
+  it("배당 줄은 없다(5.188 P1) — 성과 탭 배당 숫자는 허브·배당 화면 1개 정의, '예정' 잔존 0", () => {
+    const html = render(SIX, mk({}), { div: { isLoading: false, failedCount: 0, annualAtHeldQty: 172_000 } });
+    expect(html).not.toContain('data-testid="grow-next-dividend"');
+    expect(text(html)).not.toMatch(/1년 약|지금 수량 기준 가정|예정/);
+    expect(text(html)).not.toContain("배당");
   });
-  it("첫 사용자(정한 것 0): 라벨 2행 대신 안내 1줄, 배당 행은 남는다", () => {
+  it("첫 사용자(정한 것 0): 라벨 2행 대신 안내 1줄, 배당 행은 없다", () => {
     const html = render(SIX, mk({ CCC: { label: null, labeledAt: day(4), at: day(4) } }));
     expect(text(html.match(/<p data-testid="grow-guide"[^>]*>.*?<\/p>/)![0])).toBe("종목을 누르면 장기 보유·점검 대상을 정할 수 있어요");
     expect(html).not.toMatch(/grow-summary-keep|grow-summary-check/);
-    expect(html).toContain('data-testid="grow-next-dividend"');
+    expect(html).not.toContain('data-testid="grow-next-dividend"');
   });
   const dd = (html: string, id: string) => text(html.match(new RegExp(`<dd data-testid="${id}"[^>]*>(.*?)</dd>`))![1]);
   it("장기 보유 행 — 늘 수익률 꼴 + 평단보다 낮은 수(없음 / K종목 / 모두), 문장 본문은 본문색이고 손익색은 %에만", () => {

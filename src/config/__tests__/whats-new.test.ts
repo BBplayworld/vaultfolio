@@ -92,7 +92,17 @@ describe("WHATS_NEW 데이터 형식", () => {
     expect(e.body).toBe("증권사가 2곳\u00a0이상이면 상세 › 주식 › 증권사별을 펼쳐 볼\u00a0수 있어요");
     expect(e.featureId).toBeUndefined();
     expect(e.trialHidden).toBeUndefined();
-    expect(WHATS_NEW[0].id).toBe("20261128-01");
+    expect(WHATS_NEW.filter((x) => x.id.startsWith("20261128"))[0].id).toBe("20261128-01"); // 5.188 이후 맨 위는 20261130-01
+  });
+
+  it("5.188 기간 수익: 주식 범위 전환 뒤 화면이라 바로 가기 없음, 자리는 제목에, 성적표 점수 변동을 밝힘, 체험에서 숨기지 않음(C86·C87·C126·C148)", () => {
+    const e = WHATS_NEW[0];
+    expect(e.id).toBe("20261130-01");
+    expect(e.title).toBe("자산 변화 › 주식의 기간 수익을 산 값부터 세요");
+    expect(e.body).toBe("기간 중 산 종목은 산 값부터 세서 성적표 점수가 바뀔\u00a0수 있어요");
+    expect(e.featureId).toBeUndefined();
+    expect(e.trialHidden).toBeUndefined();
+    expect(WHATS_NEW.filter((x) => x.id.startsWith("20261130"))).toHaveLength(1); // 릴리스당 1줄(C86)
   });
 
   it("길이: title 2~32자, body 48자 이하", () => {
