@@ -1,0 +1,146 @@
+[
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-cash-tx",
+  "label": "입출금·상환 금액 글자",
+  "contrast": 5,
+  "n": 4,
+  "who": "+500,000원 | text-sm font-bold tabular-nums whitespace-nowrap text-rose-700 dark:text-rose-40"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-cash-tx",
+  "label": "원형 아이콘",
+  "contrast": 4.68,
+  "n": 1,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-loan-tx",
+  "label": "입출금·상환 금액 글자",
+  "contrast": 5,
+  "n": 7,
+  "who": "+2,000,000원 | text-sm font-bold tabular-nums whitespace-nowrap text-rose-700 dark:text-rose-40"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-loan-tx",
+  "label": "원형 아이콘",
+  "contrast": 4.68,
+  "n": 4,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-cash-tx",
+  "label": "입출금·상환 금액 글자",
+  "contrast": 5,
+  "n": 4,
+  "who": "+500,000원 | text-sm font-bold tabular-nums whitespace-nowrap text-rose-700 dark:text-rose-40"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-cash-tx",
+  "label": "원형 아이콘",
+  "contrast": 4.68,
+  "n": 1,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-loan-tx",
+  "label": "입출금·상환 금액 글자",
+  "contrast": 5,
+  "n": 7,
+  "who": "+2,000,000원 | text-sm font-bold tabular-nums whitespace-nowrap text-rose-700 dark:text-rose-40"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-loan-tx",
+  "label": "원형 아이콘",
+  "contrast": 4.68,
+  "n": 4,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-cash-tx",
+  "label": "입출금·상환 금액 글자",
+  "contrast": 5.96,
+  "n": 4,
+  "who": "+500,000원 | text-sm font-bold tabular-nums whitespace-nowrap text-rose-700 dark:text-rose-40"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-cash-tx",
+  "label": "원형 아이콘",
+  "contrast": 5.51,
+  "n": 1,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-loan-tx",
+  "label": "입출금·상환 금액 글자",
+  "contrast": 5.96,
+  "n": 7,
+  "who": "+2,000,000원 | text-sm font-bold tabular-nums whitespace-nowrap text-rose-700 dark:text-rose-40"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-loan-tx",
+  "label": "원형 아이콘",
+  "contrast": 5.51,
+  "n": 4,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-cash-tx",
+  "label": "입출금·상환 금액 글자",
+  "contrast": 5.96,
+  "n": 4,
+  "who": "+500,000원 | text-sm font-bold tabular-nums whitespace-nowrap text-rose-700 dark:text-rose-40"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-cash-tx",
+  "label": "원형 아이콘",
+  "contrast": 5.51,
+  "n": 1,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-loan-tx",
+  "label": "입출금·상환 금액 글자",
+  "contrast": 5.96,
+  "n": 7,
+  "who": "+2,000,000원 | text-sm font-bold tabular-nums whitespace-nowrap text-rose-700 dark:text-rose-40"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-loan-tx",
+  "label": "원형 아이콘",
+  "contrast": 5.51,
+  "n": 4,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ }
+]

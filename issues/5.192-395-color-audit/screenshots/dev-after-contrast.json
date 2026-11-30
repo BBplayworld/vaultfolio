@@ -1,0 +1,1154 @@
+[
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "home",
+  "label": "Hero 순자산",
+  "contrast": 4.12,
+  "n": 1,
+  "who": "550,699,200원 | text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight text-orange-"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "home",
+  "label": "Hero 증감",
+  "contrast": 4.76,
+  "n": 1,
+  "who": "▲ +3만원(0.0%)전일 대비 | inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums te"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "home",
+  "label": "도넛 중앙 순자산",
+  "contrast": 4.65,
+  "n": 1,
+  "who": "5.5억원 | fill-orange-700 dark:fill-orange-400"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "home",
+  "label": "7일 막대(최소)",
+  "contrast": 3.08,
+  "n": 6,
+  "who": " | w-full rounded-t-sm bg-current text-orange-600 dark:text-orange-400"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "home",
+  "label": "범례 %",
+  "contrast": 17.84,
+  "n": 3,
+  "who": "(90.6%) | w-[4.5rem] shrink-0 text-right font-bold text-sm tabular-nums text-foreground"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "home",
+  "label": "주황 배지",
+  "contrast": 4.69,
+  "n": 1,
+  "who": "결산 | rounded bg-orange-500/10 dark:bg-orange-500/5 px-1.5 py-0.5 text-xs font-bold te"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "home",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 4.76,
+  "n": 6,
+  "who": "▲ +3만원(0.0%)전일 대비 | inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums te"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "home",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 4,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-hub",
+  "label": "세금 행 날짜",
+  "contrast": 7.46,
+  "n": 1,
+  "who": "12/1~12/15 | tabular-nums"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-hub",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 6.03,
+  "n": 3,
+  "who": "+2,135,200원 (+17.22%)평가손 | font-semibold tabular-nums text-rose-700 dark:text-rose-400"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-hub",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-stock",
+  "label": "행 비중 %",
+  "contrast": 17.84,
+  "n": 6,
+  "who": "· 31.3% | whitespace-nowrap text-sm font-semibold text-foreground tabular-nums"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-stock",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 4.76,
+  "n": 21,
+  "who": "+2,425,300원 | text-base font-bold tabular-nums whitespace-nowrap text-rose-700 dark:text-rose-"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-stock",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-stock",
+  "label": "라벨 배지(primary/indigo)",
+  "contrast": 5.83,
+  "n": 2,
+  "who": "국내주식 | inline-flex items-center justify-center border w-fit whitespace-nowrap shrink-0 "
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-cash-tx",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-loan-tx",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-hub",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 6.03,
+  "n": 3,
+  "who": "+21,686,826원 | text-xl md:text-2xl font-bold tabular-nums mt-2 text-rose-700 dark:text-rose-400"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-hub",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-hub",
+  "label": "라벨 배지(primary/indigo)",
+  "contrast": 7.12,
+  "n": 1,
+  "who": "11월 결산 | rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-indigo-700 dark:t"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-dividend",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-dividend",
+  "label": "정보 아이콘",
+  "contrast": 3.58,
+  "n": 1,
+  "who": " | text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 tra"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-grow",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 6.03,
+  "n": 8,
+  "who": "+242만원+20.0% | flex flex-wrap items-baseline gap-x-2 tabular-nums text-rose-700 dark:text-rose-"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-grow",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-grow",
+  "label": "정보 아이콘",
+  "contrast": 3.54,
+  "n": 4,
+  "who": " | text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 tra"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-grade",
+  "label": "등급 이름",
+  "contrast": 20.02,
+  "n": 1,
+  "who": "골드 | text-2xl font-bold text-foreground"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-grade",
+  "label": "가계 비교 내 구간 칸",
+  "contrast": 3.58,
+  "n": 1,
+  "who": " | h-3 flex-1 rounded-sm bg-orange-600 dark:bg-orange-400"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-grade",
+  "label": "가계 비교 다른 칸",
+  "contrast": 1.58,
+  "n": 9,
+  "who": " | h-3 flex-1 rounded-sm bg-foreground/20"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-grade",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.44,
+  "n": 6,
+  "who": "+37,909,200원 | font-semibold tabular-nums text-rose-700 dark:text-rose-400 text-xl md:text-2xl "
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-grade",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-grade",
+  "label": "정보 아이콘",
+  "contrast": 3.58,
+  "n": 3,
+  "who": " | text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 tra"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "p-grade",
+  "label": "text-primary 글자",
+  "contrast": 4.12,
+  "n": 3,
+  "who": "연도별 자산 변화 보기 | flex w-full min-h-10 items-center justify-between gap-2 text-left text-sm font-m"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "home",
+  "label": "Hero 순자산",
+  "contrast": 4.12,
+  "n": 1,
+  "who": "550,699,200원 | text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight text-orange-"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "home",
+  "label": "Hero 증감",
+  "contrast": 4.76,
+  "n": 1,
+  "who": "▲ +3만원(0.0%)전일 대비 | inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums te"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "home",
+  "label": "도넛 중앙 순자산",
+  "contrast": 4.65,
+  "n": 1,
+  "who": "5.5억원 | fill-orange-700 dark:fill-orange-400"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "home",
+  "label": "7일 막대(최소)",
+  "contrast": 3.08,
+  "n": 6,
+  "who": " | w-full rounded-t-sm bg-current text-orange-600 dark:text-orange-400"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "home",
+  "label": "범례 %",
+  "contrast": 17.84,
+  "n": 3,
+  "who": "(90.6%) | w-[4.5rem] shrink-0 text-right font-bold text-sm tabular-nums text-foreground"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "home",
+  "label": "주황 배지",
+  "contrast": 4.69,
+  "n": 1,
+  "who": "결산 | rounded bg-orange-500/10 dark:bg-orange-500/5 px-1.5 py-0.5 text-xs font-bold te"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "home",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 4.76,
+  "n": 6,
+  "who": "▲ +3만원(0.0%)전일 대비 | inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums te"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "home",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 4,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-hub",
+  "label": "세금 행 날짜",
+  "contrast": 7.46,
+  "n": 1,
+  "who": "12/1~12/15 | tabular-nums"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-hub",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 6.03,
+  "n": 3,
+  "who": "+2,135,200원 (+17.22%)평가손 | font-semibold tabular-nums text-rose-700 dark:text-rose-400"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-hub",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-stock",
+  "label": "행 비중 %",
+  "contrast": 17.84,
+  "n": 6,
+  "who": "· 31.3% | whitespace-nowrap text-sm font-semibold text-foreground tabular-nums"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-stock",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 4.76,
+  "n": 21,
+  "who": "+2,425,300원 | text-base font-bold tabular-nums whitespace-nowrap text-rose-700 dark:text-rose-"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-stock",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-stock",
+  "label": "라벨 배지(primary/indigo)",
+  "contrast": 5.83,
+  "n": 2,
+  "who": "국내주식 | inline-flex items-center justify-center border w-fit whitespace-nowrap shrink-0 "
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-cash-tx",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-loan-tx",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-hub",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 6.03,
+  "n": 3,
+  "who": "+21,686,826원 | text-xl md:text-2xl font-bold tabular-nums mt-2 text-rose-700 dark:text-rose-400"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-hub",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-hub",
+  "label": "라벨 배지(primary/indigo)",
+  "contrast": 7.12,
+  "n": 1,
+  "who": "11월 결산 | rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-indigo-700 dark:t"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-dividend",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-dividend",
+  "label": "정보 아이콘",
+  "contrast": 3.58,
+  "n": 1,
+  "who": " | text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 tra"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-grow",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 6.03,
+  "n": 8,
+  "who": "+242만원+20.0% | flex flex-wrap items-baseline gap-x-2 tabular-nums text-rose-700 dark:text-rose-"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-grow",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-grow",
+  "label": "정보 아이콘",
+  "contrast": 3.54,
+  "n": 4,
+  "who": " | text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 tra"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "등급 이름",
+  "contrast": 20.02,
+  "n": 1,
+  "who": "골드 | text-2xl font-bold text-foreground"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "가계 비교 내 구간 칸",
+  "contrast": 3.58,
+  "n": 1,
+  "who": " | h-3 flex-1 rounded-sm bg-orange-600 dark:bg-orange-400"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "가계 비교 다른 칸",
+  "contrast": 1.58,
+  "n": 9,
+  "who": " | h-3 flex-1 rounded-sm bg-foreground/20"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.44,
+  "n": 6,
+  "who": "+37,909,200원 | font-semibold tabular-nums text-rose-700 dark:text-rose-400 text-xl md:text-2xl "
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 3.05,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "정보 아이콘",
+  "contrast": 3.58,
+  "n": 3,
+  "who": " | text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 tra"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "text-primary 글자",
+  "contrast": 4.12,
+  "n": 3,
+  "who": "연도별 자산 변화 보기 | flex w-full min-h-10 items-center justify-between gap-2 text-left text-sm font-m"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "home",
+  "label": "Hero 순자산",
+  "contrast": 7.19,
+  "n": 1,
+  "who": "550,699,200원 | text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight text-orange-"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "home",
+  "label": "Hero 증감",
+  "contrast": 5.98,
+  "n": 1,
+  "who": "▲ +3만원(0.0%)전일 대비 | inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums te"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "home",
+  "label": "도넛 중앙 순자산",
+  "contrast": 8.17,
+  "n": 1,
+  "who": "5.5억원 | fill-orange-700 dark:fill-orange-400"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "home",
+  "label": "7일 막대(최소)",
+  "contrast": 8,
+  "n": 6,
+  "who": " | w-full rounded-t-sm bg-current text-orange-600 dark:text-orange-400"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "home",
+  "label": "범례 %",
+  "contrast": 17.52,
+  "n": 3,
+  "who": "(90.6%) | w-[4.5rem] shrink-0 text-right font-bold text-sm tabular-nums text-foreground"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "home",
+  "label": "주황 배지",
+  "contrast": 6.78,
+  "n": 1,
+  "who": "결산 | rounded bg-orange-500/10 dark:bg-orange-500/5 px-1.5 py-0.5 text-xs font-bold te"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "home",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.98,
+  "n": 6,
+  "who": "▲ +3만원(0.0%)전일 대비 | inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums te"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "home",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 4,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-hub",
+  "label": "세금 행 날짜",
+  "contrast": 7.41,
+  "n": 1,
+  "who": "12/1~12/15 | tabular-nums"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-hub",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.96,
+  "n": 3,
+  "who": "+2,135,200원 (+17.22%)평가손 | font-semibold tabular-nums text-rose-700 dark:text-rose-400"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-hub",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-stock",
+  "label": "행 비중 %",
+  "contrast": 15.38,
+  "n": 6,
+  "who": "· 31.3% | whitespace-nowrap text-sm font-semibold text-foreground tabular-nums"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-stock",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.17,
+  "n": 21,
+  "who": "+585,000원 (+14.8%) | text-sm font-bold tabular-nums text-rose-700 dark:text-rose-400"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-stock",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-stock",
+  "label": "라벨 배지(primary/indigo)",
+  "contrast": 4.75,
+  "n": 2,
+  "who": "국내 | inline-flex items-center justify-center border w-fit whitespace-nowrap [&>svg]:s"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-cash-tx",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-loan-tx",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-hub",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.96,
+  "n": 3,
+  "who": "+21,686,826원 | text-xl md:text-2xl font-bold tabular-nums mt-2 text-rose-700 dark:text-rose-400"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-hub",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-hub",
+  "label": "라벨 배지(primary/indigo)",
+  "contrast": 5.53,
+  "n": 1,
+  "who": "11월 결산 | rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-indigo-700 dark:t"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-dividend",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-dividend",
+  "label": "정보 아이콘",
+  "contrast": 4.8,
+  "n": 1,
+  "who": " | text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 tra"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-grow",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.96,
+  "n": 8,
+  "who": "+242만원+20.0% | flex flex-wrap items-baseline gap-x-2 tabular-nums text-rose-700 dark:text-rose-"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-grow",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-grow",
+  "label": "정보 아이콘",
+  "contrast": 4,
+  "n": 4,
+  "who": " | text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 tra"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-grade",
+  "label": "등급 이름",
+  "contrast": 15.38,
+  "n": 1,
+  "who": "골드 | text-2xl font-bold text-foreground"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-grade",
+  "label": "가계 비교 내 구간 칸",
+  "contrast": 7.18,
+  "n": 1,
+  "who": " | h-3 flex-1 rounded-sm bg-orange-600 dark:bg-orange-400"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-grade",
+  "label": "가계 비교 다른 칸",
+  "contrast": 1.83,
+  "n": 9,
+  "who": " | h-3 flex-1 rounded-sm bg-foreground/20"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-grade",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.57,
+  "n": 6,
+  "who": "+37,909,200원 | font-semibold tabular-nums text-rose-700 dark:text-rose-400 text-xl md:text-2xl "
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-grade",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-grade",
+  "label": "정보 아이콘",
+  "contrast": 4.46,
+  "n": 3,
+  "who": " | text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 tra"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "p-grade",
+  "label": "text-primary 글자",
+  "contrast": 6.06,
+  "n": 3,
+  "who": "연도별 자산 변화 보기 | flex w-full min-h-10 items-center justify-between gap-2 text-left text-sm font-m"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "home",
+  "label": "Hero 순자산",
+  "contrast": 7.19,
+  "n": 1,
+  "who": "550,699,200원 | text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight text-orange-"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "home",
+  "label": "Hero 증감",
+  "contrast": 5.98,
+  "n": 1,
+  "who": "▲ +3만원(0.0%)전일 대비 | inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums te"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "home",
+  "label": "도넛 중앙 순자산",
+  "contrast": 8.17,
+  "n": 1,
+  "who": "5.5억원 | fill-orange-700 dark:fill-orange-400"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "home",
+  "label": "7일 막대(최소)",
+  "contrast": 8,
+  "n": 6,
+  "who": " | w-full rounded-t-sm bg-current text-orange-600 dark:text-orange-400"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "home",
+  "label": "범례 %",
+  "contrast": 17.52,
+  "n": 3,
+  "who": "(90.6%) | w-[4.5rem] shrink-0 text-right font-bold text-sm tabular-nums text-foreground"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "home",
+  "label": "주황 배지",
+  "contrast": 6.78,
+  "n": 1,
+  "who": "결산 | rounded bg-orange-500/10 dark:bg-orange-500/5 px-1.5 py-0.5 text-xs font-bold te"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "home",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.98,
+  "n": 6,
+  "who": "▲ +3만원(0.0%)전일 대비 | inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums te"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "home",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 4,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-hub",
+  "label": "세금 행 날짜",
+  "contrast": 7.41,
+  "n": 1,
+  "who": "12/1~12/15 | tabular-nums"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-hub",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.96,
+  "n": 3,
+  "who": "+2,135,200원 (+17.22%)평가손 | font-semibold tabular-nums text-rose-700 dark:text-rose-400"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-hub",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-stock",
+  "label": "행 비중 %",
+  "contrast": 15.38,
+  "n": 6,
+  "who": "· 31.3% | whitespace-nowrap text-sm font-semibold text-foreground tabular-nums"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-stock",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.17,
+  "n": 21,
+  "who": "+585,000원 (+14.8%) | text-sm font-bold tabular-nums text-rose-700 dark:text-rose-400"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-stock",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-stock",
+  "label": "라벨 배지(primary/indigo)",
+  "contrast": 4.75,
+  "n": 2,
+  "who": "국내 | inline-flex items-center justify-center border w-fit whitespace-nowrap [&>svg]:s"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-cash-tx",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-loan-tx",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-hub",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.96,
+  "n": 3,
+  "who": "+21,686,826원 | text-xl md:text-2xl font-bold tabular-nums mt-2 text-rose-700 dark:text-rose-400"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-hub",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-hub",
+  "label": "라벨 배지(primary/indigo)",
+  "contrast": 5.53,
+  "n": 1,
+  "who": "11월 결산 | rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-indigo-700 dark:t"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-dividend",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-dividend",
+  "label": "정보 아이콘",
+  "contrast": 4.8,
+  "n": 1,
+  "who": " | text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 tra"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-grow",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.96,
+  "n": 8,
+  "who": "+242만원+20.0% | flex flex-wrap items-baseline gap-x-2 tabular-nums text-rose-700 dark:text-rose-"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-grow",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-grow",
+  "label": "정보 아이콘",
+  "contrast": 4,
+  "n": 4,
+  "who": " | text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 tra"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "등급 이름",
+  "contrast": 15.38,
+  "n": 1,
+  "who": "골드 | text-2xl font-bold text-foreground"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "가계 비교 내 구간 칸",
+  "contrast": 7.18,
+  "n": 1,
+  "who": " | h-3 flex-1 rounded-sm bg-orange-600 dark:bg-orange-400"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "가계 비교 다른 칸",
+  "contrast": 1.83,
+  "n": 9,
+  "who": " | h-3 flex-1 rounded-sm bg-foreground/20"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "손익 글자(rose/blue 600·700, red/blue-500)",
+  "contrast": 5.57,
+  "n": 6,
+  "who": "+37,909,200원 | font-semibold tabular-nums text-rose-700 dark:text-rose-400 text-xl md:text-2xl "
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "주황 글자(orange-600·700)",
+  "contrast": 5.87,
+  "n": 1,
+  "who": " | flex size-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 tex"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "정보 아이콘",
+  "contrast": 4.46,
+  "n": 3,
+  "who": " | text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 tra"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "p-grade",
+  "label": "text-primary 글자",
+  "contrast": 6.06,
+  "n": 3,
+  "who": "연도별 자산 변화 보기 | flex w-full min-h-10 items-center justify-between gap-2 text-left text-sm font-m"
+ }
+]

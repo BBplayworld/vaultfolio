@@ -1,0 +1,74 @@
+[
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-cash-tx",
+  "label": "입출금·상환 글자",
+  "contrast": 2.96,
+  "n": 5,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "d-loan-tx",
+  "label": "입출금·상환 글자",
+  "contrast": 2.96,
+  "n": 11,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-cash-tx",
+  "label": "입출금·상환 글자",
+  "contrast": 2.96,
+  "n": 5,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "d-loan-tx",
+  "label": "입출금·상환 글자",
+  "contrast": 2.96,
+  "n": 11,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-cash-tx",
+  "label": "입출금·상환 글자",
+  "contrast": 4.14,
+  "n": 5,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "d-loan-tx",
+  "label": "입출금·상환 글자",
+  "contrast": 4.14,
+  "n": 11,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-cash-tx",
+  "label": "입출금·상환 글자",
+  "contrast": 4.14,
+  "n": 5,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "d-loan-tx",
+  "label": "입출금·상환 글자",
+  "contrast": 4.14,
+  "n": 11,
+  "who": " | size-8 rounded-full flex items-center justify-center shrink-0 bg-red-500/10 text"
+ }
+]
