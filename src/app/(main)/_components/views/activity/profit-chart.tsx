@@ -405,18 +405,18 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
     const fallbackCurrent = currentPrice * stock.quantity * currentRate;
 
     if (!ref || !base) {
-      return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false };
+      return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false, fromPurchase: false };
     }
 
     // 주·월·연: 성적표와 같은 단일 식(기간 중 산 항목은 평단부터, 5.188 D2)
     if (period !== "daily") {
       const v = computePeriodStockValues(groupItemsById.get(stock.id) ?? [stock], ref, base, currentRates);
       if (!v) {
-        return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false };
+        return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false, fromPurchase: false };
       }
       const profitAmount = v.currentValue - v.refValue;
       const profitRate = v.refValue > 0 ? (profitAmount / v.refValue) * 100 : 0;
-      return { stock, ticker, profitAmount, profitRate, currentValue: v.currentValue, refValue: v.refValue, hasRef: true, refDate: v.refDate, compareDate: v.compareDate, fxGain: 0, isForeign: isUS || isJP };
+      return { stock, ticker, profitAmount, profitRate, currentValue: v.currentValue, refValue: v.refValue, hasRef: true, refDate: v.refDate, compareDate: v.compareDate, fxGain: 0, isForeign: isUS || isJP, fromPurchase: v.fromPurchase };
     }
 
     // 좌측 (이전 종가)
@@ -424,7 +424,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
     const prevPrice = isDailyPeriod ? ref.prevPrice : ref.refPrice;
     const prevDate = isDailyPeriod ? ref.prevDate : ref.refDate;
     if (prevPrice === undefined || prevDate === undefined) {
-      return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false };
+      return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false, fromPurchase: false };
     }
 
     // daily는 시점별 환율 적용, 그 외는 현재 환율
@@ -446,7 +446,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
       ? prevPrice * stock.quantity * (refRate - prevRate)
       : 0;
 
-    return { stock, ticker, profitAmount, profitRate, currentValue, refValue, hasRef: true, refDate: baseDate, compareDate, fxGain, isForeign: isUS || isJP };
+    return { stock, ticker, profitAmount, profitRate, currentValue, refValue, hasRef: true, refDate: baseDate, compareDate, fxGain, isForeign: isUS || isJP, fromPurchase: false };
   });
 
   const filteredProfits = stockProfits.filter((p) => {
@@ -536,7 +536,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
         pct={totalRate}
         start={heroStart}
         end={heroEnd}
-        note={period !== "daily" && !isLoading ? PERIOD_PROFIT_NOTE : undefined}
+        note={period !== "daily" ? PERIOD_PROFIT_NOTE : undefined}
         contentKey={`${period}-${marketView}`}
       />
       <Card className={`${SECTION} ${BODY_ENTER} py-4 gap-0`}>
@@ -676,7 +676,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                             key={`${marketView}-${key}`}
                             active={p === period}
                             items={items}
-                            renderRow={({ stock, ticker, profitAmount, profitRate, currentValue, refValue, hasRef, fxGain, isForeign }) => {
+                            renderRow={({ stock, ticker, profitAmount, profitRate, currentValue, refValue, hasRef, fxGain, isForeign, fromPurchase }) => {
                               const priceGain = profitAmount - fxGain;
                               const showFx = hasRef && isForeign;
                               return (
@@ -698,7 +698,10 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                                           </p>
                                         </div>
                                         <p className="text-sm text-muted-foreground tabular-nums">
-                                          {formatPriceByMode(refValue)} → {formatPriceByMode(currentValue)}
+                                          {formatPriceByMode(refValue)}
+                                          {/* 기간 중 산 종목은 시작 값이 기준 종가가 아니라 평단×수량(5.188 qa R-1) — 같은 muted 글자, 새 색·모양 0 */}
+                                          {fromPurchase && <span data-testid="profit-stock-from-purchase" className="ml-1 whitespace-nowrap">산 값<span className="sr-only">(기간 중 산 종목이라 시작 값은 평단 기준)</span></span>}
+                                          {" "}→ {formatPriceByMode(currentValue)}
                                         </p>
                                       </>
                                     ) : (

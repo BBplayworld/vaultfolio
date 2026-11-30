@@ -805,7 +805,7 @@ computePeriodStockValues(items: Stock[], ref, base, currentRates)   // 5.188 D2 
   // 산 항목 0이면 main 식 그대로(기간 전 보유 행 값 동일). 같은 티커 병합 행은 원래 항목(items)을 넘긴다
   // 소비처: profit-chart(Hero·시장별·분류·종목 행) · computePeriodStockProfitTotal(성적표 투입 대비 성과·레버리지 coverage)
   // 시장과 비교(market-compare.ts)는 지수와 같은 구간 비교라 쓰지 않는다(기준 종가 → 끝 종가 유지)
-boughtAfterPeriodStart(st, refDate): boolean   // 매수일 비었거나 YYYY-MM-DD 아니면 false(무변경)
+boughtAfterPeriodStart(st, refDate): boolean   // 매수일 비었거나 YYYY-MM-DD 아니거나 월-일 01-01(새 종목 매수일 기본값 defaultNewPurchaseDate, qa D-1)이면 false(무변경)
 computePeriodStockProfitTotal(stocks, periodRefData, dailyRefData, rates): number | null   // 항목별 computePeriodStockValues 합
 
 computeDailyStockProfit(stocks, refData, currentRates, options?: { useLivePrice?: boolean })

@@ -4,6 +4,7 @@
 import { describe, it, expect } from "vitest";
 import { boughtAfterPeriodStart, computePeriodStockProfitTotal, computePeriodStockValues } from "../profit-utils";
 import type { Stock } from "@/types/asset";
+import { defaultNewPurchaseDate, planStockImport } from "@/lib/asset/import-inherit";
 import type { ProfitRefResponse } from "@/app/api/finance/profit/route";
 
 const RATES = { USD: 1430, JPY: 950 };
@@ -116,5 +117,40 @@ describe("데모 형태 손계산 — 1년 Hero ≤ 기간 전 보유 시세 변
       const rate = s.currency === "USD" ? 1430 : 1;
       expect(v.currentValue - v.refValue).toBeLessThanOrEqual((DAILY[s.ticker!]!.refPrice - s.averagePrice) * s.quantity * rate + 1);
     }
+  });
+});
+
+// qa D-1 — 매수일 기본값(올해 1월 1일)은 실제 쓰기 경로(planStockImport + defaultNewPurchaseDate)로 만든 종목으로 고정한다
+describe("매수일 기본값 1월 1일 = 기간 전 보유(main과 동일)", () => {
+  const imported = (today: string): Stock => {
+    const incoming = [stock({ id: "stock_import_1_0", ticker: "035420", name: "NAVER", quantity: 100, averagePrice: 120000, currentPrice: 190000, purchaseDate: "" })];
+    const plan = planStockImport([], incoming, "merge", defaultNewPurchaseDate(today), today);
+    return plan.items[0];
+  };
+  it("2026-11-30 등록: 매수일 2026-01-01, 1년 칸은 main 식과 toBe 동일(평단 대비로 바뀌지 않음)", () => {
+    const s = imported("2026-11-30");
+    expect(s.purchaseDate).toBe("2026-01-01");
+    const ref = { refPrice: 200000, refDate: "2025-11-28" };
+    const base = { refPrice: 190000, refDate: "2026-11-27" };
+    const v = computePeriodStockValues([s], ref, base, RATES)!;
+    expect(v.fromPurchase).toBe(false);
+    expect(v.refValue).toBe(200000 * 100);
+    expect(v.currentValue - v.refValue).toBe(-1_000_000);
+    expect(computePeriodStockProfitTotal([s], { "035420": ref }, { "035420": base }, RATES)).toBe(-1_000_000);
+  });
+  it("2027-01-05 등록: 매수일 2027-01-01이 1주·1개월 기준일보다 뒤여도 main과 동일", () => {
+    const s = imported("2027-01-05");
+    expect(s.purchaseDate).toBe("2027-01-01");
+    const base = { refPrice: 190000, refDate: "2027-01-04" };
+    const week = computePeriodStockValues([s], { refPrice: 191000, refDate: "2026-12-28" }, base, RATES)!;
+    const month = computePeriodStockValues([s], { refPrice: 195000, refDate: "2026-12-04" }, base, RATES)!;
+    expect(week.currentValue - week.refValue).toBe(-100_000);
+    expect(month.currentValue - month.refValue).toBe(-500_000);
+  });
+  it("실제 매수일(2026-06-03)을 넣은 종목은 평단부터 유지", () => {
+    const s = { ...imported("2026-11-30"), purchaseDate: "2026-06-03" };
+    const v = computePeriodStockValues([s], { refPrice: 200000, refDate: "2025-11-28" }, { refPrice: 190000, refDate: "2026-11-27" }, RATES)!;
+    expect(v.fromPurchase).toBe(true);
+    expect(v.currentValue - v.refValue).toBe((190000 - 120000) * 100);
   });
 });

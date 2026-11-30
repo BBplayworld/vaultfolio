@@ -69,11 +69,14 @@ export function computeDailyStockProfit(
 }
 
 // 기간 중 산 종목 판정 — 매수일(YYYY-MM-DD)이 기간 기준일(시작 종가일)보다 뒤이고 평단이 있으면 true.
-// 매수일이 비었거나 형식이 다르면(옛 데이터·동기화 누락) 판정하지 않고 기존 기준 종가를 쓴다(무변경, 5.188 D2)
+// 매수일이 비었거나 형식이 다르거나 기본값(1월 1일)이면 판정하지 않고 기존 기준 종가를 쓴다(무변경, 5.188 D2·qa D-1)
 const YMD_RE = /^\d{4}-\d{2}-\d{2}/;
 export function boughtAfterPeriodStart(st: Pick<Stock, "purchaseDate" | "averagePrice">, refDate: string): boolean {
   const pd = st.purchaseDate;
   if (typeof pd !== "string" || !YMD_RE.test(pd) || !YMD_RE.test(refDate)) return false;
+  // 1월 1일 = 새 종목 매수일 기본값(직접 입력·스크린샷 첫 등록·맞추기 defaultNewPurchaseDate, #139) — 실제 매수일이 아닌 자리값이고
+  // 국내·해외 모두 휴장이라 실제 매수일일 수 없다 → 판정하지 않고 기간 전 보유로 센다(main 무변경, 5.188 qa D-1)
+  if (pd.slice(5, 10) === "01-01") return false;
   return pd.slice(0, 10) > refDate.slice(0, 10) && st.averagePrice > 0;
 }
 
