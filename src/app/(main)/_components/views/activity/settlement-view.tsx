@@ -40,7 +40,7 @@ interface SettlementResult {
   pct: number | null;
   mapped: SettlementCauses;
   live: ReturnType<typeof buildLiveAttributionCurr>;
-  estimatedLabel: "예측" | "일부 예측";
+  estimatedLabel: "추정" | "일부 추정";
   cashTracked: boolean;
 }
 

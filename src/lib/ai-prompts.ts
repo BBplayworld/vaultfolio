@@ -466,7 +466,7 @@ export interface SettlementPromptInput {
   delta: number;
   pct: number | null;
   causes: SettlementCause[];
-  estimatedLabel: string;    // "예측" | "일부 예측"
+  estimatedLabel: string;    // "추정" | "일부 추정"
 }
 
 // 화면과 같은 표기(change-hero의 signed·% 표기와 동일 규칙)

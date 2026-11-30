@@ -154,7 +154,7 @@ export function WeekList() {
         <CauseBlock
           scope="week"
           mapped={mapped}
-          estimatedLabel="예측"
+          estimatedLabel="추정"
           footer={records.length > 0 ? (
             <div className="flex flex-wrap items-start justify-between gap-x-3 border-t border-border dark:border-border/40 pt-1">
               {records.length > 0 && <div data-testid="week-records" className="min-w-0 flex-1 has-[[aria-expanded=true]]:basis-full"><AttributionRecordList records={records} /></div>}

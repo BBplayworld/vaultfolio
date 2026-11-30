@@ -14,7 +14,7 @@ const base: SettlementPromptInput = {
     { key: "loan", amount: -450_000, estimated: true },
     { key: "unrecorded", amount: 2_820_000, estimated: false },
   ],
-  estimatedLabel: "예측",
+  estimatedLabel: "추정",
 };
 const GUARD_END = "관점에서만 분석해 주세요.\n";
 const bodyOf = (p: string) => p.slice(p.indexOf(GUARD_END) + GUARD_END.length);
@@ -26,7 +26,7 @@ describe("1. 화면 값만 그대로", () => {
     expect(p).toContain(`+${formatPriceByMode(base.delta)} (+2.2%)`);
     expect(p).toContain(`시세 변동: +${formatPriceByMode(8_200_000)}`);
     expect(p).toContain(`순유입: +${formatPriceByMode(3_000_000)}`);
-    expect(p).toContain(`대출: ${formatPriceByMode(-450_000)} (예측)`);
+    expect(p).toContain(`대출: ${formatPriceByMode(-450_000)} (추정)`);
     expect(p).toContain(`기록 안 된 변화: +${formatPriceByMode(2_820_000)}`);
     expect(p).toContain("[10월 순자산 변화 — 9/28 → 10/28]");
   });
@@ -61,8 +61,8 @@ describe("3. 상황별 안내", () => {
   it("원인 0건", () => {
     expect(buildSettlementPrompt({ ...base, causes: [] })).toContain("뚜렷한 원인 항목이 없음");
   });
-  it("예측 라벨 그대로(일부 예측)", () => {
-    expect(buildSettlementPrompt({ ...base, estimatedLabel: "일부 예측" })).toContain("(일부 예측)");
+  it("추정 라벨 그대로(일부 추정, 5.189 P2)", () => {
+    expect(buildSettlementPrompt({ ...base, estimatedLabel: "일부 추정" })).toContain("(일부 추정)");
   });
   it("진행 중·긴 간격", () => {
     const p = buildSettlementPrompt({ ...base, kind: "in_progress", longGap: true, gapDays: 62 });

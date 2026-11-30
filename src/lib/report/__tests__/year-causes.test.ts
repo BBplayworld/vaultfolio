@@ -82,7 +82,7 @@ describe("연 원인 — 운영 형태 픽스처(C20)", () => {
     // 연초~8/28 예측 구간의 통합 시세 잔차는 시세가 아니라 기록 안 된 변화(예측)로(qa R3) — 시세 변동은 실측 구간만
     expect(r.mapped.causes.find((c) => c.key === "price")!.estimated).toBe(false);
     expect(r.mapped.causes.find((c) => c.key === "unrecorded")!.estimated).toBe(true);
-    expect(r.estimatedLabel).toBe("일부 예측");
+    expect(r.estimatedLabel).toBe("일부 추정");
     expect(r.mapped.causes.find((c) => c.key === "income")!.amount).toBe(2_500_000); // 올해 입금 전액(실측)
   });
   it("실측 구간 원인 = 해당 월 탭 원인의 합(9월 결산 + 10월 진행 중)", () => {
@@ -106,7 +106,7 @@ describe("연 원인 — 운영 형태 픽스처(C20)", () => {
   });
   it("올해 enrich 달 0건 → 앵커 → 실시간 단일 예측 구간, 합계 = Hero", () => {
     const r = chain(opsMonthly.slice(0, 7), opsData())!;
-    expect(r.estimatedLabel).toBe("예측");
+    expect(r.estimatedLabel).toBe("추정");
     expect(r.mapped.causes.reduce((s, c) => s + c.amount, 0)).toBe(HERO_DELTA);
   });
   it("전년 1~11월 스냅샷 유무와 결과 동일(C8)", () => {

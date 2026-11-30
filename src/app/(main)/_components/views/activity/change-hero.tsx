@@ -283,7 +283,7 @@ export function computeSettlementCauses({ start, end, live, deltaNet, startDate,
   exchangeHistory: Record<string, { USD: number; JPY: number }>;
   assetData: AssetData;
   rates: { USD: number; JPY: number };
-}): { mapped: SettlementCauses; estimatedLabel: "예측" | "일부 예측"; cashTracked: boolean } {
+}): { mapped: SettlementCauses; estimatedLabel: "추정" | "일부 추정"; cashTracked: boolean } {
   const attr = start ? computeAttributionBetween(start, end ?? live, exchangeHistory, assetData, rates, false) : null;
   // 결정 4-4 예외 판정: 시작·끝 현금이 모두 0이고 구간 안 입출금 기록도 없으면 현금 미등록 사용자
   const endCash = end ? end.breakdown?.cash ?? 0 : liveCash;
@@ -300,7 +300,7 @@ export function computeSettlementCauses({ start, end, live, deltaNet, startDate,
       hasCashRecords: hasCash, estimatedPriceAsUnrecorded: true,
     },
   ), effects, assetData, startDate, endDate, hasCash, matchRecordedTransferDetail(assetData, startDate, endDate, rates).viaLoan);
-  return { mapped, estimatedLabel: !attr || attr.estimated ? "예측" : "일부 예측", cashTracked };
+  return { mapped, estimatedLabel: !attr || attr.estimated ? "추정" : "일부 추정", cashTracked };
 }
 
 /**
@@ -316,7 +316,7 @@ export function computeChainCauses({ points, live, deltaNet, endDate, liveCash, 
   exchangeHistory: Record<string, { USD: number; JPY: number }>;
   assetData: AssetData;
   rates: { USD: number; JPY: number };
-}): { mapped: SettlementCauses; estimatedLabel: "예측" | "일부 예측" } {
+}): { mapped: SettlementCauses; estimatedLabel: "추정" | "일부 추정" } {
   const effects: Parameters<typeof mapSettlementCauses>[0] = [];
   let estimatedSegments = 0;
   for (let i = 0; i < points.length; i++) {
@@ -336,7 +336,7 @@ export function computeChainCauses({ points, live, deltaNet, endDate, liveCash, 
       hasCashRecords: hasCash, estimatedPriceAsUnrecorded: true,
     },
   ), effects, assetData, startDate, endDate, hasCash, matchRecordedTransferDetail(assetData, startDate, endDate, rates).viaLoan);
-  return { mapped, estimatedLabel: effects.length === 0 || estimatedSegments === points.length ? "예측" : "일부 예측" };
+  return { mapped, estimatedLabel: effects.length === 0 || estimatedSegments === points.length ? "추정" : "일부 추정" };
 }
 
 const CAUSE_TESTID: Record<string, string> = {

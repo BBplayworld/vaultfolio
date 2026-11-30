@@ -336,7 +336,7 @@ resolveKept(existing, importedKeys, mode: "merge"|"reset", keyOf): T[]  // merge
 
 ### #4.55 신규 유틸
 - `lib/asset/screenshot-fail.ts`: `mapParseErrorTitle(status, error)`·`emptyFailTitle`·`makeScreenshotFail`·`SCREENSHOT_FAIL_NETWORK`.
-- `lib/asset/yearly-auto.ts`: `yearlyAutoCaption`·`yearlyAutoCaptionText`·`yearlyEditDefaults`(연 탭 자동 기록 안내·고치기 폼 기본값).
+- `lib/asset/yearly-auto.ts`: `yearlyAutoCaption`·`yearlyAutoCaptionText`·`yearlyEditDefaults`(연 탭 자동 기록 안내·고치기 폼 기본값) · `withDisplayCurrentYear(list, year, netAsset)`(5.189 D4 — 체험 연 탭 표시용 올해 `자동` 항목 사본, 올해 이상 항목이 있으면 같은 배열, 저장 0).
 - `lib/asset/asset-refresh-status.ts`: `heldRefreshCategories(assetData)`, `getStaleCategories(last, held?)`·`shouldShowRefreshNudge({held?})` 선택 인자(미지정 = 전체, 홈 팁만 지정).
 - `lib/onboarding-wizard-status.ts`: `createStepCompleter(base, onComplete)` 단계 완료 1회 가드.
 - `asset-dispatch.ts`: `ADD_TRIGGER_EVENTS`(추가 폼 이벤트 이름 단일 정의).
@@ -807,6 +807,9 @@ computePeriodStockValues(items: Stock[], ref, base, currentRates)   // 5.188 D2 
   // 시장과 비교(market-compare.ts)는 지수와 같은 구간 비교라 쓰지 않는다(기준 종가 → 끝 종가 유지)
 boughtAfterPeriodStart(st, refDate): boolean   // 매수일 비었거나 YYYY-MM-DD 아니거나 월-일 01-01(새 종목 매수일 기본값 defaultNewPurchaseDate, qa D-1)이면 false(무변경)
 computePeriodStockProfitTotal(stocks, periodRefData, dailyRefData, rates): number | null   // 항목별 computePeriodStockValues 합
+anchorProfitRefToHeldPrices(stocks, periodRef, dailyRef) → { period, daily }   // 5.189 D5 — 체험 전용(isTrialMode에서만 호출)
+  // 종목별 k = 보유 현재가 ÷ daily refPrice. daily refPrice = 현재가, prevPrice·chipPair·기간 refPrice ×k(국내 분류 원화 종목은 Math.round, qa F-1). 입력 불변, period===daily면 같은 결과 객체
+  // 소비처: profit-chart(주식 범위 전 기간)·asset-report-view(성적표 1년 주식 수익). 운영·preview 데모(실시간 시세)는 쓰지 않는다
 
 computeDailyStockProfit(stocks, refData, currentRates, options?: { useLivePrice?: boolean })
   // → { dailyProfit, dailyProfitRate } | null

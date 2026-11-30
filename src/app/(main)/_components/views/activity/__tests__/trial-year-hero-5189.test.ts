@@ -1,0 +1,59 @@
+// 5.189 D4 — 체험 연 Hero 빈칸. 체험은 스냅샷 쓰기가 막혀 올해 '자동' 항목이 생기지 않아
+// `올해 순자산이 기록되면 2025년 말과 비교해 드려요`만 보였다. 표시용으로만 올해 항목(지금 순자산)을 더한다(저장 0).
+import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { withDisplayCurrentYear } from "@/lib/asset/yearly-auto";
+import { yearlyHeroNoCurrentYear } from "../net-asset-chart";
+import { buildYearSettlementModel } from "../year-settlement-block";
+import { materializeDemo } from "@/lib/preview/demo-payload";
+import { computeAssetCost, computeNetAsset } from "@/contexts/asset-data-context";
+import type { AssetData, DailyAssetSnapshot, MonthlyAssetSnapshot, YearlyNetAsset } from "@/types/asset";
+
+const TODAY = "2026-11-30";
+const RATES = { USD: 1430, JPY: 925 };
+
+describe("withDisplayCurrentYear", () => {
+  const list: YearlyNetAsset[] = [{ year: 2025, netAsset: 505_840_000, note: "데모" }];
+  it("올해 항목이 없으면 지금 순자산(원 반올림)으로 '자동' 항목을 더한 사본, 입력은 그대로", () => {
+    const out = withDisplayCurrentYear(list, 2026, 550_699_200.4);
+    expect(out).toEqual([...list, { year: 2026, netAsset: 550_699_200, note: "자동" }]);
+    expect(list).toHaveLength(1);
+  });
+  it("올해(또는 그 뒤) 항목이 있으면 같은 배열(저장된 값 우선)", () => {
+    const has = [...list, { year: 2026, netAsset: 1, note: "자동" }];
+    expect(withDisplayCurrentYear(has, 2026, 9)).toBe(has);
+    expect(withDisplayCurrentYear([{ year: 2027, netAsset: 1 }], 2026, 9)).toEqual([{ year: 2027, netAsset: 1 }]);
+  });
+  it("빈 목록이면 올해 1건(비교 대상 없음 — Hero는 기존 '작년 말 순자산 넣기' 경로)", () => {
+    expect(withDisplayCurrentYear([], 2026, 5)).toEqual([{ year: 2026, netAsset: 5, note: "자동" }]);
+  });
+});
+
+describe("체험 데모 연 Hero — 2025년 말 대비 숫자와 올해 결산 블록", () => {
+  const raw = JSON.parse(readFileSync(path.resolve(__dirname, "../../../../../../lib/preview/demo-data.json"), "utf8"));
+  const p = materializeDemo(raw, TODAY) as unknown as { assetData: AssetData; snapshots: { monthly: MonthlyAssetSnapshot[]; daily: DailyAssetSnapshot[] } };
+  const n = computeNetAsset(p.assetData, RATES);
+  const summary = { ...n, ...computeAssetCost(p.assetData, RATES) } as never;
+
+  it("앞: 올해 항목 없음 → 안내 문구 상태(qa-facts D4 재현)", () => {
+    expect(yearlyHeroNoCurrentYear(p.assetData.yearlyNetAssets.at(-1)?.year, 2026)).toBe(true);
+  });
+
+  it("뒤: 올해 항목(지금 순자산)이 생겨 Hero = 지금 − 2025년 말, 결산 모델 증감도 같다", () => {
+    const list = withDisplayCurrentYear(p.assetData.yearlyNetAssets, 2026, n.netAsset);
+    expect(yearlyHeroNoCurrentYear(list.at(-1)?.year, 2026)).toBe(false);
+    const data = { ...p.assetData, yearlyNetAssets: list };
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${TODAY}T03:00:00Z`));
+    try {
+      const model = buildYearSettlementModel({ assetData: data, monthly: p.snapshots.monthly, daily: p.snapshots.daily, rates: RATES, exchangeHistory: {}, summary, today: TODAY });
+      expect(model).not.toBeNull();
+      expect(model!.target.year).toBe(2026);
+      expect(model!.target.start?.year).toBe(2025);
+      expect(model!.total).toBe(Math.round(n.netAsset) - 505_840_000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

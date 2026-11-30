@@ -121,6 +121,52 @@ export function computePeriodStockValues(
   return { refValue, currentValue, refDate: ref.refDate, compareDate: base.refDate, fromPurchase };
 }
 
+// 체험 데모 전용(5.189 D5) — 체험은 시세 갱신을 하지 않아 보유 현재가가 데모 고정값인데 기준 종가 응답은 실종가다.
+// 그대로 쓰면 기간 끝 값(실종가)과 평단(데모 값)이 어긋나 `산 값 750,000원 → 5,550,000원 +640%`처럼 보인다.
+// 종목마다 배율 k = 보유 현재가 ÷ 최근 종가(daily refPrice)를 기간·일별 종가에 같이 곱해
+// 기간 끝 값 = 데모 현재가(불리기·상세와 같은 값), 기간 시작 종가는 실종가 변화율 그대로 둔다 → 기간 중 산 종목 행 = 평단 대비.
+// 순수 함수, 입력 불변. 호출처는 체험(isTrialMode)에서만 쓴다 — 운영 사용자·preview 데모(실시간 시세)는 무변경.
+// period === daily면 두 응답이 같은 객체라 같은 결과를 돌려준다. 최근 종가·현재가가 없는 종목은 그대로.
+export function anchorProfitRefToHeldPrices(
+  stocks: readonly Pick<Stock, "ticker" | "category" | "currentPrice">[],
+  periodRef: ProfitRefResponse | undefined,
+  dailyRef: ProfitRefResponse | undefined,
+): { period: ProfitRefResponse | undefined; daily: ProfitRefResponse | undefined } {
+  if (!dailyRef) return { period: periodRef, daily: dailyRef };
+  const held = new Map<string, number>();
+  const won = new Set<string>(); // 원화 종가 종목(국내 분류) — 배율 값을 원 단위로 맞춘다
+  for (const s of stocks) {
+    if (!s.ticker || !(s.currentPrice > 0)) continue;
+    const t = normalizeTicker(s);
+    if (held.has(t)) continue;
+    held.set(t, s.currentPrice);
+    if (DOMESTIC_CATEGORIES.has(s.category)) won.add(t);
+  }
+  const ratio = new Map<string, number>();
+  for (const [t, price] of held) {
+    const last = dailyRef[t]?.refPrice;
+    if (last !== undefined && last > 0) ratio.set(t, price / last);
+  }
+  const scale = (data: ProfitRefResponse, isDaily: boolean): ProfitRefResponse => {
+    const out: ProfitRefResponse = {};
+    for (const [t, e] of Object.entries(data)) {
+      const k = ratio.get(t);
+      if (!e || k === undefined) { out[t] = e; continue; }
+      // 최근 종가는 현재가 그대로(곱셈 오차 없이), 나머지 종가는 같은 배율.
+      // 원화 종목은 원 단위로 반올림 — 소수 시작값이면 행(원 반올림 표시) 합과 Hero(반올림 전 합)가 1원 어긋난다(5.189 qa F-1)
+      const sc = (v: number) => (won.has(t) ? Math.round(v * k) : v * k);
+      const next: ProfitRefEntry = { ...e, refPrice: isDaily ? held.get(t)! : sc(e.refPrice) };
+      if (e.prevPrice !== undefined) next.prevPrice = sc(e.prevPrice);
+      if (e.chipPair) next.chipPair = { ...e.chipPair, closePrice: sc(e.chipPair.closePrice), basePrice: sc(e.chipPair.basePrice) };
+      out[t] = next;
+    }
+    return out;
+  };
+  const daily = scale(dailyRef, true);
+  if (periodRef === dailyRef) return { period: daily, daily };
+  return { period: periodRef ? scale(periodRef, false) : periodRef, daily };
+}
+
 // weekly/monthly/yearly 기간 수익 합계 — computePeriodStockValues 합(자산 성적표 등 총합만 필요한 곳)
 export function computePeriodStockProfitTotal(
   stocks: Stock[],

@@ -45,7 +45,7 @@
       { "id": "demo_cr_btc", "name": "비트코인", "symbol": "BTC", "quantity": 0.05, "averagePrice": 120000000, "currentPrice": 140000000, "purchaseDate": "@M-12D10", "exchange": "업비트" }
     ],
     "cash": [
-      { "id": "demo_cash_bank", "type": "bank", "name": "생활비 통장", "balance": 3000000, "currency": "KRW", "institution": "데모은행" },
+      { "id": "demo_cash_bank", "type": "bank", "name": "생활비 통장", "balance": 2396000, "currency": "KRW", "institution": "데모은행" },
       { "id": "demo_cash_savings", "type": "savings", "name": "비상금 적금", "balance": 10000000, "currency": "KRW", "institution": "데모은행" },
       { "id": "demo_cash_usd", "type": "bank", "name": "달러 통장", "balance": 1000, "currency": "USD", "institution": "데모은행" }
     ],
@@ -80,7 +80,7 @@
   "snapshots": {
     "monthly": [
       { "month": "@M-3", "netAsset": 517840000, "financialAsset": 40000000 },
-      { "month": "@M-2", "date": "@M-2D28", "netAsset": 517579210, "financialAsset": 33389210,
+      { "month": "@M-2", "date": "@M-2D28", "netAsset": 517729210, "financialAsset": 33389210,
         "breakdown": {"realEstate": 505840000, "stocks": 13039210, "crypto": 5000000, "cash": 15350000, "loans": 21500000, "tenantDeposit": 0},
         "fx": {"USD": 1350, "JPY": 925}, "fxBase": {"USD": 5525010, "JPY": 0},
         "cost": {"total": 531911500, "stock": 11761500, "crypto": 4800000, "realEstate": 500000000} },
@@ -88,27 +88,27 @@
         "breakdown": {"realEstate": 525840000, "stocks": 13885170, "crypto": 6800000, "cash": 13880000, "loans": 21000000, "tenantDeposit": 0},
         "fx": {"USD": 1380, "JPY": 925}, "fxBase": {"USD": 6412170, "JPY": 0},
         "cost": {"total": 531929000, "stock": 12049000, "crypto": 6000000, "realEstate": 500000000} },
-      { "month": "@M0", "date": "@M0D03", "netAsset": 550893277, "financialAsset": 35553277,
-        "breakdown": {"realEstate": 535840000, "stocks": 14258277, "crypto": 6900000, "cash": 14395000, "loans": 20500000, "tenantDeposit": 0},
+      { "month": "@M0", "date": "@M0D03", "netAsset": 550289277, "financialAsset": 34949277,
+        "breakdown": {"realEstate": 535840000, "stocks": 14258277, "crypto": 6900000, "cash": 13791000, "loans": 20500000, "tenantDeposit": 0},
         "fx": {"USD": 1395, "JPY": 925}, "fxBase": {"USD": 6560127, "JPY": 0},
-        "cost": {"total": 532684500, "stock": 12289500, "crypto": 6000000, "realEstate": 500000000} }
+        "cost": {"total": 532080500, "stock": 12289500, "crypto": 6000000, "realEstate": 500000000} }
     ],
     "daily": [
       { "date": "@D-28", "netAsset": 538505170, "financialAsset": 34265170 },
       { "date": "@D-21", "netAsset": 539205170, "financialAsset": 34465170 },
       { "date": "@D-14", "netAsset": 539805170, "financialAsset": 35453277 },
-      { "date": "@D-7", "netAsset": 550825949, "financialAsset": 35485949,
-        "breakdown": {"realEstate": 535840000, "stocks": 14189949, "crypto": 6900000, "cash": 14396000, "loans": 20500000, "tenantDeposit": 0},
+      { "date": "@D-7", "netAsset": 550221949, "financialAsset": 34881949,
+        "breakdown": {"realEstate": 535840000, "stocks": 14189949, "crypto": 6900000, "cash": 13792000, "loans": 20500000, "tenantDeposit": 0},
         "fx": {"USD": 1396, "JPY": 925}, "fxBase": {"USD": 6538724, "JPY": 0},
-        "cost": {"total": 532688600, "stock": 12292600, "crypto": 6000000, "realEstate": 500000000} },
-      { "date": "@D-2", "netAsset": 551088008, "financialAsset": 35748008,
-        "breakdown": {"realEstate": 535840000, "stocks": 14374008, "crypto": 6975000, "cash": 14399000, "loans": 20500000, "tenantDeposit": 0},
+        "cost": {"total": 532084600, "stock": 12292600, "crypto": 6000000, "realEstate": 500000000} },
+      { "date": "@D-2", "netAsset": 550484008, "financialAsset": 35144008,
+        "breakdown": {"realEstate": 535840000, "stocks": 14374008, "crypto": 6975000, "cash": 13795000, "loans": 20500000, "tenantDeposit": 0},
         "fx": {"USD": 1399, "JPY": 925}, "fxBase": {"USD": 6615563, "JPY": 0},
-        "cost": {"total": 532700900, "stock": 12301900, "crypto": 6000000, "realEstate": 500000000} },
-      { "date": "@D-1", "grade": { "overall": 3.5, "tier": "gold", "axes": { "growth": 4, "earningQuality": 3.5, "leverage": 5, "diversification": 2, "habit": 4 } }, "netAsset": 551122158, "financialAsset": 35782158,
-        "breakdown": {"realEstate": 535840000, "stocks": 14392158, "crypto": 6990000, "cash": 14400000, "loans": 20500000, "tenantDeposit": 0},
+        "cost": {"total": 532096900, "stock": 12301900, "crypto": 6000000, "realEstate": 500000000} },
+      { "date": "@D-1", "grade": { "overall": 3.5, "tier": "gold", "axes": { "growth": 4, "earningQuality": 3.5, "leverage": 5, "diversification": 2, "habit": 4 } }, "netAsset": 550518158, "financialAsset": 35178158,
+        "breakdown": {"realEstate": 535840000, "stocks": 14392158, "crypto": 6990000, "cash": 13796000, "loans": 20500000, "tenantDeposit": 0},
         "fx": {"USD": 1400, "JPY": 925}, "fxBase": {"USD": 6625528, "JPY": 0},
-        "cost": {"total": 532705000, "stock": 12305000, "crypto": 6000000, "realEstate": 500000000} }
+        "cost": {"total": 532101000, "stock": 12305000, "crypto": 6000000, "realEstate": 500000000} }
     ]
   }
 }
