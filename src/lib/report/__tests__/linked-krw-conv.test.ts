@@ -12,6 +12,9 @@ import type { AssetData, MonthlyAssetSnapshot } from "@/types/asset";
 const RATES = { USD: 1390, JPY: 905 };
 const TODAY = "2026-11-05";
 const NOW = new Date("2026-11-05T03:00:00Z");
+// 픽스처 날짜(11/3·11/5) 기준으로 시스템 시각 고정 — 실행일이 12/1 이후면 '미래 날짜'·창 판정이 달라져 실패하던 것(5.191, 기대값 무변경)
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); });
+afterEach(() => { vi.useRealTimers(); });
 const data = (o: Partial<AssetData> = {}): AssetData => ({
   realEstate: [], stocks: [], crypto: [], cash: [], loans: [],
   yearlyNetAssets: [], transactions: [], cashTransactions: [], loanTransactions: [], cryptoTransactions: [],
