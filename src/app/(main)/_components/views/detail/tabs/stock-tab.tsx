@@ -144,7 +144,7 @@ function CurrencyGainHint({ value, formatter }: { value: number; formatter: (v: 
           aria-label="환차손익 보기"
           onPointerEnter={(e) => { if (e.pointerType === "mouse") setOpen(true); }}
           onPointerLeave={(e) => { if (e.pointerType === "mouse") setOpen(false); }}
-          className="text-sky-600/70 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 transition-colors outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+          className="text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 transition-colors outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
         >
           <Globe className="size-3.5" />
         </button>

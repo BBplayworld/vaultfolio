@@ -648,7 +648,7 @@ export function TradeInput() {
                       </div>
                       {shownPicked.quote.state === "fail" && (
                         <p role="status" data-testid="trade-new-stock-price-note" className="mt-2 flex gap-2 text-sm leading-relaxed text-muted-foreground text-pretty break-keep">
-                          <Info className="mt-[3px] size-4 shrink-0 text-sky-600/70 dark:text-sky-400/70" aria-hidden />
+                          <Info className="mt-[3px] size-4 shrink-0 text-sky-600 dark:text-sky-400/70" aria-hidden />
                           현재가를 못 가져와서 체결 단가로 먼저 표시해요
                         </p>
                       )}

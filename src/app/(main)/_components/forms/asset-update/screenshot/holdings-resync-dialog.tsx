@@ -1217,7 +1217,7 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
       <div className="space-y-2">
         <ResyncTxNotice clearing={clearsTx} transferring={transferring} />
         <p data-testid="resync-notice-2" className="flex items-start gap-2 text-sm text-muted-foreground text-pretty break-keep">
-          <Info className="mt-0.5 size-4 shrink-0 text-sky-600/70 dark:text-sky-400/70" aria-hidden />
+          <Info className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400/70" aria-hidden />
           <span>바뀐 수량·평단은 이번 달 <NR>결산 증감</NR>에 함께 반영돼요</span>
         </p>
       </div>
@@ -1225,7 +1225,7 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
   );
 }
 
-const NOTICE_ICON = <Info className="mt-0.5 size-4 shrink-0 text-sky-600/70 dark:text-sky-400/70" aria-hidden />;
+const NOTICE_ICON = <Info className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400/70" aria-hidden />;
 const NOTICE_CLASS = "flex items-start gap-2 text-sm text-muted-foreground text-pretty break-keep";
 
 /** 미리보기 거래 기록 고지(#310): 삭제로 거래가 정리되거나 이관으로 거래가 옮겨질 때 그 사실을, 둘 다 아니면 현행 문구 */

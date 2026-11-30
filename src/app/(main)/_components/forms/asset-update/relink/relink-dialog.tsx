@@ -196,11 +196,11 @@ function RelinkDialog({ onClose }: { onClose: () => void }) {
               )}
               <div className="space-y-2">
                 <p className="flex items-start gap-2 text-sm text-muted-foreground text-pretty break-keep">
-                  <Info className="mt-0.5 size-4 shrink-0 text-sky-600/70 dark:text-sky-400/70" aria-hidden />
+                  <Info className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400/70" aria-hidden />
                   <span>수량·평단은 바뀌지 않아요</span>
                 </p>
                 <p className="flex items-start gap-2 text-sm text-muted-foreground text-pretty break-keep">
-                  <Info className="mt-0.5 size-4 shrink-0 text-sky-600/70 dark:text-sky-400/70" aria-hidden />
+                  <Info className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400/70" aria-hidden />
                   <span>전량 매도했거나 직접 지운 뒤 다시 산 종목이면 <NR>체크를 풀어 주세요</NR></span>
                 </p>
               </div>

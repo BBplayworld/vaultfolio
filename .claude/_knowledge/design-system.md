@@ -43,7 +43,7 @@
 | 손실 / 매도 / 출금·차입 | `ASSET_THEME.loss` | **파랑** `text-blue-700 dark:text-blue-400` (#5.192 R3, Hero 틴트 5.38) |
 | 부채·임차보증금 차감 | `ASSET_THEME.liability` | rose 계열 |
 | 삭제·위험 | `variant="destructive"` / `--destructive` | oklch 레드 |
-| 정보 아이콘류 | sky(아이콘 한정) | `text-sky-600/70 dark:text-sky-400/70` |
+| 정보 아이콘류 | sky(아이콘 한정) | `text-sky-600 dark:text-sky-400/70` (#5.192: 라이트 /70은 캔버스 2.45로 그래픽 3:1 미달 → 불투명 3.65·흰 4.10) |
 
 **불변 규칙**
 - **손익=한국 관습**: 이익=빨강·손실=파랑. 직접 하드코딩 금지(`text-red-500`·`text-blue-500` 등 금지), `getProfitLossColor()`·`ASSET_THEME.profit`/`loss` 사용.
@@ -330,7 +330,7 @@
 **색 — 상태·정보**
 - 활성/선택은 **배경+굵기**로 강조(`bg-muted … font-semibold`), 비활성은 `text-muted-foreground`.
 - **선택 카드(목록 중 1개 고르기)** — 선택 = `bg-card shadow-sm ring-2 ring-brand` + 우측 `Check`(`text-brand`), 비선택 = `bg-muted/40 hover:bg-muted/70`(다크 `/25`·`/40`), 최소 높이 `min-h-10`, `aria-pressed`, press `scale-[0.96]`. 체크박스 대신 카드 전체가 히트영역(예: `StockTargetPicker`, #4.29).
-- 정보성 텍스트는 파랑 금지(손익 전용) → 중립 회색. **info 아이콘만 sky** 허용(`text-sky-600/70 dark:text-sky-400/70`, hover sky-700/300) — 형태로 손익 숫자와 구분.
+- 정보성 텍스트는 파랑 금지(손익 전용) → 중립 회색. **info 아이콘만 sky** 허용(`text-sky-600 dark:text-sky-400/70`, 라이트 불투명 — 5.192, hover sky-700/300) — 형태로 손익 숫자와 구분.
 
 **정보 처리**
 - 캡션이 muted면 굵기를 과하게 주지 않는다(muted+semibold는 모순) → `text-2xs text-muted-foreground` 수준.

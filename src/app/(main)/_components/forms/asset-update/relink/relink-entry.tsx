@@ -26,7 +26,7 @@ export function RelinkEntry() {
       onClick={dispatchOpenRelink}
       className="flex min-h-10 w-full items-center gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-left transition-colors hover:bg-muted/60"
     >
-      <Info className="size-4 shrink-0 text-sky-600/70 dark:text-sky-400/70" aria-hidden />
+      <Info className="size-4 shrink-0 text-sky-600 dark:text-sky-400/70" aria-hidden />
       <span className="min-w-0 flex-1 text-sm text-muted-foreground text-pretty break-keep">
         끊긴 거래 <span className="tabular-nums">{total}</span>건을 다시 이을 수 있어요
       </span>

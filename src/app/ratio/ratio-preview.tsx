@@ -341,7 +341,7 @@ export function RatioPreview() {
                 data-testid="ratio-sample-label"
                 className={cn(NOTICE_BOX, "flex items-start gap-2 outline-none")}
               >
-                <Info aria-hidden className="mt-1 size-3.5 shrink-0 text-sky-600/70 dark:text-sky-400/70" />
+                <Info aria-hidden className="mt-1 size-3.5 shrink-0 text-sky-600 dark:text-sky-400/70" />
                 <span>{RATIO_SAMPLE.label}</span>
               </p>
             )}
