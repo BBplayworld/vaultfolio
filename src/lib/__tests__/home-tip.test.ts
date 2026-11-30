@@ -203,7 +203,7 @@ describe("새 소식 팁(#159) 우선순위·조건", () => {
     h.tax = [tax(12, "12/31")]; h.refresh = true; h.feature = { id: "f" };
     expect(pickWn("2026-11-15", true, true)?.kind).toBe("whats_new");
     markWhatsNewSeen(); // 실제 쓰기 경로
-    expect(h.record?.id).toBe("20261130-03"); // 목록 최신 id(D1)
+    expect(h.record?.id).toBe("20261201-01"); // 목록 최신 id(D1)
     expect(pickWn("2026-11-15", true, true)?.kind).toBe("relink");
   });
   it("7일 경계: 6일 23시간 59분 전 읽음은 없음, 7일 정각이면 새 항목 1개만 안 본 것", () => {
@@ -300,12 +300,12 @@ describe("처음 맞는 결산(A) 팁", () => {
     }
   });
 
-  it("12/2: 팁 window = range '11/7 → 11/28 변화'", () => {
+  it("12/2: 팁 window = range, 이름 '11월'(5.191 날짜 구간 이름 제거)", () => {
     const today = "2026-12-02";
     const data = setup(today, [monthlyOf(dailyOn("2026-11-28")), monthlyOf(dailyOn(today))]);
     const t = tipAt(today, data);
     expect(t?.kind).toBe("settlement");
-    if (t?.kind === "settlement") expect(settlementWindowName(t.window, today).name).toBe("11/7 → 11/28 변화");
+    if (t?.kind === "settlement") expect(settlementWindowName(t.window, today)).toEqual({ name: "11월", inProgress: false });
   });
 
   it("창 중 새 자산 등록(11/25) → 시작점 11/26 → 7일 미만이라 팁 없음", () => {

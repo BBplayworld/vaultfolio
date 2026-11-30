@@ -138,3 +138,51 @@ export function resolveWeekHero(view: AttributionView | null, today: string): We
   if (d >= 7 && d <= 9) return { kind: "recent", title: "최근 7일", range: `${md} → 오늘` };
   return { kind: "since", title: `${md} 이후` };
 }
+
+/** 주별 막대 한 점(5.191) — 7일 경계(오늘 − 7k)에서 가장 가까운 앞 기록 */
+export interface WeekBarPoint { date: string; netAsset: number }
+
+/**
+ * 주별 막대의 지난 칸들(오래된 → 최근). k = 1..maxWeeks, 경계 = today − 7k, 그 경계 이하·7일 창 안((경계−7, 경계])의 가장 최근 기록.
+ * 창 안 기록이 없으면 그 주는 건너뛴다(칸 없음). k = 1은 Hero 시작점(heroStart)이 있으면 그것을 쓴다(Hero·막대 같은 시작, C65).
+ * 기록 = 30일 일별 원본 + 장기 아카이브(읽기만). 저장 0.
+ */
+export function buildWeekBarPoints(records: readonly WeekBarPoint[], today: string, heroStart: WeekBarPoint | null, maxWeeks = 8): WeekBarPoint[] {
+  const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
+  const first = sorted[0]?.date;
+  const out: WeekBarPoint[] = [];
+  const shift = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) - n * DAY_MS).toISOString().slice(0, 10);
+  for (let k = 1; k <= maxWeeks; k++) {
+    const boundary = shift(7 * k);
+    const lower = shift(7 * k + 7);
+    if (k === 1 && heroStart) { out.push(heroStart); continue; }
+    if (!first || first > boundary) break;
+    let hit: WeekBarPoint | null = null;
+    for (const r of sorted) if (r.date <= boundary && r.date > lower) hit = r;
+    if (hit && !out.some((p) => p.date === hit!.date) && (out.length === 0 || hit.date < out[out.length - 1].date)) out.push(hit);
+  }
+  return out.reverse();
+}
+
+/** 앞 기록 후보(5.191 ui R2) — 30일 원본 밖(장기 아카이브·월 스냅숏) 값까지 본다. label은 상세 패널 `{label} 대비` */
+export interface PrevRecord { date: string; netAsset: number; label: string }
+
+/**
+ * date보다 앞선 가장 최근 기록. 일별(원본·아카이브)은 날짜 그대로, 월 스냅숏은 기록일(date)이 있으면 그날,
+ * 날짜 없는 레거시는 date보다 앞 달일 때만(`YYYY-MM 기록`). 읽기 전용, 없으면 null
+ */
+export function prevRecordBefore(
+  date: string,
+  daily: readonly { date: string; netAsset: number }[],
+  monthly: readonly Pick<MonthlyAssetSnapshot, "month" | "date" | "netAsset">[],
+): PrevRecord | null {
+  const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+  let best: PrevRecord | null = null;
+  const take = (c: PrevRecord) => { if (c.date < date && Number.isFinite(c.netAsset) && (!best || c.date > best.date)) best = c; };
+  for (const r of daily) take({ date: r.date, netAsset: r.netAsset, label: `${md(r.date)} 기록` });
+  for (const s of monthly) {
+    if (s.date) take({ date: s.date, netAsset: s.netAsset, label: `${md(s.date)} 기록` });
+    else if (s.month < date.slice(0, 7)) take({ date: `${s.month}-01`, netAsset: s.netAsset, label: `${s.month} 기록` });
+  }
+  return best;
+}

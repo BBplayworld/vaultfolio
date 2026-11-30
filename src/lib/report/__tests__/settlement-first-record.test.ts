@@ -76,7 +76,7 @@ describe("F1 — 11/3 2건 + 11/6 3건 등록 후 시세만 변동", () => {
     const h = hub(m2, "2026-12-02", fr2);
     const tip = pickSettlementCard(m2, "2026-12-02", fr2)!; // 홈 팁(pickHomeTip)이 쓰는 함수 그대로
     expect(v.kind).toBe("range");
-    expect(settlementWindowName(v, "2026-12-02").name).toBe("11/7 → 11/28 변화");
+    expect(settlementWindowName(v, "2026-12-02")).toEqual({ name: "11월", inProgress: false }); // 5.191: 지난 달 range = "N월"
     expect(settlementWindowName(v, "2026-12-02").name).not.toContain("결산");
     for (const w of [h, tip]) {
       expect([w.startDate, w.endDate]).toEqual([v.startDate, v.endDate]);
@@ -213,13 +213,14 @@ describe("F3 — 경계·비대상", () => {
     expect(resolveSettlementWindow(monthly, "2026-11", today, fr).firstRecord).toBeUndefined();
   });
 
-  it("끝이 이번 달 25일 이상이면 range(날짜 구간 이름)", () => {
+  it("끝이 이번 달 25일 이상이면 range — 이름 'N월'·진행 중(5.191)", () => {
     const daily = dailyRange("2026-11-03", "2026-12-10");
     const t = "2026-12-10";
     const fr = pickFirstRecordStart(daily, assetDataOn(t), t);
     const m = [monthlyOf(dailyOn(t))]; // 11월 월 기록이 없는 경우(첫 구간이 25일 이상으로 이어짐)
     const w = view(m, t, fr);
     expect(w.kind).toBe("range");
-    expect(settlementWindowName(w, t).name).toBe("11/7 → 12/10 변화");
+    expect(settlementWindowName(w, t)).toEqual({ name: "12월", inProgress: true });
+    expect(settlementRangeLabel(w)).toBe("11/7 → 12/10");
   });
 });

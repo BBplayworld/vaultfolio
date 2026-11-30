@@ -30,12 +30,12 @@ describe("CauseBlock 예측 배지 밀도", () => {
   it("예측 행 2개 이상이면 제목 옆 1개만, 행 배지 0", () => {
     const html = renderToStaticMarkup(<CauseBlock scope="year" mapped={causes(3)} estimatedLabel="일부 예측" />);
     expect(count(html)).toBe(1);
-    expect(html.indexOf("cause-estimated-badge")).toBeLessThan(html.indexOf("cause-row-"));
+    expect(html.indexOf("cause-estimated-badge")).toBeLessThan(html.indexOf('data-testid="cause-row"'));
   });
   it("예측 행 1개면 그 행에 둔다(월 탭 기존 동작)", () => {
     const html = renderToStaticMarkup(<CauseBlock scope="month" mapped={causes(1)} estimatedLabel="예측" />);
     expect(count(html)).toBe(1);
-    expect(html.indexOf("cause-estimated-badge")).toBeGreaterThan(html.indexOf("cause-row-price"));
+    expect(html.indexOf("cause-estimated-badge")).toBeGreaterThan(html.indexOf('data-key="price"'));
   });
 });
 
@@ -51,9 +51,10 @@ const mk = (rows: [SettlementCauseKey, number, boolean?][]): { causes: Settlemen
 const F1 = mk([["price", 300_000], ["fx", -50_000], ["income", 100_000], ["unrecorded", 1_200_000]]);
 const F2 = mk([["price", -200_000], ["valuation", 30_000], ["fx", 20_000], ["income", 2_000_000], ["unrecorded", -10_000]]);
 const F3 = mk([["price", 500_000], ["income", -500_000], ["unrecorded", 500_000], ["fx", 10_000]]);
-const keys = (html: string) => [...html.matchAll(/data-testid="(cause-row-[a-z]+)"/g)].map((m) => m[1]);
-const sumTop = (html: string) => [...html.matchAll(/data-testid="cause-row-[a-z]+" data-value="(-?\d+)"/g)].slice(0, 2).reduce((s, m) => s + Number(m[1]), 0);
-const restSum = (html: string) => Number(html.match(/data-value="(-?\d+)">[+−-][\d,]+원<\/span><span data-screenshot-hide/)?.[1]);
+// 5.191 CauseBars: 행 = data-testid="cause-row" data-key, 외 줄 = cause-more data-value
+const keys = (html: string) => [...html.matchAll(/data-testid="cause-row" data-key="([a-z]+)"/g)].map((m) => `cause-row-${m[1]}`);
+const sumTop = (html: string) => [...html.matchAll(/data-testid="cause-row" data-key="[a-z]+" data-value="(-?\d+)"/g)].slice(0, 2).reduce((s, m) => s + Number(m[1]), 0);
+const restSum = (html: string) => Number(html.match(/data-testid="cause-more" data-value="(-?\d+)"/)?.[1]);
 
 describe("월 탭 원인 정렬·접기(A2)", () => {
   it("F1 기록 안 된 변화 최대: 보임 = 기록 안 된 변화·시세, 외 2개 +50,000, 합 = 증감", () => {
@@ -94,7 +95,8 @@ describe("월 탭 원인 정렬·접기(A2)", () => {
   it("나머지 합 0원이면 외 N개 0원(muted)", () => {
     const m = mk([["price", 1000], ["income", 900], ["fx", 50], ["loan", -50]]);
     const html = renderToStaticMarkup(<CauseBlock scope="month" mapped={m} estimatedLabel="예측" />);
-    expect(html).toMatch(/text-muted-foreground" data-value="0">0원/);
+    expect(restSum(html)).toBe(0);
+    expect(html).toMatch(/text-muted-foreground">0원/);
   });
   it("예측 행이 접힌 쪽에만 있으면 외 줄에 배지 1개(testId 없음), 그룹 배지 없음", () => {
     const m = mk([["price", 1000], ["income", 900], ["fx", 50], ["loan", -40, true]]);
@@ -102,12 +104,43 @@ describe("월 탭 원인 정렬·접기(A2)", () => {
     const toggle = html.slice(html.indexOf("외 2개"));
     expect(toggle.slice(0, 200)).toContain("예측");
   });
-  it("연·주는 정렬·접기 없음: 고정 순서 그대로, 외 줄 없음", () => {
-    for (const scope of ["year", "week"] as const) {
-      const html = renderToStaticMarkup(<CauseBlock scope={scope} mapped={F1} estimatedLabel="예측" />);
-      expect(keys(html)).toEqual(["cause-row-price", "cause-row-fx", "cause-row-income", "cause-row-unrecorded"]);
-      expect(html).not.toContain("외 ");
-      expect(html).not.toContain("grid-rows-");
+  // 5.191: 4기간 같은 규칙 — 연·주·일도 금액순 + 4줄 이상이면 상위 2 + 외 N개, 행 DOM·클래스 동일
+  it("연·주·일도 월과 같은 정렬·접기·행 모양", () => {
+    const month = renderToStaticMarkup(<CauseBlock scope="month" mapped={F1} estimatedLabel="예측" />);
+    for (const [scope, period] of [["year", "year"], ["week", "week"], ["week", "day"]] as const) {
+      const html = renderToStaticMarkup(<CauseBlock scope={scope} period={period} mapped={F1} estimatedLabel="예측" />);
+      expect(keys(html)).toEqual(keys(month));
+      expect(html).toContain("외 2개");
+      expect(html).toContain(`data-period="${period}"`);
+      const rowClass = (h: string) => h.match(/data-testid="cause-row"[^>]*class="([^"]+)"/)?.[1];
+      expect(rowClass(html)).toBe(rowClass(month));
     }
+  });
+  it("막대 길이 = |값| ÷ 보이는 행 최댓값(최소 3%)", () => {
+    const html = renderToStaticMarkup(<CauseBlock scope="month" mapped={F1} estimatedLabel="예측" />);
+    const widths = [...html.matchAll(/data-testid="cause-row" data-key="[a-z]+" data-value="-?\d+" data-width="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(widths[0]).toBe(100);
+    expect(widths[1]).toBe(25);
+    expect(Number(html.match(/data-testid="cause-more" data-value="-?\d+" data-width="([\d.]+)"/)?.[1])).toBe(4.2);
+  });
+});
+
+// 5.191 ui R4·R5 — 블록 안 모든 행이 같은 금액 열 폭(--cause-amt)을 써 트랙 폭이 같고, md 이상은 금액이 트랙 바로 옆
+import { causeAmountWidth } from "../change-hero";
+describe("원인 행 금액 열 공유(ui R5)·md 왼쪽 정렬(ui R4)", () => {
+  it("가장 긴 금액(펼침·외 N개 포함)으로 폭을 정한다", () => {
+    expect(causeAmountWidth(["+1,000원", "+10,000,000원", "−5원"])).toBe("calc(9.9ch + 1.2em)"); // `+10,000,000` 부호·숫자 9 + 쉼표 2 × 0.45
+    const html = renderToStaticMarkup(<CauseBlock scope="month" mapped={F2} estimatedLabel="추정" />);
+    // F2 가장 긴 금액 = +2,000,000원(9자리 문자) — 접힌 행까지 포함
+    expect(html).toContain(`--cause-amt:${causeAmountWidth(["+2,000,000원"])}`);
+  });
+  it("모든 행·외 N개 줄이 같은 열 정의(var(--cause-amt))와 md:justify-start, 360 미만 이름 5.5rem", () => {
+    const html = renderToStaticMarkup(<CauseBlock scope="month" mapped={F2} estimatedLabel="추정" />);
+    const grids = [...html.matchAll(/data-testid="cause-(?:row|more)"[^>]*class="([^"]*)"/g)].map((m) => m[1].match(/grid-cols-\[[^\]]+\](?: max-\[360px\]:grid-cols-\[[^\]]+\])? md:grid-cols-\[[^\]]+\]/)![0]);
+    expect(grids.length).toBe(F2.causes.length + 1);
+    expect(new Set(grids).size).toBe(1);
+    expect(grids[0]).toContain("var(--cause-amt,auto)");
+    expect(grids[0]).toContain("max-[360px]:grid-cols-[minmax(0,5.5rem)");
+    expect(html).toMatch(/data-testid="cause-row"[^>]*class="[^"]*md:justify-start/);
   });
 });

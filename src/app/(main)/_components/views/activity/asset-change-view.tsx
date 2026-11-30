@@ -5,19 +5,17 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAssetData } from "@/contexts/asset-data-context";
-import { ASSET_THEME, getProfitLossColor, PAGE_TITLE } from "@/config/theme";
-import { formatPriceByMode } from "@/lib/number-utils";
-import { ChevronDown, ChevronRight, Table2 } from "lucide-react";
-import { readDailySnapshots } from "@/lib/asset/snapshot-storage";
+import { ASSET_THEME, PAGE_TITLE } from "@/config/theme";
+import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
+import { listArchivedRecords } from "@/lib/asset/snapshot-archive";
 import { track } from "@/lib/analytics/ga";
 import { recordVisit } from "@/lib/feature-usage";
-import { buildWeekRows, type WeekRow } from "@/lib/report/settlement";
 import type { ProfitPeriod } from "@/lib/finance/profit-utils";
 import { CHANGE_WEEK_VISIT_KEY, rememberChangeInit, useAssetNavigation, type ChangeInit, type ChangePeriod, type ChangeScope } from "../../layout/navigation/navigation-context";
 import { InlineSelector } from "../../layout/ui/inline-selector";
-import { SECTION } from "../../layout/ui/report-section";
-import { BODY_ENTER, CauseBlock, ChangeHero, ChangeHeroFrame } from "./change-hero";
-import { mapWeekCauses, weekStartDate } from "./week-attribution";
+import { CauseBlock, ChangeHero, ChangeHeroFrame } from "./change-hero";
+import { buildWeekBarPoints, mapWeekCauses, prevRecordBefore, weekStartDate } from "./week-attribution";
+import { PeriodBars, type PeriodBar } from "./period-bars";
 import { useWeekHero } from "./use-week-hero";
 import { AttributionRecordList } from "../attribution-records";
 import { YearlyNetAssetChart } from "./net-asset-chart";
@@ -38,7 +36,8 @@ const PERIODS: { value: ChangePeriod; label: string; testId: string }[] = [
 const PROFIT_PERIOD: Record<ChangePeriod, Exclude<ProfitPeriod, "ytd">> = { day: "daily", week: "weekly", month: "monthly", year: "yearly" };
 // 시장과 비교 타일 기간(연 탭은 값 없이 `올해 지수와 나란히 보기`만 — Hero 1년 값과 기간이 달라 오독을 막는다, #150)
 const COMPARE_PERIOD = { day: "daily", week: "weekly", month: "monthly", year: "ytd" } as const;
-const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
+const WEEK_BARS_HINT = "오늘에서 7일씩 끊은 칸이에요. 막대 높이는 그 7일 끝 순자산, 위 숫자는 앞 칸보다 늘거나 줄어든 금액이에요. 오늘 칸은 지금 값이에요";
+
 
 export function AssetChangeView({ init }: { init?: ChangeInit }) {
   const { navigate } = useAssetNavigation();
@@ -114,22 +113,48 @@ export function AssetChangeView({ init }: { init?: ChangeInit }) {
 }
 
 // 전체·주 — 최근 7일(today−7 이후) 원인 분해(4.79 #153). 계산은 홈 Hero와 같은 computeAttributionView, 6줄은 합산만.
-// 일별 마감 목록(30일 롤링)은 '날짜별 마감 기록' 접힘 카드로 내렸다(행·값 그대로).
+// 기간 기록은 5.191부터 주별 막대(PeriodBars) — 날짜별 마감 기록 접힘 카드는 일 탭 일별 막대가 대신한다.
 export function WeekList() {
   const { assetData, snapshotVersion } = useAssetData();
   const { navigate } = useAssetNavigation();
   // Hero 값은 성과 허브 `최근 7일` 행과 같은 훅(useWeekHero) — 같은 함수·같은 입력(C65)
   const { today, view, hero, decomposed, delta, end } = useWeekHero();
-  // 시작 행(Hero 시작 순자산의 마감 기록)까지 포함 — 월 스냅샷 시작점은 일별 행이 없을 수 있다(그땐 시작 행 없음)
-  const startDate = view ? weekStartDate(view) : undefined;
-  const { rows } = useMemo(
-    () => buildWeekRows(snapshotVersion >= 0 ? readDailySnapshots() : [], today, startDate),
-    [snapshotVersion, today, startDate],
-  );
   const mapped = useMemo(() => (decomposed ? mapWeekCauses(decomposed) : null), [decomposed]);
 
   // 홈 Hero와 같은 끝(실시간 순자산)·같은 % 식(deltaNet ÷ (끝 − deltaNet))
   const start = delta !== null ? end - delta : undefined;
+  const startDate = decomposed ? weekStartDate(decomposed) : undefined;
+
+  // 주별 막대(5.191) — 오늘에서 7일씩 끊은 경계의 기록(30일 원본 + 장기 아카이브, 읽기만) + 오늘 칸(Hero 끝값·Hero 증감, 점선)
+  const [weekSel, setWeekSel] = useState<string | undefined>();
+  const weekBars = useMemo((): PeriodBar[] => {
+    if (snapshotVersion < 0) return [];
+    const byDate = new Map<string, number>();
+    for (const r of listArchivedRecords()) byDate.set(r.date, r.netAsset);
+    for (const r of readDailySnapshots()) byDate.set(r.date, r.netAsset); // 30일 원본 우선
+    const records = [...byDate].map(([date, netAsset]) => ({ date, netAsset })).filter((r) => r.date < today);
+    const points = buildWeekBarPoints(records, today, startDate !== undefined && start !== undefined ? { date: startDate, netAsset: start } : null);
+    const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+    // 첫 칸의 앞 기록(ui R2) — 막대 밖 더 이른 기록(일별·아카이브·월 스냅숏)이 있으면 그 값 대비, 없으면 사용자 첫 기록
+    const first = points[0];
+    const before = first ? prevRecordBefore(first.date, records, readMonthlySnapshots()) : null;
+    const olderYear = !!first && (assetData.yearlyNetAssets ?? []).some((y) => y.year < Number(first.date.slice(0, 4)));
+    const bars: PeriodBar[] = points.map((p, i) => {
+      const prev = i > 0 ? { netAsset: points[i - 1].netAsset, label: `${md(points[i - 1].date)} 기록` } : before;
+      return {
+        id: p.date, label: `~${md(p.date)}`, net: p.netAsset, diff: prev ? p.netAsset - prev.netAsset : null, prevUnknown: !prev && olderYear,
+        name: `${md(p.date)} 기록`, vsLabel: prev ? `${prev.label} 대비` : undefined, ariaName: `${md(p.date)}까지 7일`,
+      };
+    });
+    const last = points.at(-1);
+    if (last) {
+      bars.push({
+        id: "today", label: "오늘", net: end, diff: delta ?? end - last.netAsset, current: true,
+        name: hero.kind === "recent" ? `${hero.title} · ${hero.range}` : "오늘 · 지금", vsLabel: `${md(last.date)} 기록 대비`, ariaName: "오늘까지 7일",
+      });
+    }
+    return bars;
+  }, [snapshotVersion, today, startDate, start, end, delta, hero, assetData.yearlyNetAssets]);
   const pct = delta !== null && start !== undefined && start > 0 ? (delta / start) * 100 : null;
   const records = decomposed?.records ?? [];
 
@@ -162,56 +187,18 @@ export function WeekList() {
           ) : undefined}
         />
       )}
-      {hero.kind !== "empty" && rows.length > 0 && <WeekClosingCard rows={rows} />}
+      {hero.kind !== "empty" && weekBars.length > 0 && (
+        <PeriodBars
+          period="week"
+          title="주별 기록"
+          hint={WEEK_BARS_HINT}
+          legendTail="7일 단위"
+          bars={weekBars}
+          selectedId={weekSel ?? weekBars[weekBars.length - 1].id}
+          onSelect={setWeekSel}
+        />
+      )}
     </>
   );
 }
 
-// 날짜별 마감 기록 — 기본 접힘(저장 안 함, 탭을 바꿨다 오면 다시 접힘). 패널은 항상 마운트해 grid-rows로 접고 펼친다
-function WeekClosingCard({ rows }: { rows: WeekRow[] }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <section {...(open ? {} : { "data-screenshot-hide": true })} className={`${SECTION} ${BODY_ENTER}`} style={{ animationDelay: "120ms", animationFillMode: "backwards" }}>
-      <div>
-        <button
-          type="button"
-          data-testid="week-closing-toggle"
-          aria-expanded={open}
-          aria-controls="week-list"
-          onClick={() => setOpen((v) => !v)}
-          className="flex min-h-10 w-full items-center gap-2 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-transform motion-safe:active:scale-[0.98]"
-        >
-          <Table2 aria-hidden className="size-5 shrink-0 text-sky-600 dark:text-sky-400" />
-          <span className="text-base font-bold text-foreground">날짜별 마감 기록</span>
-          <ChevronDown aria-hidden className={`ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
-        </button>
-        <div
-          id="week-list"
-          data-testid="week-list"
-          {...(open ? {} : { inert: true, "aria-hidden": true })}
-          className={`grid ease-out motion-safe:transition-[grid-template-rows,opacity,visibility] motion-safe:duration-300 ${open ? "grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}
-        >
-          <div className="min-h-0 overflow-hidden">
-            <div className="space-y-2 pt-3">
-              <p className="text-sm text-muted-foreground text-pretty break-keep">날짜별 마감 기준이라 위 금액과 조금 다를 수 있어요</p>
-              <div className="flex flex-col divide-y divide-border dark:divide-border/40">
-                {rows.map((r) => (
-                  <div key={r.date} data-testid="week-row" className="flex items-baseline justify-between gap-3 py-2">
-                    <span className="min-w-0 whitespace-nowrap text-sm text-muted-foreground tabular-nums">
-                      {Number(r.date.slice(5, 7))}/{Number(r.date.slice(8, 10))} ({WEEKDAY[new Date(`${r.date}T00:00:00Z`).getUTCDay()]})
-                    </span>
-                    <span className="ml-auto whitespace-nowrap text-sm font-semibold text-foreground tabular-nums">{formatPriceByMode(r.netAsset)}</span>
-                    <span className={`min-w-24 shrink-0 whitespace-nowrap text-right text-sm tabular-nums ${r.diff === null ? "text-muted-foreground" : getProfitLossColor(r.diff)}`}>
-                      {r.diff === null ? "-" : `${r.diff >= 0 ? "+" : ""}${formatPriceByMode(r.diff)}`}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {rows.length < 7 && <p className="text-sm text-muted-foreground">기록이 쌓이면 더 보여드려요</p>}
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}

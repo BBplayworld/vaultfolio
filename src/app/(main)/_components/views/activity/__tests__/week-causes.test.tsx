@@ -302,8 +302,7 @@ describe("T10 팁·GA·화면 렌더", () => {
   it("init 전체·주로 열린다 — 주 본문(원인 블록)이 나온다", () => {
     h.sc = buildScenario(RICH_STEPS);
     const html = renderToStaticMarkup(<AssetChangeView init={{ scope: "all", period: "week" }} />);
-    expect(html).toContain('data-testid="cause-block"');
-    expect(html).toContain('data-scope="week"');
+    expect(html).toContain('data-testid="cause-bars" data-period="week"'); // 5.191 CauseBars
   });
 
   const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -314,17 +313,20 @@ describe("T10 팁·GA·화면 렌더", () => {
     expect(html).toMatch(/data-testid="week-range"[^>]*>11\/5 → 오늘</);
     expect(text(html)).not.toContain("이번 주");
     expect(text(html)).not.toContain("7일 전 대비");
-    const order = ["cause-row-price", "cause-row-valuation", "cause-row-fx", "cause-row-unrecorded"].map((k) => html.indexOf(k));
+    // 5.191: 4기간 공통 — |금액| 큰 순(평가 갱신 > 시세 > 기록 안 된 변화 > 환율), 4줄 이상이면 상위 2 + 외 2개
+    const order = ["valuation", "price", "unrecorded", "fx"].map((k) => html.indexOf(`data-key="${k}"`));
     expect(order.every((i) => i > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(html).toContain("외 2개");
     expect(html).not.toContain("week-market-link"); // #288 R1 — 시장과 비교 입구는 자산 변화›주식 시장 타일
     expect(html).toContain('data-testid="week-records"'); // 기록 내역(입출금·매매·대출 4건)
-    expect(html).toMatch(/data-testid="week-closing-toggle"[^>]*aria-expanded="false"|aria-expanded="false"[^>]*data-testid="week-closing-toggle"/);
-    expect(html).toMatch(/id="week-list"[^>]*inert/);
-    expect(html).toContain("날짜별 마감 기준이라 위 금액과 조금 다를 수 있어요");
-    expect(html).toContain('data-testid="week-row"');
+    // 5.191: 날짜별 마감 기록 접힘 카드 → 주별 막대(7일 단위). 맨 오른쪽 오늘 칸 = Hero 끝값·Hero 증감(점선)
+    expect(html).not.toContain("week-closing-toggle");
+    expect(html).toContain('data-testid="period-bars" data-period="week"');
+    expect(html).toContain("7일 단위");
+    expect(html).toMatch(/data-testid="period-bar-today"[^>]*data-current=""/);
     // 줄 data-value 합 = Hero 증감(5-4·수용 기준 2)
-    const vals = [...html.matchAll(/data-testid="cause-row-[a-z]+" data-value="(-?\d+)"/g)].map((m) => Number(m[1]));
+    const vals = [...html.matchAll(/data-testid="cause-row" data-key="[a-z]+" data-value="(-?\d+)"/g)].map((m) => Number(m[1]));
     const delta = Number(html.match(/data-testid="change-hero-delta" data-value="(-?\d+)"/)![1]);
     expect(vals.reduce((s, n) => s + n, 0)).toBe(delta);
   });
@@ -341,19 +343,21 @@ describe("T10 팁·GA·화면 렌더", () => {
     const heroStart = Number(html.match(/data-testid="change-hero-start" data-value="(-?\d+)"/)![1]);
     const startNet = Math.round(h.sc.daily[0].netAsset);
     expect(heroStart).toBe(startNet);
-    const md = `${Number(start.slice(5, 7))}/${Number(start.slice(8, 10))}`;
-    const rowHtml = html.split('data-testid="week-row"').slice(1).find((r) => r.includes(`>${md} (`));
-    expect(rowHtml).toBeTruthy(); // 시작일 행이 목록에 있다
-    expect(rowHtml).toContain(Math.round(startNet).toLocaleString("ko-KR"));
+    // 5.191: 주별 막대 첫 경계 칸 = Hero 시작(같은 날짜·같은 값), 오늘 칸 증감 = Hero 증감 = 오늘 − 그 칸(C65)
+    expect(Number(html.match(new RegExp(`data-testid="period-bar-${start}" data-net="(-?\\d+)"`))![1])).toBe(startNet);
+    const delta = Number(html.match(/data-testid="change-hero-delta" data-value="(-?\d+)"/)![1]);
+    const today = html.match(/data-testid="period-bar-today" data-net="(-?\d+)" data-diff="(-?\d+)"/)!;
+    expect(Number(today[2])).toBe(delta);
+    expect(Number(today[1]) - startNet).toBe(delta);
   });
-  it("월 스냅샷 시작점(일별 행 없음): 시작 행은 없고 나머지 행은 그대로 — Hero 시작은 월 기록 값", () => {
+  it("월 스냅샷 시작점(일별 행 없음): Hero 시작은 월 기록 값, 막대 첫 칸도 같은 점", () => {
     const sc = buildScenario(RICH_STEPS, { days: ["2026-11-09", "2026-11-10", "2026-11-11"] });
     const m = { ...snapOf(stateOn(RICH_STEPS, "2026-11-01"), rateAt(-4), "2026-11-01"), month: "2026-11" };
     h.sc = { ...sc, monthly: [m] };
     const html = renderToStaticMarkup(<WeekList />);
     expect(html).toMatch(/data-testid="week-title"[^>]*>11\/1 이후</);
-    expect(html.split('data-testid="week-row"').length - 1).toBe(3); // 일별 기록 3행만
-    expect(html).not.toContain(">11/1 (");
+    // 5.191: 주별 막대 = Hero 시작(월 기록 11/1) 칸 + 오늘 칸
+    expect(html.match(/data-testid="period-bar-(?!label)[^"]+"/g)).toEqual(['data-testid="period-bar-2026-11-01"', 'data-testid="period-bar-today"']);
   });
   it("기록 내역 0이면 원인 푸터 줄 없음(주식 보유 여부와 무관, #288 R1)", () => {
     const sc = buildScenario(RICH_STEPS);
@@ -361,20 +365,20 @@ describe("T10 팁·GA·화면 렌더", () => {
     const html = renderToStaticMarkup(<WeekList />);
     expect(html).not.toContain("week-market-link");
   });
-  it("기록 없음 → week-empty, 원인·접힘 카드 없음", () => {
+  it("기록 없음 → week-empty, 원인·막대 카드 없음", () => {
     h.sc = { ...buildScenario(RICH_STEPS), daily: [] };
     const html = renderToStaticMarkup(<WeekList />);
     expect(html).toContain('data-testid="week-empty"');
-    expect(html).not.toContain("cause-block");
-    expect(html).not.toContain("week-closing-toggle");
+    expect(html).not.toContain("cause-bars");
+    expect(html).not.toContain('data-testid="period-bars"');
   });
-  it("시작점이 14일 넘게 지남 → week-insufficient, 원인 없음, 접힘 카드는 있음", () => {
+  it("시작점이 14일 넘게 지남 → week-insufficient, 원인 없음, 주별 막대는 있음", () => {
     h.sc = buildScenario([], { days: ["2026-10-20", "2026-11-11"] }); // sinceDate(11/5) 이하 가장 최근 = 10/20
     const html = renderToStaticMarkup(<WeekList />);
     expect(html).toContain('data-testid="week-insufficient"');
     expect(html).toContain("기록이 쌓이면 원인을 나눠 보여드려요");
-    expect(html).not.toContain("cause-block");
-    expect(html).toContain("week-closing-toggle");
+    expect(html).not.toContain("cause-bars");
+    expect(html).toContain('data-testid="period-bars" data-period="week"');
   });
   it("뚜렷한 변화 없음 → 줄 없이 안내(원인 블록은 안내 한 줄)", () => {
     const sc = buildScenario([]);
@@ -382,6 +386,6 @@ describe("T10 팁·GA·화면 렌더", () => {
     h.sc = { ...sc, assetData, rates: rateAt(0), summary: summaryOf(assetData, rateAt(0)) };
     const html = renderToStaticMarkup(<WeekList />);
     expect(html).toContain("뚜렷한 변화 원인이 없어요");
-    expect(html).not.toContain("cause-row-");
+    expect(html).not.toContain("data-testid=\"cause-row\"");
   });
 });

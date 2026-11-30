@@ -45,35 +45,37 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("settlement-ai-button 노출", () => {
-  it("비교 가능한 달: 버튼 1개, 문구 N월, 원인 블록 다음·다음 달 준비 앞, 캡처 숨김 마커", () => {
+  // 5.191: AI 질문은 월 하단 통합 카드(settlement-prep) 안 행 1줄(설명 줄 삭제). 성적표 SettlementAiButton 기본 모양은 그대로
+  it("비교 가능한 달: 통합 카드 안 행 1개, 문구 N월, 원인 다음, 설명 줄 없음, 캡처 숨김(카드)", () => {
     const html = render();
-    expect(html.match(/data-testid="settlement-ai-button"/g)?.length).toBe(1);
+    expect(html.match(/data-testid="ai-ask-row"/g)?.length).toBe(1);
     expect(html).toContain("AI에게 10월 변화 물어보기");
-    const ai = html.indexOf("settlement-ai-button");
-    expect(html.indexOf('data-testid="cause-block"')).toBeLessThan(ai);
-    expect(ai).toBeLessThan(html.indexOf('id="settlement-prep"'));
-    expect(html).toMatch(/data-testid="settlement-ai-button"[^>]*data-screenshot-hide/);
-    expect(html).toContain("transition-[background-color,scale]");
+    const ai = html.indexOf("ai-ask-row");
+    expect(html.indexOf('data-testid="cause-bars"')).toBeLessThan(ai);
+    expect(html.indexOf('id="settlement-prep"')).toBeLessThan(ai);
+    expect(html).toMatch(/id="settlement-prep"[^>]*data-screenshot-hide/);
+    expect(html).not.toContain("복사해서 외부 AI에 붙여넣기");
+    expect(html).not.toContain("settlement-ai-button");
   });
   it("첫 달: 없음", () => {
     h.monthly = [snap("2026-11", "2026-11-03", 100_000_000)];
     const html = render("2026-11");
     expect(html).toContain("settlement-first-month");
-    expect(html).not.toContain("settlement-ai-button");
+    expect(html).not.toContain("ai-ask-row");
   });
   it("빈 상태(월 기록 0건·자산 0건): 없음", () => {
     h.monthly = [];
-    expect(render()).not.toContain("settlement-ai-button");
+    expect(render()).not.toContain("ai-ask-row");
     h.monthly = [snap("2026-09", "2026-09-28", 1), snap("2026-10", "2026-10-28", 2)]; h.hasAssets = false;
     const html = render();
     expect(html).toContain("settlement-empty");
-    expect(html).not.toContain("settlement-ai-button");
+    expect(html).not.toContain("ai-ask-row");
   });
   it("계산 오류: 없음", () => {
     h.causesThrow = true;
     const html = render();
     expect(html).toContain("settlement-error");
     expect(html).toContain("결산을 계산하지 못했어요. 다시 열어도 같으면 &#x27;의견·요청 보내기&#x27;로 알려 주세요"); // #311 문구
-    expect(html).not.toContain("settlement-ai-button");
+    expect(html).not.toContain("ai-ask-row");
   });
 });

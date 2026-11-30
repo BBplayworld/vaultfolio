@@ -95,8 +95,7 @@ describe("주식만 가진 사람(AC-1) — 5.125와 다른 곳은 `내 선택` 
   it("정한 것 0·매수 3건 미만이면 `내 선택` 행·패널이 없고 안내는 1줄", () => {
     const html = render({ stocks: STOCKS }, mk());
     expect(html).not.toMatch(/grow-pick|내 선택|grow-kinds/);
-    expect(html.match(/data-testid="grow-guide"/g)).toHaveLength(1);
-    expect(inner(html, "grow-guide")).toBe("종목을 누르면 장기 보유·점검 대상을 정할 수 있어요");
+    expect(html).not.toContain('data-testid="grow-guide"'); // 5.191 G3 첫 사용 안내 삭제
     // 카드 라벨 행은 없다(배당 줄 제거 5.188 P1) — 빈 라벨 덩어리도 두지 않는다
     expect([...html.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map((m) => m[1])).toEqual([]);
     expect(html).not.toContain('data-testid="grow-summary"');
@@ -106,7 +105,7 @@ describe("주식만 가진 사람(AC-1) — 5.125와 다른 곳은 `내 선택` 
     const html = render({ stocks: STOCKS, transactions: tx }, mk());
     expect(inner(html, "grow-pick")).toBe("매수 3건 중 2건은 매수가보다 오름");
     expect(attr(tag(html, "grow-pick")!, "data-state")).toBe("buy");
-    expect(html.match(/data-testid="grow-guide"/g)).toHaveLength(1);
+    expect(html).not.toContain('data-testid="grow-guide"');
     // 위 묶음 자리 1줄 + 매수 행
     expect(inner(html, "grow-pick-empty")).toBe("30일이 지난 선택이 3번 되면 보여요");
     expect(html).not.toContain('data-testid="grow-pick-row"');
@@ -117,12 +116,12 @@ describe("주식만 가진 사람(AC-1) — 5.125와 다른 곳은 `내 선택` 
 describe("`내 선택` 결론 줄(AC-3·3b·4)", () => {
   it("넷째 라벨 행 `내 선택` — 건수 문장은 펼침 버튼, 닫힌 패널은 inert로 마운트돼 있다", () => {
     const html = render({ stocks: STOCKS }, COUNT);
-    expect([...html.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map((m) => m[1])).toEqual(["장기 보유", "점검 대상", "내 선택"]);
+    expect([...html.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map((m) => m[1])).toEqual(["장기 보유", "내 선택"]); // 5.191 점검 대상 줄 삭제
     const dd = tag(html, "grow-pick")!;
     expect([attr(dd, "data-state"), attr(dd, "data-n"), attr(dd, "data-up")]).toEqual(["count", "3", "2"]);
-    expect(inner(html, "grow-pick")).toBe("3번 중 2번은 그때보다 오름");
+    expect(inner(html, "grow-pick")).toBe("3번 중 2번 오름");
     const btn = tag(html, "grow-pick-toggle")!;
-    expect([attr(btn, "aria-expanded"), attr(btn, "aria-label")]).toEqual(["false", "내 선택, 3번 중 2번은 그때보다 오름, 펼치기"]);
+    expect([attr(btn, "aria-expanded"), attr(btn, "aria-label")]).toEqual(["false", "내 선택, 3번 중 2번 오름, 펼치기"]);
     expect(html).toMatch(new RegExp(`<div id="${attr(btn, "aria-controls")}" inert=""[^>]*aria-hidden="true"[^>]*grid-rows-\\[0fr\\] opacity-0`));
     expect(html.match(/data-testid="grow-pick-toggle"/g)).toHaveLength(1); // 진입 1곳
   });
@@ -141,9 +140,9 @@ describe("`내 선택` 결론 줄(AC-3·3b·4)", () => {
       const html = renderToStaticMarkup(<dl><PickLine pick={computePick(labels, "stock", { held: new Map([["AAA", { qty: 1, nowPrice: up[0] }], ["BBB", { qty: 1, nowPrice: up[1] }], ["CCC", { qty: 1, nowPrice: up[2] }]]), buys: [], sells: new Map() }, NOW)} open={false} panelId="p" onToggle={() => {}} /></dl>);
       return { html, bold: [...html.matchAll(/<b[^>]*>([^<]*)<\/b>/g)].map((m) => m[1]) };
     };
-    expect([text(line([90, 90, 90]).html), line([90, 90, 90]).bold]).toEqual(["3번 중 그때보다 오른 것 없음", []]);
-    expect([text(line([110, 110, 110]).html), line([110, 110, 110]).bold]).toEqual(["3번 모두 그때보다 오름", []]);
-    expect([text(line([110, 90, 90]).html), line([110, 90, 90]).bold]).toEqual(["3번 중 1번은 그때보다 오름", ["1번"]]);
+    expect([text(line([90, 90, 90]).html), line([90, 90, 90]).bold]).toEqual(["3번 중 오른 것 없음", []]);
+    expect([text(line([110, 110, 110]).html), line([110, 110, 110]).bold]).toEqual(["3번 모두 오름", []]);
+    expect([text(line([110, 90, 90]).html), line([110, 90, 90]).bold]).toEqual(["3번 중 1번 오름", ["1번"]]);
     expect(text(line([1, 1, 1], mk({ AAA: it0("keep", 90) })).html)).toBe("30일 지난 기록3번부터 보여요");
     for (const up of [[90, 90, 90], [110, 110, 110], [110, 90, 90]]) expect(line(up).html).not.toMatch(/rose|blue|red|orange|amber|important|destructive/);
   });
@@ -232,18 +231,19 @@ describe("코인 보기(AC-10~13)", () => {
     const total = tag(html, "grow-total")!;
     expect(Number(attr(total, "data-profit"))).toBe(Math.round(profit));
     expect(attr(total, "data-rate")).toBe(`${profit > 0 ? "+" : ""}${((profit / cost) * 100).toFixed(1)}%`);
-    expect(text(html)).toContain("평단 대비 수익 · 내 코인 2종목");
+    expect(text(html)).toContain("평단 대비 수익");
+    expect(text(html)).not.toContain("평단 대비 수익 · 내 코인");
     expect(html).not.toMatch(/grow-next-dividend|grow-axes|배당/);
     expect(text(html)).toContain("내 코인");
-    expect(text(html)).toContain("점수 5점 만점 · 측정 중은 보유 6개월 미만");
-    expect([...html.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map((m) => m[1])).toEqual(["장기 보유", "점검 대상", "내 선택"]);
+    expect(text(html)).not.toContain("점수 5점 만점"); // 5.191 캡션 삭제(ⓘ)
+    expect([...html.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map((m) => m[1])).toEqual(["장기 보유", "내 선택"]);
     expect(inner(html, "grow-pick")).toBe("기록 1번 ·30일 지난 3번부터 보여요");
   });
-  it("행 2줄 — `기간 · N점 · 정한 날 대비 %` / 정한 날이 없으면 칸 없음 / 6개월 미만 `측정 중`. 행 키는 c: 접두", () => {
+  it("행 2줄 — `기간 · N/5점`(정한 날 대비는 펼친 화면, 5.191) / 6개월 미만 `측정 중`. 행 키는 c: 접두", () => {
     const html = render({ crypto: [btc(), btc({ id: "e", symbol: "ETH", name: "이더리움", quantity: 2, averagePrice: 4_000_000, currentPrice: 4_400_000, purchaseDate: ago(60) })] }, mk({ "c:BTC": it0("check", 70, 132_000_000) }));
     const rows = [...html.matchAll(/<li data-testid="grow-row"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
     expect(rows.map((r) => [attr(r, "data-key"), attr(r, "data-kind"), attr(r, "data-ticker")])).toEqual([["c:BTC", "crypto", "c:BTC"], ["c:ETH", "crypto", "c:ETH"]]);
-    expect(text(rows[0])).toMatch(/^비트코인\+16\.7%1년 1개월·\d점·정한 날 대비 \+6\.1%$/);
+    expect(text(rows[0])).toMatch(/^비트코인\+16\.7%1년 1개월·\d\/5점$/);
     expect(text(rows[1])).toBe("이더리움+10.0%1개월·측정 중");
     expect(rows[1]).not.toContain("grow-row-since");
   });
@@ -264,7 +264,8 @@ describe("코인 보기(AC-10~13)", () => {
     const html = renderToStaticMarkup(<ReviewSheet row={row} labels={labels} nowMs={NOW} planOpen onPlanOpen={() => {}} onChoose={() => {}} onSavePlan={() => {}} onOpenPage={() => {}} />);
     expect([...html.matchAll(/data-testid="grow-choice-(same|keep|check|none)"/g)].map((m) => m[1])).toEqual(["same", "keep", "none"]);
     expect(html).toContain('data-testid="grow-plan-down"');
-    expect(text(html)).toContain("최근 3개월 거래 1건 · 이 앱 기록매수/매도 내역");
+    expect(text(html)).toContain("최근 3개월 거래 1건매수/매도 내역"); // 5.191: `이 앱 기록`은 ⓘ
+    expect(text(html)).toMatch(/^정한 날 대비\+6\.1%/); // 펼친 화면 맨 위 한 줄
     expect(html).not.toContain("grow-value");
   });
 });
@@ -300,13 +301,14 @@ describe("부동산·실물 보기(AC-14~18)", () => {
     const row = buildOwnRows(o.reList ?? data.realEstate, data.physicalAssets, labels, NOW).find((r) => r.key === key)!;
     return renderToStaticMarkup(<ReviewSheet row={row} labels={labels} nowMs={NOW} planOpen={!!o.planOpen} onPlanOpen={() => {}} onChoose={() => {}} onSavePlan={() => {}} onOpenPage={() => {}} afterOf={() => ({ kind: "now", pct: 9.9 })} onEditValue={() => {}} />);
   };
-  it("한 장 순서 — 이유 줄 → 값 구획 → 선택 버튼 → 다음 점검 줄 → 이력. 장기 보유에는 다시 볼 조건이 없고 바닥 링크도 없다", () => {
+  it("한 장 순서 — 기간 지남 1줄 → 값 구획 → 선택 버튼 → 다음 점검 줄 → 이력. 장기 보유에는 다시 볼 조건이 없고 바닥 링크도 없다", () => {
     const labels = mk({ "r:re_1": it0("keep", 400) }, [{ t: "r:re_1", at: day(500), from: "keep", choice: "same", price: 1_200_000_000, rate: 20 }]);
     const html = sheet(labels, "r:re_1");
-    const order = ["grow-sheet-reason", "grow-value", "grow-choice-same", "grow-choice-next", "grow-history"].map((id) => html.indexOf(`data-testid="${id}"`));
+    const order = ["grow-sheet-due", "grow-value", "grow-choice-same", "grow-choice-next", "grow-history"].map((id) => html.indexOf(`data-testid="${id}"`));
     expect(order.every((v) => v > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(inner(html, "grow-sheet-reason")).toBe("점검 차례 · 장기 보유로 정한 지 12개월이 지났어요");
+    expect(inner(html, "grow-sheet-due")).toBe("장기 보유 12개월 지남"); // 5.191 이유 줄 → 지남 1줄
+    expect(html).not.toContain("grow-sheet-reason");
     expect(html).not.toMatch(/grow-plan-summary|grow-plan-form|grow-row-open|최근 3개월 거래|종목 페이지/);
     // 값 수정 진입은 1개
     expect(html.match(/data-testid="grow-value-edit"/g)).toHaveLength(1);
@@ -321,19 +323,20 @@ describe("부동산·실물 보기(AC-14~18)", () => {
     const html = sheet(mk({ "r:re_1": it0("keep", 400) }), "r:re_1");
     const next = new Date(NOW + 9 * 3_600_000);
     const want = `${next.getUTCFullYear() + 1}년 ${next.getUTCMonth() + 1}월`;
-    expect(inner(html, "grow-choice-next", "p")).toMatch(new RegExp(`^그대로 두면 다음 점검은${want} \\d{1,2}일$`));
+    expect(inner(html, "grow-choice-next", "p")).toMatch(new RegExp(`^다음 점검 ${want} \\d{1,2}일$`));
     const buttons = [...html.matchAll(/<button[^>]*data-testid="grow-choice-[a-z]+"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
     expect(buttons.map(text)).toEqual(["그대로 두기", "점검 대상으로", "정하지 않음"]);
     for (const b of buttons) { expect(b).toContain("min-h-11"); expect(b).not.toContain("flex-col"); expect(b).not.toMatch(/\d{1,2}월/); }
     expect(buttons[0]).toContain(`aria-describedby="${attr(tag(html, "grow-choice-next")!, "id")}"`);
-    // nowrap 두 조각(문장 | 날짜)
-    expect(html.match(/<p[^>]*data-testid="grow-choice-next"[\s\S]*?<\/p>/)![0].match(/whitespace-nowrap/g)).toHaveLength(2);
+    // `그대로 두기` 바로 아래 칸 1줄(nowrap)
+    expect(html.match(/<p[^>]*data-testid="grow-choice-next"[^>]*>/)![0]).toContain("whitespace-nowrap");
   });
   it("점검 대상 — 다시 볼 조건은 기간·메모만(±% 칸 없음). 정한 기간 6개월이면 이유 줄·다음 점검 날짜가 6개월", () => {
     const labels: StockLabels = mk({ "p:ph_1": { ...it0("check", 200), plan: { months: 6, memo: "보험 갱신 전 다시 보기" } } });
     const closed = sheet(labels, "p:ph_1");
-    expect(inner(closed, "grow-sheet-reason")).toBe("점검 차례 · 정한 기간 6개월이 지났어요");
-    expect(inner(closed, "grow-plan-summary", "button")).toBe("다시 볼 조건6개월 · 메모");
+    // 5.191: 정한 기간이 지난 이유는 다시 볼 조건 줄 안 DUE 색 `6개월 지남`(이유 줄 삭제)
+    expect(closed).not.toContain("grow-sheet-reason");
+    expect(inner(closed, "grow-plan-summary", "button")).toBe("다시 볼 조건6개월 지남 · 메모");
     const six = new Date(Date.UTC(new Date(NOW + 9 * 3_600_000).getUTCFullYear(), new Date(NOW + 9 * 3_600_000).getUTCMonth() + 6, 1));
     expect(inner(closed, "grow-choice-next", "p")).toContain(`${six.getUTCMonth() + 1}월`);
     expect(text(closed)).toContain("내가 넣은 평가액");
@@ -367,8 +370,10 @@ describe("주식 한 장 이력 줄(AC-9) — `지금까지`·`다음 점검까�
     const pick = computePick(labels, "stock", { held: new Map([["AAA", { qty: 10, nowPrice: 120 }]]), buys: [], sells: new Map() }, NOW);
     const html = renderToStaticMarkup(<ReviewSheet row={row} labels={labels} nowMs={NOW} planOpen={false} onPlanOpen={() => {}} onChoose={() => {}} onSavePlan={() => {}} onOpenPage={() => {}} afterOf={(r) => pickAfterOf(pick, r.t, r.at)} />);
     const lines = [...html.matchAll(/<p data-testid="grow-history-row"[\s\S]*?<\/p>/g)].map((m) => m[0]);
-    expect(lines.map(text)).toEqual([expect.stringMatching(/그대로 두기지금까지 \+9\.1%$/), expect.stringMatching(/그대로 두기다음 점검까지 \+22\.2%$/)]);
-    expect(lines.map((l) => attr(tag(l, "grow-history-after")!, "data-kind"))).toEqual(["now", "next"]);
+    // 5.191: 최신 줄 `지금까지`는 맨 위 `점검일 대비`와 같은 기록이라 % 숨김 — 맨 위 한 줄이 같은 값
+    expect(lines.map(text)).toEqual([expect.stringMatching(/그대로 두기$/), expect.stringMatching(/그대로 두기다음 점검까지 \+22\.2%$/)]);
+    expect(text(html)).toMatch(/^점검일 대비\+9\.1%/);
+    expect(lines.map((l) => tag(l, "grow-history-after") && attr(tag(l, "grow-history-after")!, "data-kind"))).toEqual([null, "next"]);
     expect(text(html)).not.toContain("그때 수익률");
   });
 });
@@ -440,22 +445,22 @@ describe("수정 라운드 — 이력 줄 말줄임·다음 점검 날짜 겹침
     expect(cls).toEqual(expect.arrayContaining(["min-w-16", "shrink-0", "whitespace-nowrap"]));
     expect(cls.some((c) => /^(w-|max-w-|overflow|truncate)/.test(c))).toBe(false);
   });
-  it("R-6: 차례가 아닌 행은 이유 줄 `다음 점검 {날짜}` 한 줄만 — 버튼 아래 `그대로 두면 다음 점검은`은 차례인 행에서만(두 날짜 동시 노출 없음)", () => {
+  // 5.191: 이유 줄 삭제 — 다음 점검 날짜는 차례 여부와 무관하게 `그대로 두기` 아래 1곳(두 날짜 동시 노출 없음)
+  it("R-6(5.191): 다음 점검 날짜는 버튼 아래 1곳 — 차례가 아니면 예정일, 차례면 지금 그대로 둘 때의 날짜", () => {
     const notDue = stockSheet(mk({ AAA: it0("check", 20, 100) }));
-    expect(inner(notDue, "grow-sheet-reason")).toMatch(/^다음 점검 \d{1,2}월 \d{1,2}일$/);
-    expect(notDue).not.toMatch(/grow-choice-next|그대로 두면|aria-describedby/);
+    expect(notDue).not.toContain("grow-sheet-reason");
+    expect(inner(notDue, "grow-choice-next", "p")).toMatch(/^다음 점검 \d{1,2}월 \d{1,2}일$/);
     const due = stockSheet(mk({ AAA: it0("check", 150, 100) }));
-    expect(inner(due, "grow-sheet-reason")).toBe("점검 차례 · 점검 주기 3개월이 지났어요");
-    expect(inner(due, "grow-choice-next", "p")).toMatch(/^그대로 두면 다음 점검은\d{1,2}월 \d{1,2}일$/);
+    expect(inner(due, "grow-sheet-due")).toBe("점검 주기 3개월 지남"); // 조건 없는 주기 이유는 그 자리 1줄
+    expect(inner(due, "grow-choice-next", "p")).toMatch(/^다음 점검 \d{1,2}월 \d{1,2}일$/);
     expect(due.match(/다음 점검/g)).toHaveLength(1);
-    // 오늘 점검한 행도 이유 줄 1곳뿐
     const today = stockSheet(mk({ AAA: { ...it0("check", 150, 100), checkedAt: day(0) } }, [{ t: "AAA", at: day(0), from: "check", choice: "same", price: 120, rate: 20 }]));
-    expect(today).not.toContain("grow-choice-next");
+    expect(today.match(/다음 점검 \d/g)).toHaveLength(1);
   });
-  it("R-5: 바닥 줄 `이 앱 기록`은 nowrap 조각 — 가운뎃점 뒤에서만 줄이 바뀐다(글자는 그대로)", () => {
+  it("R-5(5.191): 바닥 줄 `최근 3개월 거래 N건` + ⓘ(`이 앱 기록`은 도움말)", () => {
     const html = stockSheet(mk({}));
-    expect(html).toContain('<span class="whitespace-nowrap">최근 3개월 거래 0건 ·</span> <span class="whitespace-nowrap">이 앱 기록</span>');
-    expect(text(html)).toContain("최근 3개월 거래 0건 · 이 앱 기록종목 페이지");
+    expect(text(html)).toContain("최근 3개월 거래 0건종목 페이지");
+    expect(text(html)).not.toContain("이 앱 기록");
   });
   it("R-3: 부동산·실물 보기는 lg에서 주식 목록 열과 같은 몫(7/12, 왼쪽)만 쓴다", () => {
     const own = tag(render({ realEstate: [re()] }, mk()), "grow-view")!;
@@ -466,6 +471,6 @@ describe("수정 라운드 — 이력 줄 말줄임·다음 점검 날짜 겹침
     expect(panel).toContain('className="relative block h-2 min-w-1 overflow-hidden rounded-[2px] bg-foreground/14"');
     expect(panel).toContain("onClick={(e) => { focusBackAfterDialog(e.currentTarget); onEdit(row); }}");
     expect(panel).toContain("if (btn.isConnected && (!document.activeElement || document.activeElement === document.body)) btn.focus();");
-    expect(block).toContain("const showNext = row.due && !row.checkedToday && nextIfSame !== null && label !== null;");
+    expect(block).toContain("const showNext = nextText !== null;");
   });
 });

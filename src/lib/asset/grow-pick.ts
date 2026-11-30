@@ -173,9 +173,10 @@ export const pickTextOf = (parts: PickText): string => parts.map((p) => p.t).joi
 /** 결론 줄 — 상태표(spec 4절)와 같은 문자열. wait은 가운뎃점 앞뒤 두 조각(각각 nowrap으로 그린다) */
 export function pickHeadline(r: PickResult): PickText {
   if (r.state === "count") {
-    if (r.up === 0) return [{ t: `${r.n}번 중 그때보다 오른 것 없음` }];
-    if (r.up === r.n) return [{ t: `${r.n}번 모두 그때보다 오름` }];
-    return [{ t: `${r.n}번 중 ` }, { t: `${r.up}번`, b: true }, { t: "은 그때보다 오름" }];
+    // 5.191 간소화: `그때보다`는 ⓘ 패널이 설명한다
+    if (r.up === 0) return [{ t: `${r.n}번 중 오른 것 없음` }];
+    if (r.up === r.n) return [{ t: `${r.n}번 모두 오름` }];
+    return [{ t: `${r.n}번 중 ` }, { t: `${r.up}번`, b: true }, { t: " 오름" }];
   }
   if (r.state === "buy") {
     const b = r.buys;

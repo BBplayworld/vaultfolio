@@ -4,23 +4,22 @@
 // 계산은 전부 기기 안(로컬 스냅샷 + 엔진 래퍼). 서버로 보내는 값 없음 — GA는 source·result 열거형만.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Sparkles } from "lucide-react";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { readExchangeHistory } from "@/lib/finance/profit-utils";
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import { buildLiveAttributionCurr } from "@/lib/report/asset-report";
 import {
-  listSettlementMonths, SETTLEMENT_ICS_PATH, pickSettlementMonth,
+  formatSettlementPoint, listSettlementMonths, SETTLEMENT_ICS_PATH, pickSettlementMonth,
   pickFirstRecordStart, resolveSettlementWindow, settlementGaResult, settlementRangeLabel, settlementWindowName,
   type SettlementCauses, type SettlementWindow,
 } from "@/lib/report/settlement";
 import { daysSinceRefresh, getStaleCategories, type RefreshCategory } from "@/lib/asset/asset-refresh-status";
 import { track } from "@/lib/analytics/ga";
-import { SECTION, GROUP_BADGE, SectionHeader } from "../../layout/ui/report-section";
+import { SECTION } from "../../layout/ui/report-section";
 import { CATEGORY_LABEL } from "../home/home-tip-box";
-import { BODY_ENTER, CauseBlock, ChangeHero, computeSettlementCauses, settlementDelta, settlementName } from "./change-hero";
+import { BODY_ENTER, CauseBlock, ChangeHero, computeSettlementCauses, PROGRESS_BADGE, settlementDelta, settlementName, STALE_BADGE } from "./change-hero";
 import { CompositionBlock } from "./composition-block";
 import { MonthlyLogBlock } from "./monthly-log-block";
 import { buildMonthlyLog } from "@/lib/report/monthly-log";
@@ -30,7 +29,6 @@ import type { ChangeInit } from "../../layout/navigation/navigation-context";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
 
 const kstToday = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
-const CAPTION = "text-sm text-muted-foreground text-pretty break-keep";
 const PREP_ID = "settlement-prep";
 
 interface SettlementResult {
@@ -100,7 +98,8 @@ export function SettlementView({ initialMonth, source, focus }: { initialMonth?:
 
   // 월별 기록 바로 가기(4.83) — 월 탭 렌더 후 카드로 1회 스크롤(reduced-motion이면 즉시). 해시·저장에는 남기지 않는다
   const focusedRef = useRef(false);
-  const logShown = !!computed.ok && computed.value.window.kind !== "first_month" && !computed.value.window.firstRecord && log.recordedCount >= 2;
+  // 5.191: 기록된 달이 1개 이상이면 월별 막대(첫 달은 `첫 기록` 칸 1개)
+  const logShown = !!computed.ok && log.recordedCount >= 1;
   useEffect(() => {
     if (focus !== "monthly-log" || focusedRef.current || !logShown) return;
     focusedRef.current = true;
@@ -158,8 +157,8 @@ export function SettlementView({ initialMonth, source, focus }: { initialMonth?:
         title={windowName}
         titleTestId="settlement-title"
         rangeTestId="settlement-range"
-        range={firstMonth || w.kind === "range" ? undefined : settlementRangeLabel(w)}
-        badge={inProgress ? <span data-testid="settlement-inprogress" className={`${GROUP_BADGE} shrink-0`}>진행 중</span> : undefined}
+        range={firstMonth ? undefined : w.end === null || w.endDate === today ? `${formatSettlementPoint(w.startDate, w.startLegacy ? w.start?.month : undefined)} → 오늘` : settlementRangeLabel(w)}
+        badge={inProgress ? <span data-testid="settlement-inprogress" className={PROGRESS_BADGE}>진행 중</span> : undefined}
         actions={arrows}
         delta={firstMonth ? null : delta}
         pct={pct}
@@ -172,7 +171,7 @@ export function SettlementView({ initialMonth, source, focus }: { initialMonth?:
             data-testid="hero-stale-badge"
             data-screenshot-hide
             onClick={() => document.getElementById(PREP_ID)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            className="relative rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']"
+            className={`relative ${STALE_BADGE} hover:text-foreground after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']`}
           >
             일부 이전 값
           </button>
@@ -183,41 +182,77 @@ export function SettlementView({ initialMonth, source, focus }: { initialMonth?:
 
       {!firstMonth && <CauseBlock key={month} scope="month" mapped={mapped} estimatedLabel={estimatedLabel} cashTracked={cashTracked} />}
 
-      {!limited && <CompositionBlock key={`composition-${month}`} w={w} liveBreakdown={live.breakdown} />}
+      {/* 월별 막대(5.191) — 기록된 달마다 1칸, 칸 선택 = 선택 달(Hero ‹ ›와 같은 상태). key 없음(월 이동에 리마운트하지 않음) */}
+      {logShown && <MonthlyLogBlock log={log} today={today} month={month} onSelect={setMonth} />}
 
-      {/* 월별 기록(#127 R3) — 기록된 달(저장된 달 ∪ 이번 달) 2개 이상일 때만 인라인 카드. key 없음(월 이동에 리마운트하지 않음) */}
-      {!limited && log.recordedCount >= 2 && <MonthlyLogBlock log={log} today={today} />}
+      {/* 월 하단 통합 카드(5.191) — 오래된 값·자산 구성·AI 질문·캘린더 행 1장. ①④는 지금 기준, ②③은 선택 달. 개인 조작 요소라 공유 캡처에서 숨김 */}
+      <section id={PREP_ID} data-testid="settlement-prep" data-screenshot-hide className="rounded-xl bg-card px-4 py-1 dark:shadow-sm scroll-mt-20">
+        {getStaleRows(assetData).map((r) => (
+          <div key={r.category} className={EXTRA_ITEM}>
+            <button
+              type="button"
+              data-testid={`prep-stale-row-${r.category}`}
+              onClick={() => window.dispatchEvent(new CustomEvent("open-add-asset-sheet", { detail: { category: r.category } }))}
+              className={EXTRA_ROW}
+            >
+              <Clock aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{CATEGORY_LABEL[r.category]}</span>
+              <span className={`shrink-0 whitespace-nowrap tabular-nums ${STALE_BADGE}`}>{r.days !== null ? `${r.days}일 전 값` : "갱신 기록 없음"}</span>
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            </button>
+          </div>
+        ))}
+        {!limited && (
+          <CompositionBlock key={`composition-${month}`} w={w} liveBreakdown={live.breakdown} itemClass={EXTRA_ITEM} rowClass={EXTRA_ROW} />
+        )}
+        {!limited && (
+          <div className={EXTRA_ITEM}>
+            <button type="button" data-testid="ai-ask-row" onClick={() => setAiOpen(true)} className={EXTRA_ROW}>
+              <Sparkles aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">AI에게 {settlementName(w.month, today, false)} 변화 물어보기</span>
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            </button>
+          </div>
+        )}
+        <div className={EXTRA_ITEM}>
+          {/* blob·download 속성 대신 같은 출처 정적 .ics URL로 이동 — iOS 웨일·크롬 등 WKWebView에서도 캘린더로 넘어간다(C19) */}
+          <a data-testid="prep-ics-row" href={SETTLEMENT_ICS_PATH} onClick={() => track("feature_use", { category: "settlement_ics" })} className={EXTRA_ROW}>
+            <CalendarPlus aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1 truncate text-sm font-medium text-brand dark:text-indigo-300">매월 결산일을 캘린더에 추가</span>
+            <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          </a>
+        </div>
+      </section>
 
       {!limited && (() => {
         // AI 질문(#54) — 화면에 보이는 결산 값만 담아 복사. 서버 전송 없음(클립보드만)
         const name = settlementName(w.month, today, false);
         return (
-          <>
-            <SettlementAiButton name={name} onOpen={() => setAiOpen(true)} />
-            <PromptPreviewDialog
-              open={aiOpen}
-              onOpenChange={setAiOpen}
-              title={<><Sparkles className="size-5 text-primary" />{name} 변화 AI 질문</>}
-              description={<><span className="break-keep">아래 질문을 복사해 Grok·Gemini·GPT 등 AI에 붙여넣어 보세요.</span><span data-testid="settlement-ai-notice" className="mt-1 block break-keep font-medium text-orange-600 dark:text-orange-400">질문에 내 순자산 금액이 들어 있어요. 붙여넣기 전에 확인하세요.</span></>}
-              tabs={[{
-                id: "settlement",
-                label: "결산",
-                getPrompt: () => buildSettlementPrompt({
-                  name, rangeLabel: settlementRangeLabel(w), kind: w.kind, longGap: w.longGap, gapDays: w.gapDays,
-                  prevValue, currValue, delta, pct, causes: mapped.causes, estimatedLabel,
-                }),
-              }]}
-              copySuccessMessage="결산 질문이 복사되었습니다."
-              onCopy={() => track("feature_use", { category: "ai_prompt", method: "prompt_copy", source: "settlement" })}
-            />
-          </>
+          <PromptPreviewDialog
+            open={aiOpen}
+            onOpenChange={setAiOpen}
+            title={<><Sparkles className="size-5 text-primary" />{name} 변화 AI 질문</>}
+            description={<><span className="break-keep">아래 질문을 복사해 Grok·Gemini·GPT 등 AI에 붙여넣어 보세요.</span><span data-testid="settlement-ai-notice" className="mt-1 block break-keep font-medium text-orange-600 dark:text-orange-400">질문에 내 순자산 금액이 들어 있어요. 붙여넣기 전에 확인하세요.</span></>}
+            tabs={[{
+              id: "settlement",
+              label: "결산",
+              getPrompt: () => buildSettlementPrompt({
+                name, rangeLabel: settlementRangeLabel(w), kind: w.kind, longGap: w.longGap, gapDays: w.gapDays,
+                prevValue, currValue, delta, pct, causes: mapped.causes, estimatedLabel,
+              }),
+            }]}
+            copySuccessMessage="결산 질문이 복사되었습니다."
+            onCopy={() => track("feature_use", { category: "ai_prompt", method: "prompt_copy", source: "settlement" })}
+          />
         );
       })()}
-
-      <PrepBlock />
     </div>
   );
 }
+
+// 월 하단 통합 카드 행(5.191) — 줄 전체 버튼·링크, press scale 없음, hover 면·포커스 링. 행 사이 헤어라인
+const EXTRA_ITEM = "border-b border-border dark:border-border/40 last:border-0";
+const EXTRA_ROW = "-mx-4 flex min-h-11 w-[calc(100%+2rem)] items-center gap-2.5 px-4 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150";
 
 // SECTION 외피(면·hairline·그림자·radius)만 재사용 — 섹션 안쪽 패딩·간격은 행 버튼에 맞게 따로
 const AI_ROW_SURFACE = SECTION.replace(" p-4 space-y-3", "");
@@ -275,41 +310,4 @@ function getStaleRows(assetData: ReturnType<typeof useAssetData>["assetData"]): 
   return getStaleCategories(assetData.lastUpdated)
     .filter((c) => owned[c])
     .map((category) => ({ category, days: daysSinceRefresh(category) }));
-}
-
-// 블록 7 — 다음 달 준비(개인 조작 요소라 공유 캡처에서 숨김)
-function PrepBlock() {
-  const { assetData } = useAssetData();
-  const rows = getStaleRows(assetData);
-  return (
-    <section id={PREP_ID} className={`${SECTION} scroll-mt-20`} data-screenshot-hide>
-      <SectionHeader icon={CalendarPlus} title="다음 달 준비" tone="info" />
-      {rows.length === 0 ? (
-        <p data-testid="prep-stale-empty" className={CAPTION}>모든 자산이 최근 값이에요</p>
-      ) : (
-        <div className="flex flex-col">
-          {rows.map((r) => (
-            <button
-              key={r.category}
-              type="button"
-              data-testid="prep-stale-row"
-              onClick={() => window.dispatchEvent(new CustomEvent("open-add-asset-sheet", { detail: { category: r.category } }))}
-              className="flex min-h-10 items-center justify-between gap-3 rounded-lg px-1 py-2 text-left hover:bg-muted/40 active:scale-[0.98] transition-[background-color,transform] duration-150"
-            >
-              <span className="text-sm font-medium text-foreground">{CATEGORY_LABEL[r.category]}</span>
-              <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-                {r.days !== null ? `${r.days}일 전 값 기준` : "갱신 기록 없음"}
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-            </button>
-          ))}
-        </div>
-      )}
-      {/* blob·download 속성 대신 같은 출처 정적 .ics URL로 이동 — iOS 웨일·크롬 등 WKWebView에서도 캘린더로 넘어간다(C19) */}
-      <Button asChild variant="brand" className="w-full min-h-10">
-        <a data-testid="prep-ics-button" href={SETTLEMENT_ICS_PATH} onClick={() => track("feature_use", { category: "settlement_ics" })}>캘린더에 매월 결산일 추가</a>
-      </Button>
-      <p data-testid="prep-ics-note" className={CAPTION}>캘린더 앱에서 매월 말일 저녁에 반복 일정을 추가해 주세요</p>
-    </section>
-  );
 }

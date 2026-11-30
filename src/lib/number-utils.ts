@@ -76,10 +76,17 @@ export function formatShortCurrencyDecimal(value: number): string {
 
 // 640 미만 칸·막대 숫자 한 줄 표기(4.96) — 원 생략, 억/만 단위, 버림(C59), 끝 0 제거, 음수 U+2212, signed면 양수 +.
 // 글자 예산(부호+정수부+소수 숫자 수): tiny(<375) 3 · 그 외 4. 억은 소수 최대 2자리를 예산 안에서, 만은 정수부 1자리일 때만 소수 1자리(4.95와 같은 문자열)
-export function formatNarrowKRW(value: number, opts: { signed?: boolean; tiny?: boolean } = {}): string {
+export function formatNarrowKRW(value: number, opts: { signed?: boolean; tiny?: boolean; unit?: "man" } = {}): string {
   const won = Math.floor(Math.abs(value));
   if (won === 0) return "0";
   const sign = value < 0 ? "\u2212" : opts.signed ? "+" : "";
+  // unit:"man"(5.191 기간 막대 라벨) — 단위 글자 없는 만원 수. ≥1억 `1.2억`, ≥1만 만 정수 쉼표, 1천~1만 소수 1자리, 1천 미만 `0`(부호 없음)
+  if (opts.unit === "man") {
+    if (won < 1e3) return "0";
+    if (won >= 1e8) return `${sign}${(Math.floor(won / 1e7) / 10).toString()}억`;
+    if (won >= 1e4) return `${sign}${Math.floor(won / 1e4).toLocaleString("en-US")}`;
+    return `${sign}${(Math.floor(won / 1e3) / 10).toFixed(1)}`;
+  }
   if (won < 1e3) return `${sign}${won}`;
   const budget = opts.tiny ? 3 : 4;
   const eok = won >= 1e7;

@@ -8,7 +8,7 @@ import { createContext, useContext, useId, useState, type ReactNode } from "reac
 import { createPortal } from "react-dom";
 import { ChevronDown, ListChecks } from "lucide-react";
 import { formatPriceByMode } from "@/lib/number-utils";
-import { getProfitLossColor } from "@/config/theme";
+import { ASSET_THEME, getProfitLossColor } from "@/config/theme";
 import type { AssetData, MonthlyAssetSnapshot } from "@/types/asset";
 import { computeAttributionBetween, dividendInflowOf, type buildLiveAttributionCurr } from "@/lib/report/asset-report";
 import { estimateLoanInterest, isCashTrackedForTrades, mapSettlementCauses, SETTLEMENT_CAUSE_LABEL, splitLoanCause, type SettlementCause, type SettlementCauses, type SettlementWindow } from "@/lib/report/settlement";
@@ -18,6 +18,11 @@ import { SECTION, SectionHeader, SpecRow } from "../../layout/ui/report-section"
 
 // 본문 진입 — Hero 숫자는 자리 고정(fade만), Hero 아래 본문만 살짝 올라온다
 export const BODY_ENTER = "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300";
+
+// 진행 중 배지(5.191) — 면 없는 점선 테두리. 기간 막대의 진행 중 점선과 같은 뜻
+export const PROGRESS_BADGE = "shrink-0 whitespace-nowrap rounded border border-dashed border-foreground/45 px-1.5 text-2xs font-semibold leading-4 text-foreground";
+// 오래된 값 배지(5.191 색 점검 C4) — Hero `일부 이전 값`과 월 통합 카드 `N일 전 값`이 같은 모양이라 도착지가 눈으로 이어진다
+export const STALE_BADGE = "rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground";
 
 export const signed = (v: number) => `${v >= 0 ? "+" : ""}${formatPriceByMode(v)}`;
 
@@ -79,12 +84,19 @@ export function ChangeHero({ title, titleTestId, range, rangeTestId, badge, acti
   const slot = useContext(HeroSlotContext);
   const content = (
     <>
+        {/* 이름 줄(5.191) — [이름 굵게] [상태 배지] [구간 muted], 월만 오른쪽 ‹ › */}
         {(title || actions) && <div className="flex min-h-10 items-center gap-2">
-          <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span data-testid={titleTestId ?? "change-hero-title"} className="text-sm font-semibold text-foreground">{title}</span>
-            {range && <span data-testid={rangeTestId} className="text-sm text-muted-foreground tabular-nums">{range}</span>}
+          <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span data-testid="change-hero-name" className="text-base font-bold text-foreground">
+              <span data-testid={titleTestId ?? "change-hero-title"}>{title}</span>
+            </span>
+            {badge && <span data-testid="change-hero-badge" className="inline-flex">{badge}</span>}
+            {range && (
+              <span data-testid="change-hero-range" className="whitespace-nowrap text-sm text-muted-foreground tabular-nums">
+                {rangeTestId ? <span data-testid={rangeTestId}>{range}</span> : range}
+              </span>
+            )}
           </p>
-          {badge}
           {actions && <div className="ml-auto sm:ml-2 flex shrink-0 items-center gap-1">{actions}</div>}
         </div>}
 
@@ -117,7 +129,7 @@ export function ChangeHero({ title, titleTestId, range, rangeTestId, badge, acti
                   <p className="text-sm text-muted-foreground tabular-nums">
                     <span data-testid="change-hero-start" data-value={Math.round(start)}>{formatPriceByMode(start)}</span>
                     {" → "}
-                    <span data-testid="change-hero-end" data-value={Math.round(end)}>{formatPriceByMode(end)}</span>
+                    <span data-testid="change-hero-end" data-value={Math.round(end)} className={`font-semibold ${ASSET_THEME.importantText}`}>{formatPriceByMode(end)}</span>
                   </p>
                   {aside}
                 </div>
@@ -379,90 +391,168 @@ export const CAUSE_HINT: Record<"month" | "year" | "week", Partial<Record<string
 const CAUSE_BADGE = "shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground";
 export const CAUSE_CAPTION = "text-sm text-muted-foreground text-pretty";
 
-// 원인 행 1개 — 연·주·월 공용(행 등장 stagger는 i x 40ms)
-export function CauseRow({ c, i, hints, groupEstimated, estimatedLabel, animate = true }: {
-  c: SettlementCause; i: number; hints: Partial<Record<string, string>>; groupEstimated: boolean; estimatedLabel?: string; animate?: boolean;
+// 표시 순서(5.108 A2 → 5.191 4기간 공통) — |amount| 내림차순, 같으면 입력 순서(안정 정렬). 입력 배열은 바꾸지 않는다
+export const MONTH_CAUSE_VISIBLE = 2;
+export function orderMonthCauses<T extends { amount: number }>(causes: readonly T[]): T[] {
+  return causes.map((c, i) => ({ c, i })).sort((a, b) => Math.abs(b.c.amount) - Math.abs(a.c.amount) || a.i - b.i).map((x) => x.c);
+}
+
+// ── 변화 원인 막대 행(5.191 CauseBars) — 일·주·월·연 4기간 같은 행 모양 ──
+export const CAUSE_TITLE_HINT = "넣은 돈은 순유입, 나머지는 불어난 돈이에요";
+export interface CauseBarRow {
+  key: string;
+  label: string;
+  amount: number;          // 원 단위 정수
+  estimated?: boolean;     // 행 이름 뒤 `추정` 배지(그룹 배지가 없을 때만)
+  hint?: string;           // 행 이름 뒤 도움말(InfoHint summary)
+  hintBody?: ReactNode;    // 도움말 본문(연 기간 행 입출금 안내)
+}
+// 행 열 = 이름 | 트랙 | 금액 | 쉐브론. 금액 열 폭은 블록 안 모든 행이 같은 값(`--cause-amt`, CauseBarRows가 가장 긴 금액으로 정함)이라
+// 행마다 트랙 폭이 같다(ui R5 — 100% 막대 끝 = 다른 행 트랙 끝). md 이상 트랙 상한 24rem + 왼쪽 정렬(ui R3·R4 — 금액이 트랙 바로 옆),
+// 360 미만(max-[360px], 경계 규약 #332)은 이름 열 5.5rem·이름 줄바꿈 허용(320 트랙 확보)
+const CAUSE_GRID = "grid min-h-8 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_var(--cause-amt,auto)_1rem] max-[360px]:grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_var(--cause-amt,auto)_1rem] md:grid-cols-[minmax(0,7rem)_minmax(0,24rem)_var(--cause-amt,auto)_1rem] md:justify-start items-center gap-x-2 text-sm";
+/** 금액 열 폭(ui R5) — 가장 긴 금액 문자열 기준. 숫자·부호 1ch, 쉼표 0.45ch, 끝 `원`+여유 1.2em(320 실측: `+10,000,000원` 글자 103px ↔ 열 ≈104px) */
+export function causeAmountWidth(texts: readonly string[]): string {
+  const ch = Math.max(1, ...texts.map((t) => {
+    const body = t.replace(/원$/, "");
+    const commas = (body.match(/,/g) ?? []).length;
+    return body.length - commas + commas * 0.45;
+  }));
+  return `calc(${Math.round(ch * 100) / 100}ch + 1.2em)`;
+}
+/** 막대 길이(%) — |값| ÷ 보이는 행 최댓값, 최소 3% */
+export function causeBarWidth(amount: number, max: number): number {
+  if (max <= 0) return 3;
+  return Math.max(3, Math.round((Math.abs(amount) / max) * 1000) / 10);
+}
+
+function CauseBarLine({ row, max, groupEstimated, estimatedLabel, i, animate = true }: {
+  row: CauseBarRow; max: number; groupEstimated: boolean; estimatedLabel?: string; i: number; animate?: boolean;
 }) {
+  const width = causeBarWidth(row.amount, max);
+  const tone = getProfitLossColor(row.amount);
   return (
-    // 원인 행 40ms 간격 등장(motion-safe) — 지연 동안은 첫 프레임 상태로 둔다
     <div
-      data-testid={CAUSE_TESTID[c.key]}
-      data-value={c.amount}
-      className={animate ? "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300" : undefined}
-      style={animate ? { animationDelay: `${i * 40}ms`, animationFillMode: "backwards" } : undefined}
+      data-testid="cause-row"
+      data-key={row.key}
+      data-value={row.amount}
+      data-width={width}
+      className={`${CAUSE_GRID} ${animate ? "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300" : ""}`}
+      style={animate ? { animationDelay: `${Math.min(i, 5) * 40}ms`, animationFillMode: "backwards" } : undefined}
     >
-      <SpecRow
-        label={
-          <span className="inline-flex flex-wrap items-center gap-1.5">
-            {SETTLEMENT_CAUSE_LABEL[c.key]}
-            {hints[c.key] && (
-              <span data-screenshot-hide><InfoHint summary={hints[c.key]!} /></span>
-            )}
-            {c.estimated && !groupEstimated && <span data-testid="cause-estimated-badge" className={CAUSE_BADGE}>{estimatedLabel}</span>}
-          </span>
-        }
-      >
-        <span className={getProfitLossColor(c.amount)}>{signed(c.amount)}</span>
-      </SpecRow>
+      <span className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-sm text-muted-foreground">
+        <span className="whitespace-nowrap max-[360px]:whitespace-normal max-[360px]:break-keep">{row.label}</span>
+        {row.hint && <span data-screenshot-hide className="inline-flex"><InfoHint summary={row.hint}>{row.hintBody}</InfoHint></span>}
+        {row.estimated && !groupEstimated && <span data-testid="cause-estimated-badge" className={CAUSE_BADGE}>{estimatedLabel}</span>}
+      </span>
+      <span aria-hidden className={`block h-1.5 overflow-hidden rounded-full bg-foreground/8 ${tone}`}>
+        <span className="block h-full rounded-full bg-current opacity-85" style={{ width: `${width}%` }} />
+      </span>
+      <span className={`whitespace-nowrap text-right text-sm font-bold tabular-nums ${tone}`}>{signed(row.amount)}</span>
+      <span aria-hidden />
     </div>
   );
 }
 
-// 월 탭 표시 순서(5.108 A2) — |amount| 내림차순, 같으면 mapped 기존 순서(안정 정렬). mapped 자체는 바꾸지 않는다
-export const MONTH_CAUSE_VISIBLE = 2;
-export function orderMonthCauses(causes: readonly SettlementCause[]): SettlementCause[] {
-  return causes.map((c, i) => ({ c, i })).sort((a, b) => Math.abs(b.c.amount) - Math.abs(a.c.amount) || a.i - b.i).map((x) => x.c);
-}
-
-// 월 탭 4행 이상 — 상위 2행 + `외 N개`(나머지 합 = deltaNet − 상위 2행 합, 보이는 줄 합 = Hero 증감) 접기
-function MonthCauseRows({ mapped, estimatedLabel, groupEstimated, hints }: {
-  mapped: SettlementCauses; estimatedLabel?: string; groupEstimated: boolean; hints: Partial<Record<string, string>>;
+/** 원인 막대 행 목록 — 4줄 이상이면 상위 2줄 + `외 N개`(나머지 합 = total − 상위 합, 보이는 줄 합 = Hero 증감) */
+export function CauseBarRows({ rows, total, groupEstimated, estimatedLabel }: {
+  rows: readonly CauseBarRow[]; total?: number; groupEstimated: boolean; estimatedLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const ordered = orderMonthCauses(mapped.causes);
-  const top = ordered.slice(0, MONTH_CAUSE_VISIBLE);
-  const rest = ordered.slice(MONTH_CAUSE_VISIBLE);
-  const restSum = mapped.deltaNet - top.reduce((s, c) => s + c.amount, 0);
-  // 그룹 배지가 없고 예측 행이 접힌 쪽에만 있을 때 `외 N개` 줄에 같은 문구 배지
+  const ordered = orderMonthCauses(rows);
+  const folded = ordered.length > MONTH_CAUSE_VISIBLE + 1;
+  const top = folded ? ordered.slice(0, MONTH_CAUSE_VISIBLE) : ordered;
+  const rest = folded ? ordered.slice(MONTH_CAUSE_VISIBLE) : [];
+  const sum = total ?? rows.reduce((a, r) => a + r.amount, 0);
+  const restSum = sum - top.reduce((a, r) => a + r.amount, 0);
+  // 보이는 행 최댓값 — 접힘이면 상위 행 + 외 줄, 펼침이면 전체
+  const max = Math.max(...(open ? ordered : top).map((r) => Math.abs(r.amount)), folded && !open ? Math.abs(restSum) : 0);
+  // 그룹 배지가 없고 추정 행이 접힌 쪽에만 있을 때 `외 N개` 줄에 같은 문구 배지
   const restOnlyEstimated = !groupEstimated && rest.some((c) => c.estimated) && !top.some((c) => c.estimated);
+  const restWidth = causeBarWidth(restSum, max);
+  // 금액 열 폭 공유 — 보이는 행·펼침 행·`외 N개` 금액 중 가장 긴 문자열
+  const amtWidth = causeAmountWidth([...ordered.map((r) => signed(r.amount)), ...(folded ? [restSum === 0 ? formatPriceByMode(0) : signed(restSum)] : [])]);
   return (
-    <>
-      {top.map((c, i) => <CauseRow key={c.key} c={c} i={i} hints={hints} groupEstimated={groupEstimated} estimatedLabel={estimatedLabel} />)}
-      <div>
-      <div
-        id={panelId}
-        {...(open ? {} : { inert: true, "aria-hidden": true })}
-        className={`grid ease-out motion-safe:transition-[grid-template-rows] motion-safe:duration-200 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div className="space-y-3 py-3">
-            {rest.map((c) => <CauseRow key={c.key} c={c} i={0} hints={hints} groupEstimated={groupEstimated} estimatedLabel={estimatedLabel} animate={false} />)}
+    <div data-testid="cause-rows" style={{ "--cause-amt": amtWidth } as React.CSSProperties}>
+      {top.map((r, i) => <CauseBarLine key={r.key} row={r} max={max} groupEstimated={groupEstimated} estimatedLabel={estimatedLabel} i={i} />)}
+      {folded && (
+        <>
+          <div
+            id={panelId}
+            {...(open ? {} : { inert: true, "aria-hidden": true })}
+            className={`grid ease-out motion-safe:transition-[grid-template-rows] motion-safe:duration-200 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+          >
+            <div className="min-h-0 overflow-hidden">
+              {rest.map((r) => <CauseBarLine key={r.key} row={r} max={max} groupEstimated={groupEstimated} estimatedLabel={estimatedLabel} i={0} animate={false} />)}
+            </div>
           </div>
-        </div>
-      </div>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((v) => !v)}
-        className="-mx-2 flex min-h-10 w-[calc(100%+1rem)] items-center gap-2 rounded-lg px-2 text-left text-sm outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150"
-      >
-        <span className="inline-flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-muted-foreground">
-          {open ? "접기" : `외 ${rest.length}개`}
-          {!open && restOnlyEstimated && <span className={CAUSE_BADGE}>{estimatedLabel}</span>}
-        </span>
-        {!open && <span className={`shrink-0 font-semibold tabular-nums ${restSum === 0 ? "text-muted-foreground" : getProfitLossColor(restSum)}`} data-value={restSum}>{restSum === 0 ? formatPriceByMode(0) : signed(restSum)}</span>}
-        <span data-screenshot-hide aria-hidden className="flex size-4 shrink-0">
-          <ChevronDown className={`size-4 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />
-        </span>
-      </button>
-      </div>
-    </>
+          <button
+            type="button"
+            data-testid="cause-more"
+            data-value={restSum}
+            data-width={open ? undefined : restWidth}
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={() => setOpen((v) => !v)}
+            className={`-mx-2 w-[calc(100%+1rem)] rounded-lg px-2 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 ${CAUSE_GRID} min-h-10`}
+          >
+            <span className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-sm text-muted-foreground">
+              <span className="whitespace-nowrap">{open ? "접기" : `외 ${rest.length}개`}</span>
+              {!open && restOnlyEstimated && <span className={CAUSE_BADGE}>{estimatedLabel}</span>}
+            </span>
+            {open ? <span aria-hidden /> : (
+              <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-foreground/8">
+                <span className="block h-full rounded-full bg-foreground/45" style={{ width: `${restWidth}%` }} />
+              </span>
+            )}
+            {open ? <span aria-hidden /> : (
+              <span className={`whitespace-nowrap text-right text-sm font-bold tabular-nums ${restSum === 0 ? "text-muted-foreground" : "text-foreground"}`}>
+                {restSum === 0 ? formatPriceByMode(0) : signed(restSum)}
+              </span>
+            )}
+            <span data-screenshot-hide aria-hidden className="flex size-4 shrink-0">
+              <ChevronDown className={`size-4 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />
+            </span>
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 
-// 변화 원인 블록(5항목). 매수·매도·상환 문구는 쓰지 않는다. 연 탭은 5.124부터 올해 결산 블록(year-settlement-block.tsx)을 쓴다
+/** 변화 원인 카드 틀 — 4기간 같은 제목·도움말·행. 행이 없으면 caption */
+export function CauseBars({ period, rows, total, estimatedLabel, groupBadge, caption, after, footer, attrs }: {
+  period: "day" | "week" | "month" | "year";
+  rows: readonly CauseBarRow[] | null;   // null = caption만
+  total?: number;
+  estimatedLabel?: string;
+  groupBadge?: boolean;                  // 추정 행이 2개 이상 — 제목 옆 배지 1개
+  caption?: ReactNode;                   // 행 없음·오류·부족 안내
+  after?: ReactNode;                     // 행 아래 안내(입출금 기록 권유 등)
+  footer?: ReactNode;
+  attrs?: Record<`data-${string}`, string>; // 기간별 qa 속성(연 data-state·data-split)
+}) {
+  return (
+    <section data-testid="cause-bars" data-period={period} {...attrs} className={`${SECTION} ${BODY_ENTER}`}>
+      <SectionHeader
+        icon={ListChecks}
+        title="변화 원인"
+        badge={<>
+          <span data-screenshot-hide className="inline-flex"><InfoHint summary={CAUSE_TITLE_HINT} /></span>
+          {groupBadge && <span data-testid="cause-estimated-badge" className={CAUSE_BADGE}>{estimatedLabel}</span>}
+        </>}
+      />
+      {rows && rows.length > 0
+        ? <CauseBarRows rows={rows} total={total} groupEstimated={!!groupBadge} estimatedLabel={estimatedLabel} />
+        : caption}
+      {after}
+      {footer}
+    </section>
+  );
+}
+
+// 변화 원인 블록(5항목) — 월·주·일은 엔진 원인을 CauseBars 행으로 그린다. 매수·매도·상환 문구는 쓰지 않는다. 연은 year-settlement-block이 같은 CauseBars로 평탄화
 // footer: 원인 줄 아래 슬롯(주 탭 — 기록 내역·종목 등락 보기, 4.79). 없으면 렌더 diff 0
 // cashTracked: 월 탭 — computeSettlementCauses가 계산에 쓴 값. false면 순유입 도움말을 실제 계산(사고판 금액 순액)에 맞춘다
 const MONTH_INCOME_HINT_UNTRACKED = "입출금 기록이 없어 사고판 금액의 차이로 계산했어요";
@@ -474,8 +564,9 @@ export function causeHintsFor(scope: "month" | "year" | "week", mapped: Settleme
   if (untracked || !mapped?.causes.some((c) => c.key === "dividend")) return base;
   return { ...base, income: scope === "week" ? WEEK_INCOME_HINT_WITH_DIVIDEND : INCOME_HINT_WITH_DIVIDEND };
 }
-export function CauseBlock({ scope, mapped, estimatedLabel, status, footer, cashTracked }: {
+export function CauseBlock({ scope, period, mapped, estimatedLabel, status, footer, cashTracked }: {
   scope: "month" | "year" | "week";
+  period?: "day" | "week" | "month" | "year"; // 표시 칸(일은 scope=week 정의를 쓴다)
   mapped?: SettlementCauses;
   estimatedLabel?: string;
   status?: "insufficient" | "error";
@@ -483,34 +574,29 @@ export function CauseBlock({ scope, mapped, estimatedLabel, status, footer, cash
   cashTracked?: boolean;
 }) {
   const hints = causeHintsFor(scope, mapped, cashTracked);
-  // 예측 행이 2개 이상이면 행마다 같은 배지를 반복하지 않고 제목 옆에 1개만 둔다(연 탭 B안은 첫 구간이 늘 예측, ui-review)
+  // 추정 행이 2개 이상이면 행마다 같은 배지를 반복하지 않고 제목 옆에 1개만 둔다
   const groupEstimated = !status && (mapped?.causes.filter((c) => c.estimated).length ?? 0) >= 2;
+  const rows: CauseBarRow[] | null = status || !mapped ? null : mapped.causes.map((c) => ({
+    key: c.key, label: SETTLEMENT_CAUSE_LABEL[c.key], amount: c.amount, estimated: c.estimated, hint: hints[c.key],
+  }));
   return (
-    <section data-testid="cause-block" data-scope={scope} className={`${SECTION} ${BODY_ENTER}`}>
-      <SectionHeader
-        icon={ListChecks}
-        title="변화 원인"
-        badge={groupEstimated ? <span data-testid="cause-estimated-badge" className={CAUSE_BADGE}>{estimatedLabel}</span> : undefined}
-      />
-      {status === "insufficient" ? (
+    <CauseBars
+      period={period ?? (scope === "year" ? "year" : scope)}
+      rows={rows}
+      total={mapped?.deltaNet}
+      estimatedLabel={estimatedLabel}
+      groupBadge={groupEstimated}
+      caption={status === "insufficient" ? (
         <p data-testid="cause-insufficient" className={CAUSE_CAPTION}>올해 기록이 쌓이면 원인을 나눠 보여드려요</p>
       ) : status === "error" || !mapped ? (
         <p data-testid="cause-error" className={CAUSE_CAPTION}>변화 원인을 불러오지 못했어요</p>
-      ) : mapped.causes.length === 0 ? (
-        <p className={CAUSE_CAPTION}>뚜렷한 변화 원인이 없어요</p>
       ) : (
-        scope === "month" && mapped.causes.length > MONTH_CAUSE_VISIBLE + 1 ? (
-          <MonthCauseRows mapped={mapped} estimatedLabel={estimatedLabel} groupEstimated={groupEstimated} hints={hints} />
-        ) : (
-          (scope === "month" ? orderMonthCauses(mapped.causes) : mapped.causes).map((c, i) => (
-            <CauseRow key={c.key} c={c} i={i} hints={hints} groupEstimated={groupEstimated} estimatedLabel={estimatedLabel} />
-          ))
-        )
+        <p className={CAUSE_CAPTION}>뚜렷한 변화 원인이 없어요</p>
       )}
-      {!status && mapped?.showUnrecordedHint && (
+      after={!status && mapped?.showUnrecordedHint ? (
         <p data-testid="cause-unrecorded-hint" className={CAUSE_CAPTION}>입출금을 기록하면 더 정확해져요</p>
-      )}
-      {footer}
-    </section>
+      ) : undefined}
+      footer={footer}
+    />
   );
 }

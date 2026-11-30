@@ -69,7 +69,10 @@ describe("① 종합 카드", () => {
     expect(Number(attr(card, "data-profit"))).toBe(Math.round(t.totalProfit));
     expect(attr(card, "data-rate")).toBe(`${t.totalProfitRate > 0 ? "+" : ""}${t.totalProfitRate.toFixed(1)}%`);
     expect(card).toMatch(/text-rose-|text-blue-/);
-    expect(text(html)).toContain("평단 대비 수익 · 내 주식 6종목");
+    // 5.191 2차: 머리 `평단 대비 수익`, 종목 수는 ⓘ
+    expect(text(html)).toContain("평단 대비 수익");
+    expect(text(html)).not.toContain("평단 대비 수익 · 내 주식");
+    expect(readFileSync(path.resolve(__dirname, "../stock-label-block.tsx"), "utf8")).toContain("내 주식 {rows.length}종목의 합이에요."); // ⓘ 팝오버 안
   });
   it("시세 없는 종목이 있으면 합계 대신 안내, 기준 4칸 숨김, 그 행은 —", () => {
     const html = render([...SIX.slice(0, 2), st("z", "ZZZ", 1, 100, 0)], mk({}));
@@ -84,29 +87,28 @@ describe("① 종합 카드", () => {
     expect(text(html)).not.toMatch(/1년 약|지금 수량 기준 가정|예정/);
     expect(text(html)).not.toContain("배당");
   });
-  it("첫 사용자(정한 것 0): 라벨 2행 대신 안내 1줄, 배당 행은 없다", () => {
+  it("첫 사용자(정한 것 0): 라벨 행·안내 문장 없음(5.191 G3 삭제 — 묶음 머리 `눌러서 정해요`가 대신), 배당 행은 없다", () => {
     const html = render(SIX, mk({ CCC: { label: null, labeledAt: day(4), at: day(4) } }));
-    expect(text(html.match(/<p data-testid="grow-guide"[^>]*>.*?<\/p>/)![0])).toBe("종목을 누르면 장기 보유·점검 대상을 정할 수 있어요");
+    expect(html).not.toContain('data-testid="grow-guide"');
     expect(html).not.toMatch(/grow-summary-keep|grow-summary-check/);
     expect(html).not.toContain('data-testid="grow-next-dividend"');
   });
   const dd = (html: string, id: string) => text(html.match(new RegExp(`<dd data-testid="${id}"[^>]*>(.*?)</dd>`))![1]);
-  it("장기 보유 행 — 늘 수익률 꼴 + 평단보다 낮은 수(없음 / K종목 / 모두), 문장 본문은 본문색이고 손익색은 %에만", () => {
+  // 5.191 1차: `2종목 +15.4%`, 평단 아래 종목이 있을 때만 `· K종목 평단 아래`/`· 모두 평단 아래`
+  it("장기 보유 행 — `N종목 ±x%` + 평단 아래 수(있을 때만), 손익색은 %에만", () => {
     const keep = (t: string) => ({ [t]: { label: "keep" as const, labeledAt: day(40), at: day(40) } });
-    expect(dd(render(SIX, mk({ ...keep("BBB"), ...keep("CCC") })), "grow-summary-keep")).toMatch(/^2종목 수익률 \+\d+\.\d% · 평단보다 낮은 종목 없음$/);
-    expect(dd(render(SIX, mk({ ...keep("AAA"), ...keep("BBB") })), "grow-summary-keep")).toMatch(/^2종목 수익률 [+-]?\d+\.\d% · 1종목 평단보다 낮음$/);
-    expect(dd(render(SIX, mk({ ...keep("AAA"), ...keep("FFF") })), "grow-summary-keep")).toMatch(/^2종목 수익률 -\d+\.\d% · 모두 평단보다 낮음$/);
+    expect(dd(render(SIX, mk({ ...keep("BBB"), ...keep("CCC") })), "grow-summary-keep")).toMatch(/^2종목 \+\d+\.\d%$/);
+    expect(dd(render(SIX, mk({ ...keep("AAA"), ...keep("BBB") })), "grow-summary-keep")).toMatch(/^2종목 [+-]?\d+\.\d% · 1종목 평단 아래$/);
+    expect(dd(render(SIX, mk({ ...keep("AAA"), ...keep("FFF") })), "grow-summary-keep")).toMatch(/^2종목 -\d+\.\d% · 모두 평단 아래$/);
     const html = render(SIX, mk({ ...keep("AAA"), ...keep("BBB") }));
     const keepDd = html.match(/<dd data-testid="grow-summary-keep"[^>]*>(.*?)<\/dd>/)![1];
     expect(keepDd.match(/class="[^"]*text-(rose|blue)-/g)).toHaveLength(1);
-    expect(dd(html, "grow-summary-check")).toBe("아직 없어요");
   });
-  it("점검할 행 — 모두 / K종목 / 없음 점검 차례(종목명 없음)", () => {
+  it("5.191 2차: 카드 `점검 대상` 줄 삭제(위 칸 `점검 차례 N개`·묶음 `점검 대상 N`·행 `점검 차례`와 중복)", () => {
     const chk = (t: string, d: number) => ({ [t]: { label: "check" as const, labeledAt: day(d), at: day(d) } });
-    expect(dd(render(SIX, mk({ ...chk("BBB", 200), ...chk("CCC", 200) }, 3)), "grow-summary-check")).toBe("2종목 모두 점검 차례");
-    expect(dd(render(SIX, mk({ ...chk("BBB", 200), ...chk("CCC", 10) }, 3)), "grow-summary-check")).toBe("2종목 중 1종목 점검 차례");
-    expect(dd(render(SIX, mk({ ...chk("BBB", 10) }, 3)), "grow-summary-check")).toBe("1종목 · 점검 차례 없음");
-    expect(dd(render(SIX, mk({ ...chk("BBB", 200) }, 3)), "grow-summary-check")).toBe("1종목 · 점검 차례"); // 1종목에는 `모두`를 쓰지 않는다(5.126 p2, 5.127 qa D3)
+    const html = render(SIX, mk({ ...chk("BBB", 200), ...chk("CCC", 200) }, 3));
+    expect(html).not.toContain("grow-summary-check");
+    expect(html).toContain('data-testid="grow-row-due"');
   });
   it("행 오른쪽 화살표는 첫 줄(% 줄) 칸에만 놓인다 — 두 줄을 걸치지 않는다(5.126 p2)", () => {
     const html = render(SIX, mk({}));
@@ -155,13 +157,14 @@ describe("② 내 종목", () => {
     const aaa = html.match(/<li data-testid="grow-row" data-key="t:AAA"[\s\S]*?<\/li>/)![0];
     expect(aaa).not.toMatch(/destructive|amber|orange|주의|badge/);
   });
-  it("행 2줄: `기간 · N점 · 정한 날 대비 %`, 오른쪽 `점검 차례`, 모든 행 끝 `›`", () => {
+  it("행 2줄: `기간 · N/5점`(정한 날 대비는 펼친 화면, 5.191), 오른쪽 `점검 차례`, 모든 행 끝 `›`", () => {
     const aaa = text(html.match(/<li data-testid="grow-row" data-key="t:AAA"[\s\S]*?<\/li>/)![0]);
-    expect(aaa).toMatch(/^종목 AAA-50\.0%2년 2개월·1점·정한 날 대비 \+25\.0%점검 차례/);
+    expect(aaa).toMatch(/^종목 AAA-50\.0%2년 2개월·1\/5점점검 차례/);
+    expect(html).not.toContain("grow-row-since");
     expect(text(html.match(/<li data-testid="grow-row" data-key="t:EEE"[\s\S]*?<\/li>/)![0])).toContain("1개월·측정 중");
     expect(html.match(/data-testid="grow-row-toggle"/g)).toHaveLength(6);
     expect(html.match(/<svg[^>]*lucide-chevron-right[^>]*size-3\.5 self-center/g)).toHaveLength(6); // 5.126 p2: 두 줄 걸침(row-span-2) 제거, 첫 줄 칸
-    expect(text(html)).not.toMatch(/\d\/5|재확인 차례|점수 \d(?!점)/);
+    expect(text(html)).not.toMatch(/재확인 차례|점수 \d(?!점)|정한 날 대비/);
   });
   it("점검 한 장은 닫혀 있다(inert), 열린 행이 없으면 내용도 그리지 않는다", () => {
     expect(html.match(/inert=""[^>]*class="[^"]*grid-rows-\[0fr\]/g)!.length).toBeGreaterThanOrEqual(6);
@@ -193,20 +196,28 @@ describe("점검 한 장", () => {
     );
   };
   const CHECK = (o: Partial<StockLabels["items"][string]> = {}) => mk({ BBB: { label: "check", labeledAt: day(150), at: day(150), ...o } }, 3);
-  it("섹션 5개: 차례 이유 → 선택 3버튼 + 버튼 아래 `그대로 두면 다음 점검은 M월 D일`(#242) → 조건 요약 → 이동 안내 → 최근 기록·바닥 줄", () => {
+  // 5.191 2차: 이유 줄 삭제 → 닿은 조건만 다시 볼 조건 줄 안 DUE 색, 다음 점검은 `그대로 두기` 아래 칸, 상시 경고 → 토스트, 꼬리 `이 앱 기록`은 ⓘ
+  it("섹션: 정한 날 대비 → 선택 3버튼 + 버튼 아래 `다음 점검 M월 D일` → 조건 요약(닿은 조건 강조) → 바닥 줄", () => {
     const html = sheet(CHECK({ plan: { down: 10, memo: "실적 발표 뒤 다시 보기" } }), "BBB");
     const t = text(html);
-    expect(t).toMatch(/^점검 차례 · 점검 주기 3개월이 지났어요/); // 기본 주기(6차 ui-review ①)
+    expect(html).not.toContain("grow-sheet-reason");
     expect([...html.matchAll(/data-testid="grow-choice-(same|keep|check|none)"/g)].map((m) => m[1])).toEqual(["same", "keep", "none"]);
     // #242: 날짜는 버튼 밖 바로 아래 한 줄 — 버튼 안 글자는 낱말 1줄
     expect(text(html.match(/<button[^>]*data-testid="grow-choice-same"[\s\S]*?<\/button>/)![0])).toBe("그대로 두기");
-    expect(text(html.match(/<p[^>]*data-testid="grow-choice-next"[\s\S]*?<\/p>/)![0])).toMatch(/^그대로 두면 다음 점검은\d{1,2}월 \d{1,2}일$/);
+    expect(text(html.match(/<p[^>]*data-testid="grow-choice-next"[\s\S]*?<\/p>/)![0])).toMatch(/^다음 점검 \d{1,2}월 \d{1,2}일$/);
     expect(html.indexOf('data-testid="grow-choice-next"')).toBeGreaterThan(html.indexOf('data-testid="grow-choice-none"'));
     expect(html.indexOf('data-testid="grow-choice-next"')).toBeLessThan(html.indexOf('data-testid="grow-plan-summary"'));
-    expect(text(html.match(/<button[^>]*data-testid="grow-plan-summary"[\s\S]*?<\/button>/)![0])).toBe("다시 볼 조건−10% 이하 · 3개월 · 메모");
-    expect(t).toContain("점검 대상에서 빼면 다시 볼 조건과 메모도 지워져요");
-    expect(t).toContain("아직 점검 기록이 없어요");
-    expect(t).toContain("최근 3개월 거래 0건 · 이 앱 기록종목 페이지");
+    // 기본 주기 3개월이 지나 차례 — 기간 조각만 DUE 색 `3개월 지남`
+    expect(text(html.match(/<button[^>]*data-testid="grow-plan-summary"[\s\S]*?<\/button>/)![0])).toBe("다시 볼 조건−10% 이하 · 3개월 지남 · 메모");
+    expect(text(html.match(/<b[^>]*data-testid="grow-plan-hit"[^>]*>.*?<\/b>/)![0])).toBe("3개월 지남");
+    expect(t).not.toContain("점검 대상에서 빼면");
+    expect(html).not.toContain("grow-plan-warn");
+    // 조건이 있으면 빼기 버튼에 aria-describedby(토스트와 같은 문장)
+    const drop = attr(html.match(/<button[^>]*data-testid="grow-choice-keep"[^>]*>/)![0], "aria-describedby");
+    expect(html).toMatch(new RegExp(`id="${drop}"[^>]*>누르면 다시 볼 조건·메모가 지워져요<`)); // 누르기 전 문구(토스트는 `…지웠어요`)
+    expect(t).not.toContain("아직 점검 기록이 없어요");
+    expect(t).toContain("최근 3개월 거래 0건종목 페이지");
+    expect(t).not.toContain("이 앱 기록");
     // 메모 값은 요약에 없다(표시만)
     expect(t).not.toContain("실적 발표");
   });
@@ -231,7 +242,7 @@ describe("점검 한 장", () => {
     expect(html).toMatch(/<label data-screenshot-hide="[^"]*"[^>]*>(?:(?!<\/label>)[\s\S])*grow-plan-memo/);
     expect(html).toMatch(/maxlength="40"/i);
     expect(text(html)).toContain("기본 3개월");
-    expect(text(html)).toContain("내가 정한 조건이에요. 앱이 권하는 값이 아니에요");
+    expect(text(html)).not.toContain("내가 정한 조건이에요"); // 5.191 1차 L6 삭제
   });
   it("최근 기록: `점검 N번 · 그대로 M번`, 최신 3건. 오른쪽 값은 afterOf를 넘기지 않으면 비어 있다(`그때 수익률` 없음, #242)", () => {
     const L: StockLabels = { ...CHECK(), reviews: [
@@ -248,13 +259,14 @@ describe("점검 한 장", () => {
     expect(rows[0]).toMatch(/^\d{1,2}월 \d{1,2}일그대로 두기$/);
     expect(rows[2]).toMatch(/점검 대상으로$/);
     expect(text(html)).not.toContain("그때 수익률");
-    // 점검 뒤 % 행 2줄 기준은 마지막 그대로 둠 가격(190)
-    expect(text(html)).toMatch(/^다음 점검|^점검 차례|^오늘 점검함/);
+    // 맨 위 = 점검일 대비(마지막 그대로 둠 가격 190 기준)
+    expect(text(html)).toMatch(/^점검일 대비[+-]\d+\.\d%/);
   });
-  it("오늘 그대로 둔 행은 `오늘 점검함` — 다시 누를 수 없다(aria-disabled), 이유 줄에 다음 점검일", () => {
+  it("오늘 그대로 둔 행은 `오늘 점검함` — 다시 누를 수 없다(aria-disabled), 버튼 아래 다음 점검일", () => {
     const html = sheet({ ...CHECK({ checkedAt: day(0), at: day(0) }), reviews: [{ t: "BBB", at: day(0), from: "check", choice: "same", price: 200, rate: 100 }] }, "BBB");
     expect(html.match(/<button[^>]*data-testid="grow-choice-same"[^>]*>/)![0]).toContain('aria-disabled="true"');
-    expect(text(html)).toMatch(/^오늘 점검함 · 다음 점검 \d{1,2}월 \d{1,2}일/);
+    expect(text(html)).toMatch(/^점검일 대비오늘 점검함/);
+    expect(text(html.match(/<p[^>]*data-testid="grow-choice-next"[\s\S]*?<\/p>/)![0])).toMatch(/^다음 점검 \d{1,2}월 \d{1,2}일$/);
   });
 });
 
@@ -278,10 +290,11 @@ describe("조건 폼 — 입력 중 화면을 벗어나도 저장(ui-review 5b)"
 });
 
 describe("6차 — 기준 패널·정한 날 표시", () => {
-  it("목록 머리 아래 점수 기준 1줄 `점수 5점 만점 · 측정 중은 보유 6개월 미만`(qa 권고)", () => {
+  it("5.191: 목록 머리 캡션·오른쪽 `평단 대비 수익률` 삭제 — 점수 기준·% 기준은 ⓘ", () => {
     const html = render(SIX, mk({}));
-    expect(text(html.match(/<p data-testid="grow-score-caption"[^>]*>.*?<\/p>/)![0])).toBe("점수 5점 만점 · 측정 중은 보유 6개월 미만");
-    expect(html.indexOf('data-testid="grow-score-caption"')).toBeLessThan(html.indexOf('data-testid="grow-buckets"'));
+    expect(html).not.toContain("grow-score-caption");
+    const head = html.slice(html.indexOf('data-testid="grow-list"'), html.indexOf('data-testid="grow-buckets"'));
+    expect(text(head)).not.toContain("평단 대비 수익률");
   });
   const rates = { USD: 1400, JPY: 9 };
   const panel = (stocks: Stock[]) => {
@@ -305,13 +318,9 @@ describe("6차 — 기준 패널·정한 날 표시", () => {
     expect(html.match(/data-testid="grow-zero-tick"/g)!.length).toBe(1 + buildAxisGroups("hold", buildBoardRows(SIX, rates, mk({}), Date.now())).length);
     expect(html.match(/<span data-testid="grow-zero-tick"[^>]*>/)![0]).toContain("w-px");
   });
-  it("정한 날이 오늘이면 행 2줄 `오늘 정함`(% 없음), 정한 날이 없으면 칸 자체가 없다", () => {
-    const today = render(SIX, mk({ BBB: { label: "keep", labeledAt: new Date().toISOString(), at: new Date().toISOString(), base: { qty: 50, price: 150 } } }));
-    const bbb = text(today.match(/<li data-testid="grow-row" data-key="t:BBB"[\s\S]*?<\/li>/)![0]);
-    expect(bbb).toContain("오늘 정함");
-    expect(bbb).not.toMatch(/정한 날 대비/);
+  it("행 2줄은 `기간 · N/5점`만(정한 날 대비는 펼친 화면 맨 위, 5.191)", () => {
     const none = text(render(SIX, mk({ BBB: { label: "keep", labeledAt: day(40), at: day(40) } })).match(/<li data-testid="grow-row" data-key="t:BBB"[\s\S]*?<\/li>/)![0]);
-    expect(none).toMatch(/1년 4개월·5점$/);
+    expect(none).toMatch(/1년 4개월·5\/5점$/);
     expect(none).not.toMatch(/—|정한 날|오늘 정함/);
   });
 });

@@ -191,11 +191,12 @@ describe("spec 4-3 — 홈 팁 수·단위·이유 1줄(허브 카드와 같은 
 });
 
 describe("문장 정본 일치 · GA title(AC-10)", () => {
-  it("진입 문장 = 점검 한 장 이유 줄과 같은 꼴(`점검 차례 · {dueReasonText}`)", () => {
+  // 5.191: 점검 한 장의 이유 줄은 삭제(닿은 조건은 다시 볼 조건 줄 안 DUE 색) — 진입 문장 꼴만 유지
+  it("진입 문장 꼴(`점검 차례 · {dueReasonText}`)", () => {
     const row = buildBoardRows([st("a", 84)], RATES, mk({ A: check(30, 100, { down: 15 }) }), NOW)[0];
     expect(dueEntryText(row)).toBe(`점검 차례 · ${dueReasonText(row.dueReason!)}`);
     const block = readFileSync(path.resolve(__dirname, "../../app/(main)/_components/views/activity/stock-label-block.tsx"), "utf8");
-    expect(block).toContain("text: `점검 차례 · ${dueReasonText(row.dueReason)}`");
+    expect(block).not.toContain("grow-sheet-reason");
   });
   it("title 4개 — 종목·값·건수는 실리지 않는다(title만 나간다)", () => {
     expect(featureTitleOf("feature_use", { category: "home_tip_due" }, "home")).toBe("홈 팁·점검 차례");

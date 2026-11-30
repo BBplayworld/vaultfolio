@@ -134,7 +134,7 @@ describe("상태표(spec 4절) — 결론 줄 문자열", () => {
   };
   const buys = (n: number, up: number) => Array.from({ length: n }, (_, i) => ({ key: "T0", price: i < up ? 50 : 500 }));
   it("정상·손실·0번·전부 — 문장을 뒤집지 않는다", () => {
-    for (const [n, up, want] of [[11, 8, "11번 중 8번은 그때보다 오름"], [11, 2, "11번 중 2번은 그때보다 오름"], [11, 0, "11번 중 그때보다 오른 것 없음"], [11, 11, "11번 모두 그때보다 오름"], [3, 1, "3번 중 1번은 그때보다 오름"]] as const) {
+    for (const [n, up, want] of [[11, 8, "11번 중 8번 오름"], [11, 2, "11번 중 2번 오름"], [11, 0, "11번 중 오른 것 없음"], [11, 11, "11번 모두 오름"], [3, 1, "3번 중 1번 오름"]] as const) {
       const { labels, input } = many(n, up);
       expect(line(labels, input)).toBe(want);
     }
@@ -169,7 +169,7 @@ describe("상태표(spec 4절) — 결론 줄 문자열", () => {
     expect(computePick(two.labels, "stock", { ...two.input, buys: buys(3, 3) }, NOW).state).toBe("buy");
     // 기록 3번 이상이면 매수가 많아도 건수 문장이 먼저다(축은 값의 좋고 나쁨이 아니라 기록 수로만 고른다)
     const three = many(3, 0);
-    expect(line(three.labels, { ...three.input, buys: buys(12, 12) })).toBe("3번 중 그때보다 오른 것 없음");
+    expect(line(three.labels, { ...three.input, buys: buys(12, 12) })).toBe("3번 중 오른 것 없음");
   });
   it("패널 행 오른쪽 — `오름 3번` / `모두 오름`(2번 이상) / `오름 없음`. 1번뿐인 행은 `오름 1번`. 주석 줄은 늘 `오름 m번`·`오름 없음`", () => {
     const t = (n: number, up: number, always = false) => pickTextOf(pickUpText({ n, up }, "번", always));
@@ -280,10 +280,10 @@ describe("데모 시드 — 무조작 화면 값과 정합표(C132, AC-24)", () 
     const p = materializeDemo(raw, today) as { assetData: unknown; stockLabels: unknown };
     return { data: assetDataSchema.parse(p.assetData), labels: parseStockLabels(p.stockLabels)!, now: Date.parse(`${today}T03:00:00Z`) };
   };
-  it.each(["2026-11-18", "2026-03-01", "2026-07-31", "2027-01-31", "2028-02-29"])("기준일 %s: 주식 `6번 중 5번은 그때보다 오름` — 정함 3·오름 2 / 그대로 두기 2·모두 오름 / 바꾸기 1·오름 1번, 주석 1·1, 안내 1, 매수 5건", (today) => {
+  it.each(["2026-11-18", "2026-03-01", "2026-07-31", "2027-01-31", "2028-02-29"])("기준일 %s: 주식 `6번 중 5번 오름` — 정함 3·오름 2 / 그대로 두기 2·모두 오름 / 바꾸기 1·오름 1번, 주석 1·1, 안내 1, 매수 5건", (today) => {
     const { data, labels, now } = load(today);
     const r = computePick(labels, "stock", stockPickInput(data.stocks, data.transactions), now);
-    expect(pickTextOf(pickHeadline(r))).toBe("6번 중 5번은 그때보다 오름");
+    expect(pickTextOf(pickHeadline(r))).toBe("6번 중 5번 오름");
     expect(PICK_ROWS.map((x) => [r.rows[x.kind].n, pickTextOf(pickUpText(r.rows[x.kind]))])).toEqual([[3, "오름 2번"], [2, "모두 오름"], [1, "오름 1번"]]);
     expect([r.hit.n, r.hit.up, r.late]).toEqual([1, 1, 1]);
     expect([r.buys.n, r.buys.up]).toEqual([5, 5]);
