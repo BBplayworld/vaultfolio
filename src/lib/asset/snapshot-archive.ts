@@ -90,3 +90,15 @@ export function listArchivedDates(): string[] {
   }
   return dates.sort();
 }
+
+// 아카이브 날짜·순자산 목록 (오름차순) — 자산 변화 주별·일별 막대의 앞 기록(5.191). 읽기만
+export function listArchivedRecords(): { date: string; netAsset: number }[] {
+  const out: { date: string; netAsset: number }[] = [];
+  for (const [month, entry] of Object.entries(readDailyArchive())) {
+    if (!entry || !Array.isArray(entry.d) || !Array.isArray(entry.n)) continue;
+    entry.d.forEach((day, i) => {
+      if (Number.isFinite(entry.n[i])) out.push({ date: `${month}-${String(day).padStart(2, "0")}`, netAsset: entry.n[i] });
+    });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}

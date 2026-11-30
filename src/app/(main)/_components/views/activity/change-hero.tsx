@@ -407,7 +407,8 @@ export interface CauseBarRow {
   hint?: string;           // 행 이름 뒤 도움말(InfoHint summary)
   hintBody?: ReactNode;    // 도움말 본문(연 기간 행 입출금 안내)
 }
-const CAUSE_GRID = "grid min-h-8 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto_1rem] items-center gap-x-2";
+// md 이상은 막대 트랙 상한 24rem(ui R3) — 넓은 화면에서 이름 → 금액 시선 거리·최소 막대가 점처럼 보이는 것 방지
+const CAUSE_GRID = "grid min-h-8 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto_1rem] md:grid-cols-[minmax(0,7rem)_minmax(0,24rem)_auto_1rem] items-center gap-x-2";
 /** 막대 길이(%) — |값| ÷ 보이는 행 최댓값, 최소 3% */
 export function causeBarWidth(amount: number, max: number): number {
   if (max <= 0) return 3;

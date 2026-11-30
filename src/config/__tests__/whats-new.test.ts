@@ -96,18 +96,18 @@ describe("WHATS_NEW 데이터 형식", () => {
   });
 
   it("5.188 기간 수익: 주식 범위 전환 뒤 화면이라 바로 가기 없음, 자리는 제목에, 성적표 점수 변동을 밝힘, 체험에서 숨기지 않음(C86·C87·C126·C148)", () => {
-    const e = WHATS_NEW[0];
+    const e = WHATS_NEW[1]; // [0]은 5.191(20261201-01)
     expect(e.id).toBe("20261130-01");
     expect(e.title).toBe("자산 변화 › 주식의 기간 수익을 산 값부터 세요");
     expect(e.body).toBe("기간 중 산 종목은 산 값부터 세서 성적표 점수가 바뀔\u00a0수 있어요");
     expect(e.featureId).toBeUndefined();
     expect(e.trialHidden).toBeUndefined();
-    expect(WHATS_NEW.filter((x) => x.id.startsWith("20261130"))).toHaveLength(4); // 릴리스당 1줄(C86) — 5.188·5.189·5.190·5.191 각 1줄
+    expect(WHATS_NEW.filter((x) => x.id.startsWith("20261130"))).toHaveLength(3); // 릴리스당 1줄(C86) — 5.188·5.189·5.190 각 1줄(5.191은 20261201-01)
   });
 
   it("5.189 P2 추정: 배지가 기록 모자란 구간에만 붙어 바로 가기 없음, 체험 기본 화면에 배지가 없어 숨김, 1줄(C86·C87·C126)", () => {
     const e = WHATS_NEW.find((x) => x.id === "20261130-02")!;
-    expect(WHATS_NEW[1]).toBe(e);
+    expect(WHATS_NEW[2]).toBe(e);
     expect(e.title).toBe("지난 변화를 어림한 원인은 추정으로 적어요");
     expect(e.body).toBe("변화 원인 배지의 예측을 추정으로 바꿨어요");
     expect(e.featureId).toBeUndefined();
@@ -115,8 +115,8 @@ describe("WHATS_NEW 데이터 형식", () => {
   });
 
   it("5.191 성과 UI 정돈: 기간 막대·월 하단 카드 1장을 1줄로(C86), 도착 = 자산 변화(C87), 체험에서 보임(C126)", () => {
-    const e = WHATS_NEW.find((x) => x.id === "20261130-04")!;
-    expect(WHATS_NEW[3]).toBe(e);
+    const e = WHATS_NEW.find((x) => x.id === "20261201-01")!;
+    expect(WHATS_NEW[0]).toBe(e); // 날짜 내림차순 맨 위
     expect(e.title).toBe("자산 변화 일·주·월·연 기록을 같은 막대로 봐요");
     expect(e.body).toBe("월 결산 아래 구성·AI 질문·캘린더를 한 칸에 모았어요");
     expect(e.featureId).toBe("change");
@@ -125,7 +125,7 @@ describe("WHATS_NEW 데이터 형식", () => {
 
   it("5.190 배당 입금: 도착 화면 줄이 조건부라 바로 가기 없음, 체험 데모 배당 표시 0이라 숨김, 1줄(C86·C87·C126)", () => {
     const e = WHATS_NEW.find((x) => x.id === "20261130-03")!;
-    expect(WHATS_NEW[2]).toBe(e);
+    expect(WHATS_NEW[3]).toBe(e);
     expect(e.title).toBe("배당 입금으로 적은 돈은 결산에서 넣은 돈과 따로 보여요");
     expect(e.body).toBe("성과 › 자산 변화 결산에서 넣은 돈과 따로 배당 입금 줄로 나눠 보여요");
     expect(e.featureId).toBeUndefined();

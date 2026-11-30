@@ -79,3 +79,35 @@ describe("PeriodBars 렌더", () => {
     expect(html).toContain('aria-live="polite"');
   });
 });
+
+// ui R1 — 가장 높은 막대를 골라도 라벨 위 ≥ 4px(선택 링 2px가 글자를 덮지 않게)
+describe("ui R1 라벨–링 간격", () => {
+  it("최고 막대 높이 + 라벨 16 + 간격 6 ≤ 라벨 칸 126 − 4", () => {
+    const max = 550_000_000;
+    const top = periodBarHeight(max, periodBarsFloor([500_000_000, max]), max);
+    expect(126 - (top + 16 + 6)).toBeGreaterThanOrEqual(4);
+    expect(periodBarHeight(max, 0, max) + 16 + 6).toBeLessThanOrEqual(122);
+  });
+  it("선택 칸 라벨 칸 높이는 126(칸 152 유지)", () => {
+    const html = renderToStaticMarkup(
+      <PeriodBars period="day" title="일별 기록" hint="h" onSelect={() => {}} selectedId="b"
+        bars={[{ id: "a", label: "a", net: 500_000_000, diff: null, name: "a", ariaName: "a" }, { id: "b", label: "b", net: 550_000_000, diff: 1, name: "b", ariaName: "b" }]} />,
+    );
+    expect(html).toContain("h-[152px]");
+    expect(html).toContain("h-[126px]");
+  });
+});
+
+// ui R2 — 앞 기록 값을 못 얻으면 `—`·`이전 기록 없음`, `첫 기록`은 정말 첫 기록일 때만
+describe("ui R2 첫 칸 표기", () => {
+  it("prevUnknown: 라벨 muted `—`, 패널 `이전 기록 없음`, data-first 없음", () => {
+    const html = renderToStaticMarkup(
+      <PeriodBars period="day" title="일별 기록" hint="h" onSelect={() => {}} selectedId="a"
+        bars={[{ id: "a", label: "11/2", net: 1, diff: null, prevUnknown: true, name: "11/2 기록", ariaName: "11/2" }]} />,
+    );
+    expect(html).toMatch(/data-testid="period-bar-label-a"[^>]*text-muted-foreground[^>]*>—</);
+    expect(html).toContain("이전 기록 없음");
+    expect(html).not.toContain("첫 기록");
+    expect(html).not.toContain("data-first");
+  });
+});

@@ -214,7 +214,7 @@ describe("점검 한 장", () => {
     expect(html).not.toContain("grow-plan-warn");
     // 조건이 있으면 빼기 버튼에 aria-describedby(토스트와 같은 문장)
     const drop = attr(html.match(/<button[^>]*data-testid="grow-choice-keep"[^>]*>/)![0], "aria-describedby");
-    expect(html).toMatch(new RegExp(`id="${drop}"[^>]*>다시 볼 조건·메모를 지웠어요<`));
+    expect(html).toMatch(new RegExp(`id="${drop}"[^>]*>누르면 다시 볼 조건·메모가 지워져요<`)); // 누르기 전 문구(토스트는 `…지웠어요`)
     expect(t).not.toContain("아직 점검 기록이 없어요");
     expect(t).toContain("최근 3개월 거래 0건종목 페이지");
     expect(t).not.toContain("이 앱 기록");

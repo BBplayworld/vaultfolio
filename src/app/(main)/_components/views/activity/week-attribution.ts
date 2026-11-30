@@ -163,3 +163,26 @@ export function buildWeekBarPoints(records: readonly WeekBarPoint[], today: stri
   }
   return out.reverse();
 }
+
+/** 앞 기록 후보(5.191 ui R2) — 30일 원본 밖(장기 아카이브·월 스냅숏) 값까지 본다. label은 상세 패널 `{label} 대비` */
+export interface PrevRecord { date: string; netAsset: number; label: string }
+
+/**
+ * date보다 앞선 가장 최근 기록. 일별(원본·아카이브)은 날짜 그대로, 월 스냅숏은 기록일(date)이 있으면 그날,
+ * 날짜 없는 레거시는 date보다 앞 달일 때만(`YYYY-MM 기록`). 읽기 전용, 없으면 null
+ */
+export function prevRecordBefore(
+  date: string,
+  daily: readonly { date: string; netAsset: number }[],
+  monthly: readonly Pick<MonthlyAssetSnapshot, "month" | "date" | "netAsset">[],
+): PrevRecord | null {
+  const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+  let best: PrevRecord | null = null;
+  const take = (c: PrevRecord) => { if (c.date < date && Number.isFinite(c.netAsset) && (!best || c.date > best.date)) best = c; };
+  for (const r of daily) take({ date: r.date, netAsset: r.netAsset, label: `${md(r.date)} 기록` });
+  for (const s of monthly) {
+    if (s.date) take({ date: s.date, netAsset: s.netAsset, label: `${md(s.date)} 기록` });
+    else if (s.month < date.slice(0, 7)) take({ date: `${s.month}-01`, netAsset: s.netAsset, label: `${s.month} 기록` });
+  }
+  return best;
+}

@@ -21,7 +21,7 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { YearlyNetAsset, yearlyNetAssetSchema, DailyAssetSnapshot } from "@/types/asset";
 import { STORAGE_KEYS } from "@/lib/asset/asset-storage";
 import { computeRecordStats, type RecordStats } from "@/lib/report/record-streak";
-import { listArchivedDates } from "@/lib/asset/snapshot-archive";
+import { listArchivedDates, listArchivedRecords } from "@/lib/asset/snapshot-archive";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -36,6 +36,7 @@ import { mdOf } from "@/lib/report/year-settlement";
 import { buildYearSettlementModel, YearSettlementBlock } from "./year-settlement-block";
 import { DAY_EMPTY_MESSAGE, useDayHero } from "./use-day-hero";
 import { PeriodBars, type PeriodBar } from "./period-bars";
+import { prevRecordBefore } from "./week-attribution";
 
 // 막대 카드 도움말(5.191)
 const DAY_BARS_HINT = "기록한 날마다 한 칸이에요. 막대 높이는 그날 순자산, 위 숫자는 바로 앞 기록보다 늘거나 줄어든 금액이에요. 오늘 칸은 지금 값이에요";
@@ -65,6 +66,22 @@ export const yearlyNoCurrentMessage = (latestYear: number) => `올해 순자산�
 
 const YEARLY_ADD_MESSAGE = "작년 말 순자산을 넣으면 올해와 비교할 수 있어요";
 // 첫 해 Hero 제목(5.124) — 블록 제목 `M/D 이후 결산`과 같은 시작일
+/**
+ * 연도별 막대 칸(5.191) — 연도 항목마다 1칸, 증감 = 바로 앞 항목 대비. 올해 칸은 늘 진행 중(점선·`· 진행 중`) — 1/1~1/10에도(qa D-1).
+ * closedYear(1/1~1/10 지난 해 결산)의 이름은 `N년 결산`
+ */
+export function buildYearBars(items: readonly YearlyNetAsset[], currentYear: number, closedYear: number | null): PeriodBar[] {
+  return items.map((y, i) => {
+    const prev = i > 0 ? items[i - 1] : null;
+    const current = y.year === currentYear;
+    return {
+      id: String(y.year), label: String(y.year), net: y.netAsset, diff: prev ? y.netAsset - prev.netAsset : null, current,
+      name: `${y.year}년${current ? " · 진행 중" : closedYear === y.year ? " 결산" : ""}`,
+      vsLabel: prev ? `${prev.year}년 말 대비` : undefined, ariaName: `${y.year}년`,
+    };
+  });
+}
+
 export const yearFirstHeroTitle = (firstStart: string) => `${mdOf(firstStart)} 이후`;
 
 function YearlyAddLink() {
@@ -377,11 +394,14 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
     if (activeView !== "daily") return [];
     const live = dayHero.kind === "ok" ? dayHero : null;
     const recs = live ? allDailySnapshots.filter((r) => r.date < todayKst) : allDailySnapshots;
+    // 첫 칸의 앞 기록(ui R2) — 30일 원본 밖(장기 아카이브·월 스냅숏)에 있으면 그 값 대비. 없으면 사용자 첫 기록, 연도 항목만 앞서 있으면 `—`
+    const before = recs[0] ? prevRecordBefore(recs[0].date, listArchivedRecords(), readMonthlySnapshots()) : null;
+    const olderYear = !!recs[0] && (assetData.yearlyNetAssets ?? []).some((y) => y.year < Number(recs[0].date.slice(0, 4)));
     const bars: PeriodBar[] = recs.map((r, i) => {
-      const prev = i > 0 ? recs[i - 1] : null;
+      const prev = i > 0 ? { netAsset: recs[i - 1].netAsset, label: `${mdOf(recs[i - 1].date)} 기록` } : before;
       return {
-        id: r.date, label: mdOf(r.date), net: r.netAsset, diff: prev ? r.netAsset - prev.netAsset : null,
-        name: `${mdOf(r.date)} 기록`, vsLabel: prev ? `${mdOf(prev.date)} 기록 대비` : undefined, ariaName: `${mdOf(r.date)} 기록`,
+        id: r.date, label: mdOf(r.date), net: r.netAsset, diff: prev ? r.netAsset - prev.netAsset : null, prevUnknown: !prev && olderYear,
+        name: `${mdOf(r.date)} 기록`, vsLabel: prev ? `${prev.label} 대비` : undefined, ariaName: `${mdOf(r.date)} 기록`,
       };
     });
     if (live) {
@@ -391,18 +411,10 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
       });
     }
     return bars;
-  }, [activeView, allDailySnapshots, dayHero, todayKst]);
+  }, [activeView, allDailySnapshots, dayHero, todayKst, assetData.yearlyNetAssets, snapshotVersion]);
 
-  // 연도별 막대 — 연도 항목마다 1칸, 증감 = 바로 앞 항목 대비. 올해는 진행 중(점선). 1/1~1/10은 지난 해 결산 칸을 먼저 고른다
-  const yearBars: PeriodBar[] = allYearlyData.map((y, i) => {
-    const prev = i > 0 ? allYearlyData[i - 1] : null;
-    const current = y.year === kstYear() && !closedModel;
-    return {
-      id: String(y.year), label: String(y.year), net: y.netAsset, diff: prev ? y.netAsset - prev.netAsset : null, current,
-      name: `${y.year}년${current ? " · 진행 중" : closedModel?.target.year === y.year ? " 결산" : ""}`,
-      vsLabel: prev ? `${prev.year}년 말 대비` : undefined, ariaName: `${y.year}년`,
-    };
-  });
+  // 연도별 막대 — 연도 항목마다 1칸(buildYearBars). 1/1~1/10은 지난 해 결산 칸을 먼저 고른다
+  const yearBars = buildYearBars(allYearlyData, kstYear(), closedModel?.target.year ?? null);
   const yearDefaultId = closedModel && yearBars.some((b) => b.id === String(closedModel.target.year))
     ? String(closedModel.target.year)
     : yearBars.at(-1)?.id ?? "";

@@ -6,15 +6,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { ASSET_THEME, PAGE_TITLE } from "@/config/theme";
-import { readDailySnapshots } from "@/lib/asset/snapshot-storage";
-import { readDailyArchive } from "@/lib/asset/snapshot-archive";
+import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
+import { listArchivedRecords } from "@/lib/asset/snapshot-archive";
 import { track } from "@/lib/analytics/ga";
 import { recordVisit } from "@/lib/feature-usage";
 import type { ProfitPeriod } from "@/lib/finance/profit-utils";
 import { CHANGE_WEEK_VISIT_KEY, rememberChangeInit, useAssetNavigation, type ChangeInit, type ChangePeriod, type ChangeScope } from "../../layout/navigation/navigation-context";
 import { InlineSelector } from "../../layout/ui/inline-selector";
 import { CauseBlock, ChangeHero, ChangeHeroFrame } from "./change-hero";
-import { buildWeekBarPoints, mapWeekCauses, weekStartDate } from "./week-attribution";
+import { buildWeekBarPoints, mapWeekCauses, prevRecordBefore, weekStartDate } from "./week-attribution";
 import { PeriodBars, type PeriodBar } from "./period-bars";
 import { useWeekHero } from "./use-week-hero";
 import { AttributionRecordList } from "../attribution-records";
@@ -38,15 +38,6 @@ const PROFIT_PERIOD: Record<ChangePeriod, Exclude<ProfitPeriod, "ytd">> = { day:
 const COMPARE_PERIOD = { day: "daily", week: "weekly", month: "monthly", year: "ytd" } as const;
 const WEEK_BARS_HINT = "오늘에서 7일씩 끊은 칸이에요. 막대 높이는 그 7일 끝 순자산, 위 숫자는 앞 칸보다 늘거나 줄어든 금액이에요. 오늘 칸은 지금 값이에요";
 
-// 장기 아카이브(월 단위 압축)를 날짜·순자산 목록으로 펼친다 — 읽기만
-function readDailyArchiveRecords(): { date: string; netAsset: number }[] {
-  const out: { date: string; netAsset: number }[] = [];
-  for (const [month, e] of Object.entries(readDailyArchive())) {
-    if (!e || !Array.isArray(e.d) || !Array.isArray(e.n)) continue;
-    e.d.forEach((day, i) => { if (Number.isFinite(e.n[i])) out.push({ date: `${month}-${String(day).padStart(2, "0")}`, netAsset: e.n[i] }); });
-  }
-  return out;
-}
 
 export function AssetChangeView({ init }: { init?: ChangeInit }) {
   const { navigate } = useAssetNavigation();
@@ -139,15 +130,22 @@ export function WeekList() {
   const weekBars = useMemo((): PeriodBar[] => {
     if (snapshotVersion < 0) return [];
     const byDate = new Map<string, number>();
-    for (const r of readDailyArchiveRecords()) byDate.set(r.date, r.netAsset);
+    for (const r of listArchivedRecords()) byDate.set(r.date, r.netAsset);
     for (const r of readDailySnapshots()) byDate.set(r.date, r.netAsset); // 30일 원본 우선
     const records = [...byDate].map(([date, netAsset]) => ({ date, netAsset })).filter((r) => r.date < today);
     const points = buildWeekBarPoints(records, today, startDate !== undefined && start !== undefined ? { date: startDate, netAsset: start } : null);
     const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-    const bars: PeriodBar[] = points.map((p, i) => ({
-      id: p.date, label: `~${md(p.date)}`, net: p.netAsset, diff: i > 0 ? p.netAsset - points[i - 1].netAsset : null,
-      name: `${md(p.date)} 기록`, vsLabel: i > 0 ? `${md(points[i - 1].date)} 기록 대비` : undefined, ariaName: `${md(p.date)}까지 7일`,
-    }));
+    // 첫 칸의 앞 기록(ui R2) — 막대 밖 더 이른 기록(일별·아카이브·월 스냅숏)이 있으면 그 값 대비, 없으면 사용자 첫 기록
+    const first = points[0];
+    const before = first ? prevRecordBefore(first.date, records, readMonthlySnapshots()) : null;
+    const olderYear = !!first && (assetData.yearlyNetAssets ?? []).some((y) => y.year < Number(first.date.slice(0, 4)));
+    const bars: PeriodBar[] = points.map((p, i) => {
+      const prev = i > 0 ? { netAsset: points[i - 1].netAsset, label: `${md(points[i - 1].date)} 기록` } : before;
+      return {
+        id: p.date, label: `~${md(p.date)}`, net: p.netAsset, diff: prev ? p.netAsset - prev.netAsset : null, prevUnknown: !prev && olderYear,
+        name: `${md(p.date)} 기록`, vsLabel: prev ? `${prev.label} 대비` : undefined, ariaName: `${md(p.date)}까지 7일`,
+      };
+    });
     const last = points.at(-1);
     if (last) {
       bars.push({
@@ -156,7 +154,7 @@ export function WeekList() {
       });
     }
     return bars;
-  }, [snapshotVersion, today, startDate, start, end, delta, hero]);
+  }, [snapshotVersion, today, startDate, start, end, delta, hero, assetData.yearlyNetAssets]);
   const pct = delta !== null && start !== undefined && start > 0 ? (delta / start) * 100 : null;
   const records = decomposed?.records ?? [];
 

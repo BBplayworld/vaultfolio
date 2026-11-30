@@ -58,6 +58,8 @@ const pctTone = (v: number) => (Math.round(v * 10) === 0 ? "text-muted-foregroun
 /** `+231만원` — 축약 금액에 부호 */
 // 조건·메모가 있는 점검 대상을 빼면 지워진다는 안내(5.191 — 상시 문구 대신 토스트·aria-describedby 같은 문장)
 export const PLAN_DROP_TOAST = "다시 볼 조건·메모를 지웠어요";
+// 누르기 전 설명(aria-describedby) — 과거형 대신 결과를 미리 알린다(qa 권고)
+export const PLAN_DROP_HINT = "누르면 다시 볼 조건·메모가 지워져요";
 const wonText = (v: number) => `${Math.round(v) > 0 ? "+" : ""}${formatShortCurrency(Math.round(v))}`;
 
 /** 0 기준 가로 막대 — 이익은 0에서 오른쪽, 손실은 0에서 왼쪽. 눈금은 화면 전체 공통 */
@@ -389,7 +391,7 @@ export function ReviewSheet({ row, labels, nowMs, planOpen, onPlanOpen, onChoose
               <p id={nextId} data-testid="grow-choice-next" className="pl-1 text-2xs font-medium text-muted-foreground tabular-nums whitespace-nowrap">다음 점검 {nextText}</p>
             </div>
           )}
-          {planHasContent && <span id={dropId} className="sr-only">{PLAN_DROP_TOAST}</span>}
+          {planHasContent && <span id={dropId} className="sr-only">{PLAN_DROP_HINT}</span>}
           </div>
           {label === "check" && (
             <PlanEditor pct={!own} hit={row.due && !row.checkedToday ? row.dueReason : null} row={row} plan={plan} cycleMonths={labels.cycle.months} open={planOpen} onOpen={onPlanOpen} onSave={(p) => onSavePlan(row, p)} />
