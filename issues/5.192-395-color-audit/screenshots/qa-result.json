@@ -1,0 +1,1602 @@
+{
+ "light-375": {
+  "errs": [
+   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+   "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "pageErrs": [],
+  "net": [],
+  "pages": {
+   "home": {
+    "m": {
+     "heroCls": [
+      "text-orange-700",
+      "dark:text-orange-400"
+     ],
+     "heroNet": 4.09,
+     "heroColor": "lab(46.4615 57.7275 70.8507)",
+     "heroDelta": 4.72,
+     "heroDeltaText": "▲ +3만원\n(0.0%)\n전일 대비",
+     "heroDeltaColor": "lab(41.1651 71.6251 30.3087)",
+     "donutCenterColor": "lab(46.4615 57.7275 70.8507)",
+     "donutCenter": 4.65,
+     "legendPct": [
+      {
+       "id": "donut-legend-pct-realEstate",
+       "r": 17.84,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      },
+      {
+       "id": "donut-legend-pct-financial",
+       "r": 17.84,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      },
+      {
+       "id": "donut-legend-pct-liability",
+       "r": 17.84,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      }
+     ],
+     "bars": [
+      {
+       "bg": "lab(57.1026 64.2584 89.8886)",
+       "op": "1",
+       "r": 3.19
+      },
+      {
+       "bg": "lab(57.1026 64.2584 89.8886)",
+       "op": "1",
+       "r": 3.19
+      },
+      {
+       "bg": "lab(57.1026 64.2584 89.8886)",
+       "op": "1",
+       "r": 3.19
+      },
+      {
+       "bg": "lab(57.1026 64.2584 89.8886)",
+       "op": "1",
+       "r": 3.19
+      },
+      {
+       "bg": "lab(57.1026 64.2584 89.8886)",
+       "op": "1",
+       "r": 3.19
+      },
+      {
+       "bg": "lab(57.1026 64.2584 89.8886)",
+       "op": "1",
+       "r": 3.19
+      }
+     ],
+     "barLabels": [
+      {
+       "t": "5.38억",
+       "fw": "700"
+      },
+      {
+       "t": "5.38억",
+       "fw": "700"
+      },
+      {
+       "t": "5.38억원",
+       "fw": "700"
+      },
+      {
+       "t": "11-03 (화)",
+       "fw": "400"
+      }
+     ],
+     "orangeBadge": {
+      "t": "결산",
+      "r": 4.66
+     }
+    },
+    "scanPL": {
+     "n": 7,
+     "min": {
+      "t": "−11만원",
+      "r": 1
+     },
+     "low": [
+      {
+       "t": "−11만원",
+       "r": 1
+      },
+      {
+       "t": "+14만원",
+       "r": 1
+      },
+      {
+       "t": "+50만원",
+       "r": 1
+      },
+      {
+       "t": "−50만원",
+       "r": 1
+      },
+      {
+       "t": "2,050만원",
+       "r": 4.03
+      }
+     ]
+    },
+    "scanAll": {
+     "n": 65,
+     "min": {
+      "t": "11/30 → 12/1",
+      "r": 1
+     },
+     "low": [
+      {
+       "t": "11/30 → 12/1",
+       "r": 1
+      },
+      {
+       "t": "주식 시세 하락",
+       "r": 1
+      },
+      {
+       "t": "−11만원",
+       "r": 1
+      },
+      {
+       "t": "환율 상승",
+       "r": 1
+      },
+      {
+       "t": "+14만원",
+       "r": 1
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "dhub": {
+    "m": {
+     "taxRowBg": "lab(100 0 0)",
+     "text": "세금 관리 / 12/1~12/15 종합부동산세 신고·납부",
+     "imminent": []
+    },
+    "scanAll": {
+     "n": 32,
+     "min": {
+      "t": "내 자산으로 시작",
+      "r": 4.7
+     },
+     "low": []
+    },
+    "hscroll": 0
+   },
+   "dstock": {
+    "m": {
+     "share": [
+      {
+       "t": "·31.3%",
+       "r": 17.84,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      },
+      {
+       "t": "·26.6%",
+       "r": 17.84,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      },
+      {
+       "t": "·15.2%",
+       "r": 17.84,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      }
+     ],
+     "badges": [
+      {
+       "t": "국내주식",
+       "r": 5.79
+      },
+      {
+       "t": "국내",
+       "r": 6.4
+      }
+     ]
+    },
+    "scanPL": {
+     "n": 15,
+     "min": {
+      "t": "+2,425,300원",
+      "r": 4.72
+     },
+     "low": []
+    },
+    "scanAll": {
+     "n": 115,
+     "min": {
+      "t": "70,000원",
+      "r": 4.66
+     },
+     "low": []
+    },
+    "hscroll": 0
+   },
+   "dcash": {
+    "m": {
+     "amts": [],
+     "icons": [],
+     "empty": "현금\n\n예시 자산\n저장되지 않아요\n\n내 자산으로 시작\n현금 계좌를 선택하면 입출금 내역이 표시됩니다.\n\n© 2026 시크릿에셋. All rights reserved.\n\n본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 조언을 포함하지 않습니다."
+    },
+    "scanAll": {
+     "n": 8,
+     "min": {
+      "t": "내 자산으로 시작",
+      "r": 4.7
+     },
+     "low": []
+    },
+    "hscroll": 0
+   },
+   "dloan": {
+    "m": {
+     "amts": [],
+     "icons": [],
+     "empty": "대출\n\n예시 자산\n저장되지 않아요\n\n내 자산으로 시작\n대출을 선택하면 상환/대출 내역이 표시됩니다.\n\n© 2026 시크릿에셋. All rights reserved.\n\n본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 조언을 포함하지 않습니다."
+    },
+    "scanAll": {
+     "n": 8,
+     "min": {
+      "t": "내 자산으로 시작",
+      "r": 4.7
+     },
+     "low": []
+    },
+    "hscroll": 0
+   },
+   "phub": {
+    "m": {
+     "grade": [],
+     "badges": [
+      {
+       "t": "11월 결산",
+       "r": 7.07
+      }
+     ]
+    },
+    "scanPL": {
+     "n": 3,
+     "min": {
+      "t": "+21,686,826원",
+      "r": 6.03
+     },
+     "low": []
+    },
+    "scanAll": {
+     "n": 36,
+     "min": {
+      "t": "내 자산으로 시작",
+      "r": 4.7
+     },
+     "low": []
+    },
+    "hscroll": 0
+   },
+   "pdiv": {
+    "m": {
+     "special": [],
+     "perShare": [],
+     "text": "성과 /  / 예시 자산 / 저장되지 않아요 /  / 내 자산으로 시작 / 배당 / 지급일에 보유한 수량 기준 · 세전 추정 /  / 올해 배당이 아직 없어요 /  / 보유 종목에서 올해 받을 배당이 없어요 /  / © 2026 시크릿에셋. All rights reserved. /  / 본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 조언을 포함하지 않습니다."
+    },
+    "scanAll": {
+     "n": 10,
+     "min": {
+      "t": "내 자산으로 시작",
+      "r": 4.7
+     },
+     "low": []
+    },
+    "hscroll": 0
+   },
+   "preport": {
+    "m": {
+     "mine": {
+      "bg": "lab(57.1026 64.2584 89.8886)",
+      "r": 3.58,
+      "vsOther": 2.26
+     },
+     "tier": [
+      {
+       "t": "골드",
+       "r": 20.02,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      }
+     ],
+     "tabs": [
+      "내 자산 점검 점검 차례 4개",
+      "자산 성적표 골드 3.5점",
+      "주식",
+      "코인",
+      "부동산·실물 점검 차례",
+      "3개월"
+     ]
+    },
+    "scanAll": {
+     "n": 139,
+     "min": {
+      "t": "선택한 날 가격보다 오른 횟수",
+      "r": 1
+     },
+     "low": [
+      {
+       "t": "선택한 날 가격보다 오른 횟수",
+       "r": 1
+      },
+      {
+       "t": "정함\n3번\n오름 2번",
+       "r": 1
+      },
+      {
+       "t": "정함\n3번",
+       "r": 1
+      },
+      {
+       "t": "정함",
+       "r": 1
+      },
+      {
+       "t": "3번",
+       "r": 1
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "pchange": {
+    "m": {
+     "nBars": 3,
+     "barColors": [
+      "rgba(0, 0, 0, 0)"
+     ],
+     "hero": "11월 결산 / 10/28 → 11/28 /  / +21,686,826원 /  / +4.2% /  / 517,864,146원 → 539,550,972원 /  / 일부 이전 값 / 일 / 주 / 월 / 연"
+    },
+    "scanPL": {
+     "n": 16,
+     "min": {
+      "t": "+21,686,826원",
+      "r": 6.03
+     },
+     "low": []
+    },
+    "hscroll": 0
+   }
+  },
+  "htmlClass": "",
+  "bodyBg": "lab(95.357 -0.443876 -1.4321)"
+ },
+ "light-1280": {
+  "errs": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+   "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "pageErrs": [],
+  "net": [],
+  "pages": {
+   "home": {
+    "m": {
+     "heroCls": [
+      "text-orange-700",
+      "dark:text-orange-400"
+     ],
+     "heroNet": 4.09,
+     "heroColor": "lab(46.4615 57.7275 70.8507)",
+     "heroDelta": 4.72,
+     "heroDeltaText": "▲ +3만원\n(0.0%)\n전일 대비",
+     "heroDeltaColor": "lab(41.1651 71.6251 30.3087)",
+     "donutCenterColor": "lab(46.4615 57.7275 70.8507)",
+     "donutCenter": 4.65,
+     "legendPct": [
+      {
+       "id": "donut-legend-pct-realEstate",
+       "r": 17.84,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      },
+      {
+       "id": "donut-legend-pct-financial",
+       "r": 17.84,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      },
+      {
+       "id": "donut-legend-pct-liability",
+       "r": 17.84,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      }
+     ],
+     "bars": [
+      {
+       "bg": "lab(57.1026 64.2584 89.8886)",
+       "op": "1",
+       "r": 3.19
+      },
+      {
+       "bg": "lab(57.1026 64.2584 89.8886)",
+       "op": "1",
+       "r": 3.19
+      },
+      {
+       "bg": "lab(57.1026 64.2584 89.8886)",
+       "op": "1",
+       "r": 3.19
+      },
+      {
+       "bg": "lab(57.1026 64.2584 89.8886)",
+       "op": "1",
+       "r": 3.19
+      },
+      {
+       "bg": "lab(57.1026 64.2584 89.8886)",
+       "op": "1",
+       "r": 3.19
+      },
+      {
+       "bg": "lab(57.1026 64.2584 89.8886)",
+       "op": "1",
+       "r": 3.19
+      }
+     ],
+     "barLabels": [
+      {
+       "t": "5.38억",
+       "fw": "700"
+      },
+      {
+       "t": "5.38억",
+       "fw": "700"
+      },
+      {
+       "t": "5.38억원",
+       "fw": "700"
+      },
+      {
+       "t": "11-03 (화)",
+       "fw": "400"
+      }
+     ],
+     "orangeBadge": {
+      "t": "결산",
+      "r": 4.66
+     }
+    },
+    "scanPL": {
+     "n": 7,
+     "min": {
+      "t": "−11만원",
+      "r": 1
+     },
+     "low": [
+      {
+       "t": "−11만원",
+       "r": 1
+      },
+      {
+       "t": "+14만원",
+       "r": 1
+      },
+      {
+       "t": "+50만원",
+       "r": 1
+      },
+      {
+       "t": "−50만원",
+       "r": 1
+      },
+      {
+       "t": "2,050만원",
+       "r": 4.03
+      }
+     ]
+    },
+    "scanAll": {
+     "n": 65,
+     "min": {
+      "t": "11/30 → 12/1",
+      "r": 1
+     },
+     "low": [
+      {
+       "t": "11/30 → 12/1",
+       "r": 1
+      },
+      {
+       "t": "주식 시세 하락",
+       "r": 1
+      },
+      {
+       "t": "−11만원",
+       "r": 1
+      },
+      {
+       "t": "환율 상승",
+       "r": 1
+      },
+      {
+       "t": "+14만원",
+       "r": 1
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "dhub": {
+    "m": {
+     "taxRowBg": "lab(100 0 0)",
+     "text": "세금 관리 / 12/1~12/15 종합부동산세 신고·납부",
+     "imminent": []
+    },
+    "scanAll": {
+     "n": 32,
+     "min": {
+      "t": "내 자산으로 시작",
+      "r": 4.7
+     },
+     "low": []
+    },
+    "hscroll": 0
+   },
+   "dstock": {
+    "m": {
+     "share": [
+      {
+       "t": "·31.3%",
+       "r": 17.84,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      },
+      {
+       "t": "·26.6%",
+       "r": 17.84,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      },
+      {
+       "t": "·15.2%",
+       "r": 17.84,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      }
+     ],
+     "badges": [
+      {
+       "t": "국내주식",
+       "r": 5.79
+      },
+      {
+       "t": "국내",
+       "r": 6.4
+      }
+     ]
+    },
+    "scanPL": {
+     "n": 15,
+     "min": {
+      "t": "+2,425,300원",
+      "r": 4.72
+     },
+     "low": []
+    },
+    "scanAll": {
+     "n": 117,
+     "min": {
+      "t": "70,000원",
+      "r": 4.66
+     },
+     "low": []
+    },
+    "hscroll": 0
+   },
+   "dcash": {
+    "m": {
+     "amts": [],
+     "icons": [],
+     "empty": "현금\n\n예시 자산\n저장되지 않아요\n\n내 자산으로 시작\n현금 계좌를 선택하면 입출금 내역이 표시됩니다.\n\n© 2026 시크릿에셋. All rights reserved.\n\n본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 조언을 포함하지 않습니다."
+    },
+    "scanAll": {
+     "n": 8,
+     "min": {
+      "t": "내 자산으로 시작",
+      "r": 4.7
+     },
+     "low": []
+    },
+    "hscroll": 0
+   },
+   "dloan": {
+    "m": {
+     "amts": [],
+     "icons": [],
+     "empty": "대출\n\n예시 자산\n저장되지 않아요\n\n내 자산으로 시작\n대출을 선택하면 상환/대출 내역이 표시됩니다.\n\n© 2026 시크릿에셋. All rights reserved.\n\n본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 조언을 포함하지 않습니다."
+    },
+    "scanAll": {
+     "n": 8,
+     "min": {
+      "t": "내 자산으로 시작",
+      "r": 4.7
+     },
+     "low": []
+    },
+    "hscroll": 0
+   },
+   "phub": {
+    "m": {
+     "grade": [],
+     "badges": [
+      {
+       "t": "11월 결산",
+       "r": 7.07
+      }
+     ]
+    },
+    "scanPL": {
+     "n": 3,
+     "min": {
+      "t": "+21,686,826원",
+      "r": 6.03
+     },
+     "low": []
+    },
+    "scanAll": {
+     "n": 36,
+     "min": {
+      "t": "내 자산으로 시작",
+      "r": 4.7
+     },
+     "low": []
+    },
+    "hscroll": 0
+   },
+   "pdiv": {
+    "m": {
+     "special": [],
+     "perShare": [],
+     "text": "성과 /  / 예시 자산 / 저장되지 않아요 /  / 내 자산으로 시작 / 배당 / 지급일에 보유한 수량 기준 · 세전 추정 /  / 올해 배당이 아직 없어요 /  / 보유 종목에서 올해 받을 배당이 없어요 /  / © 2026 시크릿에셋. All rights reserved. /  / 본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 조언을 포함하지 않습니다."
+    },
+    "scanAll": {
+     "n": 10,
+     "min": {
+      "t": "내 자산으로 시작",
+      "r": 4.7
+     },
+     "low": []
+    },
+    "hscroll": 0
+   },
+   "preport": {
+    "m": {
+     "mine": {
+      "bg": "lab(57.1026 64.2584 89.8886)",
+      "r": 3.58,
+      "vsOther": 2.26
+     },
+     "tier": [
+      {
+       "t": "골드",
+       "r": 20.02,
+       "c": "lab(2.23102 1.38835 0.494745)"
+      }
+     ],
+     "tabs": [
+      "내 자산 점검 점검 차례 4개",
+      "자산 성적표 골드 3.5점",
+      "주식",
+      "코인",
+      "부동산·실물 점검 차례",
+      "3개월"
+     ]
+    },
+    "scanAll": {
+     "n": 139,
+     "min": {
+      "t": "선택한 날 가격보다 오른 횟수",
+      "r": 1
+     },
+     "low": [
+      {
+       "t": "선택한 날 가격보다 오른 횟수",
+       "r": 1
+      },
+      {
+       "t": "정함\n3번\n오름 2번",
+       "r": 1
+      },
+      {
+       "t": "정함\n3번",
+       "r": 1
+      },
+      {
+       "t": "정함",
+       "r": 1
+      },
+      {
+       "t": "3번",
+       "r": 1
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "pchange": {
+    "m": {
+     "nBars": 3,
+     "barColors": [
+      "rgba(0, 0, 0, 0)"
+     ],
+     "hero": "11월 결산 / 10/28 → 11/28 /  / +21,686,826원 /  / +4.2% /  / 517,864,146원 → 539,550,972원 /  / 일부 이전 값 / 일 / 주 / 월 / 연"
+    },
+    "scanPL": {
+     "n": 16,
+     "min": {
+      "t": "+21,686,826원",
+      "r": 6.03
+     },
+     "low": []
+    },
+    "hscroll": 0
+   }
+  },
+  "htmlClass": "",
+  "bodyBg": "lab(95.357 -0.443876 -1.4321)"
+ },
+ "dark-375": {
+  "errs": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+   "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "pageErrs": [],
+  "net": [],
+  "pages": {
+   "home": {
+    "m": {
+     "heroCls": [
+      "text-orange-700",
+      "dark:text-orange-400"
+     ],
+     "heroNet": 7.19,
+     "heroColor": "lab(70.0429 42.5156 75.8207)",
+     "heroDelta": 5.97,
+     "heroDeltaText": "▲ +3만원\n(0.0%)\n전일 대비",
+     "heroDeltaColor": "lab(64.4125 63.0291 19.2068)",
+     "donutCenterColor": "lab(70.0429 42.5156 75.8207)",
+     "donutCenter": 8.17,
+     "legendPct": [
+      {
+       "id": "donut-legend-pct-realEstate",
+       "r": 17.52,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      },
+      {
+       "id": "donut-legend-pct-financial",
+       "r": 17.52,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      },
+      {
+       "id": "donut-legend-pct-liability",
+       "r": 17.52,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      }
+     ],
+     "bars": [
+      {
+       "bg": "lab(70.0429 42.5156 75.8207)",
+       "op": "1",
+       "r": 8.17
+      },
+      {
+       "bg": "lab(70.0429 42.5156 75.8207)",
+       "op": "1",
+       "r": 8.17
+      },
+      {
+       "bg": "lab(70.0429 42.5156 75.8207)",
+       "op": "1",
+       "r": 8.17
+      },
+      {
+       "bg": "lab(70.0429 42.5156 75.8207)",
+       "op": "1",
+       "r": 8.17
+      },
+      {
+       "bg": "lab(70.0429 42.5156 75.8207)",
+       "op": "1",
+       "r": 8.17
+      },
+      {
+       "bg": "lab(70.0429 42.5156 75.8207)",
+       "op": "1",
+       "r": 8.17
+      }
+     ],
+     "barLabels": [
+      {
+       "t": "5.38억",
+       "fw": "700"
+      },
+      {
+       "t": "5.38억",
+       "fw": "700"
+      },
+      {
+       "t": "5.38억원",
+       "fw": "700"
+      },
+      {
+       "t": "11-03 (화)",
+       "fw": "400"
+      }
+     ],
+     "orangeBadge": {
+      "t": "결산",
+      "r": 6.79
+     }
+    },
+    "scanPL": {
+     "n": 7,
+     "min": {
+      "t": "−11만원",
+      "r": 1
+     },
+     "low": [
+      {
+       "t": "−11만원",
+       "r": 1
+      },
+      {
+       "t": "+14만원",
+       "r": 1
+      },
+      {
+       "t": "+50만원",
+       "r": 1
+      },
+      {
+       "t": "−50만원",
+       "r": 1
+      }
+     ]
+    },
+    "scanAll": {
+     "n": 65,
+     "min": {
+      "t": "11/30 → 12/1",
+      "r": 1
+     },
+     "low": [
+      {
+       "t": "11/30 → 12/1",
+       "r": 1
+      },
+      {
+       "t": "주식 시세 하락",
+       "r": 1
+      },
+      {
+       "t": "−11만원",
+       "r": 1
+      },
+      {
+       "t": "환율 상승",
+       "r": 1
+      },
+      {
+       "t": "+14만원",
+       "r": 1
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "dhub": {
+    "m": {
+     "taxRowBg": "lab(10.0387 -0.114076 -4.45371)",
+     "text": "세금 관리 / 12/1~12/15 종합부동산세 신고·납부",
+     "imminent": []
+    },
+    "scanAll": {
+     "n": 32,
+     "min": {
+      "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+      "r": 3.71
+     },
+     "low": [
+      {
+       "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+       "r": 3.71
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "dstock": {
+    "m": {
+     "share": [
+      {
+       "t": "·31.3%",
+       "r": 15.38,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      },
+      {
+       "t": "·26.6%",
+       "r": 15.38,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      },
+      {
+       "t": "·15.2%",
+       "r": 15.38,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      }
+     ],
+     "badges": [
+      {
+       "t": "국내주식",
+       "r": 5.53
+      },
+      {
+       "t": "국내",
+       "r": 4.75
+      }
+     ]
+    },
+    "scanPL": {
+     "n": 15,
+     "min": {
+      "t": "+585,000원 (+14.8%)",
+      "r": 5.17
+     },
+     "low": []
+    },
+    "scanAll": {
+     "n": 115,
+     "min": {
+      "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+      "r": 3.71
+     },
+     "low": [
+      {
+       "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+       "r": 3.71
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "dcash": {
+    "m": {
+     "amts": [],
+     "icons": [],
+     "empty": "현금\n\n예시 자산\n저장되지 않아요\n\n내 자산으로 시작\n현금 계좌를 선택하면 입출금 내역이 표시됩니다.\n\n© 2026 시크릿에셋. All rights reserved.\n\n본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 조언을 포함하지 않습니다."
+    },
+    "scanAll": {
+     "n": 8,
+     "min": {
+      "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+      "r": 3.71
+     },
+     "low": [
+      {
+       "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+       "r": 3.71
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "dloan": {
+    "m": {
+     "amts": [],
+     "icons": [],
+     "empty": "대출\n\n예시 자산\n저장되지 않아요\n\n내 자산으로 시작\n대출을 선택하면 상환/대출 내역이 표시됩니다.\n\n© 2026 시크릿에셋. All rights reserved.\n\n본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 조언을 포함하지 않습니다."
+    },
+    "scanAll": {
+     "n": 8,
+     "min": {
+      "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+      "r": 3.71
+     },
+     "low": [
+      {
+       "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+       "r": 3.71
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "phub": {
+    "m": {
+     "grade": [],
+     "badges": [
+      {
+       "t": "11월 결산",
+       "r": 5.53
+      }
+     ]
+    },
+    "scanPL": {
+     "n": 3,
+     "min": {
+      "t": "+21,686,826원",
+      "r": 5.96
+     },
+     "low": []
+    },
+    "scanAll": {
+     "n": 36,
+     "min": {
+      "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+      "r": 3.71
+     },
+     "low": [
+      {
+       "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+       "r": 3.71
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "pdiv": {
+    "m": {
+     "special": [],
+     "perShare": [],
+     "text": "성과 /  / 예시 자산 / 저장되지 않아요 /  / 내 자산으로 시작 / 배당 / 지급일에 보유한 수량 기준 · 세전 추정 /  / 올해 배당이 아직 없어요 /  / 보유 종목에서 올해 받을 배당이 없어요 /  / © 2026 시크릿에셋. All rights reserved. /  / 본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 조언을 포함하지 않습니다."
+    },
+    "scanAll": {
+     "n": 10,
+     "min": {
+      "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+      "r": 3.71
+     },
+     "low": [
+      {
+       "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+       "r": 3.71
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "preport": {
+    "m": {
+     "mine": {
+      "bg": "lab(70.0429 42.5156 75.8207)",
+      "r": 7.18,
+      "vsOther": 3.9
+     },
+     "tier": [
+      {
+       "t": "골드",
+       "r": 15.38,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      }
+     ],
+     "tabs": [
+      "내 자산 점검 점검 차례 4개",
+      "자산 성적표 골드 3.5점",
+      "주식",
+      "코인",
+      "부동산·실물 점검 차례",
+      "3개월"
+     ]
+    },
+    "scanAll": {
+     "n": 139,
+     "min": {
+      "t": "선택한 날 가격보다 오른 횟수",
+      "r": 1
+     },
+     "low": [
+      {
+       "t": "선택한 날 가격보다 오른 횟수",
+       "r": 1
+      },
+      {
+       "t": "정함\n3번\n오름 2번",
+       "r": 1
+      },
+      {
+       "t": "정함\n3번",
+       "r": 1
+      },
+      {
+       "t": "정함",
+       "r": 1
+      },
+      {
+       "t": "3번",
+       "r": 1
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "pchange": {
+    "m": {
+     "nBars": 3,
+     "barColors": [
+      "rgba(0, 0, 0, 0)"
+     ],
+     "hero": "11월 결산 / 10/28 → 11/28 /  / +21,686,826원 /  / +4.2% /  / 517,864,146원 → 539,550,972원 /  / 일부 이전 값 / 일 / 주 / 월 / 연"
+    },
+    "scanPL": {
+     "n": 16,
+     "min": {
+      "t": "+20,000,000원",
+      "r": 4.94
+     },
+     "low": []
+    },
+    "hscroll": 0
+   }
+  },
+  "htmlClass": "dark",
+  "bodyBg": "lab(3.66844 -0.0394955 -2.46498)"
+ },
+ "dark-1280": {
+  "errs": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+   "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "pageErrs": [],
+  "net": [],
+  "pages": {
+   "home": {
+    "m": {
+     "heroCls": [
+      "text-orange-700",
+      "dark:text-orange-400"
+     ],
+     "heroNet": 7.19,
+     "heroColor": "lab(70.0429 42.5156 75.8207)",
+     "heroDelta": 5.97,
+     "heroDeltaText": "▲ +3만원\n(0.0%)\n전일 대비",
+     "heroDeltaColor": "lab(64.4125 63.0291 19.2068)",
+     "donutCenterColor": "lab(70.0429 42.5156 75.8207)",
+     "donutCenter": 8.17,
+     "legendPct": [
+      {
+       "id": "donut-legend-pct-realEstate",
+       "r": 17.52,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      },
+      {
+       "id": "donut-legend-pct-financial",
+       "r": 17.52,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      },
+      {
+       "id": "donut-legend-pct-liability",
+       "r": 17.52,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      }
+     ],
+     "bars": [
+      {
+       "bg": "lab(70.0429 42.5156 75.8207)",
+       "op": "1",
+       "r": 8.17
+      },
+      {
+       "bg": "lab(70.0429 42.5156 75.8207)",
+       "op": "1",
+       "r": 8.17
+      },
+      {
+       "bg": "lab(70.0429 42.5156 75.8207)",
+       "op": "1",
+       "r": 8.17
+      },
+      {
+       "bg": "lab(70.0429 42.5156 75.8207)",
+       "op": "1",
+       "r": 8.17
+      },
+      {
+       "bg": "lab(70.0429 42.5156 75.8207)",
+       "op": "1",
+       "r": 8.17
+      },
+      {
+       "bg": "lab(70.0429 42.5156 75.8207)",
+       "op": "1",
+       "r": 8.17
+      }
+     ],
+     "barLabels": [
+      {
+       "t": "5.38억",
+       "fw": "700"
+      },
+      {
+       "t": "5.38억",
+       "fw": "700"
+      },
+      {
+       "t": "5.38억원",
+       "fw": "700"
+      },
+      {
+       "t": "11-03 (화)",
+       "fw": "400"
+      }
+     ],
+     "orangeBadge": {
+      "t": "결산",
+      "r": 6.79
+     }
+    },
+    "scanPL": {
+     "n": 7,
+     "min": {
+      "t": "−11만원",
+      "r": 1
+     },
+     "low": [
+      {
+       "t": "−11만원",
+       "r": 1
+      },
+      {
+       "t": "+14만원",
+       "r": 1
+      },
+      {
+       "t": "+50만원",
+       "r": 1
+      },
+      {
+       "t": "−50만원",
+       "r": 1
+      }
+     ]
+    },
+    "scanAll": {
+     "n": 65,
+     "min": {
+      "t": "11/30 → 12/1",
+      "r": 1
+     },
+     "low": [
+      {
+       "t": "11/30 → 12/1",
+       "r": 1
+      },
+      {
+       "t": "주식 시세 하락",
+       "r": 1
+      },
+      {
+       "t": "−11만원",
+       "r": 1
+      },
+      {
+       "t": "환율 상승",
+       "r": 1
+      },
+      {
+       "t": "+14만원",
+       "r": 1
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "dhub": {
+    "m": {
+     "taxRowBg": "lab(10.0387 -0.114076 -4.45371)",
+     "text": "세금 관리 / 12/1~12/15 종합부동산세 신고·납부",
+     "imminent": []
+    },
+    "scanAll": {
+     "n": 32,
+     "min": {
+      "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+      "r": 3.71
+     },
+     "low": [
+      {
+       "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+       "r": 3.71
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "dstock": {
+    "m": {
+     "share": [
+      {
+       "t": "·31.3%",
+       "r": 15.38,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      },
+      {
+       "t": "·26.6%",
+       "r": 15.38,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      },
+      {
+       "t": "·15.2%",
+       "r": 15.38,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      }
+     ],
+     "badges": [
+      {
+       "t": "국내주식",
+       "r": 5.53
+      },
+      {
+       "t": "국내",
+       "r": 4.75
+      }
+     ]
+    },
+    "scanPL": {
+     "n": 15,
+     "min": {
+      "t": "+585,000원 (+14.8%)",
+      "r": 5.17
+     },
+     "low": []
+    },
+    "scanAll": {
+     "n": 117,
+     "min": {
+      "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+      "r": 3.71
+     },
+     "low": [
+      {
+       "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+       "r": 3.71
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "dcash": {
+    "m": {
+     "amts": [],
+     "icons": [],
+     "empty": "현금\n\n예시 자산\n저장되지 않아요\n\n내 자산으로 시작\n현금 계좌를 선택하면 입출금 내역이 표시됩니다.\n\n© 2026 시크릿에셋. All rights reserved.\n\n본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 조언을 포함하지 않습니다."
+    },
+    "scanAll": {
+     "n": 8,
+     "min": {
+      "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+      "r": 3.71
+     },
+     "low": [
+      {
+       "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+       "r": 3.71
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "dloan": {
+    "m": {
+     "amts": [],
+     "icons": [],
+     "empty": "대출\n\n예시 자산\n저장되지 않아요\n\n내 자산으로 시작\n대출을 선택하면 상환/대출 내역이 표시됩니다.\n\n© 2026 시크릿에셋. All rights reserved.\n\n본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 조언을 포함하지 않습니다."
+    },
+    "scanAll": {
+     "n": 8,
+     "min": {
+      "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+      "r": 3.71
+     },
+     "low": [
+      {
+       "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+       "r": 3.71
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "phub": {
+    "m": {
+     "grade": [],
+     "badges": [
+      {
+       "t": "11월 결산",
+       "r": 5.53
+      }
+     ]
+    },
+    "scanPL": {
+     "n": 3,
+     "min": {
+      "t": "+21,686,826원",
+      "r": 5.96
+     },
+     "low": []
+    },
+    "scanAll": {
+     "n": 36,
+     "min": {
+      "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+      "r": 3.71
+     },
+     "low": [
+      {
+       "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+       "r": 3.71
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "pdiv": {
+    "m": {
+     "special": [],
+     "perShare": [],
+     "text": "성과 /  / 예시 자산 / 저장되지 않아요 /  / 내 자산으로 시작 / 배당 / 지급일에 보유한 수량 기준 · 세전 추정 /  / 올해 배당이 아직 없어요 /  / 보유 종목에서 올해 받을 배당이 없어요 /  / © 2026 시크릿에셋. All rights reserved. /  / 본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 조언을 포함하지 않습니다."
+    },
+    "scanAll": {
+     "n": 10,
+     "min": {
+      "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+      "r": 3.71
+     },
+     "low": [
+      {
+       "t": "본 서비스는 개인 자산 관리 목적으로 제공되며, 투자 ",
+       "r": 3.71
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "preport": {
+    "m": {
+     "mine": {
+      "bg": "lab(70.0429 42.5156 75.8207)",
+      "r": 7.18,
+      "vsOther": 3.9
+     },
+     "tier": [
+      {
+       "t": "골드",
+       "r": 15.38,
+       "c": "lab(95.923 -0.0977516 -1.51459)"
+      }
+     ],
+     "tabs": [
+      "내 자산 점검 점검 차례 4개",
+      "자산 성적표 골드 3.5점",
+      "주식",
+      "코인",
+      "부동산·실물 점검 차례",
+      "3개월"
+     ]
+    },
+    "scanAll": {
+     "n": 139,
+     "min": {
+      "t": "선택한 날 가격보다 오른 횟수",
+      "r": 1
+     },
+     "low": [
+      {
+       "t": "선택한 날 가격보다 오른 횟수",
+       "r": 1
+      },
+      {
+       "t": "정함\n3번\n오름 2번",
+       "r": 1
+      },
+      {
+       "t": "정함\n3번",
+       "r": 1
+      },
+      {
+       "t": "정함",
+       "r": 1
+      },
+      {
+       "t": "3번",
+       "r": 1
+      }
+     ]
+    },
+    "hscroll": 0
+   },
+   "pchange": {
+    "m": {
+     "nBars": 3,
+     "barColors": [
+      "rgba(0, 0, 0, 0)"
+     ],
+     "hero": "11월 결산 / 10/28 → 11/28 /  / +21,686,826원 /  / +4.2% /  / 517,864,146원 → 539,550,972원 /  / 일부 이전 값 / 일 / 주 / 월 / 연"
+    },
+    "scanPL": {
+     "n": 16,
+     "min": {
+      "t": "+20,000,000원",
+      "r": 4.94
+     },
+     "low": []
+    },
+    "hscroll": 0
+   }
+  },
+  "htmlClass": "dark",
+  "bodyBg": "lab(3.66844 -0.0394955 -2.46498)"
+ }
+}
