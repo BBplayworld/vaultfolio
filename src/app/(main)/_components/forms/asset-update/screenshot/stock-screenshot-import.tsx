@@ -572,7 +572,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                 return (
                   <div
                     key={stock.id}
-                    className={`rounded-xl border p-4 transition-all duration-200 ${
+                    className={`rounded-xl border p-4 transition-[background-color,border-color,opacity,box-shadow] duration-200 ${
                       stock.selected
                         ? "bg-card dark:bg-muted border-primary/20 shadow-sm"
                         : "bg-muted/10 border-muted opacity-60"
