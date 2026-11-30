@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { ChartColumn } from "lucide-react";
-import { getProfitLossColor } from "@/config/theme";
+import { ASSET_THEME, getProfitLossColor } from "@/config/theme";
 import { formatNarrowKRW, formatPriceByMode } from "@/lib/number-utils";
 import { InfoHint } from "../../layout/ui/info-hint";
 import { SECTION } from "../../layout/ui/report-section";
@@ -26,6 +26,12 @@ export interface PeriodBar {
   vsLabel?: string;      // 상세 패널 2줄 라벨(`10/28 기록 대비`·`2025년 말 대비`)
   ariaName: string;      // 스크린 리더 이름(`10월`)
 }
+
+// 막대 색 상수 — 한 곳에서만 바꾼다. 막대 = 순자산 수준이라 순자산 색 important(주황, 대표 결정 2026-11-30 '상세·성과 전반 순자산은 주황', 색 점검 C5).
+// 선택 링은 brand(액션), 숫자 라벨은 손익색. 진행 중 = 면 40% + 점선 테두리
+export const BAR_FILL = `${ASSET_THEME.important} bg-current`;
+export const BAR_CURRENT = `${ASSET_THEME.important} border-[1.5px] border-b-0 border-dashed border-current bg-current/40`;
+export const BAR_SELECTED = "ring-2 ring-inset ring-brand";
 
 const PLOT = 104;          // 플롯 높이(px) — 위 라벨 22 + 플롯 104 + x 라벨 26 = 152 고정
 const MIN_BAR = 6;
@@ -199,7 +205,7 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
               aria-label={ariaOf(b)}
               tabIndex={isSel ? 0 : -1}
               onClick={() => onSelect(b.id)}
-              className={`relative flex h-[152px] shrink-0 grow basis-13 md:basis-16 snap-start flex-col items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[box-shadow] motion-safe:duration-150 ${isSel ? "ring-2 ring-inset ring-brand" : ""}`}
+              className={`relative flex h-[152px] shrink-0 grow basis-13 md:basis-16 snap-start flex-col items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[box-shadow] motion-safe:duration-150 ${isSel ? BAR_SELECTED : ""}`}
             >
               {/* 위 라벨 22 + 플롯 104 — 라벨은 막대 위 6px */}
               <span className="flex h-[126px] w-full flex-col items-center justify-end">
@@ -211,7 +217,7 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
                 </span>
                 <span
                   aria-hidden
-                  className={`relative block w-6.5 overflow-hidden rounded-t-[4px] motion-safe:transition-[height] motion-safe:duration-300 motion-safe:ease-out ${b.current ? "border-[1.5px] border-b-0 border-dashed border-brand bg-brand/40" : "bg-brand"}`}
+                  className={`relative block w-6.5 overflow-hidden rounded-t-[4px] motion-safe:transition-[height] motion-safe:duration-300 motion-safe:ease-out ${b.current ? BAR_CURRENT : BAR_FILL}`}
                   style={{ height: grown ? h : MIN_BAR, transitionDelay: grown ? `${Math.min(i, 12) * 30}ms` : undefined }}
                 >
                   {cut && <WaveGap />}
@@ -240,7 +246,7 @@ export function PeriodDetail({ bar, extra }: { bar: PeriodBar; extra?: ReactNode
     <div data-testid="period-detail" data-id={bar.id} aria-live="polite" className={`${DETAIL_SURFACE} tabular-nums`}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="min-w-0 text-sm font-semibold text-foreground break-keep">{bar.name}</span>
-        <span data-testid="period-detail-net" data-value={Math.round(bar.net)} className="shrink-0 whitespace-nowrap text-sm font-semibold text-foreground">
+        <span data-testid="period-detail-net" data-value={Math.round(bar.net)} className={`shrink-0 whitespace-nowrap text-sm font-semibold ${ASSET_THEME.importantText}`}>
           {formatPriceByMode(Math.round(bar.net))}
         </span>
       </div>

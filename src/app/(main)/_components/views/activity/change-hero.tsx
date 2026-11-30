@@ -8,7 +8,7 @@ import { createContext, useContext, useId, useState, type ReactNode } from "reac
 import { createPortal } from "react-dom";
 import { ChevronDown, ListChecks } from "lucide-react";
 import { formatPriceByMode } from "@/lib/number-utils";
-import { getProfitLossColor } from "@/config/theme";
+import { ASSET_THEME, getProfitLossColor } from "@/config/theme";
 import type { AssetData, MonthlyAssetSnapshot } from "@/types/asset";
 import { computeAttributionBetween, dividendInflowOf, type buildLiveAttributionCurr } from "@/lib/report/asset-report";
 import { estimateLoanInterest, isCashTrackedForTrades, mapSettlementCauses, SETTLEMENT_CAUSE_LABEL, splitLoanCause, type SettlementCause, type SettlementCauses, type SettlementWindow } from "@/lib/report/settlement";
@@ -129,7 +129,7 @@ export function ChangeHero({ title, titleTestId, range, rangeTestId, badge, acti
                   <p className="text-sm text-muted-foreground tabular-nums">
                     <span data-testid="change-hero-start" data-value={Math.round(start)}>{formatPriceByMode(start)}</span>
                     {" → "}
-                    <span data-testid="change-hero-end" data-value={Math.round(end)}>{formatPriceByMode(end)}</span>
+                    <span data-testid="change-hero-end" data-value={Math.round(end)} className={`font-semibold ${ASSET_THEME.importantText}`}>{formatPriceByMode(end)}</span>
                   </p>
                   {aside}
                 </div>

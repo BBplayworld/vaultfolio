@@ -2,15 +2,8 @@
 
 import { useReturnFocusOnClose } from "@/lib/restore-focus";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Pencil, Trash2 } from "lucide-react";
 import { withDisplayCurrentYear, yearlyAutoCaption, yearlyAutoCaptionText, yearlyEditDefaults } from "@/lib/asset/yearly-auto";
 import { isTrialMode } from "@/lib/trial/trial-mode";
-import {
-  Area, AreaChart,
-  XAxis, YAxis, CartesianGrid, ResponsiveContainer,
-  LabelList,
-} from "recharts";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,11 +17,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { InlineSelector } from "../../layout/ui/inline-selector";
 import { useAssetData } from "@/contexts/asset-data-context";
-import { formatNarrowKRW, formatShortCurrency, formatShortCurrencyDecimal, formatPriceByMode, getPriceLayout } from "@/lib/number-utils";
 import { YearlyNetAsset, yearlyNetAssetSchema, DailyAssetSnapshot } from "@/types/asset";
 import { STORAGE_KEYS } from "@/lib/asset/asset-storage";
 import { computeRecordStats, type RecordStats } from "@/lib/report/record-streak";
@@ -36,8 +25,6 @@ import { listArchivedDates } from "@/lib/asset/snapshot-archive";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from "@/components/ui/chart";
-import { ASSET_THEME, getProfitLossColor, MAIN_PALETTE, PAGE_TITLE } from "@/config/theme";
 import { SECTION } from "../../layout/ui/report-section";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { readExchangeHistory } from "@/lib/finance/profit-utils";
@@ -47,27 +34,15 @@ import { trackAssetSave } from "@/lib/analytics/ga";
 import { BODY_ENTER, CauseBlock, ChangeHero, PROGRESS_BADGE } from "./change-hero";
 import { mdOf } from "@/lib/report/year-settlement";
 import { buildYearSettlementModel, YearSettlementBlock } from "./year-settlement-block";
-import { DAY_EMPTY_MESSAGE, prevDailyRecord, useDayHero } from "./use-day-hero";
+import { DAY_EMPTY_MESSAGE, useDayHero } from "./use-day-hero";
+import { PeriodBars, type PeriodBar } from "./period-bars";
 
-const NET_COLOR = "#ffffffff";
+// 막대 카드 도움말(5.191)
+const DAY_BARS_HINT = "기록한 날마다 한 칸이에요. 막대 높이는 그날 순자산, 위 숫자는 바로 앞 기록보다 늘거나 줄어든 금액이에요. 오늘 칸은 지금 값이에요";
+const YEAR_BARS_HINT = "연도마다 한 칸이에요. 막대 높이는 그해 말 순자산, 위 숫자는 앞 연도보다 늘거나 줄어든 금액이에요. 올해 칸은 지금까지 값이에요";
 
-// 월별 막대·목록은 자산 변화 월 탭(월말 결산)으로 흡수되어 삭제(#32)
+// 월별 막대·목록은 자산 변화 월 탭(월말 결산)으로 흡수되어 삭제(#32). 일·연 기록은 5.191부터 공용 막대(PeriodBars)
 export type NetAssetView = "yearly" | "daily";
-const NET_ASSET_OPTIONS: { value: NetAssetView; label: string }[] = [
-  { value: "yearly", label: "연도별" },
-  { value: "daily", label: "일별" },
-];
-
-const chartConfig = {
-  netAsset: {
-    label: "순자산",
-    color: NET_COLOR,
-  },
-  financialAsset: {
-    label: "금융자산",
-    color: NET_COLOR,
-  },
-} as ChartConfig;
 
 const yearlyNetAssetQuickButtons = [
   { label: "1천만", value: 10000000 },
@@ -212,7 +187,7 @@ function YearlyNetAssetForm({ editData, onClose }: YearlyNetAssetFormProps) {
   );
 }
 
-// month = 이번 달 기록(달력 칸), all = 30일 롤링 전체(달력 칸 증감의 직전 기록 탐색용, 4.95)
+// month = 이번 달 기록, all = 30일 롤링 전체(5.191 일별 막대 칸·증감)
 function useDailySnapshots(snapshotVersion: number): { month: DailyAssetSnapshot[]; all: DailyAssetSnapshot[] } {
   const [snapshots, setSnapshots] = useState<{ month: DailyAssetSnapshot[]; all: DailyAssetSnapshot[] }>({ month: [], all: [] });
   useEffect(() => {
@@ -265,8 +240,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const returnFocus = useReturnFocusOnClose(isDialogOpen); // FAB 시트 경유로 열렸다면 닫힘 후 FAB로 복귀(#118)
   const [editingItem, setEditingItem] = useState<YearlyNetAsset | undefined>();
-  const [innerView, setActiveView] = useState<NetAssetView>("yearly");
-  const activeView = view ?? innerView;
+  const activeView: NetAssetView = view ?? "yearly";
   const openAddDialog = useCallback(() => {
     setEditingItem(undefined);
     setIsDialogOpen(true);
@@ -282,7 +256,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
     return () => window.removeEventListener("trigger-add-yearly-net-asset", onTrigger);
   }, [openAddDialog]);
 
-  const { month: dailySnapshots, all: allDailySnapshots } = useDailySnapshots(snapshotVersion);
+  const { all: allDailySnapshots } = useDailySnapshots(snapshotVersion);
   const dayHero = useDayHero(activeView === "daily");
   const recordStats = useRecordStats(snapshotVersion);
 
@@ -308,24 +282,12 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
 
   // 올해 항목은 saveSnapshots에서 종가 기준으로 자동 upsert됨
   const allYearlyData = [...yearData.yearlyNetAssets].sort((a, b) => a.year - b.year);
-  const last5YearsData = allYearlyData.slice(-5);
-
-  const dailyChartData = dailySnapshots.map(s => ({
-    date: s.date.slice(5).replace("-", "/"),
-    netAsset: s.netAsset,
-    financialAsset: s.financialAsset,
-  }));
-
-  const commonAxisProps = {
-    tick: { fill: "hsl(var(--muted-foreground))", fontSize: 11 },
-    tickLine: false,
-    axisLine: false,
-  };
+  const [daySel, setDaySel] = useState<string | undefined>();
+  const [yearSel, setYearSel] = useState<string | undefined>();
 
   // 선택된 뷰의 대비 금액 — 연: 연도별 마지막 2건, 일: 홈 Hero와 같은 계산(useDayHero)
   let diff: number | null = null;
   let diffPct: number | null = null;
-  let comparisonLabel = "대비";
   let heroTitle = "";
   let heroRange: string | undefined; // 이름 옆 구간(5.191 — 일 `어제 → 지금`, 연 `2025년 말 → 오늘`)
   let heroInProgress = false;        // 연 진행 중 점선 배지
@@ -346,7 +308,6 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
     diffPct = diff !== null && prev && prev.netAsset !== 0
       ? (diff / Math.abs(prev.netAsset)) * 100
       : null;
-    comparisonLabel = "전년 대비";
     // 5.191: 이름 = 그 해(`2026년`) + 진행 중 배지 + 구간 `2025년 말 → 오늘`
     heroTitle = prev && latest ? `${latest.year}년` : "전년 대비";
     heroRange = prev ? `${prev.year}년 말 → 오늘` : undefined;
@@ -357,7 +318,6 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
     heroEnd = latest?.netAsset;
   } else if (activeView === "daily") {
     // 홈 Hero와 같은 계산(useDayHero, 4.95) — 비교 시작 = 어제, 끝 = 실시간 순자산
-    comparisonLabel = "전일 대비";
     heroTitle = dayHero.kind === "ok" ? dayHero.title : "오늘";
     heroRange = dayHero.kind === "ok" ? dayHero.range : undefined;
     if (dayHero.kind === "ok") {
@@ -412,6 +372,41 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   }
   const yearModel = closedModel ?? firstYear ?? (openModel && heroPrevYear !== null && openModel.target.start?.year === heroPrevYear ? openModel : null);
 
+  // 일별 막대(5.191) — 30일 원본(일요일 정리 후) 기록마다 1칸, 증감 = 바로 앞 기록 대비. 오늘 칸 = Hero(지금 값·Hero 증감, 점선)
+  const dayBars = useMemo((): PeriodBar[] => {
+    if (activeView !== "daily") return [];
+    const live = dayHero.kind === "ok" ? dayHero : null;
+    const recs = live ? allDailySnapshots.filter((r) => r.date < todayKst) : allDailySnapshots;
+    const bars: PeriodBar[] = recs.map((r, i) => {
+      const prev = i > 0 ? recs[i - 1] : null;
+      return {
+        id: r.date, label: mdOf(r.date), net: r.netAsset, diff: prev ? r.netAsset - prev.netAsset : null,
+        name: `${mdOf(r.date)} 기록`, vsLabel: prev ? `${mdOf(prev.date)} 기록 대비` : undefined, ariaName: `${mdOf(r.date)} 기록`,
+      };
+    });
+    if (live) {
+      bars.push({
+        id: "today", label: "오늘", net: live.end, diff: live.delta, current: true,
+        name: "오늘 · 지금", vsLabel: `${mdOf(live.startDate)} 기록 대비`, ariaName: "오늘 지금",
+      });
+    }
+    return bars;
+  }, [activeView, allDailySnapshots, dayHero, todayKst]);
+
+  // 연도별 막대 — 연도 항목마다 1칸, 증감 = 바로 앞 항목 대비. 올해는 진행 중(점선). 1/1~1/10은 지난 해 결산 칸을 먼저 고른다
+  const yearBars: PeriodBar[] = allYearlyData.map((y, i) => {
+    const prev = i > 0 ? allYearlyData[i - 1] : null;
+    const current = y.year === kstYear() && !closedModel;
+    return {
+      id: String(y.year), label: String(y.year), net: y.netAsset, diff: prev ? y.netAsset - prev.netAsset : null, current,
+      name: `${y.year}년${current ? " · 진행 중" : closedModel?.target.year === y.year ? " 결산" : ""}`,
+      vsLabel: prev ? `${prev.year}년 말 대비` : undefined, ariaName: `${y.year}년`,
+    };
+  });
+  const yearDefaultId = closedModel && yearBars.some((b) => b.id === String(closedModel.target.year))
+    ? String(closedModel.target.year)
+    : yearBars.at(-1)?.id ?? "";
+
   // 렌더마다 prev.note를 재판정(동기화로 값이 바뀌어도 저장 0)
   const autoCaption = view && activeView === "yearly" ? yearlyAutoCaption(heroPrev, snapshotVersion >= 0 ? readMonthlySnapshots() : []) : null;
 
@@ -463,272 +458,58 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
         ? <YearSettlementBlock key="year" status="error" />
         : yearModel && <YearSettlementBlock key="year" model={yearModel} />}
       {activeView === "daily" && dayHero.kind === "ok" && <CauseBlock key="day" scope="week" period="day" mapped={dayHero.mapped} estimatedLabel="추정" />}
-      <Card className={view ? `${SECTION} ${BODY_ENTER} py-4 gap-0` : ASSET_THEME.contentCard}>
-        {!view && <CardHeader className={ASSET_THEME.contentPad}>
-          <div className="flex items-start justify-between gap-2">
-            <div className="space-y-1.5 min-w-0">
-              <div className="flex items-center gap-1.5">
-                <CardTitle className={PAGE_TITLE}>순자산 변화</CardTitle>
-              </div>
-              <CardDescription>순자산 추이와 이번 달 일별 변화</CardDescription>
+      {/* 기간 기록 막대(5.191) — 일 = 기록한 날마다 1칸 + 오늘(지금, 점선), 연 = 연도별. 높이 = 순자산, 숫자 = 앞 기록 대비 */}
+      {activeView === "daily" ? (
+        dayBars.length > 0 && (
+          <PeriodBars
+            key="day"
+            period="day"
+            title="일별 기록"
+            hint={DAY_BARS_HINT}
+            headRight={recordStats && recordStats.streakDays > 0 ? (
+              <span data-testid="day-record-stats">
+                연속 <span className="font-semibold text-foreground">{recordStats.streakDays}일</span>
+                <span className="mx-1">·</span>
+                기록률 <span className="font-semibold text-foreground">{Math.round(recordStats.monthRate * 100)}%</span>
+              </span>
+            ) : undefined}
+            legendTail="종가 기준"
+            bars={dayBars}
+            selectedId={daySel ?? dayBars[dayBars.length - 1].id}
+            onSelect={setDaySel}
+          />
+        )
+      ) : allYearlyData.length === 0 ? (
+        <section className={`${SECTION} ${BODY_ENTER}`}>
+          <div className="flex min-h-40 items-center justify-center rounded-lg bg-muted/30 px-4 py-6">
+            <div className="text-center">
+              <p className="text-muted-foreground text-sm">등록된 연도별 데이터가 없습니다.</p>
+              <YearlyAddLink />
             </div>
-            <InlineSelector
-              value={activeView}
-              onChange={setActiveView}
-              options={NET_ASSET_OPTIONS}
-              ariaLabel="기간 선택"
-            />
           </div>
-        </CardHeader>}
-        <CardContent className={`space-y-6 ${ASSET_THEME.contentPad}`}>
-          {/* Hero — 현재 순자산 + 선택된 뷰에 따른 대비 금액(비제어 모드만, 제어 모드는 위 ChangeHero) */}
-          {!view && (() => {
-            const netAssetLayout = getPriceLayout(summary.netAsset);
+        </section>
+      ) : (
+        <PeriodBars
+          key="year"
+          period="year"
+          title="연도별 기록"
+          hint={YEAR_BARS_HINT}
+          bars={yearBars}
+          selectedId={yearSel ?? yearDefaultId}
+          onSelect={setYearSel}
+          detail={(b) => {
+            const item = allYearlyData.find((y) => String(y.year) === b.id);
+            // 지난 해만 수정·삭제(올해 항목은 종가 기준 자동 기록)
+            if (!item || item.year === currentYear) return null;
             return (
-              <div>
-                <p className="text-sm text-muted-foreground font-semibold">현재 순자산</p>
-                <p className={`text-2xl font-bold tabular-nums ${ASSET_THEME.important}`}>{netAssetLayout.primary}</p>
-                {netAssetLayout.secondary && (
-                  <p className="text-sm text-foreground">{netAssetLayout.secondary}</p>
-                )}
-                {diff !== null && diffPct !== null && (
-                  <p className="text-sm mt-1">
-                    <span className="text-muted-foreground">{comparisonLabel} </span>
-                    <span className={`font-semibold tabular-nums ${getProfitLossColor(diff)}`}>
-                      {diff >= 0 ? "+" : ""}{formatPriceByMode(diff)} ({diff >= 0 ? "+" : ""}{diffPct.toFixed(1)}%)
-                    </span>
-                  </p>
-                )}
+              <div className="mt-2 flex gap-2">
+                <Button size="sm" variant="secondary" data-testid="period-detail-edit" className="min-h-10" onClick={() => handleEdit(item)}>수정</Button>
+                <Button size="sm" variant="secondary" data-testid="period-detail-delete" className="min-h-10" onClick={() => handleDelete(item.year)}>삭제</Button>
               </div>
             );
-          })()}
-
-          <Tabs value={activeView} onValueChange={(v) => setActiveView(v as NetAssetView)}>
-
-            {/* ── 연도별 탭 ── */}
-            <TabsContent value="yearly">
-              {last5YearsData.length === 0 ? (
-                <div className="flex h-64 items-center justify-center rounded-lg border border-dashed">
-                  <div className="text-center">
-                    <p className="text-muted-foreground text-sm">등록된 연도별 데이터가 없습니다.</p>
-                    <YearlyAddLink />
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  <ChartContainer config={chartConfig} className="h-[260px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={last5YearsData} margin={{ top: 28, right: 20, bottom: 5, left: 10 }}>
-                        <defs>
-                          <linearGradient id="gradNetAsset" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor={NET_COLOR} stopOpacity={0.3} />
-                            <stop offset="95%" stopColor={NET_COLOR} stopOpacity={0.05} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                        <XAxis dataKey="year" {...commonAxisProps} />
-                        <YAxis
-                          {...commonAxisProps}
-                          tickFormatter={(v) => formatShortCurrency(v)}
-                          width={55}
-                        />
-                        <ChartTooltip
-                          content={
-                            <ChartTooltipContent
-                              formatter={(value) => formatShortCurrency(value as number)}
-                            />
-                          }
-                        />
-                        <Area
-                          type="monotone"
-                          dataKey="netAsset"
-                          strokeWidth={3}
-                          fill="url(#gradNetAsset)"
-                          stroke={MAIN_PALETTE[0]}
-                          dot={{
-                            fill: MAIN_PALETTE[0],
-                            r: 5,
-                            stroke: MAIN_PALETTE[0],
-                            strokeWidth: 2,
-                          }}
-                          activeDot={{
-                            fill: MAIN_PALETTE[0],
-                            r: 5,
-                            stroke: MAIN_PALETTE[0],
-                            strokeWidth: 2,
-                          }}
-                        >
-                          <LabelList
-                            dataKey="netAsset"
-                            position="top"
-                            offset={13}
-                            formatter={(v: number) => formatShortCurrency(v)}
-                            style={{ fill: "var(--foreground)", fontSize: 12, fontWeight: 600 }}
-                          />
-                        </Area>
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </ChartContainer>
-
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-semibold text-muted-foreground">연도별 순자산</h4>
-                    <div className="space-y-2">
-                      {allYearlyData.map((item, idx) => {
-                        const isCurrentYear = item.year === currentYear;
-                        const prev = allYearlyData[idx - 1];
-                        const diff = prev ? item.netAsset - prev.netAsset : null;
-                        const diffPct = prev && prev.netAsset !== 0
-                          ? ((diff! / Math.abs(prev.netAsset)) * 100).toFixed(1)
-                          : null;
-                        return (
-                          <div
-                            key={item.year}
-                            className={`group flex items-center justify-between rounded-lg p-3 ${isCurrentYear ? "bg-primary/5" : ""}`}
-                          >
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-sm font-semibold text-muted-foreground">{item.year}년</span>
-                                {isCurrentYear && (
-                                  <Badge variant="outline" className={`${ASSET_THEME.categoryBox} text-foreground`}>
-                                    올해
-                                  </Badge>
-                                )}
-                                {diff !== null && diffPct !== null && (
-                                  <span className={`text-sm font-medium ${getProfitLossColor(diff)}`}>
-                                    {diff >= 0 ? "+" : ""}{formatPriceByMode(diff)} ({diff >= 0 ? "+" : ""}{diffPct}%)
-                                  </span>
-                                )}
-                              </div>
-                              <p className={`text-sm font-bold ${isCurrentYear ? ASSET_THEME.important : ASSET_THEME.text.default}`}>
-                                {formatPriceByMode(item.netAsset)}
-                              </p>
-                            </div>
-                            {!isCurrentYear && (
-                              <div className="flex gap-2">
-                                <Button size="icon" variant="secondary" className={ASSET_THEME.cardActionButton} title="수정" aria-label="순자산 수정" onClick={() => handleEdit(item)}>
-                                  <Pencil className="size-3.5" />
-                                </Button>
-                                <Button size="icon" variant="secondary" className={ASSET_THEME.cardActionButton} title="삭제" aria-label="순자산 삭제" onClick={() => handleDelete(item.year)}>
-                                  <Trash2 className="size-3.5" />
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </TabsContent>
-
-            {/* ── 일별 탭 (7×5 달력 그리드) ── */}
-            <TabsContent value="daily">
-              {(() => {
-                const currentMonthStr = new Date(Date.now() + 9 * 60 * 60 * 1000)
-                  .toISOString().split("T")[0].substring(0, 7);
-                const todayStr = new Date(Date.now() + 9 * 60 * 60 * 1000)
-                  .toISOString().split("T")[0].slice(5).replace("-", "/");
-                const firstDayOfWeek = new Date(`${currentMonthStr}-01`).getDay();
-                const cells = Array.from({ length: 35 }, (_, i) => {
-                  const dayNum = i - firstDayOfWeek + 1;
-                  if (dayNum < 1 || dayNum > 31) return null;
-                  const dateStr = `${currentMonthStr.slice(5)}/${String(dayNum).padStart(2, "0")}`;
-                  const found = dailyChartData.find(d => d.date === dateStr);
-                  return found ?? { date: dateStr, netAsset: null as unknown as number, financialAsset: null as unknown as number };
-                });
-
-                if (dailyChartData.length === 0) {
-                  return (
-                    <div className="flex h-64 items-center justify-center rounded-lg border border-dashed">
-                      <div className="text-center">
-                        <p className="text-muted-foreground text-sm">올해 일별 데이터가 없습니다.</p>
-                        <p className="text-muted-foreground text-sm">페이지 접속 시 자동으로 기록됩니다.</p>
-                      </div>
-                    </div>
-                  );
-                }
-
-                const [yearStr, monthStr] = currentMonthStr.split("-");
-                return (
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                      <p className="text-sm font-semibold text-muted-foreground">
-                        {yearStr}년 {parseInt(monthStr)}월
-                        {/* 달력은 마감 기록, 위 Hero는 실시간 — 기준 차이 캡션(4.95, 기존 헤더 칩 문구 재사용) */}
-                        <span data-testid="day-calendar-basis" className="ml-1.5 whitespace-nowrap text-2xs font-normal">종가 기준</span>
-                      </p>
-                      {recordStats && recordStats.streakDays > 0 && (
-                        <p className="text-sm text-muted-foreground tabular-nums">
-                          연속 <span className="font-semibold text-foreground">{recordStats.streakDays}일</span> 기록
-                          <span className="mx-1">·</span>
-                          기록률 <span className="font-semibold text-foreground">{Math.round(recordStats.monthRate * 100)}%</span>
-                        </p>
-                      )}
-                    </div>
-                    <div className="space-y-0.5">
-                      {/* 요일 헤더 */}
-                      <div className="grid grid-cols-7 gap-0.5">
-                        {["일", "월", "화", "수", "목", "금", "토"].map(d => (
-                          <div key={d} className="text-center text-xs font-medium text-muted-foreground py-1">{d}</div>
-                        ))}
-                      </div>
-                      {/* 주 단위 행 */}
-                      {Array.from({ length: Math.ceil(cells.length / 7) }, (_, weekIdx) => (
-                        <div key={weekIdx} className="grid grid-cols-7 gap-0.5">
-                          {cells.slice(weekIdx * 7, weekIdx * 7 + 7).map((cell, i) => {
-                            if (!cell) {
-                              return <div key={`empty-${weekIdx}-${i}`} className="rounded-md bg-muted/5 h-12 sm:h-14" />;
-                            }
-                            const hasData = cell.netAsset !== null;
-                            const isToday = cell.date === todayStr;
-                            // 직전 기록 = 30일 롤링 전체에서 찾는다(월초 1일 칸도 전달 마지막 기록 대비, 4.95)
-                            const prev = hasData ? prevDailyRecord(allDailySnapshots, `${currentMonthStr}-${cell.date.slice(3)}`) : null;
-                            const diff = hasData && prev ? cell.netAsset - prev.netAsset : null;
-                            // 모바일 셀 텍스트 가용폭은 약 42.6px = (390 − layout px-3 24 − gap 12) / 7 − p-1 8.
-                            // 금액은 text-xs로 그 안에 들어가지만, overflow-hidden으로 예상 못 한 자릿수가
-                            // 나와도 옆 칸을 침범하지 않게 봉쇄한다. (단위가 둘째 줄로 wrap되는 2줄 레이아웃이라
-                            // whitespace-nowrap은 쓰지 않는다 — 한 줄로 묶으면 오히려 확실히 넘친다)
-                            return (
-                              <div
-                                key={cell.date}
-                                className={`rounded-md border p-1 max-sm:px-0 flex flex-col transition-colors relative overflow-hidden ${hasData ? "h-24 sm:h-28" : "h-12 sm:h-14"} ${isToday ? "border-primary bg-primary/5" : hasData ? "border-border hover:bg-muted/30" : "border-transparent bg-muted/5"}`}
-                              >
-                                <p className={`absolute top-1 left-1 text-xs font-medium tabular-nums leading-none ${isToday ? "text-foreground font-semibold" : hasData ? "text-muted-foreground" : "text-muted-foreground/90"}`}>
-                                  {parseInt(cell.date.split("/")[1])}
-                                </p>
-                                {hasData ? (
-                                  <div className="flex flex-col items-center justify-center gap-[5px] pt-[17px] sm:pt-[25px] w-full">
-                                    <p className={`text-2xs md:text-xs tracking-tighter sm:tracking-normal font-bold leading-none text-center tabular-nums w-full ${ASSET_THEME.important}`}>
-                                      <span className="hidden max-[375px]:inline">{formatNarrowKRW(cell.netAsset, { tiny: true })}</span>
-                                      <span className="hidden min-[375px]:max-sm:inline">{formatNarrowKRW(cell.netAsset)}</span>
-                                      <span className="hidden sm:inline">{formatShortCurrencyDecimal(cell.netAsset)}</span>
-                                    </p>
-                                    {diff !== null ? (
-                                      <p data-testid="day-cell-diff" className={`text-2xs md:text-xs tracking-tighter sm:tracking-normal font-semibold leading-none text-center tabular-nums sm:pt-1 w-full ${getProfitLossColor(diff)}`}>
-                                        <span className="hidden max-[375px]:inline">{formatNarrowKRW(diff, { signed: true, tiny: true })}</span>
-                                        <span className="hidden min-[375px]:max-sm:inline">{formatNarrowKRW(diff, { signed: true })}</span>
-                                        <span className="hidden sm:inline">{diff > 0 ? "+" : ""}{formatShortCurrency(diff)}</span>
-                                      </p>
-                                    ) : null}
-                                  </div>
-                                ) : null}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ))}
-                    </div>
-                    <div className="text-sm text-muted-foreground text-right border-t border-border dark:border-border/40 pt-2">
-                      총 {dailyChartData.length}일 기록됨
-                    </div>
-                  </div>
-                );
-              })()}
-            </TabsContent>
-          </Tabs>
-        </CardContent>
-      </Card>
+          }}
+        />
+      )}
 
       {/* 연도별 추가/수정 다이얼로그 — 트리거는 외부(CustomEvent)에서 발화 */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

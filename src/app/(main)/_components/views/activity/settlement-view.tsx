@@ -100,7 +100,8 @@ export function SettlementView({ initialMonth, source, focus }: { initialMonth?:
 
   // 월별 기록 바로 가기(4.83) — 월 탭 렌더 후 카드로 1회 스크롤(reduced-motion이면 즉시). 해시·저장에는 남기지 않는다
   const focusedRef = useRef(false);
-  const logShown = !!computed.ok && computed.value.window.kind !== "first_month" && !computed.value.window.firstRecord && log.recordedCount >= 2;
+  // 5.191: 기록된 달이 1개 이상이면 월별 막대(첫 달은 `첫 기록` 칸 1개)
+  const logShown = !!computed.ok && log.recordedCount >= 1;
   useEffect(() => {
     if (focus !== "monthly-log" || focusedRef.current || !logShown) return;
     focusedRef.current = true;
@@ -185,8 +186,8 @@ export function SettlementView({ initialMonth, source, focus }: { initialMonth?:
 
       {!limited && <CompositionBlock key={`composition-${month}`} w={w} liveBreakdown={live.breakdown} />}
 
-      {/* 월별 기록(#127 R3) — 기록된 달(저장된 달 ∪ 이번 달) 2개 이상일 때만 인라인 카드. key 없음(월 이동에 리마운트하지 않음) */}
-      {!limited && log.recordedCount >= 2 && <MonthlyLogBlock log={log} today={today} />}
+      {/* 월별 막대(5.191) — 기록된 달마다 1칸, 칸 선택 = 선택 달(Hero ‹ ›와 같은 상태). key 없음(월 이동에 리마운트하지 않음) */}
+      {logShown && <MonthlyLogBlock log={log} today={today} month={month} onSelect={setMonth} />}
 
       {!limited && (() => {
         // AI 질문(#54) — 화면에 보이는 결산 값만 담아 복사. 서버 전송 없음(클립보드만)
