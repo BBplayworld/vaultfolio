@@ -114,11 +114,16 @@ describe("규약 — 조작 0·중립 색·금지어·내 금액 없음", () => 
     expect(h).not.toContain("benchmark-meter");
     expect(h).not.toContain("benchmark-comp-brief-mine");
   });
-  it("손익색·주황·brand 0, 전환·hover 효과 0", () => {
+  it("손익색·주황·brand 0(내 구간 칸 주황 1건만), 전환·hover 효과 0", () => {
     for (const raw of states) {
       const s = stripMore(raw);
+      // 5.192 R1(대표 승인 11-30): 내 구간 칸만 순자산 주황 면. 그 칸 1곳에만 있고 다른 곳엔 없다
+      const MINE_ORANGE = "bg-orange-600 dark:bg-orange-400";
+      const mineCells = s.match(/<span[^>]*data-testid="benchmark-meter-cell-\d"[^>]*data-mine="true"[^>]*>/g) ?? [];
+      for (const c of mineCells) expect(c).toContain(MINE_ORANGE);
+      expect(s.split(MINE_ORANGE).length - 1).toBe(mineCells.length);
       // 제목 아이콘(SectionHeader tone=brand의 text-primary 1건)은 공용 헤더 규약 — 그 밖의 계산 색은 0
-      expect(s.replace(/<svg[^>]*>.*?<\/svg>/, "")).not.toMatch(/rose|red-|blue-|orange|amber|primary|brand|sky-/);
+      expect(s.replaceAll(MINE_ORANGE, "").replace(/<svg[^>]*>.*?<\/svg>/, "")).not.toMatch(/rose|red-|blue-|orange|amber|primary|brand|sky-/);
       expect(s).not.toMatch(/transition|hover:|active:|cursor-/);
     }
   });

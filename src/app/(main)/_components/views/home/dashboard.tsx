@@ -189,7 +189,7 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
                 ) : (
                   <>
                     <tspan x="50%" dy="-12" fontSize={12} fill="var(--muted-foreground)">순자산</tspan>
-                    <tspan x="50%" dy="26" fontSize={18} fontWeight={700} fill={screenshotMode ? ASSET_THEME.importantHex : "var(--foreground)"}>{fmt(netAsset)}</tspan>
+                    <tspan x="50%" dy="26" fontSize={18} fontWeight={700} fill={screenshotMode ? ASSET_THEME.importantHex : undefined} className={screenshotMode ? undefined : "fill-orange-700 dark:fill-orange-400"}>{fmt(netAsset)}</tspan>
                   </>
                 )}
               </text>
@@ -440,7 +440,7 @@ export function NetAssetSummaryBox({
 
           <div className="mt-1">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <p className={`text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight ${ASSET_THEME.important}`}>
+              <p className={`text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight ${ASSET_THEME.importantText}`}>
                 {formatPriceByMode(netAsset)}
               </p>
               {change && change.negligible && (
@@ -796,7 +796,6 @@ export function WeekTrendCard({ snapshots }: { snapshots: DailyAssetSnapshot[] }
           const isLast = i === snapshots.length - 1;
           // 값에 정확히 비례한 높이 (반올림 없이) — 어제보다 작으면 막대도 무조건 더 낮음
           const heightPx = MIN_BAR + ((snap.netAsset - baseVal) / range) * (MAX_BAR - MIN_BAR);
-          const barColor = isLast ? MAIN_PALETTE[0] : MAIN_PALETTE[0] + "88";
           const dow = ["일", "월", "화", "수", "목", "금", "토"][new Date(snap.date).getDay()];
           const label = `${snap.date.slice(5)} (${dow})`;
 
@@ -810,9 +809,10 @@ export function WeekTrendCard({ snapshots }: { snapshots: DailyAssetSnapshot[] }
                 <span className="hidden text-2xs font-bold tabular-nums whitespace-nowrap tracking-tighter text-foreground leading-none mb-1 max-[375px]:inline">{formatNarrowKRW(snap.netAsset, { tiny: true })}</span>
                 <span className="hidden text-2xs font-bold tabular-nums whitespace-nowrap tracking-tighter text-foreground leading-none mb-1 min-[375px]:max-sm:inline">{formatNarrowKRW(snap.netAsset)}</span>
                 <span className="hidden text-sm md:text-xs font-bold whitespace-nowrap text-foreground leading-none mb-1 sm:inline">{/* 1억 미만은 앱 표준 `3,172만원`(formatShortCurrency) — 백만원 단위 표기 불일치 해소(#254) */}{Math.abs(snap.netAsset) < 100000000 ? formatShortCurrency(snap.netAsset) : formatShortCurrencyDecimal(snap.netAsset)}</span>
-                <div className="w-full rounded-t-sm" style={{ height: heightPx, backgroundColor: barColor }} />
+                {/* 순자산 막대 = 주황 1색·불투명(5.192 A3, 5.191 C5와 같음). 오늘은 x 라벨 굵기로만 구분 */}
+                <div className={`w-full rounded-t-sm bg-current ${ASSET_THEME.important}`} style={{ height: heightPx }} />
               </div>
-              <span className="text-sm md:text-xs md:whitespace-nowrap text-muted-foreground">{label}</span>
+              <span className={`text-sm md:text-xs md:whitespace-nowrap ${isLast ? "font-bold text-foreground" : "text-muted-foreground"}`}>{label}</span>
             </div>
           );
         })}

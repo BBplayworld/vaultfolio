@@ -88,7 +88,7 @@ export function NetworthBenchmarkBlock({ netAsset, realEstateCount, stats = HOUS
               </div>
               <div data-testid="benchmark-meter" role="img" aria-label={meterLabel} className="mt-1 flex gap-0.5">
                 {v.rows.map((row, i) => (
-                  <span key={i} aria-hidden data-testid={`benchmark-meter-cell-${i}`} data-mine={row.mine ? "true" : undefined} className={`h-3 flex-1 rounded-sm ${row.mine ? "bg-foreground" : "bg-foreground/20"}`} />
+                  <span key={i} aria-hidden data-testid={`benchmark-meter-cell-${i}`} data-mine={row.mine ? "true" : undefined} className={`h-3 flex-1 rounded-sm ${row.mine ? "bg-orange-600 dark:bg-orange-400" : "bg-foreground/20"}`} />
                 ))}
               </div>
               <p aria-hidden className="mt-1.5 flex justify-between gap-2 text-xs text-muted-foreground tabular-nums">
