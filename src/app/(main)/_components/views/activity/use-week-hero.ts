@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { readExchangeHistory } from "@/lib/finance/profit-utils";
+import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import { signed } from "./change-hero";
 import { computeAttributionView, resolveWeekHero, weekFallbackSince, weekSinceDate, weekToday, type AttributionView, type WeekHero } from "./week-attribution";
 
@@ -25,10 +26,11 @@ export function useWeekHero(): WeekHeroValue {
   const { assetData, exchangeRates, snapshotVersion, getAssetSummary } = useAssetData();
   const today = weekToday();
   const summary = getAssetSummary();
+  const dividendIds = useDividendTxIds(); // 배당 입금 줄(5.190)
   const view = useMemo(
     () => {
       const daily = readDailySnapshots();
-      const args = { assetData, rates: exchangeRates, summary, daily, monthly: readMonthlySnapshots(), exchangeHistory: readExchangeHistory() };
+      const args = { assetData, rates: exchangeRates, summary, daily, monthly: readMonthlySnapshots(), exchangeHistory: readExchangeHistory(), dividendIds };
       const first = computeAttributionView({ ...args, sinceDate: weekSinceDate(today) });
       // 휴면 복귀(비교 시작이 14일 초과 전) — 이번 주 기록이 2개 이상이면 가장 이른 기록부터 'M/D 이후'(4.92). 판정 표는 그대로
       if (resolveWeekHero(first, today).kind !== "insufficient") return first;
@@ -36,7 +38,7 @@ export function useWeekHero(): WeekHeroValue {
       return fallback ? computeAttributionView({ ...args, sinceDate: fallback }) : first;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [assetData, exchangeRates, snapshotVersion, today],
+    [assetData, exchangeRates, snapshotVersion, today, dividendIds],
   );
   const hero = resolveWeekHero(view, today);
   const decomposed = view && (hero.kind === "recent" || hero.kind === "since") ? view : null;

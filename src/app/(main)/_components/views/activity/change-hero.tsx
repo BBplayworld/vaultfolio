@@ -10,7 +10,7 @@ import { ChevronDown, ListChecks } from "lucide-react";
 import { formatPriceByMode } from "@/lib/number-utils";
 import { getProfitLossColor } from "@/config/theme";
 import type { AssetData, MonthlyAssetSnapshot } from "@/types/asset";
-import { computeAttributionBetween, type buildLiveAttributionCurr } from "@/lib/report/asset-report";
+import { computeAttributionBetween, dividendInflowOf, type buildLiveAttributionCurr } from "@/lib/report/asset-report";
 import { estimateLoanInterest, isCashTrackedForTrades, mapSettlementCauses, SETTLEMENT_CAUSE_LABEL, splitLoanCause, type SettlementCause, type SettlementCauses, type SettlementWindow } from "@/lib/report/settlement";
 import { linkedTradeIdOf } from "@/lib/trade/linked-record";
 import { InfoHint } from "../../layout/ui/info-hint";
@@ -272,7 +272,7 @@ export function matchRecordedTransfers(assetData: AssetData, from: string | null
  * 제외(includeStartDay=false, C15). deltaNet은 화면 Hero 증감 — 스냅샷 효과와의 차이는 "기록 안 된 변화"로 흡수.
  * 시작이 없거나 끝이 레거시라 분해할 수 없으면 전액을 "기록 안 된 변화"(예측)로 둔다(합계 항등식 유지).
  */
-export function computeSettlementCauses({ start, end, live, deltaNet, startDate, endDate, liveCash, exchangeHistory, assetData, rates }: {
+export function computeSettlementCauses({ start, end, live, deltaNet, startDate, endDate, liveCash, exchangeHistory, assetData, rates, dividendIds }: {
   start: MonthlyAssetSnapshot | null;
   end: MonthlyAssetSnapshot | null;          // null = 끝이 오늘 실시간
   live: ReturnType<typeof buildLiveAttributionCurr>;
@@ -283,6 +283,7 @@ export function computeSettlementCauses({ start, end, live, deltaNet, startDate,
   exchangeHistory: Record<string, { USD: number; JPY: number }>;
   assetData: AssetData;
   rates: { USD: number; JPY: number };
+  dividendIds?: ReadonlySet<string>; // 배당으로 적은 현금 거래 id(5.190) — 호출처가 읽어 넘긴다. 없으면 종전과 같다
 }): { mapped: SettlementCauses; estimatedLabel: "추정" | "일부 추정"; cashTracked: boolean } {
   const attr = start ? computeAttributionBetween(start, end ?? live, exchangeHistory, assetData, rates, false) : null;
   // 결정 4-4 예외 판정: 시작·끝 현금이 모두 0이고 구간 안 입출금 기록도 없으면 현금 미등록 사용자
@@ -298,6 +299,7 @@ export function computeSettlementCauses({ start, end, live, deltaNet, startDate,
     {
       deltaNet, cashTracked, matchedTransfer: matchRecordedTransfers(assetData, startDate, endDate, rates),
       hasCashRecords: hasCash, estimatedPriceAsUnrecorded: true,
+      ...(attr && dividendIds?.size ? { dividend: dividendInflowOf(attr, assetData, dividendIds, rates, false) } : {}),
     },
   ), effects, assetData, startDate, endDate, hasCash, matchRecordedTransferDetail(assetData, startDate, endDate, rates).viaLoan);
   return { mapped, estimatedLabel: !attr || attr.estimated ? "추정" : "일부 추정", cashTracked };
@@ -307,7 +309,7 @@ export function computeSettlementCauses({ start, end, live, deltaNet, startDate,
  * 연 탭 원인 — 체인 점(앵커 → 올해 enrich 월 …) → 실시간을 구간마다 월 탭과 같은 함수·경계(시작일 제외)로 분해해
  * effects를 이어 붙인다. 실측 구간의 원인은 해당 달 월 탭 원인의 합과 같다. 합계는 deltaNet(Hero 증감)으로 맞춘다.
  */
-export function computeChainCauses({ points, live, deltaNet, endDate, liveCash, exchangeHistory, assetData, rates }: {
+export function computeChainCauses({ points, live, deltaNet, endDate, liveCash, exchangeHistory, assetData, rates, dividendIds }: {
   points: MonthlyAssetSnapshot[];
   live: ReturnType<typeof buildLiveAttributionCurr>;
   deltaNet: number;
@@ -316,14 +318,17 @@ export function computeChainCauses({ points, live, deltaNet, endDate, liveCash, 
   exchangeHistory: Record<string, { USD: number; JPY: number }>;
   assetData: AssetData;
   rates: { USD: number; JPY: number };
+  dividendIds?: ReadonlySet<string>; // 배당으로 적은 현금 거래 id(5.190) — 구간마다 월 탭과 같은 함수로 D를 더한다
 }): { mapped: SettlementCauses; estimatedLabel: "추정" | "일부 추정" } {
   const effects: Parameters<typeof mapSettlementCauses>[0] = [];
   let estimatedSegments = 0;
+  let dividend = 0;
   for (let i = 0; i < points.length; i++) {
     const attr = computeAttributionBetween(points[i], points[i + 1] ?? live, exchangeHistory, assetData, rates, false);
     if (!attr) continue; // 끝점 레거시(체인은 enrich만이라 실시간 끝 외엔 없음) — 차이는 기록 안 된 변화로 흡수
     if (attr.estimated) estimatedSegments++;
     effects.push(...attr.effects);
+    if (dividendIds?.size) dividend += dividendInflowOf(attr, assetData, dividendIds, rates, false);
   }
   const start = points[0];
   const startDate = start ? (start.date ?? null) : null;
@@ -334,29 +339,36 @@ export function computeChainCauses({ points, live, deltaNet, endDate, liveCash, 
     {
       deltaNet, cashTracked, matchedTransfer: matchRecordedTransfers(assetData, startDate, endDate, rates),
       hasCashRecords: hasCash, estimatedPriceAsUnrecorded: true,
+      ...(dividend !== 0 ? { dividend } : {}),
     },
   ), effects, assetData, startDate, endDate, hasCash, matchRecordedTransferDetail(assetData, startDate, endDate, rates).viaLoan);
   return { mapped, estimatedLabel: effects.length === 0 || estimatedSegments === points.length ? "추정" : "일부 추정" };
 }
 
 const CAUSE_TESTID: Record<string, string> = {
-  price: "cause-row-price", valuation: "cause-row-valuation", fx: "cause-row-fx", income: "cause-row-income", loan: "cause-row-loan", unrecorded: "cause-row-unrecorded",
+  price: "cause-row-price", valuation: "cause-row-valuation", fx: "cause-row-fx", dividend: "cause-row-dividend", income: "cause-row-income", loan: "cause-row-loan", unrecorded: "cause-row-unrecorded",
 };
 // 항목 설명(InfoHint) — 대출에는 "상환"·"매수" 문구를 쓰지 않는다(앱 안 이동은 원인이 아님)
 const UNRECORDED_HINT = "새로 등록한 자산이나 직접 고친 잔액처럼, 시세·환율·입출금·대출로 설명되지 않는 금액이에요";
+// 배당 입금(5.190) — 월·연·주 공통. 배당 입금 줄이 보일 때(D ≥ 10원)만 순유입 도움말을 INCOME_HINT_WITH_DIVIDEND로 바꾼다
+export const DIVIDEND_HINT = "현금 입금에 배당으로 적은 금액이에요";
+export const INCOME_HINT_WITH_DIVIDEND = "배당 입금을 뺀 입금에서 출금을 뺀 금액이에요";
 export const CAUSE_HINT: Record<"month" | "year" | "week", Partial<Record<string, string>>> = {
   month: {
+    dividend: DIVIDEND_HINT,
     income: "입금에서 출금을 뺀 금액이에요",
     loan: "대출 이자(추정)와, 늘어난 대출 중 자산에 남지 않은 몫이에요",
     unrecorded: UNRECORDED_HINT,
   },
   year: {
+    dividend: DIVIDEND_HINT,
     income: "입금에서 출금을 뺀 금액이에요",
     loan: "대출 이자(추정)와, 늘어난 대출 중 자산에 남지 않은 몫이에요",
     unrecorded: UNRECORDED_HINT,
   },
   // 주 탭(4.79) — 홈 Hero와 같은 정의(짝 없는 매매 포함 순유입, 대출 잔액 변화 양·음 모두). 이자 추정 없음
   week: {
+    dividend: DIVIDEND_HINT,
     income: "넣고 뺀 돈이에요. 입출금 기록 없이 사고판 금액도 여기에 들어가요",
     loan: "이 기간 대출 잔액 변화예요. 갚아서 줄면 +, 늘면 −로 보여요",
     unrecorded: UNRECORDED_HINT,
@@ -460,9 +472,11 @@ export function CauseBlock({ scope, mapped, estimatedLabel, status, footer, cash
   footer?: ReactNode;
   cashTracked?: boolean;
 }) {
-  const hints = scope === "month" && cashTracked === false
+  const baseHints = scope === "month" && cashTracked === false
     ? { ...CAUSE_HINT.month, income: MONTH_INCOME_HINT_UNTRACKED }
     : CAUSE_HINT[scope];
+  // 배당 입금 줄이 있으면 순유입 도움말에 '배당 입금을 뺀'을 밝힌다(5.190). 없으면 종전 객체 그대로
+  const hints = mapped?.causes.some((c) => c.key === "dividend") ? { ...baseHints, income: INCOME_HINT_WITH_DIVIDEND } : baseHints;
   // 예측 행이 2개 이상이면 행마다 같은 배지를 반복하지 않고 제목 옆에 1개만 둔다(연 탭 B안은 첫 구간이 늘 예측, ui-review)
   const groupEstimated = !status && (mapped?.causes.filter((c) => c.estimated).length ?? 0) >= 2;
   return (

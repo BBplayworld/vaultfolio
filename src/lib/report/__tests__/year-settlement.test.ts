@@ -374,7 +374,7 @@ describe("꺼낸 돈 — 출금 우세(income < 0)일 때만 이름·도움말·
     expect(yearIncomeName(-3 * M)).toBe("꺼낸 돈");
     expect(yearIncomeHint("올해", true, -3 * M)).toBe("올해 출금에서 입금을 뺀 금액이에요");
     expect(yearIncomeHint("올해", false, -3 * M)).toBe("입출금 기록이 없어 올해 판 금액에서 산 금액을 뺀 금액으로 계산했어요");
-    expect(yearHelpText(-3 * M)).toBe("받은 배당은 계좌 잔액에 들어 있어 꺼낸\u00a0돈 또는 기록 안 된 변화에 포함돼요");
+    expect(yearHelpText(-3 * M)).toBe("배당 입금으로 적은 배당은 불어난\u00a0돈에, 적지 않은 배당은 꺼낸\u00a0돈 또는 기록 안 된 변화에 들어가요"); // 5.190 문구
   });
   it("0·양수·묶음 없음: 기존 '넣은 돈'과 기존 문구(정본 상수) 그대로", () => {
     for (const v of [0, 5 * M, null, undefined]) {

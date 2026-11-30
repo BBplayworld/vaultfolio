@@ -41,6 +41,7 @@ import { ASSET_THEME, getProfitLossColor, MAIN_PALETTE, PAGE_TITLE } from "@/con
 import { GROUP_BADGE, SECTION } from "../../layout/ui/report-section";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { readExchangeHistory } from "@/lib/finance/profit-utils";
+import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import { consumeYearlyNetAssetOpenRequest, dispatchOpenYearlyNetAsset } from "../../layout/navigation/asset-dispatch";
 import { trackAssetSave } from "@/lib/analytics/ga";
 import { BODY_ENTER, CauseBlock, ChangeHero } from "./change-hero";
@@ -256,6 +257,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   const summary = useMemo(() => getAssetSummary(), [getAssetSummary]);
   // 체험은 스냅샷 쓰기가 막혀 올해 항목이 없다 — 표시용으로만 올해 항목(지금 순자산)을 더한다(5.189 D4, 저장 0). 운영은 저장된 값 그대로
   const trial = isTrialMode();
+  const dividendIds = useDividendTxIds(); // 올해 결산 배당 입금(5.190)
   const yearData = useMemo(() => {
     const list = trial ? withDisplayCurrentYear(assetData.yearlyNetAssets, kstYear(), summary.netAsset) : assetData.yearlyNetAssets;
     return list === assetData.yearlyNetAssets ? assetData : { ...assetData, yearlyNetAssets: list };
@@ -369,13 +371,13 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
       const ver = snapshotVersion >= 0;
       const model = buildYearSettlementModel({
         assetData: yearData, monthly: ver ? readMonthlySnapshots() : [], daily: ver ? readDailySnapshots() : [],
-        rates: exchangeRates, exchangeHistory: readExchangeHistory(), summary, today: todayKst,
+        rates: exchangeRates, exchangeHistory: readExchangeHistory(), summary, today: todayKst, dividendIds,
       });
       return { model, error: false };
     } catch {
       return { model: null, error: true };
     }
-  }, [view, activeView, snapshotVersion, todayKst, yearData, exchangeRates, summary]);
+  }, [view, activeView, snapshotVersion, todayKst, yearData, exchangeRates, summary, dividendIds]);
   // 첫 해(직전 해 값 없음) — 시작점 기록이 있으면 Hero 제목·증감·시작값을 블록과 같은 점으로 채운다(같은 객체 → AC-8)
   const openModel = yearSettle?.model && !yearSettle.model.target.closed && allYearlyData.at(-1)?.year === yearSettle.model.target.year ? yearSettle.model : null;
   const firstYear = openModel?.firstStart && heroPrevYear === null ? openModel : null;

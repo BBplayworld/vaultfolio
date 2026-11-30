@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { readExchangeHistory } from "@/lib/finance/profit-utils";
+import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import type { SettlementCauses } from "@/lib/report/settlement";
 import { computeAttributionView, mapWeekCauses, weekStartDate, weekToday, type AttributionView } from "./week-attribution";
 
@@ -43,18 +44,19 @@ export function useDayHero(enabled: boolean): DayHero {
   const { assetData, exchangeRates, snapshotVersion, getAssetSummary } = useAssetData();
   const today = weekToday();
   const summary = getAssetSummary();
+  const dividendIds = useDividendTxIds(); // 배당 입금 줄(5.190)
   return useMemo(
     () => {
       if (!enabled) return { kind: "empty" } as DayHero;
       const yesterday = dayYesterday(today);
       const view = computeAttributionView({
         assetData, rates: exchangeRates, summary, daily: readDailySnapshots(), monthly: readMonthlySnapshots(),
-        exchangeHistory: readExchangeHistory(), sinceDate: yesterday,
+        exchangeHistory: readExchangeHistory(), sinceDate: yesterday, dividendIds,
       });
       return resolveDayHero(view, yesterday, summary.netAsset);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [enabled, assetData, exchangeRates, snapshotVersion, today],
+    [enabled, assetData, exchangeRates, snapshotVersion, today, dividendIds],
   );
 }
 

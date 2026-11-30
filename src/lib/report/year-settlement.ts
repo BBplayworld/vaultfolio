@@ -121,11 +121,11 @@ export function isYearCashTracked(assetData: AssetData, start: MonthlyAssetSnaps
 // ── 3묶음 매핑 ───────────────────────────────────────────────────
 
 const NOISE = 10; // settlement.ts NOISE_WON과 같은 값 — 10원 미만은 숨긴다
-const GROWTH_KEYS = ["price", "valuation", "fx"] as const;
+const GROWTH_KEYS = ["price", "valuation", "fx", "dividend"] as const; // 배당 입금(5.190)은 불어난 돈 하위 행 마지막
 
 export interface YearGroups {
   income: number | null;                                             // 넣은 돈(순유입)
-  growth: { amount: number; rows: SettlementCause[] } | null;        // 불어난 돈(시세 변동 + 평가 갱신 + 환율 효과)
+  growth: { amount: number; rows: SettlementCause[] } | null;        // 불어난 돈(시세 변동 + 평가 갱신 + 환율 효과 + 배당 입금)
   loan: number | null;                                               // 빠져나간 돈(대출)
   unrecorded: SettlementCause | null;                                // 기록 안 된 변화(묶음 밖 1행)
 }
@@ -193,10 +193,10 @@ export function yearPeriodLabel(period: YearPeriodRow, skipped: boolean): string
 
 // 문구 단일 출처 — 금지어 테스트(AC-6) 대상. 도움말 2개의 묶음 이름 안 공백은 U+00A0(팝오버 288px에서 이름이 줄 사이로 갈리지 않게, C114)
 export const YEAR_SETTLE_COPY = {
-  help: "받은 배당은 계좌 잔액에 들어 있어 넣은 돈 또는 기록 안 된 변화에 포함돼요",
+  help: "배당 입금으로 적은 배당은 불어난 돈에, 적지 않은 배당은 넣은 돈 또는 기록 안 된 변화에 들어가요",
   income: "넣은 돈",
   incomeOut: "꺼낸 돈", // 출금이 더 많은 해(income < 0)에만 첫 묶음 이름으로 쓴다
-  helpOut: "받은 배당은 계좌 잔액에 들어 있어 꺼낸 돈 또는 기록 안 된 변화에 포함돼요",
+  helpOut: "배당 입금으로 적은 배당은 불어난 돈에, 적지 않은 배당은 꺼낸 돈 또는 기록 안 된 변화에 들어가요",
   growth: "불어난 돈",
   loan: "빠져나간 돈",
   loanHint: "추정한 대출 이자와, 늘어난 대출 중 자산에 남지 않은 몫이에요",
@@ -212,6 +212,7 @@ const GROWTH_SINGLE_HINT: Record<(typeof GROWTH_KEYS)[number], string> = {
   price: "시세 변동으로 달라진 금액이에요",
   valuation: "평가 갱신으로 달라진 금액이에요",
   fx: "환율 효과로 달라진 금액이에요",
+  dividend: "현금 입금에 배당으로 적은 금액이에요", // 월 원인 DIVIDEND_HINT와 같은 문장(5.190)
 };
 
 export const yearConclusionText = (phrase: string, c: { n: number; m: number }) =>
@@ -221,10 +222,11 @@ export const yearPeriodNoteText = (period: YearPeriodRow) => `${period.month + 1
 export const isYearIncomeOut = (income: number | null | undefined) => income != null && income < 0;
 export const yearIncomeName = (income: number | null | undefined) => (isYearIncomeOut(income) ? YEAR_SETTLE_COPY.incomeOut : YEAR_SETTLE_COPY.income);
 export const yearHelpText = (income: number | null | undefined) => (isYearIncomeOut(income) ? YEAR_SETTLE_COPY.helpOut : YEAR_SETTLE_COPY.help);
-export const yearIncomeHint = (phrase: string, cashTracked: boolean, income?: number | null) =>
+// hasDividend(5.190): 불어난 돈에 배당 입금 행이 있으면 넣은 돈(꺼낸 돈)에서 배당 입금을 뺐음을 밝힌다. 없으면 종전 문장
+export const yearIncomeHint = (phrase: string, cashTracked: boolean, income?: number | null, hasDividend = false) =>
   isYearIncomeOut(income)
-    ? (cashTracked ? `${phrase} 출금에서 입금을 뺀 금액이에요` : `입출금 기록이 없어 ${phrase} 판 금액에서 산 금액을 뺀 금액으로 계산했어요`)
-    : (cashTracked ? `${phrase} 입금에서 출금을 뺀 금액이에요` : `입출금 기록이 없어 ${phrase} 사고판 금액의 차이로 계산했어요`);
+    ? (cashTracked ? (hasDividend ? `${phrase} 출금에서 배당 입금이 아닌 입금을 뺀 금액이에요` : `${phrase} 출금에서 입금을 뺀 금액이에요`) : `입출금 기록이 없어 ${phrase} 판 금액에서 산 금액을 뺀 금액으로 계산했어요`)
+    : (cashTracked ? (hasDividend ? `${phrase} 배당 입금을 뺀 입금에서 출금을 뺀 금액이에요` : `${phrase} 입금에서 출금을 뺀 금액이에요`) : `입출금 기록이 없어 ${phrase} 사고판 금액의 차이로 계산했어요`);
 export const yearGrowthSingleHint = (row: SettlementCause) => GROWTH_SINGLE_HINT[row.key as (typeof GROWTH_KEYS)[number]];
 export const yearPeriodDateText = (period: YearPeriodRow) => `${mdOf(period.until)} 기록까지`;
 /** 1월 초 머리 줄 기준 — `2025년 말 → 2026년 말`, 첫 해는 `11/3 → 2026년 말` */

@@ -279,7 +279,8 @@ export function settlementGaResult(w: SettlementWindow): "settled" | "in_progres
 
 // ── 표시 매핑: 엔진 키 15종 → 결산 5항목 ──────────────────────────────
 
-export type SettlementCauseKey = "price" | "valuation" | "fx" | "income" | "loan" | "unrecorded";
+// dividend = 배당 입금(5.190) — income에서 떼어 낸 몫. 엔진 효과 키가 아니라 표시 매핑 단계에서만 생긴다
+export type SettlementCauseKey = "price" | "valuation" | "fx" | "dividend" | "income" | "loan" | "unrecorded";
 
 export interface SettlementCause {
   key: SettlementCauseKey;
@@ -317,6 +318,9 @@ export function mapSettlementCauses(
     matchedTransfer?: number;           // 출금 ↔ 매수·상환 짝(+) − 연결 입금 ↔ 매도 짝(−), KRW
     hasCashRecords?: boolean;           // 구간 안 현금 거래 존재 — 있으면 "입출금을 기록하면" 안내를 띄우지 않음
     estimatedPriceAsUnrecorded?: boolean; // 예측 구간의 통합 시세 잔차는 시세가 아니라 기록 안 된 변화(예측)
+    // 배당 입금 D(5.190, dividendInflowOf 합) — 순유입 = round(기존 순유입) − round(D). 다른 항목·기록 안 된 변화는 그대로.
+    // round(D) < 10원이면 없는 것으로 본다(미지정·0 = 종전과 같은 결과)
+    dividend?: number;
   },
 ): SettlementCauses {
   const acc = { price: 0, valuation: 0, fx: 0, income: 0 };
@@ -348,11 +352,14 @@ export function mapSettlementCauses(
     income: Math.round(acc.income),
   };
   const unrecorded = deltaNet - rounded.price - rounded.valuation - rounded.fx - rounded.income;
+  const dividend = Math.round(ctx.dividend ?? 0);
+  const hasDividend = dividend >= NOISE_WON;
   const all: SettlementCause[] = [
     { key: "price", amount: rounded.price, estimated: est.price },
     { key: "valuation", amount: rounded.valuation, estimated: est.valuation },
     { key: "fx", amount: rounded.fx, estimated: est.fx },
-    { key: "income", amount: rounded.income, estimated: est.income },
+    ...(hasDividend ? [{ key: "dividend" as const, amount: dividend, estimated: false }] : []), // 기록값이라 추정 아님
+    { key: "income", amount: hasDividend ? rounded.income - dividend : rounded.income, estimated: est.income },
     { key: "unrecorded", amount: unrecorded, estimated: est.unrecorded },
   ];
   return {
@@ -363,10 +370,14 @@ export function mapSettlementCauses(
   };
 }
 
+/** 배당 입금 이름(5.190) — 결산·홈·주·원인 기록 목록·AI 질문 공용. 입금 폼·저장 토스트·입출금 배지와 같은 말(C133) */
+export const DIVIDEND_CAUSE_LABEL = "배당 입금";
+
 export const SETTLEMENT_CAUSE_LABEL: Record<SettlementCauseKey, string> = {
   price: "시세 변동",
   valuation: "평가 갱신",
   fx: "환율 효과",
+  dividend: DIVIDEND_CAUSE_LABEL,
   income: "순유입",
   loan: "대출",
   unrecorded: "기록 안 된 변화",
