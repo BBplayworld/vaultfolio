@@ -259,15 +259,16 @@ export function settlementRangeLabel(w: SettlementWindow): string {
 const monthNum = (month: string) => Number(month.slice(5, 7));
 
 /**
- * 결산 이름 — 팁·허브·결산 화면 공용 1곳(4.94). settled "N월 결산", range "M/D → M/D 변화",
- * in_progress·첫 달 "N월"(진행 중 여부는 inProgress로 — 결산 화면은 배지, 허브는 " · 진행 중" 텍스트).
- * 월 이름만 해가 다르면 "25년 " 접두, range 날짜는 M/D.
+ * 결산 이름 — 팁·허브·결산 화면 공용 1곳(4.94). settled "N월 결산", in_progress·range·첫 달 "N월"
+ * (진행 중 여부는 inProgress로 — 결산 화면은 점선 배지, 허브는 " · 진행 중" 텍스트).
+ * 5.191: 날짜 구간만으로 된 이름(range "M/D → M/D 변화")을 없앴다 — 이번 달 range는 "N월"·진행 중, 지난 달 range(처음 맞는 결산)는 "N월"(배지 없음).
+ * 월 이름만 해가 다르면 "25년 " 접두.
  */
 export function settlementWindowName(w: SettlementWindow, today: string): { name: string; inProgress: boolean } {
-  if (w.kind === "range") return { name: `${settlementRangeLabel(w)} 변화`, inProgress: false };
   const prefix = w.month.slice(0, 4) === today.slice(0, 4) ? "" : `${w.month.slice(2, 4)}년 `;
   const base = `${prefix}${monthNum(w.month)}월`;
   if (w.kind === "settled") return { name: `${base} 결산`, inProgress: false };
+  if (w.kind === "range") return { name: base, inProgress: w.month === today.slice(0, 7) };
   return { name: base, inProgress: w.kind === "in_progress" };
 }
 

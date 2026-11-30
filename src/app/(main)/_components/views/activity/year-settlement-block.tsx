@@ -1,15 +1,13 @@
 "use client";
 
-// 올해 결산 블록(5.124 #237) — 연 탭 Hero 아래 첫 블록. 넣은 돈 / 불어난 돈 / 빠져나간 돈 3묶음 + 기록 안 된 변화 + 월 기록 전 기간 행.
-// 합계의 정본은 Hero다(블록에 합계·%·시작→끝을 다시 쓰지 않는다. 1월 초 머리 줄만 예외 — Hero는 새해 기준).
+// 연 탭 변화 원인(5.124 #237 → 5.191 평탄화) — Hero 아래 첫 블록. 월·주·일과 같은 원인 막대 행(CauseBars).
+// 합계의 정본은 Hero다(블록에 합계·%·시작→끝을 다시 쓰지 않는다. 1월 초는 Hero가 지난 해 결산을 보여 준다).
 // 계산은 기존 연 체인·원인 함수를 그대로 부르고(`year-settlement.ts`가 구간만 나눈다) 저장·전송은 하지 않는다. views/activity 로컬 전용.
 
-import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, ListChecks } from "lucide-react";
-import { getProfitLossColor } from "@/config/theme";
+import { useEffect, useRef } from "react";
 import { track } from "@/lib/analytics/ga";
 import { buildLiveAttributionCurr } from "@/lib/report/asset-report";
-import { resolveYearChain, snapshotDate, type SettlementCause } from "@/lib/report/settlement";
+import { resolveYearChain, SETTLEMENT_CAUSE_LABEL, snapshotDate } from "@/lib/report/settlement";
 import {
   YEAR_SETTLE_COPY, buildYearConclusion, groupYearSettlement, hasReflectedCashIn, hasYearRows, isYearCashTracked, pickYearEndSnapshot,
   resolveFirstYearChain, resolveYearTarget, splitYearChain, yearConclusionText, yearGrowthSingleHint, yearHeadText, yearIncomeHint, yearHelpText, yearIncomeName,
@@ -17,10 +15,8 @@ import {
   type YearGroups, type YearPeriodRow, type YearTarget,
 } from "@/lib/report/year-settlement";
 import type { AssetData, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
-import { InfoHint } from "../../layout/ui/info-hint";
 import { useAssetNavigation } from "../../layout/navigation/navigation-context";
-import { SECTION, SectionHeader } from "../../layout/ui/report-section";
-import { BODY_ENTER, CAUSE_CAPTION, CAUSE_HINT, CauseRow, computeChainCauses, signed } from "./change-hero";
+import { CAUSE_CAPTION, CAUSE_HINT, CauseBars, computeChainCauses, type CauseBarRow } from "./change-hero";
 
 export type YearSettlementState = "measured" | "mixed" | "estimated-only" | "first-year" | "closed";
 
@@ -122,70 +118,32 @@ export function buildYearSettlementModel({ assetData, monthly, daily, rates, exc
   };
 }
 
-const ROW_ENTER = "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300";
-const stagger = (i: number) => ({ animationDelay: `${Math.min(i, 5) * 40}ms`, animationFillMode: "backwards" as const });
-const GROUP_NAME = "text-sm md:text-base font-bold text-foreground";
-const GROUP_AMOUNT = "shrink-0 text-base md:text-lg font-bold tabular-nums";
-
-// 묶음 행 — 이름 뒤에 도움말(또는 펼침 화살표), 금액은 오른쪽 끝 고정
-function YearGroupRow({ testId, name, amount, hint, i }: { testId: string; name: string; amount: number; hint?: string; i: number }) {
-  return (
-    <div data-testid={testId} data-value={amount} className={`flex min-h-10 items-center justify-between gap-3 ${ROW_ENTER}`} style={stagger(i)}>
-      <span className={`inline-flex min-w-0 items-center gap-1.5 ${GROUP_NAME}`}>
-        <span data-testid={`${testId}-name`}>{name}</span>
-        {hint && <span data-screenshot-hide className="inline-flex"><InfoHint summary={hint} /></span>}
-      </span>
-      <span className={`${GROUP_AMOUNT} ${getProfitLossColor(amount)}`}>{signed(amount)}</span>
-    </div>
-  );
-}
-
-// 불어난 돈 — 0원 아닌 하위 행이 2개 이상일 때만 행 전체가 펼침 버튼(화살표는 이름 바로 뒤). 열림 상태는 블록이 가진다
-function GrowthRow({ growth, i, open, onToggle }: { growth: NonNullable<YearGroups["growth"]>; i: number; open: boolean; onToggle: () => void }) {
-  const panelId = useId();
-  if (growth.rows.length < 2) {
-    return <YearGroupRow testId="year-settle-group-grow" name={YEAR_SETTLE_COPY.growth} amount={growth.amount} hint={yearGrowthSingleHint(growth.rows[0])} i={i} />;
+/**
+ * 연 원인 행 평탄화(5.191) — 3묶음 머리·결론 문장 없이 월·주·일과 같은 원인 행으로. 계산 0(모델 값을 그대로 행으로 옮긴다).
+ * 넣은 돈 → `순유입` 행, 불어난 돈 하위 줄(시세 변동·평가 갱신·환율 효과·배당 입금) → 각 행, 빠져나간 돈 → `대출` 행,
+ * 기록 안 된 변화 그대로, 월 기록 전 기간 → `1~9월(기록 전)` 행 1개. 행 합 = 현행 묶음·기간 행 합.
+ */
+export function yearCauseRows(model: YearSettlementModel): CauseBarRow[] {
+  const { groups, period } = model;
+  const rows: CauseBarRow[] = [];
+  if (groups?.income !== null && groups?.income !== undefined) rows.push({ key: "income", label: SETTLEMENT_CAUSE_LABEL.income, amount: groups.income, hint: model.incomeHint });
+  for (const c of groups?.growth?.rows ?? []) rows.push({ key: c.key, label: SETTLEMENT_CAUSE_LABEL[c.key], amount: c.amount, hint: CAUSE_HINT.year[c.key] });
+  if (groups?.loan !== null && groups?.loan !== undefined) rows.push({ key: "loan", label: SETTLEMENT_CAUSE_LABEL.loan, amount: groups.loan, hint: YEAR_SETTLE_COPY.loanHint });
+  if (groups?.unrecorded) rows.push({ key: "unrecorded", label: SETTLEMENT_CAUSE_LABEL.unrecorded, amount: groups.unrecorded.amount, hint: CAUSE_HINT.year.unrecorded });
+  if (period && model.periodLabel) {
+    const label = model.periodLabel.endsWith("기록 전") ? model.periodLabel : `${model.periodLabel}(기록 전)`;
+    rows.push({
+      key: "period", label, amount: period.amount, hint: YEAR_SETTLE_COPY.periodHint,
+      hintBody: model.periodCashNote ? <p data-testid="year-settle-period-cash-note" className="text-pretty break-keep">{YEAR_SETTLE_COPY.periodCashNote}</p> : undefined,
+    });
   }
-  return (
-    <div data-testid="year-settle-group-grow" data-value={growth.amount} className={ROW_ENTER} style={stagger(i)}>
-      <button
-        type="button"
-        data-testid="year-settle-grow-toggle"
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-label={`${YEAR_SETTLE_COPY.growth} ${signed(growth.amount)}`}
-        onClick={onToggle}
-        className="-mx-2 flex min-h-10 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150"
-      >
-        <span className={`inline-flex min-w-0 items-center gap-1.5 ${GROUP_NAME}`}>
-          {YEAR_SETTLE_COPY.growth}
-          <span data-screenshot-hide aria-hidden className="flex size-4 shrink-0">
-            <ChevronDown className={`size-4 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />
-          </span>
-        </span>
-        <span className={`${GROUP_AMOUNT} ${getProfitLossColor(growth.amount)}`}>{signed(growth.amount)}</span>
-      </button>
-      <div
-        id={panelId}
-        data-testid="year-settle-grow-panel"
-        {...(open ? {} : { inert: true, "aria-hidden": true })}
-        className={`grid ease-out motion-safe:transition-[grid-template-rows] motion-safe:duration-200 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div className="mb-2 ml-1 space-y-2 border-l border-border py-1 pl-3 dark:border-border/40">
-            {growth.rows.map((c: SettlementCause) => <CauseRow key={c.key} c={c} i={0} hints={{}} groupEstimated animate={false} />)}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return rows;
 }
 
 export function YearSettlementBlock({ model, status }: { model?: YearSettlementModel | null; status?: "error" }) {
   const { navigate } = useAssetNavigation();
-  const [open, setOpen] = useState(false);
   const hasRows = !!model && hasYearRows(model.groups, model.period);
-  // 값과 함께 그려졌을 때(묶음·기록 안 된 변화·기간 행 1개 이상) 연 탭 진입당 1회. 금액·비율·상태 값은 보내지 않는다
+  // 값과 함께 그려졌을 때(행 1개 이상) 연 탭 진입당 1회. 금액·비율·상태 값은 보내지 않는다
   const sent = useRef(false);
   useEffect(() => {
     if (!hasRows || sent.current) return;
@@ -194,92 +152,29 @@ export function YearSettlementBlock({ model, status }: { model?: YearSettlementM
   }, [hasRows]);
 
   if (status === "error" || !model) {
-    return (
-      <section data-testid="year-settle" data-state="error" className={`${SECTION} ${BODY_ENTER}`}>
-        <SectionHeader icon={ListChecks} title="올해 결산" titleTestId="year-settle-title" />
-        <p data-testid="cause-error" className={CAUSE_CAPTION}>{YEAR_SETTLE_COPY.error}</p>
-      </section>
-    );
+    return <CauseBars period="year" rows={null} caption={<p data-testid="cause-error" className={CAUSE_CAPTION}>{YEAR_SETTLE_COPY.error}</p>} />;
   }
-
-  const { groups, period, conclusion } = model;
-  const text = conclusion ? yearConclusionText(model.phrase, conclusion) : null;
-  let i = 0; // 행 등장 순서(결론 0 → 묶음 → 기록 안 된 변화 → 기간 행)
   return (
-    <section data-testid="year-settle" data-state={model.state} data-split={model.split} className={`${SECTION} ${BODY_ENTER}`}>
-      <SectionHeader icon={ListChecks} title={model.title} titleTestId="year-settle-title">
-        <span data-testid="year-settle-help" data-screenshot-hide className="inline-flex"><InfoHint summary={model.help} /></span>
-      </SectionHeader>
-
-      {model.head && (
-        <div data-testid="year-settle-head">
-          <p className="text-sm text-muted-foreground tabular-nums">{model.head.text}</p>
-          <p data-testid="year-settle-head-delta" data-value={model.head.delta} className={`mt-0.5 text-xl font-bold tabular-nums leading-tight ${getProfitLossColor(model.head.delta)}`}>
-            {signed(model.head.delta)}
-          </p>
-        </div>
-      )}
-
-      {!hasRows ? (
+    <CauseBars
+      period="year"
+      rows={hasRows ? yearCauseRows(model) : null}
+      total={model.total}
+      caption={(
         <p data-testid="year-settle-empty" className={CAUSE_CAPTION}>
           {model.split === "estimated-only" ? YEAR_SETTLE_COPY.empty : "뚜렷한 변화 원인이 없어요"}
         </p>
-      ) : (
-        <>
-          {text && (
-            <p data-testid="year-settle-conclusion" data-rule="ratio" className={`text-sm font-medium leading-relaxed text-foreground text-pretty break-keep ${ROW_ENTER}`} style={stagger(i++)}>
-              {text.head}{" "}
-              <span className="whitespace-nowrap">{YEAR_SETTLE_COPY.income} <span className="font-semibold tabular-nums">{conclusion!.n}%</span>,</span>{" "}
-              <span className="whitespace-nowrap">{YEAR_SETTLE_COPY.growth} <span className="font-semibold tabular-nums">{conclusion!.m}%</span>예요</span>
-            </p>
-          )}
-          {model.periodNote && <p data-testid="year-settle-period-note" className={`${CAUSE_CAPTION} break-keep`}>{model.periodNote}</p>}
-
-          {groups && (groups.income !== null || groups.growth || groups.loan !== null || groups.unrecorded) && (
-            <div>
-              {groups.income !== null && <YearGroupRow testId="year-settle-group-in" name={yearIncomeName(groups.income)} amount={groups.income} hint={model.incomeHint} i={i++} />}
-              {groups.growth && <GrowthRow growth={groups.growth} i={i++} open={open} onToggle={() => setOpen((v) => !v)} />}
-              {groups.loan !== null && <YearGroupRow testId="year-settle-group-out" name={YEAR_SETTLE_COPY.loan} amount={groups.loan} hint={YEAR_SETTLE_COPY.loanHint} i={i++} />}
-              {groups.unrecorded && (
-                <div className={`flex min-h-8 flex-col justify-center ${ROW_ENTER}`} style={stagger(i++)}>
-                  <CauseRow c={groups.unrecorded} i={0} hints={CAUSE_HINT.year} groupEstimated animate={false} />
-                </div>
-              )}
-              {model.showCashLink && (
-                <button
-                  type="button"
-                  data-testid="year-settle-cash-link"
-                  onClick={() => navigate({ type: "detail", tab: "cash" })}
-                  className="relative z-10 inline-flex min-h-10 items-center text-left text-sm font-medium text-brand underline underline-offset-2 dark:text-indigo-300"
-                >
-                  {YEAR_SETTLE_COPY.cashLink}
-                </button>
-              )}
-            </div>
-          )}
-
-          {period && (
-            <div data-testid="year-settle-period-row" data-value={period.amount} className={`-mx-2 rounded-lg bg-muted/30 px-2 py-2.5 ${ROW_ENTER}`} style={stagger(i++)}>
-              <div className="flex items-center justify-between gap-3">
-                <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-semibold text-foreground tabular-nums">
-                  <span data-testid="year-settle-period-label">{model.periodLabel}</span>
-                  <span data-screenshot-hide className="inline-flex">
-                    <InfoHint summary={YEAR_SETTLE_COPY.periodHint}>
-                      {model.periodCashNote && <p data-testid="year-settle-period-cash-note" className="text-pretty break-keep">{YEAR_SETTLE_COPY.periodCashNote}</p>}
-                    </InfoHint>
-                  </span>
-                </span>
-                <span className={`shrink-0 text-sm font-semibold tabular-nums ${getProfitLossColor(period.amount)}`}>{signed(period.amount)}</span>
-              </div>
-              <p data-testid="year-settle-period-date" className="mt-0.5 text-sm text-muted-foreground break-keep">
-                {model.target.start && model.target.start.year !== model.target.year - 1
-                  ? <span className="whitespace-nowrap">{model.periodSub}</span>
-                  : <>{YEAR_SETTLE_COPY.periodSub} <span className="whitespace-nowrap">· {yearPeriodDateText(period)}</span></>}
-              </p>
-            </div>
-          )}
-        </>
       )}
-    </section>
+      after={hasRows && model.showCashLink ? (
+        <button
+          type="button"
+          data-testid="year-settle-cash-link"
+          onClick={() => navigate({ type: "detail", tab: "cash" })}
+          className="relative z-10 inline-flex min-h-10 items-center text-left text-sm font-medium text-brand underline underline-offset-2 dark:text-indigo-300"
+        >
+          {YEAR_SETTLE_COPY.cashLink}
+        </button>
+      ) : undefined}
+      attrs={{ "data-state": model.state, "data-split": model.split }}
+    />
   );
 }

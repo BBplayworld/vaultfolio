@@ -14,24 +14,26 @@ export const DAY_EMPTY_MESSAGE = "하루 더 쌓이면 날짜별 변화를 비�
 
 export type DayHero =
   | { kind: "empty" }
-  | { kind: "ok"; title: string; delta: number; pct: number | null; start: number; end: number; mapped: SettlementCauses };
+  | { kind: "ok"; title: string; range: string; startDate: string; delta: number; pct: number | null; start: number; end: number; mapped: SettlementCauses };
 
 /** today(KST YYYY-MM-DD) − 1일 */
 export function dayYesterday(today: string): string {
   return new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 }
 
-/** 제목: 비교 시작이 어제면 `전일 대비`, 아니면 `M/D 기록 대비`(월 스냅샷이면 windowFrom 날짜) */
+/** 이름 `오늘`(5.191) + 구간: 비교 시작이 어제면 `어제 → 지금`, 아니면 `M/D 기록 → 지금`(월 스냅샷이면 windowFrom 날짜) */
 export function resolveDayHero(view: AttributionView | null, yesterday: string, endNet: number): DayHero {
   if (!view) return { kind: "empty" };
   const { attr } = view;
   const start = weekStartDate(view);
-  const title = attr.fromDate === yesterday ? "전일 대비" : `${Number(start.slice(5, 7))}/${Number(start.slice(8, 10))} 기록 대비`;
+  const range = attr.fromDate === yesterday ? "어제 → 지금" : `${Number(start.slice(5, 7))}/${Number(start.slice(8, 10))} 기록 → 지금`;
   // 홈 Hero와 같은 % 식(deltaNet ÷ (끝 − deltaNet))
   const startNet = endNet - attr.deltaNet;
   return {
     kind: "ok",
-    title,
+    title: "오늘",
+    range,
+    startDate: start,
     delta: attr.deltaNet,
     pct: startNet > 0 ? (attr.deltaNet / startNet) * 100 : 0,
     start: startNet,
@@ -60,7 +62,7 @@ export function useDayHero(enabled: boolean): DayHero {
   );
 }
 
-/** 달력 칸 증감의 비교 대상 — 날짜(YYYY-MM-DD) 직전 기록. 이번 달로 한정하지 않아 월초 1일 칸도 전달 마지막 기록과 비교한다 */
+/** 일별 막대 칸 증감의 비교 대상 — 날짜(YYYY-MM-DD) 직전 기록. 이번 달로 한정하지 않아 월초 1일 칸도 전달 마지막 기록과 비교한다 */
 export function prevDailyRecord<T extends { date: string }>(all: readonly T[], date: string): T | null {
   let best: T | null = null;
   for (const s of all) if (s.date < date && (!best || s.date > best.date)) best = s;

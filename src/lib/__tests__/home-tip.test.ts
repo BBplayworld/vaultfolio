@@ -300,12 +300,12 @@ describe("처음 맞는 결산(A) 팁", () => {
     }
   });
 
-  it("12/2: 팁 window = range '11/7 → 11/28 변화'", () => {
+  it("12/2: 팁 window = range, 이름 '11월'(5.191 날짜 구간 이름 제거)", () => {
     const today = "2026-12-02";
     const data = setup(today, [monthlyOf(dailyOn("2026-11-28")), monthlyOf(dailyOn(today))]);
     const t = tipAt(today, data);
     expect(t?.kind).toBe("settlement");
-    if (t?.kind === "settlement") expect(settlementWindowName(t.window, today).name).toBe("11/7 → 11/28 변화");
+    if (t?.kind === "settlement") expect(settlementWindowName(t.window, today)).toEqual({ name: "11월", inProgress: false });
   });
 
   it("창 중 새 자산 등록(11/25) → 시작점 11/26 → 7일 미만이라 팁 없음", () => {

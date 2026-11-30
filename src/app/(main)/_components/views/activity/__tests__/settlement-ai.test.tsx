@@ -50,7 +50,7 @@ describe("settlement-ai-button 노출", () => {
     expect(html.match(/data-testid="settlement-ai-button"/g)?.length).toBe(1);
     expect(html).toContain("AI에게 10월 변화 물어보기");
     const ai = html.indexOf("settlement-ai-button");
-    expect(html.indexOf('data-testid="cause-block"')).toBeLessThan(ai);
+    expect(html.indexOf('data-testid="cause-bars"')).toBeLessThan(ai);
     expect(ai).toBeLessThan(html.indexOf('id="settlement-prep"'));
     expect(html).toMatch(/data-testid="settlement-ai-button"[^>]*data-screenshot-hide/);
     expect(html).toContain("transition-[background-color,scale]");

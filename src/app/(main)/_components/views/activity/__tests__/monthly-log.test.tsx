@@ -60,9 +60,10 @@ describe("월 탭 인라인 카드 monthly-log-block", () => {
     const html = render();
     expect(html.match(/data-testid="monthly-log-block"/g)?.length).toBe(1);
     const block = html.indexOf('data-testid="monthly-log-block"');
-    expect(html.indexOf('data-testid="cause-block"')).toBeLessThan(block);
+    expect(html.indexOf('data-testid="cause-bars"')).toBeLessThan(block);
     expect(block).toBeLessThan(html.indexOf('data-testid="settlement-ai-button"'));
-    expect(html).not.toMatch(/monthly-log-button|monthly-log-sheet|monthly-log-table|role="dialog"|aria-haspopup/);
+    expect(html).not.toMatch(/monthly-log-button|monthly-log-sheet|monthly-log-table|role="dialog"/);
+    expect(html.slice(block)).not.toMatch(/aria-haspopup/); // 5.191: 변화 원인 제목 ⓘ는 카드 앞
     expect(html).toContain(MONTHLY_LOG_CAPTION);
   });
   it("선택 달과 무관 — 10월·11월 화면의 카드 마크업이 같다", () => {

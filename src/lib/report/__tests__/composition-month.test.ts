@@ -188,7 +188,9 @@ describe("결산 파일 diff 범위(정적 검사)", () => {
       // 5.158(#311): 계산 실패 시 오류를 받아 console 1회 남기는 3줄 + 오류 안내 문구 1줄만 허용 — 계산·GA 줄은 그대로
       .filter((l) => !["-  const computed = useMemo((): { ok: true; value: SettlementResult } | { ok: false } => {", "-    } catch {", "-      return { ok: false };"].includes(l) && !l.includes('<span data-testid="settlement-error">결산을 불러오지 못했어요'))
       .filter((l) => !l.startsWith("-import ") && !l.includes('animationDelay: "120ms"') && !l.startsWith("-export function SettlementView(") && !l.includes('data-testid="prep-ics-button"') && !l.startsWith("-export function SettlementAiButton(") && !l.includes('data-testid="settlement-ai-button"') && !l.includes("AI에게 {name} 변화 물어보기") && !FIRST_RECORD_EDITS.some((t) => l.includes(t)));
-    expect(removed).toEqual([]);
+    // 5.191(#394): 월 화면 재구성(Hero 이름 줄·진행 중 점선 배지·오래된 값 배지 상수, 월별 막대·하단 통합 카드)은 대표 결정 범위 — 원인·합계 계산 줄(computeSettlementCauses·settlementDelta)은 그대로
+    const calcLines = removed.filter((l) => /computeSettlementCauses\(|settlementDelta\(|resolveSettlementWindow\(/.test(l));
+    expect(calcLines).toEqual([]);
     // asset-change-view.tsx는 4.79(주 탭)·4.83(주 방문 기록·focus)이 의도적으로 바꾸므로 4.51 범위 가드에서 제외
   });
 });

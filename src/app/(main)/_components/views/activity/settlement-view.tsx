@@ -12,7 +12,7 @@ import { readExchangeHistory } from "@/lib/finance/profit-utils";
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import { buildLiveAttributionCurr } from "@/lib/report/asset-report";
 import {
-  listSettlementMonths, SETTLEMENT_ICS_PATH, pickSettlementMonth,
+  formatSettlementPoint, listSettlementMonths, SETTLEMENT_ICS_PATH, pickSettlementMonth,
   pickFirstRecordStart, resolveSettlementWindow, settlementGaResult, settlementRangeLabel, settlementWindowName,
   type SettlementCauses, type SettlementWindow,
 } from "@/lib/report/settlement";
@@ -20,7 +20,7 @@ import { daysSinceRefresh, getStaleCategories, type RefreshCategory } from "@/li
 import { track } from "@/lib/analytics/ga";
 import { SECTION, GROUP_BADGE, SectionHeader } from "../../layout/ui/report-section";
 import { CATEGORY_LABEL } from "../home/home-tip-box";
-import { BODY_ENTER, CauseBlock, ChangeHero, computeSettlementCauses, settlementDelta, settlementName } from "./change-hero";
+import { BODY_ENTER, CauseBlock, ChangeHero, computeSettlementCauses, PROGRESS_BADGE, settlementDelta, settlementName, STALE_BADGE } from "./change-hero";
 import { CompositionBlock } from "./composition-block";
 import { MonthlyLogBlock } from "./monthly-log-block";
 import { buildMonthlyLog } from "@/lib/report/monthly-log";
@@ -158,8 +158,8 @@ export function SettlementView({ initialMonth, source, focus }: { initialMonth?:
         title={windowName}
         titleTestId="settlement-title"
         rangeTestId="settlement-range"
-        range={firstMonth || w.kind === "range" ? undefined : settlementRangeLabel(w)}
-        badge={inProgress ? <span data-testid="settlement-inprogress" className={`${GROUP_BADGE} shrink-0`}>진행 중</span> : undefined}
+        range={firstMonth ? undefined : w.end === null || w.endDate === today ? `${formatSettlementPoint(w.startDate, w.startLegacy ? w.start?.month : undefined)} → 오늘` : settlementRangeLabel(w)}
+        badge={inProgress ? <span data-testid="settlement-inprogress" className={PROGRESS_BADGE}>진행 중</span> : undefined}
         actions={arrows}
         delta={firstMonth ? null : delta}
         pct={pct}
@@ -172,7 +172,7 @@ export function SettlementView({ initialMonth, source, focus }: { initialMonth?:
             data-testid="hero-stale-badge"
             data-screenshot-hide
             onClick={() => document.getElementById(PREP_ID)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            className="relative rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']"
+            className={`relative ${STALE_BADGE} hover:text-foreground after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']`}
           >
             일부 이전 값
           </button>

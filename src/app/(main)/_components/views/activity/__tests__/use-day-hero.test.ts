@@ -14,15 +14,18 @@ describe("dayYesterday", () => {
 });
 
 describe("resolveDayHero 제목·빈 상태", () => {
-  it("시작이 어제면 전일 대비", () => {
+  // 5.191: 이름은 `오늘`, 비교 시작은 구간으로(날짜 구간만 된 제목 제거)
+  it("시작이 어제면 오늘 · 어제 → 지금", () => {
     const h = resolveDayHero(stub("2026-11-11"), "2026-11-11", 1_000_000);
-    expect(h.kind === "ok" && h.title).toBe("전일 대비");
+    expect(h.kind === "ok" && h.title).toBe("오늘");
+    expect(h.kind === "ok" && h.range).toBe("어제 → 지금");
   });
-  it("아니면 M/D 기록 대비, 월 스냅샷은 windowFrom 날짜", () => {
+  it("아니면 M/D 기록 → 지금, 월 스냅샷은 windowFrom 날짜", () => {
     const a = resolveDayHero(stub("2026-11-08"), "2026-11-11", 1_000_000);
-    expect(a.kind === "ok" && a.title).toBe("11/8 기록 대비");
+    expect(a.kind === "ok" && a.range).toBe("11/8 기록 → 지금");
     const b = resolveDayHero(stub("2026-10", "2026-10-31"), "2026-11-11", 1_000_000);
-    expect(b.kind === "ok" && b.title).toBe("10/31 기록 대비");
+    expect(b.kind === "ok" && b.range).toBe("10/31 기록 → 지금");
+    expect(b.kind === "ok" && b.startDate).toBe("2026-10-31");
   });
   it("비교 기록 없음 → empty, 문구는 홈 7일 카드와 같다", () => {
     expect(resolveDayHero(null, "2026-11-11", 1)).toEqual({ kind: "empty" });
@@ -38,7 +41,8 @@ describe("홈 Hero 동치(C65) — 소수 원화 픽스처(해외주식×환율�
   it("증감·%·시작→끝이 홈 계산식과 같다", () => {
     if (hero.kind !== "ok") throw new Error("ok 기대");
     const prevNet = sc.summary.netAsset - v.attr.deltaNet;
-    expect(hero.title).toBe("전일 대비");
+    expect(hero.title).toBe("오늘");
+    expect(hero.range).toBe("어제 → 지금");
     expect(hero.delta).toBe(v.attr.deltaNet);
     expect(hero.pct).toBe(prevNet > 0 ? (v.attr.deltaNet / prevNet) * 100 : 0);
     expect(hero.start).toBe(prevNet);

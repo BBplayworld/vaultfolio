@@ -83,7 +83,8 @@ describe("resolveSettlementWindow — 결산 기준일(§5-2)", () => {
     const card = pickSettlementCard(monthly, today)!;
     expect(card.kind).toBe("range");
     expect(card.gapDays).toBe(30);
-    expect(settlementWindowName(card, today)).toEqual({ name: "11/5 → 12/5 변화", inProgress: false });
+    expect(settlementWindowName(card, today)).toEqual({ name: "12월", inProgress: true }); // 5.191: 이번 달 range = "N월"·진행 중
+    expect(settlementRangeLabel(card)).toBe("11/5 → 12/5");
     expect(settlementGaResult(card)).toBe("settled");
     const nov = resolveSettlementWindow(monthly, "2025-11", today);
     expect(settlementRangeLabel(nov)).toBe("10/5 → 11/5");

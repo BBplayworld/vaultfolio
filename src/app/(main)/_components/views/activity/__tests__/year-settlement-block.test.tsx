@@ -1,4 +1,4 @@
-// 5.124 #237 올해 결산 블록 — 묶음·펼침 화살표 조건·대출 없음 2행·현금 링크·결론 줄·전부 예측 안내·1월 초 머리 줄 DOM.
+// 5.124 #237 연 원인 블록 → 5.191 CauseBars 평탄화 — 행 금액·대출 없음·현금 링크·전부 예측 안내·1월 초 DOM.
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { AssetData, MonthlyAssetSnapshot } from "@/types/asset";
@@ -32,44 +32,34 @@ const build = (o: { data?: AssetData; monthly?: MonthlyAssetSnapshot[]; today?: 
 const html = (o: Parameters<typeof build>[0] = {}) => renderToStaticMarkup(<YearSettlementBlock model={build(o)} />);
 const valueOf = (markup: string, testId: string) => Number(new RegExp(`data-testid="${testId}" data-value="(-?\\d+)"`).exec(markup)?.[1]);
 
+// 5.191: 연 원인은 월·주·일과 같은 CauseBars 행(묶음 머리·결론 문장 없음). 행 합 = 현행 묶음·기간 행 합
+const rowOf = (markup: string, key: string) => Number(new RegExp(`data-testid="cause-row" data-key="${key}" data-value="(-?\\d+)"`).exec(markup)?.[1]);
+const rowKeys = (markup: string) => [...markup.matchAll(/data-testid="cause-row" data-key="([a-z]+)"/g)].map((m) => m[1]);
+
 describe("예측 섞임 픽스처(S2)", () => {
   const out = html();
-  it("제목 `올해 결산`, 묶음 3행 금액, 기록 안 된 변화, 기간 행", () => {
-    expect(out).toContain('data-testid="year-settle" data-state="mixed"');
-    expect(out).toMatch(/data-testid="year-settle-title"[^>]*>올해 결산</);
-    expect(valueOf(out, "year-settle-group-in")).toBe(3 * M);
-    expect(valueOf(out, "year-settle-group-grow")).toBe(3_300_000);
-    expect(valueOf(out, "year-settle-group-out")).toBe(-200_000);
-    expect(valueOf(out, "cause-row-unrecorded")).toBe(-100_000);
-    expect(valueOf(out, "year-settle-period-row")).toBe(12 * M);
-    expect(out).toMatch(/data-testid="year-settle-period-label">1~10월</);
-    expect(out).toContain("월 기록 전 기간");
-    expect(out).toContain("10/31 기록까지");
+  it("제목 `변화 원인`, 순유입·시세·환율·대출·기록 안 된 변화·`1~10월(기록 전)` 행 금액", () => {
+    expect(out).toContain('data-testid="cause-bars" data-period="year" data-state="mixed"');
+    expect(out).toContain(">변화 원인<");
+    expect(rowOf(out, "income")).toBe(3 * M);
+    expect(rowOf(out, "price") + rowOf(out, "fx")).toBe(3_300_000); // 현행 불어난 돈 묶음 값
+    expect(rowOf(out, "loan")).toBe(-200_000);
+    expect(rowOf(out, "unrecorded")).toBe(-100_000);
+    expect(rowOf(out, "period")).toBe(12 * M);
+    expect(out).toContain("1~10월(기록 전)");
   });
-  it("순서: 결론 → 넣은 돈 → 불어난 돈 → 빠져나간 돈 → 기록 안 된 변화 → 기간 행", () => {
-    const pos = ["year-settle-conclusion", "year-settle-group-in", "year-settle-group-grow", "year-settle-group-out", "cause-row-unrecorded", "year-settle-period-row"].map((id) => out.indexOf(`data-testid="${id}"`));
-    expect(pos.every((p) => p >= 0)).toBe(true);
-    expect([...pos].sort((a, b) => a - b)).toEqual(pos);
+  it("행은 |금액| 큰 순, 4줄 이상이라 상위 2 + 외 N개(보이는 행 + 외 = 합계)", () => {
+    expect(rowKeys(out).slice(0, 2)).toEqual(["period", "income"]);
+    const more = Number(/data-testid="cause-more" data-value="(-?\d+)"/.exec(out)?.[1]);
+    expect(rowOf(out, "period") + rowOf(out, "income") + more).toBe(build()!.total);
   });
-  it("결론 줄은 비율과 기간만(금액 없음)", () => {
-    const line = /data-testid="year-settle-conclusion"[^>]*>(.*?)<\/p>/.exec(out)![1].replace(/<[^>]+>/g, "");
-    expect(line).toBe("11월부터 순자산을 늘린 금액은 넣은 돈 48%, 불어난 돈 52%예요");
-    expect(out).not.toContain('data-testid="year-settle-period-note"');
-  });
-  it("하위 2행이면 펼침 버튼(기본 접힘)·패널에 시세 변동·환율 효과", () => {
-    expect(out).toMatch(/data-testid="year-settle-grow-toggle" aria-expanded="false"/);
-    const panel = out.slice(out.indexOf('data-testid="year-settle-grow-panel"'), out.indexOf('data-testid="year-settle-group-out"'));
-    expect(valueOf(panel, "cause-row-price") + valueOf(panel, "cause-row-fx")).toBe(valueOf(out, "year-settle-group-grow"));
-    expect(panel).toContain("inert");
-  });
-  it("배지·평면 목록·옛 문구·`0원`·머리 줄이 없고, Hero 증감과 같은 금액의 행이 없다", () => {
-    for (const w of ["cause-estimated-badge", "예측", 'data-testid="cause-block"', "올해 입출금을 기록하면", "기록이 없던", ">0원<", 'data-testid="year-settle-head"', "순유입"]) expect(out, w).not.toContain(w);
-    expect(out).not.toContain('data-value="18000000"');
+  it("결론 문장·묶음 머리·머리 줄이 없다(CEO 확인: 연 결산 결론 문장 제거)", () => {
+    for (const w of ["year-settle-conclusion", "순자산을 늘린 금액은", "넣은 돈", "불어난 돈", "빠져나간 돈", "year-settle-head", "year-settle-group-", "올해 결산", "cause-estimated-badge", "예측", ">0원<"]) expect(out, w).not.toContain(w);
   });
 });
 
 describe("상태별 DOM", () => {
-  it("하위 1행이면 버튼·화살표 없이 도움말만", () => {
+  it("하위 1행이면 시세 변동 행 1개(묶음 없음)", () => {
     const flatFx = now; // 환율이 같은 구간(R0)만 쓰면 시세 변동 1행
     const out = renderToStaticMarkup(<YearSettlementBlock model={(() => {
       vi.useFakeTimers({ toFake: ["Date"] });
@@ -78,19 +68,17 @@ describe("상태별 DOM", () => {
         return buildYearSettlementModel({ assetData: flatFx, monthly: fixtureMonthly, daily: [], rates: R0, exchangeHistory: {}, summary: summaryOf(flatFx, R0), today: FIXTURE_TODAY });
       } finally { vi.useRealTimers(); }
     })()} />);
-    expect(out).toContain('data-testid="year-settle-group-grow"');
-    expect(out).not.toContain("year-settle-grow-toggle");
-    expect(out).not.toContain("year-settle-grow-panel");
+    expect(rowKeys(out)).toContain("price");
+    expect(rowKeys(out)).not.toContain("fx");
   });
-  it("대출 없음(S10): 빠져나간 돈 행 DOM 없음", () => {
+  it("대출 없음(S10): 대출 행 DOM 없음", () => {
     const mk = (krwPrice: number, cash: number, y: number) => state({ krwPrice, cash, loan: 0, tx: now.cashTransactions, y2026: y, noLoan: true });
     const cur = mk(63000, 35 * M, 128_400_000);
     const out = html({ data: cur, monthly: [mkSnap(mk(60000, 32 * M, 0), R0, "2026-10", "2026-10-31"), mkSnap(mk(61000, 34 * M, 0), R0, "2026-11", "2026-11-30")] });
-    expect(out).toContain('data-testid="year-settle-group-in"');
-    expect(out).not.toContain("year-settle-group-out");
-    expect(out).not.toContain("빠져나간 돈");
+    expect(rowKeys(out)).toContain("income");
+    expect(rowKeys(out)).not.toContain("loan");
   });
-  it("현금 링크: 기록 안 된 변화가 크고 입출금 기록이 없고 현금 계좌가 있으면 1개, 계좌 0개면 DOM 없음", () => {
+  it("현금 링크: 기록 안 된 변화가 크고 입출금 기록이 없고 현금 계좌가 있으면 1개(행 아래), 계좌 0개면 DOM 없음", () => {
     const noTx = (noCashAccount: boolean) => {
       const mk = (krwPrice: number, cash: number) => state({ krwPrice, cash, loan: 0, tx: [], y2026: 0, noLoan: true, noCashAccount });
       const cur = mk(61000, 40 * M);
@@ -102,29 +90,27 @@ describe("상태별 DOM", () => {
     const withCash = noTx(false);
     expect(withCash.match(/data-testid="year-settle-cash-link"/g)).toHaveLength(1);
     expect(withCash).toContain("입출금을 기록할 현금 계좌 고르기");
-    expect(withCash.indexOf("year-settle-cash-link")).toBeGreaterThan(withCash.indexOf("cause-row-unrecorded"));
-    expect(withCash.indexOf("year-settle-cash-link")).toBeLessThan(withCash.indexOf("year-settle-period-row"));
+    expect(withCash.lastIndexOf('data-testid="cause-row"')).toBeLessThan(withCash.indexOf("year-settle-cash-link"));
     expect(noTx(true)).not.toContain("year-settle-cash-link");
   });
-  it("결론 규칙 밖(부호 섞임)이면 결론 줄 DOM이 없고 기간 캡션 1줄", () => {
+  it("부호 섞임이어도 결론 줄·기간 캡션 없이 행만", () => {
     const big = { ...now, yearlyNetAssets: [{ year: 2025, netAsset: 100 * M, note: "" }, { year: 2026, netAsset: 140 * M, note: "" }] };
     const out = html({ data: big });
     expect(out).not.toContain("year-settle-conclusion");
-    expect(out).toMatch(/data-testid="year-settle-period-note"[^>]*>11월부터 나눈 금액이에요</);
+    expect(out).not.toContain("year-settle-period-note");
+    expect(rowKeys(out)).toContain("period");
   });
   it("전부 예측(S3): 안내 1줄만, 행·결론·링크 없음", () => {
     const out = html({ monthly: [...legacy, fixtureMonthly.at(-1)!] });
     expect(out).toContain('data-state="estimated-only"');
     expect(out).toMatch(/data-testid="year-settle-empty"[^>]*>월 기록이 쌓이면 원인을 나눠 보여드려요</);
-    for (const id of ["year-settle-group-", "year-settle-period-row", "year-settle-conclusion", "year-settle-cash-link", "cause-row-", "data-value="]) expect(out, id).not.toContain(id);
+    for (const id of ["year-settle-group-", "year-settle-period-row", "year-settle-conclusion", "year-settle-cash-link", 'data-testid="cause-row"', "data-value="]) expect(out, id).not.toContain(id);
   });
-  it("1월 초(S6): 제목 `2026년 결산` + 머리 줄, 현금 링크 없음", () => {
+  it("1월 초(S6): 닫힌 해 행(머리 줄 없음 — Hero가 `2026년 결산`), 현금 링크 없음", () => {
     const out = html({ data: decEnd, monthly: [sOct, sNov, sDec], today: "2027-01-05" });
     expect(out).toContain('data-state="closed"');
-    expect(out).toMatch(/data-testid="year-settle-title"[^>]*>2026년 결산</);
-    expect(out).toContain("2025년 말 → 2026년 말");
-    expect(valueOf(out, "year-settle-head-delta")).toBe(19 * M);
-    expect(out).toContain("2026년 11월부터 순자산을 늘린 금액은");
+    expect(out).not.toContain("year-settle-head");
+    expect(build({ data: decEnd, monthly: [sOct, sNov, sDec], today: "2027-01-05" })!.total).toBe(19 * M);
     expect(out).not.toContain("year-settle-cash-link");
   });
   it("오류: 현행 문구 유지", () => {
@@ -141,17 +127,18 @@ describe("첫 해(S4) — Hero와 블록이 같은 시작점(AC-8)", () => {
     expect(model.title).toBe(`${yearFirstHeroTitle(model.firstStart!)} 결산`);
     expect(model.total).toBe(model.target.end.netAsset - model.heroStart);
   });
-  it("블록: 기간 행 없이 묶음, 결론 기간 `10/31부터`", () => {
+  it("블록: 기간 행 없이 원인 행, 결론 문장 없음", () => {
     const out = renderToStaticMarkup(<YearSettlementBlock model={model} />);
     expect(out).toContain('data-state="first-year"');
-    expect(out).toContain("10/31부터 순자산을 늘린 금액은");
-    expect(out).not.toContain("year-settle-period-row");
+    expect(out).not.toContain("순자산을 늘린 금액은");
+    expect(rowKeys(out)).not.toContain("period");
   });
   it("Hero는 블록 모델의 시작값·끝값을 그대로 쓰고 `작년 말 순자산 넣기` 링크를 note로 유지한다", () => {
     const src = readFileSync("src/app/(main)/_components/views/activity/net-asset-chart.tsx", "utf8");
     expect(src).toContain("heroStart = firstYear.heroStart;");
     expect(src).toContain("heroEnd = firstYear.target.end.netAsset;");
     expect(src).toMatch(/data-testid="year-first-note"[\s\S]{0,120}<YearlyAddLink \/>/);
+    expect(src).toContain("heroTitle = `${firstYear.target.year}년`;"); // 5.191 이름 = 그 해 + 진행 중 + `10/31 → 오늘`
   });
 });
 
@@ -192,12 +179,6 @@ describe("GA(AC-14) — 값과 함께 그려졌을 때 1회, category만", () =>
 
 describe("ui-review R-1~R-3", () => {
   const NB = " ";
-  it("R-1 1월 초 머리 줄 금액은 text-xl만(Hero 증감 text-2xl과 같은 크기가 되지 않게)", () => {
-    const out = html({ data: decEnd, monthly: [sOct, sNov, sDec], today: "2027-01-05" });
-    const cls = /data-testid="year-settle-head-delta"[^>]*class="([^"]*)"/.exec(out)![1];
-    expect(cls).toContain("text-xl");
-    expect(cls).not.toContain("text-2xl");
-  });
   it("R-3 도움말 2개의 묶음 이름 안 공백은 U+00A0", async () => {
     const { YEAR_SETTLE_COPY } = await import("@/lib/report/year-settlement");
     expect(YEAR_SETTLE_COPY.help).toBe(`배당 입금으로 적은 배당은 불어난${NB}돈에, 적지 않은 배당은 넣은${NB}돈 또는 기록 안 된 변화에 들어가요`); // 5.190 문구

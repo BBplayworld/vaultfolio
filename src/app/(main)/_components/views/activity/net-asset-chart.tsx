@@ -38,13 +38,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from "@/components/ui/chart";
 import { ASSET_THEME, getProfitLossColor, MAIN_PALETTE, PAGE_TITLE } from "@/config/theme";
-import { GROUP_BADGE, SECTION } from "../../layout/ui/report-section";
+import { SECTION } from "../../layout/ui/report-section";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { readExchangeHistory } from "@/lib/finance/profit-utils";
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import { consumeYearlyNetAssetOpenRequest, dispatchOpenYearlyNetAsset } from "../../layout/navigation/asset-dispatch";
 import { trackAssetSave } from "@/lib/analytics/ga";
-import { BODY_ENTER, CauseBlock, ChangeHero } from "./change-hero";
+import { BODY_ENTER, CauseBlock, ChangeHero, PROGRESS_BADGE } from "./change-hero";
 import { mdOf } from "@/lib/report/year-settlement";
 import { buildYearSettlementModel, YearSettlementBlock } from "./year-settlement-block";
 import { DAY_EMPTY_MESSAGE, prevDailyRecord, useDayHero } from "./use-day-hero";
@@ -54,7 +54,7 @@ const NET_COLOR = "#ffffffff";
 // 월별 막대·목록은 자산 변화 월 탭(월말 결산)으로 흡수되어 삭제(#32)
 export type NetAssetView = "yearly" | "daily";
 const NET_ASSET_OPTIONS: { value: NetAssetView; label: string }[] = [
-  { value: "yearly", label: "년도별" },
+  { value: "yearly", label: "연도별" },
   { value: "daily", label: "일별" },
 ];
 
@@ -126,7 +126,7 @@ function YearlyNetAssetForm({ editData, onClose }: YearlyNetAssetFormProps) {
         if (success) {
           // 연도별 순자산은 보유 건수에 안 세므로 prevAssetCount=1로 first_asset_saved를 막는다
           trackAssetSave({ asset_type: "yearly_net_asset", method: "manual", result: "update" }, 1);
-          toast.success("년도별 순자산이 수정되었습니다.");
+          toast.success("연도별 순자산이 수정되었습니다.");
           onClose();
         } else {
           toast.error("저장에 실패했습니다.");
@@ -135,7 +135,7 @@ function YearlyNetAssetForm({ editData, onClose }: YearlyNetAssetFormProps) {
         const success = addYearlyNetAsset(data);
         if (success) {
           trackAssetSave({ asset_type: "yearly_net_asset", method: "manual", result: "create" }, 1);
-          toast.success("년도별 순자산이 추가되었습니다.");
+          toast.success("연도별 순자산이 추가되었습니다.");
           onClose();
         } else {
           toast.error("저장에 실패했습니다.");
@@ -156,7 +156,7 @@ function YearlyNetAssetForm({ editData, onClose }: YearlyNetAssetFormProps) {
           name="year"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>년도 *</FormLabel>
+              <FormLabel>연도 *</FormLabel>
               <FormControl>
                 <Input
                   type="number"
@@ -289,7 +289,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   const handleDelete = (year: number) => {
     if (window.confirm("정말 삭제하시겠습니까?")) {
       const success = deleteYearlyNetAsset(year);
-      if (success) toast.success("년도별 순자산이 삭제되었습니다.");
+      if (success) toast.success("연도별 순자산이 삭제되었습니다.");
       else toast.error("삭제에 실패했습니다.");
     }
   };
@@ -327,6 +327,8 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   let diffPct: number | null = null;
   let comparisonLabel = "대비";
   let heroTitle = "";
+  let heroRange: string | undefined; // 이름 옆 구간(5.191 — 일 `어제 → 지금`, 연 `2025년 말 → 오늘`)
+  let heroInProgress = false;        // 연 진행 중 점선 배지
   let heroStart: number | undefined;
   let heroEnd: number | undefined;
   let heroPrevYear: number | null = null; // 연: Hero 직전 해(원인 시작 = 그해 12월 스냅샷)
@@ -345,7 +347,10 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
       ? (diff / Math.abs(prev.netAsset)) * 100
       : null;
     comparisonLabel = "전년 대비";
-    heroTitle = prev ? `${prev.year}년 말 대비` : "전년 대비";
+    // 5.191: 이름 = 그 해(`2026년`) + 진행 중 배지 + 구간 `2025년 말 → 오늘`
+    heroTitle = prev && latest ? `${latest.year}년` : "전년 대비";
+    heroRange = prev ? `${prev.year}년 말 → 오늘` : undefined;
+    heroInProgress = !!prev;
     heroPrevYear = prev ? prev.year : null;
     heroPrev = prev;
     heroStart = prev?.netAsset;
@@ -353,7 +358,8 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   } else if (activeView === "daily") {
     // 홈 Hero와 같은 계산(useDayHero, 4.95) — 비교 시작 = 어제, 끝 = 실시간 순자산
     comparisonLabel = "전일 대비";
-    heroTitle = dayHero.kind === "ok" ? dayHero.title : "전일 대비";
+    heroTitle = dayHero.kind === "ok" ? dayHero.title : "오늘";
+    heroRange = dayHero.kind === "ok" ? dayHero.range : undefined;
     if (dayHero.kind === "ok") {
       diff = dayHero.delta;
       diffPct = dayHero.pct;
@@ -382,7 +388,9 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   const openModel = yearSettle?.model && !yearSettle.model.target.closed && allYearlyData.at(-1)?.year === yearSettle.model.target.year ? yearSettle.model : null;
   const firstYear = openModel?.firstStart && heroPrevYear === null ? openModel : null;
   if (firstYear) {
-    heroTitle = yearFirstHeroTitle(firstYear.firstStart!);
+    heroTitle = `${firstYear.target.year}년`;
+    heroRange = `${mdOf(firstYear.firstStart!)} → 오늘`;
+    heroInProgress = true;
     heroStart = firstYear.heroStart;
     heroEnd = firstYear.target.end.netAsset;
     diff = heroEnd - heroStart;
@@ -390,6 +398,18 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   }
   // 블록은 Hero와 같은 비교일 때만 그린다. 1/1~1/10은 직전 해 결산을 유지한다 — Hero(새해 기준·문구 상태)와 무관하게 뜨고 새해 원인 블록은 1/11부터
   const closedModel = yearSettle?.model?.target.closed ? yearSettle.model : null;
+  // 1/1~1/10(5.191) — Hero도 블록과 같은 지난 해 결산(`2025년 결산`·`2024년 말 → 2025년 말`)을 보여 준다. 값은 블록 모델 그대로(계산 0)
+  if (closedModel) {
+    const t = closedModel.target;
+    heroTitle = `${t.year}년 결산`;
+    heroRange = t.start ? `${t.start.year}년 말 → ${t.year}년 말` : closedModel.firstStart ? `${mdOf(closedModel.firstStart)} → ${t.year}년 말` : undefined;
+    heroInProgress = false;
+    heroStart = closedModel.heroStart;
+    heroEnd = t.end.netAsset;
+    diff = closedModel.total;
+    diffPct = heroStart !== 0 ? (diff / Math.abs(heroStart)) * 100 : null;
+    heroPrev = t.start;
+  }
   const yearModel = closedModel ?? firstYear ?? (openModel && heroPrevYear !== null && openModel.target.start?.year === heroPrevYear ? openModel : null);
 
   // 렌더마다 prev.note를 재판정(동기화로 값이 바뀌어도 저장 0)
@@ -401,6 +421,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
         <ChangeHero
           title={heroTitle}
           titleTestId={activeView === "daily" ? "day-title" : undefined}
+          range={heroRange}
           delta={diff}
           pct={diffPct}
           start={heroStart}
@@ -410,8 +431,8 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
             : yearlyNoCurrent && yearlyLatestYear !== null
               ? <>{yearlyNoCurrentMessage(yearlyLatestYear)}</>
               : <>{YEARLY_ADD_MESSAGE}<br /><YearlyAddLink /></>}
-          badge={activeView === "yearly" && heroPrevYear !== null
-            ? <span data-testid="year-inprogress" className={`${GROUP_BADGE} shrink-0`}>진행 중</span>
+          badge={activeView === "yearly" && heroInProgress
+            ? <span data-testid="year-inprogress" className={PROGRESS_BADGE}>진행 중</span>
             : undefined}
           note={autoCaption && heroPrev ? (
             <span data-testid="yearly-auto-caption" data-screenshot-hide className="leading-5 break-keep">
@@ -441,7 +462,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
       {yearSettle?.error
         ? <YearSettlementBlock key="year" status="error" />
         : yearModel && <YearSettlementBlock key="year" model={yearModel} />}
-      {activeView === "daily" && dayHero.kind === "ok" && <CauseBlock key="day" scope="week" mapped={dayHero.mapped} estimatedLabel="추정" />}
+      {activeView === "daily" && dayHero.kind === "ok" && <CauseBlock key="day" scope="week" period="day" mapped={dayHero.mapped} estimatedLabel="추정" />}
       <Card className={view ? `${SECTION} ${BODY_ENTER} py-4 gap-0` : ASSET_THEME.contentCard}>
         {!view && <CardHeader className={ASSET_THEME.contentPad}>
           <div className="flex items-start justify-between gap-2">
@@ -484,12 +505,12 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
 
           <Tabs value={activeView} onValueChange={(v) => setActiveView(v as NetAssetView)}>
 
-            {/* ── 년도별 탭 ── */}
+            {/* ── 연도별 탭 ── */}
             <TabsContent value="yearly">
               {last5YearsData.length === 0 ? (
                 <div className="flex h-64 items-center justify-center rounded-lg border border-dashed">
                   <div className="text-center">
-                    <p className="text-muted-foreground text-sm">등록된 년도별 데이터가 없습니다.</p>
+                    <p className="text-muted-foreground text-sm">등록된 연도별 데이터가 없습니다.</p>
                     <YearlyAddLink />
                   </div>
                 </div>
@@ -550,7 +571,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
                   </ChartContainer>
 
                   <div className="space-y-2">
-                    <h4 className="text-sm font-semibold text-muted-foreground">년도별 순자산</h4>
+                    <h4 className="text-sm font-semibold text-muted-foreground">연도별 순자산</h4>
                     <div className="space-y-2">
                       {allYearlyData.map((item, idx) => {
                         const isCurrentYear = item.year === currentYear;
@@ -709,15 +730,15 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
         </CardContent>
       </Card>
 
-      {/* 년도별 추가/수정 다이얼로그 — 트리거는 외부(CustomEvent)에서 발화 */}
+      {/* 연도별 추가/수정 다이얼로그 — 트리거는 외부(CustomEvent)에서 발화 */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent onCloseAutoFocus={returnFocus}>
           <DialogHeader>
-            <DialogTitle>{editingItem ? "년도별 순자산 수정" : "년도별 순자산 추가"}</DialogTitle>
+            <DialogTitle>{editingItem ? "연도별 순자산 수정" : "연도별 순자산 추가"}</DialogTitle>
             <DialogDescription>
               {editingItem
-                ? "년도별 순자산 정보를 수정합니다."
-                : "과거 년도의 순자산을 입력하세요. (올해는 자동 계산됩니다)"}
+                ? "연도별 순자산 정보를 수정합니다."
+                : "과거 연도의 순자산을 입력하세요. (올해는 자동 계산됩니다)"}
             </DialogDescription>
           </DialogHeader>
           <YearlyNetAssetForm editData={editingItem} onClose={handleDialogClose} />
