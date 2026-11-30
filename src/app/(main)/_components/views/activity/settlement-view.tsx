@@ -183,7 +183,7 @@ export function SettlementView({ initialMonth, source, focus }: { initialMonth?:
       {!firstMonth && <CauseBlock key={month} scope="month" mapped={mapped} estimatedLabel={estimatedLabel} cashTracked={cashTracked} />}
 
       {/* 월별 막대(5.191) — 기록된 달마다 1칸, 칸 선택 = 선택 달(Hero ‹ ›와 같은 상태). key 없음(월 이동에 리마운트하지 않음) */}
-      {logShown && <MonthlyLogBlock log={log} today={today} month={month} onSelect={setMonth} />}
+      {logShown && <MonthlyLogBlock log={log} today={today} month={month} onSelect={setMonth} monthly={monthly} firstRecord={firstRecord} />}
 
       {/* 월 하단 통합 카드(5.191) — 오래된 값·자산 구성·AI 질문·캘린더 행 1장. ①④는 지금 기준, ②③은 선택 달. 개인 조작 요소라 공유 캡처에서 숨김 */}
       <section id={PREP_ID} data-testid="settlement-prep" data-screenshot-hide className="rounded-xl bg-card px-4 py-1 dark:shadow-sm scroll-mt-20">

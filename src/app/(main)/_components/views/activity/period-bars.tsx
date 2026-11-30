@@ -247,7 +247,7 @@ export function PeriodDetail({ bar, extra }: { bar: PeriodBar; extra?: ReactNode
   return (
     <div data-testid="period-detail" data-id={bar.id} aria-live="polite" className={`${DETAIL_SURFACE} tabular-nums`}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 text-sm font-semibold text-foreground break-keep">{bar.name}</span>
+        <span data-testid="period-detail-name" className="min-w-0 text-sm font-semibold text-foreground break-keep">{bar.name}</span>
         <span data-testid="period-detail-net" data-value={Math.round(bar.net)} className={`shrink-0 whitespace-nowrap text-sm font-semibold ${ASSET_THEME.importantText}`}>
           {formatPriceByMode(Math.round(bar.net))}
         </span>

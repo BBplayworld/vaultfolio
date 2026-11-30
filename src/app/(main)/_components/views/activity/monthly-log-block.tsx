@@ -12,7 +12,8 @@ import {
   buildMonthlyLogChanges, formatMonthlyLogAmount, formatMonthlyLogDelta, MONTHLY_LOG_DEBT_KEYS, MONTHLY_LOG_LABELS,
   type MonthlyLog, type MonthlyLogChange, type MonthlyLogRow,
 } from "@/lib/report/monthly-log";
-import { settlementName } from "./change-hero";
+import { resolveSettlementWindow, settlementWindowName } from "@/lib/report/settlement";
+import type { MonthlyAssetSnapshot } from "@/types/asset";
 import { DETAIL_SURFACE, PeriodBars, type PeriodBar } from "./period-bars";
 
 const NOTE = "text-sm text-muted-foreground text-pretty break-keep";
@@ -59,21 +60,25 @@ function GroupPanel({ row, prev, change, columns }: {
   );
 }
 
-/** 월별 막대 칸 — 기록된 달(gap 제외) 오래된 → 최근. 증감 = buildMonthlyLogChanges(표시값 차, 결산 Hero 증감과 같은 값 C65) */
-export function buildMonthlyBars(log: MonthlyLog, today: string): PeriodBar[] {
+/**
+ * 월별 막대 칸 — 기록된 달(gap 제외) 오래된 → 최근. 증감 = buildMonthlyLogChanges(표시값 차, 결산 Hero 증감과 같은 값 C65).
+ * 상세 패널 이름 = 그 달 결산 Hero 이름(settlementWindowName 단일 출처, 5.193 #398 p2①) — 지난 달 `N월 결산`, 진행 중이면 `· 진행 중`, 첫 달 `N월`.
+ * monthly·firstRecord는 결산 화면이 Hero 창을 만들 때 넘기는 값과 같다
+ */
+export function buildMonthlyBars(log: MonthlyLog, today: string, monthly: MonthlyAssetSnapshot[], firstRecord?: MonthlyAssetSnapshot | null): PeriodBar[] {
   const changes = buildMonthlyLogChanges(log.rows);
   const recorded = log.rows.filter((r): r is RecordedRow => r.kind !== "gap").reverse();
   const byMonth = new Map(recorded.map((r) => [r.month, r]));
   return recorded.map((r, i) => {
     const change = changes.get(r.month);
     const prev = change ? byMonth.get(change.vsMonth) : undefined;
-    const name = settlementName(r.month, today, false);
+    const { name, inProgress } = settlementWindowName(resolveSettlementWindow(monthly, r.month, today, firstRecord), today);
     const crossYear = r.month.endsWith("-01") && i > 0;
     const vs = prev ? (prev.recordLabel.endsWith("기록") ? `${prev.recordLabel} 대비` : `${prev.recordLabel} 기록 대비`) : undefined;
     return {
       id: r.month, label: `${Number(r.month.slice(5, 7))}월`, subLabel: crossYear ? r.month.slice(0, 4) : undefined,
       net: r.netAsset, diff: change ? change.net : null, current: r.current,
-      name: r.current ? `${name} · 진행 중` : name, vsLabel: vs, ariaName: name,
+      name: inProgress ? `${name} · 진행 중` : name, vsLabel: vs, ariaName: name,
     };
   });
 }
@@ -112,10 +117,13 @@ function KindsRow({ row, prev, change, columns }: { row: RecordedRow; prev?: Rec
   );
 }
 
-export function MonthlyLogBlock({ log, today, month, onSelect }: { log: MonthlyLog; today: string; month: string; onSelect: (month: string) => void }) {
+export function MonthlyLogBlock({ log, today, month, onSelect, monthly, firstRecord }: {
+  log: MonthlyLog; today: string; month: string; onSelect: (month: string) => void;
+  monthly: MonthlyAssetSnapshot[]; firstRecord?: MonthlyAssetSnapshot | null; // 결산 Hero 창과 같은 입력(상세 패널 이름)
+}) {
   const { rows, columns } = log;
   const changes = useMemo(() => buildMonthlyLogChanges(rows), [rows]);
-  const bars = useMemo(() => buildMonthlyBars(log, today), [log, today]);
+  const bars = useMemo(() => buildMonthlyBars(log, today, monthly, firstRecord), [log, today, monthly, firstRecord]);
   const byMonth = useMemo(() => new Map(rows.filter((r): r is RecordedRow => r.kind !== "gap").map((r) => [r.month, r])), [rows]);
   // 월별 기록 방문(4.83) — 카드가 50% 이상 처음 보일 때 화면 진입당 1회(홈 팁·`새` 표시가 읽는 visitKey `monthly-log`)
   const sectionRef = useRef<HTMLElement>(null);
