@@ -127,7 +127,7 @@ describe("WHATS_NEW 데이터 형식", () => {
     const e = WHATS_NEW.find((x) => x.id === "20261201-02")!;
     expect(WHATS_NEW[1]).toBe(e);
     expect(e.title).toBe("라이트 화면의 손익·순자산 글자를 더 또렷하게 했어요");
-    expect(e.body).toBe("순자산 금액과 7일 추이 막대는 주황으로 맞췄어요");
+    expect(e.body).toBe("순자산 금액과 순자산 추이 막대는 주황으로 맞췄어요");
     expect(e.featureId).toBeUndefined();
     expect(e.trialHidden).toBeUndefined();
   });

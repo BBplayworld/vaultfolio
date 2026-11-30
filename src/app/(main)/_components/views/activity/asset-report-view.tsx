@@ -834,7 +834,7 @@ export function AssetReportView() {
                                     type="button"
                                     data-testid={`axis-link-${axis.key}`}
                                     onClick={() => axisNavigate(axis.key)}
-                                    className="flex w-full min-h-10 items-center justify-between gap-2 text-left text-sm font-medium text-primary hover:underline"
+                                    className="flex w-full min-h-10 items-center justify-between gap-2 text-left text-sm font-medium text-indigo-600 dark:text-primary hover:underline"
                                   >
                                     <span className="text-pretty break-keep">{AXIS_LINK_LABELS[axis.key]}</span>
                                     <ChevronRight className="size-4 shrink-0" />
