@@ -1,4 +1,4 @@
-import type { ProfitRefResponse } from "@/app/api/finance/profit/route";
+import type { ProfitRefEntry, ProfitRefResponse } from "@/app/api/finance/profit/route";
 import { STORAGE_KEYS, STORAGE_KEY_PREFIXES } from "@/lib/local-storage";
 import type { Stock } from "@/types/asset";
 import { normalizeTicker } from "@/lib/finance/finance-service";
@@ -68,9 +68,57 @@ export function computeDailyStockProfit(
   };
 }
 
-// weekly/monthly/yearly 기간 수익 합계 — profit-chart.tsx의 종목별 계산과 동일 수식(좌측=periodRefData.refPrice,
-// 우측=dailyRefData.refPrice, 현재 환율 적용)을 총합만 필요한 곳(자산 성적표 등)에서 재사용.
+// 기간 중 산 종목 판정 — 매수일(YYYY-MM-DD)이 기간 기준일(시작 종가일)보다 뒤이고 평단이 있으면 true.
+// 매수일이 비었거나 형식이 다르면(옛 데이터·동기화 누락) 판정하지 않고 기존 기준 종가를 쓴다(무변경, 5.188 D2)
+const YMD_RE = /^\d{4}-\d{2}-\d{2}/;
+export function boughtAfterPeriodStart(st: Pick<Stock, "purchaseDate" | "averagePrice">, refDate: string): boolean {
+  const pd = st.purchaseDate;
+  if (typeof pd !== "string" || !YMD_RE.test(pd) || !YMD_RE.test(refDate)) return false;
+  return pd.slice(0, 10) > refDate.slice(0, 10) && st.averagePrice > 0;
+}
+
+export interface PeriodStockValues {
+  refValue: number; // 시작 값(기간 전 보유 = 기준 종가, 기간 중 산 종목 = 평단) × 지금 수량 × 현재 환율
+  currentValue: number; // 최근 종가 × 지금 수량 × 현재 환율
+  refDate: string; // 기간 기준일(시장 날짜 줄 표시용 — 산 종목도 기간 기준일 그대로)
+  compareDate: string;
+  fromPurchase: boolean; // 기간 중 산 종목이라 평단부터 셈
+}
+
+// weekly/monthly/yearly 기간 수익 단일 계산(5.188 D2) — Hero·시장별·종목 행(profit-chart)과 성적표 투입 대비 성과·레버리지 축
+// (computePeriodStockProfitTotal)이 같은 식을 쓴다. 같은 티커 병합 행은 항목(items)별로 계산해 더한다(산 날이 다른 묶음).
+// 좌측 = 기간 기준 종가(기간 중 산 항목은 평단, 현지 통화), 우측 = 일별 최근 종가, 둘 다 현재 환율.
 // daily는 prevPrice/prevDate 구조가 달라 대상 아님 — computeDailyStockProfit 사용.
+export function computePeriodStockValues(
+  items: readonly Stock[],
+  ref: ProfitRefEntry | null | undefined,
+  base: ProfitRefEntry | null | undefined,
+  currentRates: { USD: number; JPY: number },
+): PeriodStockValues | null {
+  if (!ref || !base || ref.refPrice === undefined || ref.refDate === undefined || items.length === 0) return null;
+  // 같은 묶음(티커·분류)은 통화·분류가 같아 환율 1개
+  const st0 = items[0];
+  const isUS = st0.currency === "USD" && !DOMESTIC_CATEGORIES.has(st0.category);
+  const isJP = st0.currency === "JPY" && !DOMESTIC_CATEGORIES.has(st0.category);
+  const rate = isUS ? currentRates.USD : isJP ? currentRates.JPY / 100 : 1;
+  let totalQty = 0;
+  let heldQty = 0; // 기간 전부터 보유
+  let boughtCost = 0; // 기간 중 산 항목의 평단 × 수량(현지 통화)
+  for (const st of items) {
+    totalQty += st.quantity;
+    if (boughtAfterPeriodStart(st, ref.refDate)) boughtCost += st.averagePrice * st.quantity;
+    else heldQty += st.quantity;
+  }
+  const fromPurchase = heldQty !== totalQty;
+  // 산 항목이 없으면 기존 식 그대로(지금 수량 × 기준 종가) — 기간 전 보유 행은 main과 같은 값
+  const refValue = fromPurchase
+    ? (ref.refPrice * heldQty + boughtCost) * rate
+    : ref.refPrice * totalQty * rate;
+  const currentValue = base.refPrice * totalQty * rate;
+  return { refValue, currentValue, refDate: ref.refDate, compareDate: base.refDate, fromPurchase };
+}
+
+// weekly/monthly/yearly 기간 수익 합계 — computePeriodStockValues 합(자산 성적표 등 총합만 필요한 곳)
 export function computePeriodStockProfitTotal(
   stocks: Stock[],
   periodRefData: ProfitRefResponse | undefined,
@@ -83,17 +131,9 @@ export function computePeriodStockProfitTotal(
   for (const st of stocks) {
     if (!st.ticker || st.category === "unlisted" || !st.currentPrice) continue;
     const ticker = normalizeTicker(st);
-    const ref = periodRefData[ticker];
-    const base = dailyRefData[ticker];
-    if (!ref || !base || ref.refPrice === undefined || ref.refDate === undefined) continue;
-    const isUS = st.currency === "USD" && !DOMESTIC_CATEGORIES.has(st.category);
-    const isJP = st.currency === "JPY" && !DOMESTIC_CATEGORIES.has(st.category);
-    const rateFor = (rates: { USD: number; JPY: number }) =>
-      isUS ? rates.USD : isJP ? rates.JPY / 100 : 1;
-    const rate = rateFor(currentRates);
-    const refValue = ref.refPrice * st.quantity * rate;
-    const currentValue = base.refPrice * st.quantity * rate;
-    profitSum += currentValue - refValue;
+    const v = computePeriodStockValues([st], periodRefData[ticker], dailyRefData[ticker], currentRates);
+    if (!v) continue;
+    profitSum += v.currentValue - v.refValue;
     hasAny = true;
   }
   return hasAny ? profitSum : null;
