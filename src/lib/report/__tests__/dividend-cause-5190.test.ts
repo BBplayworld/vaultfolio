@@ -363,6 +363,18 @@ describe("5.193 #399 1만 원 미만 배당 입금 — 주·일 줄", () => {
     expect(keys.indexOf("dividend")).toBe(keys.indexOf("income") - 1);
     expect(causeHintsFor("week", w).income).toBe(WEEK_INCOME_HINT_WITH_DIVIDEND);
   });
+  it.each([
+    ["출금 3,000,000", 3_000_000],
+    ["출금 20,000", 20_000],
+  ])("qa D-1 %s + 배당 9,000(주): 배당 입금 9,000 · 순유입 = −출금, 기록 안 된 변화 없음(짝 0)", (_n, out) => {
+    const { w, pw } = run([withdraw("2026-11-07", out), deposit("2026-11-09", 9_000)], 9_000, "2026-11-05");
+    expect(amt(pw, "income")).toBe(9_000 - out);
+    expect(amt(w, "dividend")).toBe(9_000);
+    expect(amt(w, "income")).toBe(-out);
+    expect(amt(w, "unrecorded")).toBe(amt(pw, "unrecorded"));
+    expect(amt(w, "unrecorded")).toBe(0);
+    expect(sum(w)).toBe(w.deltaNet);
+  });
   it("C 배당 9,000 오늘(일·주): 둘 다 배당 입금 9,000, 기록 안 된 변화 없음", () => {
     for (const since of ["2026-11-11", "2026-11-05"]) {
       const { w } = run([deposit("2026-11-12", 9_000)], 9_000, since);

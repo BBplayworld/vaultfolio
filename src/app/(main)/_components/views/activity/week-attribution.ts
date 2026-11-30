@@ -100,7 +100,7 @@ const WEEK_LINE_ORDER: SettlementCauseKey[] = ["price", "valuation", "fx", "divi
 
 /**
  * 6~7줄 합산(배당 입금 줄은 Hero 항목에 있거나 1만 미만 배당 몫이 있을 때). 각 줄 = 그룹 Hero 항목 원값 합(원 반올림), 기록 안 된 변화 = round(deltaNet) − 나머지 줄 합(1만 원 미만 잔차 흡수).
- * 1만 미만 배당(smallDividend, #399): 배당 입금 줄 = round(D), 순유입 줄에서는 현금 입금 항목(income) 합의 양수 한도 안에서만 같은 금액을 뺀다 — 나머지는 항등식이 기록 안 된 변화에서 줄인다.
+ * 1만 미만 배당(smallDividend, #399): 배당 입금 줄 = round(D), 현금 입금 항목(income)이 있으면 순유입 줄에서 같은 금액을 뺀다(부호 무관) — 항목이 없으면(1만 미만이라 빠짐) 항등식이 기록 안 된 변화에서 줄인다.
  * |round(deltaNet)| < 1만이면 줄 없이 빈 목록(CauseBlock이 '뚜렷한 변화 원인이 없어요'). 예측 = 그룹 항목 중 estimated 하나라도.
  */
 export function mapWeekCauses(view: Pick<AttributionView, "attr" | "causes" | "smallDividend">): SettlementCauses {
@@ -115,9 +115,9 @@ export function mapWeekCauses(view: Pick<AttributionView, "attr" | "causes" | "s
   const rounded = { price: Math.round(sum.price), valuation: Math.round(sum.valuation), fx: Math.round(sum.fx), dividend: Math.round(sum.dividend), income: Math.round(sum.income), loan: Math.round(sum.loan) };
   const small = view.smallDividend !== undefined && !view.causes.some((c) => c.key === "dividend") ? Math.round(view.smallDividend) : 0;
   if (small >= WEEK_LINE_MIN) {
-    const incomeItems = Math.round(view.causes.filter((c) => c.key === "income").reduce((s, c) => s + c.amount, 0));
     rounded.dividend = small;
-    rounded.income -= Math.min(small, Math.max(0, incomeItems));
+    // 현금 입금 항목(income)이 있으면 부호와 무관하게 그 안의 배당 몫을 뺀다(splitDividendItem rest = income − dividend와 같은 규칙, qa D-1: 출금과 함께면 순유입이 음수)
+    if (view.causes.some((c) => c.key === "income")) rounded.income -= small;
   }
   const unrecorded = deltaNet - rounded.price - rounded.valuation - rounded.fx - rounded.dividend - rounded.income - rounded.loan;
   if (Math.abs(deltaNet) < WEEK_NEGLIGIBLE) return { causes: [], deltaNet, showUnrecordedHint: false };

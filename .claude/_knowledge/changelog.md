@@ -10,7 +10,7 @@
 - A(`demo-data.json`만): 과거 월 기록 부동산 사다리 +3M·+3M, 월급 입금 2건·출금 1건, net-only 월 기록·과거 현금·작년 말 527,300,000. 지금 값(부동산·주식·코인·현금·대출) diff 0 → 11/30 결론 넣은 돈 31%, 9월 기록 안 된 변화 2.1%
 - B1·B2(`demo-payload.ts` materializeDemo 데모 전용 단계): 일별 기록 날짜 뒤 반영 원화 입출금만큼 그 일별 기록을 되돌림(월 기록·주식·코인 그대로) / 작년 12월 월 기록이 있으면 작년 말 = 그 기록, 원래 값은 재작년 말 → 1/1~1/10 `2026년 결산`. 실사용 경로는 materializeDemo를 부르지 않는다(데모·체험 주입·재기준 시드만)
 - p2: 월별 막대 상세 패널 이름 = 결산 Hero 이름(`settlementWindowName`, testId `period-detail-name`), 쓰지 않는 `buildWeekRows`·`WeekRow` 삭제, 스크린샷 가져오기 카드 `transition-all` → 변하는 속성만
-- #399: 10원 이상 1만 미만 배당은 `computeAttributionView`가 `smallDividend`로 넘기고 `mapWeekCauses`가 주·일 `배당 입금` 줄을 만든다(순유입은 현금 입금 항목 양수 한도만큼 차감). 홈 Hero 1만 기준 유지, D ≥ 1만·태그 없음은 main과 바이트 동일
+- #399: 10원 이상 1만 미만 배당은 `computeAttributionView`가 `smallDividend`로 넘기고 `mapWeekCauses`가 주·일 `배당 입금` 줄을 만든다(현금 입금 항목이 있으면 순유입에서 부호와 무관하게 D 차감 — qa D-1 출금 동반 회귀 수정). 홈 Hero 1만 기준 유지, D ≥ 1만·태그 없음은 main과 바이트 동일
 - 새 소식 해당 없음(#399는 `20261130-03`이 약속한 동작의 결함 수정, #398은 체험 데모 데이터·이름 정돈). 엔진(`src/lib/report/**` 계산)·저장 키·스키마·동기화·공유 토큰·서버 전송 변경 0
 
 ### 전체 색상 감사 반영 — 순자산 주황·라이트 손익 진하게·brand·대비 미달 정리 (issue-5.192, #395, risk:low)
