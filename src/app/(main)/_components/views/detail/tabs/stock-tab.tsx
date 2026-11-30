@@ -144,7 +144,7 @@ function CurrencyGainHint({ value, formatter }: { value: number; formatter: (v: 
           aria-label="환차손익 보기"
           onPointerEnter={(e) => { if (e.pointerType === "mouse") setOpen(true); }}
           onPointerLeave={(e) => { if (e.pointerType === "mouse") setOpen(false); }}
-          className="text-sky-600/70 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 transition-colors outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+          className="text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 transition-colors outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
         >
           <Globe className="size-3.5" />
         </button>
@@ -324,7 +324,7 @@ export function StockRowHeader({ stock, color, pct, currentVal, profit, profitRa
           <span className={`${qtyCls} text-foreground tabular-nums${screenshotMode ? (decision ? ` ${DOT_WRAP_FIRST}` : "") : ` whitespace-nowrap ${DOT_WRAP_FIRST}`}`}>{screenshotMode && hideAmounts ? maskFn!(stock.quantity) : stock.quantity.toLocaleString()}주</span>
           {/* 보유 비중 — 모바일 포함 모든 폭(5.171, 범례가 상위 3 + 그 외로 줄어 행이 비중 정본). 인증카드는 비중 정보를 상단 범례로 통합 — 리스트 행에서는 % 미노출 */}
           {!screenshotMode && (
-            <span data-testid="stock-row-share" className="whitespace-nowrap text-sm font-semibold text-primary tabular-nums"><DotLead />{pct.toFixed(1)}%</span>
+            <span data-testid="stock-row-share" className="whitespace-nowrap text-sm font-semibold text-foreground tabular-nums"><DotLead />{pct.toFixed(1)}%</span>
           )}
           {/* 내 결정(#245) — 차례면 `점검 차례`만. 줄이 바뀌어도 가운뎃점이 줄 머리·줄 끝에 남지 않는다(dot-wrap). 390 미만은 차례 행에만(좁은 폭 행 높이 +0, #245 qa D-1) */}
           {!screenshotMode && decision && (

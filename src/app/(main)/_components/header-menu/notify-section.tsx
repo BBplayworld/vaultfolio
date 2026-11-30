@@ -36,7 +36,7 @@ const labelOf = (id: string) => getPushTopic(id)?.label ?? id;
 
 function NotifyPreview({ title, body }: { title: string; body: string }) {
   return (
-    <div data-testid="notify-preview-card" className="flex items-start gap-2.5 rounded-lg bg-card p-2.5">
+    <div data-testid="notify-preview-card" className="flex items-start gap-2.5 rounded-lg bg-card p-2.5 dark:bg-accent dark:shadow-sm">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/icons/icon-192x192.png" alt="" className="size-9 shrink-0 rounded-[9px]" />
       <div className="min-w-0 flex-1">
@@ -325,7 +325,8 @@ export function NotifySection() {
               </DialogHeader>
               <div>
                 <p className="px-1 pb-1 text-2xs text-muted-foreground">예시 알림</p>
-                <div className="flex flex-col gap-1.5 rounded-xl bg-background p-2">
+                {/* 팝업 안 박스 = 다크 bg-muted(5.186 규칙, 5.192 F3). 안의 알림 카드는 그보다 위 accent로 역전 방지 */}
+                <div className="flex flex-col gap-1.5 rounded-xl bg-background p-2 dark:bg-muted">
                   <NotifyPreview title="11/24 아침 시장" body="미국 11/23 종가 S&P 500 +0.8% · 나스닥 +1.1% | 환율 1,385원⁠(+0.4%)" />
                   <NotifyPreview title="11월 결산이 열렸어요" body="12월 10일까지 이번 달 자산 변화를 볼 수 있어요" />
                 </div>

@@ -112,11 +112,11 @@ export function LoanTxView() {
         <div className="flex flex-wrap justify-between gap-x-3 gap-y-2 rounded-lg bg-muted/30 dark:bg-card dark:rounded-xl dark:shadow-sm px-3 py-3">
           <div>
             <p className="text-sm text-muted-foreground">상환</p>
-            <p className="text-sm font-bold tabular-nums whitespace-nowrap text-red-500 dark:text-rose-400">+{formatCurrency(stats.repay)}</p>
+            <p className={`text-sm font-bold tabular-nums whitespace-nowrap ${ASSET_THEME.profit}`}>+{formatCurrency(stats.repay)}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">추가대출</p>
-            <p className="text-sm font-bold tabular-nums whitespace-nowrap text-blue-500 dark:text-blue-400">−{formatCurrency(stats.borrow)}</p>
+            <p className={`text-sm font-bold tabular-nums whitespace-nowrap ${ASSET_THEME.loss}`}>−{formatCurrency(stats.borrow)}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">순상환</p>
@@ -142,7 +142,7 @@ export function LoanTxView() {
               const isRepay = t.type === "repay";
               return (
                 <div key={t.id} className="flex items-center gap-3 py-2.5">
-                  <div className={`size-8 rounded-full flex items-center justify-center shrink-0 ${isRepay ? "bg-red-500/10 text-red-500" : "bg-blue-500/10 text-blue-500"}`}>
+                  <div className={`size-8 rounded-full flex items-center justify-center shrink-0 ${isRepay ? `bg-red-500/10 ${ASSET_THEME.profit}` : `bg-blue-500/10 ${ASSET_THEME.loss}`}`}>
                     {isRepay ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -153,7 +153,7 @@ export function LoanTxView() {
                     <p className="text-sm max-[360px]:text-xs text-muted-foreground tabular-nums"><span className="whitespace-nowrap">{t.date}</span></p>
                     {t.memo && <TxMemo memo={t.memo} />}
                   </div>
-                  <span className={`text-sm font-bold tabular-nums shrink-0 ${isRepay ? "text-red-500 dark:text-rose-400" : "text-blue-500 dark:text-blue-400"}`}>
+                  <span className={`text-sm font-bold tabular-nums shrink-0 ${isRepay ? ASSET_THEME.profit : ASSET_THEME.loss}`}>
                     {isRepay ? "+" : "−"}{formatCurrency(t.amount)}
                   </span>
                   <Button size="icon" variant="secondary" className="size-7.5 shrink-0" title="삭제" aria-label="거래 삭제" onClick={() => confirmDelete(t)}>

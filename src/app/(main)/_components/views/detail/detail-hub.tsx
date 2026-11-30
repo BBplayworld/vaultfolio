@@ -164,13 +164,13 @@ export function DetailHub() {
             ))}
           </div>
         )}
-        {/* 세금 관리 진입 행(4.89) — 더보기 '도구'에서 이동. ToolTile 가로형 변형, 보조줄은 내 자산 파생 일정 1건(홈 팁 닫기와 무관), 임박(0~6일)만 날짜 주황 */}
+        {/* 세금 관리 진입 행(4.89) — 더보기 '도구'에서 이동. ToolTile 가로형 변형, 보조줄은 내 자산 파생 일정 1건(홈 팁 닫기와 무관), 임박(0~6일)만 날짜 주황(importantText). 라이트 면 bg-card(5.192 E8: muted/50 위 2.83 미달) */}
         <button
           type="button"
           data-testid="detail-hub-tax-row"
           data-screenshot-hide
           onClick={() => navigate({ type: "tax" })}
-          className="flex min-h-16 min-w-0 items-center gap-3 rounded-xl bg-muted/50 px-4 py-3 text-left outline-none hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-safe:transition-[background-color,transform] motion-safe:duration-150 dark:bg-card dark:shadow-sm dark:hover:bg-muted/30 lg:col-span-2"
+          className="flex min-h-16 min-w-0 items-center gap-3 rounded-xl bg-card px-4 py-3 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-safe:transition-[background-color,transform] motion-safe:duration-150 dark:bg-card dark:shadow-sm dark:hover:bg-muted/30 lg:col-span-2"
         >
           <Receipt aria-hidden className="size-5 shrink-0 text-primary" />
           <span className="flex min-w-0 flex-1 flex-col">
@@ -178,7 +178,7 @@ export function DetailHub() {
             <span data-testid="detail-hub-tax-sub" className="truncate text-sm text-muted-foreground">
               {taxLine ? (
                 <>
-                  <span className={taxLine.imminent ? "font-medium tabular-nums text-orange-600 dark:text-orange-400" : "tabular-nums"}>{taxLine.dueLabel}</span>
+                  <span className={taxLine.imminent ? `font-medium tabular-nums ${ASSET_THEME.importantText}` : "tabular-nums"}>{taxLine.dueLabel}</span>
                   {" "}{taxLine.title}
                 </>
               ) : "세금 일정과 연말 절세 시뮬레이션"}

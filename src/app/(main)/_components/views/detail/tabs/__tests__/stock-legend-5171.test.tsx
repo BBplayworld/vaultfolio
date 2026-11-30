@@ -118,7 +118,7 @@ describe("행 비중 % — 모든 폭(모바일 숨김 해제), `수량 · 비�
   it("조각 1개(nowrap·tabular-nums·DotLead), max-sm:hidden 없음, 글자 `65주 · 31.3%`", () => {
     const html = row();
     const share = /<span data-testid="stock-row-share" class="([^"]*)">(.*?%)<\/span>/.exec(html)!;
-    expect(share[1]).toBe("whitespace-nowrap text-sm font-semibold text-primary tabular-nums");
+    expect(share[1]).toBe("whitespace-nowrap text-sm font-semibold text-foreground tabular-nums");
     expect(share[2]).toMatch(/^<span aria-hidden="true" class="-ml-1 inline-block w-3[^"]*"> · <\/span>31\.3%$/);
     expect(html).not.toContain("max-sm:hidden\">·");
     expect(metaOf(html)[1]).not.toMatch(/max-sm:hidden"[^>]*>[\d.]+%/);

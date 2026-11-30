@@ -1,5 +1,6 @@
 "use client";
 
+import { ASSET_THEME } from "@/config/theme";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { track } from "@/lib/analytics/ga";
 import { useForm } from "react-hook-form";
@@ -647,7 +648,7 @@ export function TradeInput() {
                       </div>
                       {shownPicked.quote.state === "fail" && (
                         <p role="status" data-testid="trade-new-stock-price-note" className="mt-2 flex gap-2 text-sm leading-relaxed text-muted-foreground text-pretty break-keep">
-                          <Info className="mt-[3px] size-4 shrink-0 text-sky-600/70 dark:text-sky-400/70" aria-hidden />
+                          <Info className="mt-[3px] size-4 shrink-0 text-sky-600 dark:text-sky-400/70" aria-hidden />
                           현재가를 못 가져와서 체결 단가로 먼저 표시해요
                         </p>
                       )}
@@ -1035,7 +1036,7 @@ export function TradeInput() {
                 <p className="font-medium text-amber-600 dark:text-amber-500">이미 동일한 거래가 있습니다</p>
                 <p className="text-muted-foreground text-sm">증권사·날짜·수량·체결가·유형이 동일한 거래가 이미 기록되어 있습니다.</p>
                 <p className="tabular-nums">
-                  <span className={dupPending.tx.type === "buy" ? "text-red-500 font-semibold" : "text-blue-500 font-semibold"}>
+                  <span className={`${dupPending.tx.type === "buy" ? ASSET_THEME.profit : ASSET_THEME.loss} font-semibold`}>
                     {dupPending.tx.type === "buy" ? "매수" : "매도"}
                   </span>{" "}
                   {dupPending.tx.date} · {dupPending.tx.quantity}주 · {formatPriceByCurrency(dupPending.tx.price, dupPending.tx.currency)}

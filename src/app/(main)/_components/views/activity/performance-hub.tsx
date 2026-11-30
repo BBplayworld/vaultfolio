@@ -18,7 +18,6 @@ import { useStockLabels } from "@/hooks/use-stock-labels";
 import { buildGrowBoards, growStatus } from "@/lib/asset/grow-kinds";
 import { useLatestAssetGrade } from "@/hooks/use-latest-asset-grade";
 import { tierLabel } from "@/lib/report/asset-grade";
-import { TIER_STYLE } from "./asset-report-view";
 import { resetReportTab } from "./report-tab";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { monthlyLogEntryCount } from "@/lib/report/monthly-log";
@@ -112,7 +111,7 @@ export function PerformanceHub() {
             <span className="inline-flex flex-wrap items-center gap-1.5">
               자산 변화
               {changeCard?.window.kind === "settled" && (
-                <span data-testid="hub-change-settlement-badge" className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary">
+                <span data-testid="hub-change-settlement-badge" className={`rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold ${ASSET_THEME.primary.badgeText}`}>
                   {settlementWindowName(changeCard.window, today).name}
                 </span>
               )}
@@ -171,7 +170,7 @@ export function PerformanceHub() {
           primary={!hasAssets ? undefined : (
             <span data-testid="hub-report-primary" data-tier={latestGrade?.tier ?? ""} className="whitespace-nowrap">
               {latestGrade ? (
-                <><span className={TIER_STYLE[latestGrade.tier].color}>{tierLabel(latestGrade.tier)}</span> <span className="tabular-nums">{latestGrade.overall.toFixed(1)}점</span></>
+                <><span className="text-foreground">{tierLabel(latestGrade.tier)}</span> <span className="tabular-nums">{latestGrade.overall.toFixed(1)}점</span></>
               ) : "등급 보기"}
             </span>
           )}

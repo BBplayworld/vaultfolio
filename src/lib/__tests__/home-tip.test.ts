@@ -173,6 +173,9 @@ describe("세금 임박 경계(결산 창 11/5 = 10월 결산)", () => {
 
 describe("새 소식 팁(#159) 우선순위·조건", () => {
   it("기록 없음 + 자산 있음 → whats_new(시드 전부, 맨 위 항목 제목)", () => {
+    // 시스템 시각을 today와 같은 날로 고정(C176, 5.192) — 기대 개수 newBadgeIds()는 실행 시각의 90일 창을 쓰므로 실제 시각이면 날짜가 지날수록 어긋난다
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-15T03:00:00Z"));
     const t = pickWn("2026-11-15");
     // 개수 = 시트에 보이는 안 본 항목(시트 '새'와 같은 수, 5.125 qa D-1)
     expect(t).toMatchObject({ kind: "whats_new", count: newBadgeIds(undefined, null).size, title: WHATS_NEW[0].title });
@@ -203,7 +206,7 @@ describe("새 소식 팁(#159) 우선순위·조건", () => {
     h.tax = [tax(12, "12/31")]; h.refresh = true; h.feature = { id: "f" };
     expect(pickWn("2026-11-15", true, true)?.kind).toBe("whats_new");
     markWhatsNewSeen(); // 실제 쓰기 경로
-    expect(h.record?.id).toBe("20261201-01"); // 목록 최신 id(D1)
+    expect(h.record?.id).toBe("20261201-02"); // 목록 최신 id(D1)
     expect(pickWn("2026-11-15", true, true)?.kind).toBe("relink");
   });
   it("7일 경계: 6일 23시간 59분 전 읽음은 없음, 7일 정각이면 새 항목 1개만 안 본 것", () => {

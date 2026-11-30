@@ -140,7 +140,7 @@ export function TaxCalendarView() {
                   {month}월
                 </p>
                 {isCurrent && (
-                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-bold text-primary">이번 달</span>
+                  <span className={`rounded bg-primary/10 px-1.5 py-0.5 text-xs font-bold ${ASSET_THEME.primary.badgeText}`}>이번 달</span>
                 )}
               </div>
               <div className="flex flex-col gap-2">
@@ -184,7 +184,7 @@ function TaxEventCard({ event, tags }: { event: TaxEvent; tags: TaxTagReasons })
             <span
               className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums ${
                 event.severity === "high"
-                  ? "bg-orange-500/10 dark:bg-orange-500/5 text-orange-600 dark:text-orange-400"
+                  ? `bg-orange-500/10 dark:bg-orange-500/5 ${ASSET_THEME.importantText}`
                   : "bg-muted text-muted-foreground"
               }`}
             >
@@ -200,7 +200,7 @@ function TaxEventCard({ event, tags }: { event: TaxEvent; tags: TaxTagReasons })
                 key={t}
                 className={`rounded px-1.5 py-0.5 text-xs font-medium ${
                   tags.has(t) && t !== "common"
-                    ? "bg-primary/10 text-primary"
+                    ? `bg-primary/10 ${ASSET_THEME.primary.badgeText}`
                     : "bg-muted text-muted-foreground"
                 }`}
               >

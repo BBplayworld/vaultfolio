@@ -159,7 +159,7 @@ function FxBreakdown({ priceGain, fxGain, fxApplied }: { priceGain: number; fxGa
           aria-label="환차손익 보기"
           onPointerEnter={(e) => { if (e.pointerType === "mouse") setOpen(true); }}
           onPointerLeave={(e) => { if (e.pointerType === "mouse") setOpen(false); }}
-          className="text-sky-600/70 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 transition-colors"
+          className="text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 transition-colors"
         >
           <Globe className="size-3.5" />
         </button>

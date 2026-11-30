@@ -1,7 +1,7 @@
 // 4.94 #183 S3 — 체험 데모(demo-data.json) 재기준: 순자산 = 웰컴 ±1%, 전일 대비 |Δ| ≤ 0.5%, 허브·결산·7일 원인 일관.
 // 기준 시세 가정: JSON의 currentPrice와 환율 USD 1400·JPY 925(@M0 스냅샷 fx와 같은 값). 실시간 시세는 주입 시점 가격이 아니라 JSON 가격을 덮어쓰며 변동하므로
 // 스트레스(주식·코인 ±10%, USD ±3%)에서도 |Δ| ≤ 0.5%가 유지되는지를 함께 본다.
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { pickRebaseRef, rebaseDemoRows, rebaseRatio } from "../preview/demo-live-rebase";
@@ -18,6 +18,11 @@ const TODAY = "2026-11-13";
 const BASE = { USD: 1400, JPY: 925 };
 type P = { assetData: AssetData; snapshots: { monthly: MonthlyAssetSnapshot[]; daily: (MonthlyAssetSnapshot & { date: string })[] } };
 const load = (today = TODAY) => materializeDemo(demoRaw, today) as unknown as P;
+
+// 시스템 시각 고정(C176, 5.192) — 원인분해 끝점(buildLiveAttributionCurr)의 날짜가 시스템 시각을 따른다.
+// 작성 시점(TODAY)으로 고정해 실행 날짜와 무관하게 같은 결과를 낸다(케이스별 today는 체험 데이터 기준일만 바꾼다)
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(`${TODAY}T03:00:00Z`)); });
+afterEach(() => { vi.useRealTimers(); });
 
 /** 시세 스트레스 — 주식·코인 가격 ×pm, USD 환율 ×fm */
 function stress(data: AssetData, pm: number, fm: number): { data: AssetData; rates: { USD: number; JPY: number } } {

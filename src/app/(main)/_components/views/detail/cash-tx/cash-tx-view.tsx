@@ -122,11 +122,11 @@ export function CashTxView() {
         <div className="flex flex-wrap justify-between gap-x-3 gap-y-2 rounded-lg bg-muted/30 dark:bg-card dark:rounded-xl dark:shadow-sm px-3 py-3">
           <div>
             <p className="text-sm text-muted-foreground">입금</p>
-            <p className="text-sm font-bold tabular-nums whitespace-nowrap text-red-500 dark:text-rose-400">+{formatCurrencyDisplay(stats.dep, currency)}</p>
+            <p className={`text-sm font-bold tabular-nums whitespace-nowrap ${ASSET_THEME.profit}`}>+{formatCurrencyDisplay(stats.dep, currency)}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">출금</p>
-            <p className="text-sm font-bold tabular-nums whitespace-nowrap text-blue-500 dark:text-blue-400">−{formatCurrencyDisplay(stats.wd, currency)}</p>
+            <p className={`text-sm font-bold tabular-nums whitespace-nowrap ${ASSET_THEME.loss}`}>−{formatCurrencyDisplay(stats.wd, currency)}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">순유입</p>
@@ -153,7 +153,7 @@ export function CashTxView() {
               const dividendTag = isDep ? dividendTags[t.id] : undefined;
               return (
                 <div key={t.id} className="flex items-center gap-3 py-2.5 max-[360px]:flex-wrap max-[360px]:gap-y-0.5">
-                  <div className={`size-8 rounded-full flex items-center justify-center shrink-0 ${isDep ? "bg-red-500/10 text-red-500" : "bg-blue-500/10 text-blue-500"}`}>
+                  <div className={`size-8 rounded-full flex items-center justify-center shrink-0 ${isDep ? `bg-red-500/10 ${ASSET_THEME.profit}` : `bg-blue-500/10 ${ASSET_THEME.loss}`}`}>
                     {isDep ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
                   </div>
                   <div className="min-w-0 flex-1 max-[360px]:order-last max-[360px]:basis-full max-[360px]:pl-11">
@@ -168,7 +168,7 @@ export function CashTxView() {
                     {dividendTag?.stockName && <p data-testid="tx-dividend-stock" className="text-sm max-[360px]:text-xs text-muted-foreground truncate">{dividendTag.stockName}</p>}
                     {t.memo && <TxMemo memo={t.memo} />}
                   </div>
-                  <span className={`text-sm font-bold tabular-nums shrink-0 max-[360px]:ml-auto ${isDep ? "text-red-500 dark:text-rose-400" : "text-blue-500 dark:text-blue-400"}`}>
+                  <span className={`text-sm font-bold tabular-nums shrink-0 max-[360px]:ml-auto ${isDep ? ASSET_THEME.profit : ASSET_THEME.loss}`}>
                     {isDep ? "+" : "−"}{formatCurrencyDisplay(t.amount, t.currency)}
                   </span>
                   <Button size="icon" variant="secondary" className="size-7.5 shrink-0" title="삭제" aria-label="거래 삭제" onClick={() => confirmDelete(t)}>

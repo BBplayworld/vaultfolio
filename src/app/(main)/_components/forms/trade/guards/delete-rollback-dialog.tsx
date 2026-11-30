@@ -1,5 +1,6 @@
 "use client";
 
+import { ASSET_THEME } from "@/config/theme";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -80,7 +81,7 @@ export function DeleteRollbackDialog({
         <div className="space-y-3">
           <div className="rounded-lg bg-card dark:bg-muted shadow-xs p-3">
             <div className="flex items-center gap-2 text-sm">
-              <span className={tx.type === "buy" ? "text-red-500 font-medium" : "text-blue-500 font-medium"}>
+              <span className={`${tx.type === "buy" ? ASSET_THEME.profit : ASSET_THEME.loss} font-medium`}>
                 [{tx.type === "buy" ? "매수" : "매도"}]
               </span>
               <span className="font-medium">{tx.stockName}</span>

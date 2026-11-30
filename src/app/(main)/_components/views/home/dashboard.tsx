@@ -189,7 +189,7 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
                 ) : (
                   <>
                     <tspan x="50%" dy="-12" fontSize={12} fill="var(--muted-foreground)">순자산</tspan>
-                    <tspan x="50%" dy="26" fontSize={18} fontWeight={700} fill={screenshotMode ? ASSET_THEME.importantHex : "var(--foreground)"}>{fmt(netAsset)}</tspan>
+                    <tspan x="50%" dy="26" fontSize={18} fontWeight={700} fill={screenshotMode ? ASSET_THEME.importantHex : undefined} className={screenshotMode ? undefined : "fill-orange-700 dark:fill-orange-400"}>{fmt(netAsset)}</tspan>
                   </>
                 )}
               </text>
@@ -213,11 +213,11 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
                 <span className={`rounded-full flex-shrink-0 size-2.5`} style={{ backgroundColor: color }} />
                 <span className={`text-foreground truncate text-sm`}>{name}</span>
                 <span className={`ml-auto text-sm ${key === 'liability' ? ASSET_THEME.liability : ASSET_THEME.text.default}`}>{fmt(value)}</span>
-                <span className={`font-bold text-sm`} style={{ color: color }}>({pct.toFixed(1)}%)</span>
+                <span className="font-bold text-sm text-foreground tabular-nums">({pct.toFixed(1)}%)</span>
               </div>
             );
           }
-          // 홈: 금액·% 열 정렬(tabular-nums, % 고정폭), 행 높이 40px(상하 gap 0으로 카드 높이 유지)
+          // 홈: 금액·% 열 정렬(tabular-nums, % 고정폭), 행 높이 40px(상하 gap 0으로 카드 높이 유지). % 글자는 foreground — 식별은 점이 맡는다(5.192 C3, §1.3)
           return (
             <div
               key={name}
@@ -229,7 +229,7 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
               <span className="rounded-full flex-shrink-0 size-2.5" style={{ backgroundColor: color }} />
               <span className="text-foreground truncate text-sm min-w-0 whitespace-nowrap">{name}</span>
               <span data-testid={`donut-legend-amount-${key}`} className={`ml-auto text-sm tabular-nums whitespace-nowrap ${key === 'liability' ? ASSET_THEME.liability : ASSET_THEME.text.default}`}>{fmt(value)}</span>
-              <span data-testid={`donut-legend-pct-${key}`} className="w-[4.5rem] shrink-0 text-right font-bold text-sm tabular-nums" style={{ color: color }}>({pct.toFixed(1)}%)</span>
+              <span data-testid={`donut-legend-pct-${key}`} className="w-[4.5rem] shrink-0 text-right font-bold text-sm tabular-nums text-foreground">({pct.toFixed(1)}%)</span>
             </div>
           );
         })}
@@ -426,7 +426,7 @@ export function NetAssetSummaryBox({
             className="absolute top-2 right-2 p-2 inline-flex items-center gap-1 sm:gap-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           >
             <Trophy className={`size-4 sm:size-5 lg:size-6 ${TIER_STYLE[grade.tier].color} ${TIER_STYLE[grade.tier].shadow}`} strokeWidth={2} />
-            <span className={`text-sm md:text-base font-bold tabular-nums ${TIER_STYLE[grade.tier].color}`}>{grade.overall}</span>
+            <span className="text-sm md:text-base font-bold tabular-nums text-foreground">{grade.overall}</span>
           </button>
         )}
         <div className={hasRightSide ? "flex items-center justify-between" : ""}>
@@ -440,7 +440,7 @@ export function NetAssetSummaryBox({
 
           <div className="mt-1">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <p className={`text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight ${ASSET_THEME.important}`}>
+              <p className={`text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight ${ASSET_THEME.importantText}`}>
                 {formatPriceByMode(netAsset)}
               </p>
               {change && change.negligible && (
@@ -796,7 +796,6 @@ export function WeekTrendCard({ snapshots }: { snapshots: DailyAssetSnapshot[] }
           const isLast = i === snapshots.length - 1;
           // 값에 정확히 비례한 높이 (반올림 없이) — 어제보다 작으면 막대도 무조건 더 낮음
           const heightPx = MIN_BAR + ((snap.netAsset - baseVal) / range) * (MAX_BAR - MIN_BAR);
-          const barColor = isLast ? MAIN_PALETTE[0] : MAIN_PALETTE[0] + "88";
           const dow = ["일", "월", "화", "수", "목", "금", "토"][new Date(snap.date).getDay()];
           const label = `${snap.date.slice(5)} (${dow})`;
 
@@ -810,9 +809,10 @@ export function WeekTrendCard({ snapshots }: { snapshots: DailyAssetSnapshot[] }
                 <span className="hidden text-2xs font-bold tabular-nums whitespace-nowrap tracking-tighter text-foreground leading-none mb-1 max-[375px]:inline">{formatNarrowKRW(snap.netAsset, { tiny: true })}</span>
                 <span className="hidden text-2xs font-bold tabular-nums whitespace-nowrap tracking-tighter text-foreground leading-none mb-1 min-[375px]:max-sm:inline">{formatNarrowKRW(snap.netAsset)}</span>
                 <span className="hidden text-sm md:text-xs font-bold whitespace-nowrap text-foreground leading-none mb-1 sm:inline">{/* 1억 미만은 앱 표준 `3,172만원`(formatShortCurrency) — 백만원 단위 표기 불일치 해소(#254) */}{Math.abs(snap.netAsset) < 100000000 ? formatShortCurrency(snap.netAsset) : formatShortCurrencyDecimal(snap.netAsset)}</span>
-                <div className="w-full rounded-t-sm" style={{ height: heightPx, backgroundColor: barColor }} />
+                {/* 순자산 막대 = 주황 1색·불투명(5.192 A3, 5.191 C5와 같음). 오늘은 x 라벨 굵기로만 구분 */}
+                <div className={`w-full rounded-t-sm bg-current ${ASSET_THEME.important}`} style={{ height: heightPx }} />
               </div>
-              <span className="text-sm md:text-xs md:whitespace-nowrap text-muted-foreground">{label}</span>
+              <span className={`text-sm md:text-xs md:whitespace-nowrap ${isLast ? "font-bold text-foreground" : "text-muted-foreground"}`}>{label}</span>
             </div>
           );
         })}

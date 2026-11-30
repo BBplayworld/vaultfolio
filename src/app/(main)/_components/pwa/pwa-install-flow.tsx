@@ -22,6 +22,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import { InstallGuideContent } from "./pwa-install-guide-content";
 import { InAppExternalGuide } from "./in-app-external-guide";
 import { detectBrowserEnv, type BrowserEnv } from "@/lib/pwa/detect-browser";
+import { ASSET_THEME } from "@/config/theme";
 
 /** 트리거에 전달되는 설치 진입 상태/핸들러 */
 export interface PwaInstallTrigger {
@@ -305,7 +306,7 @@ export function PwaInstallFlow({ children }: PwaInstallFlowProps) {
                 <div className="flex flex-col items-center gap-3 space-y-2">
                   <Label className="text-sm font-medium flex items-center gap-1.5">
                     {pin.length === 4 ? <Lock className="size-3.5 text-primary" /> : <Unlock className="size-3.5 text-muted-foreground" />}
-                    데이터 전송용 PIN 번호 <span className="text-rose-500 font-semibold">(4자리, 필수)</span>
+                    데이터 전송용 PIN 번호 <span className={`${ASSET_THEME.importantText} font-semibold`}>(4자리, 필수)</span>
                   </Label>
                   <InputOTP ref={otpRef} maxLength={4} value={pin} onChange={setPin}>
                     <InputOTPGroup>

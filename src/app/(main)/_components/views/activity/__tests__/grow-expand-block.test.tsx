@@ -1,6 +1,6 @@
 // #242 [5.127] 자산 불리기 확장 렌더 — 종류 줄·코인 보기·부동산·실물 보기·`내 선택` 결론 줄과 패널·값 구획·다음 점검 줄.
 // 값 계산은 grow-pick.test.ts, 저장·호환은 stock-labels-5125-compat.test.ts
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -26,6 +26,10 @@ import { buildBoardRows } from "@/lib/asset/grow-board";
 import { buildCryptoRows, buildOwnRows } from "@/lib/asset/grow-kinds";
 import { formatPriceByMode } from "@/lib/number-utils";
 
+// 시스템 시각 고정(C176, 5.192) — 아래 날짜 상수가 실행 시각을 따라가면 연초·월 경계에서 기대값이 어긋난다. 파일 전체 Date만 가짜로
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2026-11-30T03:00:00Z"));
+afterAll(() => { vi.useRealTimers(); });
 const NOW = Date.now();
 const day = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
 const ago = (n: number) => new Date(NOW - n * 86_400_000 + 9 * 3_600_000).toISOString().slice(0, 10);

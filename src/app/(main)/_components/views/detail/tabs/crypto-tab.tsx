@@ -143,7 +143,7 @@ function CryptoCard({ coin, value, profit, profitRate, pct, color, onDelete, onD
                 </div>
                 <div data-testid="crypto-row-meta" className={`mt-0.5 flex w-[calc(100%+0.625rem)] flex-wrap items-center gap-1 ${DOT_WRAP_ROW}`}>
                   <span data-testid="crypto-row-qty" className={`${DOT_WRAP_FIRST} text-sm text-foreground [overflow-wrap:anywhere]`}>{coin.quantity.toLocaleString(undefined, { maximumFractionDigits: 10 })}개</span>
-                  <span className="text-sm whitespace-nowrap"><DotLead /><span data-testid="row-share" className="font-semibold text-primary">{pct.toFixed(1)}%</span></span>
+                  <span className="text-sm whitespace-nowrap"><DotLead /><span data-testid="row-share" className="font-semibold text-foreground">{pct.toFixed(1)}%</span></span>
                 </div>
               </div>
               <div data-testid="crypto-row-right" className="shrink-[100] text-right">

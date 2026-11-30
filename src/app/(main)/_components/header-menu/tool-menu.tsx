@@ -36,6 +36,7 @@ import { useAssetImport } from "@/hooks/use-asset-import";
 import { computeStorageStats, formatBytes } from "@/lib/asset/storage-stats";
 import { MENU_COLUMN, MENU_ROW, MENU_SECTION_LABEL, MENU_ICON, MENU_LABEL, MENU_DESC } from "./menu-styles";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
+import { ASSET_THEME } from "@/config/theme";
 
 export function ToolMenuPage() {
   const assetDataContext = useAssetData();
@@ -366,7 +367,7 @@ export function ToolMenuPage() {
             <div className="flex flex-col items-center gap-3 space-y-2">
               <Label className="text-sm font-medium flex items-center gap-1.5">
                 {sharePin.length === 4 ? <Lock className="size-3.5 text-primary" /> : <Unlock className="size-3.5 text-muted-foreground" />}
-                비밀번호 <span className="text-rose-500 font-semibold">(4자리, 필수)</span>
+                비밀번호 <span className={`${ASSET_THEME.importantText} font-semibold`}>(4자리, 필수)</span>
               </Label>
               <InputOTP
                 ref={otpRef}

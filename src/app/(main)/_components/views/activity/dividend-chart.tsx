@@ -438,7 +438,7 @@ export function DividendCard({ isActive = true }: { isActive?: boolean }) {
                           .filter((r) => r.total > 0);
 
                         return (
-                          <div className="rounded-lg border bg-background px-3 py-2 shadow-md text-sm space-y-1 min-w-[140px]">
+                          <div className="rounded-lg border border-border bg-popover px-3 py-2 shadow-md text-sm space-y-1 min-w-[140px] dark:border-0">
                             <p className="font-semibold text-foreground">{month}</p>
                             {catRows.map(({ cat, actual, estimated }) => (
                               <div key={cat} className="space-y-0.5">

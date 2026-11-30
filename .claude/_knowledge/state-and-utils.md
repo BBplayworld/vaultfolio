@@ -845,7 +845,9 @@ readCompleteProfitCache(tickers, period, basis?) → ProfitRefResponse | null
 ## config/theme.ts
 
 ```typescript
-ASSET_THEME = { important, importantText, primary: {text, bg, bgLight}, text: {default, muted}, categoryBox, todayBox, liability, ... }
+ASSET_THEME = { important, importantText, primary: {text, badgeText, bg, bgLight}, text: {default, muted}, categoryBox, todayBox, liability, profit, loss, ... }
+// profit/loss(5.192 R3) = 라이트 `text-rose-700`/`text-blue-700`, 다크 rose-400/blue-400. 거래·입출금·상환 빨강/파랑도 이 토큰(하드코딩 red/blue-500 금지)
+// primary.badgeText(5.192) = `text-indigo-700 dark:text-primary` — bg-primary/10 라벨 배지 글자(GROUP_BADGE·categoryBox 포함)
 // importantText(5.191) = `text-orange-700 dark:text-orange-400` — 본문 크기 순자산 금액 글자(important orange-600은 흰 카드 위 3.59로 본문 4.5 미달)
 getProfitLossColor(value: number): string   // >0 수익색 / <0 손실색 / =0 기본색
 
