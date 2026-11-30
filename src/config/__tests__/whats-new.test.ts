@@ -102,7 +102,15 @@ describe("WHATS_NEW 데이터 형식", () => {
     expect(e.body).toBe("기간 중 산 종목은 산 값부터 세서 성적표 점수가 바뀔\u00a0수 있어요");
     expect(e.featureId).toBeUndefined();
     expect(e.trialHidden).toBeUndefined();
-    expect(WHATS_NEW.filter((x) => x.id.startsWith("20261130"))).toHaveLength(1); // 릴리스당 1줄(C86)
+    expect(WHATS_NEW.filter((x) => x.id.startsWith("20261130"))).toHaveLength(2); // 릴리스당 1줄(C86) — 5.188 1줄 + 5.189 1줄
+  });
+
+  it("5.189 P2 추정: 배지가 기록 모자란 구간에만 붙어 바로 가기 없음, 1줄(C86·C87)", () => {
+    const e = WHATS_NEW.find((x) => x.id === "20261130-02")!;
+    expect(WHATS_NEW[1]).toBe(e);
+    expect(e.title).toBe("지난 변화를 어림한 원인은 추정으로 적어요");
+    expect(e.body).toBe("변화 원인 배지의 예측을 추정으로 바꿨어요");
+    expect(e.featureId).toBeUndefined();
   });
 
   it("길이: title 2~32자, body 48자 이하", () => {

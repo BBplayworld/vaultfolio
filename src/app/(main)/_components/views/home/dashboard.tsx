@@ -455,7 +455,7 @@ export function NetAssetSummaryBox({
                   <span className="inline-flex items-center ml-1.5">
                   <span className="text-sm font-medium text-muted-foreground break-keep">{change.label}</span>
                   {change.estimated && (
-                    <span data-testid="home-cause-estimated" className="ml-1.5 shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">예측</span>
+                    <span data-testid="home-cause-estimated" className="ml-1.5 shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">추정</span>
                   )}
                   {/* 원인 문구는 기본 접힘 — 헤더에 상시 노출하면 숫자보다 문장이 시선을 끈다 */}
                   {hasCause && !screenshotMode && !showLine && (

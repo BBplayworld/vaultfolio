@@ -439,7 +439,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
       {yearSettle?.error
         ? <YearSettlementBlock key="year" status="error" />
         : yearModel && <YearSettlementBlock key="year" model={yearModel} />}
-      {activeView === "daily" && dayHero.kind === "ok" && <CauseBlock key="day" scope="week" mapped={dayHero.mapped} estimatedLabel="예측" />}
+      {activeView === "daily" && dayHero.kind === "ok" && <CauseBlock key="day" scope="week" mapped={dayHero.mapped} estimatedLabel="추정" />}
       <Card className={view ? `${SECTION} ${BODY_ENTER} py-4 gap-0` : ASSET_THEME.contentCard}>
         {!view && <CardHeader className={ASSET_THEME.contentPad}>
           <div className="flex items-start justify-between gap-2">
