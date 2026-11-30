@@ -87,9 +87,44 @@ function walk(node: unknown, today: string): unknown {
   return node;
 }
 
+type DemoRow = { date?: unknown; netAsset?: number; financialAsset?: number; breakdown?: Record<string, number>; cost?: Record<string, number> };
+type DemoCashTx = { type?: unknown; amount?: unknown; currency?: unknown; date?: unknown; reflected?: unknown };
+
+/**
+ * 일별 기록을 '그 날짜까지의 입출금만 반영한 값'으로 맞춘다(5.193 #398 B1, 데모 전용).
+ * 데모 JSON의 일별 기록(@D-n)은 지금 상태(모든 거래 반영 뒤)로 적혀 있는데, 이번 달 거래(@M0Dn)는 달력 날짜라
+ * 매월 1~7일에는 기록보다 뒤 날짜가 된다. 그러면 원인 분해가 그 입금을 한 번 더 세어 `넣은 돈 +x`·`기록 안 된 변화 −x` 짝이 생긴다.
+ * 기록 날짜보다 뒤 날짜인 반영 원화 입출금만큼 그 기록의 현금·순자산·금융자산·총원가를 되돌린다.
+ *  - 같은 날짜는 되돌리지 않는다(기록이 그날 거래를 담고 있다 — 엔진의 시작일 당일 보정과 같은 경계)
+ *  - 월 기록은 그 달까지의 거래만 담도록 적혀 있어 건드리지 않는다. 주식·코인 거래도 건드리지 않는다(실시간 재기준 배율의 분모가 일별 기록의 주식·코인 평가라서)
+ */
+function alignDailyToCashTx(out: Record<string, unknown>): void {
+  const snaps = out.snapshots as { daily?: DemoRow[] } | undefined;
+  const txs = (out.assetData as { cashTransactions?: DemoCashTx[] } | undefined)?.cashTransactions;
+  if (!Array.isArray(snaps?.daily) || !Array.isArray(txs)) return;
+  snaps.daily = snaps.daily.map((row) => {
+    const date = row?.date;
+    if (typeof date !== "string") return row;
+    let later = 0;
+    for (const t of txs) {
+      if (t.reflected !== true || (t.currency ?? "KRW") !== "KRW" || typeof t.date !== "string" || t.date <= date || typeof t.amount !== "number") continue;
+      later += t.type === "deposit" ? t.amount : t.type === "withdrawal" ? -t.amount : 0;
+    }
+    if (later === 0) return row;
+    const next: DemoRow = { ...row };
+    if (typeof row.netAsset === "number") next.netAsset = row.netAsset - later;
+    if (typeof row.financialAsset === "number") next.financialAsset = row.financialAsset - later;
+    if (row.breakdown) next.breakdown = { ...row.breakdown, cash: row.breakdown.cash - later };
+    if (row.cost) next.cost = { ...row.cost, total: row.cost.total - later };
+    return next;
+  });
+}
+
 /** 데모 원본(JSON)의 날짜 토큰을 기준일(YYYY-MM-DD, KST) 기준으로 변환한 새 객체. 원본은 변경하지 않는다. */
 export function materializeDemo(raw: unknown, today: string): Record<string, unknown> {
-  return walk(raw, today) as Record<string, unknown>;
+  const out = walk(raw, today) as Record<string, unknown>;
+  alignDailyToCashTx(out);
+  return out;
 }
 
 /** KST 오늘 날짜(YYYY-MM-DD) — 앱 전반과 같은 기준 */

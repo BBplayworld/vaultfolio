@@ -101,6 +101,7 @@ describe("체험 홈 Hero 전일 대비 |Δ| ≤ 순자산의 0.5%", () => {
 
 describe("체험 7일·허브·결산 — 기록 안 된 변화 < 50%", () => {
   it.each(["2026-11-13", "2026-12-20", "2027-03-05"])("%s: 7일(D-7 → 현재)", (today) => {
+    vi.setSystemTime(new Date(`${today}T03:00:00Z`)); // 5.193: 실시간 끝점 날짜 = 기준일(C176). 11-13 고정이면 3/1 입금이 구간 밖으로 빠진다
     const p = load(today);
     const d7 = p.snapshots.daily.find((d) => d.breakdown)!;
     const start = { ...d7, month: d7.date.slice(0, 7) } as MonthlyAssetSnapshot;
@@ -112,6 +113,7 @@ describe("체험 7일·허브·결산 — 기록 안 된 변화 < 50%", () => {
     }
   });
   it.each(["2026-11-13", "2026-12-20"])("%s: 허브·결산(직전 월 기록 → 현재) 증감이 상식 범위이고 원인 합 = Hero 증감", (today) => {
+    vi.setSystemTime(new Date(`${today}T03:00:00Z`)); // 5.193: 기준일 고정(C176)
     const p = load(today);
     const w = resolveSettlementWindow(p.snapshots.monthly, today.slice(0, 7), today);
     expect(w.start?.breakdown).toBeTruthy();
@@ -168,6 +170,7 @@ describe("실시간 시세 재기준(R1) — 실제 시세 근사 + 0.4x~2.5x �
   });
   it.each([0.4, 0.7, 1, 1.5, 2.5])("시세 ×%s·USD 1470: 전일 대비 |Δ| ≤ 0.5%, 7일 기록 안 된 변화 < 50%, 허브·결산 원인 합 = 증감", (scale) => {
     for (const today of ["2026-11-13", "2026-12-20"]) {
+      vi.setSystemTime(new Date(`${today}T03:00:00Z`)); // 5.193: 기준일 고정(C176)
       const p = load(today);
       const { data, rates } = liveAt(p, scale, 1470);
       const r = rebased(p, data, rates, today);
@@ -287,3 +290,58 @@ describe("5.193 #398 A — 넣은 돈 비중과 월 결산 기록 안 된 변화
     expect(last.valuation).toBeLessThan(last.delta / 2);
   });
 });
+
+/** 2026-11-30 + 2026-12-01 ~ 2027-03-31 매일(월초·월말·연말·2월 28일 포함) */
+const SWEEP_DAYS: string[] = (() => {
+  const out = ["2026-11-30"];
+  for (let t = Date.parse("2026-12-01T00:00:00Z"); t <= Date.parse("2027-03-31T00:00:00Z"); t += 86_400_000) out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+})();
+
+describe("5.193 #398 B1 — 매월 1~7일에도 일·주 기록이 그날까지의 입출금만 반영", () => {
+  it("스윕: 일·주 기록 안 된 변화 ≤ 증감 20%, `넣은 돈 +x`·`기록 안 된 변화 −x` 짝 0, 원인 합 = 증감", () => {
+    const bad: string[] = [];
+    for (const today of SWEEP_DAYS) {
+      const { day, week } = screensAt(today);
+      for (const [tab, c] of [["일", day], ["주", week]] as const) {
+        if (!c) { bad.push(`${today} ${tab} 없음`); continue; }
+        const income = amountOf(c, "income");
+        const unrec = amountOf(c, "unrecorded");
+        if (!unrecordedOk(c)) bad.push(`${today} ${tab} 기록 안 된 변화 ${unrec} / 증감 ${c.delta}`);
+        if (income > 0 && Math.abs(unrec + income) < 10) bad.push(`${today} ${tab} 짝 ${income}/${unrec}`);
+        if (Math.abs(c.causes.reduce((s, x) => s + x.amount, 0) - c.delta) >= 10) bad.push(`${today} ${tab} 합 ≠ 증감`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it.each(["2026-12-01", "2027-01-01", "2027-03-01"])("%s(1일): 일 탭 = 시세·환율·넣은 돈 +500,000, 기록 안 된 변화 없음", (today) => {
+    const { day } = screensAt(today);
+    expect(amountOf(day, "income")).toBe(500_000);
+    expect(amountOf(day, "unrecorded")).toBe(0);
+  });
+  it("월 기록은 건드리지 않고, 일별 기록은 기록 날짜 뒤 입출금만큼만 되돌린다(같은 날짜는 그대로)", () => {
+    const p = load("2026-12-01");
+    const raw = materializeDemoRawDaily("2026-12-01");
+    const d1 = p.snapshots.daily.find((d) => d.date === "2026-11-30")!;
+    const r1 = raw.find((d) => d.date === "2026-11-30")!;
+    expect(r1.netAsset - d1.netAsset).toBe(500_000); // 12/1 적금 입금
+    const d7 = p.snapshots.daily.find((d) => d.date === "2026-11-24")!;
+    const r7 = raw.find((d) => d.date === "2026-11-24")!;
+    expect(r7.netAsset - d7.netAsset).toBe(3_500_000); // 11/25 월급 + 12/1 적금
+    expect(r7.breakdown!.cash - d7.breakdown!.cash).toBe(3_500_000);
+    expect(r7.cost!.total - d7.cost!.total).toBe(3_500_000);
+    expect(r7.breakdown!.stocks).toBe(d7.breakdown!.stocks);
+    const p2 = load("2026-12-02");
+    const raw2 = materializeDemoRawDaily("2026-12-02");
+    expect(p2.snapshots.daily.find((d) => d.date === "2026-12-01")!.netAsset).toBe(raw2.find((d) => d.date === "2026-12-01")!.netAsset); // 같은 날짜
+    expect(JSON.stringify(load("2026-12-01").snapshots.monthly)).toBe(JSON.stringify(materializeDemoRawMonthly("2026-12-01")));
+  });
+});
+
+/** 토큰만 바꾼 일·월 기록(되돌림 전) — 비교용. materializeDemo에서 스냅샷만 빼서 다시 토큰 변환한다 */
+function materializeDemoRawDaily(today: string) {
+  return (materializeDemo({ snapshots: demoRaw.snapshots }, today) as unknown as P).snapshots.daily;
+}
+function materializeDemoRawMonthly(today: string) {
+  return (materializeDemo({ snapshots: demoRaw.snapshots }, today) as unknown as P).snapshots.monthly;
+}
