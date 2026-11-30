@@ -12,7 +12,8 @@ import { buildFxExposureLines } from "@/lib/report/composition";
 import { computeAssetGrade, tierLabel, diffGrade, toSnapshotGrade, GRADE_THRESHOLDS, type AxisKey, type GradeTier } from "@/lib/report/asset-grade";
 import { computeRecordStats } from "@/lib/report/record-streak";
 import { listArchivedDates } from "@/lib/asset/snapshot-archive";
-import { fetchProfitRef, computePeriodStockProfitTotal } from "@/lib/finance/profit-utils";
+import { fetchProfitRef, computePeriodStockProfitTotal, anchorProfitRefToHeldPrices } from "@/lib/finance/profit-utils";
+import { isTrialMode } from "@/lib/trial/trial-mode";
 import { useProfitBasisStore } from "@/stores/profit-basis-store";
 import type { ProfitRefResponse } from "@/app/api/finance/profit/route";
 import { normalizeTicker } from "@/lib/finance/finance-service";
@@ -195,7 +196,9 @@ export function AssetReportView() {
     return () => controller.abort();
   }, [profitBasisHydrated, tickerList, profitBasis]);
 
-  const stockYearlyProfit = computePeriodStockProfitTotal(assetData.stocks, yearlyRefData, dailyRefData, exchangeRates);
+  // 체험은 종가 응답을 데모 현재가 눈금으로 옮긴다(5.189 D5, 자산 변화 › 주식과 같은 값). 운영·preview는 그대로
+  const stockRef = isTrialMode() ? anchorProfitRefToHeldPrices(assetData.stocks, yearlyRefData, dailyRefData) : { period: yearlyRefData, daily: dailyRefData };
+  const stockYearlyProfit = computePeriodStockProfitTotal(assetData.stocks, stockRef.period, stockRef.daily, exchangeRates);
   // 보유 주식 없으면 시세차익 0으로 즉시 확정(조회 대기 불필요)
   const stockYearlyReady = tickerList === "" || (yearlyRefData !== undefined && dailyRefData !== undefined && stockYearlyProfit !== null);
   const stockYearlyValue = tickerList === "" ? 0 : (stockYearlyProfit ?? 0);

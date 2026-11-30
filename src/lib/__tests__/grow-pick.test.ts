@@ -343,4 +343,5 @@ describe("데모 시드 — 무조작 화면 값과 정합표(C132, AC-24)", () 
     expect([h(raw.assetData), h(raw.snapshots), h(raw.xrayClassifications)]).toEqual(SEED_HASH);
   });
 });
-const SEED_HASH = ["23f860b9bb5b27d6", "ba623b2607de141b", "758c136fb63c0bc2"];
+// 5.189 D5: 9월 기록 netAsset(+150,000 오타 정정)·현금 잔액(상환·매수 604,000 반영)만 바꿈 — 이름표·종목·평단·수량 무변경
+const SEED_HASH = ["69021946351519a0", "9b64009667fc21fd", "758c136fb63c0bc2"];

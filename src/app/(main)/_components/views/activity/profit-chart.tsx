@@ -16,13 +16,14 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { formatShortCurrency, formatPriceByMode } from "@/lib/number-utils";
 import { normalizeTicker } from "@/lib/finance/finance-service";
 import { ASSET_THEME, MAIN_PALETTE, getProfitLossColor } from "@/config/theme";
-import { PROFIT_BASIS_COPY, fetchProfitRef, getDailyClosingRefDate, getRatesForDate, computeDailyStockProfit, computePeriodStockValues, type ProfitPeriod as AnyProfitPeriod } from "@/lib/finance/profit-utils";
+import { PROFIT_BASIS_COPY, fetchProfitRef, getDailyClosingRefDate, getRatesForDate, computeDailyStockProfit, computePeriodStockValues, anchorProfitRefToHeldPrices, type ProfitPeriod as AnyProfitPeriod } from "@/lib/finance/profit-utils";
 // ytd는 시장과 비교 전용 기간이라 자산 변화 기간 선택·라벨에는 없다(#150)
 type ProfitPeriod = Exclude<AnyProfitPeriod, "ytd">;
 import { beginLatestFetch, createFetchSlot, resetFetchSlot, type FetchSlot } from "@/lib/finance/profit-fetch-gate";
 import { isKrHoliday } from "@/lib/finance/kr-holidays";
 import { isUsHoliday } from "@/lib/finance/us-holidays";
 import { useProfitBasisStore } from "@/stores/profit-basis-store";
+import { isTrialMode } from "@/lib/trial/trial-mode";
 import type { ProfitRefResponse } from "@/app/api/finance/profit/route";
 import { groupStocksByTickerCategory, mergeStockGroup } from "../detail/asset-detail-tabs";
 import { SECTION } from "../../layout/ui/report-section";
@@ -392,10 +393,12 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   // - 우측(기준 종가): 항상 daily ref 종가 (baseRefData)
   // daily는 prev/ref 각 일자의 환율을 dailySnapshots에서 가져와 적용 (스냅샷 일치)
   const currentRates = { USD: usdRate, JPY: jpyRate };
+  // 체험은 보유 현재가가 데모 고정값 — 종가 응답을 데모 현재가 눈금으로 옮겨 기간 끝 값 = 현재가(5.189 D5). 운영·preview는 그대로
+  const view = isTrialMode() ? anchorProfitRefToHeldPrices(assetData.stocks, refData, baseRefData) : { period: refData, daily: baseRefData };
   const stockProfits = mergedStocks.map((stock) => {
     const ticker = normalizeTicker(stock);
-    const ref = refData?.[ticker];
-    const base = baseRefData?.[ticker];
+    const ref = view.period?.[ticker];
+    const base = view.daily?.[ticker];
     const currentPrice = stock.currentPrice ?? 0;
     const isUS = stock.currency === "USD" && !DOMESTIC_CATEGORIES.has(stock.category);
     const isJP = stock.currency === "JPY" && !DOMESTIC_CATEGORIES.has(stock.category);
@@ -458,7 +461,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   const totalCurrentValue = filteredProfits.reduce((s, r) => s + r.currentValue, 0);
   // daily + 전체 마켓뷰일 때는 공통 헬퍼 결과를 사용 (stock-tab "전일 대비"와 일치 보장)
   const dailyCommon = (period === "daily" && marketView === "all")
-    ? computeDailyStockProfit(assetData.stocks, refData, currentRates)
+    ? computeDailyStockProfit(assetData.stocks, view.period, currentRates)
     : null;
   const totalProfit = dailyCommon?.dailyProfit != null
     ? dailyCommon.dailyProfit
