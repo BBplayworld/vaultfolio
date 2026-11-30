@@ -31,7 +31,7 @@
 
 다크 고도(#4.42 후속): bg < card < popover < muted < accent, 청남색 hue 265·채도 0.010~0.016(초과 금지). 다크 카드·다이얼로그·시트는 테두리 없이 톤차로 분리하고, Input·Select 트리거만 `border-input` 경계를 유지한다(WCAG 1.4.11). 새 색 토큰 없이 값만 교체.
 
-- **팝업 안 행·박스 = 다크 `bg-muted`(#383, 5.186)**: 대화상자·시트(틀 popover .275) 안의 선택 행·정보 박스는 라이트 `bg-card` 그대로 두고 다크만 `dark:bg-muted`(.31)를 덧붙여 틀보다 위로 띄운다(FAB 시트 선례, hover는 `hover:bg-accent dark:hover:bg-accent`). 적용: tool-menu 대화상자 행(공유·동기화 선택·도움말 선택)·cloud-sync 박스·거래 삭제 롤백 박스·스크린샷 미리보기 선택 행 6파일(해제 행 `bg-muted/30 opacity-60`보다 위 — 라이트와 판독 순서 같음). 예외(대상 아님): 더보기 **페이지** 행(bg 위 card라 정상), 인증카드 대화상자(5.185 `dark:bg-background` 한 면), 공용 `dialog.tsx`·`--popover` 값.
+- **팝업 안 행·박스 = 다크 `bg-muted`(#383, 5.186)**: 대화상자·시트(틀 popover .275) 안의 선택 행·정보 박스는 라이트 `bg-card` 그대로 두고 다크만 `dark:bg-muted`(.31)를 덧붙여 틀보다 위로 띄운다(FAB 시트 선례, hover는 `hover:bg-accent dark:hover:bg-accent`). 적용: tool-menu 대화상자 행(공유·동기화 선택·도움말 선택)·cloud-sync 박스·거래 삭제 롤백 박스·스크린샷 미리보기 선택 행 6파일(해제 행 `bg-muted/30 opacity-60`보다 위 — 라이트와 판독 순서 같음). 알림 켜기 `예시 알림` 상자(#5.192 F3, 안의 알림 카드는 그보다 위 `dark:bg-accent`). 차트 툴팁 면도 `bg-popover shadow-md`(다크 `border-0`, 배당 차트 #5.192 F1) — `bg-background` 툴팁은 다크에서 카드보다 낮다. 예외(대상 아님): 더보기 **페이지** 행(bg 위 card라 정상), 인증카드 대화상자(5.185 `dark:bg-background` 한 면), 공용 `dialog.tsx`·`--popover` 값.
 
 ### 1.2 의미색 (이것만 색을 쓴다)
 | 의미 | 토큰 | 값 |
@@ -43,13 +43,14 @@
 | 손실 / 매도 / 출금·차입 | `ASSET_THEME.loss` | **파랑** `text-blue-700 dark:text-blue-400` (#5.192 R3, Hero 틴트 5.38) |
 | 부채·임차보증금 차감 | `ASSET_THEME.liability` | rose 계열 |
 | 삭제·위험 | `variant="destructive"` / `--destructive` | oklch 레드 |
+| 라벨 배지 글자(`bg-primary/10` 면: `GROUP_BADGE`·`categoryBox`·`이번 달`·결산 배지·세금 태그) | `ASSET_THEME.primary.badgeText` | `text-indigo-700 dark:text-primary` (#5.192 C4·E9: 라이트 text-primary 4.01~4.08 미달 → 7.07). 비중 %·일반 강조 글자에 `text-primary` 금지 → `text-foreground font-semibold` |
 | 정보 아이콘류 | sky(아이콘 한정) | `text-sky-600 dark:text-sky-400/70` (#5.192: 라이트 /70은 캔버스 2.45로 그래픽 3:1 미달 → 불투명 3.65·흰 4.10) |
 
 **불변 규칙**
 - **손익=한국 관습**: 이익=빨강·손실=파랑. 직접 하드코딩 금지(`text-red-500`·`text-blue-500` 등 금지), `getProfitLossColor()`·`ASSET_THEME.profit`/`loss` 사용.
 - **손익색 예외(손익이 아니어도 빨강·파랑을 쓰는 곳)는 아래뿐이다** (#5.192 R2 대표 결정 A안 2026-11-30): ① 매수=빨강·매도=파랑 ② 현금 **입금=빨강·출금=파랑** ③ 대출 **상환=빨강·차입(추가 대출)=파랑**. 값은 위 profit/loss 토큰 그대로. 그 밖(PIN 필수 표시·정보 문구 등)에 손익색 금지 — 주의 유도는 `importantText`.
 - **파랑은 손익 전용.** 정보성 텍스트(환율 등)는 파랑 금지 → 중립 `text-muted-foreground`. (정보 "아이콘"만 sky 허용 — 형태로 구분됨)
-- **순자산/중요 수치는 주황(`important`)** 으로 1순위 강조. 브랜드 인디고는 "액션·선택"에만.
+- **순자산/중요 수치는 주황(`important`)** 으로 1순위 강조. 브랜드 인디고는 "액션·선택"에만. 적용처(#5.192): 홈 Hero 금액 `importantText`(라이트 Hero 틴트 위 important 2.82 미달), 홈 도넛 중앙 순자산 `fill-orange-700 dark:fill-orange-400`, 홈 7일 추이 막대 important + `bg-current` 불투명(오늘은 x 라벨 굵게), 성적표 가계 비교 내 구간 칸 `bg-orange-600 dark:bg-orange-400`. 주황 배지(`bg-orange-500/10`) 위 글자도 `importantText`.
 - **주황(`important`)은 "순자산" 전용이 아니라 화면 전체의 범용 강조색이다** — 검정 배경·흰 전경·회색 제목이라는 기본 톤 위에서 **사용자가 눈여겨봐야 할 항목**(마감 임박·미백업·높은 심각도 배지 등)을 튀지 않게 부각시킬 때 1순위로 쓴다. 삭제·위험(`destructive`)만큼 강하지 않되 `text-muted-foreground`보다 확실히 눈에 띄어야 하는 "주의 유도" 톤에 적합. 예: 세금 캘린더 `severity==="high"` 배지(`bg-orange-500/10 text-orange-600 dark:text-orange-400`), 백업 미실시 경고(`backup-nudge.tsx`), 오래된 백업 안내(`tool-menu.tsx`). 새로운 강조·경고성 UI를 만들 때 색을 새로 고르지 말고 이 토큰부터 검토한다.
 - CSS 클래스 UI = `--brand`/`variant="brand"`, 차트·캔버스 등 JS/인라인 = `MAIN_PALETTE[0]`.
 - **진행률·달성도 시각화는 주황 대신 세그먼트 레벨미터를 우선 검토한다** — 주황(`important`)은 순자산 금액 등 핵심 수치 강조 전용으로 아끼고, 진행률 바에까지 재사용하면 중복된다. `LevelMeter`(`src/components/ui/level-meter.tsx`)가 `SHARE_SAFE_PALETTE`(§1.3, 고채도 10색)를 순환시키는 세그먼트 바를 공용 컴포넌트로 제공한다(현재 적용처 없음, 재사용 대기 상태). 설치 단계 등 선형 `Progress` 사용처는 기본 브랜드색 유지.
@@ -60,7 +61,7 @@
 **`PORTFOLIO_PALETTE` / `SHARE_SAFE_PALETTE` / `SHARE_ETC_COLOR` / `pickOnColor()`** (theme.ts) — 인증카드 "포트폴리오" 타입 전용 **고채도 10색**(`MAIN_PALETTE`와는 별개인 독립 팔레트 — 포트폴리오 도넛·분야 막대바·보유 유형 막대바는 계속 `SHARE_SAFE_PALETTE`로 참조).
 - "그 외"/미분류는 `SHARE_ETC_COLOR`(`#8E8E93`).
 - **팔레트 색을 글자색으로 쓰지 않는다(5.174 실측).** 다크(배경·팝오버)에서는 4.0~10.6:1이지만 **라이트에서는 10색 전부 4.5:1 미달**(프리뷰 배경 #F0F2F4 대비 1.76~3.53, 저장 PNG 흰 배경 대비 1.98~3.96). 이전 문구 "라이트에서 문제되면 2색만 조정"은 실측과 달라 폐기.
-- **범례 % 규칙**: 범례·도넛 라벨의 비중 % 글자는 `text-foreground font-bold tabular-nums`, 식별색은 점·막대·조각 면만 담당한다(주식 현황·상세 주식 범례, 상세 현금·암호화폐·부동산·대출 범례 `ShareBarLegend`(#5.176), 분야·보유 유형 막대 범례, 포트폴리오 도넛 라벨). 주식 범례의 `그 외 N종목`·4탭 범례의 `그 외 N개` % 는 `text-muted-foreground` 유지.
+- **범례 % 규칙**: 범례·도넛 라벨의 비중 % 글자는 `text-foreground font-bold tabular-nums`, 식별색은 점·막대·조각 면만 담당한다(홈 도넛 범례(#5.192 C3), 주식 현황·상세 주식 범례, 상세 현금·암호화폐·부동산·대출 범례 `ShareBarLegend`(#5.176), 분야·보유 유형 막대 범례, 포트폴리오 도넛 라벨). 주식 범례의 `그 외 N종목`·4탭 범례의 `그 외 N개` % 는 `text-muted-foreground` 유지.
 - **상세 자산 탭 항목 색 = 지금 탭 목록의 `assignColors`(#5.176)**: 현금·암호화폐·부동산·대출·주식 모두 지금 보고 있는 분류 탭 목록에 순위색을 매긴다(최대 항목 `MAIN_PALETTE[0]`). 종류별 고정색(옛 `CASH_TYPE_COLORS`·`LOAN_TYPE_COLORS`)은 같은 종류 계좌가 같은 색이 돼서 폐지했다. 바·범례·카드 점·카드 하단 막대가 같은 색을 쓴다.
 - 팔레트 색 **면 위 글자**(해시태그 쪽지 등)는 `pickDonutLabelColor`(흰/검정 중 대비 큰 쪽)를 쓴다 — `pickOnColor`(휘도 0.45 컷)는 에메랄드·시안·오렌지·라임·앰버에서 흰 글자를 골라 2.0~2.6:1이 된다.
 - `pickOnColor(hex)` = 배경 상대휘도로 흰/검정 글자색 선택(조각색 위 ETF 브랜드 배지 텍스트용). 6·8자리(`#RRGGBBAA`) hex를 모두 받도록 방어적으로 구현(현재 `MAIN_PALETTE`엔 8자리 값 없음, 과거 호환용).
@@ -190,7 +191,7 @@
 - **헤더 아이콘 진입 버튼(인증카드)** = brand 인디고 채움 `bg-brand text-white`(공용 상수 `HEADER_ENTRY_BTN_BRAND`, `MAIN_PALETTE[0]` = 하단 업데이트 버튼과 같은 색 — 대표 결정 #4.66 R8, R7 foreground 반전 폐기). hover `opacity-85`·누름 `scale-[0.96]`·40/44px 히트영역.
 - **키패드(잠금 화면)**: 테두리·배경 없는 72px 숫자(`text-2xl font-medium`), 눌림만 `active:bg-muted` 원형. 낮은 화면(`max-height:620px`) 64px.
 - **체크박스**: 기본 `Checkbox`(checked 시 자동 brand). 별도 색 금지.
-- **스위치**: 공용 `Switch` checked 색은 `primary`(공용 기본값 불변). 인증카드 `금액 표시`만 사용처 className으로 checked `bg-brand`(5.174, R8 인증카드=인디고와 같은 방향). 스위치 행은 보이는 높이를 그대로 두고 Label `after:` 확장으로 행 전체 40px 누름 영역, `scale-*` 축소 금지.
+- **스위치**: 공용 `Switch` checked 색은 `bg-brand`(#5.192 B2, Checkbox와 같은 규칙 — 이전 `primary`는 라이트 indigo-500·다크 회청으로 액션색이 갈렸다). 인증카드 `금액 표시`의 사용처 className `bg-brand`(5.174)는 같은 값이라 그대로 둔다. 스위치 행은 보이는 높이를 그대로 두고 Label `after:` 확장으로 행 전체 40px 누름 영역, `scale-*` 축소 금지.
 - **다크 활성 칸 = `bg-foreground/15`**(5.148 #290 B6, 자체 세그먼트인 `PromptPreviewDialog` 탭 칸도 5.186 #383부터 같은 클래스 + 다크 글자 `dark:text-foreground` — 라이트는 `bg-background`·`text-brand` 그대로): InlineSelector 비-fullWidth 활성 칸은 라이트 `bg-background`, 다크 `dark:bg-foreground/15` + `dark:ring-1 dark:ring-inset dark:ring-foreground/50`(면 알파만으로는 트랙 대비 3:1 불가 — 테두리로 ≥3:1 확보, 활성 글자 ≥4.5 유지). 다크 대비 감사 기준 = 본문 4.5·큰 글자/조작 요소 3:1, `.dark` 변수 값은 건드리지 않고 요소 클래스만 교체(예: 손익 `dark:text-rose-400/blue-400`, 상장폐지 `text-destructive`, `새` 칩 면 `dark:bg-orange-500/5`)
 - **탭/세그먼트**: InlineSelector로 전 차수 통일(`tabList2/3` 토큰은 #4.34에 삭제, `tabList1`·`tabList3Wrap`만 legacy 잔존). 화면 폭을 채우는 1차 선택(자산 변화 범위·기간)은 `InlineSelector fullWidth` — 같은 폭 칸·채운 썸+굵은 글자(외곽선 없음)·썸 `motion-safe:transition-[transform] duration-200`·칸 `min-h-10 text-sm active:scale-[0.96]`·화살표 키 이동.
 - **상세 카테고리 줄(#5.177)**: 칸이 넘칠 수 있는 카테고리 줄은 줄바꿈 대신 내부 가로 스크롤(높이 변화 0) — 부동산·현금·대출·주식 모두 `CategoryScrollRow`(주식은 5.178 이관). 스크롤바 숨김, **넘치는 쪽 끝에만 24px `mask-image` 페이드**(정적 클래스 3종 — 끝만·시작만·양쪽, 스크롤·리사이즈마다 `scrollLeft > 1`·`scrollLeft + clientWidth < scrollWidth − 1`로 계산, 전환 없음, 넘치지 않거나 넘침 4px 이하면 `mask-image: none` — 숨은 칸 없이 끝 글자만 흐려지고 큰 넘침을 암시하므로, 5.180) + 컨테이너 `scroll-px-6`(선택·포커스로 옮긴 칸이 페이드 밖, 다음 칸이 일부 보여 힌트) — 잘린 칸만으로는 칸 사이 간격·둥근 끝에서 잘릴 때 숨은 칸 단서가 없다(5.177 D-1). 6칸 이상 `[&>button]:px-1.5`, 칸 히트 40px는 `after:-inset-y-1` + 컨테이너 `py-0.5`/`-my-0.5`(확장 영역이 스크롤 클립에 잘리지 않게), 컨테이너 radius `rounded-lg`(트랙 10 + 여백 2). 선택 칸·키보드(`:focus-visible`) 포커스 칸·이미 선택된 칸을 다시 탭한 경우(5.178 O-4, click 시점)는 `scrollIntoView` nearest 즉시 이동(smooth 금지, 마우스 포커스에 스크롤을 걸면 mousedown 중 줄이 움직여 클릭이 사라짐). 음수 마진을 `space-y` 자식에 직접 두지 않는다(간격을 덮음) — 한 겹 감싼다.
@@ -346,7 +347,7 @@
 - **보조 설명은 짧은 명사구 한 줄로 [필수]**: 카드·허브·섹션의 부가 설명(KpiCard `description`·섹션 부제 등)은 짧은 명사구로 간결하게 둔다(예: "기간별 수익", "이자 뺀 실수익 · AI 진단"). **문장형 장문 설명이 필요하면 반드시 `InfoHint`(아이콘+Popover, §5.5)로 내리고** 보조 설명 줄에 긴 문장을 늘어놓지 않는다. **hub·신규 페이지 제작에도 공통 적용.**
 
 **지표·성적표 화면 — UI 방향 기준** (4.18 자산 성적표에서 확립, 이후 동일 방향 유지)
-- **등급·티어 시각화는 그림자로**: 테두리 대신 드롭섀도로 등급을 표현하고, **레벨이 높을수록 채도·글로우를 강화**(bronze 은은 → platinum 강한 블룸). §3 "테두리보다 그림자 우선"의 지표 적용. (참고: `asset-report-view.tsx` `TIER_STYLE`)
+- **등급·티어 시각화는 그림자로**: 테두리 대신 드롭섀도로 등급을 표현하고, **레벨이 높을수록 채도·글로우를 강화**(bronze 은은 → platinum 강한 블룸). **`TIER_STYLE.color`는 트로피·별 아이콘과 그림자 전용 — 등급 이름·점수 글자는 `text-foreground`**(#5.192 E6: gold 흰 위 2.13·silver 미달). §3 "테두리보다 그림자 우선"의 지표 적용. (참고: `asset-report-view.tsx` `TIER_STYLE`)
 - **참고 지표는 결론(Hero) 먼저**: 종합 등급·핵심 결론을 최상단 최대로, 근거·상세는 **접이식 기본 접힘**(위 집중도 원칙의 지표판). 단 사용자 컨트롤(기간 선택 등)은 접힘 밖 노출.
 - **분모/기준이 다른 두 값이 한 화면에 있으면 각 블록에 기준 뱃지**: `모든 자산` vs `금융자산만`, `1년 기준` 등으로 분모를 못박고 검산용 캡션(예: `금융 투자 원가 N원 대비 42%`)을 붙인다. 같은 화면의 두 수치가 다른 분모를 쓰면 사용자는 불일치로 오인한다.
 - **측정 불가·비동기 대기 값은 숨기지 말고 명시**: 빈칸 대신 회색 별("측정불가")·잠정("pending") 표기 + "기록이 쌓이면 자동 정밀화" 안내. 데이터 부족을 침묵으로 처리하지 않는다.
@@ -371,7 +372,7 @@ function Hint({ children }: { children: ReactNode }) {
           aria-label="설명 보기"
           onPointerEnter={(e) => { if (e.pointerType === "mouse") setOpen(true); }}
           onPointerLeave={(e) => { if (e.pointerType === "mouse") setOpen(false); }}
-          className="text-sky-600/70 hover:text-sky-700 dark:text-sky-400/70 dark:hover:text-sky-300"
+          className="text-sky-600 hover:text-sky-700 dark:text-sky-400/70 dark:hover:text-sky-300"
         >
           <Info className="size-3.5" />
         </button>

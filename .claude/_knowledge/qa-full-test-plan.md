@@ -978,6 +978,8 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 ## 디자인·코드 규칙 (점검 시 함께 적용)
 
 - 확인·제출 버튼 `Button variant="brand"`, 체크박스 기본 `Checkbox`(자동 brand). 매수=빨강/매도=파랑, 삭제=destructive 의미색만 예외
+- (#5.192 색상 감사) ⚙ 하드코딩 `text-red-500`/`text-blue-500`(거래·입출금·상환) 0 — `ASSET_THEME.profit`/`loss`(라이트 rose-700/blue-700). 손익색 예외 = 매수/매도·입금/출금·상환/차입. PIN `(4자리, 필수)` = importantText. 등급 이름·점수 글자 `text-foreground`(TIER_STYLE.color는 트로피만). 홈 도넛 범례 %·상세 보유 비중 % = foreground. 라벨 배지 = `primary.badgeText`. 공용 Switch checked = brand. 정보 아이콘 라이트 `text-sky-600`(불투명)
+- (#5.192) 👤 라이트 375: 홈 Hero 순자산(orange-700)과 바로 아래 증감(rose-700)이 다른 색으로 읽힌다. 홈 도넛 중앙 순자산·7일 막대 주황(오늘 x 라벨 굵게). 다크 배당 차트 툴팁이 카드보다 밝다
 - 카드 액션 버튼: `Button size="icon" variant="secondary"` + `ASSET_THEME.cardActionButton`(size-7.5 sm:size-8.5) 통일
 - 목록 표시는 항상 `length > 0`, 비교 키 tickerList는 `.sort()`
 - UI/화면 작업 시 `design-system.md`(단일 출처: 토큰·간격·컴포넌트·모션·정보 설계 휴리스틱) 준수
@@ -1007,7 +1009,7 @@ _최종 갱신: 2026-10-18 · **공개 API 방어(F-API-SECURITY)·GA4 행동 �
 
 ### F-NETWORTH-BENCHMARK. 성적표 '가계 통계와 나란히' — #5.102 #201 ([networth-benchmark-block.tsx](../../src/app/(main)/_components/views/activity/networth-benchmark-block.tsx) · [networth-benchmark.ts](../../src/lib/report/networth-benchmark.ts) · [household-networth-stats.ts](../../src/config/household-networth-stats.ts))
 - ⚙ 상수 = 통계표 12 2025년 P10~P90(1,210·5,108·10,296·16,472·23,860·33,050·46,180·69,380·110,020만원), 구간 10개·sharePct 모두 10·합 100·하한 포함. 10행 라벨이 경계와 문자 단위로 같다(`1억 296만~1억 6,472만` 꼴, 반올림 없음), 막대·`p%` 열 없음, 출처 줄 `…「가계금융복지조사」 2025년(통계표 12)`(기준일 없음). 문장은 `약 10곳` 고정·M = 100 − 10×k, P90 이상은 최상위 문형, 0 이하는 1구간
-- ⚙ 위치: '5축 측정' 아래·'AI 평가 프롬프트' 위 1개, 다른 화면 0. 자산 0건이면 블록 없음. 블록 안 `button`·`a`·탭 정지 0, 내 순자산 금액·평가어(상위·하위·평균·부자)·'약 0곳' 0, 색은 foreground/muted만
+- ⚙ 위치: '5축 측정' 아래·'AI 평가 프롬프트' 위 1개, 다른 화면 0. 자산 0건이면 블록 없음. 블록 안 `button`·`a`·탭 정지 0, 내 순자산 금액·평가어(상위·하위·평균·부자)·'약 0곳' 0, 색은 foreground/muted만(예외: 막대 내 구간 칸 1개 = 순자산 주황 `bg-orange-600 dark:bg-orange-400`, #5.192 R1)
 - ⚙ 판정: 순자산 = `summary.netAsset` 그대로(`Math.round` 비교, 홈 헤더와 같은 값 C65). 부동산 1건 이상이면 `data-mine="true"` 정확히 1행 + 문장, 부동산 0건이면 강조·문장·칩 0 + 안내 `부동산을 등록하지 않아 내 구간은 표시하지 않았어요. 통계의 순자산은 가구의 자산에서 부채를 뺀 값이에요.`(순자산이 음수여도). 최상위 구간은 뒷절 없음 + `benchmark-top-note`
 - ⚙ 데이터 안전: 신규 3파일에 `fetch`·`localStorage`·`track`·훅 0, `asset-grade.ts`·`recordGradeSnapshot`·AI 프롬프트·공유 카드 diff 0(구간을 읽지 않음). 테스트 `networth-benchmark.test.ts`(가공 표 T·T2·T3, 픽스처 F1~F4)·`networth-benchmark-block.test.tsx`
 - v2 구성 표: 부동산 1건+ → 소제목 `순자산이 비슷한 가구의 자산 구성`·기준 줄 금액 범위(P20·P40·P60·P80)·3열(가구 평균·가구 비중·내 비중), 보증금 행 내 비중 `—`, 주석 2줄. 부동산 0건 → `전체 가구의 자산 구성`, 2열. 내 금액·±·화살표·손익색·`분위` 글자 0. 320에서 가로 넘침 0.
