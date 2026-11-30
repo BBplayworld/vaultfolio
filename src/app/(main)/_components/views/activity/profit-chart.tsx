@@ -560,8 +560,8 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                   <div className="space-y-3">
                     {/* Hero가 합계 스켈레톤·안내를 맡는다 */}
                     {mergedStocks.slice(0, 5).map((stock) => (
-                      <div key={stock.id} className="rounded-lg overflow-hidden bg-muted/20">
-                        <div className="flex items-center justify-between px-4 py-2.5">
+                      <div key={stock.id}>
+                        <div className="flex items-center justify-between py-2.5 border-b border-border dark:border-border/40">
                           <div className="flex items-center gap-2">
                             <span className="inline-block w-2 h-2 rounded-full bg-muted" />
                             <div className={`h-3 w-16 rounded ${SKELETON_FILL}`} />
@@ -570,7 +570,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                         </div>
                         <div className="divide-y divide-border dark:divide-border/40">
                           {[stock].map((s) => (
-                            <div key={s.id} className="grid grid-cols-[1fr_6rem] gap-x-2 px-4 py-2.5 items-center">
+                            <div key={s.id} className="grid grid-cols-[1fr_6rem] gap-x-2 pl-4 py-2.5 items-center">
                               <div className={`h-3 w-24 rounded ${SKELETON_FILL}`} />
                               <div className={`h-3 w-16 rounded ${SKELETON_FILL} ml-auto`} />
                             </div>
@@ -599,7 +599,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                             {/* 기준 종가 비교: 단일 진입점. 펼치면 날짜 맞춤 값(글자) + 종가 비교 표 */}
                             <Collapsible open={closeTableOpen} onOpenChange={setCloseTableOpen}>
                               <CollapsibleTrigger asChild>
-                                <button type="button" data-testid="profit-close-trigger" className="flex items-center gap-1 -ml-1 px-1 min-h-10 text-sm font-medium text-foreground transition-colors">
+                                <button type="button" data-testid="profit-close-trigger" className="flex items-center gap-0 -ml-1 px-1 min-h-10 text-sm font-medium text-foreground transition-colors">
                                   <ChevronDown className={`size-4 transition-transform ${closeTableOpen ? "rotate-180" : ""}`} />
                                   기준 종가 비교
                                 </button>
@@ -656,15 +656,16 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                     {/* 종목별 목록 */}
                     <div className="space-y-5">
                       {grouped.map(({ key, label, color, items, catProfit, catRef, catCurrent, catRate }) => (
-                        <div key={key} data-testid="profit-stock-group" data-group={key} className="rounded-lg overflow-hidden">
-                          <div className="flex flex-col items-start gap-0.5 min-[400px]:flex-row min-[400px]:items-center min-[400px]:justify-between px-4 py-1.5 bg-muted/20">
-                            <div className="flex items-center gap-2 shrink-0">
+                        <div key={key} data-testid="profit-stock-group" data-group={key}>
+                          {/* 정렬선 3개(5.191): 점 = 본문선, 묶음·종목 이름 = 같은 선(점 8 + 간격 8), 숫자 = 오른쪽 끝 */}
+                          <div className="flex items-start justify-between gap-x-3 pb-2 border-b border-border dark:border-border/40">
+                            <div className="flex min-h-5 items-center gap-2 shrink-0">
                               <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                              <span className="text-sm font-semibold text-foreground whitespace-nowrap">{label}</span>
+                              <span data-testid="profit-group-name" className="text-sm font-semibold text-foreground whitespace-nowrap">{label}</span>
                             </div>
                             {catRate !== null && !(items.length === 1 && items[0].hasRef) && (
-                              <div className="min-w-0 text-left min-[400px]:text-right">
-                                <p className={`text-sm tabular-nums break-keep ${getProfitLossColor(catProfit)}`}>
+                              <div className="min-w-0 text-right">
+                                <p data-testid="profit-group-pnl" className={`text-sm tabular-nums break-keep ${getProfitLossColor(catProfit)}`}>
                                   <span className="whitespace-nowrap">{catProfit >= 0 ? "+" : ""}{formatPriceByMode(catProfit)}</span>{" "}
                                   <span className="whitespace-nowrap">({formatRate(catRate)})</span>
                                 </p>
@@ -685,33 +686,29 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                               return (
                                 <div
                                   key={stock.id}
-                                  className="grid grid-cols-1 min-[400px]:grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 px-4 py-3 min-[400px]:py-2.5 min-[400px]:items-center"
+                                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 py-2.5 pl-4 pr-0 items-start"
                                   data-testid="profit-stock-row"
                                 >
-                                  <div className="min-w-0">
-                                    <p data-testid="profit-stock-name" className="text-sm font-semibold truncate">{stock.name || ticker}</p>
-                                  </div>
-                                  <div className="text-left min-[400px]:text-right min-[400px]:shrink-0">
-                                    {hasRef ? (
-                                      <>
-                                        <div className="flex items-center min-[400px]:justify-end gap-1">
-                                          {showFx && <FxBreakdown priceGain={priceGain} fxGain={fxGain} fxApplied={period === "daily"} />}
-                                          <p data-testid="profit-stock-pnl" className={`text-sm tabular-nums font-semibold ${getProfitLossColor(profitAmount)}`}>
-                                            {profitAmount >= 0 ? "+" : ""}{formatPriceByMode(profitAmount)} ({profitRate !== null ? formatRate(profitRate) : "--"})
-                                          </p>
-                                        </div>
-                                        <p className="text-sm text-muted-foreground tabular-nums">
-                                          {formatPriceByMode(refValue)}
-                                          {/* 기간 중 산 종목은 시작 값이 기준 종가가 아니라 평단×수량(5.188 qa R-1) — 같은 muted 글자, 새 색·모양 0 */}
-                                          {/* 앞 공백은 글자로 둔다 — ml-1만 있으면 DOM·스크린 리더가 `…원산 값`으로 붙여 읽는다(5.188 ui-review 권고, 시각 여백은 같은 수준) */}
-                                          {fromPurchase && <>{" "}<span data-testid="profit-stock-from-purchase" className="whitespace-nowrap">산 값<span className="sr-only">(기간 중 산 종목이라 시작 값은 평단 기준)</span></span></>}
-                                          {" "}→ {formatPriceByMode(currentValue)}
+                                  <p data-testid="profit-stock-name" className="min-w-0 text-sm font-semibold line-clamp-2 break-keep">{stock.name || ticker}</p>
+                                  {hasRef ? (
+                                    <>
+                                      <div className="flex shrink-0 items-center justify-end gap-1">
+                                        {showFx && <FxBreakdown priceGain={priceGain} fxGain={fxGain} fxApplied={period === "daily"} />}
+                                        <p data-testid="profit-stock-pnl" className={`whitespace-nowrap text-sm tabular-nums font-semibold ${getProfitLossColor(profitAmount)}`}>
+                                          {profitAmount >= 0 ? "+" : ""}{formatPriceByMode(profitAmount)} ({profitRate !== null ? formatRate(profitRate) : "--"})
                                         </p>
-                                      </>
-                                    ) : (
-                                      <Badge variant="outline" className="text-xs px-1 py-0 h-4 md:h-5">기준가 없음</Badge>
-                                    )}
-                                  </div>
+                                      </div>
+                                      <p className="col-span-2 text-right text-sm text-muted-foreground tabular-nums">
+                                        {formatPriceByMode(refValue)}
+                                        {/* 기간 중 산 종목은 시작 값이 기준 종가가 아니라 평단×수량(5.188 qa R-1) — 같은 muted 글자, 새 색·모양 0 */}
+                                        {/* 앞 공백은 글자로 둔다 — ml-1만 있으면 DOM·스크린 리더가 `…원산 값`으로 붙여 읽는다(5.188 ui-review 권고, 시각 여백은 같은 수준) */}
+                                        {fromPurchase && <>{" "}<span data-testid="profit-stock-from-purchase" className="whitespace-nowrap">산 값<span className="sr-only">(기간 중 산 종목이라 시작 값은 평단 기준)</span></span></>}
+                                        {" "}→ {formatPriceByMode(currentValue)}
+                                      </p>
+                                    </>
+                                  ) : (
+                                    <div className="flex justify-end"><Badge variant="outline" className="text-xs px-1 py-0 h-4 md:h-5">기준가 없음</Badge></div>
+                                  )}
                                 </div>
                               );
                             }}
