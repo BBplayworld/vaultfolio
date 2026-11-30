@@ -31,16 +31,7 @@ import { GUIDES } from "@/app/guide/guide-copy";
 
 // 배당 차트와 같은 공용 훅·같은 쿼리 키 → 캐시·계산 공유 (자산 성적표에서도 재사용, #313)
 export function useDividendAnnualTotals() {
-  const { exchangeRates } = useAssetData();
-  const usdRate = exchangeRates.USD;
-  const { groups, calc, isLoading, failedCount } = useDividendData();
-
-  // 지금 수량 기준 1년 배당(가정) — 매수일과 무관하게 올해 지급·예상 배당 전부를 지금 수량으로. 불리기 결론 카드 '앞으로 · 배당'(#239). 공용 계산 밖의 다른 정의(변경 0)
-  let annualAtHeldQty = 0;
-  for (const { stock, payouts } of groups) {
-    const rate = stock.currency === "USD" ? usdRate : 1;
-    for (const p of payouts) annualAtHeldQty += p.amountPerShare * stock.quantity * rate;
-  }
+  const { calc, isLoading, failedCount } = useDividendData();
 
   const annual = roundedAnnual(calc);
 
@@ -51,7 +42,6 @@ export function useDividendAnnualTotals() {
     annualActual: annual.paid,
     annualEstimated: annual.expected,
     annualTotal: annual.total,
-    annualAtHeldQty: Math.round(annualAtHeldQty),
   };
 }
 
