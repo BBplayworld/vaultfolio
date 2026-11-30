@@ -134,10 +134,13 @@ export function anchorProfitRefToHeldPrices(
 ): { period: ProfitRefResponse | undefined; daily: ProfitRefResponse | undefined } {
   if (!dailyRef) return { period: periodRef, daily: dailyRef };
   const held = new Map<string, number>();
+  const won = new Set<string>(); // 원화 종가 종목(국내 분류) — 배율 값을 원 단위로 맞춘다
   for (const s of stocks) {
     if (!s.ticker || !(s.currentPrice > 0)) continue;
     const t = normalizeTicker(s);
-    if (!held.has(t)) held.set(t, s.currentPrice);
+    if (held.has(t)) continue;
+    held.set(t, s.currentPrice);
+    if (DOMESTIC_CATEGORIES.has(s.category)) won.add(t);
   }
   const ratio = new Map<string, number>();
   for (const [t, price] of held) {
@@ -149,10 +152,12 @@ export function anchorProfitRefToHeldPrices(
     for (const [t, e] of Object.entries(data)) {
       const k = ratio.get(t);
       if (!e || k === undefined) { out[t] = e; continue; }
-      // 최근 종가는 현재가 그대로(곱셈 오차 없이), 나머지 종가는 같은 배율
-      const next: ProfitRefEntry = { ...e, refPrice: isDaily ? held.get(t)! : e.refPrice * k };
-      if (e.prevPrice !== undefined) next.prevPrice = e.prevPrice * k;
-      if (e.chipPair) next.chipPair = { ...e.chipPair, closePrice: e.chipPair.closePrice * k, basePrice: e.chipPair.basePrice * k };
+      // 최근 종가는 현재가 그대로(곱셈 오차 없이), 나머지 종가는 같은 배율.
+      // 원화 종목은 원 단위로 반올림 — 소수 시작값이면 행(원 반올림 표시) 합과 Hero(반올림 전 합)가 1원 어긋난다(5.189 qa F-1)
+      const sc = (v: number) => (won.has(t) ? Math.round(v * k) : v * k);
+      const next: ProfitRefEntry = { ...e, refPrice: isDaily ? held.get(t)! : sc(e.refPrice) };
+      if (e.prevPrice !== undefined) next.prevPrice = sc(e.prevPrice);
+      if (e.chipPair) next.chipPair = { ...e.chipPair, closePrice: sc(e.chipPair.closePrice), basePrice: sc(e.chipPair.basePrice) };
       out[t] = next;
     }
     return out;

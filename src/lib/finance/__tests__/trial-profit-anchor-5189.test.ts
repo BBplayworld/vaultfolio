@@ -82,11 +82,12 @@ describe("anchorProfitRefToHeldPrices — 체험 종가를 데모 현재가 눈�
       const r = row(s, a.period!, a.daily!);
       if (r.fromPurchase) { boughtSum += (s.currentPrice - s.averagePrice) * s.quantity * (s.currency === "USD" ? RATES.USD : 1); continue; }
       const raw = row(s, YEAR, DAILY);
-      expect(r.rate).toBeCloseTo(raw.rate, 10); // 실종가 1년 변화율 그대로
+      // 실종가 1년 변화율 그대로 — 원화 종목은 시작 종가를 원 단위로 반올림하므로(qa F-1) 0.01%p 이내
+      expect(Math.abs(r.rate - raw.rate)).toBeLessThan(1e-4);
       held += r.amount;
     }
     const total = computePeriodStockProfitTotal(stocks, a.period, a.daily, RATES)!;
-    expect(total).toBeCloseTo(held + boughtSum, 4);
+    expect(total).toBeCloseTo(held + boughtSum, 6);
   });
 
   it("끝 값 = 보유 현재가(곱셈 오차 없이), 일별 전일 종가도 같은 배율, 입력은 바꾸지 않는다", () => {
@@ -96,7 +97,10 @@ describe("anchorProfitRefToHeldPrices — 체험 종가를 데모 현재가 눈�
     for (const s of stocks) {
       expect(a.daily![s.ticker!]!.refPrice).toBe(s.currentPrice);
       const k = s.currentPrice / DAILY[s.ticker!]!.refPrice;
-      expect(a.daily![s.ticker!]!.prevPrice).toBeCloseTo(DAILY[s.ticker!]!.prevPrice! * k, 8);
+      const prev = DAILY[s.ticker!]!.prevPrice! * k;
+      // 원화 종목은 원 단위 반올림(qa F-1), 해외는 배율 값 그대로
+      if (s.currency === "USD") expect(a.daily![s.ticker!]!.prevPrice).toBeCloseTo(prev, 8);
+      else expect(a.daily![s.ticker!]!.prevPrice).toBe(Math.round(prev));
       expect(a.period![s.ticker!]!.refDate).toBe(YEAR[s.ticker!]!.refDate);
     }
     expect(JSON.stringify([YEAR, DAILY])).toBe(snap);
@@ -116,6 +120,42 @@ describe("anchorProfitRefToHeldPrices — 체험 종가를 데모 현재가 눈�
     const b = anchorProfitRefToHeldPrices([st], YEAR, undefined);
     expect(b.period).toBe(YEAR);
     expect(b.daily).toBeUndefined();
+  });
+});
+
+// qa F-1 — profit-chart와 같은 식으로 Hero(반올림 전 합)와 행 표시값(원 반올림) 합·시작값 합이 맞는지
+const WEEK: ProfitRefResponse = {
+  "005930": { refPrice: 171_000, refDate: "2026-11-20" }, "000660": { refPrice: 1_051_000, refDate: "2026-11-20" },
+  "069500": { refPrice: 74_985, refDate: "2026-11-20" }, "360750": { refPrice: 25_745, refDate: "2026-11-20" },
+  AAPL: { refPrice: 271.49, refDate: "2026-11-20" }, NVDA: { refPrice: 181.36, refDate: "2026-11-20" },
+};
+const MONTH: ProfitRefResponse = {
+  "005930": { refPrice: 163_700, refDate: "2026-10-30" }, "000660": { refPrice: 987_000, refDate: "2026-10-30" },
+  "069500": { refPrice: 73_215, refDate: "2026-10-30" }, "360750": { refPrice: 25_335, refDate: "2026-10-30" },
+  AAPL: { refPrice: 270.37, refDate: "2026-10-30" }, NVDA: { refPrice: 202.89, refDate: "2026-10-30" },
+};
+const rowsOf = (stocks: Stock[], p: ProfitRefResponse, d: ProfitRefResponse, daily: boolean) => stocks.map((s) => {
+  const rate = s.currency === "USD" ? RATES.USD : 1;
+  if (daily) {
+    const e = d[s.ticker!]!;
+    return { ref: e.prevPrice! * s.quantity * rate, cur: e.refPrice * s.quantity * rate };
+  }
+  const v = computePeriodStockValues([s], p[s.ticker!], d[s.ticker!], RATES)!;
+  return { ref: v.refValue, cur: v.currentValue };
+});
+
+describe("체험 Hero = 행 표시값 합(qa F-1, 일·주·월·연)", () => {
+  it.each([["일", DAILY, true], ["주", WEEK, false], ["월", MONTH, false], ["연", YEAR, false]] as const)("%s: Hero 증감·시작값 = 행(원 반올림) 합", (_n, ref, daily) => {
+    const { stocks } = demo().assetData;
+    const a = anchorProfitRefToHeldPrices(stocks, daily ? DAILY : ref, DAILY);
+    const rows = rowsOf(stocks, a.period!, a.daily!, daily);
+    const heroProfit = rows.reduce((s, r) => s + (r.cur - r.ref), 0);
+    const heroCur = rows.reduce((s, r) => s + r.cur, 0);
+    const heroRef = heroCur - heroProfit;
+    expect(Math.round(heroProfit)).toBe(rows.reduce((s, r) => s + Math.round(r.cur - r.ref), 0));
+    expect(Math.round(heroRef)).toBe(rows.reduce((s, r) => s + Math.round(r.ref), 0));
+    // 원화 종목 행 시작값은 원 단위 정수
+    stocks.forEach((s, i) => { if (s.currency !== "USD") expect(Number.isInteger(rows[i].ref)).toBe(true); });
   });
 });
 

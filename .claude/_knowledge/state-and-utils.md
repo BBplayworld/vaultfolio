@@ -808,7 +808,7 @@ computePeriodStockValues(items: Stock[], ref, base, currentRates)   // 5.188 D2 
 boughtAfterPeriodStart(st, refDate): boolean   // 매수일 비었거나 YYYY-MM-DD 아니거나 월-일 01-01(새 종목 매수일 기본값 defaultNewPurchaseDate, qa D-1)이면 false(무변경)
 computePeriodStockProfitTotal(stocks, periodRefData, dailyRefData, rates): number | null   // 항목별 computePeriodStockValues 합
 anchorProfitRefToHeldPrices(stocks, periodRef, dailyRef) → { period, daily }   // 5.189 D5 — 체험 전용(isTrialMode에서만 호출)
-  // 종목별 k = 보유 현재가 ÷ daily refPrice. daily refPrice = 현재가, prevPrice·chipPair·기간 refPrice ×k. 입력 불변, period===daily면 같은 결과 객체
+  // 종목별 k = 보유 현재가 ÷ daily refPrice. daily refPrice = 현재가, prevPrice·chipPair·기간 refPrice ×k(국내 분류 원화 종목은 Math.round, qa F-1). 입력 불변, period===daily면 같은 결과 객체
   // 소비처: profit-chart(주식 범위 전 기간)·asset-report-view(성적표 1년 주식 수익). 운영·preview 데모(실시간 시세)는 쓰지 않는다
 
 computeDailyStockProfit(stocks, refData, currentRates, options?: { useLivePrice?: boolean })
