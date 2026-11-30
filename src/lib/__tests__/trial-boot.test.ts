@@ -36,6 +36,7 @@ beforeEach(() => {
   fetchMock.mockClear();
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -141,6 +142,9 @@ function stubBrowser(original: Storage) {
 
 describe("정상 경로 — 메모리에만 주입, 원본 불변", () => {
   it("검증 5종 통과 → 체험, 원본 바이트 동일, 메모리에 데모(@PY 포함), 거부 API 403", async () => {
+    // 시스템 시각 고정(C176, 5.192) — 데모 @PY는 KST 연도, 아래 기대식은 런타임(UTC) 연도라 KST 1/1 00~09시에 어긋난다
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T03:00:00Z"));
     const { s: original, writes } = makeOriginal({ "ga-optout": "1", secretasset_notice_seen: "{}" });
     const before = dump(original);
     stubBrowser(original);
