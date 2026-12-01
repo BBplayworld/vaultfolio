@@ -9,11 +9,11 @@ import { materializeDemo } from "../preview/demo-payload";
 import { computeAssetCost, computeNetAsset } from "@/contexts/asset-data-context";
 import { buildLiveAttributionCurr } from "../report/asset-report";
 import { resolveSettlementWindow, UNRECORDED_HINT_RATIO } from "../report/settlement";
-import { computeSettlementCauses, settlementDelta } from "@/app/(main)/_components/views/activity/change-hero";
+import { computeSettlementCauses, MONTH_CAUSE_VISIBLE, orderMonthCauses, settlementDelta } from "@/app/(main)/_components/views/activity/change-hero";
 import type { AssetData, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
 import { computeAttributionView, mapWeekCauses, resolveWeekHero, weekFallbackSince, weekSinceDate } from "@/app/(main)/_components/views/activity/week-attribution";
 import { dayYesterday } from "@/app/(main)/_components/views/activity/use-day-hero";
-import { buildYearSettlementModel } from "@/app/(main)/_components/views/activity/year-settlement-block";
+import { buildYearSettlementModel, yearCauseRows } from "@/app/(main)/_components/views/activity/year-settlement-block";
 import { withDisplayCurrentYear } from "@/lib/asset/yearly-auto";
 import previewData from "@/app/(main)/_components/layout/onboarding/welcome-preview-data.json";
 
@@ -213,7 +213,7 @@ const SCREEN_RATES = { USD: 1430, JPY: 925 };
 
 interface ScreenCauses { delta: number; causes: { key: string; amount: number }[] }
 interface ScreenMonth extends ScreenCauses { month: string; valuation: number }
-interface ScreenYear extends ScreenCauses { title: string; total: number; period: number | null; conclusion: { n: number; m: number } | null }
+interface ScreenYear extends ScreenCauses { title: string; total: number; period: number | null; conclusion: { n: number; m: number } | null; rows: { key: string; amount: number }[] }
 
 /** 기준일 하나의 체험 성과 › 자산 변화 4기간(일·주는 Hero 경로, 월은 보이는 결산 창 전부, 연은 표시용 올해 항목 포함) */
 function screensAt(today: string): { day: ScreenCauses | null; week: ScreenCauses | null; months: ScreenMonth[]; year: ScreenYear | null } {
@@ -253,6 +253,8 @@ function screensAt(today: string): { day: ScreenCauses | null; week: ScreenCause
   const ym = buildYearSettlementModel({ assetData: yd, monthly, daily, rates: SCREEN_RATES, exchangeHistory: {}, summary, today });
   const year: ScreenYear | null = ym ? {
     title: ym.title, total: ym.total, period: ym.period?.amount ?? null, conclusion: ym.conclusion,
+    // 화면 원인 행(표시 순서 = |금액| 내림차순, 접힘 밖 상위 MONTH_CAUSE_VISIBLE행)
+    rows: orderMonthCauses(yearCauseRows(ym)).map((r) => ({ key: r.key, amount: r.amount })),
     // 측정 구간(기간 행 뒤) 증감과 원인 — 묶음 합 = 측정 구간 증감
     delta: ym.total - (ym.period?.amount ?? 0),
     causes: [
@@ -394,5 +396,27 @@ describe("5.193 #398 B2 — 1~3월에도 작년 말 값이 월 기록과 이어�
     for (const today of ["2026-11-30", "2026-12-31", "2027-04-01"]) {
       expect(load(today).assetData.yearlyNetAssets.map((y) => [y.year, y.netAsset]), today).toEqual([[Number(today.slice(0, 4)) - 1, 527_300_000]]);
     }
+  });
+});
+
+// ── 5.194 #401 체험 연 탭 — 넣은 돈(순유입) 행이 접힘(`외 N개`) 밖 상위 2행 안에 보인다 ──
+describe("5.194 #401 A — 연 탭 넣은 돈 행 = 상위 2행", () => {
+  it("스윕: 순유입 행이 있는 날은 표시 순서 상위 MONTH_CAUSE_VISIBLE행 안, 원인 합 = Hero", () => {
+    const bad: string[] = [];
+    for (const today of SWEEP_DAYS) {
+      const { year } = screensAt(today);
+      if (!year) { bad.push(`${today} 연 없음`); continue; }
+      const rank = year.rows.findIndex((r) => r.key === "income");
+      if (rank < 0) bad.push(`${today} 순유입 행 없음`);
+      else if (rank >= MONTH_CAUSE_VISIBLE) bad.push(`${today} 순유입 ${rank + 1}번째: ${year.rows.map((r) => `${r.key}:${r.amount}`).join(" ")}`);
+      if (Math.abs(year.rows.reduce((t, r) => t + r.amount, 0) - year.total) >= 10) bad.push(`${today} 행 합 ≠ Hero`);
+    }
+    expect(bad).toEqual([]);
+  });
+  it.each(["2026-11-30", "2026-12-20"])("%s: 평가 갱신 < 넣은 돈(연), 행 = 기록 전 · 넣은 돈 · 평가 갱신 순", (today) => {
+    const { year } = screensAt(today);
+    const amt = (k: string) => year!.rows.find((r) => r.key === k)?.amount ?? 0;
+    expect(amt("valuation")).toBeLessThan(amt("income"));
+    expect(year!.rows.slice(0, 3).map((r) => r.key)).toEqual(["period", "income", "valuation"]);
   });
 });
