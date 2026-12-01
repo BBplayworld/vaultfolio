@@ -142,6 +142,7 @@ describe("원인 행 금액 열 공유(ui R5)·md 왼쪽 정렬(ui R4)", () => {
     expect(grids[0]).toContain("var(--cause-amt,auto)");
     expect(grids[0]).toContain("max-[360px]:grid-cols-[minmax(0,5.5rem)");
     expect(html).toMatch(/data-testid="cause-row"[^>]*class="[^"]*md:justify-start/);
+    expect(grids[0]).toContain("md:grid-cols-[minmax(0,9rem)_minmax(0,24rem)"); // 5.194: md 이름 열 9rem, 트랙 상한 24rem 유지(R3)
   });
 });
 

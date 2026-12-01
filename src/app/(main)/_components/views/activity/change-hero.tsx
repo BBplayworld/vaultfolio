@@ -409,8 +409,8 @@ export interface CauseBarRow {
 }
 // 행 열 = 이름 | 트랙 | 금액 | 쉐브론. 금액 열 폭은 블록 안 모든 행이 같은 값(`--cause-amt`, CauseBarRows가 가장 긴 금액으로 정함)이라
 // 행마다 트랙 폭이 같다(ui R5 — 100% 막대 끝 = 다른 행 트랙 끝). md 이상 트랙 상한 24rem + 왼쪽 정렬(ui R3·R4 — 금액이 트랙 바로 옆),
-// 360 미만(max-[360px], 경계 규약 #332)은 이름 열 5.5rem·이름 줄바꿈 허용(320 트랙 확보)
-const CAUSE_GRID = "grid min-h-8 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_var(--cause-amt,auto)_1rem] max-[360px]:grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_var(--cause-amt,auto)_1rem] md:grid-cols-[minmax(0,7rem)_minmax(0,24rem)_var(--cause-amt,auto)_1rem] md:justify-start items-center gap-x-2 text-sm";
+// 360 미만(max-[360px], 경계 규약 #332)은 이름 열 5.5rem·이름 줄바꿈 허용(320 트랙 확보). md 이상 이름 열 9rem(5.194 — 1280 `1~10월(기록 전) ⓘ`·`대출 ⓘ 일부 추정` 한 줄)
+const CAUSE_GRID = "grid min-h-8 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_var(--cause-amt,auto)_1rem] max-[360px]:grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_var(--cause-amt,auto)_1rem] md:grid-cols-[minmax(0,9rem)_minmax(0,24rem)_var(--cause-amt,auto)_1rem] md:justify-start items-center gap-x-2 text-sm";
 /** 금액 열 폭(ui R5) — 가장 긴 금액 문자열 기준. 숫자·부호 1ch, 쉼표 0.45ch, 끝 `원`+여유 1.2em(320 실측: `+10,000,000원` 글자 103px ↔ 열 ≈104px) */
 export function causeAmountWidth(texts: readonly string[]): string {
   const ch = Math.max(1, ...texts.map((t) => {
