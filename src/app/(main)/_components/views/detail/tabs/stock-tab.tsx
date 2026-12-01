@@ -326,9 +326,9 @@ export function StockRowHeader({ stock, color, pct, currentVal, profit, profitRa
           {!screenshotMode && (
             <span data-testid="stock-row-share" className="whitespace-nowrap text-sm font-semibold text-foreground tabular-nums"><DotLead />{pct.toFixed(1)}%</span>
           )}
-          {/* 내 결정(#245) — 차례면 `점검 차례`만. 줄이 바뀌어도 가운뎃점이 줄 머리·줄 끝에 남지 않는다(dot-wrap). 390 미만은 차례 행에만(좁은 폭 행 높이 +0, #245 qa D-1) */}
+          {/* 내 결정(#245) — 차례면 `점검 차례`만. 줄이 바뀌어도 가운뎃점이 줄 머리·줄 끝에 남지 않는다(dot-wrap). 480 미만은 차례 행에만(좁은 폭 행 높이 +0, #245 qa D-1 · 5.195 #403 390→480: 390~445 이름 2줄 행 최대 3줄) */}
           {!screenshotMode && decision && (
-            <span data-testid="stock-row-decision" data-kind={decision} className={`whitespace-nowrap text-sm ${decision === "due" ? DUE_TEXT : "text-muted-foreground max-[390px]:hidden"}`}>
+            <span data-testid="stock-row-decision" data-kind={decision} className={`whitespace-nowrap text-sm ${decision === "due" ? DUE_TEXT : "text-muted-foreground max-[480px]:hidden"}`}>
               <DotLead />{DECISION_TEXT[decision]}
             </span>
           )}

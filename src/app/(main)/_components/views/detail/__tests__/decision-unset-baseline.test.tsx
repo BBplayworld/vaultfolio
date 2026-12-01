@@ -203,18 +203,18 @@ describe("AC-1·2·7 상세·주식 행 표시", () => {
       expect(a).toBe(before.find((r) => r.includes(`>${name}<`)));
     }
   });
-  it("`점검 차례`만 인디고·굵게, 나머지는 muted. 390 미만은 차례 행에만(장기 보유·점검 대상 숨김 — 좁은 폭 행 높이 +0, qa D-1)", () => {
+  it("`점검 차례`만 인디고·굵게, 나머지는 muted. 480 미만은 차례 행에만(장기 보유·점검 대상 숨김 — 좁은 폭 행 높이 +0, qa D-1 · 5.195 #403 최대 3줄)", () => {
     const cls = (name: string) => /data-testid="stock-row-decision" data-kind="\w+" class="([^"]*)"/.exec(rowOf(name))![1];
     expect(cls("SK하이닉스")).toContain("font-semibold text-indigo-600 dark:text-indigo-200");
     expect(cls("SK하이닉스")).not.toMatch(/max-\[\d+px\]:hidden/);
     for (const n of ["삼성전자", "Apple"]) {
       expect(cls(n)).toContain("text-muted-foreground");
-      // C99 — 폭 < 390이면 숨김(1을 빼서 쓰지 않는다)
-      expect(cls(n)).toContain("max-[390px]:hidden");
-      expect(cls(n)).not.toMatch(/max-\[3[0-8]\dpx\]/);
+      // C99 — 폭 < 480이면 숨김(1을 빼서 쓰지 않는다). 5.195 #403: 기준 390 → 480
+      expect(cls(n)).toContain("max-[480px]:hidden");
+      expect(cls(n)).not.toMatch(/max-\[(3\d\d|4[0-7]\d)px\]/);
     }
   });
-  it("390 미만 비차례 행 — 숨김 표시 말고는 미정 행과 글자·조각이 같다(행 높이 +0 회귀)", () => {
+  it("480 미만 비차례 행 — 숨김 표시 말고는 미정 행과 글자·조각이 같다(행 높이 +0 회귀)", () => {
     const before = tab(null);
     for (const n of ["삼성전자", "Apple"]) {
       const b = before.split('data-testid="stock-row-left"').slice(1).find((r) => r.includes(`>${n}<`))!;
