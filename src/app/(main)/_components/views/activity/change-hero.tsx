@@ -426,11 +426,23 @@ export function causeBarWidth(amount: number, max: number): number {
   return Math.max(3, Math.round((Math.abs(amount) / max) * 1000) / 10);
 }
 
+/**
+ * 행 이름 줄바꿈 자리(5.194 #401 B, C114) — 괄호 묶음(`1~10월(기록 전)` → `1~10월` | `(기록 전)`) 또는 마지막 띄어쓰기(`기록 안 된` | `변화`)에서만 꺾는다.
+ * 꼬리(tail)는 ⓘ와 한 nowrap 묶음이라 괄호 안 줄바꿈·ⓘ 홀로 남기가 없다. 꺾을 자리가 없으면 head는 빈 문자열
+ */
+export function splitCauseLabel(label: string): { head: string; sep: "" | " "; tail: string } {
+  const paren = /^(.+?)(\([^()]*\))$/.exec(label);
+  if (paren) return { head: paren[1], sep: "", tail: paren[2] };
+  const i = label.lastIndexOf(" ");
+  return i > 0 ? { head: label.slice(0, i), sep: " ", tail: label.slice(i + 1) } : { head: "", sep: "", tail: label };
+}
+
 function CauseBarLine({ row, max, groupEstimated, estimatedLabel, i, animate = true }: {
   row: CauseBarRow; max: number; groupEstimated: boolean; estimatedLabel?: string; i: number; animate?: boolean;
 }) {
   const width = causeBarWidth(row.amount, max);
   const tone = getProfitLossColor(row.amount);
+  const { head, sep, tail } = splitCauseLabel(row.label);
   return (
     <div
       data-testid="cause-row"
@@ -441,8 +453,14 @@ function CauseBarLine({ row, max, groupEstimated, estimatedLabel, i, animate = t
       style={animate ? { animationDelay: `${Math.min(i, 5) * 40}ms`, animationFillMode: "backwards" } : undefined}
     >
       <span className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-sm text-muted-foreground">
-        <span className="whitespace-nowrap max-[360px]:whitespace-normal max-[360px]:break-keep">{row.label}</span>
-        {row.hint && <span data-screenshot-hide className="inline-flex"><InfoHint summary={row.hint}>{row.hintBody}</InfoHint></span>}
+        <span className="min-w-0 break-keep">
+          {head && <span className="whitespace-nowrap max-[360px]:whitespace-normal">{head}</span>}
+          {head && (sep === " " ? " " : <wbr />)}
+          <span className="inline-flex items-center gap-x-1 whitespace-nowrap">
+            {tail}
+            {row.hint && <span data-screenshot-hide className="inline-flex"><InfoHint summary={row.hint}>{row.hintBody}</InfoHint></span>}
+          </span>
+        </span>
         {row.estimated && !groupEstimated && <span data-testid="cause-estimated-badge" className={CAUSE_BADGE}>{estimatedLabel}</span>}
       </span>
       <span aria-hidden className={`block h-1.5 overflow-hidden rounded-full bg-foreground/8 ${tone}`}>
