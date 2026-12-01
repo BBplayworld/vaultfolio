@@ -80,13 +80,13 @@
   },
   "snapshots": {
     "monthly": [
-      { "month": "@M-3", "netAsset": 536216410, "financialAsset": 28376410 },
-      { "month": "@M-2", "date": "@M-2D28", "netAsset": 539296410, "financialAsset": 30956410,
-        "breakdown": {"realEstate": 529840000, "stocks": 13039210, "crypto": 5000000, "cash": 12917200, "loans": 21500000, "tenantDeposit": 0},
+      { "month": "@M-3", "netAsset": 538816410, "financialAsset": 28376410 },
+      { "month": "@M-2", "date": "@M-2D28", "netAsset": 541896410, "financialAsset": 30956410,
+        "breakdown": {"realEstate": 532440000, "stocks": 13039210, "crypto": 5000000, "cash": 12917200, "loans": 21500000, "tenantDeposit": 0},
         "fx": {"USD": 1350, "JPY": 925}, "fxBase": {"USD": 5525010, "JPY": 0},
         "cost": {"total": 529478700, "stock": 11761500, "crypto": 4800000, "realEstate": 500000000} },
-      { "month": "@M-1", "date": "@M-1D28", "netAsset": 546405170, "financialAsset": 34565170,
-        "breakdown": {"realEstate": 532840000, "stocks": 13885170, "crypto": 6800000, "cash": 13880000, "loans": 21000000, "tenantDeposit": 0},
+      { "month": "@M-1", "date": "@M-1D28", "netAsset": 547705170, "financialAsset": 34565170,
+        "breakdown": {"realEstate": 534140000, "stocks": 13885170, "crypto": 6800000, "cash": 13880000, "loans": 21000000, "tenantDeposit": 0},
         "fx": {"USD": 1380, "JPY": 925}, "fxBase": {"USD": 6412170, "JPY": 0},
         "cost": {"total": 531929000, "stock": 12049000, "crypto": 6000000, "realEstate": 500000000} },
       { "month": "@M0", "date": "@M0D03", "netAsset": 550289277, "financialAsset": 34949277,
@@ -95,9 +95,9 @@
         "cost": {"total": 532080500, "stock": 12289500, "crypto": 6000000, "realEstate": 500000000} }
     ],
     "daily": [
-      { "date": "@D-28", "netAsset": 546705170, "financialAsset": 34365170 },
-      { "date": "@D-21", "netAsset": 547105170, "financialAsset": 34765170 },
-      { "date": "@D-14", "netAsset": 547505170, "financialAsset": 35165170 },
+      { "date": "@D-28", "netAsset": 548005170, "financialAsset": 34365170 },
+      { "date": "@D-21", "netAsset": 548405170, "financialAsset": 34765170 },
+      { "date": "@D-14", "netAsset": 548805170, "financialAsset": 35165170 },
       { "date": "@D-7", "netAsset": 550221949, "financialAsset": 34881949,
         "breakdown": {"realEstate": 535840000, "stocks": 14189949, "crypto": 6900000, "cash": 13792000, "loans": 20500000, "tenantDeposit": 0},
         "fx": {"USD": 1396, "JPY": 925}, "fxBase": {"USD": 6538724, "JPY": 0},

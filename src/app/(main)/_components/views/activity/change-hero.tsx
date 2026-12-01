@@ -409,8 +409,8 @@ export interface CauseBarRow {
 }
 // 행 열 = 이름 | 트랙 | 금액 | 쉐브론. 금액 열 폭은 블록 안 모든 행이 같은 값(`--cause-amt`, CauseBarRows가 가장 긴 금액으로 정함)이라
 // 행마다 트랙 폭이 같다(ui R5 — 100% 막대 끝 = 다른 행 트랙 끝). md 이상 트랙 상한 24rem + 왼쪽 정렬(ui R3·R4 — 금액이 트랙 바로 옆),
-// 360 미만(max-[360px], 경계 규약 #332)은 이름 열 5.5rem·이름 줄바꿈 허용(320 트랙 확보)
-const CAUSE_GRID = "grid min-h-8 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_var(--cause-amt,auto)_1rem] max-[360px]:grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_var(--cause-amt,auto)_1rem] md:grid-cols-[minmax(0,7rem)_minmax(0,24rem)_var(--cause-amt,auto)_1rem] md:justify-start items-center gap-x-2 text-sm";
+// 360 미만(max-[360px], 경계 규약 #332)은 이름 열 5.5rem·이름 줄바꿈 허용(320 트랙 확보). md 이상 이름 열 9rem(5.194 — 1280 `1~10월(기록 전) ⓘ`·`대출 ⓘ 일부 추정` 한 줄)
+const CAUSE_GRID = "grid min-h-8 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_var(--cause-amt,auto)_1rem] max-[360px]:grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_var(--cause-amt,auto)_1rem] md:grid-cols-[minmax(0,9rem)_minmax(0,24rem)_var(--cause-amt,auto)_1rem] md:justify-start items-center gap-x-2 text-sm";
 /** 금액 열 폭(ui R5) — 가장 긴 금액 문자열 기준. 숫자·부호 1ch, 쉼표 0.45ch, 끝 `원`+여유 1.2em(320 실측: `+10,000,000원` 글자 103px ↔ 열 ≈104px) */
 export function causeAmountWidth(texts: readonly string[]): string {
   const ch = Math.max(1, ...texts.map((t) => {
@@ -426,11 +426,26 @@ export function causeBarWidth(amount: number, max: number): number {
   return Math.max(3, Math.round((Math.abs(amount) / max) * 1000) / 10);
 }
 
+/**
+ * 행 이름 줄바꿈 자리(5.194 #401 B, C114) — 괄호 묶음(`1~10월(기록 전)` → `1~10월` | `(기록 전)`) 또는 마지막 띄어쓰기(`기록 안 된` | `변화`)에서만 꺾는다.
+ * `기록 전`은 2어절 한 묶음(`10월` | `기록 전`). 꼬리(tail)는 ⓘ와 한 nowrap 묶음이라 괄호 안 줄바꿈·ⓘ 홀로 남기가 없다. 꺾을 자리가 없으면 head는 빈 문자열
+ */
+const CAUSE_LABEL_KEEP_TAILS = ["기록 전"] as const;
+export function splitCauseLabel(label: string): { head: string; sep: "" | " "; tail: string } {
+  const paren = /^(.+?)(\([^()]*\))$/.exec(label);
+  if (paren) return { head: paren[1], sep: "", tail: paren[2] };
+  // 2어절 꼬리 묶음 — `N월 기록 전`(해 건너뜀 기간 행)은 `N월` | `기록 전 ⓘ`(`전`만 홀로 남지 않게)
+  const keep = CAUSE_LABEL_KEEP_TAILS.find((t) => label.endsWith(` ${t}`));
+  const i = keep ? label.length - keep.length - 1 : label.lastIndexOf(" ");
+  return i > 0 ? { head: label.slice(0, i), sep: " ", tail: label.slice(i + 1) } : { head: "", sep: "", tail: label };
+}
+
 function CauseBarLine({ row, max, groupEstimated, estimatedLabel, i, animate = true }: {
   row: CauseBarRow; max: number; groupEstimated: boolean; estimatedLabel?: string; i: number; animate?: boolean;
 }) {
   const width = causeBarWidth(row.amount, max);
   const tone = getProfitLossColor(row.amount);
+  const { head, sep, tail } = splitCauseLabel(row.label);
   return (
     <div
       data-testid="cause-row"
@@ -441,8 +456,14 @@ function CauseBarLine({ row, max, groupEstimated, estimatedLabel, i, animate = t
       style={animate ? { animationDelay: `${Math.min(i, 5) * 40}ms`, animationFillMode: "backwards" } : undefined}
     >
       <span className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-sm text-muted-foreground">
-        <span className="whitespace-nowrap max-[360px]:whitespace-normal max-[360px]:break-keep">{row.label}</span>
-        {row.hint && <span data-screenshot-hide className="inline-flex"><InfoHint summary={row.hint}>{row.hintBody}</InfoHint></span>}
+        <span className="min-w-0 break-keep">
+          {head && <span className="whitespace-nowrap max-[360px]:whitespace-normal">{head}</span>}
+          {head && (sep === " " ? " " : <wbr />)}
+          <span className="inline-flex items-center gap-x-1 whitespace-nowrap">
+            {tail}
+            {row.hint && <span data-screenshot-hide className="inline-flex"><InfoHint summary={row.hint}>{row.hintBody}</InfoHint></span>}
+          </span>
+        </span>
         {row.estimated && !groupEstimated && <span data-testid="cause-estimated-badge" className={CAUSE_BADGE}>{estimatedLabel}</span>}
       </span>
       <span aria-hidden className={`block h-1.5 overflow-hidden rounded-full bg-foreground/8 ${tone}`}>

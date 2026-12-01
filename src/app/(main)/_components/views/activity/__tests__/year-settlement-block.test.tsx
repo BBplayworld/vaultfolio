@@ -46,7 +46,7 @@ describe("예측 섞임 픽스처(S2)", () => {
     expect(rowOf(out, "loan")).toBe(-200_000);
     expect(rowOf(out, "unrecorded")).toBe(-100_000);
     expect(rowOf(out, "period")).toBe(12 * M);
-    expect(out).toContain("1~10월(기록 전)");
+    expect(out.replace(/<[^>]+>/g, "")).toContain("1~10월(기록 전)"); // 5.194 #401 B: 괄호 앞 <wbr> — 보이는 글자로 비교
   });
   it("행은 |금액| 큰 순, 4줄 이상이라 상위 2 + 외 N개(보이는 행 + 외 = 합계)", () => {
     expect(rowKeys(out).slice(0, 2)).toEqual(["period", "income"]);
