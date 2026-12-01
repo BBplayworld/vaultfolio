@@ -363,8 +363,9 @@ export function ShareScreenshotDialog({ open, onOpenChange, initialVariant }: Pr
         </DialogHeader>
 
         {/* 제어 바 — 1줄: 타입 토글 + 저장(폭이 모자라면 버튼 묶음이 다음 줄 오른쪽으로) / 2줄: (주식 현황 한정) 금액 표시.
-            보이는 크기는 32px(행 높이 그대로), 누름 영역만 after: 확장으로 40px(§7) */}
-        <div className="flex flex-col gap-2 px-3 py-2 sm:px-5 sm:py-3 border-t border-b bg-muted/20">
+            보이는 크기는 32px(행 높이 그대로), 누름 영역만 after: 확장으로 40px(§7).
+            5.195 #404(r2-1): 다크는 위·아래 선과 띠를 없앤다(셸의 선은 외곽 1개). 라이트는 그대로 */}
+        <div data-testid="share-control-bar" className="flex flex-col gap-2 px-3 py-2 sm:px-5 sm:py-3 border-t border-b bg-muted/20 dark:border-y-0 dark:bg-transparent">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
             <InlineSelector<ShareCardVariant>
               value={variant}
@@ -452,8 +453,10 @@ export function ShareScreenshotDialog({ open, onOpenChange, initialVariant }: Pr
             프리뷰를 화면 끝까지. 텍스트·막대바는 인증카드 프리뷰 전용 크기(ASSET_THEME_SHOT,
             2026-09부터 상세>주식탭보다 ~2px 작게 조정).
             모바일: flex-none + 자연 높이라 이 영역엔 자체 스크롤바가 없다(팝업 셸이 통째로 늘어남).
-            sm: 이상은 고정 높이 다이얼로그의 스크롤 본문(flex-1 + overflow-y-auto). */}
-        <div className="type-fixed flex-none overflow-visible sm:flex-1 sm:overflow-y-auto px-0 py-1 sm:p-4 outline-none focus:outline-none focus-visible:outline-none [&_*]:outline-none [&_*]:focus:outline-none [&_*]:focus-visible:outline-none [&_*]:ring-0 [&_*]:focus:ring-0 [&_*]:focus-visible:ring-0 [&_path]:outline-none">
+            sm: 이상은 고정 높이 다이얼로그의 스크롤 본문(flex-1 + overflow-y-auto).
+            5.195 #404(r2-1): 다크는 카드를 틀 안쪽으로 들여 떠 있는 안쪽 카드로 보이게 한다 — 모바일 4px(카드 패딩 4px와
+            나눠 써 내용 폭 = 변경 전, qa D-1), sm 16px(위는 4px — 제어 바 아래 간격). 라이트는 그대로 */}
+        <div data-testid="share-preview-wrap" className="type-fixed flex-none overflow-visible sm:flex-1 sm:overflow-y-auto px-0 py-1 sm:p-4 dark:px-1 dark:pt-1 dark:pb-1 sm:dark:px-4 sm:dark:pt-1 sm:dark:pb-4 outline-none focus:outline-none focus-visible:outline-none [&_*]:outline-none [&_*]:focus:outline-none [&_*]:focus-visible:outline-none [&_*]:ring-0 [&_*]:focus:ring-0 [&_*]:focus-visible:ring-0 [&_path]:outline-none">
           <ShareCard
             variant={variant}
             hideAmounts={!showAmounts}

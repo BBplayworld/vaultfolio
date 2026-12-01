@@ -23,7 +23,7 @@
 |---|---|---|---|
 | 배경 | `bg-background`/`text-foreground` | `oklch(0.96 0.004 250)` #F0F2F4 / 블랙 | `oklch(0.16 0.010 265)` #0B0D12 / foreground `oklch(0.965 0.004 265)` |
 | 카드 | `bg-card` `text-card-foreground` | 화이트 | `oklch(0.225 0.012 265)` #191C22 |
-| 팝오버·시트·다이얼로그 | `bg-popover` (다크 한정 Dialog·AlertDialog·Sheet·Drawer·FAB 시트 `dark:bg-popover`. 예외: 인증카드 대화상자는 저장 카드와 한 면이 되도록 다크 `bg-background`, 외곽 `border` 유지) | 화이트 | `oklch(0.275 0.014 265)` #24282F (불투명) |
+| 팝오버·시트·다이얼로그 | `bg-popover` (다크 한정 Dialog·AlertDialog·Sheet·Drawer·FAB 시트 `dark:bg-popover`. 예외: 인증카드 대화상자 틀은 다크 `bg-background`, 외곽 `border` 유지(5.185). 5.195 #404 r2-1: 다크만 제어 바 위·아래 선·띠 제거(`dark:border-y-0 dark:bg-transparent`), 프리뷰 카드는 틀 안에 들인 안쪽 카드 `dark:bg-card`·테두리 없음 — 모바일 래퍼 4px + 카드 패딩 4px(합 8px = 내용 폭 변경 전과 같음, qa D-1)·모서리 12px(`dark:rounded-lg`), sm 래퍼 16px(위 4px)·카드 패딩 12px·모서리 8px(`sm:dark:rounded-sm`, 바깥 틀 이하 동심). 워터마크 다크 모바일 `top-3 right-3`. 라이트·저장 PNG(#000) 불변) | 화이트 | `oklch(0.275 0.014 265)` #24282F (불투명) |
 | 약화 면/텍스트 | `bg-muted` `text-muted-foreground` | — | muted·secondary `oklch(0.31 0.014 265)` / mf `oklch(0.74 0.016 265)` / accent(hover) `oklch(0.33 0.014 265)` |
 | 보조 액션 | `bg-secondary` / `variant="secondary"` | — | — |
 | 보더 | `border-border` (다크는 `white/10`) | `oklch(0.91)` 장식 헤어라인(인터랙티브 경계는 `--input` .58) | white 10% |
@@ -31,7 +31,7 @@
 
 다크 고도(#4.42 후속): bg < card < popover < muted < accent, 청남색 hue 265·채도 0.010~0.016(초과 금지). 다크 카드·다이얼로그·시트는 테두리 없이 톤차로 분리하고, Input·Select 트리거만 `border-input` 경계를 유지한다(WCAG 1.4.11). 새 색 토큰 없이 값만 교체.
 
-- **팝업 안 행·박스 = 다크 `bg-muted`(#383, 5.186)**: 대화상자·시트(틀 popover .275) 안의 선택 행·정보 박스는 라이트 `bg-card` 그대로 두고 다크만 `dark:bg-muted`(.31)를 덧붙여 틀보다 위로 띄운다(FAB 시트 선례, hover는 `hover:bg-accent dark:hover:bg-accent`). 적용: tool-menu 대화상자 행(공유·동기화 선택·도움말 선택)·cloud-sync 박스·거래 삭제 롤백 박스·스크린샷 미리보기 선택 행 6파일(해제 행 `bg-muted/30 opacity-60`보다 위 — 라이트와 판독 순서 같음). 알림 켜기 `예시 알림` 상자(#5.192 F3, 안의 알림 카드는 그보다 위 `dark:bg-accent`). 차트 툴팁 면도 `bg-popover shadow-md`(다크 `border-0`, 배당 차트 #5.192 F1) — `bg-background` 툴팁은 다크에서 카드보다 낮다. 예외(대상 아님): 더보기 **페이지** 행(bg 위 card라 정상), 인증카드 대화상자(5.185 `dark:bg-background` 한 면), 공용 `dialog.tsx`·`--popover` 값.
+- **팝업 안 행·박스 = 다크 `bg-muted`(#383, 5.186)**: 대화상자·시트(틀 popover .275) 안의 선택 행·정보 박스는 라이트 `bg-card` 그대로 두고 다크만 `dark:bg-muted`(.31)를 덧붙여 틀보다 위로 띄운다(FAB 시트 선례, hover는 `hover:bg-accent dark:hover:bg-accent`). 적용: tool-menu 대화상자 행(공유·동기화 선택·도움말 선택)·cloud-sync 박스·거래 삭제 롤백 박스·스크린샷 미리보기 선택 행 6파일(해제 행 `bg-muted/30 opacity-60`보다 위 — 라이트와 판독 순서 같음). 알림 켜기 `예시 알림` 상자(#5.192 F3, 안의 알림 카드는 그보다 위 `dark:bg-accent`). 차트 툴팁 면도 `bg-popover shadow-md`(다크 `border-0`, 배당 차트 #5.192 F1) — `bg-background` 툴팁은 다크에서 카드보다 낮다. 예외(대상 아님): 더보기 **페이지** 행(bg 위 card라 정상), 인증카드 대화상자(틀 5.185 `dark:bg-background`, 안쪽 프리뷰 카드 5.195 `dark:bg-card` — §1.1 표), 공용 `dialog.tsx`·`--popover` 값.
 
 ### 1.2 의미색 (이것만 색을 쓴다)
 | 의미 | 토큰 | 값 |
