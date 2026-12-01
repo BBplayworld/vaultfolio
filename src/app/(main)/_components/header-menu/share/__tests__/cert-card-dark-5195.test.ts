@@ -58,3 +58,12 @@ describe("셸 — 제어 바 선·띠는 다크만 제거, 래퍼는 다크만 �
     expect(menu).toMatch(/<DialogContent className="[^"]*\bdark:bg-background\b/);
   });
 });
+
+describe("투자 유형 제목 — 미리보기만 어절 단위 줄바꿈(C25, 320 다크 '마니/아' 꺾임)", () => {
+  it("미리보기 분기 break-keep text-balance, 캡처 분기 불변", () => {
+    expect(card).toContain(
+      'className={responsive ? "text-xl sm:text-2xl font-extrabold tracking-tight break-keep text-balance" : "h-[45px] leading-[45px] font-extrabold tracking-tight"}',
+    );
+    expect(cardBranches().capture).toBe("relative p-3 rounded-2xl bg-white dark:bg-black");
+  });
+});

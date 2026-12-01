@@ -421,7 +421,7 @@ export function ShareCard({ variant, hideAmounts, cardRef, xrayTick, responsive 
           <div className="flex flex-col items-center gap-2.5 text-center px-4 w-full">
             {/* 캡처: 글자 크기는 krPx(OS 한글 자폭 보정), 높이는 명목값으로 고정(글자가 커져도·폰트가 달라도 불변) */}
             <div
-              className={responsive ? "text-xl sm:text-2xl font-extrabold tracking-tight" : "h-[45px] leading-[45px] font-extrabold tracking-tight"}
+              className={responsive ? "text-xl sm:text-2xl font-extrabold tracking-tight break-keep text-balance" : "h-[45px] leading-[45px] font-extrabold tracking-tight"}
               style={responsive ? undefined : { fontSize: krPx(30) }}
             >
               {investorType.title}
