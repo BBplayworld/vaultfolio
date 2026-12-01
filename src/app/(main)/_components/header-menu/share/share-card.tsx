@@ -366,7 +366,10 @@ export function ShareCard({ variant, hideAmounts, cardRef, xrayTick, responsive 
       // 캡처(!responsive) 배경은 순수 흑/백(`bg-white dark:bg-black`) — 프리뷰가 쓰는 `bg-background`
       // (테마 oklch, 라이트 0.96·다크 0.145)는 모바일 기기·뷰어에 따라 "옅은 검정/흰색"으로 보일 수
       // 있어(2026-09), 저장 PNG는 톤 편차 없는 완전한 흑/백으로 고정한다.
-      className={responsive ? "relative p-2 sm:p-3 rounded-2xl bg-background w-full" : "relative p-3 rounded-2xl bg-white dark:bg-black"}
+      // 5.195 #404(r2-1): 프리뷰(responsive)만 다크 카드 면 `bg-card` + 모서리 8px(바깥 틀 12px 이하, 동심).
+      // 테두리 없이 면 단계로 구분. 캡처 분기(저장 PNG #000)는 변경 0
+      data-testid={responsive ? "share-preview-card" : undefined}
+      className={responsive ? "relative p-2 sm:p-3 rounded-2xl bg-background w-full dark:bg-card dark:rounded-sm" : "relative p-3 rounded-2xl bg-white dark:bg-black"}
     >
       {/* 워터마크 — 브랜드 텍스트/도메인 푸터 완전 제거(2026-09, #4.24) 이후 서비스 로고(공용 `Logo`
           컴포넌트, `src/components/logo.tsx` — 파비콘과 동일한 Leckerli One 서체 "S")로만 출처를
