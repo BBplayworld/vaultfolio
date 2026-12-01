@@ -454,9 +454,9 @@ export function ShareScreenshotDialog({ open, onOpenChange, initialVariant }: Pr
             2026-09부터 상세>주식탭보다 ~2px 작게 조정).
             모바일: flex-none + 자연 높이라 이 영역엔 자체 스크롤바가 없다(팝업 셸이 통째로 늘어남).
             sm: 이상은 고정 높이 다이얼로그의 스크롤 본문(flex-1 + overflow-y-auto).
-            5.195 #404(r2-1): 다크는 카드를 틀 안쪽으로 12px(sm 16px) 들여 떠 있는 안쪽 카드로 보이게 한다
-            (위는 4px — 제어 바 아래 간격). 라이트는 그대로 */}
-        <div data-testid="share-preview-wrap" className="type-fixed flex-none overflow-visible sm:flex-1 sm:overflow-y-auto px-0 py-1 sm:p-4 dark:px-3 dark:pt-1 dark:pb-3 sm:dark:px-4 sm:dark:pt-1 sm:dark:pb-4 outline-none focus:outline-none focus-visible:outline-none [&_*]:outline-none [&_*]:focus:outline-none [&_*]:focus-visible:outline-none [&_*]:ring-0 [&_*]:focus:ring-0 [&_*]:focus-visible:ring-0 [&_path]:outline-none">
+            5.195 #404(r2-1): 다크는 카드를 틀 안쪽으로 들여 떠 있는 안쪽 카드로 보이게 한다 — 모바일 4px(카드 패딩 4px와
+            나눠 써 내용 폭 = 변경 전, qa D-1), sm 16px(위는 4px — 제어 바 아래 간격). 라이트는 그대로 */}
+        <div data-testid="share-preview-wrap" className="type-fixed flex-none overflow-visible sm:flex-1 sm:overflow-y-auto px-0 py-1 sm:p-4 dark:px-1 dark:pt-1 dark:pb-1 sm:dark:px-4 sm:dark:pt-1 sm:dark:pb-4 outline-none focus:outline-none focus-visible:outline-none [&_*]:outline-none [&_*]:focus:outline-none [&_*]:focus-visible:outline-none [&_*]:ring-0 [&_*]:focus:ring-0 [&_*]:focus-visible:ring-0 [&_path]:outline-none">
           <ShareCard
             variant={variant}
             hideAmounts={!showAmounts}

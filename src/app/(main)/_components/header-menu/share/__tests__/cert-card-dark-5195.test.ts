@@ -32,7 +32,8 @@ describe("프리뷰 카드 — 다크만 `bg-card`·8px 모서리, 테두리 없
   it("다크 클래스", () => {
     const { preview } = cardBranches();
     expect(preview).toContain("dark:bg-card");
-    expect(preview).toContain("dark:rounded-sm"); // --radius 12px − 4 = 8px, 바깥 틀(sm 12px) 이하 — 동심
+    // qa D-1: 모바일 패딩 4px·모서리 12px(래퍼 4px와 합 8px = 내용 폭 변경 전), sm 패딩 12px·모서리 8px(바깥 틀 12px 이하)
+    expect(preview).toEqual(expect.arrayContaining(["dark:p-1", "dark:rounded-lg", "sm:dark:p-3", "sm:dark:rounded-sm"]));
     expect(preview.some((c) => /^(dark:)?border/.test(c))).toBe(false);
   });
   it("라이트 diff 0 — dark: 를 빼면 기존과 같다", () => {
@@ -46,9 +47,9 @@ describe("셸 — 제어 바 선·띠는 다크만 제거, 래퍼는 다크만 �
     expect(bar).toEqual(expect.arrayContaining(["dark:border-y-0", "dark:bg-transparent"]));
     expect(nonDark(bar).join(" ")).toBe("flex flex-col gap-2 px-3 py-2 sm:px-5 sm:py-3 border-t border-b bg-muted/20");
   });
-  it("미리보기 래퍼 — 다크 12px(sm 16px) 인셋, 위 4px", () => {
+  it("미리보기 래퍼 — 다크 모바일 4px(sm 16px, 위 4px) 인셋", () => {
     const wrap = classOf(menu, "share-preview-wrap");
-    expect(wrap).toEqual(expect.arrayContaining(["dark:px-3", "dark:pt-1", "dark:pb-3", "sm:dark:px-4", "sm:dark:pt-1", "sm:dark:pb-4"]));
+    expect(wrap).toEqual(expect.arrayContaining(["dark:px-1", "dark:pt-1", "dark:pb-1", "sm:dark:px-4", "sm:dark:pt-1", "sm:dark:pb-4"]));
     // 라이트 diff 0 — dark: 를 빼면 변경 전과 같다
     expect(nonDark(wrap).join(" ")).toBe(
       "type-fixed flex-none overflow-visible sm:flex-1 sm:overflow-y-auto px-0 py-1 sm:p-4 outline-none focus:outline-none focus-visible:outline-none [&_*]:outline-none [&_*]:focus:outline-none [&_*]:focus-visible:outline-none [&_*]:ring-0 [&_*]:focus:ring-0 [&_*]:focus-visible:ring-0 [&_path]:outline-none",
@@ -65,5 +66,13 @@ describe("투자 유형 제목 — 미리보기만 어절 단위 줄바꿈(C25, 
       'className={responsive ? "text-xl sm:text-2xl font-extrabold tracking-tight break-keep text-balance" : "h-[45px] leading-[45px] font-extrabold tracking-tight"}',
     );
     expect(cardBranches().capture).toBe("relative p-3 rounded-2xl bg-white dark:bg-black");
+  });
+});
+
+describe("워터마크 — 다크 모바일은 카드 패딩 4px에 맞춰 12px, 캡처 분기 불변", () => {
+  it("미리보기·캡처 문자열", () => {
+    expect(card).toContain(
+      '? "absolute top-4 sm:top-5 right-4 sm:right-5 dark:top-3 dark:right-3 sm:dark:top-5 sm:dark:right-5 flex items-baseline gap-1 pointer-events-none"\n          : "absolute top-5 right-5 flex items-baseline gap-1 pointer-events-none"}',
+    );
   });
 });

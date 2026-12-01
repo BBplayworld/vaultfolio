@@ -366,10 +366,11 @@ export function ShareCard({ variant, hideAmounts, cardRef, xrayTick, responsive 
       // 캡처(!responsive) 배경은 순수 흑/백(`bg-white dark:bg-black`) — 프리뷰가 쓰는 `bg-background`
       // (테마 oklch, 라이트 0.96·다크 0.145)는 모바일 기기·뷰어에 따라 "옅은 검정/흰색"으로 보일 수
       // 있어(2026-09), 저장 PNG는 톤 편차 없는 완전한 흑/백으로 고정한다.
-      // 5.195 #404(r2-1): 프리뷰(responsive)만 다크 카드 면 `bg-card` + 모서리 8px(바깥 틀 12px 이하, 동심).
+      // 5.195 #404(r2-1): 프리뷰(responsive)만 다크 카드 면 `bg-card`. 모바일은 패딩 4px·모서리 12px(래퍼 4px와 합 8px = 내용 폭 변경 전과 같음, qa D-1),
+      // sm은 패딩 12px·모서리 8px(바깥 틀 12px 이하, 동심).
       // 테두리 없이 면 단계로 구분. 캡처 분기(저장 PNG #000)는 변경 0
       data-testid={responsive ? "share-preview-card" : undefined}
-      className={responsive ? "relative p-2 sm:p-3 rounded-2xl bg-background w-full dark:bg-card dark:rounded-sm" : "relative p-3 rounded-2xl bg-white dark:bg-black"}
+      className={responsive ? "relative p-2 sm:p-3 rounded-2xl bg-background w-full dark:bg-card dark:p-1 dark:rounded-lg sm:dark:p-3 sm:dark:rounded-sm" : "relative p-3 rounded-2xl bg-white dark:bg-black"}
     >
       {/* 워터마크 — 브랜드 텍스트/도메인 푸터 완전 제거(2026-09, #4.24) 이후 서비스 로고(공용 `Logo`
           컴포넌트, `src/components/logo.tsx` — 파비콘과 동일한 Leckerli One 서체 "S")로만 출처를
@@ -388,7 +389,7 @@ export function ShareCard({ variant, hideAmounts, cardRef, xrayTick, responsive 
         // 우측 여백은 하단 리스트·막대바 래퍼(px-2=8px)와 동일한 카드 우측 인셋(outer padding+8px)
         // 이 되도록 정렬 — 캡처 12(p-3)+8=20px, 프리뷰 모바일 8(p-2)+8=16px·≥sm 12(p-3)+8=20px.
         className={responsive
-          ? "absolute top-4 sm:top-5 right-4 sm:right-5 flex items-baseline gap-1 pointer-events-none"
+          ? "absolute top-4 sm:top-5 right-4 sm:right-5 dark:top-3 dark:right-3 sm:dark:top-5 sm:dark:right-5 flex items-baseline gap-1 pointer-events-none"
           : "absolute top-5 right-5 flex items-baseline gap-1 pointer-events-none"}
       >
         <Logo size={responsive ? LOGO_SIZE_PREVIEW : LOGO_SIZE_CAPTURE} className="text-foreground" />

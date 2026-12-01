@@ -23,7 +23,7 @@
 |---|---|---|---|
 | 배경 | `bg-background`/`text-foreground` | `oklch(0.96 0.004 250)` #F0F2F4 / 블랙 | `oklch(0.16 0.010 265)` #0B0D12 / foreground `oklch(0.965 0.004 265)` |
 | 카드 | `bg-card` `text-card-foreground` | 화이트 | `oklch(0.225 0.012 265)` #191C22 |
-| 팝오버·시트·다이얼로그 | `bg-popover` (다크 한정 Dialog·AlertDialog·Sheet·Drawer·FAB 시트 `dark:bg-popover`. 예외: 인증카드 대화상자 틀은 다크 `bg-background`, 외곽 `border` 유지(5.185). 5.195 #404 r2-1: 다크만 제어 바 위·아래 선·띠 제거(`dark:border-y-0 dark:bg-transparent`), 프리뷰 카드는 틀 안 12px(sm 16px)·위 4px 들인 안쪽 카드 `dark:bg-card`·모서리 8px(`dark:rounded-sm`, 바깥 틀 이하 동심)·테두리 없음. 라이트·저장 PNG(#000) 불변) | 화이트 | `oklch(0.275 0.014 265)` #24282F (불투명) |
+| 팝오버·시트·다이얼로그 | `bg-popover` (다크 한정 Dialog·AlertDialog·Sheet·Drawer·FAB 시트 `dark:bg-popover`. 예외: 인증카드 대화상자 틀은 다크 `bg-background`, 외곽 `border` 유지(5.185). 5.195 #404 r2-1: 다크만 제어 바 위·아래 선·띠 제거(`dark:border-y-0 dark:bg-transparent`), 프리뷰 카드는 틀 안에 들인 안쪽 카드 `dark:bg-card`·테두리 없음 — 모바일 래퍼 4px + 카드 패딩 4px(합 8px = 내용 폭 변경 전과 같음, qa D-1)·모서리 12px(`dark:rounded-lg`), sm 래퍼 16px(위 4px)·카드 패딩 12px·모서리 8px(`sm:dark:rounded-sm`, 바깥 틀 이하 동심). 워터마크 다크 모바일 `top-3 right-3`. 라이트·저장 PNG(#000) 불변) | 화이트 | `oklch(0.275 0.014 265)` #24282F (불투명) |
 | 약화 면/텍스트 | `bg-muted` `text-muted-foreground` | — | muted·secondary `oklch(0.31 0.014 265)` / mf `oklch(0.74 0.016 265)` / accent(hover) `oklch(0.33 0.014 265)` |
 | 보조 액션 | `bg-secondary` / `variant="secondary"` | — | — |
 | 보더 | `border-border` (다크는 `white/10`) | `oklch(0.91)` 장식 헤어라인(인터랙티브 경계는 `--input` .58) | white 10% |
