@@ -151,7 +151,8 @@ describe("원인 행 이름 줄바꿈 자리(#401 B)", () => {
   it("괄호 묶음·마지막 어절을 꼬리로 나눈다", () => {
     expect(splitCauseLabel("1~10월(기록 전)")).toEqual({ head: "1~10월", sep: "", tail: "(기록 전)" });
     expect(splitCauseLabel("기록 안 된 변화")).toEqual({ head: "기록 안 된", sep: " ", tail: "변화" });
-    expect(splitCauseLabel("10월 기록 전")).toEqual({ head: "10월 기록", sep: " ", tail: "전" });
+    expect(splitCauseLabel("10월 기록 전")).toEqual({ head: "10월", sep: " ", tail: "기록 전" }); // 해 건너뜀 기간 행 — `전`만 홀로 남지 않게
+    expect(splitCauseLabel("1월 기록 전")).toEqual({ head: "1월", sep: " ", tail: "기록 전" });
     expect(splitCauseLabel("순유입")).toEqual({ head: "", sep: "", tail: "순유입" });
   });
   it("괄호 꼬리·ⓘ가 같은 nowrap 묶음, 괄호 앞은 <wbr>, 글자는 원래 이름 그대로", () => {
@@ -165,5 +166,10 @@ describe("원인 행 이름 줄바꿈 자리(#401 B)", () => {
     expect(row("period")).toMatch(/1~10월<\/span><wbr\/><span class="inline-flex items-center gap-x-1 whitespace-nowrap">\(기록 전\)<span data-screenshot-hide[^>]*><button[^>]*aria-label="설명 보기"/);
     expect(row("unrecorded")).toMatch(/기록 안 된<\/span> <span class="inline-flex items-center gap-x-1 whitespace-nowrap">변화<span data-screenshot-hide[^>]*><button[^>]*aria-label="설명 보기"/);
     expect(row("period").replace(/<[^>]+>/g, "")).toContain("1~10월(기록 전)");
+  });
+  it("해 건너뜀 `10월 기록 전`: `10월` | `기록 전 ⓘ` 한 nowrap 묶음, 글자 그대로", () => {
+    const html = renderToStaticMarkup(<CauseBars period="year" total={1_000_000} rows={[{ key: "period", label: "10월 기록 전", amount: 1_000_000, hint: "기록 전 기간" }]} />);
+    expect(html).toMatch(/10월<\/span> <span class="inline-flex items-center gap-x-1 whitespace-nowrap">기록 전<span data-screenshot-hide[^>]*><button[^>]*aria-label="설명 보기"/);
+    expect(html.replace(/<[^>]+>/g, "")).toContain("10월 기록 전");
   });
 });

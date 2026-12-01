@@ -428,12 +428,15 @@ export function causeBarWidth(amount: number, max: number): number {
 
 /**
  * 행 이름 줄바꿈 자리(5.194 #401 B, C114) — 괄호 묶음(`1~10월(기록 전)` → `1~10월` | `(기록 전)`) 또는 마지막 띄어쓰기(`기록 안 된` | `변화`)에서만 꺾는다.
- * 꼬리(tail)는 ⓘ와 한 nowrap 묶음이라 괄호 안 줄바꿈·ⓘ 홀로 남기가 없다. 꺾을 자리가 없으면 head는 빈 문자열
+ * `기록 전`은 2어절 한 묶음(`10월` | `기록 전`). 꼬리(tail)는 ⓘ와 한 nowrap 묶음이라 괄호 안 줄바꿈·ⓘ 홀로 남기가 없다. 꺾을 자리가 없으면 head는 빈 문자열
  */
+const CAUSE_LABEL_KEEP_TAILS = ["기록 전"] as const;
 export function splitCauseLabel(label: string): { head: string; sep: "" | " "; tail: string } {
   const paren = /^(.+?)(\([^()]*\))$/.exec(label);
   if (paren) return { head: paren[1], sep: "", tail: paren[2] };
-  const i = label.lastIndexOf(" ");
+  // 2어절 꼬리 묶음 — `N월 기록 전`(해 건너뜀 기간 행)은 `N월` | `기록 전 ⓘ`(`전`만 홀로 남지 않게)
+  const keep = CAUSE_LABEL_KEEP_TAILS.find((t) => label.endsWith(` ${t}`));
+  const i = keep ? label.length - keep.length - 1 : label.lastIndexOf(" ");
   return i > 0 ? { head: label.slice(0, i), sep: " ", tail: label.slice(i + 1) } : { head: "", sep: "", tail: label };
 }
 
