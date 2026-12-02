@@ -35,7 +35,7 @@ vi.mock("../../pwa/pwa-install-button", () => ({ PwaInstallButton: () => <i data
 vi.mock("../../pwa/install-nudge", () => ({ InstallNudge: () => <i data-mock="nudge" /> }));
 
 import { TopBar } from "../top-bar";
-import { PRIMARY_AREA_OPTIONS, primaryAreaView } from "../primary-area-nav";
+import { PRIMARY_AREA_OPTIONS, backGoesToPrimaryHub, primaryAreaView } from "../primary-area-nav";
 import { getActiveId } from "../../pwa/bottom-nav";
 
 const VIEWS: [string, AssetView][] = [
@@ -68,6 +68,9 @@ describe("1280 미만 — main과 같은 마크업(diff 0)", () => {
   }
 });
 
+// 1280+에서 뒤로를 숨기는 화면(목적지 = 홈·상세·성과 허브) — 나머지(세금·설정·종목·거래 등)는 뒤로 유지
+const BACK_HIDDEN = new Set(["detail-hub", "detail-stocks", "detail-cash", "activity-hub", "activity-change", "activity-report", "more"]);
+
 describe("1280 이상 — 하위 화면 머리 1차 내비", () => {
   const SUB = VIEWS.filter(([n]) => n !== "home");
   const expected: Record<string, string | null> = {
@@ -96,6 +99,11 @@ describe("1280 이상 — 하위 화면 머리 1차 내비", () => {
       expect(html).toContain('aria-label="뒤로가기"');
       // 내비가 뒤로 버튼보다 앞(Tab 순서: 홈·상세·성과 → 뒤로)
       expect(html.indexOf("top-bar-primary-nav")).toBeLessThan(html.indexOf('aria-label="뒤로가기"'));
+      // 뒤로 숨김(C124) — 목적지가 1차 허브면 브라우저 숨김(pwa-only-action), 구분선도 없음
+      const backTag = html.match(/<button[^>]*aria-label="뒤로가기"[^>]*>/)?.[0] ?? "";
+      const hidden = BACK_HIDDEN.has(name);
+      expect(backTag.includes("pwa-only-action")).toBe(hidden);
+      expect(html.includes('data-slot="separator"')).toBe(!hidden);
     });
   }
   it("홈은 1280 이상에서도 기존 머리 그대로(상세·성과 선택기, 1차 내비 추가 없음)", () => {
@@ -108,6 +116,36 @@ describe("1280 이상 — 하위 화면 머리 1차 내비", () => {
     h.wide = true; h.trial = true;
     const html = render({ type: "detail", tab: "stocks" });
     expect([...html.matchAll(/role="radio"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(["홈", "상세", "성과"]);
+  });
+});
+
+describe("뒤로 목적지 = 1차 허브 판정(back() 분기와 같은 기준)", () => {
+  const d = (tab: string) => ({ type: "detail", tab }) as AssetView;
+  const a = (tab: string) => ({ type: "activity", tab }) as AssetView;
+  const CASES: [AssetView, boolean, boolean][] = [
+    // 허브 → 홈
+    [d("hub"), false, true], [a("hub"), false, true], [{ type: "more" } as AssetView, false, true],
+    // 1단 → 허브
+    ...["stocks", "real-estate", "physical", "crypto", "cash", "loans"].map((t): [AssetView, boolean, boolean] => [d(t), false, true]),
+    [a("change"), false, true], [a("dividend"), false, true], [a("report"), false, true],
+    // 상세에서 연 성적표는 들어온 화면으로 pop → 유지
+    [a("report"), true, false],
+    // 더 깊은 화면·중립 복귀 → 유지
+    ...["stocks-item", "stocks-trades", "stocks-xray", "cash-transactions", "loan-transactions", "crypto-transactions"].map((t): [AssetView, boolean, boolean] => [d(t), false, false]),
+    [a("change-market"), false, false], [{ type: "tax" } as AssetView, false, false], [{ type: "settings" } as AssetView, false, false],
+    [{ type: "home" } as AssetView, false, false],
+  ];
+  it.each(CASES)("%o (성적표 상세 진입 %s) → %s", (v, fromDetail, want) => {
+    expect(backGoesToPrimaryHub(v, fromDetail)).toBe(want);
+  });
+  it("1280 미만은 숨김 0(스냅숏과 별도로 클래스 단언)", () => {
+    for (const [, v] of VIEWS) expect(render(v)).not.toContain("pwa-only-action");
+  });
+  it("깊은 화면(거래)은 1280+에서도 뒤로·구분선 유지", () => {
+    h.wide = true;
+    const html = render({ type: "detail", tab: "stocks-trades" });
+    expect(html.match(/<button[^>]*aria-label="뒤로가기"[^>]*>/)?.[0]).not.toContain("pwa-only-action");
+    expect(html).toContain('data-slot="separator"');
   });
 });
 

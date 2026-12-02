@@ -17,7 +17,7 @@ import { isTrialMode } from "@/lib/trial/trial-mode";
 import { track } from "@/lib/analytics/ga";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
 import { useStockPageStore } from "@/stores/stock-page-store";
-import { PrimaryAreaNav } from "./primary-area-nav";
+import { PrimaryAreaNav, backGoesToPrimaryHub, usePrimaryNavWide } from "./primary-area-nav";
 
 type HomeTop = "detail" | "activity";
 const HOME_TOP_OPTIONS: { value: HomeTop; label: string; dataTutorial?: string }[] = [
@@ -102,6 +102,9 @@ export function TopBar() {
   const stockPageOrigin = useStockPageStore((s) => s.target?.origin);
   const title = getBackLabel(view, stockPageOrigin, isReportEnteredFromDetail());
   const isSubView = view.type !== "home";
+  // 1280+ 1차 내비가 보이고 뒤로 목적지가 같은 1차 허브면 뒤로를 숨긴다(C124, #406 qa D-1).
+  // `pwa-only-action` = 브라우저 숨김·설치 앱 표시(설치 앱은 1차 내비가 숨으므로 뒤로 유지). 1280 미만은 클래스 그대로
+  const hideBack = usePrimaryNavWide() && backGoesToPrimaryHub(view, isReportEnteredFromDetail());
 
   // 웰컴가이드(자산 없음·공유 대기) 시 상단 상세/성과·더보기 영역 숨김
   const isWelcomeGuide =
@@ -151,11 +154,11 @@ export function TopBar() {
         {isSubView ? (
           <>
           {/* PC 브라우저 1280+ 1차 내비(#406) — 1280 미만은 null이라 DOM 변화 0 */}
-          <PrimaryAreaNav view={view} onNavigate={navigate} />
+          <PrimaryAreaNav view={view} onNavigate={navigate} showDivider={!hideBack} />
           <button
             onClick={back}
             aria-label="뒤로가기"
-            className="inline-flex items-center gap-1.5 sm:gap-2 -ml-1 sm:-ml-2 px-1.5 sm:px-2 py-1 rounded-md hover:bg-muted transition-colors min-w-0"
+            className={`inline-flex items-center gap-1.5 sm:gap-2 -ml-1 sm:-ml-2 px-1.5 sm:px-2 py-1 rounded-md hover:bg-muted transition-colors min-w-0${hideBack ? " pwa-only-action" : ""}`}
           >
             <ChevronLeft className="size-6 sm:size-7 shrink-0" />
             <span className="text-base font-semibold truncate">{title}</span>
