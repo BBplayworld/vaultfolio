@@ -17,6 +17,7 @@ export function InlineSelector<T extends string>({
   disabledTitle,
   fullWidth = false,
   tight = false,
+  currentPage = false,
 }: {
   // null = 아직 고른 칸 없음(#239 이름표·점검 주기) — 썸 없이 그리고 첫 활성 칸이 Tab 순서에 들어간다
   value: T | null;
@@ -31,6 +32,8 @@ export function InlineSelector<T extends string>({
   fullWidth?: boolean;
   // fullWidth 칸 좌우 padding 8→4px — 4칸 좁은 폭에서 `1개월`이 잘리지 않게(#4.78). 기본 false = 기존 그대로
   tight?: boolean;
+  // 선택 칸에 aria-current="page"(화면 이동 내비로 쓸 때, #406). 기본 false = 기존 그대로
+  currentPage?: boolean;
 }) {
   if (fullWidth) return <FullWidthSelector value={value} onChange={onChange} options={options} className={className} ariaLabel={ariaLabel} disabledValues={disabledValues} disabledTitle={disabledTitle} tight={tight} />;
   const base =
@@ -55,6 +58,7 @@ export function InlineSelector<T extends string>({
             type="button"
             role="radio"
             aria-checked={active}
+            aria-current={currentPage && active ? "page" : undefined}
             disabled={disabled}
             title={disabled ? disabledTitle : undefined}
             data-tutorial={o.dataTutorial}

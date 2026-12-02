@@ -98,7 +98,7 @@
 | 카드 Hero(허브 카드·성적표 합계) | `text-xl md:text-2xl font-bold` |
 | Hero 보조 | 금액 `text-base font-bold` + 수익률 `text-sm font-bold` |
 | 페이지 제목 | `PAGE_TITLE`(`@/config/theme` = `text-lg md:text-xl font-bold text-foreground text-balance`) |
-| 1차 네비(홈 상단 상세·성과) | `InlineSelector size="xl"`(`text-lg md:text-xl font-bold`) |
+| 1차 네비(홈 상단 상세·성과, PC 브라우저 1280+ 하위 화면 홈·상세·성과 #5.196) | `InlineSelector size="xl"`(`text-lg md:text-xl font-bold`). 하위 화면은 로고 + 선택기 + 세로 `Separator h-6` + `‹ 뒤로`, 현재 영역 `aria-current=page`, 설치 앱 `.pwa-hide-actions` 숨김 |
 | TopBar 뒤로 라벨 | `text-base font-semibold` |
 | 섹션(카드) 제목 | `text-base font-bold` |
 | 섹션 라벨(홈 카드 `순자산`, 도구 타일 이름) | `text-sm font-semibold` |
