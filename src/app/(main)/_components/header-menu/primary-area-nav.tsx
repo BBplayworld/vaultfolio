@@ -39,7 +39,7 @@ export function PrimaryAreaNav({ view, onNavigate }: { view: AssetView; onNaviga
         onChange={(area) => onNavigate(primaryAreaView(area))}
         options={PRIMARY_AREA_OPTIONS}
         size="xl"
-        className="ml-3"
+        className="ml-5"
         ariaLabel="페이지 선택"
         currentPage
       />
