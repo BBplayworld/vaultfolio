@@ -525,6 +525,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - ⚙ **옛 성과 해시 리다이렉트(#4.34)** — `#activity/netasset` → 자산 변화(전체·연), `#activity/profit` → 자산 변화(주식·일). `parseHash`가 `init`을 붙이고 첫 진입 시 주소창을 `#activity/change`로 `replaceState`. FAB 연도별 순자산 입력·성적표 growth 축 링크(→ 전체·연)·허브 자산 변화 카드도 `init`으로 탭 지정
 - ⚙ **시장과 비교 뒤로(#4.73 K3)** — `navigate()`로 들어왔으면 뒤로(버튼·브라우저) = `history.back()`(상세·주식은 정렬 선택 유지, 자산 변화는 `rememberChangeInit`(모듈 메모리)로 기억한 주식·기간 복원 — `withRestoredChangeInit`, history.state 미사용: Next가 `__NA` 없는 state pop을 새로고침함), 주소 진입·새로고침 뒤 뒤로 = 자산 변화(주식·주). 뒤로 라벨 `뒤로`. 앱 안 좌우 스와이프는 기존대로 1차 메뉴 이동. 자동 `market-compare-nav.test.ts`
 - ⚙ **종목 한 장 뒤로(#4.81)** — `tradesBackAction`·`stockPageBackAction`·`guardStockPageView`(store 비면 상세·주식으로 `replaceState`, 첫 진입·popstate 모두) — `src/lib/__tests__/stock-page-nav.test.ts`
+- 👤 **PC 브라우저 1280+ 1차 내비(#5.196 #406)** — 하위 화면(상세 허브·주식·종목 한 장·거래·현금 등·세금·성과 허브·자산 변화·배당·성적표·더보기·설정) 머리 `top-bar-primary-nav` = 로고 + `홈·상세·성과` + 구분선 + 기존 `‹ 뒤로`. 현재 영역 칸만 `aria-current=page`(세금=상세, 더보기·설정=없음). 누르면 각 허브(`#`·`#detail`·`#activity`), 새 GA 0(page_title 기존 흐름). 홈 머리는 그대로(상세·성과). 1279 이하 0개(1440↔1279 리사이즈 1/0/1), 설치 앱(standalone)은 `.pwa-hide-actions`로 숨김. 머리 높이 56 유지, 체험 표시 y 64 유지. Tab 순서 홈→상세→성과→뒤로→인증카드. 실측(1440 체험): 홈→상세→주식→종목→거래→자산 변화 10→6번, 거래→자산 변화 6→2번. 자동 `header-menu/__tests__/top-bar-primary-nav.test.tsx`(1280 미만 main 스냅숏 22건)
 - 엣지: 잘못된 hash 폴백, `back()` 항상 홈 복귀, 웰컴가이드 시 헤더 미노출
 
 ### F-PWA. PWA 설치 및 오프라인 접근성 ([pwa](../../src/app/(main)/_components/pwa))

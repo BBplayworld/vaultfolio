@@ -235,6 +235,8 @@ pickRecommendedFeature(): AppFeature | null
 getLastVisitedAt(key): string | undefined   // 방문 키의 마지막 방문 시각(ISO) — `새` 꺼짐 판정(#4.83)
 runFeatureEntry(feature, navigate, source: "home_tip"|"whats_new"): void  // 기능 항목의 기존 이동(action | beforeNavigate → entryCategory GA(source) → target) 단일 출처. dismiss는 호출부 몫
 ```
+1차 영역 판정(#5.196): `pwa/bottom-nav.tsx` `getActiveId(viewType)` export — `home|detail|activity|null`(세금=상세, 더보기·설정=null). 설치 앱 nav와 PC 1280+ `PrimaryAreaNav`가 공용. 폭 조건 렌더는 `views/invest/use-width.ts` `useMediaQuery`(서버·첫 렌더 false) 재사용.
+
 방문 기록 헬퍼(#4.83): `navigation-context.tsx`의 `recordViewVisits(view)`(navigate가 호출 — 화면 키 + 자산 변화 전체·주 init이면 `change-week` 추가, `isChangeWeekAll`·`CHANGE_WEEK_VISIT_KEY`), 주 탭 전환은 `AssetChangeView.changePeriod`가 같은 키로 기록, `monthly-log`는 월별 기록 카드가 50% 이상 처음 보일 때(IntersectionObserver) 진입당 1회. `ChangeInit.focus?: "monthly-log"` = 월 탭 렌더 후 카드로 1회 스크롤(해시·저장 없음).
 onboarding-wizard-status.ts와 동일한 "단일 키 + JSON 객체" 패턴(`STORAGE_KEYS.featureUsage`). 기기 로컬 전용 — 동의 UI 없음(`lastVisitDate`·`assetRefresh`·`tutorialStatus` 등 기존 로컬 전용 키들과 동일 원칙), sync payload 미포함(R14), `clearAssetData` keepKeys에도 넣지 않음(전체 초기화 시 함께 리셋되어도 무방).
 카탈로그는 `src/config/app-features.ts`의 `APP_FEATURES`(`AppFeature[]`) — `id`/`title`/`description`/`icon` + 이동 방식(`target`(navigate) 또는 `action`(이동 없이 그 자리에서 실행, 예: 인증카드 다이얼로그 오픈) 중 하나, `beforeNavigate`로 target 진입 직전 로컬 서브탭 지정). `navigation-context.tsx`의 `navigate()` 본문에 `recordVisit(viewToKey(v))` 훅 1곳으로 모든 이동을 커버하고, action형(`share-card`)은 `top-bar.tsx`의 `trigger-open-share-card` 리스너가 `recordVisit("share-card")`를 직접 호출(asset-dispatch.ts↔feature-usage.ts 순환 참조 방지 목적으로 dispatch 함수 자체엔 기록 로직을 넣지 않음).
