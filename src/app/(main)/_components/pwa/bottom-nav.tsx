@@ -22,7 +22,8 @@ const NAV_ITEMS: NavItem[] = [
   { id: "activity", label: "성과", icon: TrendingUp },
 ];
 
-function getActiveId(viewType: string): string | null {
+// 현재 1차 영역 — PC 브라우저 1280+ 머리 1차 내비(primary-area-nav.tsx, #406)도 같은 판정을 쓴다
+export function getActiveId(viewType: string): "home" | "detail" | "activity" | null {
   if (viewType === "home") return "home";
   if (viewType === "detail" || viewType === "tax") return "detail"; // 세금 관리는 상세 소속(4.89)
   if (viewType === "activity") return "activity";

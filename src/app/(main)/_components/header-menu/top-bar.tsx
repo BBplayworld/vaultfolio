@@ -17,6 +17,7 @@ import { isTrialMode } from "@/lib/trial/trial-mode";
 import { track } from "@/lib/analytics/ga";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
 import { useStockPageStore } from "@/stores/stock-page-store";
+import { PrimaryAreaNav } from "./primary-area-nav";
 
 type HomeTop = "detail" | "activity";
 const HOME_TOP_OPTIONS: { value: HomeTop; label: string; dataTutorial?: string }[] = [
@@ -148,6 +149,9 @@ export function TopBar() {
     <div className="flex w-full items-center justify-between px-3 lg:px-12">
       <div className="flex items-center gap-1 sm:gap-2 min-w-0">
         {isSubView ? (
+          <>
+          {/* PC 브라우저 1280+ 1차 내비(#406) — 1280 미만은 null이라 DOM 변화 0 */}
+          <PrimaryAreaNav view={view} onNavigate={navigate} />
           <button
             onClick={back}
             aria-label="뒤로가기"
@@ -156,6 +160,7 @@ export function TopBar() {
             <ChevronLeft className="size-6 sm:size-7 shrink-0" />
             <span className="text-base font-semibold truncate">{title}</span>
           </button>
+          </>
         ) : (
           <>
             {/* 홈 전용 공식 락업(Leckerli S 심볼 + 워드마크). 브라우저는 심볼만, PWA는 워드마크까지.
