@@ -29,6 +29,9 @@ export interface GuideDoc {
   secondary: GuideCta;
   /** 루트 링크 줄(RootGuideLinks) 글자 — 짧게(320px 2줄 이하) */
   linkLabel: string;
+  /** 5.200 #416 핵심 요약(글 3편만): 보이는 본문 = summary + keyLines + note + facts. steps 전체·detailFacts는 「자세히 보기」 접힘(SSR HTML에 남음).
+   *  facts 배열은 원본 그대로 두고 표시 위치만 나눈다 — briefFacts·detailFacts는 facts 문장의 재배치다(테스트가 대조) */
+  brief?: { keyLines: [string, string, string]; note: string; facts: string[]; detailFacts: string[] };
   /** 본문 안에서 줄 중간에 끊기면 안 되는 어구(새 편만 지정 — 기존 편 출력 diff 0) */
   nowrapPhrases?: string[];
   lastModified: string;
@@ -38,6 +41,33 @@ export const GUIDE_BRAND_LINE = "안전한 자산 관리, 시크릿에셋";
 export const GUIDE_FACT_TITLE = "시크릿에셋으로 하면";
 
 const LOCAL_SAVE_COPY = SECURITY_COPY.find((c) => c.id === "local")!.desc;
+
+// net-worth facts[1]은 첫 문장만 보이고 나머지 2문장은 접힘(5.200) — 원문 글자는 그대로
+const NW_MONTH_FACT = "성과 > 자산 변화의 '월'에서 지난달 대비 변화와 원인을 봐요.";
+const NW_MONTH_FACT_REST = "지나간 달은 'N월 결산'으로 볼 수 있어요. 기록으로 설명되지 않는 부분은 '기록 안 된 변화'로 따로 보여 줘요.";
+
+const STOCK_RATIO_FACTS: string[] = [
+  "비중 미리보기에 증권앱 보유 종목 캡처 한 장을 올려요. 종목별 비중과 국내/해외 비율을 바로 보여 줘요. 가입이나 로그인은 없어요.",
+  RATIO_PREVIEW_UPLOAD_NOTICE,
+  "미리보기는 캡처 한 장 기준이에요. 여러 증권사를 합친 비중은 증권사마다 캡처를 올려 저장한 뒤 봐요. 상세 > 주식의 '전체'에서 같은 종목을 한 줄로 합쳐 보여 줘요. 시세는 앱이 반영해요.",
+  LOCAL_SAVE_COPY,
+];
+const NET_WORTH_FACTS: string[] = [
+  "주식·코인·현금·대출은 앱 화면 캡처를 올려 등록해요. 부동산은 직접 입력하고, 주식·코인 시세는 앱이 반영해요.",
+  `${NW_MONTH_FACT} ${NW_MONTH_FACT_REST}`,
+  "결산 화면의 '캘린더에 매월 결산일 추가'로 기록할 날을 정해 둘 수 있어요.",
+  "지난 연도 순자산은 직접 입력하면 연도별로 비교할 수 있어요.",
+  LOCAL_SAVE_COPY,
+];
+const YEAR_END_FACTS: string[] = [
+  "지난 연도 순자산을 직접 넣으면 성과 > 자산 변화의 '연' 탭에서 올해 전체 변화를 바로 비교해요.",
+  `${YEAR_SETTLE_COPY.income}과 ${YEAR_SETTLE_COPY.growth}은 월 기록이 쌓인 달부터 나눠져요. 그 전 기간은 '${YEAR_SETTLE_COPY.periodSub}' 한 줄로 합쳐 보여 줘요.`,
+  `${YEAR_SETTLE_COPY.income}은 입금에서 출금을 뺀 금액, ${YEAR_SETTLE_COPY.growth}은 시세 변동·평가 갱신·환율 효과예요. ${YEAR_SETTLE_COPY.loan}은 ${YEAR_SETTLE_COPY.loanHint}.`,
+  `${YEAR_SETTLE_COPY.help}. 설명되지 않는 부분은 '기록 안 된 변화'로 따로 보여 줘요.`,
+  `작년 말 값이 없으면 처음 기록한 날 이후로 결산하고, ${FIRST_RECORD_MIN_DAYS}일이 지나야 보여요.`,
+  `지난해 순자산이 기록돼 있으면 1월 ${CARD_UNTIL_DAY}일까지는 지난해 결산을 보여 줘요.`,
+  LOCAL_SAVE_COPY,
+];
 
 const RATIO_CTA: GuideCta = { label: "캡처로 내 비중 보기", kind: "link", href: "/ratio" };
 const TRIAL_CTA: GuideCta = { label: "직접 둘러보기", kind: "trial", href: "/?trial=1" }; // 5.198 #410: 웰컴 주 CTA와 같은 이름(11-16 대표 문구 통일)
@@ -70,16 +100,22 @@ export const GUIDES: Record<GuideSlug, GuideDoc> = {
       },
     ],
     factTitle: GUIDE_FACT_TITLE,
-    facts: [
-      "비중 미리보기에 증권앱 보유 종목 캡처 한 장을 올려요. 종목별 비중과 국내/해외 비율을 바로 보여 줘요. 가입이나 로그인은 없어요.",
-      RATIO_PREVIEW_UPLOAD_NOTICE,
-      "미리보기는 캡처 한 장 기준이에요. 여러 증권사를 합친 비중은 증권사마다 캡처를 올려 저장한 뒤 봐요. 상세 > 주식의 '전체'에서 같은 종목을 한 줄로 합쳐 보여 줘요. 시세는 앱이 반영해요.",
-      LOCAL_SAVE_COPY,
-    ],
+    facts: STOCK_RATIO_FACTS,
+    brief: {
+      keyLines: [
+        "증권사마다 보유 종목 화면을 같은 날 모아요.",
+        "같은 종목은 평가금액을 더해 한 줄로 합치고, 해외 종목은 같은 날 환율로 원화로 바꿔요.",
+        "종목별 평가금액을 전체 합계로 나누면 종목별 비중, 국내와 해외를 각각 나누면 국내/해외 비율이에요.",
+      ],
+      note: "비중은 잘잘못을 가리는 숫자가 아니라, 지금 내 주식이 어떻게 나뉘어 있는지 보여 주는 숫자예요.",
+      // 업로드 CTA가 주 버튼이라 전송 고지는 접지 않는다
+      facts: [STOCK_RATIO_FACTS[0], STOCK_RATIO_FACTS[1], LOCAL_SAVE_COPY],
+      detailFacts: [STOCK_RATIO_FACTS[2]],
+    },
     primary: RATIO_CTA,
     secondary: TRIAL_CTA,
     linkLabel: "주식 비중 한 번에 보기",
-    lastModified: "2026-11-21",
+    lastModified: "2026-12-03",
   },
   "net-worth": {
     slug: "net-worth",
@@ -107,17 +143,21 @@ export const GUIDES: Record<GuideSlug, GuideDoc> = {
       },
     ],
     factTitle: GUIDE_FACT_TITLE,
-    facts: [
-      "주식·코인·현금·대출은 앱 화면 캡처를 올려 등록해요. 부동산은 직접 입력하고, 주식·코인 시세는 앱이 반영해요.",
-      "성과 > 자산 변화의 '월'에서 지난달 대비 변화와 원인을 봐요. 지나간 달은 'N월 결산'으로 볼 수 있어요. 기록으로 설명되지 않는 부분은 '기록 안 된 변화'로 따로 보여 줘요.",
-      "결산 화면의 '캘린더에 매월 결산일 추가'로 기록할 날을 정해 둘 수 있어요.",
-      "지난 연도 순자산은 직접 입력하면 연도별로 비교할 수 있어요.",
-      LOCAL_SAVE_COPY,
-    ],
+    facts: NET_WORTH_FACTS,
+    brief: {
+      keyLines: [
+        "자산을 부동산·주식·현금·코인처럼 종류별로 적고, 합계에서 대출 잔액을 빼요.",
+        "월말처럼 날을 하나 정해 매달 같은 순서로 적어요.",
+        "지난달과 달라진 이유는 입출금과 시세·환율 변화, 두 가지로 나눠 봐요.",
+      ],
+      note: "예: 주식을 사고팔거나 대출을 갚는 건 자산 사이의 이동이라 순자산은 그대로예요.",
+      facts: [NW_MONTH_FACT, LOCAL_SAVE_COPY],
+      detailFacts: [NET_WORTH_FACTS[0], NW_MONTH_FACT_REST, NET_WORTH_FACTS[2], NET_WORTH_FACTS[3]],
+    },
     primary: TRIAL_CTA,
     secondary: RATIO_CTA,
     linkLabel: "월말 순자산 정리",
-    lastModified: "2026-11-21",
+    lastModified: "2026-12-03",
   },
   "year-end": {
     slug: "year-end",
@@ -146,15 +186,17 @@ export const GUIDES: Record<GuideSlug, GuideDoc> = {
       },
     ],
     factTitle: GUIDE_FACT_TITLE,
-    facts: [
-      "지난 연도 순자산을 직접 넣으면 성과 > 자산 변화의 '연' 탭에서 올해 전체 변화를 바로 비교해요.",
-      `${YEAR_SETTLE_COPY.income}과 ${YEAR_SETTLE_COPY.growth}은 월 기록이 쌓인 달부터 나눠져요. 그 전 기간은 '${YEAR_SETTLE_COPY.periodSub}' 한 줄로 합쳐 보여 줘요.`,
-      `${YEAR_SETTLE_COPY.income}은 입금에서 출금을 뺀 금액, ${YEAR_SETTLE_COPY.growth}은 시세 변동·평가 갱신·환율 효과예요. ${YEAR_SETTLE_COPY.loan}은 ${YEAR_SETTLE_COPY.loanHint}.`,
-      `${YEAR_SETTLE_COPY.help}. 설명되지 않는 부분은 '기록 안 된 변화'로 따로 보여 줘요.`,
-      `작년 말 값이 없으면 처음 기록한 날 이후로 결산하고, ${FIRST_RECORD_MIN_DAYS}일이 지나야 보여요.`,
-      `지난해 순자산이 기록돼 있으면 1월 ${CARD_UNTIL_DAY}일까지는 지난해 결산을 보여 줘요.`,
-      LOCAL_SAVE_COPY,
-    ],
+    facts: YEAR_END_FACTS,
+    brief: {
+      keyLines: [
+        "출발점은 작년 말 순자산이에요. 작년 말 값이 없으면 올해 처음 기록한 날부터 봐요.",
+        "지금 순자산에서 출발점을 빼면 올해 달라진 금액이에요.",
+        "그 금액에서 올해 넣은 돈을 빼고 남은 몫이 시세·환율 등으로 움직인 돈이에요.",
+      ],
+      note: "예: 주식을 사고팔거나 대출을 갚은 건 자산 사이의 이동이라 넣은 돈이 아니에요.",
+      facts: [YEAR_END_FACTS[0], LOCAL_SAVE_COPY],
+      detailFacts: YEAR_END_FACTS.slice(1, 6),
+    },
     primary: TRIAL_CTA,
     secondary: RATIO_CTA,
     linkLabel: "올해 자산 결산",
@@ -167,7 +209,7 @@ export const GUIDES: Record<GuideSlug, GuideDoc> = {
       "'기록 안 된 변화'로",
       `'${YEAR_SETTLE_COPY.periodSub}'`,
     ],
-    lastModified: "2026-11-25",
+    lastModified: "2026-12-03",
   },
   "market-history": {
     slug: "market-history",
@@ -182,7 +224,7 @@ export const GUIDES: Record<GuideSlug, GuideDoc> = {
     primary: { label: "내 자산도 정리해 보기", kind: "link", href: "/" },
     secondary: TRIAL_CTA,
     linkLabel: "크게 빠진 때와 금리, 한 장으로 보기",
-    lastModified: "2026-11-22",
+    lastModified: "2026-12-03",
   },
   "index-returns-by-year": {
     slug: "index-returns-by-year",
@@ -293,7 +335,8 @@ export const GUIDES: Record<GuideSlug, GuideDoc> = {
 
 /** 시장 가이드 8편의 `관련 글` 줄(5.141 #274·5.143 #282): 모든 편이 다른 편에서 1번 이상 링크된다 */
 export const GUIDE_RELATED: Partial<Record<GuideSlug, GuideSlug[]>> = {
-  "market-history": ["rate-hike-years", "recession-years"],
+  // 5.200 #416: 본문에서 뺀 기간 수익률 계산·더 깊이 보기는 다른 편으로 잇는다
+  "market-history": ["rate-hike-years", "recession-years", "monthly-buying", "index-returns-by-year"],
   "index-returns-by-year": ["kospi-by-year", "market-history"],
   "rate-hike-years": ["recession-years", "market-history", "yield-spread-years"],
   "recession-years": ["recovery-years", "rate-hike-years"],

@@ -14,7 +14,8 @@ import { getProfitLossColor } from "@/config/theme";
 const f1 = (v: number) => fmtPct(v).slice(0, -1);
 export const gridAlpha = (retPct: number) => 0.1 + 0.5 * Math.min(Math.abs(retPct) / 40, 1);
 
-export function YearGrid({ view, period, showLevels, question, onYear }: { view: IndexView; period: { sy: number; ey: number }; showLevels: boolean; question?: string; onYear?: () => void }) {
+// showPeriod(5.200, 기본 true): false면 기간 밑줄·`아래 기간 수익률에서 고른 기간` 범례 없음(기간 카드가 없는 화면)
+export function YearGrid({ view, period, showLevels, question, onYear, showPeriod = true }: { view: IndexView; period: { sy: number; ey: number }; showLevels: boolean; question?: string; onYear?: () => void; showPeriod?: boolean }) {
   const [sel, setSelRaw] = useState<number | null>(null);
   // 해 선택은 어느 경로(탭·끌기·키보드)든 한 곳으로 — GA 집계용 콜백(연도 값은 넘기지 않는다)
   const setSel = (y: number) => { setSelRaw(y); onYear?.(); };
@@ -24,7 +25,8 @@ export function YearGrid({ view, period, showLevels, question, onYear }: { view:
   const ref = useRef<HTMLDivElement>(null);
   // D-9: 격자 폭으로 열 머리(`1960년대`/`60년대`)·행 라벨(`0년`/`0`) 길이를 정한다. 320 셀 폭 39 미만 금지
   const gw = useElementWidth(ref);
-  const rowW = gw >= 328 ? 20 : 12, cellW = gw > 0 ? (gw - rowW) / decs.length : 0, longHead = cellW >= 52;
+  // 5.200 ui-review 권고6: 1280+ 루트 글자 14px에서 `1960년/대`·`0/년` 2줄 방지 — 머리는 칸 64px부터, 행 라벨 칸 24px(14px `0년` 실측 약 23px)
+  const rowW = gw >= 328 ? 24 : 12, cellW = gw > 0 ? (gw - rowW) / decs.length : 0, longHead = cellW >= 64;
   const dragging = useRef(false);
   const cellAt = (x: number, y: number) => (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>("[data-y]");
   const pick = (x: number, y: number) => { const c = cellAt(x, y); if (c) { const Y = +c.dataset.y!; if (Y !== sel) setSel(Y); } };
@@ -55,7 +57,7 @@ export function YearGrid({ view, period, showLevels, question, onYear }: { view:
         <div className="h-7" />
         {decs.map((t) => <div key={t} role="columnheader" aria-label={`${t}년대`} className="flex h-7 items-center justify-center text-xs font-semibold tabular-nums text-muted-foreground">{longHead ? `${t}년대` : `${String(t).slice(2)}년대`}</div>)}
         {Array.from({ length: 10 }, (_, k) => (
-          <FragmentRow key={k} rowLabel={rowW > 12 ? `${k}년` : `${k}`} k={k} decs={decs} first={first} last={last} view={view} period={period} sel={sel} onKey={move} onSel={setSel} />
+          <FragmentRow key={k} rowLabel={rowW > 12 ? `${k}년` : `${k}`} k={k} decs={decs} first={first} last={last} view={view} period={showPeriod ? period : null} sel={sel} onKey={move} onSel={setSel} />
         ))}
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -67,7 +69,7 @@ export function YearGrid({ view, period, showLevels, question, onYear }: { view:
           </span>
           <span className="text-balance break-keep">진할수록 많이 움직인 해</span>
         </span>
-        <span className="inline-flex items-center gap-1.5"><i aria-hidden className="inline-block h-[3px] w-4 rounded-sm bg-brand" /><span data-testid="yearly-legend-period">아래 기간 수익률에서 고른 기간</span></span>
+        {showPeriod && <span className="inline-flex items-center gap-1.5"><i aria-hidden className="inline-block h-[3px] w-4 rounded-sm bg-brand" /><span data-testid="yearly-legend-period">아래 기간 수익률에서 고른 기간</span></span>}
       </div>
       <div data-testid="invest-readout-grid" aria-live="polite" className="mt-2 min-h-12 text-sm max-[360px]:min-h-16">
         {ro && showLevels ? (
@@ -82,7 +84,7 @@ export function YearGrid({ view, period, showLevels, question, onYear }: { view:
 }
 
 function FragmentRow({ rowLabel, k, decs, first, last, view, period, sel, onKey, onSel }: {
-  rowLabel: string; k: number; decs: number[]; first: number; last: number; view: IndexView; period: { sy: number; ey: number }; sel: number | null;
+  rowLabel: string; k: number; decs: number[]; first: number; last: number; view: IndexView; period: { sy: number; ey: number } | null; sel: number | null;
   onKey: (e: KeyboardEvent, Y: number) => void; onSel: (y: number) => void;
 }) {
   const tabbable = sel ?? last;
@@ -92,7 +94,7 @@ function FragmentRow({ rowLabel, k, decs, first, last, view, period, sel, onKey,
       {decs.map((t) => {
         const Y = t + k;
         if (Y < first || Y > last) return <div key={t} aria-hidden className="h-10" />;
-        const r = view.ret[Y - view.start] as number, near0 = Math.abs(r) < 0.05, inP = Y > period.sy && Y <= period.ey, on = sel === Y;
+        const r = view.ret[Y - view.start] as number, near0 = Math.abs(r) < 0.05, inP = period != null && Y > period.sy && Y <= period.ey, on = sel === Y;
         const shadow = [on ? "inset 0 0 0 2px var(--foreground)" : "", inP ? "inset 0 -3px 0 var(--brand)" : "", "inset -1px -1px 0 var(--card)"].filter(Boolean).join(",");
         return (
           <button
