@@ -8,6 +8,9 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { useOnboardingWizardStore } from "@/stores/onboarding-wizard-store";
 import { isTrialMode } from "@/lib/trial/trial-mode";
 import { countAssets, track } from "@/lib/analytics/ga";
+import { dismissTip, isTipDismissed } from "@/lib/feature-usage";
+import { kstTodayString } from "@/lib/asset/import-inherit";
+import { Z_LAYER } from "@/config/theme";
 import {
   dismissInstallNudge,
   getDismissed,
@@ -18,11 +21,16 @@ import {
   subscribeFirstSave,
 } from "@/lib/pwa/first-save-signal";
 import { isIosBelow164 } from "@/lib/pwa/detect-browser";
-import { shouldShowInstallNudge } from "@/lib/pwa/install-nudge-policy";
+import {
+  INSTALL_REVISIT_TIP_ID,
+  pickInstallNudgeVariant,
+  shouldShowInstallNudge,
+  type InstallNudgeVariant,
+} from "@/lib/pwa/install-nudge-policy";
 import { useAssetNavigation } from "../layout/navigation/navigation-context";
 import { PwaInstallFlow, type PwaInstallTrigger } from "./pwa-install-flow";
 
-function NudgeCard({ trigger }: { trigger: PwaInstallTrigger }) {
+function NudgeCard({ trigger, variant }: { trigger: PwaInstallTrigger; variant: InstallNudgeVariant }) {
   const { view } = useAssetNavigation();
   const { assetData } = useAssetData();
   const dismissed = useSyncExternalStore(subscribeFirstSave, getDismissed, () => false);
@@ -37,8 +45,10 @@ function NudgeCard({ trigger }: { trigger: PwaInstallTrigger }) {
     setDialogOpen(!!document.querySelector('[role="dialog"][data-state="open"]'));
   }, [isHome, assetCount, wizardOpen, dismissed]);
 
+  const revisit = variant === "revisit";
   const show = shouldShowInstallNudge({
-    firstSave: true,
+    firstSave: true, // 카드 종류(첫 저장·재방문)는 pickInstallNudgeVariant가 이미 판정
+
     dismissed,
     trial: isTrialMode(),
     inApp: trigger.isInApp,
@@ -57,21 +67,30 @@ function NudgeCard({ trigger }: { trigger: PwaInstallTrigger }) {
     return () => setNudgeVisible(false);
   }, [show]);
 
-  // 노출 GA는 세션당 1회
+  // 노출 GA는 세션당 1회. 재방문 카드는 보이는 순간 기기당 평생 1회 기록(닫기와 무관, #418)
   useEffect(() => {
-    if (show && markNudgeShown()) track("feature_use", { category: "install_nudge" });
-  }, [show]);
+    if (!show) return;
+    if (revisit) dismissTip(INSTALL_REVISIT_TIP_ID);
+    if (markNudgeShown()) track("feature_use", { category: revisit ? "install_nudge_revisit" : "install_nudge" });
+  }, [show, revisit]);
 
-  // 노출된 뒤 홈을 벗어나면 닫힘 처리
+  // 노출된 뒤 홈을 벗어나면 닫힘 처리 — 홈 본문(Hero)에 붙어 있어 화면 이동 시 언마운트되므로 정리 시점에도 처리
   useEffect(() => {
     if (!isHome && getNudgeShown()) dismissInstallNudge();
   }, [isHome]);
+  useEffect(() => () => {
+    if (getNudgeShown()) dismissInstallNudge();
+  }, []);
 
   // 눌러도 인스턴스는 마운트 유지(설치 다이얼로그 보존), 카드만 숨긴다
   return (
     <div
       hidden={!show}
-      className="absolute right-3 top-full mt-2 z-40 w-[min(18rem,calc(100vw-2rem))] rounded-xl bg-card p-4 shadow-lg ring-1 ring-foreground/10"
+      data-testid="install-nudge"
+      data-variant={variant}
+      data-screenshot-hide
+      className="absolute left-0 right-0 top-full mt-3 max-w-sm rounded-xl bg-card p-4 shadow-lg ring-1 ring-foreground/10 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200"
+      style={{ zIndex: Z_LAYER.raised }}
       role="region"
       aria-label="홈 화면 추가 안내"
     >
@@ -94,7 +113,9 @@ function NudgeCard({ trigger }: { trigger: PwaInstallTrigger }) {
           size="sm"
           className="h-10"
           onClick={() => {
-            track("feature_use", { category: "install_nudge_tap" });
+            track("feature_use", { category: revisit ? "install_nudge_revisit_tap" : "install_nudge_tap" });
+            // 첫 카드에서 추가하기를 누른 기기는 재방문 카드를 건너뛴다(같은 id 기록)
+            dismissTip(INSTALL_REVISIT_TIP_ID);
             dismissInstallNudge();
             trigger.onClick();
           }}
@@ -106,9 +127,20 @@ function NudgeCard({ trigger }: { trigger: PwaInstallTrigger }) {
   );
 }
 
-/** 첫 저장 직후 설치 안내 1회 카드 (상단바 설치 아이콘 옆, 모바일) — 설치 흐름은 PwaInstallFlow 재사용 */
+/**
+ * 설치 안내 카드(모바일) — 첫 저장 세션 1회(#78) + 자산 있는 두 번째 이후 방문 기기당 평생 1회(#418).
+ * 홈 순자산 Hero 상자 바로 아래에 겹쳐 띄운다(숫자 가림 0, 레이아웃 이동 0). 설치 흐름은 PwaInstallFlow 재사용
+ */
 export function InstallNudge() {
   const firstSave = useSyncExternalStore(subscribeFirstSave, getFirstSave, () => false);
-  if (!firstSave || isTrialMode()) return null;
-  return <PwaInstallFlow>{(t) => <NudgeCard trigger={t} />}</PwaInstallFlow>;
+  const { previousVisitDate } = useAssetData();
+  // install-revisit 기록은 마운트 때 한 번만 읽는다 — 보이는 순간 기록해도 이번 노출은 닫기·홈 이탈 전까지 유지
+  const [revisitDone, setRevisitDone] = useState<boolean | null>(null);
+  useEffect(() => {
+    setRevisitDone(isTipDismissed(INSTALL_REVISIT_TIP_ID));
+  }, []);
+  if (revisitDone === null || isTrialMode()) return null;
+  const variant = pickInstallNudgeVariant({ firstSave, previousVisitDate, today: kstTodayString(), revisitDone });
+  if (!variant) return null;
+  return <PwaInstallFlow>{(t) => <NudgeCard trigger={t} variant={variant} />}</PwaInstallFlow>;
 }

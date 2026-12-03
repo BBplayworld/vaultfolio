@@ -12,7 +12,6 @@ import { recordVisit } from "@/lib/feature-usage";
 import { useAssetNavigation, getBackLabel, isReportEnteredFromDetail } from "../layout/navigation/navigation-context";
 import { InlineSelector } from "../layout/ui/inline-selector";
 import { PwaInstallButton } from "../pwa/pwa-install-button";
-import { InstallNudge } from "../pwa/install-nudge";
 import { isTrialMode } from "@/lib/trial/trial-mode";
 import { track } from "@/lib/analytics/ga";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
@@ -186,7 +185,6 @@ export function TopBar() {
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <div className="contents pwa-hide-actions">
           {showInstall && <PwaInstallButton />}
-          {showInstall && <InstallNudge />}
         </div>
         {showShare && <ShareScreenshotButton />}
         {/* 더보기 아이콘은 PWA에서도 보인다(하단 칸이 투자로 바뀜, #263) */}

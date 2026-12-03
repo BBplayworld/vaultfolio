@@ -248,7 +248,7 @@ export function PwaInstallFlow({ children }: PwaInstallFlowProps) {
             {!iosStep && !inAppStep && !guideStep && (
               <DialogDescription asChild>
                 <div className="space-y-1.5 text-sm text-muted-foreground leading-relaxed break-keep mt-1">
-                  <p className="text-foreground font-semibold">안전한 자산 연동과 브라우저 세션 끊김으로 인한 데이터 유실을 막기 위해 앱으로 설치해야 합니다.</p>
+                  <p className="text-foreground font-semibold">홈 화면 앱은 브라우저와 저장 공간이 따로예요. 지금 자산을 앱으로 옮겨 갈게요.</p>
                   {isSyncMode ? (
                     <p className="text-sm">
                       이 기기는 <span className="font-semibold text-foreground">기기 동기화 중</span>입니다. 설치 후 앱을 열어 <span className="font-semibold text-foreground">금고 암호</span>만 입력하면 자산이 복원되고 동기화가 이어집니다. (PIN 불필요)
