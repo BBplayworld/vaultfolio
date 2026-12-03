@@ -77,9 +77,9 @@ describe("범례 최대 4칸 — 일반 화면(legendMax=4)", () => {
     const l = legendOf(section(6, { legendMax: 4 }));
     expect(l).toMatch(/^data-testid="stock-legend" class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 max-\[360px\]:gap-x-2 gap-y-2 px-2"/);
     expect(l).toContain('<span class="text-sm text-muted-foreground whitespace-nowrap shrink-0">그 외 3종목</span>');
-    // 상위 칸 이름은 상세 행 이름과 같은 어절 단위·최대 2줄(5.199 #414 — 320 한 줄 말줄임 축소), 전체 이름은 title
-    expect(l.match(/text-foreground min-w-0 break-keep line-clamp-2 \[overflow-wrap:anywhere\]" title="종목\d"/g)).toHaveLength(3);
-    expect(l).not.toContain("text-foreground truncate");
+    // 상위 칸 이름: 360 미만만 어절 단위·최대 2줄(5.199 #414 — 320 말줄임 축소), 360 이상은 한 줄 truncate(#343 첫 화면 종목, qa D-1). 같은 숫자 쌍(C99), 전체 이름은 title
+    expect(l.match(/text-foreground min-w-0 max-\[360px\]:break-keep max-\[360px\]:line-clamp-2 max-\[360px\]:\[overflow-wrap:anywhere\] min-\[360px\]:truncate" title="종목\d"/g)).toHaveLength(3);
+    expect(l.replaceAll("max-[360px]:line-clamp-2", "")).not.toContain("line-clamp-2"); // 접두 없는 2줄 규칙 0(360 이상 높이 불변)
   });
   it("범례·`그 외`는 누를 수 없다(button·role·tabIndex 0)", () => {
     const l = legendOf(section(6, { legendMax: 4 }));
