@@ -204,6 +204,7 @@
 - **부수 설명(InfoHint) [필수]**: 본문에 펼치지 말고 **아이콘+Popover**(hover+터치 동시지원, radix Tooltip ✗). 구현체는 [info-hint.tsx](../../src/app/(main)/_components/layout/ui/info-hint.tsx) **하나뿐이며 로컬 재정의 금지**(과거 profit-chart가 중복 정의해 규격이 갈렸음).
   - **`summary` 필수**: 팝오버 최상단에 **한 줄 요약**이 항상 먼저 온다. 상세는 `children`(선택)으로 그 아래. 요약 없이 장문만 넣지 않는다 — 열어봐도 결론을 모르는 힌트를 막기 위함.
   - 본문 폰트는 `text-sm`(§2 — `text-xs` 이하 지양). 레이어는 §3.4, 모달 내부에서는 `inModal`.
+- **보안·사실 나열 체크 목록(#5.197)**: 면·테두리 없이 `Check size-4 text-primary`(아이콘 칸 `h-[1lh]`로 첫 줄 중앙) + `text-sm text-muted-foreground break-keep text-pretty`, 항목 간 `space-y-2`(제자리 펼침)·`space-y-3`(다이얼로그). 구현체 `SecurityFactList` 하나(로컬 재정의 금지). `text-brand`는 선택 표시와 헷갈려 쓰지 않는다
 - **입력**: 날짜/시간 input은 globals.css 전역 리셋(appearance-none·min-w-0·max-w-100%)로 모바일 넘침 차단 — 폼별 `max-w` 임시방편 금지.
 
 ### 5.1 데이터 뷰 재사용 패턴 (레퍼런스: [asset-report-view.tsx](../../src/app/(main)/_components/views/activity/asset-report-view.tsx) 로컬 `SECTION`/`SectionHeader`/`GROUP_BADGE`/`SpecRow`·비교 그리드)
