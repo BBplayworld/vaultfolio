@@ -754,7 +754,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 
 ### F-GUIDE. 검색 입구·가이드 ([app/guide](../../src/app/guide)) — #4.45 #77
 - ⚙ `/sitemap.xml` 4건(루트·/ratio·/guide/stock-ratio·/guide/net-worth) 모두 `https://www.` 접두, lastModified 호출마다 동일(고정). canonical·og:url·twitter images가 편마다 재선언
-- ⚙ 가이드 본문은 JS 없이 HTML에 h1 1·h2 전부·`/ratio`·`/?trial=1` 링크·브랜드 문장 포함. 금액·예시 %·권유어·세금 0, 보안 문장은 `security-copy` 원문 일치, 본문 800~1,500자
+- ⚙ 가이드 본문은 JS 없이 HTML에 h1 1·h2 전부·`/ratio`·`/?trial=1` 링크·브랜드 문장 포함. 금액·예시 %·권유어·세금 0, 보안 문장은 `security-copy` 원문 일치, 분량은 보이는 본문 450자 이하 + 전체(접힘 포함) 800~1,500자(5.200 #416, 글 3편 h2는 핵심·시크릿에셋으로 하면·자세히 보기·다른 가이드 4개)
 - ⚙ GA: `guide:*` page_title 2종, 체험 이동 `feature_use demo`(page_location `/v/guide/<slug>`), UTM은 `/ratio`·`/guide/<slug>`만 허용
 - ⚙ 루트 JSON-LD `WebApplication` 1개(offers 없음), 안내 그림 도메인은 `secretasset.xyz` 리터럴
 - 👤 preview 320/375/1280 × 라이트/다크에서 어절 중간 줄바꿈 0·버튼 높이 44 이상·헤어라인 노출, `/ratio` 파일 diff 0, 운영 스모크에서 canonical이 www인지(Vercel `NEXT_PUBLIC_SITE_URL` 잔존 시 대표 설정)
@@ -1104,8 +1104,9 @@ _최종 갱신: 2026-10-18 · **공개 API 방어(F-API-SECURITY)·GA4 행동 �
 - 글 3편(year-end·net-worth·stock-ratio): h1 → 요약 → `이 글의 핵심`(h2, `guide-key-line-1~3`) → 예시·메모 1줄(`guide-note`) → `시크릿에셋으로 하면`(보이는 fact, `guide-fact-box`) → CTA 2 → `자세히 보기`(h2 토글 `guide-detail-toggle`, 기본 접힘, 원문 단계 4 h3 + 나머지 fact `guide-detail-facts`) → 다른 가이드. 375×667 첫 화면에 h1·요약·핵심 3줄, CTA 2개는 1,070px 안
 - 접힘은 `FoldPanel`(항상 마운트 + grid-rows + inert) → `curl` HTML에 원문 단계 본문·접힌 fact·다른 가이드 10링크 전부 있음. stock-ratio 전송 고지·로컬 저장 문장은 접히지 않음(security-copy 원문)
 - facts 배열·순서 불변(year-end 7개), `brief.facts + brief.detailFacts` = facts(문장 단위). 분량: 보이는 본문(요약+핵심+예시+보이는 fact) ≤ 450자, 전체 800~1,500자
-- market-history: 그림 카드 보임 → `크게 빠진 4번 — 바닥까지·전고점까지`(`invest-fold-drops`, 접힘, 크게 오른 해 제외, drop-row 4 SSR) → `연도별 수익률 펼치기`(`invest-fold-grid`, 접힘) → 출처 → CTA → 관련 글 4(monthly-buying·index-returns-by-year 추가). 기간 계산·더 깊이 보기 없음. 2.5화면 안 CTA. `InvestView sections` 없는 다른 7편 본문은 main 스냅숏과 같음
-- 다른 가이드: 웰컴 4편 중 자기 제외만 보이고 나머지는 `시장 기록 글 N편`(`guide-other-more`, 접힘) 11편 공통
+- market-history: 그림 카드 보임 → `크게 빠진 N번 — 바닥까지·전고점까지`(가운뎃점 앞뒤 U+2060, 320~355 한 줄, `invest-fold-drops`, 접힘, 크게 오른 해 제외, drop-row 4 SSR) → `연도별 수익률 펼치기`(`invest-fold-grid`, 접힘, 라벨 `연도별 수익률 격자`·기간 밑줄/범례 없음) → 출처 → CTA → 관련 글 4(monthly-buying·index-returns-by-year 추가). 기간 계산·더 깊이 보기 없음. 2.5화면 안 CTA. `InvestView sections` 없는 다른 7편 본문은 main 스냅숏과 같음
+- 시장사는 1280+도 좁은 화면과 같은 한 줄(`wide` 꺼짐 — l3 1회·하락 미리 선택 0). 격자 머리 `1960년대`는 칸 64px부터·행 라벨 칸 24px(1280 2줄 0, 8편 공통)
+- 다른 가이드: 제목 가운뎃점 묶음(`withNowrap`), 웰컴 4편 중 자기 제외만 보이고 나머지는 `시장 기록 글 N편`(`guide-other-more`, 접힘) 11편 공통
 - 불변: title·description·h1·canonical·summary·linkLabel·CTA 이름/href·루트 JSON-LD(스냅숏), sitemap 11편, lastModified는 고친 4편만 2026-12-03
 - 테스트: `src/app/guide/__tests__/guide-trim.test.tsx`(+`__snapshots__`), `guide.test.tsx`
 
