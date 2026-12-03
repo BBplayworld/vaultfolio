@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP_CONFIG.name,
     short_name: APP_CONFIG.name,
-    description: "서버 저장 없는 나만의 암호화 자산 금고",
+    description: "로그인 없이 내 기기에 저장하는 자산 금고",
     id: "/asset",
     start_url: "/",
     scope: "/",

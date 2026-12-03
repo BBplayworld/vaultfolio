@@ -26,6 +26,8 @@ import {
 } from "../security-copy";
 import { AppGuideContent } from "@/app/(main)/_components/header-menu/app-guide";
 import { CloudSyncMenuEntry } from "@/app/(main)/_components/functions/cloud-sync/cloud-sync-menu-entry";
+import { APP_CONFIG } from "../app";
+import manifest from "@/app/manifest";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const MAIN = "src/app/(main)/_components";
@@ -169,5 +171,28 @@ describe("스크린샷 업로드 박스 4종 동일(완료 기준 3·9)", () => 
     const src = read(rel);
     expect(src).toContain('import { SCREENSHOT_UPLOAD_NOTICE } from "@/config/security-copy";');
     expect(src).toContain(BOX);
+  });
+});
+
+describe("meta·OG·manifest 확정 문구(5.197 #408, ceo-challenge §2 3~6)", () => {
+  it("title·description·manifest description 글자 단위 일치", () => {
+    expect(APP_CONFIG.meta.title).toBe("시크릿에셋 — 로그인 없이 내 기기에 저장하는 자산 관리");
+    expect(APP_CONFIG.meta.description).toBe(
+      "계좌 연동 없이 여러 증권사 주식과 코인·현금·부동산·대출을 한 화면에 모아 보세요. 로그인 없이 내 기기에 저장되고, 동기화는 기기에서 암호화해 보내요(종단간 암호화).",
+    );
+    expect(manifest().description).toBe("로그인 없이 내 기기에 저장하는 자산 금고");
+  });
+  it("keywords는 '오프라인 자산관리' 1개만 빠지고 나머지 순서 유지", () => {
+    expect([...APP_CONFIG.meta.keywords]).toEqual([
+      "자산관리", "개인자산관리", "순자산", "자산추적", "포트폴리오",
+      "부동산관리", "주식관리", "암호화폐관리", "대출관리", "현금자산",
+      "프라이버시 자산관리", "로그인없이 자산관리",
+      "자산 금고", "자산 현황", "시크릿에셋", "SecretAsset", "안전한 자산 관리",
+    ]);
+  });
+  it("금지어 0", () => {
+    for (const t of [APP_CONFIG.meta.title, APP_CONFIG.meta.description, ...APP_CONFIG.meta.keywords, String(manifest().description)]) {
+      for (const w of BANNED) expect(t).not.toContain(w);
+    }
   });
 });
