@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(s
 
 import { TrialGate } from "../trial-gate";
 import { TrialBanner } from "../../views/home/trial-banner";
-import { WelcomeTrialLink } from "../../layout/onboarding/welcome-guide";
+import { WelcomeTrialButton } from "../../layout/onboarding/welcome-guide";
 
 const read = (rel: string) => readFileSync(path.resolve(__dirname, "../../../../..", rel), "utf8");
 
@@ -79,11 +79,11 @@ describe("TrialBanner — 전 화면 공통 상단 표시(#249)", () => {
 });
 
 describe("웰컴 진입 링크·복귀", () => {
-  it("칩 마크업: testid·문구·히트영역(after -inset-1)·nowrap", () => {
-    const html = renderToStaticMarkup(<WelcomeTrialLink />);
+  it("진입 버튼 마크업(5.198 #410 주 CTA): testid·문구·높이 48(h-12)·nowrap(Button 기본)", () => {
+    const html = renderToStaticMarkup(<WelcomeTrialButton />);
     expect(html).toContain('data-testid="welcome-trial-link"');
     expect(html).toContain("직접 둘러보기");
-    expect(html).toContain("after:-inset-1");
+    expect(html).toContain("h-12");
     expect(html).toContain("whitespace-nowrap");
     expect(html).not.toContain('disabled=""');
   });
@@ -95,8 +95,8 @@ describe("웰컴 진입 링크·복귀", () => {
     // #249: 소비는 consumeTrialExit 1곳(두 키 동시 삭제) → trial_start 1건 + 허용 화면이면 꼬리 1건 → 포커스
     expect(src.match(/WELCOME_CTA_METHODS\.trialStart/g)?.length).toBe(2);
     expect(src).toMatch(/consumeTrialExit\(sessionStorage\)[\s\S]{0,200}track\("onboarding_action", \{ method: WELCOME_CTA_METHODS\.trialStart \}\);\s*const target = resolveTrialExit\(exit\.from\);\s*if \(target\.ga\) track\("onboarding_action", \{ method: WELCOME_CTA_METHODS\.trialStart, \.\.\.target\.ga \}\);/);
-    // 링크는 마운트 후 + 공유 대기 아님 + 복원 해시 없음일 때만
-    expect(src).toContain('action={mounted && allowTrial && !restoreHash ? <WelcomeTrialLink inApp={ctaState === "inapp"} /> : undefined}');
+    // 진입은 마운트 후 + 공유 대기 아님 + 복원 해시 없음일 때만
+    expect(src).toContain("const trialShown = mounted && allowTrial && !restoreHash;");
     expect(read("app/(main)/page.tsx")).toContain("<WelcomeGuide allowTrial={!isSharePending} skipHeroEnter={skipHeroEnterRef.current} />");
   });
 });

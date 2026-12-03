@@ -27,3 +27,10 @@ export const usePreferencesStore = <T,>(selector: (state: PreferencesState) => T
   if (!store) throw new Error("Missing PreferencesStoreProvider");
   return useStore(store, selector);
 };
+
+// Provider 밖(정적 마크업 테스트 등)에서도 쓰는 읽기 전용 — 쿠키 기본값과 같은 dark로 대신한다(5.198 웰컴 미리보기 이미지 1장 선택)
+const FALLBACK_STORE = createPreferencesStore({ themeMode: "dark" });
+export const useThemeModeOrDefault = (): PreferencesState["themeMode"] => {
+  const store = useContext(PreferencesStoreContext);
+  return useStore(store ?? FALLBACK_STORE, (s) => s.themeMode);
+};

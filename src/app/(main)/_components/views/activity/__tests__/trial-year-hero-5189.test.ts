@@ -51,7 +51,7 @@ describe("체험 데모 연 Hero — 2025년 말 대비 숫자와 올해 결산 
       expect(model).not.toBeNull();
       expect(model!.target.year).toBe(2026);
       expect(model!.target.start?.year).toBe(2025);
-      expect(model!.total).toBe(Math.round(n.netAsset) - 527_300_000); // 5.193 #398 A: 작년 말 값 505,840,000 → 527,300,000(기록 전 기간 행이 연 증감보다 작게)
+      expect(model!.total).toBe(Math.round(n.netAsset) - 525_680_000); // 5.193 #398 A: 작년 말 값 505,840,000 → 527,300,000(기록 전 기간 행이 연 증감보다 작게) / 5.198 #410: 비중 재조정(부동산 ×0.8075·주담대 추가·금융 ↑)으로 525,680,000
     } finally {
       vi.useRealTimers();
     }

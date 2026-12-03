@@ -40,7 +40,7 @@ export const GUIDE_FACT_TITLE = "시크릿에셋으로 하면";
 const LOCAL_SAVE_COPY = SECURITY_COPY.find((c) => c.id === "local")!.desc;
 
 const RATIO_CTA: GuideCta = { label: "캡처로 내 비중 보기", kind: "link", href: "/ratio" };
-const TRIAL_CTA: GuideCta = { label: "예시 데이터로 둘러보기", kind: "trial", href: "/?trial=1" };
+const TRIAL_CTA: GuideCta = { label: "직접 둘러보기", kind: "trial", href: "/?trial=1" }; // 5.198 #410: 웰컴 주 CTA와 같은 이름(11-16 대표 문구 통일)
 
 export const GUIDES: Record<GuideSlug, GuideDoc> = {
   "stock-ratio": {

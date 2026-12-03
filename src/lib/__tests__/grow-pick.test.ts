@@ -345,10 +345,11 @@ describe("데모 시드 — 무조작 화면 값과 정합표(C132, AC-24)", () 
   it("지금 값(부동산·주식·코인·현금·대출)은 5.193 앞과 같다 — 바뀐 것은 거래 이력·작년 말 값·과거 기록뿐(#398 §3 불변)", () => {
     const h = (v: unknown) => createHash("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 16);
     const a = raw.assetData;
-    expect(h({ realEstate: a.realEstate, stocks: a.stocks, crypto: a.crypto, cash: a.cash, loans: a.loans })).toBe("95b46d0029de0f19");
+    expect(h({ realEstate: a.realEstate, stocks: a.stocks, crypto: a.crypto, cash: a.cash, loans: a.loans })).toBe("98e620252fa83c97"); // 5.198 #410 비중 재조정(아래 주석)
   });
 });
 // 5.189 D5: 9월 기록 netAsset(+150,000 오타 정정)·현금 잔액(상환·매수 604,000 반영)만 바꿈 — 이름표·종목·평단·수량 무변경
 // 5.193 #398 A: 입출금 이력 3건(월급 2건·출금 1건)·작년 말 값·과거 월·일 기록(부동산 평가 사다리·현금)만 바꿈 — 지금 값은 아래 테스트가 고정
 // 5.194 #401 A: 과거 월·일 기록의 부동산 평가 사다리만 바꿈(@M-3~@M-1·@D-28~@D-14, 평가 갱신 연 6,000,000 → 3,400,000) — assetData 해시는 그대로
-const SEED_HASH = ["ad68145e724faf20", "17dc019a702304b6", "758c136fb63c0bc2"];
+// 5.198 #410: 도넛 비중 재조정(부동산 55·금융 30·부채 15, 순자산 유지) — 부동산 ×0.8075·담보대출 9,750만 추가(C182: 320 범례 말줄임 없게 4자 이름)·원화 주식/코인/원화 현금 ×8·달러 ×2·거래 수량 ×2·적금 입금 100만·작년 말 525,680,000·과거 기록 재계산
+const SEED_HASH = ["39df44f8b58c53ee", "996c1b96e27c81c8", "758c136fb63c0bc2"];

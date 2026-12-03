@@ -220,7 +220,8 @@ describe("평단 재기준 전후 원인 분해 일치(기록 원가를 같은 �
   const causes = (w: { data: AssetData; daily: DailyAssetSnapshot[]; monthly: MonthlyAssetSnapshot[] }, rates: typeof RATES, today: string): Causes => {
     const live = liveOf(w.data, rates);
     const n = computeNetAsset(w.data, rates);
-    const eff = (a: { effects: readonly { key: string; amount: number }[] } | null) => a ? Object.fromEntries(a.effects.map((e) => [e.key, Math.round(e.amount)])) : null;
+    // `|| 0`: 반올림한 −0과 +0은 같은 0원이다(5.198 데모 수량 변경 뒤 매도 0원 항목이 부동소수 잡음으로 −0이 됨)
+    const eff = (a: { effects: readonly { key: string; amount: number }[] } | null) => a ? Object.fromEntries(a.effects.map((e) => [e.key, Math.round(e.amount) || 0])) : null;
     const yesterday = w.daily.filter((d) => d.date < today).sort((a, b) => b.date.localeCompare(a.date))[0].date;
     const win = resolveSettlementWindow(w.monthly, today.slice(0, 7), today);
     const month = computeSettlementCauses({ start: win.start, end: null, live, deltaNet: settlementDelta(win as never, n.netAsset).delta, startDate: win.startDate, endDate: today, liveCash: n.cashValue, exchangeHistory: {}, assetData: w.data, rates });

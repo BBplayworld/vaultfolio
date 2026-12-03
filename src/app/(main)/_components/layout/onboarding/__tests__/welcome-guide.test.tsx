@@ -21,7 +21,10 @@ import {
   WELCOME_MANUAL_ROWS,
   handleManualAdd,
   WelcomeInAppCta,
-  WelcomeTrialLink,
+  WelcomeTrialButton,
+  WelcomeHomePreview,
+  WELCOME_PRIMARY_CTA,
+  WELCOME_MENU_POPOVER_QUERY,
   WELCOME_TRIAL_PARAMS,
   welcomeSource,
   welcomeCtaState,
@@ -31,6 +34,7 @@ import { featureTitleOf } from "@/lib/analytics/ga";
 import { SECURITY_COPY, SECURITY_FACTS } from "@/config/security-copy";
 
 const SRC = readFileSync(path.resolve(__dirname, "../welcome-guide.tsx"), "utf8");
+const ROOT = path.resolve(__dirname, "../../../../../../..");
 
 describe("GA 매핑(위치 이동 후에도 값 동일)", () => {
   it.each([
@@ -79,17 +83,18 @@ describe("WelcomeGuide 초기 마크업", () => {
   const html = renderToStaticMarkup(<WelcomeGuide />);
   const pos = (id: string) => html.indexOf(`data-testid="${id}"`);
 
-  it("블록 DOM 순서: 히어로 < 신뢰 < 보안 상세 < CTA 슬롯 < 순자산 (주식 미리보기 없음, #292)", () => {
-    const order = ["welcome-hero", "welcome-trust", "welcome-security-detail", "welcome-cta-slot", "welcome-preview-net"].map(pos);
+  it("블록 DOM 순서(5.198 #410): 히어로 < 신뢰 < 보안 상세 < CTA 슬롯(모바일 홈 미리보기 포함) < 1280 홈 프레임 — 정적 예시 미리보기·안내 문장 없음", () => {
+    const order = ["welcome-hero", "welcome-trust", "welcome-security-detail", "welcome-cta-slot", "welcome-home-preview-mobile", "welcome-home-preview-desktop"].map(pos);
     order.forEach((p) => expect(p).toBeGreaterThanOrEqual(0));
-    expect(pos("welcome-preview-stock")).toBe(-1);
-    expect(html.indexOf("실제 자산을 입력하면")).toBeGreaterThan(pos("welcome-preview-net"));
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    for (const gone of ["welcome-preview-net", "welcome-preview-stock", "실제 자산을 입력하면", "포트폴리오 미리보기", "예시 데이터"]) expect(html).not.toContain(gone);
   });
 
-  it("마운트 전 CTA 슬롯은 빈 pending 셸(모바일 216px·sm 160px 고정, 점프 0), 설치 박스 없음", () => {
+  it("마운트 전 CTA 슬롯은 pending — 버튼 묶음 자리(128px = 48 + 캡션 24 + 16 + 40)만 비워 둔다(점프 0), 설치 박스 없음", () => {
     expect(html).toContain('data-state="pending"');
-    expect(html).toContain("min-h-[216px] sm:min-h-[160px]");
+    expect(html).toContain('<div aria-hidden="true" class="h-32"></div>');
+    expect(html).not.toContain('data-testid="welcome-trial-link"');
+    expect(html).not.toContain('data-testid="welcome-register-more"');
     expect(html).not.toContain("welcome-install-box");
     expect(html).not.toContain("웹앱 설치하기");
   });
@@ -102,7 +107,7 @@ describe("WelcomeGuide 초기 마크업", () => {
     expect(html).toMatch(/data-testid="welcome-security-toggle"[^>]*aria-expanded="false"/);
     expect(html).toContain("자세히 보기");
     // 접힘 상세 바깥 가시 텍스트에 기술 용어 없음
-    const visible = html.slice(0, pos("welcome-security-detail")) + html.slice(pos("welcome-preview-net"));
+    const visible = html.slice(0, pos("welcome-security-detail")) + html.slice(pos("welcome-cta-slot"));
     for (const word of ["PBKDF2", "Ed25519", "blob"]) expect(visible).not.toContain(word);
     // 상세 안에는 SECURITY_FACTS 4줄 목록(앱가이드와 같은 상수, 5.197 #408) — 카드 3장 제목 0
     expect(html).toContain('data-testid="welcome-security-list"');
@@ -124,24 +129,74 @@ describe("WelcomeGuide 초기 마크업", () => {
   });
 });
 
-describe("CTA 슬롯 콘텐츠", () => {
-  it("asset(데스크톱·PWA): 바로 시작 없음, 자산 등록 2버튼, outline 버튼 없음", () => {
-    const html = renderToStaticMarkup(<WelcomeAssetCta standalone={false} />);
-    expect(html).not.toContain("웹에서 바로 시작");
-    expect(html).toContain('data-testid="welcome-cta-wizard"');
-    expect(html).toContain('data-testid="welcome-cta-more"');
-    expect(html).toContain("첫 번째 자산을 추가해보세요");
-    expect(html).not.toContain("dark:border-input");
+describe("CTA 슬롯 콘텐츠(5.198 #410)", () => {
+  const tag = (html: string, id: string) => html.match(new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`))?.[0] ?? "";
+  it("등록(보조): '내 자산 등록' secondary 버튼 1개 — 제목·설명·스크린샷 버튼·outline 없음, 메뉴는 닫힘(행 마크업 0)", () => {
+    const html = renderToStaticMarkup(<WelcomeAssetCta />);
+    expect(html.match(/<button/g)?.length).toBe(1);
+    expect(tag(html, "welcome-register-more")).toMatch(/\bbg-secondary\b/);
+    expect(tag(html, "welcome-register-more")).toContain('aria-haspopup="dialog"');
+    expect(tag(html, "welcome-register-more")).toContain('aria-expanded="false"');
+    expect(html).toContain("내 자산 등록");
+    for (const gone of ["첫 번째 자산을 추가해보세요", "자산을 등록해보세요", "welcome-cta-wizard", "welcome-cta-more", "welcome-wizard", "welcome-manual-", "dark:border-input", "웹앱 설치하기", "웹에서 바로 시작"]) expect(html).not.toContain(gone);
   });
-  it("asset standalone 문구", () => {
-    expect(renderToStaticMarkup(<WelcomeAssetCta standalone />)).toContain("자산을 등록해보세요");
+  it("등록(주): brand + 웰컴 주 CTA 클래스(h-12 w-full text-base)", () => {
+    const t = tag(renderToStaticMarkup(<WelcomeAssetCta primary />), "welcome-register-more");
+    expect(t).toMatch(/\bbg-brand\b/);
+    for (const c of WELCOME_PRIMARY_CTA.split(" ")) expect(t).toContain(c);
   });
-  it("기본 경로(모바일 웹 미설치): 설치 버튼·웹에서 바로 시작·캡션 없음, 등록 2버튼 + 팝오버 마크업", () => {
-    const html = renderToStaticMarkup(<WelcomeAssetCta standalone={false} />);
-    for (const w of ["웹앱 설치하기", "웹에서 바로 시작", "설치하면 홈 화면에서 바로 열립니다.", "welcome-install-btn", "welcome-skip-install-btn"]) {
-      expect(html).not.toContain(w);
+  it("웰컴 주 CTA 토큰 = h-12 w-full text-base font-semibold(design-system §5 웰컴 한정)", () => {
+    expect(WELCOME_PRIMARY_CTA.split(" ")).toEqual(expect.arrayContaining(["h-12", "w-full", "text-base", "font-semibold"]));
+  });
+  it("메뉴: 1280 미만 바텀 시트(그랩 핸들·제목 '내 자산 등록'), 이상 팝오버(최대 28rem) — 소스 고정(qa D-2)", () => {
+    expect(WELCOME_MENU_POPOVER_QUERY).toBe("(min-width: 1280px)");
+    expect(SRC).toContain("<Popover open={open && wide}");
+    expect(SRC).toContain("<Sheet open={open && !wide}");
+    expect(SRC).toContain("max-h-[min(var(--radix-popover-content-available-height),28rem)]");
+    expect(SRC).toContain("<SheetGrabHandle onClose={close} />");
+    expect(SRC).toContain("<SheetTitle>내 자산 등록</SheetTitle>");
+    // 메뉴 행 순서: 스크린샷(맨 위) → 직접 입력 5행 → 가져오기 → 동기화 연결
+    const order = ['data-testid="welcome-wizard"', 'data-testid={`welcome-manual-${type}`}', 'data-testid="welcome-import"', 'data-testid="welcome-sync-connect"'].map((x) => SRC.indexOf(x));
+    order.forEach((p) => expect(p).toBeGreaterThan(0));
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+  it("(ui-review R1) 팝오버(1280 이상만)는 버튼 오른쪽(side right·align start·간격 12)으로 연다", () => {
+    expect(SRC).toContain('side="right"');
+    expect(SRC).toContain('align="start"');
+    expect(SRC).toContain("sideOffset={12}");
+  });
+  it("(ui-review R3) 인앱 보조 상태: 제목 text-base·버튼 w-full, 주 상태는 종전(text-lg·sm:w-auto)", () => {
+    const sub = renderToStaticMarkup(<WelcomeInAppCta isIOS={false} primary={false} />);
+    expect(sub).toContain('class="text-base font-semibold');
+    expect(sub).not.toContain("sm:w-auto");
+    const main = renderToStaticMarkup(<WelcomeInAppCta isIOS={false} />);
+    expect(main).toContain('class="text-lg font-semibold');
+    expect(main).toContain("sm:w-auto");
+  });
+  it("데스크톱 설치 박스·설치 흐름 코드 삭제", () => {
+    for (const w of ["welcome-install-box", "PwaInstallFlow", "InstallButton", "웹앱으로 설치하세요"]) expect(SRC).not.toContain(w);
+  });
+});
+
+describe("홈 미리보기(5.198 #410) — 누를 수 없는 정적 그림", () => {
+  it.each(["mobile", "desktop"] as const)("%s: aria-hidden·pointer-events-none, 버튼·링크 0, 테마 1장 img(eager·fetchpriority high·alt 빈 값), 반대 폭은 1×1 빈 그림(qa D-1)", (kind) => {
+    const html = renderToStaticMarkup(<WelcomeHomePreview kind={kind} />);
+    expect(html).toMatch(new RegExp(`^<div aria-hidden="true" data-testid="welcome-home-preview-${kind}" class="pointer-events-none`));
+    expect(html).not.toMatch(/<(button|a)\b/);
+    expect(html).not.toContain("tabindex");
+    const imgs = html.match(/<img[^>]*>/g) ?? [];
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0]).toContain('alt=""');
+    expect(imgs[0]).toContain('loading="eager"');
+    expect(imgs[0]).toContain('fetchPriority="high"');
+    expect(imgs[0]).toContain(`/welcome/home-preview-${kind}-dark.webp`); // Provider 밖 = 쿠키 기본값 dark
+    expect(html).toContain(`<source media="${kind === "mobile" ? "(min-width: 1280px)" : "(max-width: 1279px)"}" srcSet="data:image/gif;base64,`);
+  });
+  it("이미지 4장이 public/welcome에 있다(생성: scripts/welcome-preview/capture.mjs)", () => {
+    for (const kind of ["mobile", "desktop"]) for (const theme of ["light", "dark"]) {
+      const f = path.join(ROOT, `public/welcome/home-preview-${kind}-${theme}.webp`);
+      expect(readFileSync(f).subarray(8, 12).toString("ascii"), f).toBe("WEBP");
     }
-    expect(html).toContain('data-testid="welcome-cta-wizard"');
   });
 });
 
@@ -180,8 +235,8 @@ describe("직접 입력 5행(#167)", () => {
     expect(SRC).not.toContain("runDirectInput");
     expect(SRC).not.toContain("skip_install");
   });
-  it("renderToStaticMarkup: 팝오버는 닫힘이라 행 testid는 마크업에 없음(qa Playwright가 열어서 확인)", () => {
-    expect(renderToStaticMarkup(<WelcomeAssetCta standalone={false} />)).not.toContain("welcome-manual-");
+  it("renderToStaticMarkup: 메뉴는 닫힘이라 행 testid는 마크업에 없음(qa Playwright가 열어서 확인)", () => {
+    expect(renderToStaticMarkup(<WelcomeAssetCta />)).not.toContain("welcome-manual-");
   });
 });
 
@@ -237,20 +292,41 @@ describe("5.123 데모 둘러보기 진입점 1개(대표 지시) + 인앱 GA �
       expect(html).not.toContain('data-testid="welcome-inapp-trial"');
       expect(html).not.toContain("둘러보기");
       expect(html.match(/<button/g)?.length).toBe(1);
-      expect(html).toContain('<div class="flex justify-center">');
+      expect(html).toContain('<div class="flex justify-center xl:justify-start">');
     }
   });
 
-  it("둘러보기 진입은 칩 1곳(웰컴 전체에서 WelcomeTrialLink 사용 1회, 보조 버튼 컴포넌트 없음)", () => {
-    expect(SRC.match(/<WelcomeTrialLink\b/g)?.length).toBe(1);
-    expect(SRC).toContain('action={mounted && allowTrial && !restoreHash ? <WelcomeTrialLink inApp={ctaState === "inapp"} /> : undefined}');
-    expect(SRC).toContain('{ctaState === "inapp" && <WelcomeInAppCta isIOS={isIOS} />}');
+  it("둘러보기 진입은 한 화면에 1개(C124): 주 CTA·인앱 주 CTA·복귀 글자 버튼이 서로 다른 분기에만 있다", () => {
+    expect(SRC.match(/<WelcomeTrialButton\b/g)?.length).toBe(3);
+    expect(SRC).toContain("const trialShown = mounted && allowTrial && !restoreHash;");
+    // 인앱: 진입 가능하면 주 CTA + 보조 외부 이동, 아니면 외부 이동만
+    expect(SRC).toMatch(/ctaState === "inapp" && \(\s*trialShown \? \(\s*<>\s*<WelcomeTrialButton inApp \/>/);
+    // 일반: 진입 가능 + 복귀 아님 → 주 CTA, 그 밖은 등록이 주이고 진입 가능할 때만 '다시 둘러보기'
+    expect(SRC).toMatch(/trialShown && !focusCta \? \(\s*<>\s*<WelcomeTrialButton \/>/);
+    expect(SRC).toContain("{trialShown && <div className=\"mt-2 flex justify-center xl:justify-start xl:-ml-2\"><WelcomeTrialButton again /></div>}");
+    expect(SRC).toContain('{ctaState === "inapp" && (');
     expect(SRC).not.toContain("WelcomeInAppTrialButton");
     expect(SRC).not.toContain("예시로 먼저 둘러보기");
   });
 
-  it("칩 마크업은 인앱 여부와 무관하게 동일(칩 화면 diff 0)", () => {
-    expect(renderToStaticMarkup(<WelcomeTrialLink inApp />)).toBe(renderToStaticMarkup(<WelcomeTrialLink />));
+  it("주 CTA 마크업: brand·h-12·'직접 둘러보기'·testid welcome-trial-link(qa 계약), 인앱 여부와 무관하게 동일", () => {
+    const html = renderToStaticMarkup(<WelcomeTrialButton />);
+    expect(html).toContain('data-testid="welcome-trial-link"');
+    expect(html).toContain('data-variant="primary"');
+    expect(html).toMatch(/\bbg-brand\b/);
+    expect(html).toContain("h-12");
+    expect(html).toContain("직접 둘러보기");
+    expect(html).not.toContain('disabled=""');
+    expect(renderToStaticMarkup(<WelcomeTrialButton inApp />)).toBe(html);
+  });
+
+  it("복귀 글자 버튼: '다시 둘러보기', 같은 testid, 히트 40px(min-h-10)", () => {
+    const html = renderToStaticMarkup(<WelcomeTrialButton again />);
+    expect(html).toContain('data-testid="welcome-trial-link"');
+    expect(html).toContain('data-variant="again"');
+    expect(html).toContain("다시 둘러보기");
+    expect(html).toContain("min-h-10");
+    expect(html).not.toMatch(/\bbg-brand\b/);
   });
 
   it("체험 진입 인자 → title: 일반 칩 '체험 모드', 인앱 칩 '체험 모드·인앱'(Threads 등 인앱 측정)", () => {

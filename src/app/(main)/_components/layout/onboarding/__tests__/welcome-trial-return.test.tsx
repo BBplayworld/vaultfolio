@@ -15,7 +15,8 @@ import { WelcomeAssetCta, WELCOME_PICK_COPY, WELCOME_MANUAL_ROWS, wizardStartOf 
 import { useOnboardingWizardStore } from "@/stores/onboarding-wizard-store";
 
 const read = (rel: string) => readFileSync(path.resolve(__dirname, "../../../../../../..", rel), "utf8");
-const BUTTON_TAG = { "welcome-cta-wizard": /<button[^>]*data-testid="welcome-cta-wizard"[^>]*>/, "welcome-cta-more": /<button[^>]*data-testid="welcome-cta-more"[^>]*>/ };
+// 5.198 #410: 등록은 버튼 1개('내 자산 등록') — 복귀 화면에서는 주 CTA(brand), 스크린샷·직접 입력은 그 메뉴 안
+const BUTTON_TAG = { "welcome-register-more": /<button[^>]*data-testid="welcome-register-more"[^>]*>/ };
 const variantOf = (html: string, testid: keyof typeof BUTTON_TAG) => {
   const tag = html.match(BUTTON_TAG[testid])?.[0] ?? "";
   return /\bbg-brand\b/.test(tag) ? "brand" : /\bbg-secondary\b/.test(tag) ? "secondary" : "?";
@@ -32,29 +33,20 @@ describe("복귀 등록 칸 6상태(spec 4절, AC-6)", () => {
     });
     for (const row of WELCOME_MANUAL_ROWS) expect(WELCOME_PICK_COPY[row.type].title.startsWith(`${row.label}부터`)).toBe(true);
   });
-  it.each(["stock", "crypto", "cash", "loan"] as const)("%s: 스크린샷 brand·직접 입력 secondary, 버튼 2개·문구·testid 그대로", (pick) => {
-    const html = renderToStaticMarkup(<WelcomeAssetCta standalone={false} focusOnMount pick={pick} />);
+  it.each(["stock", "crypto", "cash", "loan", "real-estate"] as const)("%s: 등록 버튼(주, brand) 1개 + 그 아래 제목·설명 — 메뉴는 닫힘", (pick) => {
+    const html = renderToStaticMarkup(<WelcomeAssetCta primary focusOnMount pick={pick} />);
     expect(html).toContain(WELCOME_PICK_COPY[pick].title);
     expect(html).toContain(WELCOME_PICK_COPY[pick].desc);
-    expect(html.match(/<button/g)?.length).toBe(2);
-    expect(variantOf(html, "welcome-cta-wizard")).toBe("brand");
-    expect(variantOf(html, "welcome-cta-more")).toBe("secondary");
-    expect(html).toContain("스크린샷으로 자산 등록");
-    expect(html).toContain("직접 입력 · 가져오기");
+    expect(html.match(/<button/g)?.length).toBe(1);
+    expect(variantOf(html, "welcome-register-more")).toBe("brand");
+    expect(html).toContain("내 자산 등록");
+    expect(html.indexOf('data-testid="welcome-register-more"')).toBeLessThan(html.indexOf('data-testid="welcome-pick-copy"'));
   });
-  it("부동산: 두 버튼 variant만 맞바꿈(직접 입력 brand, 스크린샷 secondary)", () => {
-    const html = renderToStaticMarkup(<WelcomeAssetCta standalone={false} focusOnMount pick="real-estate" />);
-    expect(variantOf(html, "welcome-cta-wizard")).toBe("secondary");
-    expect(variantOf(html, "welcome-cta-more")).toBe("brand");
-    expect(html.indexOf("welcome-cta-wizard")).toBeLessThan(html.indexOf("welcome-cta-more"));
-  });
-  it("값 없음: 현행 마크업과 같다(pick=null ≡ prop 없음)", () => {
-    expect(renderToStaticMarkup(<WelcomeAssetCta standalone={false} focusOnMount pick={null} />)).toBe(
-      renderToStaticMarkup(<WelcomeAssetCta standalone={false} focusOnMount />),
+  it("값 없음: 제목·설명 없음, pick=null ≡ prop 없음", () => {
+    expect(renderToStaticMarkup(<WelcomeAssetCta primary focusOnMount pick={null} />)).toBe(
+      renderToStaticMarkup(<WelcomeAssetCta primary focusOnMount />),
     );
-  });
-  it("설치 앱도 자산군 제목이 우선", () => {
-    expect(renderToStaticMarkup(<WelcomeAssetCta standalone pick="cash" />)).toContain("현금성 자산부터 추가해보세요");
+    expect(renderToStaticMarkup(<WelcomeAssetCta primary focusOnMount />)).not.toContain("welcome-pick-copy");
   });
   it("새 문장에 수·금액·권유 낱말 0(AC-15)", () => {
     for (const { title, desc } of Object.values(WELCOME_PICK_COPY)) {
@@ -90,20 +82,27 @@ describe("마법사 시작 단계(spec 4절 조건 3, AC-16·17)", () => {
   });
 });
 
-describe("짚는 표시·포커스(spec 4절, AC-21) — 소스 고정", () => {
+describe("짚는 표시·포커스(spec 4절, AC-21) — 소스 고정(5.198: 시트·팝오버 공통 메뉴)", () => {
   const src = read("src/app/(main)/_components/layout/onboarding/welcome-guide.tsx");
   it("짚는 행 = data-picked + aria-current + bg-accent 면 + 굵은 라벨, 링 클래스 추가 0", () => {
     expect(src).toContain('{...(picked ? { "data-picked": "", "aria-current": true } : {})}');
     expect(src).toContain("className={picked ? `${ROW_CLASS} bg-accent` : ROW_CLASS}");
     expect(src).toContain('<span className={picked ? "font-semibold" : "font-medium"}>{label}</span>');
   });
-  it("팝오버 첫 포커스는 자산군 있을 때만 해당 행으로(없으면 현행 Radix 기본)", () => {
-    expect(src).toContain("{...(pick ? { onOpenAutoFocus: (e: Event) => { e.preventDefault(); pickedRowRef.current?.focus(pointerOpenRef.current ? ({ focusVisible: false } as FocusOptions) : undefined); } } : {})}");
-    // 포인터·터치로 열면 링 없음(복귀 포커스가 직접 입력 버튼에 있던 부동산 상태 포함, AC-21), 키보드로 열면 focus-visible 유지
-    expect(src).toContain("{...(pick ? { onPointerDown: () => { pointerOpenRef.current = true; }, onKeyDown: () => { pointerOpenRef.current = false; } } : {})}");
+  it("메뉴 첫 포커스는 자산군 있을 때만 해당 행으로(없으면 현행 Radix 기본) — 시트·팝오버 둘 다 같은 핸들러", () => {
+    expect(src).toContain("const autoFocus = pick ? { onOpenAutoFocus: (e: Event) => { e.preventDefault(); pickedRowRef.current?.focus(pointerOpenRef.current ? ({ focusVisible: false } as FocusOptions) : undefined); } } : {};");
+    expect(src).toContain("{...autoFocus}");
+    expect(src).toContain("const sheetAutoFocus = pick ? autoFocus :");
+    expect(src).toContain("{...sheetAutoFocus}");
+    // 포인터·터치로 열면 링 없음(AC-21), 키보드로 열면 focus-visible 유지
+    expect(src).toContain("onPointerDown={() => { pointerOpenRef.current = true; }}");
+    expect(src).toContain("onKeyDown={() => { pointerOpenRef.current = false; }}");
   });
-  it("복귀 포커스: 부동산은 직접 입력, 그 밖은 스크린샷", () => {
-    expect(src).toContain("if (focusOnMount) (manualFirst ? moreRef : wizardRef).current?.focus();");
+  it("복귀 포커스: 등록 버튼(자산군과 무관 — 자산군 행은 메뉴를 열면 짚는다)", () => {
+    expect(src).toContain("if (focusOnMount) moreRef.current?.focus();");
+  });
+  it("복귀 화면: 등록이 주 CTA, 둘러보기는 '다시 둘러보기' 글자 버튼(진입 1개)", () => {
+    expect(src).toContain("<WelcomeAssetCta primary focusOnMount={focusCta} pick={trialPick} />");
   });
 });
 

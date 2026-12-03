@@ -20,10 +20,10 @@ describe("체험 아닌 방문 웰컴 마크업 고정(#249 AC-9)", () => {
     expect(renderToStaticMarkup(<WelcomeGuide allowTrial />)).toMatchSnapshot();
     expect(renderToStaticMarkup(<WelcomeGuide />)).toMatchSnapshot();
   });
-  it("등록 칸 — 일반·설치 앱·체험 복귀(전달값 없음) 포커스", () => {
-    expect(renderToStaticMarkup(<WelcomeAssetCta standalone={false} />)).toMatchSnapshot();
-    expect(renderToStaticMarkup(<WelcomeAssetCta standalone />)).toMatchSnapshot();
-    expect(renderToStaticMarkup(<WelcomeAssetCta standalone={false} focusOnMount />)).toMatchSnapshot();
+  it("등록 칸 — 보조·주·체험 복귀(전달값 없음) 포커스", () => {
+    expect(renderToStaticMarkup(<WelcomeAssetCta />)).toMatchSnapshot();
+    expect(renderToStaticMarkup(<WelcomeAssetCta primary />)).toMatchSnapshot();
+    expect(renderToStaticMarkup(<WelcomeAssetCta primary focusOnMount />)).toMatchSnapshot();
   });
   it("인앱 칸 — iOS·Android", () => {
     expect(renderToStaticMarkup(<WelcomeInAppCta isIOS />)).toMatchSnapshot();

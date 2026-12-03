@@ -67,15 +67,16 @@ function welcomeComposition() {
 
 describe("체험 순자산 = 웰컴 미리보기 ±1% (안 B, demo_re_1.currentValue만)", () => {
   const welcome = welcomeComposition().net;
-  it("웰컴 합계 550,557,000원(기준값 확인, 5.197 C27 체험 기준으로 맞춤)", () => expect(welcome).toBe(550_557_000));
+  it("웰컴 합계 550,610,000원(기준값 확인, 5.197 C27 체험 기준 → 5.198 비중 재조정 값)", () => expect(welcome).toBe(550_610_000));
   it("체험 JSON 가격 기준 순자산이 웰컴 합계 ±1% 안", () => {
     const net = computeNetAsset(load().assetData, BASE).netAsset;
     expect(Math.abs(net - welcome) / welcome).toBeLessThanOrEqual(0.01);
   });
-  it("부동산만 조정: 현재가 약 5.36억·매입가 5억(수익률 +5~10%), 연 탭 증감 0~15%", () => {
+  // 5.198 #410: 부동산 매입가·현재가 같은 배율(×0.8075) — 수익률 그대로
+  it("부동산: 현재가 약 4.33억·매입가 4.04억(수익률 +5~10%), 연 탭 증감 0~15%", () => {
     const p = load();
     const re = p.assetData.realEstate[0];
-    expect(re.purchasePrice).toBe(500_000_000);
+    expect(re.purchasePrice).toBe(403_750_000);
     expect(re.currentValue / re.purchasePrice).toBeGreaterThan(1.05);
     expect(re.currentValue / re.purchasePrice).toBeLessThan(1.1);
     const py = (p.assetData.yearlyNetAssets as { netAsset: number }[])[0].netAsset;
@@ -131,11 +132,14 @@ describe("체험 홈 Hero 전일 대비 |Δ| ≤ 순자산의 0.5%", () => {
     ["USD -3%", 1, 0.97],
     ["모두 불리하게(+10%·+3%)", 1.1, 1.03],
     ["모두 불리하게(-10%·-3%)", 0.9, 0.97],
-  ])("스트레스 %s 후에도 ≤ 0.5%", (_n, pm, fm) => {
+  ])("스트레스 %s 후에도 ≤ 0.5%(실시간 시세 재기준 R1 경로)", (_n, pm, fm) => {
+    // 5.198 #410: 금융 비중 30%(주식·코인 약 1.4억)에서는 재기준 없이 시세 ±10%가 순자산 2%를 넘는다.
+    // 데모·체험이 실제로 쓰는 경로(어제 기록을 지금 평가 배율로 옮기는 rebaseDemoRows)로 본다 — 4.94 의도(가짜 전일 대비 없음) 그대로
     const p = load();
     const s = stress(p.assetData, pm, fm);
-    const net = computeNetAsset(s.data, s.rates).netAsset;
-    expect(Math.abs(net - yesterday(p).netAsset) / net).toBeLessThanOrEqual(0.005);
+    const r = rebased(p, s.data, s.rates, TODAY);
+    const yest = r.daily.find((d) => d.date === "2026-11-12")!;
+    expect(Math.abs(r.n.netAsset - yest.netAsset) / r.n.netAsset).toBeLessThanOrEqual(0.005);
   });
   it("D-1 ≥ D-2 유지(4.92)", () => {
     const d = load().snapshots.daily;
@@ -360,9 +364,10 @@ describe("5.193 #398 B1 — 매월 1~7일에도 일·주 기록이 그날까지�
     }
     expect(bad).toEqual([]);
   });
-  it.each(["2026-12-01", "2027-01-01", "2027-03-01"])("%s(1일): 일 탭 = 시세·환율·넣은 돈 +500,000, 기록 안 된 변화 없음", (today) => {
+  // 5.198 #410: 매월 1일 적금 입금 500,000 → 1,000,000(1월 연 탭에서 넣은 돈이 상위 2행 안에 남게)
+  it.each(["2026-12-01", "2027-01-01", "2027-03-01"])("%s(1일): 일 탭 = 시세·환율·넣은 돈 +1,000,000, 기록 안 된 변화 없음", (today) => {
     const { day } = screensAt(today);
-    expect(amountOf(day, "income")).toBe(500_000);
+    expect(amountOf(day, "income")).toBe(1_000_000);
     expect(amountOf(day, "unrecorded")).toBe(0);
   });
   it("월 기록은 건드리지 않고, 일별 기록은 기록 날짜 뒤 입출금만큼만 되돌린다(같은 날짜는 그대로)", () => {
@@ -370,12 +375,12 @@ describe("5.193 #398 B1 — 매월 1~7일에도 일·주 기록이 그날까지�
     const raw = materializeDemoRawDaily("2026-12-01");
     const d1 = p.snapshots.daily.find((d) => d.date === "2026-11-30")!;
     const r1 = raw.find((d) => d.date === "2026-11-30")!;
-    expect(r1.netAsset - d1.netAsset).toBe(500_000); // 12/1 적금 입금
+    expect(r1.netAsset - d1.netAsset).toBe(1_000_000); // 12/1 적금 입금
     const d7 = p.snapshots.daily.find((d) => d.date === "2026-11-24")!;
     const r7 = raw.find((d) => d.date === "2026-11-24")!;
-    expect(r7.netAsset - d7.netAsset).toBe(3_500_000); // 11/25 월급 + 12/1 적금
-    expect(r7.breakdown!.cash - d7.breakdown!.cash).toBe(3_500_000);
-    expect(r7.cost!.total - d7.cost!.total).toBe(3_500_000);
+    expect(r7.netAsset - d7.netAsset).toBe(4_000_000); // 11/25 월급 + 12/1 적금
+    expect(r7.breakdown!.cash - d7.breakdown!.cash).toBe(4_000_000);
+    expect(r7.cost!.total - d7.cost!.total).toBe(4_000_000);
     expect(r7.breakdown!.stocks).toBe(d7.breakdown!.stocks);
     const p2 = load("2026-12-02");
     const raw2 = materializeDemoRawDaily("2026-12-02");
@@ -427,18 +432,18 @@ describe("5.193 #398 B2 — 1~3월에도 작년 말 값이 월 기록과 이어�
     const p = load("2027-01-10");
     const dec = p.snapshots.monthly.find((m) => m.month === "2026-12")!;
     expect(year!.title).toBe("2026년 결산");
-    expect(year!.total).toBe(Math.round(dec.netAsset) - 527_300_000);
+    expect(year!.total).toBe(Math.round(dec.netAsset) - 525_680_000);
     expect((year!.period ?? 0) + year!.causes.reduce((s, c) => s + c.amount, 0)).toBe(year!.total);
   });
   it("작년 12월 월 기록이 있을 때만 작년 말 = 그 기록, 원래 값은 재작년 말로(목록 맨 앞은 작년 항목)", () => {
     const jan = load("2027-01-10");
     const dec = jan.snapshots.monthly.find((m) => m.month === "2026-12")!;
-    expect(jan.assetData.yearlyNetAssets.map((y) => [y.year, y.netAsset])).toEqual([[2026, dec.netAsset], [2025, 527_300_000]]);
+    expect(jan.assetData.yearlyNetAssets.map((y) => [y.year, y.netAsset])).toEqual([[2026, dec.netAsset], [2025, 525_680_000]]);
     const mar = load("2027-03-05");
     expect(mar.assetData.yearlyNetAssets.map((y) => y.year)).toEqual([2026, 2025]);
     expect(mar.assetData.yearlyNetAssets[0].netAsset).toBe(mar.snapshots.monthly.find((m) => m.month === "2026-12")!.netAsset);
     for (const today of ["2026-11-30", "2026-12-31", "2027-04-01"]) {
-      expect(load(today).assetData.yearlyNetAssets.map((y) => [y.year, y.netAsset]), today).toEqual([[Number(today.slice(0, 4)) - 1, 527_300_000]]);
+      expect(load(today).assetData.yearlyNetAssets.map((y) => [y.year, y.netAsset]), today).toEqual([[Number(today.slice(0, 4)) - 1, 525_680_000]]);
     }
   });
 });
@@ -457,10 +462,11 @@ describe("5.194 #401 A — 연 탭 넣은 돈 행 = 상위 2행", () => {
     }
     expect(bad).toEqual([]);
   });
-  it.each(["2026-11-30", "2026-12-20"])("%s: 평가 갱신 < 넣은 돈(연), 행 = 기록 전 · 넣은 돈 · 평가 갱신 순", (today) => {
+  // 5.198 #410: 주식이 금융 30%의 주인공이 되어 시세 변동(약 300만)이 평가 갱신(부동산 274만)보다 커졌다 — 셋째 행은 고정하지 않는다
+  it.each(["2026-11-30", "2026-12-20"])("%s: 평가 갱신 < 넣은 돈(연), 행 = 기록 전 · 넣은 돈 순", (today) => {
     const { year } = screensAt(today);
     const amt = (k: string) => year!.rows.find((r) => r.key === k)?.amount ?? 0;
     expect(amt("valuation")).toBeLessThan(amt("income"));
-    expect(year!.rows.slice(0, 3).map((r) => r.key)).toEqual(["period", "income", "valuation"]);
+    expect(year!.rows.slice(0, 2).map((r) => r.key)).toEqual(["period", "income"]);
   });
 });
