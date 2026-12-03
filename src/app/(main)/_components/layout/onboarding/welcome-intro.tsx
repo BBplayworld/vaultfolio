@@ -55,7 +55,8 @@ export function WelcomeTrustLine() {
 }
 
 /** 루트 `/` 데이터 로드 전 정적 사전 조각 — 0건 방문자·수집기가 첫 HTML에서 읽는다. html[data-has-assets]이면 CSS로 숨김.
- *  5.198 qa D-1: 홈 미리보기 그림(테마 1장, eager)까지 넣어 LCP가 JS를 기다리지 않는다 */
+ *  5.198 qa D-1: 홈 미리보기 그림(테마 1장, eager)까지 넣어 LCP가 JS를 기다리지 않는다.
+ *  5.199 #412: 그림은 firstPaint(인라인 스크립트)로 자산 보유자·체험 진입이면 요청하지 않는다 */
 export function RootFirstPaint() {
   return (
     <div data-first-paint data-testid="first-paint-shell" className={WELCOME_PAGE_WRAP}>
@@ -69,12 +70,12 @@ export function RootFirstPaint() {
           </div>
           {/* 홈 미리보기를 첫 HTML에 넣어 JS 전에 받는다(LCP, qa D-1). 버튼 묶음 자리 128px(-mt-5 겹침 포함)는 웰컴 pending과 같다 */}
           <div className={WELCOME_SLOT}>
-            <WelcomeHomePreview kind="mobile" className="xl:hidden" />
+            <WelcomeHomePreview kind="mobile" className="xl:hidden" firstPaint />
             <div aria-hidden className="relative -mt-5 h-32 xl:mt-0" />
           </div>
         </div>
         <div className={`${WELCOME_SIDE} hidden xl:flex xl:items-center xl:justify-center`}>
-          <WelcomeHomePreview kind="desktop" />
+          <WelcomeHomePreview kind="desktop" firstPaint />
         </div>
       </div>
       <RootGuideLinks />

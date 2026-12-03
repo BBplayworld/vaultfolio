@@ -18,7 +18,8 @@ import { WelcomeGuide } from "../welcome-guide";
 import { RootFirstPaint, WelcomeHero, WelcomeTrustLine, ENTER, shouldSkipHeroEnter } from "../welcome-intro";
 import { STORAGE_KEYS, LEGACY_KEYS } from "@/lib/local-storage";
 
-const text = (html: string) => html.replace(/<[^>]+>/g, "");
+// 첫 조각의 그림 요청 인라인 스크립트(5.199 #412)는 글자가 아니므로 뺀다
+const text = (html: string) => html.replace(/<script>[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, "");
 
 describe("루트 사전 조각 ↔ WelcomeGuide 공용 조각", () => {
   const shell = renderToStaticMarkup(<RootFirstPaint />);
