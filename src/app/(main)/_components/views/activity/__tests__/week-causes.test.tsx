@@ -170,10 +170,11 @@ describe("T9 잔차 흡수", () => {
     ]);
     expect(sumOf(m)).toBe(1_005_000);
   });
-  it("10원 미만 줄은 숨긴다", () => {
+  it("10원 미만 줄은 숨기고, 숨긴 몫은 보이는 줄에 얹어 합 = Hero(#413 — 종전 기대 2,000,000은 Hero와 4원 차)", () => {
     const m = mapWeekCauses({ attr: { deltaNet: 2_000_004 } as never, causes: [item("price:stock", 2_000_000)] });
-    expect(m.causes.map((c) => c.key)).toEqual(["price"]); // 잔차 4원 → 숨김
-    expect(sumOf(m)).toBe(2_000_000);
+    expect(m.causes.map((c) => c.key)).toEqual(["price"]); // 잔차 4원 → 줄은 숨김
+    expect(m.causes[0].amount).toBe(2_000_004);
+    expect(sumOf(m)).toBe(2_000_004);
   });
 });
 
