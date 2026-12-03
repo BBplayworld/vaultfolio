@@ -5,7 +5,7 @@ import { Logo } from "@/components/logo";
 import { APP_CONFIG, OG_IMAGE } from "@/config/app";
 import { MAIN_PALETTE } from "@/config/theme";
 
-import { GuideArticle } from "./_components/guide-article";
+import { GuideArticle, withNowrap } from "./_components/guide-article";
 import { MarketHistoryArticle } from "./_components/market-history-article";
 import { GuideScreenTracker } from "./guide-actions";
 import { ChevronRight } from "lucide-react";
@@ -26,7 +26,7 @@ function OtherLink({ slug }: { slug: GuideSlug }) {
       href={`/guide/${slug}`}
       className="flex min-h-11 items-center justify-between gap-3 border-t border-border py-2.5 text-sm font-medium text-foreground break-keep transition-colors hover:text-primary dark:border-border/40"
     >
-      <span>{GUIDES[slug].title}</span>
+      <span>{withNowrap(GUIDES[slug].title)}</span>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
     </Link>
   );

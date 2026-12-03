@@ -7,7 +7,7 @@ import { FoldPanel } from "@/components/ui/fold-panel";
 
 // '·'·'/'로 이어진 어구(국내/해외, 증권사·은행·거래소 등)는 줄바꿈 기회가 되므로 통째로 nowrap으로 묶는다(C25)
 const JOINED_PHRASE = /[가-힣·/]+/g;
-function withNowrap(text: string, phrases: string[] = []): ReactNode {
+export function withNowrap(text: string, phrases: string[] = []): ReactNode {
   if (phrases.length) {
     // 지정 어구(숫자+단위·'>'·따옴표+조사)는 통째로 nowrap — 나머지는 기본 규칙
     const esc = phrases.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -72,13 +72,13 @@ export function GuideArticle({ doc }: { doc: GuideDoc }) {
         <h2 id="guide-key-title" className={H2}>
           {GUIDE_KEY_TITLE}
         </h2>
-        <ol className="mt-2 flex flex-col gap-2">
+        <ol className="mt-2 flex flex-col gap-2.5">
           {brief.keyLines.map((line, i) => (
             <li key={line} data-testid={`guide-key-line-${i + 1}`} className="flex gap-2.5">
-              <span aria-hidden className="w-3 shrink-0 text-sm font-semibold leading-7 tabular-nums text-primary">
+              <span aria-hidden className="w-3 shrink-0 text-sm font-semibold leading-relaxed tabular-nums text-primary">
                 {i + 1}
               </span>
-              <p className={BODY}>{nw(line)}</p>
+              <p className="text-sm leading-relaxed text-foreground/90 text-pretty break-keep">{nw(line)}</p>
             </li>
           ))}
         </ol>
