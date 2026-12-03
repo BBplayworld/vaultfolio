@@ -16,6 +16,8 @@ import { dayYesterday } from "@/app/(main)/_components/views/activity/use-day-he
 import { buildYearSettlementModel, yearCauseRows } from "@/app/(main)/_components/views/activity/year-settlement-block";
 import { withDisplayCurrentYear } from "@/lib/asset/yearly-auto";
 import previewData from "@/app/(main)/_components/layout/onboarding/welcome-preview-data.json";
+import { getMultiplier } from "@/app/(main)/_components/views/detail/asset-detail-tabs";
+import { formatHeroPct } from "@/lib/report/hero-cause-display";
 
 const demoRaw = JSON.parse(readFileSync(path.resolve(__dirname, "../preview/demo-data.json"), "utf8"));
 const TODAY = "2026-11-13";
@@ -52,10 +54,20 @@ function causesFrom(p: P, data: AssetData, rates: typeof BASE, start: MonthlyAss
   return { delta, unrecorded: mapped.causes.find((x) => x.key === "unrecorded")?.amount ?? 0, sum: mapped.causes.reduce((s, x) => s + x.amount, 0), net: n.netAsset };
 }
 
+// 웰컴 미리보기 계산(welcome-guide.tsx 상단 정적 계산과 같은 식, gross 분모)
+type WelcomeJson = { exchangeRates: { USD: number; JPY: number }; stocks: { quantity: number; currentPrice: number; currency: string }[]; realEstateValue: number; loanValue: number; cryptoValue: number; cashValue: number; dailyProfit: number; dailyProfitRate: number };
+const W = previewData as unknown as WelcomeJson;
+function welcomeComposition() {
+  const stock = W.stocks.reduce((s, x) => s + x.quantity * x.currentPrice * getMultiplier(x.currency, W.exchangeRates), 0);
+  const financial = stock + W.cryptoValue + W.cashValue;
+  const total = W.realEstateValue + financial;
+  const gross = total + W.loanValue;
+  return { net: total - W.loanValue, re: (W.realEstateValue / gross) * 100, fin: (financial / gross) * 100, debt: (W.loanValue / gross) * 100 };
+}
+
 describe("체험 순자산 = 웰컴 미리보기 ±1% (안 B, demo_re_1.currentValue만)", () => {
-  const w = previewData as unknown as { exchangeRates: { USD: number }; stocks: { quantity: number; currentPrice: number }[]; realEstateValue: number; loanValue: number; cryptoValue: number; cashValue: number };
-  const welcome = Math.round(w.stocks.reduce((s, x) => s + x.quantity * x.currentPrice, 0) * w.exchangeRates.USD) + w.realEstateValue + w.cryptoValue + w.cashValue - w.loanValue;
-  it("웰컴 합계 551,159,778원(기준값 확인)", () => expect(welcome).toBe(551_159_778));
+  const welcome = welcomeComposition().net;
+  it("웰컴 합계 550,557,000원(기준값 확인, 5.197 C27 체험 기준으로 맞춤)", () => expect(welcome).toBe(550_557_000));
   it("체험 JSON 가격 기준 순자산이 웰컴 합계 ±1% 안", () => {
     const net = computeNetAsset(load().assetData, BASE).netAsset;
     expect(Math.abs(net - welcome) / welcome).toBeLessThanOrEqual(0.01);
@@ -71,6 +83,38 @@ describe("체험 순자산 = 웰컴 미리보기 ±1% (안 B, demo_re_1.currentV
     expect((net - py) / py).toBeGreaterThan(0);
     expect((net - py) / py).toBeLessThan(0.15);
   });
+});
+
+// 5.197 C27 — 같은 '예시' 라벨 아래 웰컴 미리보기와 체험 홈의 구성·순자산·전일 대비가 같아야 한다(qa-welcome-trial-composition)
+describe("웰컴 미리보기 = 체험 홈 구성(C27, gross 분모)", () => {
+  const trialOf = () => {
+    const p = load();
+    const n = computeNetAsset(p.assetData, BASE);
+    const debt = n.loanBalance + n.tenantDepositTotal;
+    const gross = n.totalValue + debt;
+    const d1 = p.snapshots.daily.find((d) => d.date === "2026-11-12")!.netAsset;
+    const delta = n.netAsset - d1;
+    return { net: n.netAsset, re: (n.realEstateValue / gross) * 100, fin: (n.financialAsset / gross) * 100, debt: (debt / gross) * 100, delta, pct: (delta / d1) * 100 };
+  };
+  it("부동산·금융자산·부채 % 차 ≤ 0.5%p", () => {
+    const w = welcomeComposition();
+    const t = trialOf();
+    expect(Math.abs(w.re - t.re)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(w.fin - t.fin)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(w.debt - t.debt)).toBeLessThanOrEqual(0.5);
+  });
+  it("순자산 차 ≤ 1%", () => {
+    const w = welcomeComposition();
+    const t = trialOf();
+    expect(Math.abs(w.net - t.net) / t.net).toBeLessThanOrEqual(0.01);
+  });
+  it("전일 대비 부호·표시 % 일치(웰컴 고정값 vs 체험 어제 기록 기준)", () => {
+    const t = trialOf();
+    expect(Math.sign(W.dailyProfit)).toBe(Math.sign(t.delta));
+    expect(formatHeroPct(W.dailyProfitRate)).toBe(formatHeroPct(t.pct));
+    expect(Math.abs(W.dailyProfit - t.delta)).toBeLessThanOrEqual(Math.abs(t.net) * 0.001);
+  });
+  it("환율은 체험 기준 시세(USD 1400·JPY 925)와 같다", () => expect(W.exchangeRates).toEqual(BASE));
 });
 
 describe("체험 홈 Hero 전일 대비 |Δ| ≤ 순자산의 0.5%", () => {
