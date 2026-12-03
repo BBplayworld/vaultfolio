@@ -5,7 +5,15 @@ import { NoBreak } from "@/app/(main)/_components/views/invest/nowrap";
 import { DecadeTable, GUIDE_TABLE_DISCLAIMER, HikeTable, KospiYearTable, MonthlyBuyingFootnotes, MonthlyBuyingTable, RecessionTable, RecoveryTable, SpreadYearsFootnotes, SpreadYearsTables } from "./decade-table";
 import { APPROX_LINE } from "@/lib/invest/period";
 import { KOSPI_DEF, LIST_NOTE_2, LIST_SUB_SENTENCE, TERMS } from "@/lib/invest/text";
-import { InvestView } from "@/app/(main)/_components/views/invest/invest-view";
+import { InvestView, type InvestSection } from "@/app/(main)/_components/views/invest/invest-view";
+
+/** 5.200 #416 market-history만 블록을 덜어낸다: 그림 카드(보임) → 크게 빠진 때(접힘, 크게 오른 해 제외) → 연도별 수익률(접힘).
+ *  기간 수익률·더 깊이 보기는 빼고 관련 글로 잇는다(GUIDE_RELATED). 다른 7편은 sections 없음 = 전체 그대로 */
+const MARKET_HISTORY_SECTIONS: InvestSection[] = [
+  { id: "first" },
+  { id: "drops", fold: "크게 빠진 {n}번 — 바닥까지·전고점까지", rise: false },
+  { id: "grid", fold: "연도별 수익률 펼치기" },
+];
 
 /** 공개 가이드 `/guide/market-history`(#263): 본문 = 앱 투자 탭 컴포넌트 1벌. 기본 지수 S&P 500 고정(내 자산 판정 0), 가이드 전용 블록 0.
  *  SSR HTML에는 머리 3줄·목록 행 같은 파생값만 나가고, 지수 수준값을 쓰는 그림·표는 마운트 뒤에 그린다(InvestView variant="guide"). */
@@ -29,7 +37,7 @@ export function MarketHistoryArticle({ doc }: { doc: GuideDoc }) {
       {doc.slug === "monthly-buying" && <MonthlyBuyingFootnotes />}
       {doc.slug === "yield-spread-years" && <SpreadYearsFootnotes />}
       {["rate-hike-years", "recession-years", "recovery-years", "kospi-by-year", "yield-spread-years"].includes(doc.slug) && <p data-testid="guide-table-disclaimer" className="-mt-2 text-xs text-muted-foreground text-pretty break-keep">{GUIDE_TABLE_DISCLAIMER}</p>}
-      <InvestView variant="guide" defaultIndex={doc.slug === "kospi-by-year" ? "kospi" : "spx"} />
+      <InvestView variant="guide" defaultIndex={doc.slug === "kospi-by-year" ? "kospi" : "spx"} sections={doc.slug === "market-history" ? MARKET_HISTORY_SECTIONS : undefined} />
       <GuideActions primary={doc.primary} secondary={doc.secondary} />
       {related.length > 0 && (
         // 점은 항목 앞 왼쪽 여백에 두고 바깥 상자가 잘라, 줄 머리에 걸린 점은 보이지 않는다(줄 머리·끝 `·` 0)

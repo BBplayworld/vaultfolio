@@ -16,6 +16,7 @@ import { track } from "@/lib/analytics/ga";
 import { PeriodCard } from "./period-card";
 import { NOWRAP_TAIL, NOWRAP_YEAR_SUFFIX, NoBreak, ReadoutChips } from "./nowrap";
 import { YearGrid } from "./year-grid";
+import { FoldPanel } from "@/components/ui/fold-panel";
 import { defaultPeriod } from "@/lib/invest/period";
 import { DropList, EpisodeDetail } from "./drop-list";
 import { capWidth, layoutMain, MainChart, type OverlayKey } from "./main-chart";
@@ -153,11 +154,21 @@ export interface InvestViewProps {
   mySplit?: RegionSplit | null;
   /** B2를 누르면 주식 X-Ray 지역 축으로 이동(호출부가 이동·축 지정) */
   onOpenXray?: () => void;
+  /** 5.200 #416: 보일 블록과 순서(가이드 market-history 전용). 없으면 전체(앱·다른 가이드 7편 그대로).
+   *  주면 넓은 화면도 같은 한 줄 목록을 따른다. `fold`면 기본 접힘(SSR 유지, `{n}` = 지금 지수의 크게 빠진 횟수), drops의 `rise: false`면 크게 오른 해 부분 제외 */
+  sections?: InvestSection[];
+}
+
+export type InvestSectionId = "first" | "drops" | "grid" | "period" | "deeper";
+export interface InvestSection {
+  id: InvestSectionId;
+  fold?: string;
+  rise?: boolean;
 }
 
 type InvestCategory = "invest_three" | "invest_decade" | "invest_ratio" | "invest_rise_tab" | "invest_pattern" | "invest_index_spx" | "invest_index_ndx" | "invest_index_kospi" | "invest_overlay" | "invest_table" | "invest_calc" | "invest_year_pick" | "invest_drop_open" | "invest_phase_table" | "invest_recession" | "invest_range" | "invest_my_start" | "invest_my_xray";
 
-export function InvestView({ variant = "app", defaultIndex = "spx", asof, ratioLink = false, firstBuyYear, mySplit, onOpenXray }: InvestViewProps) {
+export function InvestView({ variant = "app", defaultIndex = "spx", asof, ratioLink = false, firstBuyYear, mySplit, onOpenXray, sections }: InvestViewProps) {
   const [idx, setIdx] = useState<IndexKey>(defaultIndex);
   // 세 지수 보기(#270): 앱은 해시 `#invest/three`로 바로 열린다(마운트 때 1회 읽기, 앱 전용 dynamic이라 SSR 불일치 0). 가이드는 URL을 만지지 않는다
   const [three, setThree] = useState(() => variant === "app" && typeof window !== "undefined" && window.location.hash === THREE_HASH);
@@ -353,6 +364,7 @@ export function InvestView({ variant = "app", defaultIndex = "spx", asof, ratioL
 
   const revs = { spx: marketHistory.idx.spx.rev, ndx: marketHistory.idx.ndx.rev, kospi: marketHistory.idx.kospi.rev };
   const src = threeViews ? threeSourceLines(threeViews, revs) : sourceLines(view, revs);
+  const noRise = sections?.find((x) => x.id === "drops")?.rise === false;
   const dropsCard = (
     <div data-testid="invest-drops" className="rounded-2xl bg-card p-4 pb-3 shadow-sm dark:shadow-none">
       <p data-testid="q-drops" className="mb-2 text-xs text-muted-foreground text-balance break-keep">{QUESTION_HEAD.drops}</p>
@@ -360,11 +372,11 @@ export function InvestView({ variant = "app", defaultIndex = "spx", asof, ratioL
       <RecoveryLine view={view} className="mt-1" />
       <DropList data={marketHistory} view={view} sel={selEff} yr={yr} onSelect={setSel} inlineDetail width={listW} bare />
       <p data-testid="invest-base" className="mt-1 text-xs leading-relaxed text-muted-foreground text-pretty break-keep">{head.l3}</p>
-      <div className="mt-4 border-t border-border/60 pt-3">
+      {!noRise && <div className="mt-4 border-t border-border/60 pt-3">
         <h3 className="text-base font-bold">크게 오른 해<small className="ml-2 text-xs font-normal text-muted-foreground">한 해에 20% 넘게 오른 해 {pattern.rise.length}번</small></h3>
         <RiseList view={view} pattern={pattern} selYear={riseSel} onSelect={setRiseSel} inlineDetail limit={1} onMore={() => once("invest_rise_tab")} />
         <p data-testid="rise-answer" className="mt-2 text-xs leading-relaxed text-muted-foreground text-pretty break-keep"><NoBreak text={pattern.lines[2]} phrases={[]} tails={NOWRAP_TAIL} /></p>
-      </div>
+      </div>}
     </div>
   );
   const deeperCard = (
@@ -392,8 +404,20 @@ export function InvestView({ variant = "app", defaultIndex = "spx", asof, ratioL
         <InlineSelector fullWidth tight value={three ? "three" : idx} onChange={changeMode} options={MODE_OPTIONS} ariaLabel="지수 선택" className="w-full" />
       </div>
       {threeViews && <ThreeView data={marketHistory} views={threeViews} yr={yr} onYear={pickThreeYear} onMetric={() => once("invest_decade")} mySplit={variant === "app" ? mySplit : null} onMine={onOpenXray ? () => { once("invest_my_xray"); onOpenXray(); } : undefined} a2Go={a2Go} onBasis={() => once("invest_phase_table")} onPattern={toPattern} onRecession={() => once("invest_recession")} />}
-      {!three && !wide && MOBILE_SECTIONS.map((sec) => <div key={sec.id} data-section={sec.id} className="min-w-0">{sec.node}</div>)}
-      {!three && wide && (
+      {/* sections는 기존 모바일 칸 자리에 그린다(자식 칸 수 불변 → useId 등 다른 7편 출력 diff 0) */}
+      {!three && (sections ? sections.map((sec) => {
+        const node = MOBILE_SECTIONS.find((m) => m.id === sec.id)!.node;
+        return (
+          <div key={sec.id} data-section={sec.id} className="min-w-0">
+            {sec.fold ? (
+              <FoldPanel testId={`invest-fold-${sec.id}`} label={sec.fold.replace("{n}", String(view.eps.length))} buttonClassName="rounded-2xl bg-card px-4 py-3 text-base font-bold shadow-sm dark:shadow-none" panelClassName="pt-3">
+                {node}
+              </FoldPanel>
+            ) : node}
+          </div>
+        );
+      }) : !wide && MOBILE_SECTIONS.map((sec) => <div key={sec.id} data-section={sec.id} className="min-w-0">{sec.node}</div>))}
+      {!three && !sections && wide && (
         <>
           {chartCard}
           <div className="grid grid-cols-[400px_minmax(0,1fr)] items-stretch gap-4">
