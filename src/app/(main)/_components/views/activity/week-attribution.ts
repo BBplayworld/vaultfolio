@@ -99,7 +99,29 @@ export function weekLineOf(key: AttributionDisplayItem["key"]): SettlementCauseK
 const WEEK_LINE_ORDER: SettlementCauseKey[] = ["price", "valuation", "fx", "dividend", "income", "loan", "unrecorded"];
 
 /**
+ * 10원 미만이라 숨긴 줄(줄마다 따로 반올림한 잔차 포함)의 합을 보이는 줄에 얹어 보이는 줄 합 = Hero 증감으로 맞춘다(#413, C150).
+ * 얹는 줄 우선순위: ① 기록 안 된 변화(원래 잔차 줄) ② 시세·평가·환율(추정 값) 중 홈 Hero 항목과 같은 규칙(asset-report getAttributionItemsBase) —
+ * 부호가 같은 줄 중 절대값 최대, 없으면 절대값 최대 ③ 그래도 없으면 순유입·대출. 배당 입금은 기록값이라 얹지 않는다.
+ * 기록한 돈(순유입 100만 원)이 999,999원처럼 보이지 않게 ②를 먼저 본다. 얹을 줄이 없으면 그대로(제자리 수정)
+ */
+const WEEK_ABSORB_MARKET: readonly SettlementCauseKey[] = ["price", "valuation", "fx"];
+function absorbHiddenRest(causes: SettlementCause[], deltaNet: number): void {
+  const diff = deltaNet - causes.reduce((s, c) => s + c.amount, 0);
+  if (diff === 0) return;
+  const pick = (pool: SettlementCause[]): SettlementCause | undefined => {
+    if (pool.length === 0) return undefined;
+    const same = pool.filter((c) => (diff > 0 ? c.amount > 0 : c.amount < 0));
+    return (same.length > 0 ? same : pool).reduce((b, c) => (Math.abs(c.amount) > Math.abs(b.amount) ? c : b));
+  };
+  const target = causes.find((c) => c.key === "unrecorded")
+    ?? pick(causes.filter((c) => WEEK_ABSORB_MARKET.includes(c.key)))
+    ?? pick(causes.filter((c) => c.key === "income" || c.key === "loan"));
+  if (target) target.amount += diff;
+}
+
+/**
  * 6~7줄 합산(배당 입금 줄은 Hero 항목에 있거나 1만 미만 배당 몫이 있을 때). 각 줄 = 그룹 Hero 항목 원값 합(원 반올림), 기록 안 된 변화 = round(deltaNet) − 나머지 줄 합(1만 원 미만 잔차 흡수).
+ * 10원 미만으로 숨긴 줄·반올림 잔차는 absorbHiddenRest로 보이는 줄에 얹어 보이는 줄 합 = round(deltaNet)(#413).
  * 1만 미만 배당(smallDividend, #399): 배당 입금 줄 = round(D), 현금 입금 항목(income)이 있으면 순유입 줄에서 같은 금액을 뺀다(부호 무관) — 항목이 없으면(1만 미만이라 빠짐) 항등식이 기록 안 된 변화에서 줄인다.
  * |round(deltaNet)| < 1만이면 줄 없이 빈 목록(CauseBlock이 '뚜렷한 변화 원인이 없어요'). 예측 = 그룹 항목 중 estimated 하나라도.
  */
@@ -125,6 +147,7 @@ export function mapWeekCauses(view: Pick<AttributionView, "attr" | "causes" | "s
   const causes: SettlementCause[] = WEEK_LINE_ORDER
     .map((key) => ({ key, amount: amounts[key], estimated: est[key] }))
     .filter((c) => Math.abs(c.amount) >= WEEK_LINE_MIN);
+  absorbHiddenRest(causes, deltaNet);
   return { causes, deltaNet, showUnrecordedHint: false };
 }
 

@@ -24,7 +24,7 @@ import {
   SCREENSHOT_UPLOAD_NOTICE,
   RATIO_PREVIEW_UPLOAD_NOTICE,
 } from "../security-copy";
-import { AppGuideContent } from "@/app/(main)/_components/header-menu/app-guide";
+import { AppGuide, AppGuideContent } from "@/app/(main)/_components/header-menu/app-guide";
 import { CloudSyncMenuEntry } from "@/app/(main)/_components/functions/cloud-sync/cloud-sync-menu-entry";
 import { APP_CONFIG } from "../app";
 import manifest from "@/app/manifest";
@@ -114,6 +114,17 @@ describe("앱가이드 보안 영역 = SECURITY_FACTS 4줄(5.197 #408)", () => {
     expect(html).not.toContain("<h4");
     for (const c of SECURITY_COPY) expect(html).not.toContain(c.title);
     expect(html).not.toContain("text-foreground font-medium");
+  });
+});
+
+describe("앱가이드 제목(5.199 #414)", () => {
+  const html = renderToStaticMarkup(<AppGuide />);
+  const title = html.match(/<span data-testid="app-guide-title" class="([^"]*)">([^<]*)<\/span>/);
+  it("과장 수식어 '오직' 없음(C26), 어절 중간 꺾임 방지 break-keep, '-'는 앞 어절에 붙는 공백(줄 머리 '-' 방지)", () => {
+    expect(title).not.toBeNull();
+    expect(title![2]).toBe(`${APP_CONFIG.name} 보안 가이드\u00A0- 내 자산은 나만 볼 수 있게`);
+    expect(title![2]).not.toContain("오직");
+    expect(title![1].split(" ")).toContain("break-keep");
   });
 });
 
