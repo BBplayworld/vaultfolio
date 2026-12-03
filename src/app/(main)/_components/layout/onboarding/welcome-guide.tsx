@@ -501,7 +501,7 @@ export function WelcomeAssetCta({ primary = false, focusOnMount = false, pick = 
           side="bottom"
           hideClose
           data-testid="welcome-register-sheet"
-          className="rounded-t-2xl pb-10 max-h-[80vh] overflow-y-auto touch-pan-y"
+          className="rounded-t-2xl pb-10 max-h-[80vh] overflow-y-auto touch-pan-y sm:mx-auto sm:max-w-sm"
           onCloseAutoFocus={restoreFocus}
           {...sheetAutoFocus}
         >
