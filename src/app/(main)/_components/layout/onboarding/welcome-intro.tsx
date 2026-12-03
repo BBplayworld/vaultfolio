@@ -41,7 +41,7 @@ export function WelcomeTrustLine() {
       {/* 구분자를 앞 항목과 한 덩어리로 묶어 줄바꿈은 구분자 뒤에서만 일어나게 */}
       <span className="whitespace-nowrap">로그인 없음<span aria-hidden className="mx-1.5 text-muted-foreground/50">·</span></span>
       <span className="whitespace-nowrap">자산은 내 기기에 저장<span aria-hidden className="mx-1.5 text-muted-foreground/50">·</span></span>
-      <span className="whitespace-nowrap">원하면 암호화 동기화</span>
+      <span className="whitespace-nowrap">동기화해도 관리자는 내용을 못 봐요</span>
     </p>
   );
 }

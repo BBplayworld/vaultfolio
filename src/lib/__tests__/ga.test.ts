@@ -285,6 +285,15 @@ describe("page_location에 해시·쿼리 미포함", () => {
     expect(featureTitleOf("asset_delete", {}, "activity:change:composition")).toBe("성과·자산 변화·구성");
   });
 
+  it("웰컴 보안 상세 펼침(5.197 #408)은 '웰컴·보안 자세히' page_view 1건, 값 파라미터 0", () => {
+    trackScreen("welcome:security");
+    const [, name, payload] = gtag.mock.calls[0];
+    expect(name).toBe("page_view");
+    expect(payload.page_title).toBe("웰컴·보안 자세히");
+    expect(payload.page_location).toBe("https://secretasset.xyz/v/welcome/security");
+    expect(Object.keys(payload).sort()).toEqual(["page_location", "page_path", "page_title"]);
+  });
+
   it("화면 키 형식이 아니면 무시한다", () => {
     trackScreen("share=abc#x");
     expect(gtag).not.toHaveBeenCalled();

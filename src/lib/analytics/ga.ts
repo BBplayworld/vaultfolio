@@ -138,6 +138,7 @@ function pageLocation(screenKey: string = currentScreenKey): string {
 const SCREEN_TITLES: Record<string, string> = {
   home: "홈",
   ratio: "비중 미리보기",
+  "welcome:security": "웰컴·보안 자세히", // 웰컴 보안 상세를 펼칠 때 1회(5.197 #408)
   "guide:stock-ratio": "가이드·주식 비중",
   "guide:net-worth": "가이드·순자산 정리",
   "guide:year-end": "가이드·올해 결산",

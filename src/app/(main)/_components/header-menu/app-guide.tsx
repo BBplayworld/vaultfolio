@@ -2,31 +2,15 @@
 
 import { APP_CONFIG } from "@/config";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { ShieldCheck, CloudLightning, EyeOff, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { track } from "@/lib/analytics/ga";
-import { SECURITY_COPY, APP_GUIDE_SECURITY_DESC, type SecurityCopyId } from "@/config/security-copy";
-
-const SECURITY_ICONS: Record<SecurityCopyId, React.ElementType> = { local: ShieldCheck, sync: CloudLightning, admin: EyeOff };
+import { APP_GUIDE_SECURITY_DESC } from "@/config/security-copy";
+import { SecurityFactList } from "@/app/(main)/_components/layout/ui/security-fact-list";
 
 export function AppGuideContent() {
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2 text-sm">
-      {/* 보안 특징 카드 3개 — 웰컴 보안 상세와 같은 SECURITY_COPY 렌더 */}
-      {SECURITY_COPY.map(({ id, title, desc }) => {
-        const Icon = SECURITY_ICONS[id];
-        return (
-          <div key={id} className="flex flex-col gap-2.5 p-5 rounded-xl bg-muted/40 backdrop-blur-sm shadow-sm transition-colors hover:bg-muted/60">
-            <div className="flex items-center gap-2">
-              <Icon className="size-5 text-primary shrink-0" />
-              <h4 className="font-semibold text-foreground text-sm text-balance break-keep">{title}</h4>
-            </div>
-            <p className="text-muted-foreground text-sm leading-7 tracking-[0.01em] break-keep text-pretty">{desc}</p>
-          </div>
-        );
-      })}
-    </div>
-  );
+  // 보안 사실 4줄 — 웰컴 보안 상세와 같은 SECURITY_FACTS(5.197 #408)
+  return <SecurityFactList testId="app-guide-security-list" className="mt-2 space-y-3" />;
 }
 
 export function AppGuide() {

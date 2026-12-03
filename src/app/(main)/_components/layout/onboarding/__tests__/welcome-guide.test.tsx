@@ -28,7 +28,7 @@ import {
   WELCOME_CTA_METHODS,
 } from "../welcome-guide";
 import { featureTitleOf } from "@/lib/analytics/ga";
-import { SECURITY_COPY } from "@/config/security-copy";
+import { SECURITY_COPY, SECURITY_FACTS } from "@/config/security-copy";
 
 const SRC = readFileSync(path.resolve(__dirname, "../welcome-guide.tsx"), "utf8");
 
@@ -104,11 +104,15 @@ describe("WelcomeGuide 초기 마크업", () => {
     // 접힘 상세 바깥 가시 텍스트에 기술 용어 없음
     const visible = html.slice(0, pos("welcome-security-detail")) + html.slice(pos("welcome-preview-net"));
     for (const word of ["PBKDF2", "Ed25519", "blob"]) expect(visible).not.toContain(word);
-    // 상세 안에는 SECURITY_COPY 3카드(앱가이드와 같은 상수, #61)
-    for (const c of SECURITY_COPY) {
-      expect(html).toContain(c.title);
-      expect(html).toContain(c.desc);
-    }
+    // 상세 안에는 SECURITY_FACTS 4줄 목록(앱가이드와 같은 상수, 5.197 #408) — 카드 3장 제목 0
+    expect(html).toContain('data-testid="welcome-security-list"');
+    expect(html.match(/data-testid="security-fact"/g)?.length).toBe(4);
+    for (const f of SECURITY_FACTS) expect(html).toContain(f);
+    const detailHtml = html.slice(pos("welcome-security-detail"), pos("welcome-cta-slot"));
+    for (const c of SECURITY_COPY) expect(detailHtml).not.toContain(c.title);
+    expect(detailHtml).not.toContain("<h3");
+    // 목록은 조건부 렌더 없이 접힘 상태에도 마운트(재마운트 없는 grid-rows 전환)
+    expect(pos("welcome-security-list")).toBeGreaterThan(pos("welcome-security-detail"));
   });
 
   it("삭제 항목 없음 + '로그인 없' 1회(C1)", () => {
@@ -281,5 +285,15 @@ describe("코드 불변 조건(grep)", () => {
   it("토글 클릭 핸들러에 track 없음", () => {
     const toggle = SRC.slice(SRC.indexOf('data-testid="welcome-security-toggle"'), SRC.indexOf('id="welcome-security-detail"'));
     expect(toggle).not.toContain("track(");
+  });
+});
+
+describe("웰컴·보안 자세히 GA(5.197 #408) — 소스 고정", () => {
+  it("펼칠 때만·로드당 1회(useRef 가드), 토글 onClick에는 GA 없음, 목록 조건부 렌더 없음", () => {
+    expect(SRC.match(/trackScreen\("welcome:security"\)/g)?.length).toBe(1);
+    expect(SRC).toContain("if (!securityOpen || securitySent.current) return;");
+    expect(SRC).toMatch(/onClick=\{\(\) => setSecurityOpen\(\(v\) => !v\)\}/);
+    expect(SRC).not.toMatch(/securityOpen && <SecurityFactList/);
+    expect(SRC).not.toContain("FeatureCard");
   });
 });
