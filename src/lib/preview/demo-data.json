@@ -51,7 +51,7 @@
     ],
     "loans": [
       { "id": "demo_loan_credit", "type": "credit", "name": "신용대출", "balance": 20500000, "interestRate": 5.2, "startDate": "@M-12D01", "institution": "데모은행" },
-      { "id": "demo_loan_mortgage", "type": "mortgage-home", "name": "주택담보대출", "balance": 97500000, "interestRate": 4.1, "startDate": "@M-36D15", "institution": "데모은행", "linkedRealEstateId": "demo_re_1" }
+      { "id": "demo_loan_mortgage", "type": "mortgage-home", "name": "담보대출", "balance": 97500000, "interestRate": 4.1, "startDate": "@M-36D15", "institution": "데모은행", "linkedRealEstateId": "demo_re_1" }
     ],
     "yearlyNetAssets": [{ "year": "@PY", "netAsset": 525680000, "note": "데모 — 작년 말 수동 입력" }],
     "transactions": [
