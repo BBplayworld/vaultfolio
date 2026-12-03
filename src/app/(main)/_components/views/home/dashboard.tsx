@@ -89,13 +89,14 @@ const RADIAN = Math.PI / 180;
 export const DONUT_LABEL_MIN_PCT = (name: string) => 9 + Math.max(0, name.length - 3) * 2;
 
 // legacy(웰컴 미리보기, screenshotMode)는 기존 3줄 라벨을 그대로 유지한다. 홈은 이름+% 2줄, 조각색별 글자색.
-export function DonutLabel({ cx, cy, midAngle, innerRadius, outerRadius, name, pct, value, activeTab, itemKey, maskFn, legacy = false, color }: {
+// fitMin(웰컴 범례 켬, 5.197 R1): legacy 3줄 라벨도 홈과 같은 DONUT_LABEL_MIN_PCT 미만이면 숨김(조각 밖 넘침 방지 — 이름·값은 범례가 맡는다)
+export function DonutLabel({ cx, cy, midAngle, innerRadius, outerRadius, name, pct, value, activeTab, itemKey, maskFn, legacy = false, fitMin = false, color }: {
   cx: number; cy: number; midAngle: number; innerRadius: number; outerRadius: number;
   name: string; pct: number; value: number; activeTab?: string; itemKey?: string;
-  maskFn?: (v: number) => string; legacy?: boolean; color?: string;
+  maskFn?: (v: number) => string; legacy?: boolean; fitMin?: boolean; color?: string;
 }) {
   const fmt = maskFn ?? formatShortCurrency;
-  if (legacy ? pct < 5 : pct < DONUT_LABEL_MIN_PCT(name)) return null;
+  if (legacy && !fitMin ? pct < 5 : pct < DONUT_LABEL_MIN_PCT(name)) return null;
   if (activeTab && activeTab !== "all" && itemKey !== activeTab) return null;
   const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
   const x = cx + radius * Math.cos(-midAngle * RADIAN);
@@ -118,12 +119,14 @@ export function DonutLabel({ cx, cy, midAngle, innerRadius, outerRadius, name, p
   );
 }
 
-export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, screenshotMode = false, maskFn }: {
+export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, screenshotMode = false, showLegend = false, maskFn }: {
   items: TreemapItem[];
   netAsset: number;
   activeTab?: string;
   onSegmentClick?: (key: string) => void;
   screenshotMode?: boolean;
+  /** screenshotMode 범례 3줄 표시(웰컴 미리보기 전용, 5.197 R1) — 켜면 조각 라벨은 DONUT_LABEL_MIN_PCT 기준. 기본 false = 기존 그대로 */
+  showLegend?: boolean;
   maskFn?: (v: number) => string;
 }) {
   const fmt = maskFn ?? formatShortCurrency;
@@ -146,7 +149,7 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
             strokeWidth={2}
             stroke={sliceStroke}
             labelLine={false}
-            label={({ key, ...props }) => <DonutLabel key={key} itemKey={key} activeTab={activeTab} maskFn={maskFn} legacy={screenshotMode} color={items.find((it) => it.key === key)?.color} {...props} value={items.find((it) => it.key === key)?.value ?? props.value} />}
+            label={({ key, ...props }) => <DonutLabel key={key} itemKey={key} activeTab={activeTab} maskFn={maskFn} legacy={screenshotMode} fitMin={showLegend} color={items.find((it) => it.key === key)?.color} {...props} value={items.find((it) => it.key === key)?.value ?? props.value} />}
             onClick={(data) => { if (!screenshotMode && data?.key && onSegmentClick) onSegmentClick(data.key as string); }}
             style={{ cursor: screenshotMode ? "default" : "pointer", outline: "none" }}
             rootTabIndex={-1}
@@ -198,7 +201,7 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
         </PieChart>
       </ResponsiveContainer>
       {/* 범례 */}
-      <div className={`grid gap-x-2 ${screenshotMode ? "hidden gap-y-0.5 grid-cols-1 pointer-events-none" : "gap-y-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"}`}>
+      <div data-testid={showLegend ? "preview-donut-legend" : undefined} className={`grid gap-x-2 ${screenshotMode ? `${showLegend ? "" : "hidden "}gap-y-0.5 grid-cols-1 pointer-events-none` : "gap-y-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"}`}>
         {items.map(({ key, name, value, color, pct }) => {
           const isAll = !activeTab || activeTab === "all";
           const isActive = key === activeTab;
@@ -212,7 +215,7 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
               >
                 <span className={`rounded-full flex-shrink-0 size-2.5`} style={{ backgroundColor: color }} />
                 <span className={`text-foreground truncate text-sm`}>{name}</span>
-                <span className={`ml-auto text-sm ${key === 'liability' ? ASSET_THEME.liability : ASSET_THEME.text.default}`}>{fmt(value)}</span>
+                <span className={`ml-auto text-sm ${showLegend ? "tabular-nums " : ""}${key === 'liability' ? ASSET_THEME.liability : ASSET_THEME.text.default}`}>{fmt(value)}</span>
                 <span className="font-bold text-sm text-foreground tabular-nums">({pct.toFixed(1)}%)</span>
               </div>
             );
@@ -359,6 +362,7 @@ export function NetAssetSummaryBox({
   myStock,
   priceAsOf,
   composeSlot,
+  showLegend = false,
 }: {
   netAsset: number;
   totalAsset?: number;
@@ -372,6 +376,8 @@ export function NetAssetSummaryBox({
   /** 필터 칸이 없을 때 그 자리에 그릴 블록(#250 홈 전용 — 웰컴·인증카드는 넘기지 않아 diff 0) */
   composeSlot?: ReactNode;
   screenshotMode?: boolean;
+  /** 도넛 범례 표시(웰컴 미리보기만 true, 5.197 R1) — 인증카드·홈은 넘기지 않아 diff 0 */
+  showLegend?: boolean;
   /** 자산 성적표 최신 등급(성적표 화면 방문 시 기록됨) — 있으면 우상단에 미니 트로피 배지 노출 */
   grade?: SnapshotGrade | null;
   onGradeClick?: () => void;
@@ -614,6 +620,7 @@ export function NetAssetSummaryBox({
         activeTab={activeTab}
         onSegmentClick={onSegmentClick}
         screenshotMode={screenshotMode}
+        showLegend={showLegend}
       />
     </div>
   );

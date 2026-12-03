@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ShieldCheck, CloudLightning, EyeOff, ArrowRight, FolderInput, Pencil, ImageUp, Download, Smartphone, ChevronDown, Link2, ExternalLink, Loader2, Building2, TrendingUp, Bitcoin, Wallet, CreditCard } from "lucide-react";
+import { ArrowRight, FolderInput, Pencil, ImageUp, Download, Smartphone, ChevronDown, Link2, ExternalLink, Loader2, Building2, TrendingUp, Bitcoin, Wallet, CreditCard } from "lucide-react";
 import { useOnboardingWizardStore } from "@/stores/onboarding-wizard-store";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,17 +20,14 @@ import { hasRestoreHash } from "../../pwa/in-app-browser-gate";
 import { useExternalMove } from "@/hooks/use-external-move";
 import { ADD_TRIGGER_EVENTS } from "@/app/(main)/_components/layout/navigation/asset-dispatch";
 import previewData from "./welcome-preview-data.json";
-import { track, trackThenNavigate, type GaParams } from "@/lib/analytics/ga";
+import { track, trackScreen, trackThenNavigate, type GaParams } from "@/lib/analytics/ga";
 import { TRIAL_ENTRY_URL } from "@/lib/trial/trial-mode";
 import { consumeTrialExit, resolveTrialExit, type TrialExitAsset } from "@/lib/trial/trial-exit";
 import { WIZARD_CATEGORIES, type WizardCategory } from "@/lib/onboarding-wizard-status";
 import { detectBrowserEnv, isStandaloneDisplay } from "@/lib/pwa/detect-browser";
 import { useCloudSync } from "@/lib/cloud-sync/cloud-sync-provider";
-import { SECURITY_COPY, type SecurityCopyId } from "@/config/security-copy";
+import { SecurityFactList } from "@/app/(main)/_components/layout/ui/security-fact-list";
 import { ENTER, WELCOME_ROOT, WELCOME_TRUST_WRAP, WelcomeHero, WelcomeTrustLine } from "./welcome-intro";
-
-// 보안 카드 id → 아이콘(순서 ShieldCheck·CloudLightning·EyeOff 유지)
-const SECURITY_ICONS: Record<SecurityCopyId, React.ElementType> = { local: ShieldCheck, sync: CloudLightning, admin: EyeOff };
 
 // ── 예시 데이터 정적 계산 (컴포넌트 외부)
 const EXCHANGE_RATES = previewData.exchangeRates as { USD: number; JPY: number };
@@ -106,6 +103,7 @@ export function WelcomeGuide({ allowTrial = false, skipHeroEnter = false }: { al
   const [focusCta, setFocusCta] = useState(false); // 체험 종료 복귀 시에만 등록 버튼으로 포커스·진입 모션
   const [trialPick, setTrialPick] = useState<TrialExitAsset | null>(null); // 체험에서 보던 자산군(#249) — 이 웰컴이 떠 있는 동안만
   const [securityOpen, setSecurityOpen] = useState(false); // 보안 상세 펼침 — 메모리 상태만(저장 안 함)
+  const securitySent = useRef(false); // GA `웰컴·보안 자세히` 페이지 로드당 1회(펼칠 때만, 접을 때 0회)
   const [restoreHash, setRestoreHash] = useState(false); // #share·#sync 링크 진입이면 체험 링크 숨김(#59)
 
   useEffect(() => {
@@ -130,6 +128,12 @@ export function WelcomeGuide({ allowTrial = false, skipHeroEnter = false }: { al
     setTrialPick(target.asset);
     setFocusCta(true);
   }, []);
+
+  useEffect(() => {
+    if (!securityOpen || securitySent.current) return;
+    securitySent.current = true;
+    trackScreen("welcome:security");
+  }, [securityOpen]);
 
   const ctaState = welcomeCtaState({ mounted, isStandalone, isInApp });
   // 설치 박스는 데스크톱·태블릿 미설치만 — 모바일 웹은 첫 저장 뒤 홈 #78 안내가 설치를 맡는다. 인앱은 외부 이동만 안내(설치 버튼 미렌더, #60)
@@ -169,12 +173,8 @@ export function WelcomeGuide({ allowTrial = false, skipHeroEnter = false }: { al
           className={`grid w-full ease-out motion-safe:transition-[grid-template-rows,opacity,visibility] motion-safe:duration-300 ${securityOpen ? "grid-rows-[1fr] opacity-100 visible" : "grid-rows-[0fr] opacity-0 invisible"}`}
         >
           <div className="min-h-0 overflow-hidden">
-            {/* 보안 특징 카드 3개 — 앱가이드와 같은 SECURITY_COPY 렌더 */}
-            <div className="pt-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {SECURITY_COPY.map(({ id, title, desc }) => (
-                <FeatureCard key={id} icon={SECURITY_ICONS[id]} title={title} desc={desc} />
-              ))}
-            </div>
+            {/* 보안 사실 4줄 — 앱가이드와 같은 SECURITY_FACTS(5.197 #408). 신뢰 줄과 같은 max-w-xl */}
+            <SecurityFactList testId="welcome-security-list" className="mx-auto w-full max-w-xl space-y-2 pt-1 text-left" />
           </div>
         </div>
       </div>
@@ -202,6 +202,7 @@ export function WelcomeGuide({ allowTrial = false, skipHeroEnter = false }: { al
             treemapData={PREVIEW_TREEMAP}
             change={{ deltaNet: previewData.dailyProfit, pct: previewData.dailyProfitRate, isBig: false, negligible: false, label: "전일 대비", estimated: false, sentence: null, causes: [] }}
             screenshotMode={true}
+            showLegend
           />
         </div>
         <p className={`text-2xs text-center text-pretty break-keep ${ASSET_THEME.distributionCard.muted}`}>
@@ -520,27 +521,5 @@ export function WelcomeAssetCta({ standalone, focusOnMount = false, pick = null 
     {/* 숨은 file input은 space-y 밖 — 마지막 자식이면 버튼 행에 하단 여백이 붙는다 */}
     <input ref={fileInputRef} type="file" accept="application/json" onChange={handleFileChange} className="hidden" />
     </>
-  );
-}
-
-function FeatureCard({
-  icon: Icon,
-  title,
-  desc,
-}: {
-  icon: React.ElementType;
-  title: string;
-  desc: string;
-}) {
-  return (
-    <div className="rounded-xl bg-card/60 shadow-xs p-5 space-y-2.5">
-      <div className="flex items-center gap-2">
-        <div className="rounded-lg bg-primary/10 p-2 shrink-0">
-          <Icon className="size-4 text-primary" />
-        </div>
-        <h3 className="text-sm font-semibold text-balance break-keep">{title}</h3>
-      </div>
-      <p className="text-sm text-muted-foreground leading-7 tracking-[0.01em] break-keep text-pretty">{desc}</p>
-    </div>
   );
 }

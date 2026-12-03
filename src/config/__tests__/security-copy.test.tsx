@@ -18,6 +18,7 @@ vi.mock("@/app/(main)/_components/pwa/pwa-guide-illustrations", () => ({ SyncSet
 
 import {
   SECURITY_COPY,
+  SECURITY_FACTS,
   APP_GUIDE_SECURITY_DESC,
   SYNC_MENU_SECURITY_DESC,
   SCREENSHOT_UPLOAD_NOTICE,
@@ -25,6 +26,8 @@ import {
 } from "../security-copy";
 import { AppGuideContent } from "@/app/(main)/_components/header-menu/app-guide";
 import { CloudSyncMenuEntry } from "@/app/(main)/_components/functions/cloud-sync/cloud-sync-menu-entry";
+import { APP_CONFIG } from "../app";
+import manifest from "@/app/manifest";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const MAIN = "src/app/(main)/_components";
@@ -32,6 +35,8 @@ const UPLOAD_FILES = ["stock", "crypto", "cash", "loan"].map((k) => `${MAIN}/for
 const EDITED_FILES = [
   `${MAIN}/layout/onboarding/welcome-guide.tsx`,
   `${MAIN}/header-menu/app-guide.tsx`,
+  `${MAIN}/layout/ui/security-fact-list.tsx`,
+  `${MAIN}/layout/onboarding/welcome-intro.tsx`,
   `${MAIN}/functions/cloud-sync/cloud-sync-menu-entry.tsx`,
   ...UPLOAD_FILES,
   "src/config/security-copy.ts",
@@ -78,7 +83,7 @@ describe("동기화 암호화 문장은 security-copy.ts 한 블록에만(완료
 });
 
 describe("새 문구 규칙(완료 기준 4)", () => {
-  const all = [...SECURITY_COPY.flatMap((c) => [c.title, c.desc]), APP_GUIDE_SECURITY_DESC, SYNC_MENU_SECURITY_DESC, SCREENSHOT_UPLOAD_NOTICE, RATIO_PREVIEW_UPLOAD_NOTICE];
+  const all = [...SECURITY_COPY.flatMap((c) => [c.title, c.desc]), ...SECURITY_FACTS, APP_GUIDE_SECURITY_DESC, SYNC_MENU_SECURITY_DESC, SCREENSHOT_UPLOAD_NOTICE, RATIO_PREVIEW_UPLOAD_NOTICE];
   it("'서버'가 주어로 나오는 문장 없음", () => {
     for (const s of all) expect(s).not.toMatch(/서버(는|가|에서)/);
   });
@@ -100,15 +105,53 @@ describe("비중 미리보기 고지(#63)", () => {
   });
 });
 
-describe("앱가이드 카드 = SECURITY_COPY(완료 기준 2)", () => {
+describe("앱가이드 보안 영역 = SECURITY_FACTS 4줄(5.197 #408)", () => {
   const html = renderToStaticMarkup(<AppGuideContent />);
-  it("제목·본문 3쌍 모두 렌더, 기술 용어 강조 span 없음", () => {
-    for (const c of SECURITY_COPY) {
-      expect(html).toContain(c.title);
-      expect(html).toContain(c.desc);
-    }
+  it("카드 3장 대신 같은 4줄 목록, 기술 용어 강조 span 없음", () => {
+    expect(html).toContain('data-testid="app-guide-security-list"');
+    expect(html.match(/data-testid="security-fact"/g)?.length).toBe(4);
+    for (const f of SECURITY_FACTS) expect(html).toContain(f);
+    expect(html).not.toContain("<h4");
+    for (const c of SECURITY_COPY) expect(html).not.toContain(c.title);
     expect(html).not.toContain("text-foreground font-medium");
-    expect(html.match(/<h4[^>]*text-balance break-keep/g)?.length).toBe(3);
+  });
+});
+
+// CEO 확정 문구표(2026-12-03 ceo-challenge §2) — 한 글자 단위 고정
+const WJ = "\u2060";
+const CONFIRMED_FACTS = [
+  "자산 데이터는 동기화를 켜지 않는 한 이 기기의 브라우저에만 저장돼요.",
+  "동기화를 켜면 자산을 이 기기에서 암호화한 뒤 보내요(종단간 암호화).",
+  `동기화한 자산은 관리자도 내용을 알 수 없어요. 금고 암호는 저장${WJ}·${WJ}전송되지 않아, 잊으면 복구할 수 없어요.`,
+  "스크린샷은 AI 인식을 위해 전송돼요. 인식된 자산 값은 이 기기에 저장돼요.",
+];
+const CONFIRMED_TRUST = "동기화해도 관리자는 내용을 못 봐요";
+// 과장·사실과 다른 표현(C26, ceo-challenge §1) — 보안 사실·신뢰 줄·meta·manifest 어디에도 0
+const BANNED = ["오프라인", "서버로 안 보내", "서버로 아무것도", "아무것도", "절대", "누구도", "완벽", "이중", "해킹", "100%", "은행급", "Zero-Knowledge", "제로 지식", "기기에 암호화 저장", "PIN으로 암호화", "서버 저장 없는"];
+
+describe("보안 사실 4줄·신뢰 줄 확정 문구(5.197 #408)", () => {
+  it("SECURITY_FACTS = 확정 문구 4줄(글자 단위), ①④는 기존 상수 참조", () => {
+    expect([...SECURITY_FACTS]).toEqual(CONFIRMED_FACTS);
+    expect(SECURITY_FACTS[0]).toBe(SECURITY_COPY.find((c) => c.id === "local")!.desc);
+    expect(SECURITY_FACTS[1]).toBe(SECURITY_COPY[1].desc.split(" 금고")[0]);
+    expect(SECURITY_FACTS[3]).toBe(SCREENSHOT_UPLOAD_NOTICE);
+  });
+  it("③ '저장·전송'은 WORD JOINER로 묶음(C25)", () => {
+    expect(SECURITY_FACTS[2]).toContain(`저장${WJ}·${WJ}전송`);
+    expect(SECURITY_FACTS[2]).not.toContain("저장·전송");
+  });
+  it("'못 봐요'·'알 수 없어요' 앞에는 항상 '내용을'(목적어 없는 단정 0)", () => {
+    const texts = [CONFIRMED_TRUST, ...SECURITY_FACTS];
+    for (const t of texts) {
+      for (const m of t.matchAll(/(\S+)\s(못 봐요|알 수 없어요)/g)) expect(m[1]).toBe("내용을");
+    }
+    const intro = stripComments(read(`${MAIN}/layout/onboarding/welcome-intro.tsx`));
+    expect(intro).toContain(`>${CONFIRMED_TRUST}<`);
+    expect(intro).not.toContain("원하면 암호화 동기화");
+  });
+  it("금지어 0 — 신뢰 줄·보안 사실·목록 컴포넌트", () => {
+    const srcs = [CONFIRMED_TRUST, ...SECURITY_FACTS, stripComments(read(`${MAIN}/layout/onboarding/welcome-intro.tsx`)), stripComments(read(`${MAIN}/layout/ui/security-fact-list.tsx`))];
+    for (const t of srcs) for (const w of BANNED) expect(t).not.toContain(w);
   });
 });
 
@@ -128,5 +171,28 @@ describe("스크린샷 업로드 박스 4종 동일(완료 기준 3·9)", () => 
     const src = read(rel);
     expect(src).toContain('import { SCREENSHOT_UPLOAD_NOTICE } from "@/config/security-copy";');
     expect(src).toContain(BOX);
+  });
+});
+
+describe("meta·OG·manifest 확정 문구(5.197 #408, ceo-challenge §2 3~6)", () => {
+  it("title·description·manifest description 글자 단위 일치", () => {
+    expect(APP_CONFIG.meta.title).toBe("시크릿에셋 — 로그인 없이 내 기기에 저장하는 자산 관리");
+    expect(APP_CONFIG.meta.description).toBe(
+      "계좌 연동 없이 여러 증권사 주식과 코인·현금·부동산·대출을 한 화면에 모아 보세요. 로그인 없이 내 기기에 저장되고, 동기화는 기기에서 암호화해 보내요(종단간 암호화).",
+    );
+    expect(manifest().description).toBe("로그인 없이 내 기기에 저장하는 자산 금고");
+  });
+  it("keywords는 '오프라인 자산관리' 1개만 빠지고 나머지 순서 유지", () => {
+    expect([...APP_CONFIG.meta.keywords]).toEqual([
+      "자산관리", "개인자산관리", "순자산", "자산추적", "포트폴리오",
+      "부동산관리", "주식관리", "암호화폐관리", "대출관리", "현금자산",
+      "프라이버시 자산관리", "로그인없이 자산관리",
+      "자산 금고", "자산 현황", "시크릿에셋", "SecretAsset", "안전한 자산 관리",
+    ]);
+  });
+  it("금지어 0", () => {
+    for (const t of [APP_CONFIG.meta.title, APP_CONFIG.meta.description, ...APP_CONFIG.meta.keywords, String(manifest().description)]) {
+      for (const w of BANNED) expect(t).not.toContain(w);
+    }
   });
 });

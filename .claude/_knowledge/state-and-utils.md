@@ -583,6 +583,8 @@ isMixedSections(raw)  // 국내(또는 기타)와 해외 section 공존
 
 ### config/security-copy.ts (#4.38) — 보안 안내 문구 **단일 출처**
 - `SECURITY_COPY`(카드 3 `{ id: local|sync|admin, title, desc }`, 웰컴 보안 상세·앱가이드 공용), `APP_GUIDE_SECURITY_DESC`, `SYNC_MENU_SECURITY_DESC`(동기화 메뉴 설명 마지막 문장), `SCREENSHOT_UPLOAD_NOTICE`(업로드 박스 4종). 텍스트만(React·아이콘 import 없음)
+- **`SECURITY_FACTS`**(5.197 #408): 보안 사실 4줄 `readonly string[]` — 웰컴 보안 상세·앱가이드가 `SecurityFactList`로 렌더. ①=`SECURITY_COPY` local desc, ②=sync desc 첫 문장(잘라 씀), ③=`DEVICE_ENCRYPTION_COPY.factAdmin`(유일한 새 문장, '저장·전송' WORD JOINER), ④=`SCREENSHOT_UPLOAD_NOTICE`. 문구는 CEO 확정 문구표(2026-12-03)와 글자 단위 고정 테스트. '못 봐요·알 수 없어요' 앞은 항상 '내용을'(C26). 금지어 목록(오프라인·아무것도·절대·누구도·완벽·이중·해킹·100%·은행급·Zero-Knowledge·'기기에 암호화 저장'·'PIN으로 암호화'·'서버 저장 없는' 등)은 `security-copy.test.tsx` `BANNED`
+- `config/app.ts` meta(5.197): title `시크릿에셋 — 로그인 없이 내 기기에 저장하는 자산 관리`, description은 확정 문구(JSON-LD 연동), keywords에서 `오프라인 자산관리` 삭제. `app/manifest.ts` description `로그인 없이 내 기기에 저장하는 자산 금고`
 - **동기화 암호화 설명 5문장은 `DEVICE_ENCRYPTION_COPY` 한 블록**(대표 지시로 실제 방식 기준 명칭 확정: "기기에서 암호화하는 동기화", 본문은 "기기에서 암호화…(종단간 암호화)"). 바꿀 때 블록만 교체. 옛 표현 재유입은 테스트가 `src/` 전체에서 막는다. "관리자도 알 수 없어요"는 동기화 자산 한정. "저장·전송"은 `\u2060` 묶음
 - 근거 1줄: 자산 암호화는 AES-256-GCM 1겹(기기 종단) + 전송 구간 HTTPS = "기기 종단 암호화 + 전송 구간 암호화". 새 안내 문구에 "서버"를 주어로 한 역할 나열 금지
 
@@ -659,7 +661,7 @@ getInitials(str): string                // "홍길동" → "홍"
 
 ```typescript
 track(name: GaEvent, params?: GaParams): void     // 이벤트 22종 union. 전송 = { page_title, page_location }만(맞춤 매개변수 전송 없음)
-trackScreen(viewKey): void                        // 직전 화면이 있으면 직전 title·경로의 screen_leave(비예약 커스텀 이벤트)를 먼저(#131: 직전 화면 참여 시간 _et 귀속), 이어 page_view(/v/<viewKey>, page_title=SCREEN_TITLES). 같은 화면 연속 호출 무시
+trackScreen(viewKey): void                        // 화면 키 `welcome:security`(title `웰컴·보안 자세히`, 5.197)는 웰컴 보안 상세 펼침 1회 전용. 직전 화면이 있으면 직전 title·경로의 screen_leave(비예약 커스텀 이벤트)를 먼저(#131: 직전 화면 참여 시간 _et 귀속), 이어 page_view(/v/<viewKey>, page_title=SCREEN_TITLES). 같은 화면 연속 호출 무시
 featureTitleOf(eventName, params, currentScreenKey): string | undefined  // 순수. 이벤트→사용 기능 이름. 매핑 없으면 현재 화면 title, 그것도 없으면 undefined(title 생략)
 trackThemeMode(mode): void                        // #4.42 theme_mode("다크/라이트 모드 사용") 세션당 모드별 1회, 체험 0. 앱 시작=navigation-context, 전환=settings-page
 trackAssetSave(params, prevAssetCount): void      // asset_save + 기기당 1회 first_asset_saved(gaFlags)
