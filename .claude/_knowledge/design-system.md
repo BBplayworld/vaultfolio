@@ -144,7 +144,7 @@
 `--radius: 0.75rem`(12px) 기준. `rounded-sm`(8) `rounded-md`(10) `rounded-lg`(12) `rounded-xl`(16) `rounded-2xl`(20, `--radius-2xl` 신규).
 - **동심 radius**: 바깥 컨테이너가 둥글면 안쪽 요소는 더 작은 radius로 정렬(바깥 `rounded-xl` → 안쪽 `rounded-lg`).
 - 역할표: 카드 `xl` / 내부박스·컨트롤(Button·Input·Select) `lg` / 다이얼로그·시트·배너·Drawer 상단 `2xl` / 칩·배지·점·키패드 `full`. 세그먼트 트랙(`tabList1` xl, p-1.5) 안 트리거는 `md`. Select content `lg`(p-1 안 item `sm`), Popover `xl`.
-- 장식용 색 그림자·그라데이션 금지(그림자는 중립 검정 저불투명). 컬러 아이콘 칩 금지 — 아이콘은 단색, 의미는 색·굵기로. 폰트는 시스템 스택 `--font-sans`(Inter 제거, 외부 폰트 로드 0).
+- 장식용 색 그림자·그라데이션 금지(그림자는 중립 검정 저불투명). **예외(5.198 #410, 웰컴 한정·다른 화면 확산 금지)**: 웰컴 홈 미리보기 폰 프레임 — radius 32/26px(역할표 최대 2xl=20 초과, PWA 안내 삽화와 같은 그림 요소 예외), 뒤 `--brand` 28% radial 빛, 모바일 버튼 쪽 `--background` 20px 흐림. 컬러 아이콘 칩 금지 — 아이콘은 단색, 의미는 색·굵기로. 폰트는 시스템 스택 `--font-sans`(Inter 제거, 외부 폰트 로드 0).
 
 ### 3.3 고도(elevation) — 테두리보다 그림자
 - 면 분리는 **배경 톤차(`bg-muted/40`, `bg-card/50`) → 그림자** 순으로. 테두리는 최후.
@@ -187,6 +187,7 @@
 
 ## 5. 컴포넌트 규약
 
+- **웰컴 주 CTA(5.198 #410, 웰컴 한정)**: 첫 화면 단일 주 행동 = `Button variant="brand" size="lg"` + `WELCOME_PRIMARY_CTA`(`h-12 w-full gap-2 text-base font-semibold shadow-lg`, 끝 `ArrowRight`), 묶음 `max-w-sm`. 보조는 `secondary` 40px 1개. Button 사이즈에 48px를 추가하지 않는다 — 다른 화면에 쓰지 않는다. 같은 자리의 체험 복귀 화면은 등록이 이 토큰을 쓰고, 둘러보기는 `min-h-10` 글자 버튼.
 - **버튼**: 확인·제출 = `variant="brand"`. 보조·취소·리스트 내 아이콘(수정/삭제/나누기) = `variant="secondary"`(테두리 없는 플랫). `outline` 신규 사용 지양. 카드 액션 아이콘 버튼 = `size="icon" variant="secondary"` + `ASSET_THEME.cardActionButton`(size-7.5 sm:size-8.5). `Button`은 누름 피드백 `active:not-disabled:scale-[0.96]` 내장(link·`static` 제외).
 - **헤더 아이콘 진입 버튼(인증카드)** = brand 인디고 채움 `bg-brand text-white`(공용 상수 `HEADER_ENTRY_BTN_BRAND`, `MAIN_PALETTE[0]` = 하단 업데이트 버튼과 같은 색 — 대표 결정 #4.66 R8, R7 foreground 반전 폐기). hover `opacity-85`·누름 `scale-[0.96]`·40/44px 히트영역.
 - **키패드(잠금 화면)**: 테두리·배경 없는 72px 숫자(`text-2xl font-medium`), 눌림만 `active:bg-muted` 원형. 낮은 화면(`max-height:620px`) 64px.
