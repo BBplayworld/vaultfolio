@@ -2,6 +2,7 @@
 
 import { Download } from "lucide-react";
 import { MAIN_PALETTE } from "@/config/theme";
+import { track } from "@/lib/analytics/ga";
 import { PwaInstallFlow } from "./pwa-install-flow";
 
 const ICON_BTN = "inline-flex items-center justify-center h-10 sm:h-11 w-10 sm:w-11 rounded-lg shrink-0 transition-opacity hover:opacity-85";
@@ -12,7 +13,10 @@ export function PwaInstallButton() {
     <PwaInstallFlow>
       {({ onClick }) => (
         <button
-          onClick={onClick}
+          onClick={() => {
+            track("feature_use", { category: "install_icon_tap" });
+            onClick();
+          }}
           // 359px 이하에서는 숨겨 헤더 한 줄(상세|성과|투자)이 겹치지 않게 한다(#263 R-2). 설치 안내는 설정 > 알림·웰컴에 있다
           className={`${ICON_BTN} border-none text-white max-[358px]:hidden`}
           style={{ backgroundColor: MAIN_PALETTE[0] }}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Share, SquarePlus, AlertTriangle, Copy, Check, ChevronDown, CheckCircle2 } from "lucide-react";
+import { Share, SquarePlus, AlertTriangle, Copy, Check, ChevronDown, CheckCircle2, CircleHelp } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,7 @@ function step2Text(browser: GuideBrowser) {
 
 /**
  * 통합 설치 가이드 콘텐츠 — 접속 환경 자동감지.
- * 모바일(iOS·Android): 감지 브라우저 3단계 애니메이션 + 단계 설명. PC: 재설치 문제해결 안내.
+ * 모바일(iOS·Android): 감지 브라우저 3단계 애니메이션 + 단계 설명. PC: 설치 방법 2줄 + 접힘 문제해결(#418).
  * 하단에 접이식 "설치가 안 되나요?" 섹션(환경별 문제해결)·작은 브라우저 재선택 링크.
  */
 export function InstallGuideContent({
@@ -69,19 +69,39 @@ export function InstallGuideContent({
   const handleCopyAppsLink = async () => {
     try {
       await navigator.clipboard.writeText("chrome://apps");
-      setCopied(true);
-      toast.success("복사되었습니다. 크롬 주소창에 붙여넣고 이동해주세요.");
+      setCopied(true); // 성공은 버튼 안 '복사됨'으로만 알린다(토스트 0, #418)
       setTimeout(() => setCopied(false), 2000);
     } catch {
       toast.error("주소 복사에 실패했습니다.");
     }
   };
 
-  // ── PC: 단계 애니메이션 없음 → 재설치 문제해결 안내가 본문 ──
+  // ── PC: 단계 애니메이션 없음 → 설치 방법 2줄이 본문, 문제해결은 접힘(#418 B1) ──
   if (env.platform === "pc") {
     return (
       <div className={className}>
-        <PcTroubleshooting copied={copied} onCopy={handleCopyAppsLink} />
+        <ul data-testid="pwa-guide-pc-steps" aria-label="설치 방법" className="space-y-2">
+          <li data-testid="pwa-guide-pc-step-chromium" className="rounded-xl bg-muted/40 p-3 text-sm leading-relaxed text-muted-foreground text-pretty">
+            <span className="font-semibold text-foreground">Chrome·Edge·웨일:</span> 주소창 오른쪽 설치 아이콘을 누르거나, 브라우저 메뉴에서{" "}
+            <span className="font-semibold text-foreground">{"'앱 설치'·'설치'"}</span>를 고르세요.
+          </li>
+          <li data-testid="pwa-guide-pc-step-safari" className="rounded-xl bg-muted/40 p-3 text-sm leading-relaxed text-muted-foreground text-pretty">
+            <span className="font-semibold text-foreground">Mac Safari:</span> 메뉴 막대{" "}
+            <span className="font-semibold text-foreground">{"'파일 → Dock에 추가'"}</span>(macOS Sonoma 이상).
+          </li>
+        </ul>
+        <Collapsible open={troubleOpen} onOpenChange={setTroubleOpen} className="mt-4 rounded-xl bg-muted/10">
+          <CollapsibleTrigger
+            data-testid="pwa-guide-pc-trouble"
+            className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="flex items-center gap-2"><CircleHelp className="size-4 text-muted-foreground" /> 설치 아이콘이 안 보이나요?</span>
+            <ChevronDown className={`size-4 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${troubleOpen ? "rotate-180" : ""}`} />
+          </CollapsibleTrigger>
+          <CollapsibleContent data-testid="pwa-guide-pc-trouble-body" className="px-4 pb-4">
+            <PcTroubleshooting copied={copied} onCopy={handleCopyAppsLink} />
+          </CollapsibleContent>
+        </Collapsible>
       </div>
     );
   }
@@ -240,11 +260,11 @@ function MobileTroubleshooting() {
   );
 }
 
-/** PC 문제해결 — 시크릿모드·재설치(chrome://apps)·Firefox */
+/** PC 문제해결(접힘 본문) — 시크릿모드 → Firefox → 재설치(chrome://apps 수동 복사) */
 function PcTroubleshooting({ copied, onCopy }: { copied: boolean; onCopy: () => void }) {
   return (
-    <div className="space-y-4 text-sm">
-      <div className="rounded-xl bg-amber-500/5 p-4 flex gap-3 items-start text-amber-700 dark:text-amber-400">
+    <div className="space-y-3 text-sm">
+      <div className="rounded-lg bg-amber-500/5 p-3 flex gap-3 items-start text-amber-700 dark:text-amber-400">
         <AlertTriangle className="size-5 shrink-0 mt-0.5" />
         <div className="space-y-1">
           <p className="font-semibold">시크릿 모드(사생활 보호 모드) 설치 불가</p>
@@ -254,29 +274,28 @@ function PcTroubleshooting({ copied, onCopy }: { copied: boolean; onCopy: () => 
         </div>
       </div>
 
-      <div className="flex items-start gap-3 border-t pt-4">
-        <span className="shrink-0 size-5.5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold mt-0.5">!</span>
-        <div className="text-muted-foreground leading-relaxed space-y-2 flex-1">
-          <p className="text-amber-600 dark:text-amber-400 font-semibold">아이콘만 지운 뒤 재설치가 안 될 때</p>
-          <p>브라우저에 기존 설치 기록이 남은 상태입니다. <strong className="font-semibold text-foreground">앱 관리 주소(chrome://apps)가 자동 복사되었습니다.</strong> 복사되지 않았다면 아래 버튼으로 복사해 주세요.</p>
-          <div className="flex items-center gap-2 my-2 bg-muted/60 rounded-lg p-2">
-            <code className="text-sm font-mono text-foreground flex-1 select-all pl-1">chrome://apps</code>
-            <Button type="button" size="sm" variant="ghost" onClick={onCopy} className="h-8 px-3 text-sm gap-1">
-              {copied ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
-              {copied ? "복사됨" : "주소 복사"}
-            </Button>
-          </div>
-          <p>이동 후 목록에서 <span className="text-foreground font-semibold">시크릿에셋</span>을 우클릭 → <span className="text-foreground font-semibold">[Chrome에서 제거]</span> 후, 이 페이지를 새로고침(<span className="font-mono border px-1.5 py-0.5 rounded bg-muted">F5</span>)해 주세요.</p>
-        </div>
-      </div>
-
-      <div className="rounded-xl bg-amber-500/5 p-4 flex gap-3 items-start text-amber-700 dark:text-amber-400">
+      <div className="rounded-lg bg-amber-500/5 p-3 flex gap-3 items-start text-amber-700 dark:text-amber-400">
         <AlertTriangle className="size-5 shrink-0 mt-0.5" />
         <div className="space-y-1">
           <p className="font-semibold">Firefox 등 일부 브라우저 미지원</p>
           <p className="leading-relaxed text-amber-600/95 dark:text-amber-400/90">
             Firefox 등은 PWA 설치를 지원하지 않습니다. Chrome·Edge·웨일로 열어 설치해 주세요.
           </p>
+        </div>
+      </div>
+
+      <div className="border-t pt-3">
+        <div className="text-muted-foreground leading-relaxed space-y-2">
+          <p className="text-foreground font-semibold">아이콘만 지운 뒤 재설치가 안 될 때</p>
+          <p>브라우저에 기존 설치 기록이 남은 상태입니다. 아래 버튼으로 앱 관리 주소를 복사해 새 탭 주소창에 붙여넣어 주세요.</p>
+          <div className="flex items-center gap-2 my-2 bg-muted/60 rounded-lg p-2">
+            <code className="text-sm font-mono text-foreground flex-1 select-all pl-1">chrome://apps</code>
+            <Button type="button" size="sm" variant="ghost" onClick={onCopy} data-testid="pwa-guide-apps-copy" className="h-10 px-3 text-sm gap-1">
+              {copied ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
+              {copied ? "복사됨" : "주소 복사"}
+            </Button>
+          </div>
+          <p>이동 후 목록에서 <span className="text-foreground font-semibold">시크릿에셋</span>을 우클릭 → <span className="text-foreground font-semibold">[Chrome에서 제거]</span> 후, 이 페이지를 새로고침(<span className="font-mono border px-1.5 py-0.5 rounded bg-muted">F5</span>)해 주세요.</p>
         </div>
       </div>
     </div>

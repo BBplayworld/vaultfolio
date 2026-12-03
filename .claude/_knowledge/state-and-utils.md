@@ -1050,6 +1050,7 @@ cancelThenRefetchProfit(queryClient)                          // ["profit"] 취�
 
 ### 첫 저장 설치 안내 신호·판정 (`src/lib/pwa/first-save-signal.ts` · `install-nudge-policy.ts`, #4.45 #78)
 - `markFirstSave()`는 `ga.ts trackAssetSave`의 첫 저장 판정 분기(`writeFlags` 직후)에서만 호출 — 모듈 메모리뿐(새 저장 키·gaFlags 쓰기 추가 0, 새로고침 시 소멸). `dismissInstallNudge`·`markNudgeShown`(노출 GA 세션당 1회)·`subscribeFirstSave`(`useSyncExternalStore`용)
+- (5.201 #418) `pickInstallNudgeVariant({firstSave, previousVisitDate, today, revisitDone})` → `"first-save"|"revisit"|null`. 재방문 1회 기록은 기존 `feature_usage.dismissedTipIds`에 `INSTALL_REVISIT_TIP_ID`(`"install-revisit"`) — 새 저장 키·필드 0, 구버전은 모르는 id 무시(롤백 무해). 보이는 순간·첫 카드 추가하기 때 기록, `revisitDone`은 마운트 때 1회 읽어 이번 노출 유지
 - `shouldShowInstallNudge(input)` 순수 함수: 신호·미닫힘·체험 아님·인앱 아님·모바일·`isIOS||isInstallable`·홈·자산≥1·`tutorialFinished===true`·마법사/다이얼로그 없음. `isTutorialFinished`는 `skipStep`/`skipAllTutorialSteps`로도 true
 
 ### 연말 세금 시즌 판정 (`src/lib/tax-utils.ts`, #4.45 #79)

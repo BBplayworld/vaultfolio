@@ -31,3 +31,29 @@ export function shouldShowInstallNudge(i: InstallNudgeInput): boolean {
     !i.dialogOpen
   );
 }
+
+/** 재방문 설치 안내(#418) 기기당 평생 1회 기록 id — 기존 feature_usage.dismissedTipIds에 넣는다(새 저장 키·필드 0) */
+export const INSTALL_REVISIT_TIP_ID = "install-revisit";
+
+export type InstallNudgeVariant = "first-save" | "revisit";
+
+export interface InstallNudgeVariantInput {
+  /** 첫 저장 세션 신호(first-save-signal) */
+  firstSave: boolean;
+  /** 지난 접속일(secretasset_last_visit_date, 마운트 시 캡처) */
+  previousVisitDate: string | null;
+  /** 오늘(KST YYYY-MM-DD) */
+  today: string;
+  /** 마운트 시점에 읽은 install-revisit 기록 여부 — 보이는 순간 기록해도 이번 노출은 유지 */
+  revisitDone: boolean;
+}
+
+/**
+ * 어떤 설치 안내 카드인지 판정(#418). 첫 저장 세션이면 기존 카드, 아니면 두 번째 이후 방문(지난 접속일 < 오늘)에서 재방문 카드 1회.
+ * 나머지 노출 조건(모바일·홈·자산·체험·인앱·마법사·다이얼로그)은 shouldShowInstallNudge가 그대로 판정한다.
+ */
+export function pickInstallNudgeVariant(i: InstallNudgeVariantInput): InstallNudgeVariant | null {
+  if (i.firstSave) return "first-save";
+  if (i.previousVisitDate && i.previousVisitDate < i.today && !i.revisitDone) return "revisit";
+  return null;
+}

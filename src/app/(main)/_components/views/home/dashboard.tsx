@@ -35,6 +35,7 @@ import { useLatestAssetGrade } from "@/hooks/use-latest-asset-grade";
 import { useQuery } from "@tanstack/react-query";
 import { SKELETON_FILL } from "@/components/ui/skeleton";
 import { fetchProfitRef, readCompleteProfitCache } from "@/lib/finance/profit-utils";
+import { InstallNudge } from "../../pwa/install-nudge";
 import {
   buildMyStockRows, myStockAriaLabel, myStockLineState, myStockQueryKey, myStockTickerList, pickMyStockToday,
   type MyStockLineState, type MyStockPick,
@@ -362,6 +363,7 @@ export function NetAssetSummaryBox({
   myStock,
   priceAsOf,
   composeSlot,
+  nudgeSlot,
   showLegend = false,
 }: {
   netAsset: number;
@@ -375,6 +377,8 @@ export function NetAssetSummaryBox({
   visibleTabs?: { value: string; label: string }[];
   /** 필터 칸이 없을 때 그 자리에 그릴 블록(#250 홈 전용 — 웰컴·인증카드는 넘기지 않아 diff 0) */
   composeSlot?: ReactNode;
+  /** Hero 상자 바로 아래에 겹쳐 띄울 설치 안내 카드(#418 홈 전용 — 웰컴·인증카드는 넘기지 않아 diff 0) */
+  nudgeSlot?: ReactNode;
   screenshotMode?: boolean;
   /** 도넛 범례 표시(웰컴 미리보기만 true, 5.197 R1) — 인증카드·홈은 넘기지 않아 diff 0 */
   showLegend?: boolean;
@@ -600,6 +604,8 @@ export function NetAssetSummaryBox({
         {myStock && !screenshotMode && <MyStockLine value={myStock} underFold={showLine && open} />}
         {/* '언제 시세'(#309) — 카드 맨 아래 각주, 금액 전체의 출처라 숫자·변동·원인 뒤(ui.md 2장) */}
         {priceAsOf && !screenshotMode && <PriceAsOfLine value={priceAsOf} className="mt-2" />}
+        {/* 설치 안내(#418) — Hero가 relative라 기준점. absolute라 레이아웃 이동 0, 탭 순서는 Hero 다음 */}
+        {!screenshotMode && nudgeSlot}
       </div>
 
       {visibleTabs.length > 1 && onSegmentClick && (
@@ -1000,6 +1006,7 @@ export function Dashboard() {
                   onSegmentClick={handleSegmentClick}
                   visibleTabs={visibleTabs}
                   composeSlot={composeKind ? <HomeCompose kind={composeKind} /> : undefined}
+                  nudgeSlot={<InstallNudge />}
                   grade={latestGrade}
                   onGradeClick={() => navigate({ type: "activity", tab: "report" })}
                   market={market}

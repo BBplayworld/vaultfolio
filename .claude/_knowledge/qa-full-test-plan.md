@@ -548,7 +548,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - 👤 **iOS(Safari·크롬·웨일 등)·Android(크롬·웨일·삼성인터넷)**: 설치 버튼 클릭 → PIN 입력 → "추가 방법 보기" → `iosStep` 가이드(`detectBrowserEnv` 감지 브라우저의 설치 애니메이션 + step1/step2) 노출. `navigator.share()` 호출 없음, Safari 한정 문구 없음 확인. 오감지 시 "다른 브라우저인가요?" 칩으로 재선택
 - 👤 가이드 step SVG·문구가 실제 스샷과 일치하는지(브라우저별 공유/메뉴 진입 위치). 칩 재선택 시 애니메이션·step 문구가 즉시 해당 브라우저로 갱신
 - 👤 **인앱 브라우저(카카오톡·인스타·페북·라인 등)**: 설치 버튼 클릭 → `inAppStep` 가이드(메뉴→다른 브라우저로 열기→앱 설치) 노출, 현재 URL 클립보드 복사 시도 확인
-- 👤 **설치 불가 상태(고스트)**: PC에서 `beforeinstallprompt` 없을 시 `guideStep`(제목 "앱 설치 가이드") + `InstallGuideContent` PC 문제해결 노출 — 시크릿모드 불가 콜아웃, `chrome://apps` 자동/수동 복사, Firefox 미지원 주의. 모바일은 접이식 "설치가 안 되나요?"에 인앱·재설치 안내
+- 👤 **설치 불가 상태(고스트)**: PC에서 `beforeinstallprompt` 없을 시 `guideStep`(제목 "앱 설치 가이드") + `InstallGuideContent` PC 문제해결 노출 — 시크릿모드 불가 콜아웃, (5.201 #418) 첫 줄 설치 방법 2줄·접힘 '설치 아이콘이 안 보이나요?'(기본 닫힘) 안 시크릿 → Firefox → 재설치(`chrome://apps` 수동 복사만, 자동 복사·토스트 0). 모바일은 접이식 "설치가 안 되나요?"에 인앱·재설치 안내
 - 👤 PWA 외부 공유 대상(Web Share Target)을 통해 자산 동기화 링크가 공유 되었을 때, 진입 즉시 쿼리 파라미터(`url`/`text`)에서 해시를 추출하여 연결/복구 창으로 즉각 라우팅하는지 확인
 
 #### 인앱 브라우저 하드 게이트 (R22)
@@ -570,7 +570,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - 👤 **P2 iOS/인앱**: iOS=PIN/코드 준비 후 `iosStep`(STEP1 홈추가 + STEP2 코드 붙여넣기), 인앱=`inAppStep`(외부 브라우저 유도+URL 복사)
 - 👤 **P3 동기화 기기 설치**: isSyncMode → PIN 입력란 없음, "설치하기" 후 `sync:<assetId>` 자동 복사. 새 기기 앱 첫 실행 → `PwaConnectPrompt`에 붙여넣기 → 금고 암호로 복원(F-CLOUD-SYNC S4)
 - 👤 **P4 비동기화 설치**: PIN 4자리 → `share:` 코드 자동 복사 → 새 기기에서 붙여넣기 → PIN 입력 복원
-- 👤 **P5 설치불가 고스트(PC)**: `beforeinstallprompt` 없음 → `chrome://apps` 자동 복사 + `guideStep`(InstallGuideContent PC 문제해결)
+- 👤 **P5 설치 신호 없음(PC)**: `beforeinstallprompt` 없음 → 자동 복사 없이 `guideStep`(설명 '지금 브라우저에서 설치하는 방법이에요.' + 설치 방법 2줄 + 접힘 문제해결, 5.201 #418)
 - 👤 **PWA 홈 락업(#4.66 logo-spec·R6·R8)** — standalone 홈 맨 위 줄 왼쪽 Leckerli One S(파비콘과 같은 모양) + "시크릿에셋": 375 S 잉크 높이 15.25±0.2·워드마크 13±0.1, S 잉크 좌측 = 카드 외곽 12 − 0.4(lg 48 − 0.46), 잉크 간격 4.76±0.2(lg S 17.6·간격 5.49), 두 잉크 중심 차 0.25(lg 0.3), 심볼·워드마크 같은 색(`--brand-logo` 다크 #F2F3F6/라이트 #111111), 320 가로 스크롤 0·인증카드와 겹침 0. 브라우저 모드는 심볼만 32px 박스
 
 ### F-4.85. 첫 등록 준비·정돈 묶음 (#4.85, #166)
@@ -764,7 +764,9 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - ⚙ `trackAssetSave` 첫 저장 판정(create·직전 0건·플래그 없음)에서만 신호 on(gtag 없어도), 기존 보유·update·플래그 있음은 off. 새 저장 키 0
 - ⚙ `shouldShowInstallNudge` 조건 1개씩 false면 미노출(체험·인앱·데스크톱·홈 아님·마법사/다이얼로그). **튜토리얼 종료 조건 없음**(4.85) — 튜토리얼이 남은 첫 저장 세션에도 1회 노출, 카드가 보이는 동안 튜토리얼 말풍선은 숨고 닫으면 이어짐(`install-nudge-first-save.test.ts`). `manifest.ts` 아이콘 3항목·lang ko·categories finance·id/start_url/scope/share_target 불변
 - 👤 375 iOS UA 새 세션에서 첫 저장→홈에서 카드 1개(튜토리얼 말풍선과 겹치지 않음), 추가하기→기존 PIN 다이얼로그(카드 숨김·다이얼로그 유지), 나중에→카드만 사라짐, 새로고침·재저장 시 재노출 0, 상단바 가로 클리핑·레이아웃 회귀 없음
-- 테스트: `src/lib/__tests__/install-nudge-policy.test.ts`, `manifest.test.ts`, `ga.test.ts`
+- ⚙ (5.201 #418) **재방문 1회**: 첫 저장 세션이 아니고 지난 접속일<오늘·`install-revisit` 미기록이면 같은 카드(`data-variant=revisit`). 보이는 순간 `dismissedTipIds`에 `install-revisit` 기록(새로고침 재노출 0, 노출 세션 안에서는 닫기 전까지 유지), 첫 카드 추가하기도 같은 기록. GA `install_nudge_revisit`·`_tap`. 같은 날 재방문·첫 방문·체험·인앱·standalone·768+·자산 0 미노출
+- ⚙ (5.201) 카드 위치 = Hero 상자 아래 12px(좌우 12px), 순자산 숫자 교차 0, 닫기 전후 Hero·도넛 top 차 0. iOS 다이얼로그 첫 문장 '홈 화면 앱은 브라우저와 저장 공간이 따로예요. 지금 자산을 앱으로 옮겨 갈게요.' 상단 바 설치 아이콘 누름 `install_icon_tap`
+- 테스트: `src/lib/__tests__/install-nudge-policy.test.ts`, `install-nudge-revisit.test.ts`, `pwa-install-cleanup.test.ts`, `pwa/__tests__/pc-install-guide.test.tsx`, `manifest.test.ts`, `ga.test.ts`
 
 ### F-HOLDINGS-RESYNC. 스크린샷으로 보유 현황 맞추기 ([holdings-resync-dialog.tsx](../../src/app/(main)/_components/forms/asset-update/screenshot/holdings-resync-dialog.tsx)) — #4.50 #91
 - 항목 선택 칸(#5.103): 고른 뒤 트리거 두 줄 모두 좌측 정렬·말줄임, 높이 40px, 320·360·375에서 수량 줄이 보임. 목록 안 2줄 표시는 그대로.

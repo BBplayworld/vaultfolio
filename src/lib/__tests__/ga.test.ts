@@ -151,6 +151,9 @@ describe("featureTitleOf 매핑", () => {
     ["feature_use", { category: "app_guide" }, "앱 가이드 열기"],
     ["feature_use", { category: "install_nudge" }, "설치 안내"],
     ["feature_use", { category: "install_nudge_tap" }, "설치 안내 누름"],
+    ["feature_use", { category: "install_nudge_revisit" }, "설치 안내·재방문"], // #418
+    ["feature_use", { category: "install_nudge_revisit_tap" }, "설치 안내·재방문 누름"],
+    ["feature_use", { category: "install_icon_tap" }, "설치 아이콘 누름"],
     ["feature_use", { category: "sync_overwrite_notice" }, "동기화 덮임 알림"],
     ["feature_use", { category: "sync_overwrite_undo" }, "동기화 되돌리기"],
     ["feature_use", { category: "resync_start" }, "보유 현황 맞추기 시작"],
