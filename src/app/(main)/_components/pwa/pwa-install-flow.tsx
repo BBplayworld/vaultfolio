@@ -208,18 +208,8 @@ export function PwaInstallFlow({ children }: PwaInstallFlowProps) {
         setLoading(false);
       }
     } else {
-      // 설치 불가능 / 기존 설치 레지스트리 잔존 상태 (PC Chrome 고스트 등)
-      // PC Chrome/Edge 환경인 경우 주소 자동 복사
-      const isMobile = /Mobi|Android|iPhone/i.test(navigator.userAgent);
-      if (!isMobile) {
-        try {
-          await navigator.clipboard.writeText("chrome://apps");
-          toast.success("재설치 주소(chrome://apps)가 클립보드에 자동 복사되었습니다! 새 탭을 열어 붙여넣기(Ctrl+V)해 주세요.");
-        } catch (err) {
-          console.error("클립보드 복사 실패:", err);
-        }
-      }
-      // 통합 설치 가이드(환경별 + 문제해결)를 같은 다이얼로그로 노출
+      // 설치 신호 없음(처음 설치·기존 설치 기록 잔존 모두): 자동 복사 없이 환경별 설치 가이드를 연다(#418 B1).
+      // PC는 설치 방법이 먼저, chrome://apps 재설치는 접힘 안 수동 복사
       setPin("");
       setShareCode(null);
       setIosStep(false);
@@ -240,7 +230,12 @@ export function PwaInstallFlow({ children }: PwaInstallFlowProps) {
               {inAppStep ? <ExternalLink className="size-5 text-primary" /> : iosStep ? <Share className="size-5 text-primary" /> : guideStep ? <Smartphone className="size-5 text-primary" /> : <Download className="size-5 text-primary" />}
               {inAppStep ? "기본 브라우저에서 실행하기" : iosStep ? "시크릿에셋 앱 설치 가이드" : guideStep ? "앱 설치 가이드" : "홈 화면에 앱 설치"}
             </DialogTitle>
-            {guideStep && (
+            {guideStep && env.platform === "pc" && (
+              <DialogDescription className="text-sm text-muted-foreground leading-relaxed mt-1 text-pretty">
+                지금 브라우저에서 설치하는 방법이에요.
+              </DialogDescription>
+            )}
+            {guideStep && env.platform !== "pc" && (
               <DialogDescription className="text-sm text-muted-foreground leading-relaxed mt-1 text-pretty">
                 현재 접속 환경에 맞는 설치 방법입니다. 설치가 안 된다면 아래 <span className="font-semibold text-foreground">설치가 안 되나요?</span>를 펼쳐 확인해 주세요.
               </DialogDescription>
