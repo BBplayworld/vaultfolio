@@ -180,7 +180,8 @@ export function InvestView({ variant = "app", defaultIndex = "spx", asof, ratioL
   const [riseSel, setRiseSel] = useState<number | null>(null);
   const [periodOverride, setPeriodOverride] = useState<{ sy: number; ey: number } | null>(null);
   const mounted = useMounted();
-  const wide = useMediaQuery("(min-width: 1280px)");
+  // 5.200 ui-review 필수1: sections(가이드 한 줄 목록)는 1280+도 좁은 화면과 같게 — l3 중복·하락 미리 선택·wide 그림 높이 0
+  const wide = useMediaQuery("(min-width: 1280px)") && !sections;
   const chartRef = useRef<HTMLDivElement>(null);
   const stepRef = useRef<HTMLDivElement>(null);
   // 칸 선택기를 누를 때는 해 선택을 지우지 않는다(지수→세 지수 전환에서 고른 해를 넘기기 위해)
@@ -386,7 +387,7 @@ export function InvestView({ variant = "app", defaultIndex = "spx", asof, ratioL
       <YearTable key={idx} view={view} onOpen={() => once("invest_table")} />
     </div>
   );
-  const gridNode = <YearGrid key={`g-${idx}`} onYear={() => once("invest_year_pick")} view={view} period={period} showLevels={showLevels} question={QUESTION_HEAD.grid} />;
+  const gridNode = <YearGrid key={`g-${idx}`} onYear={() => once("invest_year_pick")} view={view} period={period} showLevels={showLevels} question={QUESTION_HEAD.grid} showPeriod={!sections || sections.some((s) => s.id === "period")} />;
   const periodNode = <PeriodCard key={`c-${idx}`} view={view} period={period} onChange={onPeriod} question={QUESTION_HEAD.period} ratioLink={variant === "app" && ratioLink ? () => once("invest_ratio") : undefined} mine={variant === "app" && firstBuyYear != null ? { year: firstBuyYear, onUse: () => once("invest_my_start") } : undefined} onRange={() => once("invest_range")} />;
   // 모바일(<768) 섹션 순서 = 질문 순서(P2). 순서·기본 펼침은 이 배열 한 곳에서만 바꾼다(R4.2 결과 반영용).
   // 기본 펼침 4개(P3): 첫 화면·크게 빠진 때·격자·기간 카드. `deeper`(하락 전 12개월·크게 오른 해, 연도별 표)는 접힘(저장 0)

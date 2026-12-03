@@ -11,8 +11,8 @@ import { InvestView, type InvestSection } from "@/app/(main)/_components/views/i
  *  기간 수익률·더 깊이 보기는 빼고 관련 글로 잇는다(GUIDE_RELATED). 다른 7편은 sections 없음 = 전체 그대로 */
 const MARKET_HISTORY_SECTIONS: InvestSection[] = [
   { id: "first" },
-  { id: "drops", fold: "크게 빠진 {n}번 — 바닥까지·전고점까지", rise: false },
-  { id: "grid", fold: "연도별 수익률 펼치기" },
+  { id: "drops", fold: "크게 빠진 {n}번 — 바닥까지\u2060·\u2060전고점까지" /* U+2060: 320에서 가운뎃점 뒤 줄바꿈 방지(C25) */, rise: false },
+  { id: "grid", fold: "연도별 수익률 격자" },
 ];
 
 /** 공개 가이드 `/guide/market-history`(#263): 본문 = 앱 투자 탭 컴포넌트 1벌. 기본 지수 S&P 500 고정(내 자산 판정 0), 가이드 전용 블록 0.

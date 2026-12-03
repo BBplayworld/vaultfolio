@@ -13,7 +13,7 @@ export interface FoldPanelProps {
   heading?: "h2" | "h3";
   /** 토글 버튼 모양(글자·여백·테두리). 높이는 최소 44px로 고정 */
   buttonClassName?: string;
-  /** 패널 안쪽 래퍼 클래스 */
+  /** 패널 안쪽 래퍼 클래스(여백 포함 가능 — 접힘 칸 안쪽이라 닫혀 있을 때 높이 0) */
   panelClassName?: string;
   className?: string;
   children: ReactNode;
@@ -48,7 +48,8 @@ export function FoldPanel({ label, testId, heading, buttonClassName = "", panelC
         {...(open ? {} : { inert: true, "aria-hidden": true })}
         className={`grid ease-out motion-safe:transition-[grid-template-rows,opacity,visibility] motion-safe:duration-300 ${open ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}
       >
-        <div className={`min-h-0 overflow-hidden ${panelClassName}`}>{children}</div>
+        {/* 여백은 잘리는 칸 안쪽에 둔다 — 닫힘 0fr에서 빈칸 0(qa R-1) */}
+        <div className="min-h-0 overflow-hidden">{panelClassName ? <div className={panelClassName}>{children}</div> : children}</div>
       </div>
     </div>
   );
