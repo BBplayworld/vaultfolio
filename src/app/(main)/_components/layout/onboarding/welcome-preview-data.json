@@ -1,17 +1,17 @@
 {
   "exchangeRates": { "USD": 1400, "JPY": 925 },
   "stocks": [
-    {"id": "preview-samsung", "category": "domestic", "name": "삼성전자", "ticker": "005930", "quantity": 65, "averagePrice": 61000, "currentPrice": 70000, "currency": "KRW"},
-    {"id": "preview-hynix", "category": "domestic", "name": "SK하이닉스", "ticker": "000660", "quantity": 5, "averagePrice": 150000, "currentPrice": 190000, "currency": "KRW"},
-    {"id": "preview-aapl", "category": "foreign", "name": "Apple", "ticker": "AAPL", "quantity": 12, "averagePrice": 185, "currentPrice": 225, "currency": "USD", "purchaseExchangeRate": 1335},
-    {"id": "preview-nvda", "category": "foreign", "name": "NVIDIA", "ticker": "NVDA", "quantity": 8, "averagePrice": 110, "currentPrice": 130, "currency": "USD", "purchaseExchangeRate": 1340},
-    {"id": "preview-pension", "category": "pension", "name": "TIGER 미국S&P500", "ticker": "360750", "quantity": 105, "averagePrice": 18000, "currentPrice": 21000, "currency": "KRW"},
-    {"id": "preview-isa", "category": "isa", "name": "KODEX 200", "ticker": "069500", "quantity": 40, "averagePrice": 34000, "currentPrice": 37000, "currency": "KRW"}
+    {"id": "preview-samsung", "category": "domestic", "name": "삼성전자", "ticker": "005930", "quantity": 520, "averagePrice": 61000, "currentPrice": 70000, "currency": "KRW"},
+    {"id": "preview-hynix", "category": "domestic", "name": "SK하이닉스", "ticker": "000660", "quantity": 40, "averagePrice": 150000, "currentPrice": 190000, "currency": "KRW"},
+    {"id": "preview-aapl", "category": "foreign", "name": "Apple", "ticker": "AAPL", "quantity": 24, "averagePrice": 185, "currentPrice": 225, "currency": "USD", "purchaseExchangeRate": 1335},
+    {"id": "preview-nvda", "category": "foreign", "name": "NVIDIA", "ticker": "NVDA", "quantity": 16, "averagePrice": 110, "currentPrice": 130, "currency": "USD", "purchaseExchangeRate": 1340},
+    {"id": "preview-pension", "category": "pension", "name": "TIGER 미국S&P500", "ticker": "360750", "quantity": 840, "averagePrice": 18000, "currentPrice": 21000, "currency": "KRW"},
+    {"id": "preview-isa", "category": "isa", "name": "KODEX 200", "ticker": "069500", "quantity": 320, "averagePrice": 34000, "currentPrice": 37000, "currency": "KRW"}
   ],
-  "realEstateValue": 535840000,
-  "loanValue": 20500000,
-  "cryptoValue": 7000000,
-  "cashValue": 13796000,
-  "dailyProfit": 38842,
-  "dailyProfitRate": 0.01
+  "realEstateValue": 432690000,
+  "loanValue": 118000000,
+  "cryptoValue": 56000000,
+  "cashValue": 95968000,
+  "dailyProfit": 247904,
+  "dailyProfitRate": 0.045
 }

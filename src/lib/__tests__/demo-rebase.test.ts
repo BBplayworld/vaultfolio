@@ -67,7 +67,7 @@ function welcomeComposition() {
 
 describe("체험 순자산 = 웰컴 미리보기 ±1% (안 B, demo_re_1.currentValue만)", () => {
   const welcome = welcomeComposition().net;
-  it("웰컴 합계 550,557,000원(기준값 확인, 5.197 C27 체험 기준으로 맞춤)", () => expect(welcome).toBe(550_557_000));
+  it("웰컴 합계 550,610,000원(기준값 확인, 5.197 C27 체험 기준 → 5.198 비중 재조정 값)", () => expect(welcome).toBe(550_610_000));
   it("체험 JSON 가격 기준 순자산이 웰컴 합계 ±1% 안", () => {
     const net = computeNetAsset(load().assetData, BASE).netAsset;
     expect(Math.abs(net - welcome) / welcome).toBeLessThanOrEqual(0.01);
