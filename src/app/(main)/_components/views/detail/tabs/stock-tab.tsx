@@ -1029,9 +1029,7 @@ export function StockCategorySection({
                 return (
                   <div key={stock.id} data-testid={screenshotMode ? undefined : "stock-legend-item"} className="flex items-center gap-1">
                     <span className="size-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
-                    {/* 5.199 #414: 일반 화면 360 미만만 상세 행 이름과 같은 규칙(어절 단위·최대 2줄) — 320 2열 칸에서 'KODEX 200' 등 말줄임을 줄인다.
-                        360 이상은 main과 같은 한 줄 truncate(#343 첫 화면 종목 노출 — 범례 높이 늘리지 않음, qa D-1). 같은 숫자 쌍 360(C99). 인증카드는 한 줄 그대로 */}
-                    <span className={`${legendTextCls} text-foreground ${screenshotMode ? "truncate" : "min-w-0 max-[360px]:break-keep max-[360px]:line-clamp-2 max-[360px]:[overflow-wrap:anywhere] min-[360px]:truncate"}`} title={screenshotMode ? undefined : stock.name}>{stock.name}</span>
+                    <span className={`${legendTextCls} text-foreground truncate`}>{stock.name}</span>
                     {/* % 글자는 foreground — 팔레트 색 글자는 라이트에서 4.5:1 미달(5.174). 색은 점·막대가 전한다 */}
                     <span className={`${legendTextCls} text-foreground font-bold tabular-nums shrink-0`}>{pct.toFixed(1)}%</span>
                   </div>
