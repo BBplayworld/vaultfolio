@@ -54,7 +54,8 @@ describe("sitemap", () => {
     vi.useRealTimers();
     expect(b.map((e) => e.lastModified)).toEqual(a.map((e) => e.lastModified));
     expect(String(a[0].lastModified instanceof Date ? a[0].lastModified.toISOString() : "")).toContain("2026-11-21");
-    expect(String(a[5].lastModified instanceof Date ? a[5].lastModified.toISOString() : "")).toContain("2026-11-22");
+    expect(String(a[5].lastModified instanceof Date ? a[5].lastModified.toISOString() : "")).toContain("2026-12-03"); // 5.200 #416 간소화
+    expect(String(a[6].lastModified instanceof Date ? a[6].lastModified.toISOString() : "")).toContain("2026-11-22"); // 손대지 않은 시장 가이드는 그대로
   });
 });
 
@@ -81,7 +82,9 @@ describe("JS 없는 본문", () => {
     const doc = GUIDES[slug];
     const html = renderToStaticMarkup(<GuideShell slug={slug} />);
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html.match(/<h2/g)).toHaveLength(doc.steps.length + 2);
+    // 5.200 #416: h2 = 이 글의 핵심·시크릿에셋으로 하면·자세히 보기·다른 가이드, 단계 제목은 접힘 안 h3(+ 접힌 fact 제목 h3 1개)
+    expect(html.match(/<h2/g)).toHaveLength(4);
+    expect(html.match(/<h3/g)).toHaveLength(doc.steps.length + 1);
     expect(html).toContain('href="/ratio"');
     expect(html).toContain('href="/?trial=1"');
     expect(html).toContain(GUIDE_BRAND_LINE);
@@ -89,7 +92,7 @@ describe("JS 없는 본문", () => {
     expect(html.match(/data-testid="guide-other-link-/g)).toHaveLength(GUIDE_SLUGS.length - 1);
     others.forEach((o) => expect(html).toContain(`data-testid="guide-other-link-${o}"`));
     expect(html.indexOf(`guide-other-link-${others[0]}`)).toBeLessThan(html.indexOf(`guide-other-link-${others[1]}`));
-    for (const id of ["guide-page", "guide-title", "guide-summary", "guide-steps", "guide-step-1", "guide-fact-box", "guide-cta-primary", "guide-cta-secondary", "guide-other-list", "guide-brand"]) {
+    for (const id of ["guide-page", "guide-title", "guide-summary", "guide-key", "guide-key-line-3", "guide-note", "guide-steps", "guide-step-1", "guide-fact-box", "guide-cta-primary", "guide-cta-secondary", "guide-detail", "guide-detail-facts", "guide-other-list", "guide-brand"]) {
       expect(html).toContain(`data-testid="${id}"`);
     }
     expect(html).toContain('aria-labelledby="guide-other-title"');
@@ -118,8 +121,11 @@ describe("market-history 가이드(#263)", () => {
     expect(html).toContain("1961년 이후 연말 기준 15% 넘게 빠진 때는 4번이었어요");
     expect(html.match(/data-testid="drop-row"/g)).toHaveLength(4);
     expect(html).not.toContain('data-testid="yearly-table"');
-    expect(html).toContain("pattern-conclusion");
-    expect(html).toContain("크게 빠지기 전 12개월에 연준 금리가 올라간 때는 자료가 있는 3번 중 1번이었어요.");
+    // 5.200 #416: 더 깊이 보기(하락 전 12개월)는 market-history에서 빼고 같은 InvestView를 쓰는 다른 편에 그대로 남는다
+    expect(html).not.toContain("pattern-conclusion");
+    const hIR = renderToStaticMarkup(<GuideShell slug="index-returns-by-year" />);
+    expect(hIR).toContain("pattern-conclusion");
+    expect(hIR).toContain("크게 빠지기 전 12개월에 연준 금리가 올라간 때는 자료가 있는 3번 중 1번이었어요.");
     for (const level of ["6,846", "6846", "5,882", "903"]) expect(html).not.toContain(level);
     expect(html).not.toMatch(/\.csv|download|datasets\//i);
   });
@@ -180,12 +186,16 @@ describe("문구 규칙", () => {
   const local = SECURITY_COPY.find((c) => c.id === "local")!.desc;
   const text = (slug: (typeof GUIDE_SLUGS)[number]) => {
     const d = GUIDES[slug];
-    return [d.title, d.description, d.h1, d.summary, ...d.steps.flatMap((s) => [s.title, s.body, s.inlineLink?.label ?? ""]), ...d.facts, d.primary.label, d.secondary.label].join("\n");
+    return [d.title, d.description, d.h1, d.summary, ...(d.brief ? [...d.brief.keyLines, d.brief.note] : []), ...d.steps.flatMap((s) => [s.title, s.body, s.inlineLink?.label ?? ""]), ...d.facts, d.primary.label, d.secondary.label].join("\n");
   };
-  it.each(ARTICLE_SLUGS)("%s: 금지어 0·분량 800~1,500자", (slug) => {
+  // 5.200 #416(대표 지시 12-03): 분량 규칙 = 보이는 본문 450자 이하 + 전체(접힘 포함) 800~1,500자 유지
+  it.each(ARTICLE_SLUGS)("%s: 금지어 0·보이는 본문 450자 이하·전체 800~1,500자", (slug) => {
     const d = GUIDES[slug];
     expect(text(slug)).not.toMatch(FORBIDDEN);
-    const body = [d.summary, ...d.steps.flatMap((s) => [s.title, s.body]), ...d.facts].join("").length;
+    const b = d.brief!;
+    const visible = [d.summary, ...b.keyLines, b.note, ...b.facts].join("").length;
+    expect(visible).toBeLessThanOrEqual(450);
+    const body = [d.summary, ...b.keyLines, b.note, ...d.steps.flatMap((s) => [s.title, s.body]), ...d.facts].join("").length;
     expect(body).toBeGreaterThanOrEqual(800);
     expect(body).toBeLessThanOrEqual(1500);
   });
@@ -347,9 +357,11 @@ describe("rate-hike-years·recession-years 가이드(5.139)", () => {
       for (const w of ["때문", "덕분", "추천", "수익", "과열", "기대", "반등", "신호", "기회", "영향", "역전", "해서", "→"]) expect(t, w).not.toContain(w);
     }
   });
-  it("market-history 편 '관련 글' 줄은 두 편으로 링크, 첫 화면 가이드 링크는 4개 그대로", () => {
+  it("market-history 편 '관련 글' 줄은 네 편으로 링크(5.200: 기간 계산·연도별 표 편 추가), 첫 화면 가이드 링크는 4개 그대로", () => {
     expect(hMH).toContain('href="/guide/rate-hike-years"');
     expect(hMH).toContain('href="/guide/recession-years"');
+    expect(hMH).toContain('href="/guide/monthly-buying"');
+    expect(hMH).toContain('href="/guide/index-returns-by-year"');
     expect(hIR).toContain('data-testid="guide-related"');
     const src = readFileSync(join(__dirname, "../../(main)/_components/layout/onboarding/root-guide-links.tsx"), "utf8");
     expect(src).toContain('const ORDER: GuideSlug[] = ["year-end", "net-worth", "stock-ratio", "market-history"];');
@@ -414,7 +426,7 @@ describe("recovery-years·kospi-by-year 가이드(5.141 #274)", () => {
   });
   it("관련 글 줄: 8편 모두 있고 링크 대상이 spec 대응표와 같으며 모든 편이 다른 편에서 1번 이상 링크된다", () => {
     const expected: Record<string, string[]> = {
-      "market-history": ["rate-hike-years", "recession-years"],
+      "market-history": ["rate-hike-years", "recession-years", "monthly-buying", "index-returns-by-year"],
       "index-returns-by-year": ["kospi-by-year", "market-history"],
       "rate-hike-years": ["recession-years", "market-history", "yield-spread-years"],
       "recession-years": ["recovery-years", "rate-hike-years"],
