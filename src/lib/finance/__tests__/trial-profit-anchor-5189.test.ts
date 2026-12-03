@@ -52,7 +52,7 @@ describe("anchorProfitRefToHeldPrices — 체험 종가를 데모 현재가 눈�
     expect(Math.round(before.rate * 100)).toBe(640); // 750,000 → 5,550,000
     const a = anchorProfitRefToHeldPrices([sk], YEAR, DAILY);
     const after = row(sk, a.period!, a.daily!);
-    expect(after.amount).toBeCloseTo((190_000 - 150_000) * 5, 6); // 평단 대비 손익 그대로
+    expect(after.amount).toBeCloseTo((190_000 - 150_000) * sk.quantity, 6); // 평단 대비 손익 그대로(5.198: 수량 5 → 40)
     expect(Math.round(after.rate * 1000) / 10).toBe(26.7);
   });
 
@@ -170,9 +170,10 @@ describe("데모 기록 정합(5.189 D5)", () => {
     return { delta, causes: mapped.causes };
   };
 
+  // 5.198 #410: 매매 수량 ×2(TIGER 5 → 10주) — 시드 원가 차이도 같은 배율로 180,000
   it("11월 '기록 안 된 변화' 694,000 → 90,000(상환 500,000·매수 104,000을 현금 잔액에 반영), 원인 합 = 증감", () => {
     const { delta, causes } = causesOf("2026-11");
-    expect(causes.find((c) => c.key === "unrecorded")?.amount).toBe(90_000);
+    expect(causes.find((c) => c.key === "unrecorded")?.amount).toBe(180_000);
     expect(causes.reduce((s, c) => s + c.amount, 0)).toBe(delta);
   });
 
@@ -183,7 +184,7 @@ describe("데모 기록 정합(5.189 D5)", () => {
     const fx = m1.fx!.USD;
     const costNow = p.assetData.stocks.reduce((s, st) => s + st.averagePrice * st.quantity * (st.currency === "USD" ? fx : 1), 0);
     const buyAfter = p.assetData.transactions.filter((t) => t.date > m1.date! && t.type === "buy").reduce((s, t) => s + t.quantity * t.price, 0);
-    expect(buyAfter).toBe(104_000);
-    expect(costNow - buyAfter - m1.cost!.stock).toBe(90_000);
+    expect(buyAfter).toBe(208_000);
+    expect(costNow - buyAfter - m1.cost!.stock).toBe(180_000);
   });
 });
