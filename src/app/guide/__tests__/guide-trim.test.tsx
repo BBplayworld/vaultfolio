@@ -124,14 +124,20 @@ describe("market-history 블록 덜기(5.200)", () => {
     expect(h).toContain('data-testid="invest-sec1"');
     const drops = between(h, 'data-testid="invest-fold-drops"', 'data-testid="invest-fold-grid"');
     expect(drops).toMatch(/data-testid="invest-fold-drops-panel"[^>]*inert=""/);
-    expect(plain(drops)).toContain("크게 빠진 4번 — 바닥까지·전고점까지");
+    expect(plain(drops)).toContain("크게 빠진 4번 — 바닥까지\u2060·\u2060전고점까지");
     expect(drops.match(/data-testid="drop-row"/g)).toHaveLength(4);
     const grid = h.slice(h.indexOf('data-testid="invest-fold-grid"'));
     expect(grid).toMatch(/data-testid="invest-fold-grid-panel"[^>]*inert=""/);
-    expect(plain(grid)).toContain("연도별 수익률 펼치기");
+    expect(plain(grid)).toContain("연도별 수익률 격자");
+    // ui-review 필수2: 기간 카드가 없는 편은 격자 기간 범례 0, 같은 InvestView를 쓰는 다른 편은 그대로 1
+    expect(h).not.toContain('data-testid="yearly-legend-period"');
+    expect(renderToStaticMarkup(<GuideShellFor slug="index-returns-by-year" />).match(/data-testid="yearly-legend-period"/g)).toHaveLength(1);
     expect(grid).toContain('data-testid="yearly-grid"');
     for (const id of ["rise-list", "rise-answer", "q-period", "invest-deeper", "pattern-conclusion"]) expect(h, id).not.toContain(`data-testid="${id}"`);
     expect(h).toContain('data-testid="invest-source-button"');
+    // qa R-1: 접힘 여백(pt-3)은 잘리는 칸 안쪽 → 닫힘 높이 0
+    expect(h).toContain('class="min-h-0 overflow-hidden"><div class="pt-3">');
+    expect(h).not.toContain("min-h-0 overflow-hidden pt-3");
   });
   it("description의 '연도별 수익률' 약속은 접힌 격자로 유지된다", () => {
     expect(GUIDES["market-history"].description).toContain("연도별 수익률도 볼 수 있어요");
