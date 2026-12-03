@@ -160,6 +160,20 @@ describe("CTA 슬롯 콘텐츠(5.198 #410)", () => {
     order.forEach((p) => expect(p).toBeGreaterThan(0));
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
+  it("(ui-review R1) 1280은 팝오버를 버튼 오른쪽(side right·align start·간격 12)으로 연다, 640~1279는 아래·가운데", () => {
+    expect(SRC).toContain('const xl = useMediaQuery("(min-width: 1280px)");');
+    expect(SRC).toContain('side={xl ? "right" : "bottom"}');
+    expect(SRC).toContain('align={xl ? "start" : "center"}');
+    expect(SRC).toContain("sideOffset={12}");
+  });
+  it("(ui-review R3) 인앱 보조 상태: 제목 text-base·버튼 w-full, 주 상태는 종전(text-lg·sm:w-auto)", () => {
+    const sub = renderToStaticMarkup(<WelcomeInAppCta isIOS={false} primary={false} />);
+    expect(sub).toContain('class="text-base font-semibold');
+    expect(sub).not.toContain("sm:w-auto");
+    const main = renderToStaticMarkup(<WelcomeInAppCta isIOS={false} />);
+    expect(main).toContain('class="text-lg font-semibold');
+    expect(main).toContain("sm:w-auto");
+  });
   it("데스크톱 설치 박스·설치 흐름 코드 삭제", () => {
     for (const w of ["welcome-install-box", "PwaInstallFlow", "InstallButton", "웹앱으로 설치하세요"]) expect(SRC).not.toContain(w);
   });
@@ -282,7 +296,7 @@ describe("5.123 데모 둘러보기 진입점 1개(대표 지시) + 인앱 GA �
       expect(html).not.toContain('data-testid="welcome-inapp-trial"');
       expect(html).not.toContain("둘러보기");
       expect(html.match(/<button/g)?.length).toBe(1);
-      expect(html).toContain('<div class="flex justify-center">');
+      expect(html).toContain('<div class="flex justify-center xl:justify-start">');
     }
   });
 
@@ -293,7 +307,7 @@ describe("5.123 데모 둘러보기 진입점 1개(대표 지시) + 인앱 GA �
     expect(SRC).toMatch(/ctaState === "inapp" && \(\s*trialShown \? \(\s*<>\s*<WelcomeTrialButton inApp \/>/);
     // 일반: 진입 가능 + 복귀 아님 → 주 CTA, 그 밖은 등록이 주이고 진입 가능할 때만 '다시 둘러보기'
     expect(SRC).toMatch(/trialShown && !focusCta \? \(\s*<>\s*<WelcomeTrialButton \/>/);
-    expect(SRC).toContain("{trialShown && <div className=\"mt-2 flex justify-center xl:justify-start\"><WelcomeTrialButton again /></div>}");
+    expect(SRC).toContain("{trialShown && <div className=\"mt-2 flex justify-center xl:justify-start xl:-ml-2\"><WelcomeTrialButton again /></div>}");
     expect(SRC).toContain('{ctaState === "inapp" && (');
     expect(SRC).not.toContain("WelcomeInAppTrialButton");
     expect(SRC).not.toContain("예시로 먼저 둘러보기");

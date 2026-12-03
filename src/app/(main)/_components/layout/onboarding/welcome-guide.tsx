@@ -186,7 +186,7 @@ export function WelcomeGuide({ allowTrial = false, skipHeroEnter = false }: { al
               <>
                 {/* 체험 복귀(#249)·체험 진입 불가: 등록이 주 CTA, 둘러보기는 글자 버튼(진입 1개 유지, C124) */}
                 <WelcomeAssetCta primary focusOnMount={focusCta} pick={trialPick} />
-                {trialShown && <div className="mt-2 flex justify-center xl:justify-start"><WelcomeTrialButton again /></div>}
+                {trialShown && <div className="mt-2 flex justify-center xl:justify-start xl:-ml-2"><WelcomeTrialButton again /></div>}
               </>
             )
           )}
@@ -319,18 +319,18 @@ export function WelcomeInAppCta({ isIOS, primary = true }: { isIOS: boolean; pri
     <div className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200">
       {/* 제목 묶음 + 버튼만 space-y — 닫힌 가이드 앞에 아래 여백이 남지 않게 가이드는 형제로 둔다 */}
       <div className="space-y-5">
-        <div className="text-center space-y-1">
-          <h2 className="text-lg font-semibold text-balance break-keep">
+        <div className="text-center xl:text-left space-y-1">
+          <h2 className={`${primary ? "text-lg" : "text-base"} font-semibold text-balance break-keep`}>
             자산 등록은 <span className="whitespace-nowrap">Chrome·Safari에서</span> 시작해요
           </h2>
           <p className="text-sm text-muted-foreground text-pretty break-keep">이 화면에서는 입력한 내용이 사라질 수 있어요.</p>
         </div>
-        <div className="flex justify-center">
+        <div className="flex justify-center xl:justify-start">
           <Button
             variant={primary ? "brand" : "secondary"}
             size="lg"
             data-testid="welcome-cta-inapp"
-            className="w-full gap-2 break-keep sm:w-auto"
+            className={primary ? "w-full gap-2 break-keep sm:w-auto" : "w-full gap-2 break-keep"}
             onClick={handleMove}
             disabled={busy}
             aria-controls="welcome-inapp-guide"
@@ -398,6 +398,8 @@ export const WELCOME_MENU_POPOVER_QUERY = "(min-width: 640px)";
 export function WelcomeAssetCta({ primary = false, focusOnMount = false, pick = null }: { primary?: boolean; focusOnMount?: boolean; pick?: TrialExitAsset | null } = {}) {
   const [open, setOpen] = useState(false);
   const wide = useMediaQuery(WELCOME_MENU_POPOVER_QUERY);
+  // 1280 2열: 버튼 오른쪽 빈 칸(미리보기 프레임 앞)에 연다 — 위·아래로 열면 h1·주 CTA를 덮거나 잘린다(5.198 ui-review R1)
+  const xl = useMediaQuery("(min-width: 1280px)");
   const { fileInputRef, isImporting, openFilePicker, handleFileChange } = useAssetImport();
   const cs = useCloudSync();
   const openWizard = useOnboardingWizardStore((s) => s.open);
@@ -511,7 +513,9 @@ export function WelcomeAssetCta({ primary = false, focusOnMount = false, pick = 
           </Button>
         </PopoverAnchor>
         <PopoverContent
-          align="center"
+          side={xl ? "right" : "bottom"}
+          align={xl ? "start" : "center"}
+          sideOffset={12}
           collisionPadding={8}
           className="w-60 p-1.5 max-h-[min(var(--radix-popover-content-available-height),28rem)] overflow-y-auto overscroll-contain"
           onInteractOutside={(e) => { if (moreRef.current?.contains(e.target as Node)) e.preventDefault(); }}
