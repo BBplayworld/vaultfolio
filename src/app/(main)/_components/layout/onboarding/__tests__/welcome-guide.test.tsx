@@ -148,8 +148,8 @@ describe("CTA 슬롯 콘텐츠(5.198 #410)", () => {
   it("웰컴 주 CTA 토큰 = h-12 w-full text-base font-semibold(design-system §5 웰컴 한정)", () => {
     expect(WELCOME_PRIMARY_CTA.split(" ")).toEqual(expect.arrayContaining(["h-12", "w-full", "text-base", "font-semibold"]));
   });
-  it("메뉴: 640 미만 바텀 시트(그랩 핸들·제목 '내 자산 등록'), 이상 팝오버(최대 28rem) — 소스 고정", () => {
-    expect(WELCOME_MENU_POPOVER_QUERY).toBe("(min-width: 640px)");
+  it("메뉴: 1280 미만 바텀 시트(그랩 핸들·제목 '내 자산 등록'), 이상 팝오버(최대 28rem) — 소스 고정(qa D-2)", () => {
+    expect(WELCOME_MENU_POPOVER_QUERY).toBe("(min-width: 1280px)");
     expect(SRC).toContain("<Popover open={open && wide}");
     expect(SRC).toContain("<Sheet open={open && !wide}");
     expect(SRC).toContain("max-h-[min(var(--radix-popover-content-available-height),28rem)]");
@@ -160,10 +160,9 @@ describe("CTA 슬롯 콘텐츠(5.198 #410)", () => {
     order.forEach((p) => expect(p).toBeGreaterThan(0));
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
-  it("(ui-review R1) 1280은 팝오버를 버튼 오른쪽(side right·align start·간격 12)으로 연다, 640~1279는 아래·가운데", () => {
-    expect(SRC).toContain('const xl = useMediaQuery("(min-width: 1280px)");');
-    expect(SRC).toContain('side={xl ? "right" : "bottom"}');
-    expect(SRC).toContain('align={xl ? "start" : "center"}');
+  it("(ui-review R1) 팝오버(1280 이상만)는 버튼 오른쪽(side right·align start·간격 12)으로 연다", () => {
+    expect(SRC).toContain('side="right"');
+    expect(SRC).toContain('align="start"');
     expect(SRC).toContain("sideOffset={12}");
   });
   it("(ui-review R3) 인앱 보조 상태: 제목 text-base·버튼 w-full, 주 상태는 종전(text-lg·sm:w-auto)", () => {
@@ -180,21 +179,18 @@ describe("CTA 슬롯 콘텐츠(5.198 #410)", () => {
 });
 
 describe("홈 미리보기(5.198 #410) — 누를 수 없는 정적 그림", () => {
-  it.each(["mobile", "desktop"] as const)("%s: aria-hidden·pointer-events-none, 버튼·링크 0, 라이트·다크 img 2장(lazy·alt 빈 값)", (kind) => {
+  it.each(["mobile", "desktop"] as const)("%s: aria-hidden·pointer-events-none, 버튼·링크 0, 테마 1장 img(eager·fetchpriority high·alt 빈 값), 반대 폭은 1×1 빈 그림(qa D-1)", (kind) => {
     const html = renderToStaticMarkup(<WelcomeHomePreview kind={kind} />);
     expect(html).toMatch(new RegExp(`^<div aria-hidden="true" data-testid="welcome-home-preview-${kind}" class="pointer-events-none`));
     expect(html).not.toMatch(/<(button|a)\b/);
     expect(html).not.toContain("tabindex");
     const imgs = html.match(/<img[^>]*>/g) ?? [];
-    expect(imgs).toHaveLength(2);
-    for (const img of imgs) {
-      expect(img).toContain('alt=""');
-      expect(img).toContain('loading="lazy"');
-    }
-    expect(imgs[0]).toContain(`/welcome/home-preview-${kind}-light.webp`);
-    expect(imgs[0]).toContain("dark:hidden");
-    expect(imgs[1]).toContain(`/welcome/home-preview-${kind}-dark.webp`);
-    expect(imgs[1]).toContain("dark:block");
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0]).toContain('alt=""');
+    expect(imgs[0]).toContain('loading="eager"');
+    expect(imgs[0]).toContain('fetchPriority="high"');
+    expect(imgs[0]).toContain(`/welcome/home-preview-${kind}-dark.webp`); // Provider 밖 = 쿠키 기본값 dark
+    expect(html).toContain(`<source media="${kind === "mobile" ? "(min-width: 1280px)" : "(max-width: 1279px)"}" srcSet="data:image/gif;base64,`);
   });
   it("이미지 4장이 public/welcome에 있다(생성: scripts/welcome-preview/capture.mjs)", () => {
     for (const kind of ["mobile", "desktop"]) for (const theme of ["light", "dark"]) {

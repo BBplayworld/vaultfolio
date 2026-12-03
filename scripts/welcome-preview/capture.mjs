@@ -18,8 +18,9 @@ const sharp = require("sharp");
 const BASE = (process.argv[2] ?? "http://localhost:3000").replace(/\/$/, "");
 const OUT = path.join(root, "public/welcome");
 const WIDTH = 375;
-/** 크롭 — mobile: 순자산 카드 위 12px부터 518px(웰컴 375 프레임 222×302 안쪽 210×290 = 축척 0.56), desktop: 맨 위부터 740px(1280 프레임 320×620 안쪽 308×608 = 축척 0.82) */
-const CROPS = { mobile: { fromHero: -12, height: 518 }, desktop: { top: 0, height: 740 } };
+/** 크롭 — mobile: 순자산 카드 위 12px부터 518px(웰컴 375 프레임 222×302 안쪽 210×290 = 축척 0.56), desktop: 맨 위부터 740px(1280 프레임 320×620 안쪽 308×608 = 축척 0.82).
+ *  저장 폭 = 표시 폭 × 2(mobile 420, desktop 616 — welcome-home-preview.tsx PREVIEW_IMG와 같아야 한다, qa D-1 용량) */
+const CROPS = { mobile: { fromHero: -12, height: 518, out: 420 }, desktop: { top: 0, height: 740, out: 616 } };
 
 function previewNet() {
   const w = JSON.parse(fs.readFileSync(path.join(root, "src/app/(main)/_components/layout/onboarding/welcome-preview-data.json"), "utf8"));
@@ -60,7 +61,7 @@ try {
       const y = "top" in c ? c.top : Math.max(0, m.heroTop + c.fromHero);
       const png = await page.screenshot({ clip: { x: 0, y, width: WIDTH, height: c.height }, fullPage: true });
       const file = path.join(OUT, `home-preview-${kind}-${theme}.webp`);
-      await sharp(png).webp({ quality: 82, effort: 6 }).toFile(file);
+      await sharp(png).resize({ width: c.out }).webp({ quality: 82, effort: 6 }).toFile(file);
       console.log(`${path.relative(root, file)} ${fs.statSync(file).size}B y=${y} net=${m.net}`);
     }
     await ctx.close();

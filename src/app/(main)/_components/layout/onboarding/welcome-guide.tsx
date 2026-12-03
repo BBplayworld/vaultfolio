@@ -22,7 +22,10 @@ import { WIZARD_CATEGORIES, type WizardCategory } from "@/lib/onboarding-wizard-
 import { detectBrowserEnv, isStandaloneDisplay } from "@/lib/pwa/detect-browser";
 import { useCloudSync } from "@/lib/cloud-sync/cloud-sync-provider";
 import { SecurityFactList } from "@/app/(main)/_components/layout/ui/security-fact-list";
-import { ENTER, WELCOME_MAIN, WELCOME_ROOT, WELCOME_SIDE, WELCOME_TRUST_WRAP, WelcomeHero, WelcomeTrustLine } from "./welcome-intro";
+import { WelcomeHomePreview } from "./welcome-home-preview";
+import { ENTER, WELCOME_MAIN, WELCOME_ROOT, WELCOME_SIDE, WELCOME_SLOT, WELCOME_TRUST_WRAP, WelcomeHero, WelcomeTrustLine } from "./welcome-intro";
+
+export { WelcomeHomePreview };
 
 // 5.198 #410 웰컴 재구성(시안 r4): 보안 → 홈 미리보기 위 '직접 둘러보기'(주) → '내 자산 등록'(보조, 640 미만 시트·이상 팝오버).
 // 정적 예시 미리보기 블록·데스크톱 설치 박스는 삭제했다(미리보기는 실제 체험 홈 캡처 이미지, 설치는 홈 #78 안내).
@@ -154,15 +157,11 @@ export function WelcomeGuide({ allowTrial = false, skipHeroEnter = false }: { al
       </div>
 
       {/* ③ 홈 미리보기(640 이상 1280 미만·모바일) + 시작 CTA 단일 슬롯(#33 대체 지점) — 셸 노드는 상태가 바뀌어도 유지, 안쪽 콘텐츠만 교체 */}
-      <div
-        data-testid="welcome-cta-slot"
-        data-state={ctaState}
-        className={`mx-auto w-full max-w-sm xl:mx-0 ${ENTER}`}
-        style={{ animationDelay: "120ms" }}
-      >
-        <WelcomeHomePreview kind="mobile" className="xl:hidden" />
+      {/* 미리보기는 첫 조각(서버 HTML)에 이미 있어 조각을 거친 mount면 진입 모션 없이 같은 자리에 이어진다(LCP, qa D-1) — 버튼 묶음만 ENTER */}
+      <div data-testid="welcome-cta-slot" data-state={ctaState} className={WELCOME_SLOT}>
+        <WelcomeHomePreview kind="mobile" className={skipEnter ? "xl:hidden" : `xl:hidden ${ENTER}`} />
         {/* 미리보기 아래 20px에 겹쳐 '이 화면으로 들어가는 문'으로 읽힌다(시안 r4). 1280은 미리보기가 오른쪽 열이라 겹침 없음 */}
-        <div className="relative z-10 -mt-5 xl:mt-0">
+        <div className={`relative z-10 -mt-5 xl:mt-0 ${ENTER}`} style={{ animationDelay: "120ms" }}>
           {ctaState === "pending" && <div aria-hidden className="h-32" />}
           {ctaState === "inapp" && (
             trialShown ? (
@@ -195,36 +194,9 @@ export function WelcomeGuide({ allowTrial = false, skipHeroEnter = false }: { al
       </div>
 
       {/* 1280 이상: 오른쪽 열 홈 프레임(시안 r2 (c)) */}
-      <div className={`hidden xl:flex xl:items-center xl:justify-center ${WELCOME_SIDE} ${ENTER}`} style={{ animationDelay: "120ms" }}>
+      <div className={skipEnter ? `${WELCOME_SIDE} hidden xl:flex xl:items-center xl:justify-center` : `${WELCOME_SIDE} hidden xl:flex xl:items-center xl:justify-center ${ENTER}`} style={skipEnter ? undefined : { animationDelay: "120ms" }}>
         <WelcomeHomePreview kind="desktop" />
       </div>
-    </div>
-  );
-}
-
-/** 홈 미리보기 이미지(scripts/welcome-preview/capture.mjs가 체험 홈을 찍어 만든다 — 손으로 고치지 않는다). 라이트·다크 2장 중 보이는 1장만 받는다(숨은 쪽은 lazy라 요청 0) */
-const PREVIEW_IMG = {
-  mobile: { w: 750, h: 1036, box: "h-[302px] w-[222px]" },
-  desktop: { w: 750, h: 1480, box: "h-[620px] w-[320px]" },
-} as const;
-
-/** 폰 프레임 홈 미리보기 — 누를 수 없는 그림(aria-hidden, 버튼 아님). 프레임을 눌러 체험에 들어가게 하면 진입이 2개가 된다(C124) */
-export function WelcomeHomePreview({ kind, className = "" }: { kind: "mobile" | "desktop"; className?: string }) {
-  const { w, h, box } = PREVIEW_IMG[kind];
-  return (
-    <div aria-hidden data-testid={`welcome-home-preview-${kind}`} className={`pointer-events-none relative mx-auto select-none ${box} ${className}`}>
-      {/* 뒤쪽 빛: brand 28% radial(웰컴 한정, design-system §5) */}
-      <div className="absolute -inset-x-12 -inset-y-6 bg-[radial-gradient(closest-side,color-mix(in_oklch,var(--brand)_28%,transparent),transparent)]" />
-      <div className="relative h-full rounded-[32px] bg-muted p-1.5 shadow-lg">
-        <div className="h-full overflow-hidden rounded-[26px] bg-background">
-          {/* eslint-disable-next-line @next/next/no-img-element -- 정적 캡처 2장 중 테마에 맞는 1장만 lazy로 받는다(next/image 최적화 불필요) */}
-          <img src={`/welcome/home-preview-${kind}-light.webp`} alt="" width={w} height={h} loading="lazy" decoding="async" draggable={false} className="block h-auto w-full dark:hidden" />
-          {/* eslint-disable-next-line @next/next/no-img-element -- 위와 같음 */}
-          <img src={`/welcome/home-preview-${kind}-dark.webp`} alt="" width={w} height={h} loading="lazy" decoding="async" draggable={false} className="hidden h-auto w-full dark:block" />
-        </div>
-      </div>
-      {/* 버튼 쪽 흐림 20px(모바일만 — 버튼이 프레임 아래 20px에 겹친다) */}
-      {kind === "mobile" && <div className="absolute -inset-x-3 -bottom-px h-5 bg-gradient-to-b from-transparent to-background to-[78%]" />}
     </div>
   );
 }
@@ -386,11 +358,12 @@ export function wizardStartOf(pick: TrialExitAsset | null | undefined): WizardCa
   return pick && (WIZARD_CATEGORIES as readonly string[]).includes(pick) ? (pick as WizardCategory) : undefined;
 }
 
-/** 등록 메뉴가 바텀 시트 대신 팝오버로 열리는 폭(시안 r1 §3: 375는 팝오버가 162px 잘림) */
-export const WELCOME_MENU_POPOVER_QUERY = "(min-width: 640px)";
+/** 등록 메뉴가 바텀 시트 대신 팝오버로 열리는 폭 — 1280 2열에서만 버튼 오른쪽 빈 칸에 연다.
+ *  1열 배치(1279 이하)는 팝오버가 위·아래 어디로 열려도 제목·신뢰 줄·미리보기·주 CTA를 덮어 바텀 시트(qa D-2, 시안 r1 §3: 375 팝오버 162px 잘림) */
+export const WELCOME_MENU_POPOVER_QUERY = "(min-width: 1280px)";
 
 /**
- * CTA 슬롯 asset 상태의 '내 자산 등록'(5.198 #410) — 버튼 1개 → 640 미만 바텀 시트(FAB 시트 패턴), 이상 팝오버(최대 28rem).
+ * CTA 슬롯 asset 상태의 '내 자산 등록'(5.198 #410) — 버튼 1개 → 1280 미만 바텀 시트(FAB 시트 패턴), 이상 버튼 오른쪽 팝오버(최대 28rem, ui-review R1·qa D-2).
  * 메뉴: 스크린샷으로 자산 등록(맨 위) · 직접 입력 5행 · 기존 데이터 가져오기 · 기존 동기화 자산 연결 — 각 행 GA method는 종전과 같다.
  * primary: 체험 복귀·체험 진입 불가일 때 주 CTA(brand 48px). 아니면 보조(secondary 40px, 직접 둘러보기 아래).
  * pick(#249, 체험 복귀 자산군): 버튼 아래 제목·설명, 마법사 시작 단계, 메뉴 첫 포커스·짚는 표시. 없으면 종전 기본 동작.
@@ -398,8 +371,6 @@ export const WELCOME_MENU_POPOVER_QUERY = "(min-width: 640px)";
 export function WelcomeAssetCta({ primary = false, focusOnMount = false, pick = null }: { primary?: boolean; focusOnMount?: boolean; pick?: TrialExitAsset | null } = {}) {
   const [open, setOpen] = useState(false);
   const wide = useMediaQuery(WELCOME_MENU_POPOVER_QUERY);
-  // 1280 2열: 버튼 오른쪽 빈 칸(미리보기 프레임 앞)에 연다 — 위·아래로 열면 h1·주 CTA를 덮거나 잘린다(5.198 ui-review R1)
-  const xl = useMediaQuery("(min-width: 1280px)");
   const { fileInputRef, isImporting, openFilePicker, handleFileChange } = useAssetImport();
   const cs = useCloudSync();
   const openWizard = useOnboardingWizardStore((s) => s.open);
@@ -513,8 +484,8 @@ export function WelcomeAssetCta({ primary = false, focusOnMount = false, pick = 
           </Button>
         </PopoverAnchor>
         <PopoverContent
-          side={xl ? "right" : "bottom"}
-          align={xl ? "start" : "center"}
+          side="right"
+          align="start"
           sideOffset={12}
           collisionPadding={8}
           className="w-60 p-1.5 max-h-[min(var(--radix-popover-content-available-height),28rem)] overflow-y-auto overscroll-contain"

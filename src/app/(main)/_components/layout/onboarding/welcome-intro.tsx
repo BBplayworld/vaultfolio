@@ -1,6 +1,7 @@
 import { ShieldCheck } from "lucide-react";
 
 import { RootGuideLinks } from "./root-guide-links";
+import { WelcomeHomePreview } from "./welcome-home-preview";
 
 // 웰컴 첫 부분(히어로·신뢰 한 줄) 공용 조각 — 훅·window 없음, 서버/클라이언트 첫 렌더 동일(#113).
 // WelcomeGuide와 루트 첫 화면 사전 조각(RootFirstPaint)이 같은 코드를 렌더해 위치·글자가 구조적으로 일치한다.
@@ -16,6 +17,8 @@ export const WELCOME_MAIN = "space-y-5 xl:pt-36";
 /** 1280 오른쪽 열 자리(프레임 높이) — 조각은 빈 자리만 둬 가이드 줄이 웰컴 완성 뒤 같은 자리에 있다 */
 export const WELCOME_SIDE = "xl:h-[620px]";
 export const WELCOME_TRUST_WRAP = "w-full flex flex-col items-center xl:items-start";
+/** ③ 홈 미리보기 + CTA 묶음 래퍼(조각·웰컴 공용) */
+export const WELCOME_SLOT = "mx-auto w-full max-w-sm xl:mx-0";
 
 /** 사전 조각이 실제로 보였는지(마운트 시점 판정) — 로드 전 첫 렌더이고 보유자 숨김 속성이 없을 때만 true.
  *  키만 남은 0건 기기는 조각이 숨겨졌으므로 false(웰컴 ENTER 유지) */
@@ -51,7 +54,8 @@ export function WelcomeTrustLine() {
   );
 }
 
-/** 루트 `/` 데이터 로드 전 정적 사전 조각 — 0건 방문자·수집기가 첫 HTML에서 읽는다. html[data-has-assets]이면 CSS로 숨김 */
+/** 루트 `/` 데이터 로드 전 정적 사전 조각 — 0건 방문자·수집기가 첫 HTML에서 읽는다. html[data-has-assets]이면 CSS로 숨김.
+ *  5.198 qa D-1: 홈 미리보기 그림(테마 1장, eager)까지 넣어 LCP가 JS를 기다리지 않는다 */
 export function RootFirstPaint() {
   return (
     <div data-first-paint data-testid="first-paint-shell" className={WELCOME_PAGE_WRAP}>
@@ -60,9 +64,18 @@ export function RootFirstPaint() {
           <WelcomeHero enter={false} />
           <div data-testid="welcome-trust" className={WELCOME_TRUST_WRAP}>
             <WelcomeTrustLine />
+            {/* '자세히 보기' 버튼 자리(mt-1 + 40px) — 조각 → 웰컴에서 미리보기가 같은 자리에 있게 */}
+            <div aria-hidden className="h-11" />
+          </div>
+          {/* 홈 미리보기를 첫 HTML에 넣어 JS 전에 받는다(LCP, qa D-1). 버튼 묶음 자리 128px(-mt-5 겹침 포함)는 웰컴 pending과 같다 */}
+          <div className={WELCOME_SLOT}>
+            <WelcomeHomePreview kind="mobile" className="xl:hidden" />
+            <div aria-hidden className="relative -mt-5 h-32 xl:mt-0" />
           </div>
         </div>
-        <div aria-hidden className={WELCOME_SIDE} />
+        <div className={`${WELCOME_SIDE} hidden xl:flex xl:items-center xl:justify-center`}>
+          <WelcomeHomePreview kind="desktop" />
+        </div>
       </div>
       <RootGuideLinks />
     </div>

@@ -35,6 +35,10 @@ describe("루트 사전 조각 ↔ WelcomeGuide 공용 조각", () => {
       "나만의 비밀 자산 금고계좌 연동 없이, 여러 증권사 주식을 한 화면에 모아 보세요.로그인 없음·자산은 내 기기에 저장·동기화해도 관리자는 내용을 못 봐요가이드올해 자산 결산월말 순자산 정리주식 비중 한 번에 보기크게 빠진 때와 금리, 한 장으로 보기",
     );
     expect(shell).not.toContain("welcome-cta-slot");
+    // 홈 미리보기는 첫 HTML에 있다(LCP, 5.198 qa D-1) — 모바일·데스크톱 각 1, 테마 1장 eager
+    expect(shell).toContain('data-testid="welcome-home-preview-mobile"');
+    expect(shell).toContain('data-testid="welcome-home-preview-desktop"');
+    expect(shell.match(/<img[^>]*loading="eager"[^>]*>/g)?.length).toBe(2);
     expect(shell).not.toContain("welcome-security-toggle");
   });
   it("h1 1개, 첫 조각에는 진입 애니메이션·숨김 속성 없음", () => {
@@ -42,7 +46,10 @@ describe("루트 사전 조각 ↔ WelcomeGuide 공용 조각", () => {
     expect(shell).not.toContain("animate-in");
     // 아이콘(svg)의 aria-hidden만 허용 — 텍스트 숨김 클래스·sr-only 없음(수집기/사람 동일 텍스트)
     expect(shell).not.toContain("sr-only");
-    expect(shell).not.toMatch(/class="[^"]*\bhidden\b/);
+    // 글자 숨김 0 — 폭별로 하나만 보이는 홈 미리보기 그림 묶음(aria-hidden·글자 0)만 xl:hidden·hidden xl:flex를 쓴다(5.198 qa D-1)
+    const withoutPreview = shell.replace(/class="xl:h-\[620px\] hidden xl:flex[^"]*"/, "");
+    expect(withoutPreview.match(/class="[^"]*"/g)?.some((c) => c.slice(7, -1).split(" ").includes("hidden"))).toBe(false); // 단독 hidden 토큰(글자 숨김) 0
+    expect(shell.match(/\bxl:hidden\b/g)?.length).toBe(1); // 모바일 미리보기 묶음만
     expect(shell).toContain("data-first-paint");
     expect(shell).toContain('data-testid="first-paint-shell"');
   });
