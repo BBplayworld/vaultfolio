@@ -56,7 +56,7 @@ export function WelcomeTrustLine() {
 
 /** 루트 `/` 데이터 로드 전 정적 사전 조각 — 0건 방문자·수집기가 첫 HTML에서 읽는다. html[data-has-assets]이면 CSS로 숨김.
  *  5.198 qa D-1: 홈 미리보기 그림(테마 1장, eager)까지 넣어 LCP가 JS를 기다리지 않는다.
- *  5.199 #412: 그림은 firstPaint(인라인 스크립트)로 자산 보유자·체험 진입이면 요청하지 않는다 */
+ *  5.199 #412: firstPaint — 체험 중 클라이언트 렌더된 조각은 그림을 요청하지 않는다 */
 export function RootFirstPaint() {
   return (
     <div data-first-paint data-testid="first-paint-shell" className={WELCOME_PAGE_WRAP}>
