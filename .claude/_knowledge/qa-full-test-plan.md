@@ -1100,6 +1100,15 @@ _최종 갱신: 2026-10-18 · **공개 API 방어(F-API-SECURITY)·GA4 행동 �
 - `curl /` `first-paint-shell` 안 `root-guide-links`와 링크 3(`year-end`·`net-worth`·`stock-ratio`) href. 웰컴 분기는 `CopyrightFooter` 직전, 보유자·체험·마법사 0
 - 링크 누름 = `웰컴·가이드 열기` 1건(연타 1회), sitemap 5행, 320px 링크 줄 2줄 이하·어구 끊김 0
 
+## F-GUIDE-TRIM (#5.200 #416) 가이드 4편 핵심 요약·간소화
+- 글 3편(year-end·net-worth·stock-ratio): h1 → 요약 → `이 글의 핵심`(h2, `guide-key-line-1~3`) → 예시·메모 1줄(`guide-note`) → `시크릿에셋으로 하면`(보이는 fact, `guide-fact-box`) → CTA 2 → `자세히 보기`(h2 토글 `guide-detail-toggle`, 기본 접힘, 원문 단계 4 h3 + 나머지 fact `guide-detail-facts`) → 다른 가이드. 375×667 첫 화면에 h1·요약·핵심 3줄, CTA 2개는 1,070px 안
+- 접힘은 `FoldPanel`(항상 마운트 + grid-rows + inert) → `curl` HTML에 원문 단계 본문·접힌 fact·다른 가이드 10링크 전부 있음. stock-ratio 전송 고지·로컬 저장 문장은 접히지 않음(security-copy 원문)
+- facts 배열·순서 불변(year-end 7개), `brief.facts + brief.detailFacts` = facts(문장 단위). 분량: 보이는 본문(요약+핵심+예시+보이는 fact) ≤ 450자, 전체 800~1,500자
+- market-history: 그림 카드 보임 → `크게 빠진 4번 — 바닥까지·전고점까지`(`invest-fold-drops`, 접힘, 크게 오른 해 제외, drop-row 4 SSR) → `연도별 수익률 펼치기`(`invest-fold-grid`, 접힘) → 출처 → CTA → 관련 글 4(monthly-buying·index-returns-by-year 추가). 기간 계산·더 깊이 보기 없음. 2.5화면 안 CTA. `InvestView sections` 없는 다른 7편 본문은 main 스냅숏과 같음
+- 다른 가이드: 웰컴 4편 중 자기 제외만 보이고 나머지는 `시장 기록 글 N편`(`guide-other-more`, 접힘) 11편 공통
+- 불변: title·description·h1·canonical·summary·linkLabel·CTA 이름/href·루트 JSON-LD(스냅숏), sitemap 11편, lastModified는 고친 4편만 2026-12-03
+- 테스트: `src/app/guide/__tests__/guide-trim.test.tsx`(+`__snapshots__`), `guide.test.tsx`
+
 - ⚙ **투자 탭 R2(#267, 5.139)** — 겹쳐 보기 4항목(미국)·한국 1항목, 물가·실업률 계단선(점 해마다 1개, 2024에서 끝, 켜기 전후 ⓒ층·문서 높이 0), 연도별 표 1280 열 2개·모바일 `row-bls`, `same-year` 1줄(현재 지수 제외), 해별 이슈 93행(빈 해 1963·1983·1988·2006), 가이드 2·3편 표(2편 두 행 해 수 합=전체 해 수, 3편 침체 중 오른 해 표기), `clip-mark` 개수+`clip-label`=클립 막대 수.
 
 - ⚙ **데이터 안전 회귀(#306, 5.154)** — vitest `lib/__tests__/data-safety-5154.test.ts`: 구버전 백업(래퍼 없음·중간 버전) 복원 왕복(누락 기본값·금액·거래 수 불변·미지 필드 strip 고정), 구·신 저장 키 공존(신 키 우선·구 키 잔존·getAssetData는 구 키 미조회). fetchProfitRef dedup abort는 `finance/__tests__/profit-ref-dedup.test.ts`(#141).
