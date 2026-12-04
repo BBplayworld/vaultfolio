@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-05 (5.206)
+### UI 정리(판독 무관 화면)·보유일수·체결일 가드 (issue-5.206, #433, risk:low)
+- 왜: 전수 점검(ui 2·3·4·5·6·7·8·10, dev 6·7)에서 나온 히트 영역·대비·숫자 정렬·`transition-all`·320 범례 잘림을 판독 보호 화면(웰컴·첫날 홈·마법사·설치 카드)과 InlineSelector·CopyrightFooter를 건드리지 않고 정리
+- U1 히트 40: X-Ray 프롬프트 버튼 `h-10`, 실물 `실물 자산 추가` `h-10`, TopBar 하위 화면 뒤로가기 `min-h-10`(testId `xray-prompt-open`·`physical-add-empty`·`top-bar-back`)
+- U2 `cardDetailValue`·`row-share` 4곳·`그 외` 퍼센트 `tabular-nums`. U3 X-Ray 해시태그 칩 `text-indigo-700 dark:text-primary`, 세금 달력 비현재월 라벨 `text-foreground/70`
+- U4 성적표·불리기 2칸 탭을 InlineSelector fullWidth 규약 면으로(트랙 `bg-muted/70`·선택 칸 `bg-card shadow-sm`). U8 성적표 접힘 다크 `dark:bg-muted/30`
+- U5 `transition-all` 제거(X-Ray 막대·dividend-chart·progress·input-otp·theme.ts 미사용 2곳). `stock-screenshot-import`는 이미 해당 없음. `input-otp`는 슬롯 transition 속성만 한정(시각 동일)
+- U6 320 주식 범례 1열 + `min-w-0`(인증카드 마크업 불변), 기간 막대 범례 캡션은 말줄임 대신 줄바꿈(`period-bars.tsx`, 일·주·월·연 공용)
+- U7 X-Ray 축 탭 줄 `CategoryScrollRow` 재사용 + 이모지 → 단색 lucide(`Target·Tag·ChartPie·TrendingUp·Globe·CircleDollarSign`, 프롬프트 제목 `ClipboardList`)
+- U9 `calculateHoldingDays` 미래 날짜 0, `formatCurrency`·`formatShortCurrency(Decimal)` `-0원` 제거, 죽은 export `formatPriceDecimalByMode` 삭제
+- U10 `lib/asset/trade-date.ts` 신설(`isRealCalendarDate`·`normalizeTradeDate` — parse-screenshot 라우트에서 이동, 달력에 없는 날짜·미래 날짜는 오늘로), `isValidNewPurchaseDate`가 실존 날짜 검증(기존 인라인 오류 문구 재사용)
+- 저장 키·스키마·동기화·공유 토큰·서버 전송·GA 변경 0. 보호 화면 4곳·InlineSelector·CopyrightFooter diff 0
+
+
 ## 2026-12-04 (5.205)
 ### 동기화 일별 병합·결산 소액 합산·대주주 기준일 팁 (issue-5.205, #429·#430·#431, risk:medium)
 - 왜: #429 동기화 pull이 일별 스냅샷을 통째 교체해 이력 짧은 기기 push 뒤 긴 기기가 pull하면 일·주 결산 원천이 사라짐(로컬 30 + 수신 2 → 2). #430 10원 미만 숨김분이 버려져 화면 항목 합 ≠ Δ순자산. #431 12/25~31 대주주 기준일이 임박 세금으로 올라 결산 팁을 가림

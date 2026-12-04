@@ -50,7 +50,7 @@ function CashCard({ item, value, pct, color, typeLabel, linkedLoans, onDelete }:
                   <span className={ASSET_THEME.cardInfoName} title={item.name.length > 10 ? item.name : undefined}>{item.name}</span>
                 </div>
                 <div className={ASSET_THEME.cardInfoMeta}>
-                  <span data-testid="row-share" className="text-sm font-semibold text-foreground">{pct.toFixed(1)}%</span>
+                  <span data-testid="row-share" className="text-sm font-semibold text-foreground tabular-nums">{pct.toFixed(1)}%</span>
                 </div>
               </div>
               <div className={ASSET_THEME.cardInfoRight}>

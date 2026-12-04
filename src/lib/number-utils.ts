@@ -13,7 +13,7 @@ export function parseNumberFromCommas(value: string): number {
 
 // 화폐 단위 포맷 (전체금액 + "원")
 export function formatCurrency(value: number): string {
-  return `${Math.round(value).toLocaleString("ko-KR")}원`;
+  return `${(Math.round(value) || 0).toLocaleString("ko-KR")}원`; // -0 → 0 (`-0원` 방지)
 }
 
 // 짧은 화폐 단위 포맷 (억, 만)
@@ -30,6 +30,7 @@ export function formatShortCurrency(value: number): string {
   const abs = Math.abs(value);
   const sign = value < 0 ? "-" : "";
 
+  if (Math.floor(abs) === 0) return "0원"; // 1원 미만 음수가 `-0원`으로 표시되지 않게
   const length = Math.floor(abs).toString().length;
   if (length >= 9) {
     // 0.1억(1,000만원) 단위 버림 — 곱셈 뒤 버림은 부동소수 오차로 한 칸 더 버릴 수 있어 정수 나눗셈으로 계산
@@ -57,6 +58,7 @@ export function formatShortCurrencyDecimal(value: number): string {
   if (value === 0) return "0원";
 
   const won = Math.round(Math.abs(value)); // 전체 금액 표기(formatCurrency)와 같은 원 단위 기준
+  if (won === 0) return "0원"; // 반올림 후 0이면 부호 없이
   const sign = value < 0 ? "-" : "";
 
   if (won >= 100000000) {
@@ -103,7 +105,8 @@ export function formatNarrowKRW(value: number, opts: { signed?: boolean; tiny?: 
 export function calculateHoldingDays(purchaseDate: string): number {
   const purchase = new Date(purchaseDate);
   const today = new Date();
-  const diffTime = Math.abs(today.getTime() - purchase.getTime());
+  // 미래 날짜는 0일(절대값으로 뒤집어 양수 보유일이 되는 것 방지)
+  const diffTime = Math.max(0, today.getTime() - purchase.getTime());
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   return diffDays;
 }
@@ -188,13 +191,4 @@ export function formatPriceByMode(value: number): string {
   }
   return formatShortCurrency(value);
 }
-
-export function formatPriceDecimalByMode(value: number): string {
-  if (PRICE_DISPLAY_MODE === "full-only") {
-    return formatCurrency(value);
-  }
-  return formatShortCurrencyDecimal(value);
-}
-
-
 

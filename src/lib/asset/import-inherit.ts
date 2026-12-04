@@ -6,6 +6,7 @@ import { keyOfCrypto, keyOfStock, resolveKept, type ConflictMode } from "./holdi
 import { sameBroker } from "./resync/match";
 import { resyncNewPurchaseDate } from "./resync/apply";
 import { sameQty } from "./resync/merge";
+import { isRealCalendarDate } from "./trade-date";
 
 /** KST 오늘(YYYY-MM-DD) */
 export const kstTodayString = (now: number = Date.now()): string => new Date(now + 9 * 3600 * 1000).toISOString().slice(0, 10);
@@ -13,9 +14,9 @@ export const kstTodayString = (now: number = Date.now()): string => new Date(now
 /** 새 종목 매수일 입력 기본값 = 올해 1월 1일. 사용자가 고칠 수 있다 */
 export const defaultNewPurchaseDate = (today: string = kstTodayString()): string => resyncNewPurchaseDate(today);
 
-/** 빈 값·형식 오류·오늘 이후 날짜는 불가(오늘이나 그 이전만) */
+/** 빈 값·형식 오류·달력에 없는 날짜(2026-13-45)·오늘 이후 날짜는 불가(오늘이나 그 이전만) */
 export function isValidNewPurchaseDate(v: string, today: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(v) && v <= today;
+  return isRealCalendarDate(v) && v <= today;
 }
 
 interface PairOpts<E, I> {

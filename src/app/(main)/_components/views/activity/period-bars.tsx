@@ -176,7 +176,7 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
         <span data-screenshot-hide className="inline-flex"><InfoHint summary={hint} /></span>
         {headRight && <span className="ml-auto text-sm text-muted-foreground tabular-nums">{headRight}</span>}
       </div>
-      <p data-testid="period-bars-legend" className="text-2xs text-muted-foreground tabular-nums whitespace-nowrap overflow-hidden text-ellipsis">
+      <p data-testid="period-bars-legend" className="text-2xs text-muted-foreground tabular-nums break-keep text-pretty">
         높이 = 순자산{cut && <>(<span className="font-semibold text-foreground">{formatAxisFloor(floor)}</span>부터)</>} · 숫자 = 앞 기록 대비(만원){legendTail ? ` · ${legendTail}` : ""}
       </p>
 

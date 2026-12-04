@@ -351,7 +351,7 @@ export function DividendCard({ isActive = true }: { isActive?: boolean }) {
               </div>
               <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-primary transition-all duration-300"
+                  className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-300"
                   style={{ width: totalCount > 0 ? `${(loadedCount / totalCount) * 100}%` : "0%" }}
                 />
               </div>

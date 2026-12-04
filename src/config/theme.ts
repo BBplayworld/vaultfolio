@@ -81,7 +81,7 @@ export const ASSET_THEME = {
 
   // ===== 카드 상세 영역 (CollapsibleContent) =====
   cardDetailLabel: "text-sm text-muted-foreground",
-  cardDetailValue: "text-sm font-semibold",
+  cardDetailValue: "text-sm font-semibold tabular-nums",
   cardDetailValueBold: "text-sm font-bold",
   cardDetailPriceKRW: "mt-0.5 text-sm text-foreground",
   cardDetailMeta: "text-sm text-muted-foreground",
@@ -96,10 +96,10 @@ export const ASSET_THEME = {
   // ===== 탭 공통 스타일 =====
   // 1단계: 페이지 메인 탭
   tabList1: "flex items-center gap-2 p-1.5 sm:p-2 rounded-xl bg-muted/50 border border-border w-full sm:w-fit overflow-hidden",
-  tabTrigger1: "rounded-md px-3 py-2 sm:py-2.5 text-sm font-medium flex items-center justify-center gap-1.5 flex-1 sm:flex-initial text-muted-foreground bg-transparent shadow-none hover:bg-muted hover:text-foreground transition-all data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=active]:shadow-sm data-[state=active]:font-semibold",
+  tabTrigger1: "rounded-md px-3 py-2 sm:py-2.5 text-sm font-medium flex items-center justify-center gap-1.5 flex-1 sm:flex-initial text-muted-foreground bg-transparent shadow-none hover:bg-muted hover:text-foreground transition-[color,background-color,box-shadow] data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=active]:shadow-sm data-[state=active]:font-semibold",
   // 3단계 래핑(두 줄) 변형 — 카테고리 항목 많을 때 (부동산/현금/대출). 라운드 + border-2
   tabList3Wrap: "flex flex-wrap gap-0.5 p-1 rounded-lg border border-border bg-muted/30 w-full mb-2 h-fit",
-  tabTrigger3Wrap: "rounded-md px-2 py-1 text-xs font-medium text-center text-muted-foreground hover:bg-muted hover:text-foreground transition-all data-[state=active]:border-2 data-[state=active]:border-primary data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:font-semibold",
+  tabTrigger3Wrap: "rounded-md px-2 py-1 text-xs font-medium text-center text-muted-foreground hover:bg-muted hover:text-foreground transition-[color,background-color,box-shadow] data-[state=active]:border-2 data-[state=active]:border-primary data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:font-semibold",
 
   // ===== 자산 분포 카드 테마 토큰 =====
   distributionCard: {

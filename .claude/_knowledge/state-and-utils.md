@@ -647,6 +647,8 @@ formatNarrowKRW(value, { signed?, tiny?, unit? }): string // (5.191) unit:"man" 
 // 기존: // 640 미만 칸·막대 한 줄 "5.67억"·"+0.88억"·"+877만"·"−6.6만" (원 생략·floor·끝 0 제거·U+2212. 억 소수는 글자 예산 tiny(<375) 3·그 외 4 안에서 최대 2, 만은 정수부 1자리일 때만 소수 1. 1천만 미만 증감은 4.95와 같은 문자열, 4.96. formatCalendarDiff·formatCompactKRW 대체)
 // 두 함수 모두 원 단위 정수를 표시 최소 단위로 정수 나눗셈해 버린다(#129). 축약 버림 표기를 새로 만들 때 곱셈 뒤 Math.floor 금지 — 이 함수 재사용
 calculateHoldingDays(purchaseDate): number
+// 5.206: 미래 날짜는 0일. formatCurrency·formatShortCurrency(Decimal)는 -0 대신 "0원"
+// lib/asset/trade-date.ts: isRealCalendarDate(YYYY-MM-DD 실존 여부), normalizeTradeDate(raw, today) — 달력에 없는 날짜·미래 날짜는 today. isValidNewPurchaseDate가 isRealCalendarDate 사용
 formatHoldingPeriod(purchaseDate): string  // "1년 3개월" 형식
 ```
 

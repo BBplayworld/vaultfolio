@@ -63,7 +63,7 @@ function RealEstateCard({ item, profit, profitRate, pct, color, typeLabel, linke
                   <span className={ASSET_THEME.cardInfoName} title={item.name.length > 10 ? item.name : undefined}>{item.name}</span>
                 </div>
                 <div className={ASSET_THEME.cardInfoMeta}>
-                  <span data-testid="row-share" className="text-sm font-semibold text-foreground">{pct.toFixed(1)}%</span>
+                  <span data-testid="row-share" className="text-sm font-semibold text-foreground tabular-nums">{pct.toFixed(1)}%</span>
                 </div>
               </div>
               {/* 5.178 O-2 — 금액 열이 flex-shrink-0·손익 한 줄 고정이면 좁은 폭(다크 px-4 320)에서 버튼이 넘쳐 `˅`가 카드 밖으로 잘렸다.

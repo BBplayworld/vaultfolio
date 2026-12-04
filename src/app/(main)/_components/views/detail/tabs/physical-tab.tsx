@@ -143,7 +143,7 @@ export function PhysicalTab() {
         {sorted.length === 0 ? (
           <div data-testid="physical-empty" className="flex h-36 flex-col items-center justify-center gap-3 rounded-lg border border-dashed">
             <p className="text-muted-foreground text-sm break-keep">등록한 실물 자산이 없어요.</p>
-            <Button variant="brand" size="sm" onClick={dispatchAddPhysical}>실물 자산 추가</Button>
+            <Button variant="brand" size="sm" data-testid="physical-add-empty" className="h-10" onClick={dispatchAddPhysical}>실물 자산 추가</Button>
           </div>
         ) : (
           <div data-testid="detail-list-box-physical" className={`space-y-2 mt-4 ${ASSET_THEME.listBox}`}>
