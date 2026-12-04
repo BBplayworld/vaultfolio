@@ -10,6 +10,7 @@ export type TaxTag =
   | "realestate"  // 부동산 보유
   | "stock"       // 국내주식 보유
   | "foreign"     // 해외주식(외화 종목) 보유
+  | "domestic"    // 국내주식 보유(해외·외화 종목 제외, 5.205) — 국내 상장주식 전용 일정용
   | "pension"     // IRP·ISA·연금저축
   | "cash"        // 예적금·CMA (이자소득)
   | "loan";       // 담보대출 (이자상환액 소득공제)
@@ -25,6 +26,7 @@ export interface TaxEvent {
   tags: readonly TaxTag[];
   severity: "high" | "normal"; // high=신고·납부 의무 / normal=참고·기준일
   upcoming?: true;             // 시행 예정 (아직 과세되지 않음)
+  baseDate?: true;             // 마감이 아니라 판정 기준일 — 홈 팁 '임박 세금'으로 올리지 않는다(5.205)
 }
 
 export const TAX_TAG_LABEL: Record<TaxTag, string> = {
@@ -33,6 +35,7 @@ export const TAX_TAG_LABEL: Record<TaxTag, string> = {
   realestate: "부동산",
   stock:      "국내주식",
   foreign:    "해외주식",
+  domestic:   "국내주식",
   pension:    "연금계좌",
   cash:       "예적금",
   loan:       "담보대출",
@@ -311,7 +314,8 @@ export const TAX_EVENTS: readonly TaxEvent[] = [
     summary: "사업연도 종료일 보유분으로 다음 해 대주주 여부가 결정됩니다.",
     detail:
       "12월 결산법인은 12월 31일(폐장일) 기준 보유 지분율·평가액으로 대주주 여부를 판정하며, 여기에 해당하면 다음 해 양도분부터 양도소득세가 과세됩니다. 기준일은 매년 12월 31일(폐장일)입니다.",
-    tags: ["stock"],
+    tags: ["domestic"],
+    baseDate: true,
     severity: "normal",
   },
   {
