@@ -363,11 +363,16 @@ export function mapSettlementCauses(
     { key: "income", amount: hasDividend ? rounded.income - dividend : rounded.income, estimated: est.income },
     { key: "unrecorded", amount: unrecorded, estimated: est.unrecorded },
   ];
+  // 10원 미만이라 숨기는 원인 금액은 버리지 않고 '기록 안 된 변화'에 더한다(5.205 #430) — 화면 항목 합 = Δ순자산.
+  // 합쳐진 결과가 10원 이상일 때만 그 줄을 보인다(3원짜리 줄을 새로 만들지 않음). 엔진 합계의 부동소수 잔차도 같은 처리.
+  const small = all.filter((c) => c.key !== "unrecorded" && Math.abs(c.amount) < NOISE_WON);
+  const hiddenSum = small.reduce((s, c) => s + c.amount, 0);
+  const merged = all.filter((c) => !small.includes(c)).map((c) => (c.key === "unrecorded" ? { ...c, amount: c.amount + hiddenSum, estimated: c.estimated || small.some((x) => x.estimated) } : c));
+  const unrecordedTotal = unrecorded + hiddenSum;
   return {
-    // 0원 항목 숨김. 엔진 합계의 부동소수 오차로 생기는 10원 미만 잔차도 0원으로 본다.
-    causes: all.filter((c) => Math.abs(c.amount) >= NOISE_WON),
+    causes: merged.filter((c) => Math.abs(c.amount) >= NOISE_WON),
     deltaNet,
-    showUnrecordedHint: !ctx.hasCashRecords && Math.abs(unrecorded) >= NOISE_WON && Math.abs(unrecorded) >= Math.abs(deltaNet) * UNRECORDED_HINT_RATIO,
+    showUnrecordedHint: !ctx.hasCashRecords && Math.abs(unrecordedTotal) >= NOISE_WON && Math.abs(unrecordedTotal) >= Math.abs(deltaNet) * UNRECORDED_HINT_RATIO,
   };
 }
 
@@ -407,7 +412,9 @@ export function splitLoanCause(
   const u = mapped.deltaNet - others.reduce((s, c) => s + c.amount, 0);
   const b = Math.max(0, debtIncrease);
   const i = Math.max(0, interest);
-  const take = Math.round(Math.min(Math.max(0, -u), b + i));
+  // 10원 미만 대출 몫은 줄로 못 보이므로 떼지 않고 기록 안 된 변화에 둔다(5.205 #430) — 숨긴 두 몫이 합쳐 Δ와 10원 이상 벌어지는 것을 막는다
+  const rawTake = Math.round(Math.min(Math.max(0, -u), b + i));
+  const take = rawTake >= NOISE_WON ? rawTake : 0;
   const loan = -take;
   const rest = u - loan;
   const estimated = (take > b && i > 0) || (Math.min(take, b) > 0 && debtEstimated);

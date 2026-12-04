@@ -40,6 +40,9 @@ export function resolveTaxTags(assetData: AssetData): TaxTagReasons {
 
   if (assetData.stocks.length > 0) reasons.set("stock", `주식 ${assetData.stocks.length}종목 보유`);
 
+  const domestic = assetData.stocks.filter((s) => !isForeignStock(s));
+  if (domestic.length > 0) reasons.set("domestic", `국내주식 ${domestic.length}종목 보유`);
+
   const foreign = assetData.stocks.filter(isForeignStock);
   if (foreign.length > 0) reasons.set("foreign", `해외주식 ${foreign.length}종목 보유`);
 
@@ -410,9 +413,10 @@ export function sortPastDueLast<T extends TaxEvent>(events: readonly T[], month:
 
 /**
  * 홈 팁 "임박 세금"(#4.36) — 이번 달 일정이고 마감일이 오늘~오늘+6일(KST, 오늘 포함 7일 안)인지.
- * 마감일 없는 월 전체 일정·다음 달 일정·마감 지난 일정은 false
+ * 마감일 없는 월 전체 일정·다음 달 일정·마감 지난 일정·판정 기준일(baseDate)은 false
  */
 export function isImminentTaxMatch(match: TaxEventMatch, today: string = todayKst()): boolean {
+  if (match.event.baseDate) return false; // 판정 기준일(대주주)은 마감이 아니라 결산 팁을 가리지 않는다(5.205)
   if (match.event.month !== Number(today.slice(5, 7))) return false;
   const due = dueEndDate(match.event, today.slice(0, 4));
   if (!due) return false;

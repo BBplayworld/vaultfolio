@@ -3,7 +3,7 @@
 import { encryptShare, decryptShare } from "@/lib/asset/share-crypto";
 import { z } from "zod";
 import { AssetData, assetDataSchema, physicalAssetSchema, type PhysicalAsset, AssetSnapshots, DailyArchive, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
-import { readDailyArchive, writeDailyArchive, mergeDailyArchives } from "@/lib/asset/snapshot-archive";
+import { readDailyArchive, writeDailyArchive, mergeDailyArchives, archiveDailySnapshots } from "@/lib/asset/snapshot-archive";
 import { markBackedUp } from "@/lib/asset/backup-status";
 import { transactionSchema } from "@/types/transaction";
 import LZString from "lz-string";
@@ -378,6 +378,30 @@ export function mergeMonthlySnapshots(local: unknown[], incoming: unknown[], cur
   return pruneMonthlySnapshots(merged, currentMonth);
 }
 
+/**
+ * 동기화 pull 일별 스냅샷 병합(#429) — 수신분으로 통째 교체하면 이력이 짧은 기기가 push한 배열이
+ * 이 기기의 30일 보존분을 지운다. 날짜 합집합: 로컬에만 있는 날짜는 보존, 같은 날짜는 수신값.
+ * 보관 한도는 저장 경로와 같은 30일 롤링(KST 오늘-30일 미만은 제외) — 제외분은 `expired`로 돌려줘 호출측이 장기 아카이브로 이관한다.
+ * 파일 가져오기(백업 복원)는 이 함수를 쓰지 않고 교체한다.
+ */
+export function mergeDailySnapshots(local: unknown[], incoming: unknown[], nowMs: number = Date.now()): { merged: DailyAssetSnapshot[]; expired: DailyAssetSnapshot[] } {
+  const isSnap = (s: unknown): s is DailyAssetSnapshot => !!s && typeof (s as DailyAssetSnapshot).date === "string";
+  const byDate = new Map<string, DailyAssetSnapshot>();
+  for (const s of local) if (isSnap(s)) byDate.set(s.date, s);
+  // 같은 날짜는 수신행이 이기되, 수신행에 없는 상세(grade·breakdown·fx·fxBase·cost)는 로컬 값을 이어 붙인다 —
+  // 월 병합의 breakdown 보호와 같은 취지(나중에 다시 만들 수 없고, 구버전·레거시 기기 행은 이 필드가 없다)
+  for (const s of incoming) {
+    if (!isSnap(s)) continue;
+    const prev = byDate.get(s.date);
+    const next: DailyAssetSnapshot = { ...s };
+    if (prev) for (const k of ["grade", "breakdown", "fx", "fxBase", "cost"] as const) if (next[k] === undefined && prev[k] !== undefined) (next as unknown as Record<string, unknown>)[k] = prev[k];
+    byDate.set(s.date, next);
+  }
+  const cutoff = new Date(nowMs + 9 * 60 * 60 * 1000 - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+  const all = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  return { merged: all.filter((s) => s.date >= cutoff), expired: all.filter((s) => s.date < cutoff) };
+}
+
 export function applyImportedPayload(
   parsed: unknown,
   { keepLocalSnapshots = false, syncedIds, mergeStockLabels = false }: { keepLocalSnapshots?: boolean; syncedIds?: Set<string> | null; mergeStockLabels?: boolean } = {},
@@ -429,10 +453,18 @@ export function applyImportedPayload(
     validated.nickname = p.nickname;
   }
   let snapshotRestored = false;
+  let expiredDaily: DailyAssetSnapshot[] = [];
   try {
     // 수신분이 있으면 교체, 없으면(빈 배열 포함) 로컬분을 되돌려 쓴다.
     // `[]`도 truthy이므로 반드시 length로 판정해야 폴백이 우회되지 않는다.
-    if (dailySnapshot?.length) localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(dailySnapshot));
+    if (dailySnapshot?.length && localDaily) {
+      // pull: 일 단위 병합(로컬 전용 날짜 보존, #429) — keepLocalSnapshots일 때만 localDaily가 있다
+      let localParsed: unknown[] = [];
+      try { const v = JSON.parse(localDaily); if (Array.isArray(v)) localParsed = v; } catch { /* 손상분은 무시 */ }
+      const { merged, expired } = mergeDailySnapshots(localParsed, dailySnapshot);
+      localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(merged));
+      expiredDaily = expired;
+    } else if (dailySnapshot?.length) localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(dailySnapshot));
     else if (localDaily) localStorage.setItem(STORAGE_KEYS.dailySnapshots, localDaily);
     if (monthlySnapshot?.length && localMonthly) {
       // pull: 월 단위 병합(로컬 전용 달 보존) — keepLocalSnapshots일 때만 localMonthly가 있다
@@ -449,6 +481,8 @@ export function applyImportedPayload(
   // 장기 아카이브 복원 — clearAssetData가 지운 로컬분과 수신분 merge
   const mergedArchive = mergeDailyArchives(localArchive, incomingArchive ?? {});
   if (Object.keys(mergedArchive).length > 0) writeDailyArchive(mergedArchive);
+  // 병합 보관 한도에서 밀려난 일별 행은 저장 경로와 같이 장기 아카이브로 이관(idempotent)
+  if (expiredDaily.length > 0) archiveDailySnapshots(expiredDaily);
 
   // 수신 payload에 실물 키가 없는데(구 백업·구버전 기기) 로컬 실물이 남아 있으면 true — 가져오기 UI가 토스트 1줄을 띄운다
   const physicalKept = validated.physicalAssets === undefined && (readPhysicalAssets()?.length ?? 0) > 0;
