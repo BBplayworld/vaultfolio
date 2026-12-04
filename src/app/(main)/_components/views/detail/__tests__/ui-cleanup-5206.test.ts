@@ -42,3 +42,13 @@ describe("5.206 tabular-nums·히트영역·대비", () => {
     expect(s).not.toMatch(/[🎯🏷📊📈🌏💵📋]/u);
   });
 });
+
+describe("5.206 QA 수정 가드", () => {
+  it("D-1 주식 범례 1열 변경 없음(#343), D-2 현재월 badgeText, D-3 캡션 점 부착·nowrap", () => {
+    expect(read(C + "views/detail/tabs/stock-tab.tsx")).not.toContain("max-[360px]:grid-cols-1");
+    expect(read(C + "views/tax/tax-calendar-view.tsx")).toContain("ASSET_THEME.primary.badgeText");
+    const pb = read(C + "views/activity/period-bars.tsx");
+    expect(pb).toContain('whitespace-nowrap">높이 = 순자산');
+    expect(pb).not.toMatch(/ · 숫자 = /);
+  });
+});

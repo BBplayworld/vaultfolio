@@ -606,7 +606,7 @@ export function AssetReportView() {
 
               {/* 넣은 돈·이자 · 계산 근거 · 대출 상세 (입구 1개, 5.108 C4) — 부채 0이어도 표시 */}
               {(
-                <Collapsible open={leverageDetailOpen} onOpenChange={setLeverageDetailOpen} className="rounded-lg bg-muted/30 dark:bg-muted/30">
+                <Collapsible open={leverageDetailOpen} onOpenChange={setLeverageDetailOpen} className="rounded-lg bg-muted/30">
                   <CollapsibleTrigger className="flex w-full items-center justify-between px-3 py-3 text-sm font-semibold text-foreground">
                     <span>{debt > 0 ? "넣은 돈·이자 · 계산 근거" : "넣은 돈·이자"}</span>
                     <ChevronDown className={`size-4 text-muted-foreground transition-transform duration-200 ${leverageDetailOpen ? "rotate-180" : ""}`} />

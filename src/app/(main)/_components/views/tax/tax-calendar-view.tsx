@@ -136,7 +136,7 @@ export function TaxCalendarView() {
           return (
             <section key={month} ref={isCurrent ? currentMonthRef : undefined} className="scroll-mt-[calc(8rem+var(--trial-bar-h,0px))]">
               <div className="flex items-center gap-2 mb-2 px-1">
-                <p className={`text-sm font-semibold ${isCurrent ? ASSET_THEME.primary.text : "text-foreground/70"}`}>
+                <p className={`text-sm font-semibold ${isCurrent ? ASSET_THEME.primary.badgeText : "text-foreground/70"}`}>
                   {month}월
                 </p>
                 {isCurrent && (

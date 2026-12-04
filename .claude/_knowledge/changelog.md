@@ -11,7 +11,7 @@
 - U2 `cardDetailValue`·`row-share` 4곳·`그 외` 퍼센트 `tabular-nums`. U3 X-Ray 해시태그 칩 `text-indigo-700 dark:text-primary`, 세금 달력 비현재월 라벨 `text-foreground/70`
 - U4 성적표·불리기 2칸 탭을 InlineSelector fullWidth 규약 면으로(트랙 `bg-muted/70`·선택 칸 `bg-card shadow-sm`). U8 성적표 접힘 다크 `dark:bg-muted/30`
 - U5 `transition-all` 제거(X-Ray 막대·dividend-chart·progress·theme.ts 미사용 2곳). `stock-screenshot-import`는 이미 해당 없음. `input-otp`는 설치 PIN 대화상자 판독 보호로 제외(5.207 이후)
-- U6 320 주식 범례 1열 + `min-w-0`(인증카드 마크업 불변), 기간 막대 범례 캡션은 말줄임 대신 줄바꿈(`period-bars.tsx`, 일·주·월·연 공용)
+- U6 주식 범례 항목 `min-w-0`·`그 외` % tabular-nums(1열 변경은 #343 첫 화면 종목 목표와 충돌해 되돌림, 320 말줄임은 알려진 한계 유지), 기간 막대 범례 캡션은 말줄임 대신 줄바꿈(`·`를 앞 조각 끝에 붙이고 조각 nowrap, 줄 머리 `·` 0)
 - U7 X-Ray 축 탭 줄 `CategoryScrollRow` 재사용 + 이모지 → 단색 lucide(`Target·Tag·ChartPie·TrendingUp·Globe·CircleDollarSign`, 프롬프트 제목 `ClipboardList`)
 - U9 `calculateHoldingDays` 미래 날짜 0, `formatCurrency`·`formatShortCurrency(Decimal)` `-0원` 제거, 죽은 export `formatPriceDecimalByMode` 삭제
 - U10 `lib/asset/trade-date.ts` 신설(`isRealCalendarDate`·`normalizeTradeDate` — parse-screenshot 라우트에서 이동, 달력에 없는 날짜·미래 날짜는 오늘로), `isValidNewPurchaseDate`가 실존 날짜 검증(기존 인라인 오류 문구 재사용)
