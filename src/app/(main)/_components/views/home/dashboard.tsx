@@ -1074,10 +1074,13 @@ export function Dashboard() {
       </Card>
 
       {/* ── 홈 알림/팁 통합 박스 (S-4.32 후속) — 백업·세금·자산 최신화·기능 팁 4종을 위험도 순으로
-          1개만 노출. 전부 조건 미충족이면 스스로 null을 반환한다. ── */}
-      <div className="lg:col-span-2 empty:hidden">
-        <HomeTipBox marketLine={marketLine} />
-      </div>
+          1개만 노출. 전부 조건 미충족이면 스스로 null을 반환한다.
+          첫 저장 당일(headerChange null — 지수 종가 줄 억제와 같은 판정)은 박스를 마운트하지 않는다(5.202 #420: 첫 홈은 내 홈만) ── */}
+      {headerChange !== null && (
+        <div className="lg:col-span-2 empty:hidden">
+          <HomeTipBox marketLine={marketLine} />
+        </div>
+      )}
     </div>
   );
 }
