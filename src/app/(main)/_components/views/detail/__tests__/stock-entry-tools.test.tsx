@@ -135,10 +135,10 @@ describe("다른 입구 유지 — 제거된 타일의 목적지는 그대로 �
     expect(src("home/dashboard.tsx")).toContain('navigate({ type: "activity", tab: "change-market", init: { period: "day" } })');
     expect(src("activity/asset-change-view.tsx")).toContain('navigate({ type: "activity", tab: "change-market" })');
   });
-  it("세금: 상세 허브 '세금 관리' 행·홈 세금 팁이 세금 화면으로 간다(허브 행 동작 불변 — 시뮬 직행 없음)", () => {
+  it("세금: 상세 허브 '세금 관리' 행·홈 세금 팁이 세금 화면으로 간다(허브 행은 #436 시즌 조건에서만 시뮬 탭 직행)", () => {
     const hub = src("detail/detail-hub.tsx");
-    expect(hub).toMatch(/data-testid="detail-hub-tax-row"[\s\S]{0,80}onClick=\{\(\) => navigate\(\{ type: "tax" \}\)\}/);
-    expect(hub).not.toContain("setInitialTab");
+    expect(hub).toMatch(/data-testid="detail-hub-tax-row"[\s\S]{0,200}navigate\(\{ type: "tax" \}\)/);
+    expect(hub).toContain('taxTarget === "simulator"');
     expect(src("home/home-tip-box.tsx")).toContain('navigate({ type: "tax" })');
   });
   it("도구 타일 소스에 시장·세금 목적지 이동 0", () => {

@@ -111,7 +111,7 @@ describe("WHATS_NEW 데이터 형식", () => {
   });
 
   it("5.188 기간 수익: 주식 범위 전환 뒤 화면이라 바로 가기 없음, 자리는 제목에, 성적표 점수 변동을 밝힘, 체험에서 숨기지 않음(C86·C87·C126·C148)", () => {
-    const e = WHATS_NEW[4]; // [0]은 5.204, [1]은 5.205(20261204-02), [2]는 5.191, [3]은 5.192
+    const e = WHATS_NEW[5]; // [0]은 5.204, [1]은 5.205, [2]는 5.207, [3]은 5.191, [4]는 5.192
     expect(e.id).toBe("20261130-01");
     expect(e.title).toBe("자산 변화 › 주식의 기간 수익을 산 값부터 세요");
     expect(e.body).toBe("기간 중 산 종목은 산 값부터 세서 성적표 점수가 바뀔\u00a0수 있어요");
@@ -122,7 +122,7 @@ describe("WHATS_NEW 데이터 형식", () => {
 
   it("5.189 P2 추정: 배지가 기록 모자란 구간에만 붙어 바로 가기 없음, 체험 기본 화면에 배지가 없어 숨김, 1줄(C86·C87·C126)", () => {
     const e = WHATS_NEW.find((x) => x.id === "20261130-02")!;
-    expect(WHATS_NEW[5]).toBe(e);
+    expect(WHATS_NEW[6]).toBe(e);
     expect(e.title).toBe("지난 변화를 어림한 원인은 추정으로 적어요");
     expect(e.body).toBe("변화 원인 배지의 예측을 추정으로 바꿨어요");
     expect(e.featureId).toBeUndefined();
@@ -131,7 +131,7 @@ describe("WHATS_NEW 데이터 형식", () => {
 
   it("5.191 성과 UI 정돈: 기간 막대·월 하단 카드 1장을 1줄로(C86), 도착 = 자산 변화(C87), 체험에서 보임(C126)", () => {
     const e = WHATS_NEW.find((x) => x.id === "20261201-01")!;
-    expect(WHATS_NEW[2]).toBe(e); // 5.204·5.205 다음
+    expect(WHATS_NEW[3]).toBe(e); // 5.204·5.205 다음
     expect(e.title).toBe("자산 변화 일·주·월·연 기록을 같은 막대로 봐요");
     expect(e.body).toBe("월 결산 아래 구성·AI 질문·캘린더를 한 칸에 모았어요");
     expect(e.featureId).toBe("change");
@@ -140,7 +140,7 @@ describe("WHATS_NEW 데이터 형식", () => {
 
   it("5.192 색상 감사: 색 전반 정돈 1줄(C86), 도착 화면 여러 곳이라 바로 가기 없음(C87), 체험에서 보임(C126)", () => {
     const e = WHATS_NEW.find((x) => x.id === "20261201-02")!;
-    expect(WHATS_NEW[3]).toBe(e);
+    expect(WHATS_NEW[4]).toBe(e);
     expect(e.title).toBe("라이트 화면의 손익·순자산 글자를 더 또렷하게 했어요");
     expect(e.body).toBe("순자산 금액과 순자산 추이 막대는 주황으로 맞췄어요");
     expect(e.featureId).toBeUndefined();
@@ -149,7 +149,7 @@ describe("WHATS_NEW 데이터 형식", () => {
 
   it("5.190 배당 입금: 도착 화면 줄이 조건부라 바로 가기 없음, 체험 데모 배당 표시 0이라 숨김, 1줄(C86·C87·C126)", () => {
     const e = WHATS_NEW.find((x) => x.id === "20261130-03")!;
-    expect(WHATS_NEW[6]).toBe(e);
+    expect(WHATS_NEW[7]).toBe(e);
     expect(e.title).toBe("배당 입금으로 적은 돈은 결산에서 넣은 돈과 따로 보여요");
     expect(e.body).toBe("성과 › 자산 변화 결산에서 넣은 돈과 따로 배당 입금 줄로 나눠 보여요");
     expect(e.featureId).toBeUndefined();
@@ -177,5 +177,12 @@ describe("WHATS_NEW 데이터 형식", () => {
       expect(parseEntryId(WHATS_NEW[i - 1].id)!.date).toBeGreaterThanOrEqual(parseEntryId(WHATS_NEW[i].id)!.date);
     }
     expect(compareIds("20261111-02", "20261111-01")).toBeGreaterThan(0);
+  });
+
+  it("5.207 절세 시뮬레이션 정확도·연말 진입: 5.205 다음, 바로 가기 tax-simulator, 금액 0(C82)", () => {
+    const e = WHATS_NEW[2];
+    expect(e.id).toBe("20261204-03");
+    expect(e.featureId).toBe("tax-simulator");
+    expect(`${e.title}${e.body ?? ""}`).not.toMatch(/\d+원|추천|유리/);
   });
 });

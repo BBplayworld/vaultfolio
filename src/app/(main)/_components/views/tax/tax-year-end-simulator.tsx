@@ -98,6 +98,11 @@ export function TaxYearEndSimulator({
             <span>잔여 공제 한도 {formatCurrency(Math.round(remainingDeductionKrw))}</span>
             <span className="font-medium text-foreground">합산 손익 {formatCurrency(Math.round(result.combinedGainKrw))}</span>
           </div>
+          {sim.excludedCount > 0 && (
+            <p data-testid="tax-sim-excluded-note" className="text-xs text-muted-foreground">
+              원가를 알 수 없는 매도 {sim.excludedCount}건은 빼고 계산했어요
+            </p>
+          )}
         </div>
       </div>
 
@@ -141,11 +146,11 @@ export function TaxYearEndSimulator({
                   </Button>
                   {showRebuyChip && (
                     <Button
-                      type="button" variant="secondary" size="sm" className="h-7 text-xs"
+                      type="button" variant="secondary" size="sm" className="h-7 text-xs" data-testid="tax-sim-rebuy-chip"
                       onClick={() => setQuantity(c.stockId, rebuyQuantity, c.quantity, "rebuy")}
                       disabled={qty === rebuyQuantity}
                     >
-                      한도까지 ({rebuyQuantity.toLocaleString()}주 · 비과세)
+                      공제 한도 안 ({rebuyQuantity.toLocaleString()}주·추정)
                     </Button>
                   )}
                   <div className="flex items-center gap-1 ml-auto flex-wrap justify-end">
@@ -207,11 +212,19 @@ export function TaxYearEndSimulator({
         })}
       </div>
 
-      <div className="rounded-lg bg-muted/40 p-3 flex items-start gap-2.5">
+      <div data-testid="tax-sim-basis" className="rounded-lg bg-muted/40 p-3 flex items-start gap-2.5">
         <Info className="size-4 text-muted-foreground shrink-0 mt-0.5" />
-        <p className="text-sm text-muted-foreground leading-relaxed text-pretty">
-          &quot;한도까지&quot; 수량은 현재 선택된 다른 종목의 손익까지 반영해 계산됩니다. 참고용 추정치이며 실제 세액은 세무 전문가 확인이 필요합니다.
-        </p>
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-foreground">계산 기준</p>
+          <ul className="space-y-0.5 text-sm text-muted-foreground leading-relaxed text-pretty">
+            <li>환율은 매도는 현재 환율, 매입은 저장된 환율 기준이에요</li>
+            <li>수수료는 반영하지 않았어요</li>
+            <li>연말 매도는 결제일에 따라 내년 귀속일 수 있어요</li>
+            <li>국내 상장 해외 ETF는 대상이 아니에요</li>
+            <li>공제 한도 안 수량은 다른 선택 종목 손익까지 반영해요</li>
+            <li>참고용 추정치이며 실제 세액은 세무 전문가 확인이 필요해요</li>
+          </ul>
+        </div>
       </div>
     </div>
   );

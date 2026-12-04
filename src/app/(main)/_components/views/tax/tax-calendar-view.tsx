@@ -121,6 +121,7 @@ export function TaxCalendarView() {
             <p className="text-sm text-muted-foreground/80">
               반영된 매도 {realizedGain.sellCount}건 기준
               {realizedGain.estimated && " · 매수 기록·체결 환율이 없는 건은 현재 평단·환율로 추정"}
+              {realizedGain.excludedCount > 0 && ` · 원가를 알 수 없는 매도 ${realizedGain.excludedCount}건은 빼고 계산했어요`}
             </p>
           </div>
         </div>

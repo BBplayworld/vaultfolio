@@ -180,9 +180,10 @@ findDuplicateTransaction<T>(transactions: T[], assetIdKey: keyof T, {assetId,dat
 
 ```typescript
 resolveTaxTags(assetData): Map<TaxTag, string>   // 보유 자산 → 세금 태그 + 근거 문구("상가·사무실 1건 보유")
-computeForeignRealizedGain(assetData, year, rates)  // 해외주식 당해 실현손익 KRW 통산 → { gainKrw, sellCount, estimated, overDeduction } | null
+computeForeignRealizedGain(assetData, year, rates)  // 해외주식 당해 실현손익 KRW 통산 → { gainKrw, sellCount, estimated, excludedCount, overDeduction } | null  // #436: 종목별 기록 이전 보유분 역산(deriveBaseSnapshot)·fillBaseRateForBuy·원가 불명 제외·연금계좌 제외
 getEventsForMonth(month): readonly TaxEvent[]
 getMyEvents(events, tags): TaxEvent[]            // 교집합(common 포함) — 캘린더 "내 세금" 필터
+taxEntryTarget(assetData, today?): "simulator"|"schedule"  // #436 허브 세금 행 진입(시즌·후보≥1·임박 일정 없음 → 시뮬 직행)
 taxEntryLine(assetData, today?): {dueLabel,title,imminent}|null  // 4.89 상세 허브 세금 행 보조줄(파생 일정 1건, 홈 팁 닫기 무관)
 sortPastDueLast(events, month, today?): TaxEvent[]  // 4.92 세금 화면 이번 달 — 마감 지난 항목을 아래로(안정 정렬, dueEndDate 재사용)
 getAssetDrivenHighlights(assetData, today?, limit=3): TaxEventMatch[]  // 홈 배너 전용 — common 전용 항목 제외.
