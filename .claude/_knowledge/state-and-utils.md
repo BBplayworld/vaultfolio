@@ -1230,3 +1230,5 @@ computePriceChange(points) → % | null
 - `compositionSummary(items)`(composition-block.tsx) — 구성 접힘 줄 결론 낱말
 - `PLAN_DROP_TOAST`·`PLAN_DROP_HINT`(stock-label-block.tsx) — 토스트 `다시 볼 조건·메모를 지웠어요`(조건 있는 점검 대상에서 `장기 보유로`·`정하지 않음` 누른 뒤), 누르기 전 aria-describedby `누르면 다시 볼 조건·메모가 지워져요`
 - `pickHeadline` count 문장 — (5.191) `N번 중 M번 오름`/`N번 모두 오름`/`N번 중 오른 것 없음`(`그때보다`는 ⓘ)
+
+상세·주식 범례 컷(#5.204): `lib/report/legend-cut.ts` `legendCutCount(values, total, {wide, legendMax, legendMaxWide})` — 개별 표시 상위 수(없으면 undefined). PC(lg) 판정은 `useMediaQuery` 재사용.

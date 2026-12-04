@@ -17,11 +17,13 @@ describe("#383 다크 팝업 안쪽 면", () => {
 
   it("대화상자 안 행·박스는 라이트 bg-card 유지 + 다크 bg-muted(FAB 선례)", () => {
     const tool = read("header-menu/tool-menu.tsx");
-    expect(tool.match(/rounded-xl bg-card dark:bg-muted shadow-xs hover:bg-accent dark:hover:bg-accent/g)?.length).toBe(4);
+    // 5.204 #427: 조작 면 → LAYER_ACTION_DARK(다크 foreground 알파)
+    expect(tool.match(/rounded-xl bg-card shadow-xs hover:bg-accent \$\{LAYER_ACTION_DARK\}/g)?.length).toBe(4);
     // 더보기 페이지 행(대화상자 밖)은 대상 아님
     expect(tool).toContain('rounded-xl bg-card shadow-xs">');
     const sync = read("functions/cloud-sync/cloud-sync-menu-entry.tsx");
     expect(sync.match(/dark:bg-muted shadow-xs/g)?.length).toBe(3);
+    expect(sync).toContain("LAYER_ACTION_DARK");
     expect(read("forms/trade/guards/delete-rollback-dialog.tsx")).toContain("rounded-lg bg-card dark:bg-muted shadow-xs p-3");
   });
 

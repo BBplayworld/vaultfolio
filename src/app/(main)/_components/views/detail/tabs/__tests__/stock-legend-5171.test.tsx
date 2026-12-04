@@ -139,3 +139,17 @@ describe("행 비중 % — 모든 폭(모바일 숨김 해제), `수량 · 비�
     expect(text(metaOf(html)[1])).toContain("65주 · 31.3% · 점검 차례");
   });
 });
+
+// 5.204 #426 — 첫 렌더(SSR)는 항상 모바일 규칙이라 legendMaxWide를 줘도 5.171 DOM과 동일(PC 전환은 마운트 후)
+describe("legendMaxWide 지정해도 SSR·모바일 DOM 불변(5.204)", () => {
+  it("9종목: legendMaxWide=8 있어도 legendMax=4 결과와 같은 HTML", () => {
+    const values = [900, 800, 700, 600, 500, 400, 300, 200, 100];
+    const a = section(9, { legendMax: 4, values });
+    const stocks = values.map((_, i) => mkStock(i));
+    const barItems = stocks.map((stock, i) => ({ stock, value: values[i], color: COLORS[i] }));
+    const b = renderToStaticMarkup(
+      <StockCategorySection activeCategory="all" onCategoryChange={() => {}} filteredStocks={stocks} totalValue={4500} barItems={barItems} barColors={COLORS} screenshotMode={false} legendMax={4} legendMaxWide={8} renderItem={(s) => <div key={s.id} data-testid="row">{s.name}</div>} />,
+    );
+    expect(b).toBe(a);
+  });
+});

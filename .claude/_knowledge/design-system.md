@@ -31,6 +31,7 @@
 
 다크 고도(#4.42 후속): bg < card < popover < muted < accent, 청남색 hue 265·채도 0.010~0.016(초과 금지). 다크 카드·다이얼로그·시트는 테두리 없이 톤차로 분리하고, Input·Select 트리거만 `border-input` 경계를 유지한다(WCAG 1.4.11). 새 색 토큰 없이 값만 교체.
 
+- **레이어 안 조작 면 = 다크 `LAYER_ACTION_DARK`(#427, 5.204)**: 눌러서 동작하는 행·버튼(설정>동기화 링크·QR·공유·불러오기, 업데이트 시트 행, 거래 입력 선택 행·비선택 유형, tool-menu 선택 행)은 `config/theme.ts` `LAYER_ACTION_DARK`(`dark:bg-foreground/10 dark:hover:bg-foreground/15`, 부모와 무관한 `--foreground` 알파 면, 다크 대비 ≈1.34). 이전으로류는 `dark:bg-foreground/[0.08] dark:hover:bg-foreground/12`, 라이트는 업데이트 시트 흰 행에 `shadow-xs`. **정보 박스(누르지 않음)는 아래 `dark:bg-muted` 유지.** `Button` secondary variant·일반 배경 위 secondary에는 쓰지 않는다(popover·muted 카드 안에서만). 푸터 취소·import 카드는 대상 아님.
 - **팝업 안 행·박스 = 다크 `bg-muted`(#383, 5.186)**: 대화상자·시트(틀 popover .275) 안의 선택 행·정보 박스는 라이트 `bg-card` 그대로 두고 다크만 `dark:bg-muted`(.31)를 덧붙여 틀보다 위로 띄운다(FAB 시트 선례, hover는 `hover:bg-accent dark:hover:bg-accent`). 적용: tool-menu 대화상자 행(공유·동기화 선택·도움말 선택)·cloud-sync 박스·거래 삭제 롤백 박스·스크린샷 미리보기 선택 행 6파일(해제 행 `bg-muted/30 opacity-60`보다 위 — 라이트와 판독 순서 같음). 알림 켜기 `예시 알림` 상자(#5.192 F3, 안의 알림 카드는 그보다 위 `dark:bg-accent`). 차트 툴팁 면도 `bg-popover shadow-md`(다크 `border-0`, 배당 차트 #5.192 F1) — `bg-background` 툴팁은 다크에서 카드보다 낮다. 예외(대상 아님): 더보기 **페이지** 행(bg 위 card라 정상), 인증카드 대화상자(틀 5.185 `dark:bg-background`, 안쪽 프리뷰 카드 5.195 `dark:bg-card` — §1.1 표), 공용 `dialog.tsx`·`--popover` 값.
 
 ### 1.2 의미색 (이것만 색을 쓴다)

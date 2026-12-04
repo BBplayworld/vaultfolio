@@ -1,5 +1,6 @@
 "use client";
 
+import { LAYER_ACTION_DARK } from "@/config/theme";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { track } from "@/lib/analytics/ga";
 import { Copy, Share2, Info, User, MessageSquarePlus, Loader2, Settings, ChevronRight, Cloud, RefreshCw, BellRing, Upload, Download } from "lucide-react";
@@ -294,7 +295,8 @@ export function ToolMenuPage() {
           <div className="flex flex-col gap-3 py-4">
             <button
               type="button"
-              className="flex flex-col text-left p-4 rounded-xl bg-card dark:bg-muted shadow-xs hover:bg-accent dark:hover:bg-accent transition-[background-color,box-shadow] duration-200 group relative overflow-hidden"
+              className={`flex flex-col text-left p-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-[background-color,box-shadow] duration-200 group relative overflow-hidden`}
+              data-testid="tool-sync-chooser-row"
               onClick={() => {
                 setShowShareSyncChooser(false);
                 handleShare();
@@ -306,7 +308,7 @@ export function ToolMenuPage() {
                   <span className="text-base font-semibold text-foreground">간편 공유</span>
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+              <p className="text-sm text-muted-foreground dark:group-hover:text-foreground mt-1 leading-relaxed">
                 URL로 다른 기기에 <strong className="text-foreground font-semibold">1회 전달</strong>합니다 (PIN 설정 필요).
                 링크에는 최근 기록만 담기므로, 기기를 옮길 땐 <strong className="text-foreground font-semibold">데이터 백업</strong>을 권장합니다.
               </p>
@@ -314,7 +316,7 @@ export function ToolMenuPage() {
 
             <button
               type="button"
-              className="flex flex-col text-left p-4 rounded-xl bg-card dark:bg-muted shadow-xs hover:bg-accent dark:hover:bg-accent transition-[background-color,box-shadow] duration-200 group relative overflow-hidden disabled:opacity-50 disabled:cursor-not-allowed"
+              className={`flex flex-col text-left p-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-[background-color,box-shadow] duration-200 group relative overflow-hidden disabled:opacity-50 disabled:cursor-not-allowed`}
               disabled={!cs.enabled}
               onClick={() => {
                 setShowShareSyncChooser(false);
@@ -327,7 +329,7 @@ export function ToolMenuPage() {
                   <span className="text-base font-semibold text-foreground">기기 동기화</span>
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+              <p className="text-sm text-muted-foreground dark:group-hover:text-foreground mt-1 leading-relaxed">
                 여러 기기에서 자산 데이터를 <strong className="text-foreground font-semibold">항상 최신으로 자동 유지</strong>합니다.
               </p>
             </button>
@@ -463,7 +465,7 @@ export function ToolMenuPage() {
           <div className="flex flex-col gap-3 py-4">
             <button
               type="button"
-              className="flex items-center gap-3 text-left p-4 rounded-xl bg-card dark:bg-muted shadow-xs hover:bg-accent dark:hover:bg-accent transition-[background-color,box-shadow] duration-200 active:not-disabled:scale-[0.99]"
+              className={`group flex items-center gap-3 text-left p-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-[background-color,box-shadow] duration-200 active:not-disabled:scale-[0.99]`}
               onClick={() => {
                 setShowHelpChooser(false);
                 window.dispatchEvent(new CustomEvent("trigger-restore-guide"));
@@ -472,14 +474,14 @@ export function ToolMenuPage() {
               <Info className="size-5 text-primary shrink-0" />
               <div className="min-w-0">
                 <p className="text-base font-semibold text-foreground">앱 가이드 보기</p>
-                <p className="text-sm text-muted-foreground mt-0.5 leading-relaxed break-keep text-pretty">시크릿에셋의 보안 가이드를 살펴봅니다.</p>
+                <p className="text-sm text-muted-foreground dark:group-hover:text-foreground mt-0.5 leading-relaxed break-keep text-pretty">시크릿에셋의 보안 가이드를 살펴봅니다.</p>
               </div>
             </button>
 
             <button
               type="button"
               data-testid="more-whats-new"
-              className="flex items-center gap-3 text-left p-4 rounded-xl bg-card dark:bg-muted shadow-xs hover:bg-accent dark:hover:bg-accent transition-[background-color,box-shadow] duration-200 active:not-disabled:scale-[0.99]"
+              className={`group flex items-center gap-3 text-left p-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-[background-color,box-shadow] duration-200 active:not-disabled:scale-[0.99]`}
               onClick={() => {
                 setShowHelpChooser(false);
                 dispatchOpenWhatsNew("more");
@@ -488,7 +490,7 @@ export function ToolMenuPage() {
               <BellRing className="size-5 text-primary shrink-0" />
               <div className="min-w-0">
                 <p className="text-base font-semibold text-foreground">새 소식 보기</p>
-                <p className="text-sm text-muted-foreground mt-0.5 leading-relaxed break-keep text-pretty">최근 업데이트와 새 기능을 확인합니다.</p>
+                <p className="text-sm text-muted-foreground dark:group-hover:text-foreground mt-0.5 leading-relaxed break-keep text-pretty">최근 업데이트와 새 기능을 확인합니다.</p>
               </div>
             </button>
           </div>
