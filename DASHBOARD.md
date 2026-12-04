@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-05 01:00 KST** · 운영 최신 **v5.204** (스모크 PASS 23:4x) · 열린 릴리스 **5.207**(#436 절세 시뮬레이션, qa·ui-review PASS, 머지 12/11) · 다음 **5.208**(#438 해외 매수 환율 1단계, spec·ui 착수) · 운영 결함 없음 (Vercel 차단 해제 — 160.79.106.144/28 허용)
+> **마지막 갱신: 2026-12-05 02:30 KST** · 운영 최신 **v5.204** (스모크 PASS 23:4x) · 열린 릴리스 **5.207**(#436 절세 시뮬레이션, qa·ui-review PASS, 머지 12/11) · 다음 **5.208**(#438 해외 매수 환율 1단계+JPY 새 종목 통화 결함, PR #439 qa·ui-review PASS, 5.207 머지 후 12/11~12) · 운영 결함 없음 (Vercel 차단 해제 — 160.79.106.144/28 허용)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -24,7 +24,7 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
-| **5.208** [#438](https://github.com/BBplayworld/vaultfolio/issues/438) | 해외 주식 맞추기 확인 화면 매수 환율 입력 확대·안내 정정(1단계). 2단계(인식 선택 필드) 조건부 보류·12/26 이후, 3단계(첫 등록) 12-18 이후 | planning 완료 · CEO risk:medium | spec·ui 12/5 → 개발 12/5~8 → qa 12/9~10 → 5.207 머지 후 12/11~12 머지 |
+| **5.208** [#438](https://github.com/BBplayworld/vaultfolio/issues/438) | 해외 주식 맞추기 확인 화면 매수 환율 입력 확대·안내 정정(1단계). 2단계(인식 선택 필드) 조건부 보류·12/26 이후, 3단계(첫 등록) 12-18 이후 · [PR #439](https://github.com/BBplayworld/vaultfolio/pull/439) | qa PASS·ui-review PASS (head 6d72bd0) · CEO risk:medium | 12/11 5.207 머지 → main merge·qa 증분 → CEO → 머지 |
 | **5.207** [#436](https://github.com/BBplayworld/vaultfolio/issues/436) | 절세 시뮬레이션 정확도·진입 · [PR #437](https://github.com/BBplayworld/vaultfolio/pull/437) | qa·ui-review PASS | 12/11 새 소식 id 조정 → CEO → 머지 |
 | **5.182** [#373](https://github.com/BBplayworld/vaultfolio/issues/373) | 투자 유형 PNG 넘칠 때만 분할 (+cash·loan 확인창 재현) | development · risk:low | developer 구현 + qa 재현 |
 | **5.181** [#371](https://github.com/BBplayworld/vaultfolio/issues/371) | 종목 한 장 '투입 대비 배당률'·코인 삭제 확인창 (PNG 제외) · [PR #372](https://github.com/BBplayworld/vaultfolio/pull/372) | **v5.179 머지 11-28 18:23** · 운영 스모크 PASS 18:39 | — |
