@@ -126,13 +126,14 @@ function CategoryStep({ category, onDone, onSkip }: { category: WizardCategory; 
   );
 }
 
-// 직전 단계 저장 확인 1줄(5.202 #420) — Flow에 상시 마운트된 aria-live 자리 안에서만 그린다(단계 재마운트와 무관)
+// 직전 단계 저장 확인 1줄(5.202 #420) — Flow에 상시 마운트된 aria-live 자리 안에서만 그린다(단계 재마운트와 무관).
+// 높이는 min-h-8 + py-1로 32px 고정 — 1024 이상은 text-sm 줄 높이가 커져 py-1.5면 35px가 되어 아이콘이 3px 밀린다(375 이하 모양은 py-1.5와 같음)
 export function WizardSavedLine({ category, added }: { category: WizardCategory; added: number }) {
   const line = wizardSavedLine(category, added);
   return (
     <p
       data-testid="wizard-saved-line"
-      className="inline-flex items-center gap-1.5 rounded-full bg-muted/50 dark:bg-card dark:shadow-sm px-3 py-1.5 text-sm text-muted-foreground break-keep text-pretty motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
+      className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-muted/50 dark:bg-card dark:shadow-sm px-3 py-1 text-sm text-muted-foreground break-keep text-pretty motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
     >
       <Check aria-hidden="true" className="size-4 shrink-0" />
       <span>
