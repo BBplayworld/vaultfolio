@@ -1,5 +1,7 @@
 "use client";
 
+import { useMediaQuery } from "../../invest/use-width";
+import { legendCutCount } from "@/lib/report/legend-cut";
 import React from "react";
 import { Pencil, Trash2, Calendar, Clock, CreditCard, ChevronDown, ChevronRight, Scissors, Globe, ArrowLeftRight, History } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -964,6 +966,8 @@ export interface StockCategorySectionProps {
   maxItems?: number;
   /** 일반 화면(screenshotMode 아님) 비중 바·범례 최대 칸 수(5.171) — 종목이 이보다 많으면 상위 (legendMax−1) + `그 외 N종목`. 목록은 줄이지 않는다 */
   legendMax?: number;
+  /** PC(lg 1024px 이상) 최대 칸 수(5.204) — 상위 (N−1) + `그 외`, 비중 2% 미만은 순위 안이어도 `그 외`로 합산. 미지정 시 legendMax 그대로. 첫 렌더는 모바일 규칙 → 마운트 후 전환 */
+  legendMaxWide?: number;
   /** 금액 마스킹 함수(인증카드 "금액 표시" 오프) — "외 N종목" 요약행 금액에 적용 */
   maskFn?: (v: number) => string;
   /** "외 N종목" 손익 합산용 — 미전달 시 요약행은 평가금액만 노출 */
@@ -983,9 +987,12 @@ export function StockCategorySection({
   renderItem,
   maxItems,
   legendMax,
+  legendMaxWide,
   maskFn,
   exchangeRates,
 }: StockCategorySectionProps) {
+  // 서버·첫 렌더 false(= 모바일 규칙, 하이드레이션 일치) → 마운트 후 lg 이상이면 PC 규칙
+  const isWide = useMediaQuery("(min-width: 1024px)");
   const colorOf = (stock: Stock) => {
     const idx = barItems.findIndex((b) => b.stock.id === stock.id);
     return idx >= 0 ? barColors[idx] : MAIN_PALETTE[0];
@@ -1000,7 +1007,7 @@ export function StockCategorySection({
           인증카드는 캡처 폭 480px 고정이라 반응형 대신 SHOT 토큰 값을 쓴다(R25). */}
       {barItems.length > 0 && totalValue > 0 && (() => {
         // 일반 화면 legendMax(5.171): N > legendMax면 상위 legendMax−1 + 그 외(기존 그 외 경로·계산 재사용). 인증카드는 maxItems 경로 그대로
-        const legendCut = !screenshotMode && legendMax && barItems.length > legendMax ? legendMax - 1 : undefined;
+        const legendCut = screenshotMode ? undefined : legendCutCount(barItems.map((b) => b.value), totalValue, { wide: isWide, legendMax, legendMaxWide });
         const barCut = legendCut ?? maxItems;
         const barShown = barCut ? barItems.slice(0, barCut) : barItems;
         const barRest = barCut ? barItems.slice(barCut) : [];
@@ -1260,6 +1267,7 @@ export function StockTab({ labelStore }: { labelStore?: { labels: StockLabels; r
           barColors={barColors}
           screenshotMode={false}
           legendMax={4}
+          legendMaxWide={8}
           renderItem={(stock, isFirst, color) => {
             const groupKey = groupKeyOf(stock);
             const groupItems = groupedStocks.get(groupKey) ?? [stock];
