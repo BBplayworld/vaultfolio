@@ -136,3 +136,12 @@ describe("기존 문구 불변(ui §6-14)", () => {
     expect(html).toContain("pt-10 pb-16");
   });
 });
+
+describe("완료 화면 닫기 스크롤(C183)", () => {
+  it("완료 화면에서 닫을 때만 맨 위로 즉시 스크롤한 뒤 닫는다", () => {
+    const fin = SRC.slice(SRC.indexOf("const finish = () => {"), SRC.indexOf("const goToNextCategory"));
+    expect(fin).toContain('if (phase === "complete") window.scrollTo({ top: 0, behavior: "auto" });');
+    expect(fin.indexOf("window.scrollTo")).toBeLessThan(fin.indexOf("close();"));
+    expect(fin.match(/scrollTo/g)?.length).toBe(1);
+  });
+});

@@ -180,6 +180,8 @@ export function OnboardingWizardFlow() {
     // 완료 화면 이후 닫기는 이탈이 아니므로 exit은 그 전 단계에서 닫을 때만 기록
     if (phase !== "complete") track("wizard_step", { step: "exit" });
     markWizardDismissed();
+    // 완료 화면은 '확인 완료'까지 스크롤해야 해서(375) 그대로 닫으면 홈이 중간에서 열려 상단바·하단 '자산 업데이트' 바가 숨는다 — 맨 위로 즉시(5.202 #420, C183)
+    if (phase === "complete") window.scrollTo({ top: 0, behavior: "auto" });
     close();
   };
 
