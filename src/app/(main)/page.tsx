@@ -16,7 +16,6 @@ import { AssetPageTabs } from "./_components/layout/navigation/asset-page-tabs";
 import { TrialBanner } from "./_components/views/home/trial-banner";
 import { DemoSnapshotRebase } from "./_components/preview/demo-snapshot-rebase";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
-import { TutorialOverlay } from "./_components/tutorial/tutorial-overlay";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
 import { isTrialMode } from "@/lib/trial/trial-mode";
@@ -25,7 +24,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
 import { useAssetNavigation } from "./_components/layout/navigation/navigation-context";
 import { useTutorialStore } from "@/stores/tutorial/tutorial-provider";
-import type { TutorialStep } from "@/stores/tutorial/tutorial-store";
 import { useOnboardingWizardStore } from "@/stores/onboarding-wizard-store";
 import { OnboardingWizardFlow } from "./_components/layout/onboarding/onboarding-wizard/onboarding-wizard-flow";
 
@@ -35,7 +33,6 @@ export default function Page() {
   const { isStandalone } = usePWAInstall();
   const { view } = useAssetNavigation();
   const initTutorial = useTutorialStore((s) => s.initTutorial);
-  const completeStep = useTutorialStore((s) => s.completeStep);
   const isWizardOpen = useOnboardingWizardStore((s) => s.isOpen);
   const hideFooterInPWA = isStandalone && (view.type === "detail" || view.type === "activity");
 
@@ -57,32 +54,11 @@ export default function Page() {
     if (isDataLoaded && !isWelcomeView) skipHeroEnterRef.current = false;
   }, [isDataLoaded, isWelcomeView]);
 
-  // 튜토리얼 초기화
+  // 튜토리얼 상태 초기화 — 코치마크 오버레이는 렌더하지 않는다(5.202 #420: 첫 홈을 가리지 않음). store·tutorialStatus 키는 그대로 둬 롤백 시 남은 단계부터 이어진다
   useEffect(() => {
     if (!isDataLoaded) return;
     initTutorial();
   }, [isDataLoaded, initTutorial]);
-
-  // 커스텀 이벤트 리스너 — 각 컴포넌트에서 completeStep 이벤트를 발생시키면 처리
-  useEffect(() => {
-    const makeHandler = (step: TutorialStep) => () => completeStep(step);
-    const h1 = makeHandler(1); // 자산 업데이트(FAB)
-    const h3 = makeHandler(3); // 인증카드
-    const h4 = makeHandler(4); // 상세 탭
-    const h5 = makeHandler(5); // 성과 탭
-
-    window.addEventListener("tutorial-complete-step1", h1);
-    window.addEventListener("tutorial-complete-step3", h3);
-    window.addEventListener("tutorial-complete-step4", h4);
-    window.addEventListener("tutorial-complete-step5", h5);
-
-    return () => {
-      window.removeEventListener("tutorial-complete-step1", h1);
-      window.removeEventListener("tutorial-complete-step3", h3);
-      window.removeEventListener("tutorial-complete-step4", h4);
-      window.removeEventListener("tutorial-complete-step5", h5);
-    };
-  }, [completeStep]);
 
   // 로드 전: 정적 사전 조각(서버·클라이언트 첫 렌더 동일). 보유자는 html[data-has-assets] CSS로 숨김(#113)
   if (!isDataLoaded) return <RootFirstPaint />;
@@ -122,16 +98,13 @@ export default function Page() {
         </div>
         <RootGuideLinks />
         <CopyrightFooter />
-        <TutorialOverlay isWelcomeGuide={isWelcomeGuide} isSharePending={isSharePending} />
       </div>
     );
   }
 
   if (isMobile === undefined) {
     return (
-      <div className="flex flex-col gap-4 md:gap-6">
-        <TutorialOverlay isWelcomeGuide={isWelcomeGuide} isSharePending={isSharePending} />
-      </div>
+      <div className="flex flex-col gap-4 md:gap-6" />
     );
   }
 
@@ -146,7 +119,6 @@ export default function Page() {
       {!isTrialMode() && <FloatingAddButton />}
       <TradeInput />
       {!hideFooterInPWA && <CopyrightFooter />}
-      <TutorialOverlay isWelcomeGuide={isWelcomeGuide} isSharePending={isSharePending} />
     </div>
   );
 }
