@@ -23,11 +23,11 @@ import { useAssetNavigation } from "../../layout/navigation/navigation-context";
 import { ChevronRight, ChevronDown, ChevronUp, Trophy } from "lucide-react";
 import { tierLabel } from "@/lib/report/asset-grade";
 import { TIER_STYLE } from "../activity/asset-report-view";
-import { computeAttributionView } from "../activity/week-attribution";
+import { computeAttributionView, weekToday } from "../activity/week-attribution";
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import type { ReactNode } from "react";
 import { displayShareWidths, MIN_DONUT_PCT } from "@/lib/report/min-share";
-import { pickTopCause, weekTrendTitle } from "@/lib/report/home-today";
+import { pickTopCause, weekTrendDisplay, weekTrendTitle } from "@/lib/report/home-today";
 import { formatHeroDelta, formatHeroPct, heroCauseTexts } from "@/lib/report/hero-cause-display";
 import { marketLineState, type MarketLineState } from "@/lib/finance/market-compare";
 import { CauseMarketSegment, MarketLine, causeMarketText, useMarketEntryValue, type MarketEntryValue } from "../activity/market-entry-line";
@@ -751,7 +751,10 @@ function useHeaderNetChange(): HeaderChange | null {
 }
 
 function DailyNetAssetTrend() {
-  return <WeekTrendCard snapshots={useLast7DailySnapshots()} />;
+  const snapshots = useLast7DailySnapshots();
+  const { getAssetSummary } = useAssetData();
+  // 오늘 칸 = Hero 순자산(5.202 #421, C65) — 저장 행은 종가 기준이라 장중 표시만 실시간 값으로
+  return <WeekTrendCard snapshots={weekTrendDisplay(snapshots, weekToday(), getAssetSummary().netAsset)} />;
 }
 
 // 7일 순자산 막대 카드 — 기록 2개 이상이면 버튼(4.90). 표시만 하는 함수라 테스트가 기록을 직접 넣는다
