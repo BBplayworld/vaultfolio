@@ -136,12 +136,13 @@ export function groupYearSettlement(mapped: SettlementCauses): YearGroups {
   const rows = GROWTH_KEYS.map(find).filter((c): c is SettlementCause => c !== null);
   const growthSum = rows.reduce((s, c) => s + c.amount, 0);
   const growthShown = rows.length > 0 && Math.abs(growthSum) >= NOISE;
-  // 숨긴 불어난 돈(|합| < 10원)은 '기록 안 된 변화'에 더한다(5.205 #430) — 합치면 10원 이상일 때만 그 행을 보인다
-  const hiddenGrowth = rows.length > 0 && !growthShown ? growthSum : 0;
+  // '기록 안 된 변화' = Δ순자산 − (넣은 돈 + 표시된 불어난 돈 + 대출) 항등식(5.205 #430) — 숨긴 소액과 앞 단계 잔차가
+  // 어떻게 섞여도 표시 합과 Δ의 차이가 10원 미만. 10원 이상일 때만 행을 보인다(새 3원짜리 행 없음)
   const prevUnrecorded = find("unrecorded");
-  const unrecordedAmount = (prevUnrecorded?.amount ?? 0) + hiddenGrowth;
+  const unrecordedAmount = Math.round(mapped.deltaNet) - (find("income")?.amount ?? 0) - (growthShown ? growthSum : 0) - (find("loan")?.amount ?? 0);
+  const hiddenEst = rows.length > 0 && !growthShown && rows.some((c) => c.estimated);
   const unrecorded: SettlementCause | null = Math.abs(unrecordedAmount) >= NOISE
-    ? { key: "unrecorded", amount: unrecordedAmount, estimated: (prevUnrecorded?.estimated ?? false) || (hiddenGrowth !== 0 && rows.some((c) => c.estimated)) }
+    ? { key: "unrecorded", amount: unrecordedAmount, estimated: (prevUnrecorded?.estimated ?? false) || hiddenEst }
     : null;
   return {
     income: find("income")?.amount ?? null,

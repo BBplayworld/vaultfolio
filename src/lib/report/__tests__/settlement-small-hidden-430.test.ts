@@ -1,6 +1,6 @@
 // 5.205 #430 — 10원 미만이라 숨긴 원인 금액은 '기록 안 된 변화'에 더해 화면 항목 합 = Δ순자산
 import { describe, expect, it } from "vitest";
-import { mapSettlementCauses } from "../settlement";
+import { mapSettlementCauses, splitLoanCause } from "../settlement";
 import { groupYearSettlement } from "../year-settlement";
 
 const effects = (price: number, fx: number, valuation: number, income: number) => [
@@ -51,5 +51,37 @@ describe("연 결산 — 숨긴 불어난 돈 합산", () => {
     const g = groupYearSettlement(m);
     const shown = (g.income ?? 0) + (g.growth?.amount ?? 0) + (g.loan ?? 0) + (g.unrecorded?.amount ?? 0);
     expect(Math.abs(m.deltaNet - shown)).toBeLessThan(10);
+  });
+});
+
+describe("연 결산 파이프라인 — 항등식 잔차(qa D-2)", () => {
+  const yearShown = (p: number, f: number, v: number, i: number, d: number) => {
+    const m = splitLoanCause(mapSettlementCauses(effects(p, f, v, i), { deltaNet: d, cashTracked: true }), { interest: 0, debtIncrease: 0 });
+    const g = groupYearSettlement(m);
+    return { m, shown: (g.income ?? 0) + (g.growth?.amount ?? 0) + (g.loan ?? 0) + (g.unrecorded?.amount ?? 0) };
+  };
+  it("재현 1: price 14, fx -1, valuation -20, income 13, Δ=-2 → 차이 < 10", () => {
+    const { m, shown } = yearShown(14, -1, -20, 13, -2);
+    expect(Math.abs(m.deltaNet - shown)).toBeLessThan(10);
+  });
+  it("재현 2: price 6, fx -11, valuation 14, income -2, Δ=10 → 차이 < 10", () => {
+    const { m, shown } = yearShown(6, -11, 14, -2, 10);
+    expect(Math.abs(m.deltaNet - shown)).toBeLessThan(10);
+  });
+  it("난수 속성(시드 고정 20000건): 월·연 모두 |표시 합 − Δ| < 10", () => {
+    let seed = 20261204;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    const pick = () => Math.round((rnd() - 0.5) * (rnd() < 0.5 ? 60 : 200000));
+    for (let n = 0; n < 20000; n++) {
+      const [p, f, v, i] = [pick(), pick(), pick(), pick()];
+      const d = p + f + v + i + Math.round((rnd() - 0.5) * (rnd() < 0.5 ? 40 : 2000));
+      const mapped = mapSettlementCauses(effects(p, f, v, i), { deltaNet: d, cashTracked: true });
+      const split = splitLoanCause(mapped, { interest: rnd() * 30, debtIncrease: Math.round(rnd() * 30) });
+      const monthSum = split.causes.reduce((s, c) => s + c.amount, 0);
+      expect(Math.abs(split.deltaNet - monthSum), `m ${p} ${f} ${v} ${i} ${d}`).toBeLessThan(10);
+      const g = groupYearSettlement(split);
+      const yearSum = (g.income ?? 0) + (g.growth?.amount ?? 0) + (g.loan ?? 0) + (g.unrecorded?.amount ?? 0);
+      expect(Math.abs(split.deltaNet - yearSum), `y ${p} ${f} ${v} ${i} ${d}`).toBeLessThan(10);
+    }
   });
 });

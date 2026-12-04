@@ -59,6 +59,16 @@ describe("mergeDailySnapshots", () => {
     expect(merged.map((s) => s.date)).toEqual([day(30), day(29)]);
     expect(expired.map((s) => s.date)).toEqual([day(50), day(40)]);
   });
+  it("같은 날짜 수신행에 grade·breakdown·fx·fxBase·cost가 없으면 로컬 값을 이어 붙이고, 수신에 값이 있으면 수신 우선(qa D-1)", () => {
+    const bd = { realEstate: 0, stocks: 0, crypto: 0, cash: 5, loans: 0, tenantDeposit: 0 };
+    const rich = (date: string, net: number) => ({ ...row(date, net), grade: { score: 80 }, breakdown: bd, fx: { USD: 1400, JPY: 900 }, fxBase: { USD: 1, JPY: 1 }, cost: { total: 1, stock: 0, crypto: 0, realEstate: 0 } }) as unknown as DailyAssetSnapshot;
+    const local = [rich(day(1), 1), rich(day(0), 2)];
+    const { merged } = mergeDailySnapshots(local, [row(day(1), 11), row(day(0), 22)], now);
+    for (const m of merged) expect(m).toMatchObject({ grade: { score: 80 }, breakdown: bd, fx: { USD: 1400, JPY: 900 } });
+    expect(merged.map((s) => s.netAsset)).toEqual([11, 22]);
+    const newer = { ...row(day(0), 33), grade: { score: 10 } } as unknown as DailyAssetSnapshot;
+    expect((mergeDailySnapshots(local, [newer], now).merged.at(-1) as unknown as { grade: { score: number } }).grade.score).toBe(10);
+  });
   it("날짜 없는 손상 항목은 무시", () => {
     expect(mergeDailySnapshots([{ x: 1 }, null], [row(day(0), 1)], now).merged).toHaveLength(1);
   });

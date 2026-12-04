@@ -388,7 +388,15 @@ export function mergeDailySnapshots(local: unknown[], incoming: unknown[], nowMs
   const isSnap = (s: unknown): s is DailyAssetSnapshot => !!s && typeof (s as DailyAssetSnapshot).date === "string";
   const byDate = new Map<string, DailyAssetSnapshot>();
   for (const s of local) if (isSnap(s)) byDate.set(s.date, s);
-  for (const s of incoming) if (isSnap(s)) byDate.set(s.date, s);
+  // 같은 날짜는 수신행이 이기되, 수신행에 없는 상세(grade·breakdown·fx·fxBase·cost)는 로컬 값을 이어 붙인다 —
+  // 월 병합의 breakdown 보호와 같은 취지(나중에 다시 만들 수 없고, 구버전·레거시 기기 행은 이 필드가 없다)
+  for (const s of incoming) {
+    if (!isSnap(s)) continue;
+    const prev = byDate.get(s.date);
+    const next: DailyAssetSnapshot = { ...s };
+    if (prev) for (const k of ["grade", "breakdown", "fx", "fxBase", "cost"] as const) if (next[k] === undefined && prev[k] !== undefined) (next as unknown as Record<string, unknown>)[k] = prev[k];
+    byDate.set(s.date, next);
+  }
   const cutoff = new Date(nowMs + 9 * 60 * 60 * 1000 - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
   const all = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   return { merged: all.filter((s) => s.date >= cutoff), expired: all.filter((s) => s.date < cutoff) };
