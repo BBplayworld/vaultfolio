@@ -97,3 +97,50 @@ export function createStepCompleter(base: number, onComplete: () => void) {
     },
   };
 }
+
+// ── 진행 표시·저장 확인 줄(5.202 #420) — 표시 문구만, 저장 호출·키 변경 없음 ──
+
+/** 단계 머리 진행 표시 — WIZARD_CATEGORIES 순서 기준(재개·체험 복귀로 중간에서 시작해도 그 위치 숫자) */
+export function wizardProgress(category: WizardCategory): { visual: string; sr: string } {
+  const n = WIZARD_CATEGORIES.indexOf(category) + 1;
+  const total = WIZARD_CATEGORIES.length;
+  return { visual: `${n} / ${total}`, sr: `${total}단계 중 ${n}단계` };
+}
+
+// 자산군 이름과 받침에 맞춘 목적격 — `을(를)`을 화면에 쓰지 않도록 자산군별 고정 문자열
+const SAVED_SUBJECT: Record<WizardCategory, { label: string; object: string }> = {
+  stock: { label: "주식", object: "주식을" },
+  crypto: { label: "암호화폐", object: "암호화폐를" },
+  cash: { label: "현금", object: "현금을" },
+  loan: { label: "대출", object: "대출을" },
+};
+
+/**
+ * 직전 단계 저장 확인 1줄 조각 — added = 현재 그 자산군 건수 − 단계 시작 건수(음수는 0).
+ * n>0: `{자산군} {n}개를 저장했어요`(count만 강조), 0: `{자산군}을(를) 저장했어요`
+ */
+export function wizardSavedLine(category: WizardCategory, added: number): { lead: string; count: string | null; tail: string } {
+  const s = SAVED_SUBJECT[category];
+  const n = Math.max(0, Math.floor(added));
+  if (n > 0) return { lead: `${s.label} `, count: `${n}개`, tail: "를 저장했어요" };
+  return { lead: `${s.object} 저장했어요`, count: null, tail: "" };
+}
+
+/** 저장 확인 줄 전체 문장(테스트·접근성 확인용) */
+export const wizardSavedText = (category: WizardCategory, added: number): string => {
+  const p = wizardSavedLine(category, added);
+  return `${p.lead}${p.count ?? ""}${p.tail}`;
+};
+
+/** 자산군별 현재 건수 — 단계 시작 기준 건수와 확인 줄 건수 계산이 같은 함수를 쓴다 */
+export function wizardCategoryCount(data: { stocks: unknown[]; crypto: unknown[]; cash: unknown[]; loans: unknown[] }, category: WizardCategory): number {
+  return { stock: data.stocks, crypto: data.crypto, cash: data.cash, loan: data.loans }[category].length;
+}
+
+/**
+ * 단계 처리 뒤 확인 줄 상태 — 다음 단계가 있고 방금 단계에서 저장했을 때만 {저장한 자산군, 그 단계 시작 건수}.
+ * 건너뜀·마지막 단계(완료 화면·닫기)는 null
+ */
+export function wizardSavedAfter(from: WizardCategory, next: WizardCategory | null, didSave: boolean, base: number): { category: WizardCategory; base: number } | null {
+  return next && didSave ? { category: from, base } : null;
+}

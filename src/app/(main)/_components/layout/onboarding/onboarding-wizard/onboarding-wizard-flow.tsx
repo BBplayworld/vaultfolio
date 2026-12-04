@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics/ga";
-import { Building2, TrendingUp, Bitcoin, Wallet, CreditCard, ImageUp, ArrowRight, X } from "lucide-react";
+import { Building2, TrendingUp, Bitcoin, Wallet, CreditCard, ImageUp, ArrowRight, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { ASSET_THEME } from "@/config/theme";
@@ -25,6 +25,10 @@ import {
   resolveWizardStart,
   getNextCategory,
   createStepCompleter,
+  wizardProgress,
+  wizardSavedLine,
+  wizardCategoryCount,
+  wizardSavedAfter,
   type WizardCategory,
 } from "@/lib/onboarding-wizard-status";
 import { Dashboard } from "../../../views/home/dashboard";
@@ -71,7 +75,8 @@ function CategoryStep({ category, onDone, onSkip }: { category: WizardCategory; 
   const Icon = meta.icon;
 
   const { assetData } = useAssetData();
-  const count = { stock: assetData.stocks, crypto: assetData.crypto, cash: assetData.cash, loan: assetData.loans }[category].length;
+  const count = wizardCategoryCount(assetData, category);
+  const progress = wizardProgress(category);
 
   const complete = () => {
     markCategoryStatus(category, "done");
@@ -93,9 +98,14 @@ function CategoryStep({ category, onDone, onSkip }: { category: WizardCategory; 
   };
 
   return (
-    <div className="flex flex-col items-center justify-center gap-5 px-6 py-16 text-center">
+    <div className="flex flex-col items-center justify-center gap-5 px-6 pt-10 pb-16 text-center">
       <Icon className={`size-12 ${ASSET_THEME.important}`} />
       <div>
+        {/* 진행 표시(5.202 #420) — 제목 바로 위 눈썹 줄. 시각 숫자는 aria-hidden, 낭독은 문장 */}
+        <p data-testid="wizard-progress" className="mb-1 text-sm font-medium text-muted-foreground tabular-nums">
+          <span aria-hidden="true">{progress.visual}</span>
+          <span className="sr-only">{progress.sr}</span>
+        </p>
         <h2 className="text-lg font-bold text-foreground">{meta.label} 스크린샷 업로드</h2>
         <p className="text-sm text-muted-foreground mt-1">{meta.guide}</p>
       </div>
@@ -113,6 +123,24 @@ function CategoryStep({ category, onDone, onSkip }: { category: WizardCategory; 
       {category === "cash" && <CashScreenshotImport open={dialogOpen} onOpenChange={handleDialogChange} onSaved={handleSaved} directInput="add" />}
       {category === "loan" && <LoanScreenshotImport open={dialogOpen} onOpenChange={handleDialogChange} onSaved={handleSaved} directInput="add" />}
     </div>
+  );
+}
+
+// 직전 단계 저장 확인 1줄(5.202 #420) — Flow에 상시 마운트된 aria-live 자리 안에서만 그린다(단계 재마운트와 무관)
+export function WizardSavedLine({ category, added }: { category: WizardCategory; added: number }) {
+  const line = wizardSavedLine(category, added);
+  return (
+    <p
+      data-testid="wizard-saved-line"
+      className="inline-flex items-center gap-1.5 rounded-full bg-muted/50 dark:bg-card dark:shadow-sm px-3 py-1.5 text-sm text-muted-foreground break-keep text-pretty motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
+    >
+      <Check aria-hidden="true" className="size-4 shrink-0" />
+      <span>
+        {line.lead}
+        {line.count && <span className="font-semibold text-foreground tabular-nums whitespace-nowrap">{line.count}</span>}
+        {line.tail}
+      </span>
+    </p>
   );
 }
 
@@ -137,7 +165,15 @@ export function OnboardingWizardFlow() {
   const startCategory = useOnboardingWizardStore((s) => s.startCategory);
   // 재개(AC6) — 마지막 완료 단계 다음 미완료 카테고리부터 시작. 전부 처리됐으면 시작 화면부터.
   // 체험 복귀(#249): 넘겨받은 시작 단계가 pending이면 그 단계부터(resolveWizardStart)
-  const [phase, setPhase] = useState<Phase>(() => resolveWizardStart(readOnboardingWizardStatus(), startCategory));
+  const [phase, setPhaseState] = useState<Phase>(() => resolveWizardStart(readOnboardingWizardStatus(), startCategory));
+  // 단계 시작 건수(5.202 #420) — 저장 확인 줄 건수 = 현재 assetData 건수 − 이 값. complete() 시점 클로저 값은 컨텍스트 반영 전일 수 있어 다음 단계에서 계산한다
+  const [stepBase, setStepBase] = useState<number>(() => (WIZARD_CATEGORIES.includes(phase as WizardCategory) ? wizardCategoryCount(assetData, phase as WizardCategory) : 0));
+  // 직전 단계에서 저장했을 때만 {자산군, 시작 건수}. 건너뜀·첫 단계·재개 진입은 null
+  const [saved, setSaved] = useState<{ category: WizardCategory; base: number } | null>(null);
+  const setPhase = (next: Phase) => {
+    if (WIZARD_CATEGORIES.includes(next as WizardCategory)) setStepBase(wizardCategoryCount(assetData, next as WizardCategory));
+    setPhaseState(next);
+  };
 
   const finish = () => {
     // 완료 화면 이후 닫기는 이탈이 아니므로 exit은 그 전 단계에서 닫을 때만 기록
@@ -146,8 +182,9 @@ export function OnboardingWizardFlow() {
     close();
   };
 
-  const goToNextCategory = (from: WizardCategory) => {
+  const goToNextCategory = (from: WizardCategory, didSave: boolean) => {
     const next = getNextCategory(readOnboardingWizardStatus(), from);
+    setSaved(wizardSavedAfter(from, next, didSave, stepBase));
     if (next) { setPhase(next); return; }
     // 4개 카테고리 모두 처리됨. 아무것도 등록 안 됐으면(전부 건너뜀) 가짜 완료 화면 대신 그냥 닫아
     // 기존 WelcomeGuide(자산 0건 화면)로 돌아가게 한다(AC10) — 별도 안내 화면을 새로 만들지 않는다.
@@ -155,21 +192,29 @@ export function OnboardingWizardFlow() {
     finish();
   };
 
+  const isCategoryPhase = WIZARD_CATEGORIES.includes(phase as WizardCategory);
+
   return (
     <div className="min-h-[70vh] flex flex-col">
       <WizardHeader onClose={finish} />
+      {/* 저장 확인 자리(5.202 #420) — 자산군 단계에서 항상 마운트(낭독·32px 자리 유지), 줄은 직전 단계 저장 때만 */}
+      {isCategoryPhase && (
+        <div aria-live="polite" className="flex justify-center px-6 mt-2 min-h-8">
+          {saved && <WizardSavedLine category={saved.category} added={wizardCategoryCount(assetData, saved.category) - saved.base} />}
+        </div>
+      )}
       {phase === "intro" && (
         <IntroScreen
           onStart={() => { track("wizard_step", { step: "start" }); setPhase(WIZARD_CATEGORIES[0]); }}
           onClose={finish}
         />
       )}
-      {WIZARD_CATEGORIES.includes(phase as WizardCategory) && (
+      {isCategoryPhase && (
         <CategoryStep
           key={phase}
           category={phase as WizardCategory}
-          onDone={() => goToNextCategory(phase as WizardCategory)}
-          onSkip={() => goToNextCategory(phase as WizardCategory)}
+          onDone={() => goToNextCategory(phase as WizardCategory, true)}
+          onSkip={() => goToNextCategory(phase as WizardCategory, false)}
         />
       )}
       {phase === "complete" && <CompleteScreen onFinish={finish} />}
