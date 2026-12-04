@@ -1,0 +1,23 @@
+import { taxEntryTarget, taxEntryLine } from "@/lib/tax-utils";
+const data = (stocks: any[]): any => ({ realEstate: [], stocks, crypto: [], cash: [], loans: [], yearlyNetAssets: [], transactions: [], cashTransactions: [], loanTransactions: [], cryptoTransactions: [], lastUpdated: "", nickname: "" });
+const f = { id: "f", category: "foreign", name: "애플", ticker: "AAPL", quantity: 10, averagePrice: 100, currentPrice: 120, currency: "USD", purchaseDate: "2026-01-01", purchaseExchangeRate: 1300 };
+const d = { id: "d", category: "domestic", name: "삼성", ticker: "005930", quantity: 10, averagePrice: 70000, currentPrice: 80000, currency: "KRW", purchaseDate: "2026-01-01" };
+const p = { ...f, id: "p", category: "pension" };
+const sets: Record<string, any[]> = { 해외만: [f], "해외+국내": [f, d], 국내만: [d], 연금해외: [p] };
+describe("date table", () => {
+  it("표", () => {
+    for (const day of ["2026-10-31", "2026-11-01", "2026-12-31", "2027-01-01"]) {
+      console.log(day, Object.entries(sets).map(([k, s]) => `${k}=${taxEntryTarget(data(s), day)}(${JSON.stringify(taxEntryLine(data(s), day))?.slice(0,40)})`).join(" | "));
+    }
+    const out: string[] = [];
+    for (const k of ["해외만", "해외+국내"]) {
+      let prev = ""; 
+      for (let m of [11, 12]) for (let dd = 1; dd <= (m === 11 ? 30 : 31); dd++) {
+        const day = `2026-${m}-${String(dd).padStart(2, "0")}`;
+        const t = taxEntryTarget(data(sets[k]), day);
+        if (t !== prev) { out.push(`${k} ${day} -> ${t}`); prev = t; }
+      }
+    }
+    console.log(out.join("\n"));
+  });
+});

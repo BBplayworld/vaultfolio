@@ -1,0 +1,83 @@
+import { computeForeignRealizedGain, getYearEndTaxSimulation, isTaxSimCandidate, taxEntryTarget } from "@/lib/tax-utils";
+const RATES = { USD: 1400, JPY: 950 };
+const data = (stocks: any[], transactions: any[] = []): any => ({ realEstate: [], stocks, crypto: [], cash: [], loans: [], yearlyNetAssets: [], transactions, cashTransactions: [], loanTransactions: [], cryptoTransactions: [], lastUpdated: "", nickname: "" });
+const us = (o: any = {}) => ({ id: "s1", category: "foreign", name: "애플", ticker: "AAPL", quantity: 10, averagePrice: 100, currentPrice: 120, currency: "USD", purchaseDate: "2026-01-01", purchaseExchangeRate: 1300, ...o });
+let n = 0;
+const tx = (o: any) => ({ id: `t${n++}`, stockId: "s1", ticker: "AAPL", stockName: "애플", type: "buy", quantity: 10, price: 100, currency: "USD", date: "2026-01-10", reflected: true, createdAt: `2026-01-10T00:00:${String(n % 60).padStart(2, "0")}.000Z`, ...o });
+
+describe("QA 독립 재현", () => {
+  it("D1 원화 정답: 기록 이전 100@100/1200, +10@200/1300 매수, 50@200/1300 매도 (현재 60)", () => {
+    const avg = (100*100+10*200)/110, rate = (100*1200+10*1300)/110;
+    const r = computeForeignRealizedGain(data([us({ quantity: 60, averagePrice: avg, purchaseExchangeRate: rate })], [
+      tx({ type: "buy", quantity: 10, price: 200, exchangeRate: 1300, date: "2026-03-01" }),
+      tx({ type: "sell", quantity: 50, price: 200, exchangeRate: 1300, date: "2026-06-01" })]), 2026, RATES)!;
+    // 직접 계산: 취득 원화 = 100*1200*100... 풀이: 총원가 KRW = 100*100*1200 + 10*200*1300 = 12,000,000+2,600,000 = 14,600,000 / 110주 → 주당 132,727.27
+    // 50주 원가 = 6,636,363.6 ; 양도 = 50*200*1300 = 13,000,000 → 이익 6,363,636
+    // (주의: 달러평단×환율평단 곱 방식은 평균의 곱 ≠ 곱의 평균. 아래 값 출력)
+    console.log("D1 gain", r.gainKrw, r.estimated, "wantKRWAvg", 13_000_000 - 50*14_600_000/110);
+  });
+  it("D1b 기록 이전 보유분 전부 매도(전량) stock 수량 0", () => {
+    const r = computeForeignRealizedGain(data([us({ quantity: 0, averagePrice: 0, purchaseExchangeRate: undefined })], [
+      tx({ type: "sell", quantity: 50, price: 200, exchangeRate: 1400, date: "2026-06-01" })]), 2026, RATES)!;
+    console.log("D1b", r);
+  });
+  it("D1c 사전 50 + 매수 50 + 전량 100 매도(현재 0)", () => {
+    const r = computeForeignRealizedGain(data([us({ quantity: 0, averagePrice: 0, purchaseExchangeRate: undefined })], [
+      tx({ type: "buy", quantity: 50, price: 100, exchangeRate: 1300, date: "2026-02-01" }),
+      tx({ type: "sell", quantity: 100, price: 200, exchangeRate: 1400, date: "2026-06-01" })]), 2026, RATES)!;
+    console.log("D1c", r);
+  });
+  it("D1d 수동 수정 어긋남(현재 수량 불일치)", () => {
+    const r = computeForeignRealizedGain(data([us({ quantity: 999, averagePrice: 100, purchaseExchangeRate: 1300 })], [
+      tx({ type: "buy", quantity: 10, price: 100, exchangeRate: 1300, date: "2026-02-01" }),
+      tx({ type: "sell", quantity: 5, price: 200, exchangeRate: 1400, date: "2026-06-01" })]), 2026, RATES)!;
+    console.log("D1d", r);
+  });
+  it("D2", () => {
+    const r = computeForeignRealizedGain(data([us({ quantity: 0, averagePrice: 0, purchaseExchangeRate: undefined })], [
+      tx({ type: "buy", quantity: 10, price: 100, exchangeRate: undefined, date: "2026-01-10" }),
+      tx({ type: "buy", quantity: 10, price: 100, exchangeRate: 1400, date: "2026-02-10" }),
+      tx({ type: "sell", quantity: 20, price: 100, exchangeRate: 1400, date: "2026-06-10" })]), 2026, RATES)!;
+    console.log("D2", r); expect(r.gainKrw).toBeCloseTo(0, 0); expect(r.estimated).toBe(true);
+  });
+  it("D2b 기록 이전(환율 미상) 보유 + 환율 있는 매수 + 매도", () => {
+    const r = computeForeignRealizedGain(data([us({ quantity: 15, averagePrice: 100, purchaseExchangeRate: undefined })], [
+      tx({ type: "buy", quantity: 10, price: 100, exchangeRate: 1400, date: "2026-02-10" }),
+      tx({ type: "sell", quantity: 5, price: 100, exchangeRate: 1400, date: "2026-06-10" })]), 2026, RATES)!;
+    console.log("D2b", r);
+  });
+  it("D3", () => {
+    const r = computeForeignRealizedGain(data([], [tx({ type: "sell", quantity: 10, price: 100, exchangeRate: 1400, date: "2026-06-10" }), tx({ type: "sell", quantity: 5, price: 100, exchangeRate: 1400, date: "2026-07-10", stockId: "gone" })]), 2026, RATES)!;
+    console.log("D3", r); expect(r.excludedCount).toBe(2); expect(r.gainKrw).toBe(0);
+  });
+  it("D3b 매도 연도 아님", () => {
+    const r = computeForeignRealizedGain(data([], [tx({ type: "sell", date: "2025-06-10" })]), 2026, RATES);
+    console.log("D3b", r);
+  });
+  it("D6", () => {
+    for (const c of ["pension", "irp", "isa"]) {
+      const s = us({ category: c });
+      const d = data([s], [tx({ type: "sell", quantity: 5, price: 200, exchangeRate: 1400 })]);
+      console.log("D6", c, isTaxSimCandidate(s), computeForeignRealizedGain(d, 2026, RATES), getYearEndTaxSimulation(d, 2026, RATES)?.candidates.length);
+    }
+  });
+  it("정상: 매수1200 매도1400 100주 $100→$130, JPY, 손익 상계", () => {
+    const d = data([us({ quantity: 0, averagePrice: 0, purchaseExchangeRate: undefined })], [
+      tx({ type: "buy", quantity: 100, price: 100, exchangeRate: 1200, date: "2026-01-10" }),
+      tx({ type: "sell", quantity: 100, price: 130, exchangeRate: 1400, date: "2026-06-10" })]);
+    const r = computeForeignRealizedGain(d, 2026, RATES)!;
+    expect(r.gainKrw).toBeCloseTo(100*130*1400 - 100*100*1200, 0); expect(r.estimated).toBe(false);
+    const jp = { ...us(), id: "j1", ticker: "7203", currency: "JPY", quantity: 0, averagePrice: 0, purchaseExchangeRate: undefined };
+    const d2 = data([jp], [
+      tx({ stockId: "j1", currency: "JPY", type: "buy", quantity: 100, price: 2000, exchangeRate: 900, date: "2026-01-10" }),
+      tx({ stockId: "j1", currency: "JPY", type: "sell", quantity: 100, price: 2500, exchangeRate: 950, date: "2026-06-10" })]);
+    const rj = computeForeignRealizedGain(d2, 2026, RATES)!;
+    console.log("JPY", rj.gainKrw, "want", 100*2500*9.5 - 100*2000*9.0);
+    expect(rj.gainKrw).toBeCloseTo(100*2500*9.5 - 100*2000*9.0, 0);
+  });
+  it("시뮬: 250만 공제 22%", () => {
+    const d = data([us({ quantity: 100, averagePrice: 100, purchaseExchangeRate: 1200, currentPrice: 130 })]);
+    const s = getYearEndTaxSimulation(d, 2026, RATES)!;
+    console.log("sim", JSON.stringify(s).slice(0, 600));
+  });
+});
