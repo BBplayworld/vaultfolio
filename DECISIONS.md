@@ -997,3 +997,4 @@
 - 2026-12-04 18:01 **5.204 머지(CEO 승인 risk:low)**: #426·#427 → main 63e9b31, 표시 v5.202. 동기화 링크·QR 대비는 운영 스모크 실측으로 갈음, 이전으로 1.24는 저강조 의도로 수용. 5.186 dark:bg-muted는 정보 박스 한정, 조작 면은 LAYER_ACTION_DARK. 근거 `issues/5.204-426-stock-legend-pc/5.204-decision-brief.md` | ceo |
 - 2026-12-04 18:40 **v5.202 운영 스모크 PASS**(qa): 판독 경계 18:02:49 KST. 기기 동기화 링크·QR은 서버 쓰기 회피로 운영 CSS 계산색 대체 측정 1.353 | qa |
 - 2026-12-04 19:30 **전체 기능 탐색 D 선정(CEO)**: 5.205 = #429(A 동기화 pull 일별 스냅샷 날짜 합집합 병합, medium)·#430(B 결산 소액 숨김분 합산, low)·#431(C 대주주 기준일 임박 승격 제외·국내 보유자 한정, low). A가 12-20까지 PASS 못하면 분리하고 B·C 먼저. 5.206 UI 정리 묶음 12-18 이후, 번들 축소 1월, FAB 축약 12-18 후 planning. 근거 `issues/_discovery/2026-12-04-full-scan/selection.md` | ceo |
+- 2026-12-04 21:10 **5.205 CEO 판정**: 동기화 pull 병합 규칙 변경(#429)은 WORKFLOW §6·선례(#84·#252·#366)로 risk:high 정정 → 대표 승인 요청, 반영 권고. 미승인 12-20까지면 #429 분리 후 #430·#431(low) CEO 승인 머지. 근거 `issues/5.205-429-sync-daily-merge/5.205-decision-brief.md` | ceo |
