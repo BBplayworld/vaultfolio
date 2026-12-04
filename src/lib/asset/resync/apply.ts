@@ -21,6 +21,8 @@ export interface ResyncSelection {
   ticker: Record<string, string>;
   /** 신규 해외 종목 매입 환율(없으면 오늘 환율) */
   fx?: number;
+  /** 행별 매입 환율(5.208, 메모리 전용). 새 행은 일괄(fx)보다 우선, 기존 해외 행은 이 값이 있고 저장값과 다를 때만 환율을 바꾼다 */
+  fxRow?: Record<string, number>;
   /** 새 종목 매수일 일괄 입력(#146, 메모리 상태). 없으면 올해 1월 1일 */
   purchaseDate?: string;
   /** 증권사 이관 카드(#310)에서 '옮김'으로 체크한 옛 종목(A) id. 없거나 비면 v5.152와 같다 */
@@ -33,8 +35,14 @@ export const PICK_NEW = "__new__";
 export type RowAction =
   | { type: "skip" }
   | { type: "same"; stock: Stock }
-  | { type: "change"; stock: Stock; change: LinkChange }
+  | { type: "change"; stock: Stock; change: LinkChange; fx?: number }
   | { type: "add"; qty: number; ticker: string };
+
+/** 기존 해외 행에 사용자가 넣은 행별 매입 환율(>0, 저장값과 다를 때만). 아니면 undefined */
+function fxEdit(rowId: string, stock: Stock, sel: ResyncSelection): number | undefined {
+  const v = sel.fxRow?.[rowId];
+  return v !== undefined && v > 0 && stock.category === "foreign" && v !== stock.purchaseExchangeRate ? v : undefined;
+}
 
 /** 행 1개를 선택 상태에 맞춰 최종 동작으로 푼다. 확인 필요 행은 포함 체크 + 필요한 입력이 있어야만 적용된다 */
 export function resolveRow(row: DiffRow, sel: ResyncSelection): RowAction {
@@ -62,7 +70,8 @@ export function resolveRow(row: DiffRow, sel: ResyncSelection): RowAction {
 
   if (stock) {
     const change = evaluateLink(item, stock, row.status === "needs" ? qtyOverride : undefined);
-    return change.qty || change.avg || change.brokerFill ? { type: "change", stock, change } : { type: "same", stock };
+    const fx = fxEdit(row.rowId, stock, sel);
+    return change.qty || change.avg || change.brokerFill || fx ? { type: "change", stock, change, ...(fx ? { fx } : {}) } : { type: "same", stock };
   }
   const ticker = (row.reasons.includes("tickerMissing") ? sel.ticker[row.rowId] : item.ticker)?.trim() ?? "";
   if (!ticker) return { type: "skip" };
@@ -222,6 +231,7 @@ export function applyResync(
       if (a.change.qty) next.quantity = a.change.qty.after;
       if (a.change.avg) next.averagePrice = a.change.avg.after;
       if (a.change.brokerFill) next.broker = a.change.brokerFill.to;
+      if (a.fx) next.purchaseExchangeRate = a.fx;
       // 수량을 덮어쓸 때만 출처·맞춘 날 갱신. 평단·증권사만 바뀌면 둘 다 그대로(R3: 과거 배당 지급 수량 보존)
       if (a.change.qty) {
         next.positionSource = "manual";
@@ -268,10 +278,16 @@ export function applyResync(
       }
       if (change.avg) next.averagePrice = change.avg.after;
       if (item.broker) next.broker = item.broker;
+      const rowFx = sel.fxRow?.[rowId];
+      if (rowFx !== undefined && rowFx > 0 && pred.category === "foreign") next.purchaseExchangeRate = rowFx;
       updated.set(pred.id, next);
       return;
     }
     const foreign = item.category === "foreign";
+    // 새 해외 행 환율: 행별 입력 > (USD) 일괄 칸 > 오늘 환율. JPY는 100엔당 원화, 일괄 USD 값을 쓰지 않는다(5.208)
+    const rowFx = sel.fxRow?.[rowId];
+    const rate =
+      rowFx !== undefined && rowFx > 0 ? rowFx : item.currency === "JPY" ? opts.jpyRate : sel.fx && sel.fx > 0 ? sel.fx : opts.usdRate;
     const s: Stock = {
       id: `stock_import_${opts.now}_${added.length}`,
       category: item.category,
@@ -284,7 +300,7 @@ export function applyResync(
       purchaseDate: sel.purchaseDate || resyncNewPurchaseDate(opts.today),
       description: "",
       ...(item.broker ? { broker: item.broker } : {}),
-      ...(foreign ? { purchaseExchangeRate: sel.fx && sel.fx > 0 ? sel.fx : opts.usdRate } : {}),
+      ...(foreign && rate ? { purchaseExchangeRate: rate } : {}),
       positionSource: "manual",
       positionEffectiveDate: opts.today,
     };

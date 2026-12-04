@@ -166,6 +166,7 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
   const { assetData, saveData, exchangeRates, exchangeRateDate, syncTodayExchangeRate } = useAssetData();
   const geminiUsage = useGeminiUsage();
   const usdRate = exchangeRates.USD || 1380;
+  const jpyRate = exchangeRates.JPY || 900;
   const isCrypto = kind === "crypto";
   // 맞출 대상 목록(코인은 Stock 모양으로 옮긴 사본)
   const existing = useMemo<Stock[]>(() => (isCrypto ? assetData.crypto.map(cryptoToStock) : assetData.stocks), [isCrypto, assetData.crypto, assetData.stocks]);
@@ -190,6 +191,8 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
   const [qty, setQty] = useState<Record<string, number>>({});
   const [tickers, setTickers] = useState<Record<string, string>>({});
   const [fxText, setFxText] = useState("");
+  const [fxRows, setFxRows] = useState<Record<string, string>>({}); // 행별 매입 환율 입력(메모리, 5.208)
+  const [openFx, setOpenFx] = useState(false);
   const [newDate, setNewDate] = useState(() => defaultNewPurchaseDate());
   const [applying, setApplying] = useState(false);
   const [transferOn, setTransferOn] = useState<Set<string>>(new Set()); // 이관 카드 '옮김' 체크(#310, 기본 해제)
@@ -258,14 +261,16 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
     for (const id of defaultRemoveIds(diff)) if (removeOv[id] !== false) remove.add(id);
     for (const [id, v] of Object.entries(removeOv)) if (v) remove.add(id);
     const fx = Number(fxText);
-    return { include, remove, pick, qty, ticker: tickers, fx: fx > 0 ? fx : undefined, purchaseDate: newDate, ...(isCrypto ? {} : { transfer: transferOn }) };
-  }, [diff, removeOv, include, pick, qty, tickers, fxText, newDate, transferOn, isCrypto]);
+    const fxRow: Record<string, number> = {};
+    for (const [id, t] of Object.entries(fxRows)) if (Number(t) > 0) fxRow[id] = Number(t);
+    return { include, remove, pick, qty, ticker: tickers, fx: fx > 0 ? fx : undefined, fxRow, purchaseDate: newDate, ...(isCrypto ? {} : { transfer: transferOn }) };
+  }, [diff, removeOv, include, pick, qty, tickers, fxText, fxRows, newDate, transferOn, isCrypto]);
   // 증권사 이관 후보(#310) — 주식만. 0이면 카드 DOM 0
   const transfers = useMemo(() => (isCrypto ? [] : detectTransfers(diff)), [diff, isCrypto]);
   const counts = useMemo(() => summarize(diff, sel, existing), [diff, sel, existing]);
   const changes = changeCount(counts);
   // 실제로 새로 만들어질 항목 수(이어받기 제외) — 매수일 1월 1일 안내 조건(#139 O1)
-  const freshAdds = useMemo(() => applyResync(existing, diff, sel, { today: todayKst(), usdRate, now: 0 }).addedIds.length, [existing, diff, sel, usdRate]);
+  const freshAdds = useMemo(() => applyResync(existing, diff, sel, { today: todayKst(), usdRate, jpyRate, now: 0 }).addedIds.length, [existing, diff, sel, usdRate, jpyRate]);
   // 새 종목 매수일 입력이 보일 때만 값 검증(#146) — 줄이 없으면 오류로 버튼이 잠기지 않는다
   const newDateInvalid = freshAdds > 0 && !isValidNewPurchaseDate(newDate, todayKst());
   // 변경 0이어도 맞춘 날을 남길 범위가 있으면 '맞추기'를 켠다(#366, 주식만). 표시용 — 누르면 최신 보유 현황으로 다시 계산한다
@@ -294,6 +299,8 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
     setQty({});
     setTickers({});
     setFxText("");
+    setFxRows({});
+    setOpenFx(false);
     setNewDate(defaultNewPurchaseDate());
     setTransferOn(new Set());
     setApplying(false);
@@ -481,7 +488,7 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
     const fresh = getAssetData();
     const before = isCrypto ? fresh.crypto.map(cryptoToStock) : fresh.stocks;
     const d = diffFor(before);
-    const result = applyResync(before, d, sel, { today: todayKst(), usdRate, now: Date.now() });
+    const result = applyResync(before, d, sel, { today: todayKst(), usdRate, jpyRate, now: Date.now() });
     const nextCrypto = isCrypto ? stocksToCrypto(fresh.crypto, before, result.stocks) : fresh.crypto;
     // 주식: 체크 삭제 종목의 거래를 직접 삭제와 같은 규칙으로 정리해 stocks·transactions·loans를 한 번에 저장(#310)
     const plan = isCrypto ? null : planResyncSave(fresh, result, (d, ids) => planDeleteStocks(d, ids, exchangeRates));
@@ -643,7 +650,12 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
               setTickers={setTickers}
               fxText={fxText}
               setFxText={setFxText}
+              fxRows={fxRows}
+              setFxRows={setFxRows}
+              openFx={openFx}
+              setOpenFx={setOpenFx}
               usdRate={usdRate}
+              jpyRate={jpyRate}
               newDate={newDate}
               setNewDate={setNewDate}
             />
@@ -840,7 +852,7 @@ function UploadStep({ failedRemoved, shots, running, remaining, resolved, existi
         </button>
       )}
       <p className="text-sm text-muted-foreground text-pretty break-keep">
-        {kind === "crypto" ? "보이는 코인 화면과 똑같이 맞춰요. 평단가가 화면에 없으면 기존 값을 그대로 둬요." : "보이는 종목 화면과 똑같이 맞춰요. 평단가와 매입 환율이 화면에 없으면 기존 값을 그대로 둬요."}
+        {kind === "crypto" ? "보이는 코인 화면과 똑같이 맞춰요. 평단가가 화면에 없으면 기존 값을 그대로 둬요." : "보이는 종목 화면과 똑같이 맞춰요. 평단가가 화면에 없으면 기존 값을 그대로 둬요. 매수 환율은 화면에서 읽지 않아요. 확인 화면에서 넣을 수 있어요. 해외 종목은 달러(외화) 보기로 찍어 주세요."}
       </p>
 
       <div className="flex flex-col gap-1 text-sm tabular-nums text-muted-foreground" aria-live="polite">
@@ -1002,12 +1014,17 @@ interface PreviewProps {
   setTickers: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   fxText: string;
   setFxText: (v: string) => void;
+  fxRows: Record<string, string>;
+  setFxRows: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  openFx: boolean;
+  setOpenFx: (v: boolean) => void;
   usdRate: number;
+  jpyRate: number;
   newDate: string;
   setNewDate: (v: string) => void;
 }
 
-function PreviewStep({ diff, sel, existing, transfers, transactions, setTransferOn, counts, freshAdds, include, setInclude, setRemoveOv, setPick, setQty, setTickers, fxText, setFxText, usdRate, newDate, setNewDate }: PreviewProps) {
+function PreviewStep({ diff, sel, existing, transfers, transactions, setTransferOn, counts, freshAdds, include, setInclude, setRemoveOv, setPick, setQty, setTickers, fxText, setFxText, fxRows, setFxRows, openFx, setOpenFx, usdRate, jpyRate, newDate, setNewDate }: PreviewProps) {
   const T = useT();
   const kind = useKind();
   const groupTitle = (broker: string, category: Stock["category"]) => (kind === "crypto" ? broker : `${broker} · ${categoryShort(category)}`);
@@ -1027,7 +1044,22 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
   // 새로 추가되는 종목의 매수일 기본값 안내(#139) — 이어받기를 뺀 실제 신규 생성이 있을 때만(O1)
   const hasNewAdd = freshAdds > 0;
   const inherits = inheritedPreds(diff, sel, existing);
-  const hasNewForeign = diff.rows.some((r) => resolveRow(r, sel).type === "add" && r.item?.category === "foreign");
+  // 일괄 칸은 새 USD 해외 종목에만 적용(JPY 새 종목은 행별 칸, 5.208)
+  const newUsdCount = diff.rows.filter((r) => resolveRow(r, sel).type === "add" && r.item?.category === "foreign" && r.item.currency !== "JPY").length;
+  const hasNewForeign = newUsdCount > 0;
+  // 환율 목록: 제외·삭제로 고른 행을 뺀 해외 연결 행 전부(새·수량 변경·수량 동일)
+  const fxRowsList = diff.rows.flatMap((r) => {
+    const a = resolveRow(r, sel);
+    if (a.type === "skip" || r.item?.category !== "foreign") return [];
+    const isNew = a.type === "add" && !inherits.has(r.rowId);
+    const base = a.type === "add" ? inherits.get(r.rowId) : a.stock;
+    const jpy = (base?.currency ?? r.item.currency) === "JPY";
+    const saved = base?.purchaseExchangeRate;
+    const today = jpy ? jpyRate : Number(fxText) > 0 ? Number(fxText) : usdRate;
+    const cur = isNew ? today : saved;
+    return [{ rowId: r.rowId, name: base?.name ?? r.item.name, jpy, isNew, cur, today }];
+  });
+  const hasForeignRows = fxRowsList.length > 0;
   const checkedRemoves = [...sel.remove];
   const foreignDeleteCandidate = diff.removes.some((r) => r.stock.category === "foreign") || diff.kept.some((s) => s.category === "foreign" && checkedRemoves.includes(s.id));
   const includeToggle = (id: string, on: boolean) =>
@@ -1197,20 +1229,70 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
 
       {hasNewAdd && <NewDateRow prefix="resync" kind={kind} count={freshAdds} value={newDate} onChange={setNewDate} today={todayKst()} />}
 
-      {hasNewForeign && (
-        <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/40 px-3 py-2.5">
-          <div className="min-w-0">
-            <p className="text-sm font-medium break-keep">새 해외 종목 매입 환율</p>
-            <p className="text-sm text-muted-foreground text-pretty break-keep">기본값은 오늘 환율이에요. 기존 종목은 그대로예요.</p>
+      {hasForeignRows && (
+        <div data-testid="resync-fx-section" className="space-y-2 rounded-lg bg-muted/40 px-3 py-2.5">
+          <div>
+            <p className="text-sm font-medium break-keep">해외 종목 매입 환율</p>
+            <p className="text-sm text-muted-foreground text-pretty break-keep">새 종목은 오늘 환율이 기본이에요. 기존 종목은 고친 것만 바뀌어요.</p>
           </div>
-          <Input
-            data-testid="resync-fx-input"
-            inputMode="decimal"
-            className="h-10 w-24 text-right tabular-nums"
-            placeholder={String(Math.round(usdRate))}
-            value={fxText}
-            onChange={(e) => setFxText(e.target.value.replace(/[^0-9.]/g, ""))}
-          />
+          {hasNewForeign && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm break-keep">새 종목 {newUsdCount}개에만 적용</span>
+              <Input
+                data-testid="resync-fx-input"
+                inputMode="decimal"
+                className="h-10 w-24 shrink-0 text-right tabular-nums"
+                placeholder={String(Math.round(usdRate))}
+                value={fxText}
+                onChange={(e) => setFxText(e.target.value.replace(/[^0-9.]/g, ""))}
+              />
+            </div>
+          )}
+          <Collapsible open={openFx} onOpenChange={setOpenFx}>
+            <CollapsibleTrigger data-testid="resync-fx-toggle" className="flex min-h-10 w-full items-center justify-between gap-2 text-left text-sm font-medium">
+              <span>종목별 환율 {fxRowsList.length}개</span>
+              <ChevronDown className={`size-4 shrink-0 motion-safe:transition-[rotate] ${openFx ? "rotate-180" : ""}`} aria-hidden />
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <ul data-testid="resync-fx-list" className="divide-y divide-border/40 rounded-md bg-background/60 px-3 py-1" data-screenshot-hide>
+                {fxRowsList.map((f) => {
+                  const text = fxRows[f.rowId] ?? "";
+                  const v = Number(text);
+                  const edited = v > 0 && v !== f.cur;
+                  const fmtFx = (n: number) => (f.jpy ? `¥100=₩${n.toLocaleString()}` : `$1=₩${n.toLocaleString()}`);
+                  const unit = f.jpy ? "원/100엔" : "원/달러";
+                  const current = f.cur === undefined ? "오늘 환율로 계산 중" : f.isNew ? `새 종목 · ${fmtFx(f.cur)}` : fmtFx(f.cur);
+                  return (
+                    <li key={f.rowId} data-testid={`resync-fx-row-${f.rowId}`} className="flex min-h-12 items-center justify-between gap-3 py-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-sm font-medium" title={f.name}>{f.name}</span>
+                          {edited && (
+                            <span data-testid={`resync-fx-row-edited-${f.rowId}`} className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary">수정됨</span>
+                          )}
+                        </div>
+                        <p data-testid={`resync-fx-row-current-${f.rowId}`} className="text-sm text-muted-foreground tabular-nums break-keep">
+                          {edited && f.cur !== undefined ? `기존 ${fmtFx(f.cur)} → ${fmtFx(v)}` : current}
+                        </p>
+                      </div>
+                      <Input
+                        data-testid={`resync-fx-row-input-${f.rowId}`}
+                        inputMode="decimal"
+                        aria-label={`${f.name} 매입 환율 (${unit})`}
+                        className="h-10 w-24 shrink-0 text-right tabular-nums"
+                        placeholder={String(Math.round(f.cur ?? f.today))}
+                        value={text}
+                        onChange={(e) => {
+                          const t = e.target.value.replace(/[^0-9.]/g, "");
+                          setFxRows((p) => ({ ...p, [f.rowId]: t }));
+                        }}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </CollapsibleContent>
+          </Collapsible>
         </div>
       )}
 
