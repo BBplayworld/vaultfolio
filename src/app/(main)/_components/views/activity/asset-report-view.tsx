@@ -40,6 +40,24 @@ import { isPreviewEnv } from "@/lib/cloud-sync/config";
 /** 0(−0·0.0% 반올림 포함)은 부호·손익색 없이 — 손실인데 `+0원`으로 보이던 표기 정리 */
 export const zeroSafe = (v: number, digits = 0) => (Math.abs(v) < 0.5 * 10 ** -digits ? 0 : v);
 export const signPrefix = (v: number, digits = 0) => (zeroSafe(v, digits) > 0 ? "+" : "");
+/**
+ * 투입 대비 성과 결론 1줄 — 위에서부터 처음 맞는 줄(5.203 #424).
+ * 이자 있음은 현행 4구간 그대로. 이자 0이면 '이자' 언급 없이, 남긴 돈 0이면 '변동 없음'.
+ */
+export function conclusionText(allNet: number, allNetRate: number | null, annualInterest: number): string {
+  if (annualInterest > 0) {
+    if (allNetRate === null || allNetRate < 0) return "이자를 빼면 아직 손실이에요.";
+    if (allNetRate < 5) return "이자를 내고 소폭 남기고 있어요.";
+    if (allNetRate < 15) return "이자를 내고도 꾸준히 남기고 있어요.";
+    return "투입 대비 아주 좋은 성과예요.";
+  }
+  if (allNetRate === null || Math.round(allNet) === 0) return "아직 늘거나 줄어든 돈이 없어요.";
+  if (allNetRate < 0) return "아직 손실이에요.";
+  if (allNetRate < 5) return "소폭 남기고 있어요.";
+  if (allNetRate < 15) return "꾸준히 남기고 있어요.";
+  return "투입 대비 아주 좋은 성과예요.";
+}
+
 function Signed({ value, className = "" }: { value: number; className?: string }) {
   const v = zeroSafe(value);
   return (
@@ -557,13 +575,7 @@ export function AssetReportView() {
                   )}
                 </p>
                 <p className={`${CAPTION} text-pretty`}>
-                  {allNetRate === null || allNetRate < 0
-                    ? "이자를 빼면 아직 손실이에요."
-                    : allNetRate < 5
-                      ? "이자를 내고 소폭 남기고 있어요."
-                      : allNetRate < 15
-                        ? "이자를 내고도 꾸준히 남기고 있어요."
-                        : "투입 대비 아주 좋은 성과예요."}
+                  {conclusionText(allNet, allNetRate, report.annualInterest)}
                 </p>
               </div>
 
