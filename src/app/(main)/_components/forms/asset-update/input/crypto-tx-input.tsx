@@ -1,5 +1,6 @@
 "use client";
 
+import { LAYER_ACTION_DARK } from "@/config/theme";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { track } from "@/lib/analytics/ga";
 import { useForm } from "react-hook-form";
@@ -249,7 +250,7 @@ export function CryptoTxInput() {
           <div className="flex flex-col gap-2">
             <button
               type="button"
-              className="flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 dark:bg-muted/30 dark:hover:bg-muted/50 transition-colors text-left w-full"
+              className={`flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
               onClick={() => { setIsOpen(false); setScreenshotOpen(true); }}
             >
               <ImageUp className="size-5 text-primary shrink-0" />
@@ -261,7 +262,8 @@ export function CryptoTxInput() {
             </button>
             <button
               type="button"
-              className="flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 dark:bg-muted/30 dark:hover:bg-muted/50 transition-colors text-left w-full"
+              className={`flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
+              data-testid="trade-select-manual"
               onClick={() => setMode("manual")}
             >
               <Plus className="size-5 text-primary shrink-0" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { LAYER_ACTION_DARK } from "@/config/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toGaAssetType, track } from "@/lib/analytics/ga";
 import { ADD_TRIGGER_EVENTS, dispatchAddCashTx, dispatchAddCryptoTx, dispatchAddLoanTx, dispatchAddPhysical, dispatchAddRealEstate, dispatchAddStock, dispatchAddTrade, dispatchOpenYearlyNetAsset, dispatchResyncBalance } from "@/app/(main)/_components/layout/navigation/asset-dispatch";
@@ -355,7 +356,7 @@ export function FloatingAddButton() {
               </div>
               <button
                 type="button"
-                className={`flex items-center gap-3 px-4 py-4 rounded-xl bg-card dark:bg-muted hover:bg-accent dark:hover:bg-accent transition-colors text-left ${ENTER}`}
+                className={`flex items-center gap-3 px-4 py-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
                 onClick={() => setStep("holdings")}
               >
                 <Plus className="size-5 text-primary shrink-0" />
@@ -367,8 +368,9 @@ export function FloatingAddButton() {
               </button>
               <button
                 type="button"
-                className={`flex items-center gap-3 px-4 py-4 rounded-xl bg-card dark:bg-muted hover:bg-accent dark:hover:bg-accent transition-colors text-left ${ENTER}`}
+                className={`flex items-center gap-3 px-4 py-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
                 style={{ animationDelay: "40ms" }}
+                data-testid="fab-hub-trade-row"
                 onClick={() => setStep("trade")}
               >
                 <ArrowLeftRight className="size-5 shrink-0" style={{ color: "#FF6B6B" }} />
@@ -426,7 +428,7 @@ export function FloatingAddButton() {
                 return (
                   <div key={type} className="contents">
                     <div
-                      className={`flex items-center gap-1 rounded-lg bg-card dark:bg-muted overflow-hidden ${resumeNotice ? "" : ENTER}`}
+                      className={`flex items-center gap-1 rounded-lg bg-card shadow-xs dark:bg-foreground/10 overflow-hidden ${resumeNotice ? "" : ENTER}`}
                       style={resumeNotice ? undefined : { animationDelay: `${i * 40}ms` }}
                     >
                       <button
@@ -478,7 +480,7 @@ export function FloatingAddButton() {
               ) : (
                 <button
                   type="button"
-                  className="flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted transition-colors text-sm text-muted-foreground"
+                  className={`flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground`}
                   onClick={() => setStep("hub")}
                 >
                   <ChevronLeft className="size-4" />
@@ -501,7 +503,7 @@ export function FloatingAddButton() {
                   <button
                     key={type}
                     type="button"
-                    className={`flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card dark:bg-muted hover:bg-accent dark:hover:bg-accent transition-colors text-left ${ENTER}`}
+                    className={`flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
                     style={{ animationDelay: `${i * 40}ms` }}
                     onClick={() => { handler(); handoffRef.current = true; setIsOpen(false); resetState(); }}
                   >
@@ -517,7 +519,7 @@ export function FloatingAddButton() {
 
               <button
                 type="button"
-                className="flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted transition-colors text-sm text-muted-foreground"
+                className={`flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground`}
                 onClick={() => setStep("hub")}
               >
                 <ChevronLeft className="size-4" />
@@ -530,7 +532,7 @@ export function FloatingAddButton() {
             <div className="flex flex-col gap-2 px-3">
               <button
                 type="button"
-                className="flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card dark:bg-muted hover:bg-accent dark:hover:bg-accent transition-colors text-left"
+                className={`flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
                 onClick={() => handleMethodSelect("screenshot")}
               >
                 <ImageUp className="size-5 text-primary shrink-0" />
@@ -542,7 +544,7 @@ export function FloatingAddButton() {
               </button>
               <button
                 type="button"
-                className="flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card dark:bg-muted hover:bg-accent dark:hover:bg-accent transition-colors text-left"
+                className={`flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
                 onClick={() => handleMethodSelect("manual")}
               >
                 <Plus className="size-5 text-primary shrink-0" />
@@ -556,7 +558,7 @@ export function FloatingAddButton() {
               </button>
               <button
                 type="button"
-                className="flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted transition-colors text-sm text-muted-foreground"
+                className={`flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground`}
                 onClick={() => setStep("holdings")}
               >
                 <ChevronLeft className="size-4" />

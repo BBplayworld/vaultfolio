@@ -311,3 +311,6 @@ export function darkenColor(hex: string, factor = 0.55): string {
 export function cn(...classes: (string | undefined | false)[]): string {
   return classes.filter(Boolean).join(' ');
 }
+
+/** 레이어(팝업·시트·muted 카드) 안 조작 면 다크 인지성(5.204 #427) — `--foreground` 알파 면. 정보 박스는 `dark:bg-muted` 유지, 일반 배경 위 secondary 대체 금지 */
+export const LAYER_ACTION_DARK = "dark:bg-foreground/10 dark:hover:bg-foreground/15";

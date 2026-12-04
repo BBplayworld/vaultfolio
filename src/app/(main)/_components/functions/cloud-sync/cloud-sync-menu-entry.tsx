@@ -7,6 +7,7 @@
  * 상태별 UI: none(동기화 시작) / locked(금고 암호로 잠금 해제) / armed(링크·QR·공유 + 백업/불러오기).
  */
 
+import { LAYER_ACTION_DARK } from "@/config/theme";
 import { useState, useEffect } from "react";
 import { track } from "@/lib/analytics/ga";
 import {
@@ -268,13 +269,13 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
                 이 링크를 다른 기기에서 열어 연동하거나, <strong>기기 분실 및 로컬 데이터 초기화 시 복구용</strong>으로 백업해 두세요. 금고 암호와 이 링크가 모두 있어야 복구가 가능합니다.
               </p>
               <div className="flex gap-2">
-                <Button variant="secondary" size="sm" className="flex-1 text-sm" onClick={copyLink}>
+                <Button variant="secondary" size="sm" className={`flex-1 text-sm ${LAYER_ACTION_DARK}`} data-testid="sync-link-copy" onClick={copyLink}>
                   <Copy className="mr-1 size-3" /> 복사
                 </Button>
-                <Button variant="secondary" size="sm" className="flex-1 text-sm" onClick={() => setShowQr((v) => !v)}>
+                <Button variant="secondary" size="sm" className={`flex-1 text-sm ${LAYER_ACTION_DARK}`} data-testid="sync-link-qr" onClick={() => setShowQr((v) => !v)}>
                   <QrCode className="mr-1 size-3" /> QR 코드
                 </Button>
-                <Button variant="secondary" size="sm" className="flex-1 text-sm" onClick={shareLink}>
+                <Button variant="secondary" size="sm" className={`flex-1 text-sm ${LAYER_ACTION_DARK}`} data-testid="sync-link-share" onClick={shareLink}>
                   <Share2 className="mr-1 size-3" /> 공유
                 </Button>
               </div>
@@ -300,7 +301,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
                   value={`sync:${cs.assetId}`}
                   className="font-mono text-sm text-center select-all bg-muted/40 h-8 flex-1"
                 />
-                <Button variant="secondary" size="sm" className="shrink-0 h-8 w-8 p-0" onClick={copySyncCode}>
+                <Button variant="secondary" size="sm" className={`shrink-0 h-8 w-8 p-0 ${LAYER_ACTION_DARK}`} onClick={copySyncCode}>
                   <Copy className="size-3.5" />
                 </Button>
               </div>
@@ -314,7 +315,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
                 {cs.syncing ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CloudUpload className="mr-2 size-4" />} 지금 동기화
               </Button>
               {!confirmPull ? (
-                <Button variant="secondary" onClick={() => setConfirmPull(true)} disabled={cs.syncing}>
+                <Button variant="secondary" className={LAYER_ACTION_DARK} onClick={() => setConfirmPull(true)} disabled={cs.syncing}>
                   <CloudDownload className="mr-2 size-4" /> 기기 데이터 가져오기
                 </Button>
               ) : (
