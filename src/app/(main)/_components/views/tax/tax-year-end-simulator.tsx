@@ -99,7 +99,7 @@ export function TaxYearEndSimulator({
             <span className="font-medium text-foreground">합산 손익 {formatCurrency(Math.round(result.combinedGainKrw))}</span>
           </div>
           {sim.excludedCount > 0 && (
-            <p data-testid="tax-sim-excluded-note" className="text-xs text-muted-foreground">
+            <p data-testid="tax-sim-excluded-note" className="text-xs break-keep text-muted-foreground">
               원가를 알 수 없는 매도 {sim.excludedCount}건은 빼고 계산했어요
             </p>
           )}
@@ -216,7 +216,7 @@ export function TaxYearEndSimulator({
         <Info className="size-4 text-muted-foreground shrink-0 mt-0.5" />
         <div className="space-y-1">
           <p className="text-xs font-medium text-foreground">계산 기준</p>
-          <ul className="space-y-0.5 text-sm text-muted-foreground leading-relaxed text-pretty">
+          <ul className="space-y-1 break-keep text-sm text-muted-foreground leading-relaxed text-pretty">
             <li>환율은 매도는 현재 환율, 매입은 저장된 환율 기준이에요</li>
             <li>수수료는 반영하지 않았어요</li>
             <li>연말 매도는 결제일에 따라 내년 귀속일 수 있어요</li>
