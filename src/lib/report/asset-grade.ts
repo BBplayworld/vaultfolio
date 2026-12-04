@@ -255,6 +255,9 @@ function scoreDiversification(
 
   // 단일 자산군 쏠림
   const classes = report.perClass.filter((c) => c.value > 0);
+  // 현금만(±대출) 보유 — perClass에 현금이 없어 쏠림 감점·바닥점이 모두 빠지던 경우(5.202 #422). 지난 등급은 재계산하지 않는다
+  const cashOnly = summary.totalValue > 0 && classes.length === 0 && summary.cashValue > 0;
+  if (cashOnly) { score -= 1.5; notes.push("현금 100% 쏠림"); }
   if (summary.totalValue > 0 && classes.length > 0) {
     const top = classes.reduce((m, c) => (c.value > m.value ? c : m), classes[0]);
     const topRatio = (top.value / summary.totalValue) * 100;
@@ -273,7 +276,7 @@ function scoreDiversification(
   else if (fxRatioSum >= D.fxRatioElevated) { score -= 0.5; notes.push(`외화 비중 ${fxRatioSum.toFixed(0)}%`); }
 
   // 자산 1종뿐이면 바닥점 보정
-  if (classes.length <= 1 && summary.cashValue <= 0) score = Math.max(0.5, Math.min(score, 2));
+  if ((classes.length <= 1 && summary.cashValue <= 0) || cashOnly) score = Math.max(0.5, Math.min(score, 2));
 
   return {
     key: "diversification", label,

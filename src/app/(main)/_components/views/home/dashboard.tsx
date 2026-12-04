@@ -23,11 +23,11 @@ import { useAssetNavigation } from "../../layout/navigation/navigation-context";
 import { ChevronRight, ChevronDown, ChevronUp, Trophy } from "lucide-react";
 import { tierLabel } from "@/lib/report/asset-grade";
 import { TIER_STYLE } from "../activity/asset-report-view";
-import { computeAttributionView } from "../activity/week-attribution";
+import { computeAttributionView, weekToday } from "../activity/week-attribution";
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import type { ReactNode } from "react";
 import { displayShareWidths, MIN_DONUT_PCT } from "@/lib/report/min-share";
-import { pickTopCause, weekTrendTitle } from "@/lib/report/home-today";
+import { pickTopCause, weekTrendDisplay, weekTrendTitle } from "@/lib/report/home-today";
 import { formatHeroDelta, formatHeroPct, heroCauseTexts } from "@/lib/report/hero-cause-display";
 import { marketLineState, type MarketLineState } from "@/lib/finance/market-compare";
 import { CauseMarketSegment, MarketLine, causeMarketText, useMarketEntryValue, type MarketEntryValue } from "../activity/market-entry-line";
@@ -751,7 +751,10 @@ function useHeaderNetChange(): HeaderChange | null {
 }
 
 function DailyNetAssetTrend() {
-  return <WeekTrendCard snapshots={useLast7DailySnapshots()} />;
+  const snapshots = useLast7DailySnapshots();
+  const { getAssetSummary } = useAssetData();
+  // 오늘 칸 = Hero 순자산(5.202 #421, C65) — 저장 행은 종가 기준이라 장중 표시만 실시간 값으로
+  return <WeekTrendCard snapshots={weekTrendDisplay(snapshots, weekToday(), getAssetSummary().netAsset)} />;
 }
 
 // 7일 순자산 막대 카드 — 기록 2개 이상이면 버튼(4.90). 표시만 하는 함수라 테스트가 기록을 직접 넣는다
@@ -1074,10 +1077,13 @@ export function Dashboard() {
       </Card>
 
       {/* ── 홈 알림/팁 통합 박스 (S-4.32 후속) — 백업·세금·자산 최신화·기능 팁 4종을 위험도 순으로
-          1개만 노출. 전부 조건 미충족이면 스스로 null을 반환한다. ── */}
-      <div className="lg:col-span-2 empty:hidden">
-        <HomeTipBox marketLine={marketLine} />
-      </div>
+          1개만 노출. 전부 조건 미충족이면 스스로 null을 반환한다.
+          첫 저장 당일(headerChange null — 지수 종가 줄 억제와 같은 판정)은 박스를 마운트하지 않는다(5.202 #420: 첫 홈은 내 홈만) ── */}
+      {headerChange !== null && (
+        <div className="lg:col-span-2 empty:hidden">
+          <HomeTipBox marketLine={marketLine} />
+        </div>
+      )}
     </div>
   );
 }
