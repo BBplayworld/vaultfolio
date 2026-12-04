@@ -1254,7 +1254,7 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
               <ChevronDown className={`size-4 shrink-0 motion-safe:transition-[rotate] ${openFx ? "rotate-180" : ""}`} aria-hidden />
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <ul data-testid="resync-fx-list" className="divide-y divide-border/40 rounded-md bg-background/60 px-3 py-1" data-screenshot-hide>
+              <ul data-testid="resync-fx-list" className="divide-y divide-border/40 rounded-md bg-card px-3 py-1" data-screenshot-hide>
                 {fxRowsList.map((f) => {
                   const text = fxRows[f.rowId] ?? "";
                   const v = Number(text);
@@ -1268,7 +1268,7 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
                         <div className="flex items-center gap-1.5">
                           <span className="truncate text-sm font-medium" title={f.name}>{f.name}</span>
                           {edited && (
-                            <span data-testid={`resync-fx-row-edited-${f.rowId}`} className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary">수정됨</span>
+                            <span data-testid={`resync-fx-row-edited-${f.rowId}`} className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-foreground">수정됨</span>
                           )}
                         </div>
                         <p data-testid={`resync-fx-row-current-${f.rowId}`} className="text-sm text-muted-foreground tabular-nums break-keep">
