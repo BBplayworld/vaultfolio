@@ -340,7 +340,7 @@ resolveKept(existing, importedKeys, mode: "merge"|"reset", keyOf): T[]  // merge
 - `lib/asset/screenshot-fail.ts`: `mapParseErrorTitle(status, error)`·`emptyFailTitle`·`makeScreenshotFail`·`SCREENSHOT_FAIL_NETWORK`.
 - `lib/asset/yearly-auto.ts`: `yearlyAutoCaption`·`yearlyAutoCaptionText`·`yearlyEditDefaults`(연 탭 자동 기록 안내·고치기 폼 기본값) · `withDisplayCurrentYear(list, year, netAsset)`(5.189 D4 — 체험 연 탭 표시용 올해 `자동` 항목 사본, 올해 이상 항목이 있으면 같은 배열, 저장 0).
 - `lib/asset/asset-refresh-status.ts`: `heldRefreshCategories(assetData)`, `getStaleCategories(last, held?)`·`shouldShowRefreshNudge({held?})` 선택 인자(미지정 = 전체, 홈 팁만 지정).
-- `lib/onboarding-wizard-status.ts`: `createStepCompleter(base, onComplete)` 단계 완료 1회 가드.
+- `lib/onboarding-wizard-status.ts`: `createStepCompleter(base, onComplete)` 단계 완료 1회 가드. (5.202 #420) `wizardProgress(category)`(`n / 4`·sr 문장) · `wizardSavedLine(category, added)`/`wizardSavedText`(자산군별 고정 조사, 음수 0) · `wizardSavedAfter(from, next, didSave, base)`(다음 단계 있고 저장했을 때만) · `wizardCategoryCount(data, category)`. 표시만, 저장 0.
 - `asset-dispatch.ts`: `ADD_TRIGGER_EVENTS`(추가 폼 이벤트 이름 단일 정의).
 
 ### resync-return.ts (#110) — 이어서 맞추기 순수 함수
@@ -1002,7 +1002,7 @@ COMPARE_PERIOD_LABEL · MARKET_INDEX_NAME(`코스피`/`S&P 500`)
 // hooks/use-market-compare.ts — 페이지·글줄 공용(같은 queryKey ["market-index", period, basis, dailyToken])
 useCompareBasis() · useDailyRefToken() · useKospiPeerCodes() · useMarketIndexRefs(basis, enabled, token, periods?) · fetchMarketIndex
 // #4.90: useKospiPeerCodes(enabled = true) — false면 종목 마스터 청크를 불러오지 않음. useMarketEntryValue(period, visible, enabled) · values[]에 endDate·holiday 추가
-// lib/report/home-today.ts — pickTopCause(causes)(|amount| 최대, 동률 앞 항목) · weekTrendTitle(snapshots)(연속이면 최근 N일, 아니면 최근 기록 N일)
+// lib/report/home-today.ts — pickTopCause(causes)(|amount| 최대, 동률 앞 항목) · weekTrendTitle(snapshots)(연속이면 최근 N일, 아니면 최근 기록 N일) · weekTrendDisplay(snapshots, today, liveNet)(5.202 #421: 마지막 행이 오늘이면 그 칸만 Hero 값 사본, 아니면 저장값 — 저장 0)
 // lib/report/hero-cause-display.ts(5.153 #304) — 홈 Hero·원인 행 표시 글자 단일 출처: formatHeroDelta(Δ)(`▲ +`/`▼ −`, U+2212) · formatHeroPct(pct)(5.155: `+1.2%`/`−1.2%`, 표시값 0.0은 부호 없음) · formatSignedShort(v)(부호+formatShortCurrency) · heroManwon(Δ)(0 방향 버림 만원) · allocateManwon(amounts, total)(만원 정수 최대 나머지 배분, 0만원·부호 반전 금지, 막히면 절댓값 큰 행) · heroCauseTexts(amounts, Δ)(행 합 = Hero). 엔진 fmtManwon·AttributionDisplayItem.text(AI·결산·home-today용)는 그대로 — 합계·내역이 한 카드에 같이 보이면 표시 단계에서 이 배분을 쓴다
 // feature-usage pickRecommendedFeature(assetData, excludeIds?) · home-tip pickHomeTip({suppressFeatureIds}) — dismiss 기록 없이 이번 판정에서만 제외
 // market-compare-view listPeriodFromInit(init) — init.period "day" → 하루, 그 밖 1주
