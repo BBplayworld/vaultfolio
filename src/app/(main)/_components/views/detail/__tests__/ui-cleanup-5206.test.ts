@@ -13,7 +13,6 @@ describe("5.206 transition-all 제거", () => {
     [C + "views/detail/xray/stock-xray-view.tsx"],
     [C + "views/activity/dividend-chart.tsx"],
     ["components/ui/progress.tsx"],
-    ["components/ui/input-otp.tsx"],
     ["config/theme.ts"],
     [C + "forms/asset-update/screenshot/stock-screenshot-import.tsx"],
   ])("%s", (f) => {

@@ -10,7 +10,7 @@
 - U1 히트 40: X-Ray 프롬프트 버튼 `h-10`, 실물 `실물 자산 추가` `h-10`, TopBar 하위 화면 뒤로가기 `min-h-10`(testId `xray-prompt-open`·`physical-add-empty`·`top-bar-back`)
 - U2 `cardDetailValue`·`row-share` 4곳·`그 외` 퍼센트 `tabular-nums`. U3 X-Ray 해시태그 칩 `text-indigo-700 dark:text-primary`, 세금 달력 비현재월 라벨 `text-foreground/70`
 - U4 성적표·불리기 2칸 탭을 InlineSelector fullWidth 규약 면으로(트랙 `bg-muted/70`·선택 칸 `bg-card shadow-sm`). U8 성적표 접힘 다크 `dark:bg-muted/30`
-- U5 `transition-all` 제거(X-Ray 막대·dividend-chart·progress·input-otp·theme.ts 미사용 2곳). `stock-screenshot-import`는 이미 해당 없음. `input-otp`는 슬롯 transition 속성만 한정(시각 동일)
+- U5 `transition-all` 제거(X-Ray 막대·dividend-chart·progress·theme.ts 미사용 2곳). `stock-screenshot-import`는 이미 해당 없음. `input-otp`는 설치 PIN 대화상자 판독 보호로 제외(5.207 이후)
 - U6 320 주식 범례 1열 + `min-w-0`(인증카드 마크업 불변), 기간 막대 범례 캡션은 말줄임 대신 줄바꿈(`period-bars.tsx`, 일·주·월·연 공용)
 - U7 X-Ray 축 탭 줄 `CategoryScrollRow` 재사용 + 이모지 → 단색 lucide(`Target·Tag·ChartPie·TrendingUp·Globe·CircleDollarSign`, 프롬프트 제목 `ClipboardList`)
 - U9 `calculateHoldingDays` 미래 날짜 0, `formatCurrency`·`formatShortCurrency(Decimal)` `-0원` 제거, 죽은 export `formatPriceDecimalByMode` 삭제
