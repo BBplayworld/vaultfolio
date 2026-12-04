@@ -1,0 +1,331 @@
+{
+ "home": {
+  "small": [
+   "상세 시각60x36 유효60x36",
+   "성과 시각60x36 유효60x36",
+   "전체 시각44x32 유효44x32",
+   "금융자산 시각72x32 유효72x32",
+   "부동산 시각58x32 유효58x32",
+   "부채 시각44x32 유효44x32"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1",
+   "DIV.grid grid-cols-1 lg:grid-cols-2 gap-4 motion-safe:animate-in",
+   "SPAN.motion-safe:animate-in motion-safe:fade-in motion-safe:durat",
+   "SPAN.min-w-0 truncate text-foreground motion-safe:animate-in moti",
+   "SPAN.shrink-0 motion-safe:animate-in motion-safe:fade-in motion-s"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "detail-hub": {
+  "small": [
+   "뒤로가기 시각58x32 유효58x32"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-right-4",
+   "DIV.flex flex-col gap-3 sm:gap-4 px-0 sm:px-0 motion-safe:animat"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "stocks": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32",
+   "환차손익 보기 시각14x14 유효14x14",
+   "ISA 시각38x32 유효38x40"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "21.7 <SPAN text-sm font-bold shrink-0 text-muted-fo>",
+   "005930 <SPAN font-mono text-sm font-medium text-muted>",
+   "61,000원 <P text-sm font-semibold>",
+   "31,720,000원 <P text-sm font-semibold>",
+   "70,000원 <P text-sm font-bold>",
+   "36,400,000원 <P text-sm font-bold>",
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "stocks-xray": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32",
+   "🎯 핵심 분야 시각97x32 유효97x32",
+   "🏷️ 종목 유형 시각97x32 유효97x32",
+   "📊 시가총액 시각93x32 유효93x32",
+   "📈 지수 시각65x32 유효65x32",
+   "🌏 지역 시각65x32 유효65x32",
+   "💵 통화 시각65x32 유효65x32",
+   "설명 보기 시각14x14 유효14x14",
+   "주식 X-Ray 프롬프트 확인 · 시각319x36 유효319x36"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1",
+   "DIV.h-full rounded-full transition-all"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "stocks-trades": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "realestate": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "100.0 <SPAN text-sm font-semibold text-foreground>",
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "physical": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32",
+   "실물 자산 추가 시각115x32 유효115x32"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "crypto": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32",
+   "전체 시각44x32 유효44x32"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "0.4 <SPAN ml-2 text-sm text-foreground [overflow-w>",
+   "100.0 <SPAN font-semibold text-foreground>",
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "cash": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "77.1 <SPAN text-sm font-semibold text-foreground>",
+   "20.0 <SPAN text-sm font-semibold text-foreground>",
+   "3.0 <SPAN text-sm font-semibold text-foreground>",
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "loans": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "17.4 <SPAN text-sm font-semibold text-foreground>",
+   "82.6 <SPAN text-sm font-semibold text-foreground>",
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "act-hub": {
+  "small": [
+   "뒤로가기 시각58x32 유효58x32"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-right-4",
+   "DIV.flex flex-col gap-3 sm:gap-4 px-0 sm:px-0 motion-safe:animat"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "act-change": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32",
+   "설명 보기 시각14x14 유효14x14"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1",
+   "DIV.flex flex-col gap-3 sm:gap-4 px-0 sm:px-0 motion-safe:animat",
+   "DIV.motion-safe:animate-in motion-safe:fade-in motion-safe:durat",
+   "SECTION.rounded-xl bg-card p-4 space-y-3 dark:shadow-sm motion-safe:",
+   "DIV.grid min-h-8 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_var(--c"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "act-market": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32",
+   "설명 보기 시각14x14 유효14x14"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1",
+   "DIV.flex flex-col gap-3 sm:gap-4 px-0 sm:px-0 motion-safe:animat",
+   "P.flex items-center gap-2 text-sm text-muted-foreground motion",
+   "DIV.motion-safe:animate-in motion-safe:fade-in motion-safe:durat"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "act-dividend": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32",
+   "설명 보기 시각14x14 유효14x14"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "act-report": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32",
+   "설명 보기 시각14x14 유효14x14"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1",
+   "DIV.space-y-4 min-w-0 px-0 sm:px-0 motion-safe:animate-in motion",
+   "DIV.grid gap-5 motion-safe:animate-in motion-safe:fade-in motion",
+   "DIV.relative rounded-xl bg-card dark:shadow-xs p-5 sm:p-6 text-c",
+   "DIV.rounded-lg bg-muted/30 motion-safe:animate-in motion-safe:fa"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "tax": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32",
+   "세금 일정관리 시각112x36 유효112x36",
+   "절세 시뮬레이션 시각126x36 유효126x36",
+   "내 세금 시각62x32 유효62x32",
+   "전체 시각44x32 유효44x32"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-left-4"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ }
+}

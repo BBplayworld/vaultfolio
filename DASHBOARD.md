@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-04 18:40 KST** · 운영 최신 **v5.202** (스모크 PASS 18:3x) · 열린 릴리스 없음 · 운영 결함 없음 (Vercel 차단 해제 — 160.79.106.144/28 허용)
+> **마지막 갱신: 2026-12-04 19:30 KST** · 운영 최신 **v5.202** (스모크 PASS 18:3x) · 열린 릴리스 **5.205**(#429·#430·#431 개발 중) · 운영 결함 없음 (Vercel 차단 해제 — 160.79.106.144/28 허용)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -144,6 +144,7 @@
 - 2026-12-04 16:00 **대표 지시 → 5.204 [#426](https://github.com/BBplayworld/vaultfolio/issues/426)** PC(1024+) 상세·주식 비중 범례 상위 7종목+그 외, 2% 미만은 그 외 합산. 모바일 현행 유지. risk:low, developer 착수.
 - 2026-12-04 18:01 **5.204 머지(위임, CEO 승인 risk:low) → main 63e9b31, 표시 v5.202** #426 PC 주식 범례 7종목+그 외(2% 미만 합산) · #427 레이어 안 조작 면 다크 대비 1.03~1.12→1.34·hover 보조 글자 8.5. [PR #428](https://github.com/BBplayworld/vaultfolio/pull/428) · qa 조건부 PASS→증분 PASS, ui-review PASS.
 - 2026-12-04 18:40 **v5.202 운영 스모크 PASS**(Vercel success 18:02:49 KST = 판독 경계, 스모크 구간 C141 제외). 범례 1024/1023 분기 확인, 다크 조작 면 1.339, 기기 동기화 링크·QR 1.353(계산색 대체). 열린 릴리스 없음.
+- 2026-12-04 19:30 **대표 지시 전체 기능 탐색 → CEO 선정 5.205**: [#429](https://github.com/BBplayworld/vaultfolio/issues/429) 동기화 일별 스냅샷 병합(medium) · [#430](https://github.com/BBplayworld/vaultfolio/issues/430) 결산 소액 합산(low) · [#431](https://github.com/BBplayworld/vaultfolio/issues/431) 연말 대주주 기준일 팁(low, 12-24 전 반영). UI 정리 묶음은 5.206(12-18 이후 머지). developer 착수.
 - 2026-11-28 23:07 **5.185 구현·PR #381**(head 58be29b, share-menu 1줄). dev 실측: 다크 ΔL* 0(main 12.2), 라이트 픽셀 동일, 저장 PNG 12장 sha256 동일. ui-review·qa 병렬 착수.
 - 2026-11-28 23:22 **5.185 머지(CEO 승인, low) → main 8408802, 표시 v5.183** 인증카드 다크 면 색. 운영 스모크 진행 중.
 - 2026-11-28 23:25 **v5.183 운영 스모크 PASS** — 인증카드 다크 면 대표 지적 대응 완료. 열린 릴리스 없음.

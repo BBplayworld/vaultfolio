@@ -1,0 +1,75 @@
+{
+ "home": {
+  "small": [
+   "상세 시각60x36 유효60x36",
+   "성과 시각60x36 유효60x36",
+   "전체 시각44x32 유효44x32",
+   "금융자산 시각72x32 유효72x32",
+   "부동산 시각58x32 유효58x32",
+   "부채 시각44x32 유효44x32"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1",
+   "DIV.grid grid-cols-1 lg:grid-cols-2 gap-4 motion-safe:animate-in",
+   "SPAN.motion-safe:animate-in motion-safe:fade-in motion-safe:durat",
+   "SPAN.min-w-0 truncate text-foreground motion-safe:animate-in moti",
+   "SPAN.shrink-0 motion-safe:animate-in motion-safe:fade-in motion-s"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "stocks": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32",
+   "환차손익 보기 시각14x14 유효14x14",
+   "ISA 시각38x32 유효38x40"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-right-4"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "21.7 <SPAN text-sm font-bold shrink-0 text-muted-fo>",
+   "005930 <SPAN font-mono text-sm font-medium text-muted>",
+   "61,000원 <P text-sm font-semibold>",
+   "31,720,000원 <P text-sm font-semibold>",
+   "70,000원 <P text-sm font-bold>",
+   "36,400,000원 <P text-sm font-bold>",
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "act-change": {
+  "small": [
+   "뒤로가기 시각74x32 유효74x32",
+   "설명 보기 시각14x14 유효14x14"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-right-4",
+   "DIV.flex flex-col gap-3 sm:gap-4 px-0 sm:px-0 motion-safe:animat",
+   "DIV.motion-safe:animate-in motion-safe:fade-in motion-safe:durat",
+   "SECTION.rounded-xl bg-card p-4 space-y-3 dark:shadow-sm motion-safe:",
+   "DIV.grid min-h-8 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_var(--c"
+  ],
+  "tiny": [],
+  "lowc": [
+   "본 서비스는 개인 자산 관 3.71 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ }
+}

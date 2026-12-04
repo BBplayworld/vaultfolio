@@ -1,0 +1,346 @@
+{
+ "home": {
+  "small": [
+   "상세 시각72x38 유효72x38",
+   "성과 시각72x38 유효72x38",
+   "전체 시각48x35 유효48x35",
+   "금융자산 시각80x35 유효80x35",
+   "부동산 시각64x35 유효64x35",
+   "부채 시각48x35 유효48x35"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1",
+   "DIV.grid grid-cols-1 lg:grid-cols-2 gap-4 motion-safe:animate-in",
+   "SPAN.motion-safe:animate-in motion-safe:fade-in motion-safe:durat",
+   "SPAN.min-w-0 truncate text-foreground motion-safe:animate-in moti",
+   "SPAN.shrink-0 motion-safe:animate-in motion-safe:fade-in motion-s"
+  ],
+  "tiny": [],
+  "lowc": [
+   "1.1억원 4.03 16px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "detail-hub": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-right-4",
+   "DIV.flex flex-col gap-3 sm:gap-4 px-0 sm:px-0 motion-safe:animat"
+  ],
+  "tiny": [],
+  "lowc": [],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "stocks": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38",
+   "환차손익 보기 시각14x14 유효14x14"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [],
+  "notab": [
+   "005930 <SPAN font-mono text-sm font-medium text-muted>",
+   "61,000원 <P text-sm font-semibold>",
+   "31,720,000원 <P text-sm font-semibold>",
+   "70,000원 <P text-sm font-bold>",
+   "36,400,000원 <P text-sm font-bold>",
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "stocks-xray": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38",
+   "뒤로가기 시각88x36 유효88x36",
+   "🎯 핵심 분야 시각108x35 유효108x35",
+   "🏷️ 종목 유형 시각109x35 유효109x35",
+   "📊 시가총액 시각104x35 유효104x35",
+   "📈 지수 시각72x35 유효72x35",
+   "🌏 지역 시각72x35 유효72x35",
+   "💵 통화 시각72x35 유효72x35",
+   "설명 보기 시각16x16 유효16x16",
+   "주식 X-Ray 프롬프트 확인 · 시각1152x36 유효1152x36"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1",
+   "DIV.h-full rounded-full transition-all"
+  ],
+  "tiny": [],
+  "lowc": [
+   "# 3.20 12px",
+   "반도체 3.20 12px",
+   "스마트폰 3.20 12px",
+   "AI 3.20 12px",
+   "디스플레이 3.20 12px",
+   "인덱스 펀드 3.20 12px",
+   "S&P 500 추종 3.20 12px",
+   "미국 주식 시장 3.20 12px",
+   "KOSPI 200 추종 3.20 12px",
+   "웨어러블 3.20 12px",
+   "서비스 3.20 12px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "stocks-trades": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38",
+   "뒤로가기 시각88x36 유효88x36"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "realestate": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [],
+  "notab": [
+   "100.0 <SPAN text-sm font-semibold text-foreground>",
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "physical": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38",
+   "실물 자산 추가 시각129x32 유효129x32"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "crypto": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38",
+   "전체 시각48x35 유효48x35"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [],
+  "notab": [
+   "0.4 <SPAN ml-2 text-sm text-foreground [overflow-w>",
+   "100.0 <SPAN font-semibold text-foreground>",
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "cash": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [],
+  "notab": [
+   "77.1 <SPAN text-sm font-semibold text-foreground>",
+   "20.0 <SPAN text-sm font-semibold text-foreground>",
+   "3.0 <SPAN text-sm font-semibold text-foreground>",
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "loans": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [],
+  "notab": [
+   "17.4 <SPAN text-sm font-semibold text-foreground>",
+   "82.6 <SPAN text-sm font-semibold text-foreground>",
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "act-hub": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-right-4",
+   "DIV.flex flex-col gap-3 sm:gap-4 px-0 sm:px-0 motion-safe:animat"
+  ],
+  "tiny": [],
+  "lowc": [],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "act-change": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38",
+   "설명 보기 시각16x16 유효16x16"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1",
+   "DIV.flex flex-col gap-3 sm:gap-4 px-0 sm:px-0 motion-safe:animat",
+   "DIV.motion-safe:animate-in motion-safe:fade-in motion-safe:durat",
+   "SECTION.rounded-xl bg-card p-4 space-y-3 dark:shadow-sm motion-safe:",
+   "DIV.grid min-h-8 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_var(--c"
+  ],
+  "tiny": [],
+  "lowc": [],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "act-market": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38",
+   "뒤로가기 시각88x36 유효88x36",
+   "설명 보기 시각16x16 유효16x16"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1",
+   "DIV.flex flex-col gap-3 sm:gap-4 px-0 sm:px-0 motion-safe:animat",
+   "P.flex items-center gap-2 text-sm text-muted-foreground motion",
+   "DIV.motion-safe:animate-in motion-safe:fade-in motion-safe:durat"
+  ],
+  "tiny": [],
+  "lowc": [],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "act-dividend": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38",
+   "설명 보기 시각16x16 유효16x16"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1"
+  ],
+  "tiny": [],
+  "lowc": [],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "act-report": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38",
+   "설명 보기 시각16x16 유효16x16"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-bottom-1",
+   "DIV.space-y-4 min-w-0 px-0 sm:px-0 motion-safe:animate-in motion",
+   "DIV.grid gap-5 motion-safe:animate-in motion-safe:fade-in motion",
+   "DIV.relative rounded-xl bg-card dark:shadow-xs p-5 sm:p-6 text-c",
+   "DIV.rounded-lg bg-muted/30 motion-safe:animate-in motion-safe:fa"
+  ],
+  "tiny": [],
+  "lowc": [],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ },
+ "tax": {
+  "small": [
+   "primary-nav-home 시각48x38 유효48x38",
+   "primary-nav-detail 시각72x38 유효72x38",
+   "primary-nav-activity 시각72x38 유효72x38",
+   "뒤로가기 시각88x36 유효88x36",
+   "내 세금 시각68x35 유효68x35",
+   "전체 시각48x35 유효48x35"
+  ],
+  "trAll": [
+   "SECTION.flex flex-col rounded-xl bg-card p-1.5 pl-2.5 dark:shadow-xs",
+   "DIV.animate-in fade-in duration-200 slide-in-from-left-4"
+  ],
+  "tiny": [],
+  "lowc": [
+   "12 4.08 16px",
+   "월 4.08 16px"
+  ],
+  "notab": [
+   "2026 <P text-sm text-muted-foreground break-keep>"
+  ],
+  "overflow": 0
+ }
+}
