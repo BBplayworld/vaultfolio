@@ -176,8 +176,11 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
         <span data-screenshot-hide className="inline-flex"><InfoHint summary={hint} /></span>
         {headRight && <span className="ml-auto text-sm text-muted-foreground tabular-nums">{headRight}</span>}
       </div>
-      <p data-testid="period-bars-legend" className="text-2xs text-muted-foreground tabular-nums whitespace-nowrap overflow-hidden text-ellipsis">
-        높이 = 순자산{cut && <>(<span className="font-semibold text-foreground">{formatAxisFloor(floor)}</span>부터)</>} · 숫자 = 앞 기록 대비(만원){legendTail ? ` · ${legendTail}` : ""}
+      <p data-testid="period-bars-legend" className="text-2xs text-muted-foreground tabular-nums break-keep text-pretty">
+        {/* 줄 머리 `·` 0(C152): 점을 앞 조각 끝에 붙이고 조각마다 nowrap — 줄은 조각 사이에서만 바뀐다 */}
+        <span className="whitespace-nowrap">높이 = 순자산{cut && <>(<span className="font-semibold text-foreground">{formatAxisFloor(floor)}</span>부터)</>} ·</span>{" "}
+        <span className="whitespace-nowrap">숫자 = 앞 기록 대비(만원){legendTail ? " ·" : ""}</span>
+        {legendTail ? <>{" "}<span className="whitespace-nowrap">{legendTail}</span></> : null}
       </p>
 
       <div

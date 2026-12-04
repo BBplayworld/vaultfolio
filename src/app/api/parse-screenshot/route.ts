@@ -9,6 +9,7 @@ import { reconcileImagePrices } from "./price-consistency";
 import { stripTrailingQuantity } from "./name-normalize";
 import { guardRequest, isRatioEntry, RATIO_POOL, reserveGeminiCalls } from "@/server/api-guard";
 import { respondScreenTotal, STOCK_TOTAL_MODE } from "./screen-total";
+import { normalizeTradeDate } from "@/lib/asset/trade-date";
 
 export const maxDuration = 30;
 
@@ -522,29 +523,6 @@ interface GeminiTrade {
   section: "국내" | "해외" | "기타";
   currency?: string;
   brokerHint?: string;
-}
-
-// 체결일 연도 보정: YYYY-MM-DD면 그대로, 연도 없는 MM-DD/MM/DD면 올해 적용(오늘보다 미래면 작년), 빈값이면 today
-function normalizeTradeDate(raw: string | undefined, today: string): string {
-  if (!raw) return today;
-  const s = raw.trim();
-  // 연도 포함(YYYY-MM-DD 또는 YYYY/MM/DD) → 그대로 신뢰
-  const full = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
-  if (full) {
-    const [, y, m, d] = full;
-    return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
-  }
-  // 연도 없는 MM-DD/MM/DD → 올해 적용, 오늘보다 미래면 작년
-  const md = s.match(/^(\d{1,2})[-/](\d{1,2})$/);
-  if (md) {
-    const [, m, d] = md;
-    const mm = m.padStart(2, "0");
-    const dd = d.padStart(2, "0");
-    const thisYear = today.slice(0, 4);
-    const candidate = `${thisYear}-${mm}-${dd}`;
-    return candidate > today ? `${Number(thisYear) - 1}-${mm}-${dd}` : candidate;
-  }
-  return today;
 }
 
 function processTradeResults(raw: GeminiTrade[], today: string) {

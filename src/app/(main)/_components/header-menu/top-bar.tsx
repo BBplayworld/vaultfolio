@@ -157,7 +157,8 @@ export function TopBar() {
           <button
             onClick={back}
             aria-label="뒤로가기"
-            className={`inline-flex items-center gap-1.5 sm:gap-2 -ml-1 sm:-ml-2 px-1.5 sm:px-2 py-1 rounded-md hover:bg-muted transition-colors min-w-0${hideBack ? " pwa-only-action" : ""}`}
+            data-testid="top-bar-back"
+            className={`inline-flex items-center gap-1.5 sm:gap-2 -ml-1 sm:-ml-2 px-1.5 sm:px-2 py-1 rounded-md hover:bg-muted transition-colors min-w-0 min-h-10${hideBack ? " pwa-only-action" : ""}`}
           >
             <ChevronLeft className="size-6 sm:size-7 shrink-0" />
             <span className="text-base font-semibold truncate">{title}</span>

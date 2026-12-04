@@ -482,7 +482,7 @@ export function AssetReportView() {
           <>
             {/* ── 세그먼트 2칸(6차) — 두 칸의 결론 값이 첫 화면 맨 위에 보인다. 주식·코인·부동산·실물이 하나도 없으면 성적표만 ── */}
             {showSegment && (
-              <div data-testid="report-tabs" role="tablist" aria-label="화면 칸" className="grid grid-cols-2 gap-1 rounded-xl bg-card p-1 dark:shadow-xs">
+              <div data-testid="report-tabs" role="tablist" aria-label="화면 칸" className="grid grid-cols-2 gap-1 rounded-xl bg-muted/70 dark:bg-muted/50 p-1">
                 {([
                   { value: "grow" as const, title: "내 자산 점검", sub: growSub },
                   { value: "grade" as const, title: "자산 성적표", sub: <><span className="text-foreground">{tierLabel(grade.tier)}</span> <span className="tabular-nums">{grade.overall.toFixed(1)}점</span></> },
@@ -495,7 +495,7 @@ export function AssetReportView() {
                     data-kind={t.value === "grow" ? growStatus.kind : undefined}
                     aria-selected={shownTab === t.value}
                     onClick={() => chooseTab(t.value)}
-                    className={`flex min-h-12 flex-col items-center justify-center rounded-lg px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-safe:transition-[transform,background-color] motion-safe:duration-150 ${shownTab === t.value ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/40"}`}
+                    className={`flex min-h-12 flex-col items-center justify-center rounded-lg px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-safe:transition-[transform,background-color] motion-safe:duration-150 ${shownTab === t.value ? "bg-card dark:bg-foreground/15 shadow-sm text-foreground" : "text-muted-foreground hover:bg-background/50"}`}
                   >
                     <span className="text-sm font-bold">{t.title}</span>
                     <span className="text-xs text-muted-foreground">{t.sub}</span>
@@ -606,7 +606,7 @@ export function AssetReportView() {
 
               {/* 넣은 돈·이자 · 계산 근거 · 대출 상세 (입구 1개, 5.108 C4) — 부채 0이어도 표시 */}
               {(
-                <Collapsible open={leverageDetailOpen} onOpenChange={setLeverageDetailOpen} className="rounded-lg bg-muted/30 dark:bg-muted/10">
+                <Collapsible open={leverageDetailOpen} onOpenChange={setLeverageDetailOpen} className="rounded-lg bg-muted/30">
                   <CollapsibleTrigger className="flex w-full items-center justify-between px-3 py-3 text-sm font-semibold text-foreground">
                     <span>{debt > 0 ? "넣은 돈·이자 · 계산 근거" : "넣은 돈·이자"}</span>
                     <ChevronDown className={`size-4 text-muted-foreground transition-transform duration-200 ${leverageDetailOpen ? "rotate-180" : ""}`} />

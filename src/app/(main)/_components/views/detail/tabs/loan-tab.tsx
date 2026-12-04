@@ -57,7 +57,7 @@ function LoanCard({ loan, pct, color, typeLabel, daysElapsed, dDay, linkedRealEs
                   <span className={ASSET_THEME.cardInfoName} title={loan.name.length > 10 ? loan.name : undefined}>{loan.name}</span>
                 </div>
                 <div className={ASSET_THEME.cardInfoMeta}>
-                  <span data-testid="row-share" className="text-sm font-semibold text-foreground">{pct.toFixed(1)}%</span>
+                  <span data-testid="row-share" className="text-sm font-semibold text-foreground tabular-nums">{pct.toFixed(1)}%</span>
                 </div>
               </div>
               <div className={ASSET_THEME.cardInfoRight}>

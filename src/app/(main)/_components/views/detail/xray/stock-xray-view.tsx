@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useXrayClassifications } from "@/lib/xray/use-xray-classifications";
-import { Microscope, Copy } from "lucide-react";
+import { Microscope, Copy, Target, Tag, ChartPie, TrendingUp, Globe, CircleDollarSign, ClipboardList } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAssetData } from "@/contexts/asset-data-context";
-import { InlineSelector } from "../../../layout/ui/inline-selector";
+import { CategoryScrollRow } from "../tabs/category-scroll-row";
 import { InfoHint } from "../../../layout/ui/info-hint";
 import { PromptPreviewDialog } from "../../../layout/ui/prompt-preview-dialog";
 import { computeBreakdown, formatBreakdownPct, type XrayAxis, type BreakdownResult } from "@/lib/xray/stock-xray";
@@ -18,13 +18,16 @@ import { buildStockXrayPrompt } from "@/lib/xray/stock-xray-prompt";
 import { groupStocksByTicker, mergeStockGroup, assignColors } from "../asset-detail-tabs";
 import { truncateName } from "@/lib/utils";
 
+const axisLabel = (Icon: typeof Target, text: string) => (
+  <span className="inline-flex items-center gap-1"><Icon className="size-3.5 shrink-0" aria-hidden />{text}</span>
+);
 const AXIS_OPTIONS = [
-  { value: "theme" as XrayAxis, label: "🎯 핵심 분야" },
-  { value: "stockType" as XrayAxis, label: "🏷️ 종목 유형" },
-  { value: "marketCap" as XrayAxis, label: "📊 시가총액" },
-  { value: "index" as XrayAxis, label: "📈 지수" },
-  { value: "region" as XrayAxis, label: "🌏 지역" },
-  { value: "currency" as XrayAxis, label: "💵 통화" },
+  { value: "theme" as XrayAxis, label: axisLabel(Target, "핵심 분야") },
+  { value: "stockType" as XrayAxis, label: axisLabel(Tag, "종목 유형") },
+  { value: "marketCap" as XrayAxis, label: axisLabel(ChartPie, "시가총액") },
+  { value: "index" as XrayAxis, label: axisLabel(TrendingUp, "지수") },
+  { value: "region" as XrayAxis, label: axisLabel(Globe, "지역") },
+  { value: "currency" as XrayAxis, label: axisLabel(CircleDollarSign, "통화") },
 ];
 
 const CONCENTRATION_LABEL: Record<BreakdownResult["concentration"], { label: string; color: string }> = {
@@ -68,7 +71,7 @@ function BreakdownVisual({ result }: { result: BreakdownResult }) {
             </div>
             <div className="h-2 rounded-full bg-muted/50 overflow-hidden">
               <div
-                className="h-full rounded-full transition-all"
+                className="h-full rounded-full motion-safe:transition-[width]"
                 style={{ width: `${barPct}%`, backgroundColor: color }}
               />
             </div>
@@ -77,7 +80,7 @@ function BreakdownVisual({ result }: { result: BreakdownResult }) {
                 {item.topThemes.map((t) => (
                   <span
                     key={t}
-                    className="inline-flex items-center px-1.5 py-0.5 rounded text-2xs bg-primary/10 text-primary font-medium"
+                    className="inline-flex items-center px-1.5 py-0.5 rounded text-2xs bg-primary/10 text-indigo-700 dark:text-primary font-medium"
                   >
                     #{t}
                   </span>
@@ -161,22 +164,14 @@ export function StockXrayView() {
         </p>
       </CardHeader>
       <CardContent className={`space-y-4 min-w-0 ${ASSET_THEME.contentPad}`}>
-        {/* 축 선택 */}
-        {/*
-          축 셀렉터 가로 스크롤:
-          - block wrapper + max-w-full로 자식의 max-content가 wrapper를 넘지 못하게 폭 고정
-          - flex가 아닌 block이어야 자식 inline-flex가 shrink되지 않고 max-content 유지 → overflow-x:auto 발동
-          - [scrollbar-width:thin]: PC에서 마우스 드래그 가능한 가는 스크롤바 노출. 모바일은 자동 페이드
-          - [touch-action:pan-x]: 모바일 가로 스와이프 명시 허용
-        */}
-        <div className="scrollbar-themed max-w-full overflow-x-auto whitespace-nowrap [touch-action:pan-x]">
-          <InlineSelector
-            value={axis}
-            onChange={setAxis}
-            options={AXIS_OPTIONS}
-            ariaLabel="X-Ray 축 선택"
-          />
-        </div>
+        {/* 축 선택 — 상세 탭 카테고리 줄과 같은 CategoryScrollRow(5.206: 375 잘림·히트 40) */}
+        <CategoryScrollRow
+          value={axis}
+          onChange={setAxis}
+          options={AXIS_OPTIONS}
+          ariaLabel="X-Ray 축 선택"
+          testId="xray-axis-row"
+        />
 
         {/* 분포 시각화 */}
         <div className="rounded-lg bg-muted/50 dark:bg-card dark:rounded-xl dark:shadow-sm p-4">
@@ -215,7 +210,7 @@ export function StockXrayView() {
         {/* AI 진단 프롬프트 복사 — 주식 한정 */}
         <div className="rounded-lg bg-muted/50 dark:bg-card dark:rounded-xl dark:shadow-sm p-4 space-y-3">
           <div>
-            <p className="text-base font-bold">📋 주식 X-Ray AI 프롬프트</p>
+            <p className="text-base font-bold flex items-center gap-1.5"><ClipboardList className="size-4 text-primary" aria-hidden />주식 X-Ray AI 프롬프트</p>
             <p className="text-sm text-muted-foreground mt-1">
               주식 분포를 바탕으로 현재 상태를 진단하는 프롬프트입니다.
             </p>
@@ -224,7 +219,8 @@ export function StockXrayView() {
             onClick={() => setPromptOpen(true)}
             disabled={assetData.stocks.length === 0}
             style={{ backgroundColor: MAIN_PALETTE[0] }}
-            className="text-white hover:opacity-90 border-none w-full"
+            data-testid="xray-prompt-open"
+            className="text-white hover:opacity-90 border-none w-full h-10"
           >
             <Copy className="mr-2 size-4" />
             주식 X-Ray 프롬프트 확인 · 복사
