@@ -135,11 +135,19 @@ export function groupYearSettlement(mapped: SettlementCauses): YearGroups {
   const find = (key: SettlementCause["key"]) => mapped.causes.find((c) => c.key === key) ?? null;
   const rows = GROWTH_KEYS.map(find).filter((c): c is SettlementCause => c !== null);
   const growthSum = rows.reduce((s, c) => s + c.amount, 0);
+  const growthShown = rows.length > 0 && Math.abs(growthSum) >= NOISE;
+  // 숨긴 불어난 돈(|합| < 10원)은 '기록 안 된 변화'에 더한다(5.205 #430) — 합치면 10원 이상일 때만 그 행을 보인다
+  const hiddenGrowth = rows.length > 0 && !growthShown ? growthSum : 0;
+  const prevUnrecorded = find("unrecorded");
+  const unrecordedAmount = (prevUnrecorded?.amount ?? 0) + hiddenGrowth;
+  const unrecorded: SettlementCause | null = Math.abs(unrecordedAmount) >= NOISE
+    ? { key: "unrecorded", amount: unrecordedAmount, estimated: (prevUnrecorded?.estimated ?? false) || (hiddenGrowth !== 0 && rows.some((c) => c.estimated)) }
+    : null;
   return {
     income: find("income")?.amount ?? null,
-    growth: rows.length > 0 && Math.abs(growthSum) >= NOISE ? { amount: growthSum, rows } : null,
+    growth: growthShown ? { amount: growthSum, rows } : null,
     loan: find("loan")?.amount ?? null,
-    unrecorded: find("unrecorded"),
+    unrecorded,
   };
 }
 
