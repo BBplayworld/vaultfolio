@@ -250,28 +250,28 @@ export function CryptoTxInput() {
           <div className="flex flex-col gap-2">
             <button
               type="button"
-              className={`flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
+              className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
               onClick={() => { setIsOpen(false); setScreenshotOpen(true); }}
             >
               <ImageUp className="size-5 text-primary shrink-0" />
               <div className="flex-1">
                 <p className="text-base font-medium">스크린샷 가져오기</p>
-                <p className="text-sm text-muted-foreground">체결 내역 화면 자동 인식</p>
+                <p className="text-sm text-muted-foreground dark:group-hover:text-foreground">체결 내역 화면 자동 인식</p>
               </div>
-              <ChevronRight className="size-4 text-muted-foreground shrink-0" />
+              <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground shrink-0" />
             </button>
             <button
               type="button"
-              className={`flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
+              className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
               data-testid="trade-select-manual"
               onClick={() => setMode("manual")}
             >
               <Plus className="size-5 text-primary shrink-0" />
               <div className="flex-1">
                 <p className="text-base font-medium">직접 입력</p>
-                <p className="text-sm text-muted-foreground">매수/매도 거래 수동 입력</p>
+                <p className="text-sm text-muted-foreground dark:group-hover:text-foreground">매수/매도 거래 수동 입력</p>
               </div>
-              <ChevronRight className="size-4 text-muted-foreground shrink-0" />
+              <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground shrink-0" />
             </button>
           </div>
         )}

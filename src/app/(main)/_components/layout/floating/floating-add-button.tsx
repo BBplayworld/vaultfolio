@@ -356,19 +356,19 @@ export function FloatingAddButton() {
               </div>
               <button
                 type="button"
-                className={`flex items-center gap-3 px-4 py-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
+                className={`group flex items-center gap-3 px-4 py-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
                 onClick={() => setStep("holdings")}
               >
                 <Plus className="size-5 text-primary shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-base font-semibold">보유 현황 업데이트</p>
-                  <p className="text-sm text-muted-foreground">잔고 재동기화 · 이력 없음</p>
+                  <p className="text-sm text-muted-foreground dark:group-hover:text-foreground">잔고 재동기화 · 이력 없음</p>
                 </div>
-                <ChevronRight className="size-4 text-muted-foreground shrink-0" />
+                <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground shrink-0" />
               </button>
               <button
                 type="button"
-                className={`flex items-center gap-3 px-4 py-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
+                className={`group flex items-center gap-3 px-4 py-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
                 style={{ animationDelay: "40ms" }}
                 data-testid="fab-hub-trade-row"
                 onClick={() => setStep("trade")}
@@ -376,9 +376,9 @@ export function FloatingAddButton() {
                 <ArrowLeftRight className="size-5 shrink-0" style={{ color: "#FF6B6B" }} />
                 <div className="flex-1 min-w-0">
                   <p className="text-base font-semibold">매수/매도 거래 기록</p>
-                  <p className="text-sm text-muted-foreground">신규 종목 등록 가능 · 손익·세금 반영</p>
+                  <p className="text-sm text-muted-foreground dark:group-hover:text-foreground">신규 종목 등록 가능 · 손익·세금 반영</p>
                 </div>
-                <ChevronRight className="size-4 text-muted-foreground shrink-0" />
+                <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground shrink-0" />
               </button>
 
               <Separator className="my-1" />
@@ -480,7 +480,7 @@ export function FloatingAddButton() {
               ) : (
                 <button
                   type="button"
-                  className={`flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground`}
+                  className={`group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
                   onClick={() => setStep("hub")}
                 >
                   <ChevronLeft className="size-4" />
@@ -503,23 +503,23 @@ export function FloatingAddButton() {
                   <button
                     key={type}
                     type="button"
-                    className={`flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
+                    className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
                     style={{ animationDelay: `${i * 40}ms` }}
                     onClick={() => { handler(); handoffRef.current = true; setIsOpen(false); resetState(); }}
                   >
                     <Icon className="size-5 shrink-0" style={{ color: "#FF6B6B" }} />
                     <div className="flex-1 min-w-0">
                       <p className="text-base font-medium truncate">{label}</p>
-                      <p className="text-sm text-muted-foreground">{tradeLabel}</p>
+                      <p className="text-sm text-muted-foreground dark:group-hover:text-foreground">{tradeLabel}</p>
                     </div>
-                    <ChevronRight className="size-4 text-muted-foreground shrink-0" />
+                    <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground shrink-0" />
                   </button>
                 );
               })}
 
               <button
                 type="button"
-                className={`flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground`}
+                className={`group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
                 onClick={() => setStep("hub")}
               >
                 <ChevronLeft className="size-4" />
@@ -532,33 +532,33 @@ export function FloatingAddButton() {
             <div className="flex flex-col gap-2 px-3">
               <button
                 type="button"
-                className={`flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
+                className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
                 onClick={() => handleMethodSelect("screenshot")}
               >
                 <ImageUp className="size-5 text-primary shrink-0" />
                 <div>
                   <p className="text-base font-medium">스크린샷 가져오기</p>
-                  <p className="text-sm text-muted-foreground">화면 자동 인식</p>
+                  <p className="text-sm text-muted-foreground dark:group-hover:text-foreground">화면 자동 인식</p>
                 </div>
-                <ChevronRight className="size-4 text-muted-foreground ml-auto shrink-0" />
+                <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground ml-auto shrink-0" />
               </button>
               <button
                 type="button"
-                className={`flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
+                className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
                 onClick={() => handleMethodSelect("manual")}
               >
                 <Plus className="size-5 text-primary shrink-0" />
                 <div>
                   <p className="text-base font-medium">직접 입력</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground dark:group-hover:text-foreground">
                     {holderResync ? (selectedType === "loan" ? "대출별 잔액 고치기" : "계좌별 잔액 고치기") : "숫자로 직접 입력"}
                   </p>
                 </div>
-                <ChevronRight className="size-4 text-muted-foreground ml-auto shrink-0" />
+                <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground ml-auto shrink-0" />
               </button>
               <button
                 type="button"
-                className={`flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground`}
+                className={`group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
                 onClick={() => setStep("holdings")}
               >
                 <ChevronLeft className="size-4" />
