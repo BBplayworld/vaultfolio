@@ -314,7 +314,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
                   value={`sync:${cs.assetId}`}
                   className="font-mono text-sm text-center select-all bg-muted/40 h-8 flex-1"
                 />
-                <Button variant="secondary" size="sm" className={`shrink-0 h-8 w-8 p-0 ${LAYER_ACTION_DARK}`} onClick={copySyncCode}>
+                <Button variant="secondary" size="sm" className={`relative shrink-0 h-8 w-8 p-0 after:absolute after:-inset-1 after:content-[''] ${LAYER_ACTION_DARK}`} aria-label="동기화 코드 복사" onClick={copySyncCode}>
                   <Copy className="size-3.5" />
                 </Button>
               </div>

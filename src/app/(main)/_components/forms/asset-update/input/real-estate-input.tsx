@@ -450,7 +450,8 @@ function RealEstateForm({ editData, onClose }: RealEstateFormProps) {
                       type="button"
                       size="icon"
                       variant="ghost"
-                      className="size-7"
+                      className="relative size-7 after:absolute after:-inset-1.5 after:content-['']"
+                      aria-label="주소 검색 닫기"
                       title="주소 검색 닫기"
                       onClick={() => setAddressSearchOpen(false)}
                     >

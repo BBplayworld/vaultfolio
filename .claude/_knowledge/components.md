@@ -526,6 +526,7 @@ InputOTP, InputOTPGroup, InputOTPSlot
 
 > **폴리시 공통(design-system.md §6)**: shadcn 프리미티브(toggle/switch/dialog/sidebar)는 `transition-all` 대신 변하는 속성만 명시. 작은 닫기 버튼은 `after:absolute after:-inset-*`로 40×40 히트영역 확보.
 - **카드 수정·삭제 버튼 접근성(5.215)**: cash·loan·real-estate·crypto 탭 `Button`에 `aria-label={`${이름} 수정|삭제`}`·testId `{cash|loan|re|crypto}-{edit|delete}-{id}`, 히트 40px = 수정 `relative after:absolute after:-inset-y-[5px] after:-left-[6px] after:-right-1` / 삭제 좌우 반대(gap 8px 정중앙에서 겹침 0). stock-tab·`cardActionButton` 토큰은 미적용. 절세 시뮬 -/+는 라벨만. 현금 `cash-fx-row` ≤360px 2줄(`cash-fx-per10`).
+- **히트 40px 확장 패턴(5.231)**: 보이는 크기 유지 + 버튼 `relative after:absolute after:-inset-N after:content-['']`. 정본 design-system.md §7.
 
 ---
 

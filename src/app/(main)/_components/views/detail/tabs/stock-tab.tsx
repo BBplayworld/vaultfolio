@@ -562,7 +562,7 @@ function SplitStockDialog({ stock, groupItems, open, onClose }: { stock: Stock; 
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-muted-foreground">항목 {idx + 1}</span>
                 {items.length > 2 && (
-                  <Button size="icon" variant="ghost" className="size-6 -mr-1" onClick={() => removeRow(idx)}>
+                  <Button size="icon" variant="ghost" className="relative size-6 -mr-1 after:absolute after:-inset-2 after:content-['']" aria-label={`항목 ${idx + 1} 삭제`} onClick={() => removeRow(idx)}>
                     <Trash2 className="size-3" />
                   </Button>
                 )}

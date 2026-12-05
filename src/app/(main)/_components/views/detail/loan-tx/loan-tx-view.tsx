@@ -149,7 +149,7 @@ export function LoanTxView() {
                   <span className={`text-sm font-bold tabular-nums shrink-0 ${isRepay ? ASSET_THEME.profit : ASSET_THEME.loss}`}>
                     {isRepay ? "+" : "−"}{formatCurrency(t.amount)}
                   </span>
-                  <Button size="icon" variant="secondary" className="size-7.5 shrink-0" title="삭제" aria-label="거래 삭제" onClick={() => confirmDelete(t)}>
+                  <Button size="icon" variant="secondary" className="relative size-7.5 shrink-0 after:absolute after:-inset-[5px] after:content-['']" title="삭제" aria-label="거래 삭제" onClick={() => confirmDelete(t)}>
                     <Trash2 className="size-3.5" />
                   </Button>
                 </div>
