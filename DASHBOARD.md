@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-05 21:30 KST** · 운영 최신 **v5.211**(main ecfaddb, 5.214 #451 날짜·금액 표기 정확성 — Vercel 18:44, 운영 스모크 PASS) · 열린 릴리스 **5.210**(#440+#450 PR #443 head 63fde171, 12-18 판독 후) · **5.215**(#452 PR #454, qa 중)
+> **마지막 갱신: 2026-12-05 22:10 KST** · 운영 최신 **v5.212**(main bb58ac8, 5.215 #452 접근성·320 — 배포·스모크 진행) · 열린 릴리스 **5.210**(#440+#450 PR #443, 12-18 판독 후) · **5.216**(#455 착수) · UI5 qa 재현만
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -24,8 +24,9 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
+| **5.216** [#455](https://github.com/BBplayworld/vaultfolio/issues/455) | 자산 삭제 확인에 대상 이름 표시(confirm 문구만) | **development** 22:10 · risk:low · [ceo-d-2200](issues/_discovery/2026-12-05-run/ceo-d-2200.md) | qa 선행 확인 → 개발 → qa → CEO (머지 ≤12/08) |
 | **5.214** [#451](https://github.com/BBplayworld/vaultfolio/issues/451) | 날짜·금액 표기 정확성 — AI 프롬프트 외화 현금·기간 필터 월말·PNG 파일명 KST | **v5.211 머지 12-05** (CEO 승인 risk:low, [PR #453](https://github.com/BBplayworld/vaultfolio/pull/453), ecfaddb) · qa PASS(로컬 프로덕션 빌드 실측) | 운영 스모크 PASS 18:55 |
-| **5.215** [#452](https://github.com/BBplayworld/vaultfolio/issues/452) | 접근성·320 정돈 — 카드 버튼 라벨·히트영역, 통화별 노출 행, 성적표 막대 정렬 | **design-review** 19:45 · risk:low | ui.md → 개발 → ui-review·qa → CEO (12-15 컷: UI6 제외) |
+| **5.215** [#452](https://github.com/BBplayworld/vaultfolio/issues/452) | 접근성·320 정돈 — 카드 버튼 라벨·히트영역, 통화별 노출 행, 성적표 막대 정렬 | **v5.212 머지 12-05** (CEO 승인 risk:low, [PR #454](https://github.com/BBplayworld/vaultfolio/pull/454), bb58ac8) · A6·UI2만(UI6 qa FAIL로 제외) | 운영 스모크 |
 | **5.210 동승** [#450](https://github.com/BBplayworld/vaultfolio/issues/450) | 미래 매입일 보유기간 0일·간편 공유 버튼 brand·죽은 코드 삭제(커밋 A·B·C) + D 일수 KST 달력 차(19:45 추가) | **개발 완료 head 63fde171** · D 포함 증분 qa PASS(화면 B 미확인 — preview x-vercel-mitigated challenge, 12-18 trigger에서 확인) · risk:low · [ceo-d-1800b](issues/_discovery/2026-12-05-run/ceo-d-1800b.md) | qa A 재현 → developer → 증분 qa, 머지는 5.210과 12-18 이후 (12-17 컷) |
 | **5.213** [#448](https://github.com/BBplayworld/vaultfolio/issues/448) | 새해 세금 화면 연도 전환 — 1~5월 작년 실현손익 카드 유지·가상자산 과세 문구 확인 | **v5.210 머지 12-05** (CEO 승인 risk:low, [PR #449](https://github.com/BBplayworld/vaultfolio/pull/449), a5b6664) · 1월 전 표시 변화 0 · B(가상자산 문구) 유예로 변경 없음 | 운영 스모크 PASS 17:30 |
 | **5.212** [#446](https://github.com/BBplayworld/vaultfolio/issues/446) | 연말 절세 시뮬 숫자 표기 마감 — 환율 대체 종목 표기·D1d 추정 표시·기준일 괄호 실측 | **v5.209 머지 12-05** (CEO 승인 risk:low, [PR #447](https://github.com/BBplayworld/vaultfolio/pull/447), 6d0a6e5) · B(추정 표시) qa D-1로 제외, A만 | 운영 스모크 PASS 17:05 |
