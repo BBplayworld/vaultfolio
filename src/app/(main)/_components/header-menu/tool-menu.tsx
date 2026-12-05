@@ -336,7 +336,7 @@ export function ToolMenuPage() {
           </div>
 
           <DialogFooter className="flex justify-end">
-            <Button variant="secondary" onClick={() => setShowShareSyncChooser(false)}>
+            <Button variant="secondary" size="lg" onClick={() => setShowShareSyncChooser(false)}>
               닫기
             </Button>
           </DialogFooter>
