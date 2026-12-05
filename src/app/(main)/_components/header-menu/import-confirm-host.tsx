@@ -23,7 +23,7 @@ export function ImportConfirmHost() {
       <AlertDialogContent data-testid="import-confirm">
         <AlertDialogHeader>
           <AlertDialogTitle>{IMPORT_CONFIRM_TITLE}</AlertDialogTitle>
-          <AlertDialogDescription>{armed ? IMPORT_CONFIRM_BODY : IMPORT_CONFIRM_BODY_LOCAL}</AlertDialogDescription>
+          <AlertDialogDescription className="text-pretty break-keep">{armed ? IMPORT_CONFIRM_BODY : IMPORT_CONFIRM_BODY_LOCAL}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogAction onClick={confirm} data-testid="import-confirm-ok" className={buttonVariants({ variant: "destructive", size: "lg" })}>

@@ -300,7 +300,7 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>정말 모든 데이터를 삭제하시겠습니까?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogDescription className="text-pretty break-keep">
               이 작업은 되돌릴 수 없습니다. 모든 자산 데이터가 영구적으로 삭제됩니다.{" "}
               {showClearDialog && clearAllBackupHint({ lastBackupAt: readLastBackupAt(), synced: cs.status !== "none" })}
               {cs.status !== "none" && " 기기 동기화 연결도 끊어집니다. 동기화 데이터는 보존되어 재연결 시 복구할 수 있습니다."}
