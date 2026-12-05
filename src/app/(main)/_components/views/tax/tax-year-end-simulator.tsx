@@ -175,7 +175,7 @@ export function TaxYearEndSimulator({
                   <div className="flex items-center gap-1 ml-auto flex-wrap justify-end">
                     {c.quantity > 10 && (
                       <Button
-                        type="button" variant="secondary" size="sm" className="h-10 px-2.5 text-xs"
+                        type="button" variant="secondary" size="sm" className="h-10 min-w-10 px-2.5 text-xs"
                         onClick={() => setQuantity(c.stockId, qty - 10, c.quantity)}
                         disabled={qty <= 0}
                       >
@@ -200,7 +200,7 @@ export function TaxYearEndSimulator({
                     </Button>
                     {c.quantity > 10 && (
                       <Button
-                        type="button" variant="secondary" size="sm" className="h-10 px-2.5 text-xs"
+                        type="button" variant="secondary" size="sm" className="h-10 min-w-10 px-2.5 text-xs"
                         onClick={() => setQuantity(c.stockId, qty + 10, c.quantity)}
                         disabled={qty >= c.quantity}
                       >
