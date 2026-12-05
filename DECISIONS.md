@@ -1044,3 +1044,4 @@
 - 2026-12-05 19:35 5.216 개발 완료 PR #456(head 9cbe258, 헬퍼 deleteConfirmMessage·7곳 문구만) → qa 착수(로컬 프로덕션 빌드 실측).
 - 2026-12-05 19:50 5.216 qa PASS(head 9cbe258, 13경로 실측·데이터 diff 0) → CEO 반영 판단 요청.
 - 2026-12-05 20:00 5.216(#455) CEO 승인 risk:low → PR #456 squash 머지 v5.213(main 43c56d9). 브랜치 5.216 ≠ 표시 5.213(C43). 운영 스모크 403 시 ① Vercel production 상태 ② 같은 커밋 로컬 빌드 3경로 실측, 운영 도메인 '미확인'·다음 예약 1회 재시도. revert는 ① failure 또는 ② 이상 시만.
+- 2026-12-05 20:25 v5.213 Vercel production success(10:21Z) → qa 운영 스모크. UI3 정의(ui3-single-item.md: 항목 1개·1종 시 비중 바·범례·칩 숨김 권장) → CEO 판정 요청(12-18 판독 오염 여부 포함).
