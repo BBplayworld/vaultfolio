@@ -59,7 +59,7 @@ https://www.secretasset.xyz/guide/year-end
 3. "얼마 늘었어?" 같은 댓글에도 금액으로 답하지 않는다.
 
 ### T2. 연말 순자산 적기 (12/30 수)
-연말 결산에서 제일 손 가는 건 지금 순자산 구하는 거야. 증권사·은행 화면을 같은 날 다 열어 두고 적어야 시세 차이가 안 섞여. 대출은 따로 적어서 빼고. 시크릿에셋은 지난달 기록이 있으면 말일 사흘 전부터 다음 달 10일까지 성과 화면 자산 변화 카드에 그달 결산을 띄워 줘.[2][9]
+연말 결산에서 제일 손 가는 건 지금 순자산 구하는 거야. 증권사·은행 화면을 같은 날 다 열어 두고 적어야 시세 차이가 안 섞여. 대출은 따로 적어서 빼고. 시크릿에셋은 이전 달 기록이 있으면 말일 사흘 전부터 성과 화면 자산 변화 카드에 '12월 · 진행 중'으로 이달 변화를 띄우고, 12월 21일 이후 기록이 있으면 다음 달 1~10일에 '12월 결산'으로 보여 줘.[2][9]
 https://www.secretasset.xyz/guide/net-worth
 안전한 자산 관리, 시크릿에셋
 
@@ -95,4 +95,7 @@ https://www.secretasset.xyz/guide/year-end
 | 6 | `settlement.ts:57` `CARD_UNTIL_DAY = 10`, `year-settlement.ts:24-56` `resolveYearTarget`·`yearEntryYear`(5.218·5.225), `app/(main)/_components/views/activity/settlement-view.tsx:203` `{entryYear}년 결산 보기`(2027년 1월 기준 표시 '2026년') |
 | 7 | `config/security-copy.ts:22` local desc, `:10` syncCardDesc, `:11` adminCardDesc('관리자도 내용을 알 수 없어요', C26 '내용을' 포함). 금고 암호 문장은 이번에 쓰지 않았다 |
 | 8 | `app/guide/year-end/page.tsx`, `app/guide/net-worth/page.tsx` 존재, 정본 도메인 `https://www.secretasset.xyz`(guide 스냅샷 canonical) |
-| 9 | `settlement.ts:56-58,219-222` `isSettlementCardPeriod`(말일 −3일 ~ 다음 달 10일), `:230-233` `pickSettlementCard`(첫 달은 null = 직전 기록 필요), `views/activity/performance-hub.tsx:73-81` 자산 변화 카드 'N월 결산' |
+| 9 | `settlement.ts:56-58,219-222` `isSettlementCardPeriod`(말일 −3일 ~ 다음 달 10일), `:230-233` `pickSettlementCard`(첫 달은 null = 직전 기록 필요), `settlement.ts` `settlementWindowName`(말일 전 3일 'N월 · 진행 중', 다음 달 1~10일 'N월 결산' — settled일 때만), `settlement.ts` `SETTLED_FROM_DAY = 21`·`pickSettlementMonth`(해당 월 기록 기준일 21일 이후여야 결산), `views/activity/performance-hub.tsx:73-81` `hubDescription`·자산 변화 카드 표기 (C192) |
+
+수정 이력: T2 1문장(qa FAIL 반영)
+수정 이력: T2 1문장 2차(증분 qa 대체 문장 그대로 적용, 각주 [9] SETTLED_FROM_DAY 보강)
