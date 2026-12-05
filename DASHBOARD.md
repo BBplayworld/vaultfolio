@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-05 10:15 KST** · 운영 최신 **v5.206** (5.207 #436 절세 머지 10:09, 대표 지시 즉시 머지·스모크 진행 중) · 열린 릴리스 **5.207**(#436 절세 시뮬레이션, qa·ui-review PASS, 머지 12/11) · 다음 **5.208**(#438 해외 매수 환율 1단계+JPY 새 종목 통화 결함, PR #439 qa·ui-review PASS, 5.207 머지 후 12/11~12) · 운영 결함 없음 (Vercel 차단 해제 — 160.79.106.144/28 허용)
+> **마지막 갱신: 2026-12-05 10:15 KST** · 운영 최신 **v5.206** (5.207 #436 절세 머지 10:09, 대표 지시 즉시 머지·운영 스모크 PASS) · 열린 릴리스 **5.207**(#436 절세 시뮬레이션, qa·ui-review PASS, 머지 12/11) · 다음 **5.208**(#438 해외 매수 환율 1단계+JPY 새 종목 통화 결함, PR #439 qa·ui-review PASS, 5.207 머지 후 12/11~12) · 운영 결함 없음 (Vercel 차단 해제 — 160.79.106.144/28 허용)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -27,7 +27,7 @@
 | **5.209(예정)** [#441](https://github.com/BBplayworld/vaultfolio/issues/441) | 기간 손익이 기간 중 사고판 수량 미반영(부분 매도 과소·추가 매수 과대) — qa 확정 결함 · [PR #442](https://github.com/BBplayworld/vaultfolio/pull/442) | qa PASS·UI 승인 · bug·p1·risk:medium | main(v5.206) 병합 → qa 증분 → CEO → [#5.207] |
 | **5.210(예정)** [#440](https://github.com/BBplayworld/vaultfolio/issues/440) | FAB 갱신 입구 정리 — '맞추기' 한 이름·허브 안내/환율 카드 삭제·보유자 직행(조건부) | planning·design-review 완료(spec·ui·tech-review·흐름 합의) · risk:medium | 5.208 머지 후 개발 12/11~14 → qa ~12/17 → 12-18 판독(ⓓ) 후 머지 |
 | **5.208** [#438](https://github.com/BBplayworld/vaultfolio/issues/438) | 해외 주식 맞추기 확인 화면 매수 환율 입력 확대·안내 정정(1단계). 2단계(인식 선택 필드) 조건부 보류·12/26 이후, 3단계(첫 등록) 12-18 이후 · [PR #439](https://github.com/BBplayworld/vaultfolio/pull/439) | **v5.205 머지 12-05 09:31** (CEO 승인 risk:medium, 조기 머지) · 운영 스모크 PASS | — |
-| **5.207** [#436](https://github.com/BBplayworld/vaultfolio/issues/436) | 절세 시뮬레이션 정확도·진입 · [PR #437](https://github.com/BBplayworld/vaultfolio/pull/437) | **v5.206 머지 12-05 10:09** (대표 지시 즉시 머지, CEO 승인) | 운영 스모크 |
+| **5.207** [#436](https://github.com/BBplayworld/vaultfolio/issues/436) | 절세 시뮬레이션 정확도·진입 · [PR #437](https://github.com/BBplayworld/vaultfolio/pull/437) | **v5.206 머지 12-05 10:09** (대표 지시 즉시 머지, CEO 승인) · 운영 스모크 PASS | — |
 | **5.182** [#373](https://github.com/BBplayworld/vaultfolio/issues/373) | 투자 유형 PNG 넘칠 때만 분할 (+cash·loan 확인창 재현) | development · risk:low | developer 구현 + qa 재현 |
 | **5.181** [#371](https://github.com/BBplayworld/vaultfolio/issues/371) | 종목 한 장 '투입 대비 배당률'·코인 삭제 확인창 (PNG 제외) · [PR #372](https://github.com/BBplayworld/vaultfolio/pull/372) | **v5.179 머지 11-28 18:23** · 운영 스모크 PASS 18:39 | — |
 | **5.180** [#368](https://github.com/BBplayworld/vaultfolio/issues/368) | 맞추기 더블클릭·페이드 임계값·#369 코인 행 넘침 · [PR #370](https://github.com/BBplayworld/vaultfolio/pull/370) | **v5.178 머지 11-28 15:53** · 운영 스모크 PASS 16:09 | — |
