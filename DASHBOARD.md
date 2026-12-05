@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-06 01:25 KST** · 운영 **v5.225**(main d21c147, 5.227 #478 홈 7일 라벨 — 운영 스모크 PASS, 판독 경계 16:09Z) · v5.224(e00b91d, 5.226 #476 환율 가드 — 운영 스모크 PASS 16:02Z) · v5.223·v5.222·v5.221·v5.220(**v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST**) 운영 스모크 PASS · 열린 릴리스 **5.228**(PR #481 #477 차트 렌더 삭제 제거·요일 UTC, medium, qa 중 → main 재병합 필요)
+> **마지막 갱신: 2026-12-06 01:35 KST** · 운영 **v5.225**(main d21c147, 5.227 #478 홈 7일 라벨 — 운영 스모크 PASS 16:09Z) · v5.224(e00b91d, 5.226 #476 환율 가드 — 스모크 PASS 16:02Z) · v5.223~v5.220(**v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST**) 스모크 PASS · 열린 릴리스 **5.228**(PR #481 #477, medium — qa PASS(5547407) → main 병합 e687aa2 증분 qa 중) · 발굴 3차 착수
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -25,7 +25,7 @@
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
 | **5.227** [#478](https://github.com/BBplayworld/vaultfolio/issues/478) | 홈 7일 카드 날짜 라벨 320/360 끊김·미주 요일 보정(dashboard.tsx 1파일) | **v5.225 머지**(d21c147, [PR #480](https://github.com/BBplayworld/vaultfolio/pull/480) head 3abcc1c) · qa PASS·UI 승인·CEO 승인 · risk:low | 운영 스모크 PASS(16:09Z, 320·375 두 줄·1280 한 줄) |
-| **5.228** [#477](https://github.com/BBplayworld/vaultfolio/issues/477) | 차트 렌더 중 일별 기록 삭제 제거(a)·요일 UTC 판정(b, TZ 재현 PASS로 포함) | [PR #481](https://github.com/BBplayworld/vaultfolio/pull/481) head 5547407(main e00b91d + 분리 커밋 2) · qa 진행(ui 해당 없음) · risk:medium · 목표 ≤12/20 | qa → CEO |
+| **5.228** [#477](https://github.com/BBplayworld/vaultfolio/issues/477) | 차트 렌더 중 일별 기록 삭제 제거(a)·요일 UTC 판정(b, TZ 재현 PASS로 포함) | [PR #481](https://github.com/BBplayworld/vaultfolio/pull/481) qa PASS(5547407, NY 월요일 행 유지·차트 마운트 저장소 diff 0·동기화 diff 0) → main v5.225 병합 head e687aa2 · risk:medium · ui 해당 없음 | 증분 qa → CEO |
 | **5.226** [PR #479](https://github.com/BBplayworld/vaultfolio/pull/479) | #476 환율 응답 가드 | **v5.224 머지**(e00b91d, head 9484aec) · qa PASS·CEO 승인(low, #477 분리) · Vercel success | 운영 스모크 PASS(16:02Z, 홈 환율·pageerror 0) |
 | **5.225** [#474](https://github.com/BBplayworld/vaultfolio/issues/474) | 12월 결산 미열림 기기 연 결산 입구(리허설 O1) | **v5.223 머지**(48ab6f6, head e8a910a) · qa PASS·UI 승인·CEO 승인(월 기록 0건 기기 미노출 수용) · risk:low | 운영 스모크 PASS(15:39Z) |
 | **5.224** [#472](https://github.com/BBplayworld/vaultfolio/issues/472) | 결산 창 리허설 결함 D1·D2 수정 | **v5.221 머지**(0d1608d, head 9fc0e8b) · qa PASS·UI 승인·CEO 승인 · risk:medium | 운영 스모크 PASS(15:02Z, 체험 1/5 월·연 547,233,133 일치·세금 팁 닫으면 결산 팁 이어짐 4/4) |
