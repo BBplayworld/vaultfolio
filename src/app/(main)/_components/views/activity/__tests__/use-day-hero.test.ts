@@ -44,7 +44,7 @@ describe("홈 Hero 동치(C65) — 소수 원화 픽스처(해외주식×환율�
     expect(hero.title).toBe("오늘");
     expect(hero.range).toBe("어제 → 지금");
     expect(hero.delta).toBe(v.attr.deltaNet);
-    expect(hero.pct).toBe(prevNet > 0 ? (v.attr.deltaNet / prevNet) * 100 : 0);
+    expect(hero.pct).toBe(prevNet > 0 ? (v.attr.deltaNet / prevNet) * 100 : null);
     expect(hero.start).toBe(prevNet);
     expect(hero.end).toBe(sc.summary.netAsset);
   });

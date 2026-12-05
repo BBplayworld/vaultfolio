@@ -1,5 +1,6 @@
 // 4.79 T4 — 홈 Hero 계산부 분리(computeAttributionView) 골든: 리팩터 전 main 훅 본문이 낸 값(header-change.golden.json)과 같아야 한다.
 // 골든은 main(v4.78) 훅 본문 verbatim으로 같은 픽스처에서 캡처했다. causes·offsetTotal·records·label·sentence·rangeLabel·deltaNet·pct.
+import { heroPct } from "@/lib/report/hero-cause-display";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatAttributionDate, CAUSE_DISPLAY_MIN } from "@/lib/report/asset-report";
 import { computeAttributionView } from "../week-attribution";
@@ -15,9 +16,9 @@ function headerOf(sc: Scenario, sinceDate: string, yesterdayStr: string) {
   if (!view) return null;
   const { attr } = view;
   const prevNet = sc.summary.netAsset - attr.deltaNet;
-  const pct = prevNet > 0 ? (attr.deltaNet / prevNet) * 100 : 0;
+  const pct = heroPct(attr.deltaNet, prevNet);
   return {
-    deltaNet: attr.deltaNet, pct, isBig: Math.abs(pct) >= 5, negligible: Math.abs(attr.deltaNet) < CAUSE_DISPLAY_MIN,
+    deltaNet: attr.deltaNet, pct, isBig: pct !== null && Math.abs(pct) >= 5, negligible: Math.abs(attr.deltaNet) < CAUSE_DISPLAY_MIN,
     label: attr.fromDate === yesterdayStr ? "전일 대비" : `${formatAttributionDate(attr.fromDate)} 이후`,
     estimated: attr.estimated, sentence: view.sentence, causes: view.causes, offsetTotal: view.offsetTotal, rangeLabel: view.rangeLabel, records: view.records,
   };

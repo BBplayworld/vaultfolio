@@ -35,6 +35,7 @@ import { consumeYearlyNetAssetOpenRequest, dispatchOpenYearlyNetAsset } from "..
 import { trackAssetSave } from "@/lib/analytics/ga";
 import { BODY_ENTER, CauseBlock, ChangeHero, PROGRESS_BADGE } from "./change-hero";
 import { mdOf } from "@/lib/report/year-settlement";
+import { heroPct } from "@/lib/report/hero-cause-display";
 import { buildYearSettlementModel, YearSettlementBlock } from "./year-settlement-block";
 import { DAY_EMPTY_MESSAGE, useDayHero } from "./use-day-hero";
 import { PeriodBars, type PeriodBar } from "./period-bars";
@@ -331,9 +332,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
     const latest = lastIdx >= 0 ? allYearlyData[lastIdx] : null;
     const prev = lastIdx >= 1 && !yearlyNoCurrent ? allYearlyData[lastIdx - 1] : null;
     diff = (latest && prev) ? latest.netAsset - prev.netAsset : null;
-    diffPct = diff !== null && prev && prev.netAsset !== 0
-      ? (diff / Math.abs(prev.netAsset)) * 100
-      : null;
+    diffPct = diff !== null && prev ? heroPct(diff, prev.netAsset) : null;
     // 5.191: 이름 = 그 해(`2026년`) + 진행 중 배지 + 구간 `2025년 말 → 오늘`
     heroTitle = prev && latest ? `${latest.year}년` : "전년 대비";
     heroRange = prev ? `${prev.year}년 말 → 오늘` : undefined;
@@ -380,7 +379,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
     heroStart = firstYear.heroStart;
     heroEnd = firstYear.target.end.netAsset;
     diff = heroEnd - heroStart;
-    diffPct = heroStart !== 0 ? (diff / Math.abs(heroStart)) * 100 : null;
+    diffPct = heroPct(diff, heroStart);
   }
   // 블록은 Hero와 같은 비교일 때만 그린다. 1/1~1/10은 직전 해 결산을 유지한다 — Hero(새해 기준·문구 상태)와 무관하게 뜨고 새해 원인 블록은 1/11부터
   const closedModel = yearSettle?.model?.target.closed ? yearSettle.model : null;
@@ -393,7 +392,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
     heroStart = closedModel.heroStart;
     heroEnd = t.end.netAsset;
     diff = closedModel.total;
-    diffPct = heroStart !== 0 ? (diff / Math.abs(heroStart)) * 100 : null;
+    diffPct = heroPct(diff, heroStart);
     heroPrev = t.start;
   }
   const yearModel = closedModel ?? firstYear ?? (openModel && heroPrevYear !== null && openModel.target.start?.year === heroPrevYear ? openModel : null);

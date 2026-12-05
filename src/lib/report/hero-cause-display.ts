@@ -23,6 +23,15 @@ export function formatHeroPct(pct: number): string {
   return `${pct < 0 ? "\u2212" : "+"}${t}%`;
 }
 
+/**
+ * 순자산 증감률(%) 단일 규칙(5.234) — 시작값이 0 이하이거나 값이 유한하지 않으면 null(% 숨김, 금액만 표시).
+ * 시작값 ≤ 0에서는 비율의 크기에 뜻이 없고 금액 부호와 어긋날 수 있다. 시작값 > 0이면 기존 식 그대로.
+ */
+export function heroPct(delta: number, start: number): number | null {
+  if (!Number.isFinite(delta) || !Number.isFinite(start) || start <= 0) return null;
+  return (delta / start) * 100;
+}
+
 /** Hero 정본 만원 정수(0 방향 버림) */
 export function heroManwon(delta: number): number {
   return Math.sign(delta) * Math.floor(Math.abs(delta) / MANWON);
