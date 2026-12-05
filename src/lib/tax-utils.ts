@@ -4,7 +4,8 @@
 
 import type { AssetData, Stock } from "@/types/asset";
 import type { PositionSnapshot } from "@/types/transaction";
-import { computeNewPosition } from "./trade/trade-utils";
+import { computeNewPosition, deriveBaseSnapshot } from "./trade/trade-utils";
+import { fillBaseRateForBuy } from "./trade/trade-form";
 import { STORAGE_KEYS } from "./local-storage";
 import {
   TAX_EVENTS_BY_MONTH,
@@ -65,6 +66,7 @@ export interface ForeignRealizedGain {
   gainKrw: number;      // 연간 실현손익 통산액 (KRW)
   sellCount: number;    // 집계에 쓰인 매도 거래 건수
   estimated: boolean;   // 매수 로그·체결 환율 누락으로 폴백이 섞였는지
+  excludedCount: number; // 원가를 알 수 없어 합산에서 뺀 매도 건수(D3, #436)
   overDeduction: boolean; // 기본공제(250만원) 초과 여부
 }
 
@@ -88,12 +90,14 @@ export function computeForeignRealizedGain(
   year: number,
   rates: { USD: number; JPY: number },
 ): ForeignRealizedGain | null {
-  const foreignIds = new Set(assetData.stocks.filter(isForeignStock).map((s) => s.id));
+  // 연금저축·IRP·ISA 계좌 안 매매는 양도세 대상이 아니라 제외(D6, #436)
+  const pensionIds = new Set(assetData.stocks.filter((s) => PENSION_CATEGORIES.has(s.category)).map((s) => s.id));
+  const foreignIds = new Set(assetData.stocks.filter((s) => isForeignStock(s) && !pensionIds.has(s.id)).map((s) => s.id));
   const stockById = new Map(assetData.stocks.map((s) => [s.id, s]));
 
   // 해외 종목의 거래만 대상. 매도된 뒤 삭제된 종목은 stocks에 없으므로 거래의 currency로도 판정한다.
   const target = assetData.transactions.filter(
-    (t) => foreignIds.has(t.stockId) || t.currency !== "KRW",
+    (t) => !pensionIds.has(t.stockId) && (foreignIds.has(t.stockId) || t.currency !== "KRW"),
   );
   if (target.length === 0) return null;
 
@@ -105,8 +109,9 @@ export function computeForeignRealizedGain(
   let gainKrw = 0;
   let sellCount = 0;
   let estimated = false;
+  let excludedCount = 0;
 
-  const basePosition = (stockId: string): PositionSnapshot => ({
+  const zeroPosition = (stockId: string): PositionSnapshot => ({
     stockId,
     quantity: 0,
     avgPrice: 0,
@@ -116,10 +121,40 @@ export function computeForeignRealizedGain(
     lockedByManual: false,
   });
 
+  // D1: 거래 기록 이전 보유분 — 현재 보유에서 반영 거래를 역산해 기록 시작 전 포지션을 시작점으로 쓴다.
+  // 앞으로 다시 적용했을 때 현재 수량과 어긋나면(수동 수정 등) 역산을 믿을 수 없어 추정으로 표시한다.
+  const basePosition = (stockId: string): PositionSnapshot => {
+    const stock = stockById.get(stockId);
+    if (!stock) return zeroPosition(stockId);
+    const reflectedTx = assetData.transactions.filter((t) => t.stockId === stockId && t.reflected);
+    if (reflectedTx.length === 0) return zeroPosition(stockId);
+    const current: PositionSnapshot = {
+      ...zeroPosition(stockId),
+      quantity: stock.quantity,
+      avgPrice: stock.averagePrice,
+      avgExchangeRate: stock.purchaseExchangeRate ?? 0,
+    };
+    const base = deriveBaseSnapshot(current, reflectedTx);
+    // 검증: base에 반영 거래를 순서대로 다시 적용 → 현재 수량과 같아야 한다
+    const ordered = [...reflectedTx].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+    let q = base.quantity;
+    for (const t of ordered) q = computeNewPosition({ ...base, quantity: q }, t).quantity;
+    // 역산 결과가 음수·비정상이면(기록 뒤 수동 수정 등) 믿을 수 없다
+    const sane = [base.quantity, base.avgPrice, base.avgExchangeRate].every((v) => Number.isFinite(v) && v >= 0);
+    if (!sane || Math.abs(q - stock.quantity) > 1e-6) {
+      estimated = true;
+      return zeroPosition(stockId);
+    }
+    return base;
+  };
+
   for (const sortedTx of sorted) {
     // 체결 환율 0은 예전 폼에서 칸을 지워 저장된 값(사용자 의도 아님) — 읽을 때만 '값 없음'으로 본다(#311, 저장 변경 0)
     const tx = sortedTx.exchangeRate !== undefined && !(sortedTx.exchangeRate > 0) ? { ...sortedTx, exchangeRate: undefined } : sortedTx;
-    const cur = positions.get(tx.stockId) ?? basePosition(tx.stockId);
+    const cur0 = positions.get(tx.stockId) ?? basePosition(tx.stockId);
+    // D2: 환율을 모르는 수량 위에 환율 있는 매수가 오면 0이 평균에 섞여 환율이 희석된다 → 체결 환율로 채우되 추정 표시
+    const cur = fillBaseRateForBuy(cur0, tx);
+    if (cur !== cur0) estimated = true;
 
     if (tx.type === "sell" && tx.date.slice(0, 4) === String(year)) {
       const stock = stockById.get(tx.stockId);
@@ -135,6 +170,14 @@ export function computeForeignRealizedGain(
 
       const sellRate = tx.exchangeRate !== undefined ? perUnitRate(tx.exchangeRate, tx.currency) : krwMul(tx.currency, rates);
       if (tx.exchangeRate === undefined) estimated = true;
+      // D3: 원가를 알 수 없으면 양도가 전액이 차익이 되므로 합산에서 빼고 건수만 알린다
+      if (!(costPrice > 0)) {
+        excludedCount += 1;
+        estimated = true;
+        const skipped = computeNewPosition(cur, tx);
+        positions.set(tx.stockId, { ...cur, ...skipped, effectiveDate: tx.date });
+        continue;
+      }
       if (costRate <= 0) {
         costRate = sellRate;
         estimated = true;
@@ -157,12 +200,13 @@ export function computeForeignRealizedGain(
     });
   }
 
-  if (sellCount === 0) return null;
+  if (sellCount === 0 && excludedCount === 0) return null;
 
   return {
     gainKrw,
     sellCount,
     estimated,
+    excludedCount,
     overDeduction: gainKrw > FOREIGN_CAPITAL_GAIN_DEDUCTION,
   };
 }
@@ -183,7 +227,7 @@ function computeForeignTax(gainKrw: number): { taxableKrw: number; taxKrw: numbe
 
 /** 연말 양도세 시뮬레이션 대상 종목 판정 (해외·거래 가능·수량 > 0) */
 export function isTaxSimCandidate(s: Stock): boolean {
-  return isForeignStock(s) && s.inactiveStatus !== "delisted" && s.inactiveStatus !== "halted" && s.quantity > 0;
+  return isForeignStock(s) && !PENSION_CATEGORIES.has(s.category) && s.inactiveStatus !== "delisted" && s.inactiveStatus !== "halted" && s.quantity > 0;
 }
 
 /**
@@ -261,6 +305,7 @@ export interface TaxSimCandidate {
 export interface YearEndTaxSimulation {
   baselineGainKrw: number;        // 당해 실현손익 합계. 거래 없으면 0
   baselineEstimated: boolean;
+  excludedCount: number;          // 원가 불명으로 뺀 매도 건수(#436)
   remainingDeductionKrw: number;  // 250만원 - max(baselineGainKrw,0), 0 미만 없음
   candidates: TaxSimCandidate[];  // 보유 해외주식 전체(비활성 제외). 손실 큰 순 → 이익 큰 순
 }
@@ -305,7 +350,7 @@ export function getYearEndTaxSimulation(
     })
     .sort((a, b) => a.unrealizedGainKrw - b.unrealizedGainKrw); // 손실(작을수록 음수 큼) 먼저, 이익은 뒤로
 
-  return { baselineGainKrw, baselineEstimated, remainingDeductionKrw, candidates };
+  return { baselineGainKrw, baselineEstimated, excludedCount: realized?.excludedCount ?? 0, remainingDeductionKrw, candidates };
 }
 
 export interface SelectedSaleInput {
@@ -508,6 +553,18 @@ export function shouldShowTaxNotice(assetData: AssetData): boolean {
 export function taxEntryLine(assetData: AssetData, today: string = todayKst()): { dueLabel: string; title: string; imminent: boolean } | null {
   const m = getAssetDrivenHighlights(assetData, today, 1)[0];
   return m ? { dueLabel: m.event.dueLabel, title: m.event.title, imminent: isImminentTaxMatch(m, today) } : null;
+}
+
+export type TaxEntryTarget = "simulator" | "schedule";
+
+/**
+ * 상세 허브 세금 행 진입 규칙(#436 진입 A) — 보조줄이 가리키는 곳이 곧 도착하는 곳.
+ * 임박(0~6일) 일정이 있으면 일정 / 시즌(11/1~12/31)이고 시뮬 후보가 1건 이상이면 시뮬레이션 / 그 밖은 일정.
+ */
+export function taxEntryTarget(assetData: AssetData, today: string = todayKst()): TaxEntryTarget {
+  if (!isForeignTaxSeason(today)) return "schedule";
+  if (getAssetDrivenHighlights(assetData, today, 10).some((m) => isImminentTaxMatch(m, today))) return "schedule";
+  return assetData.stocks.some(isTaxSimCandidate) ? "simulator" : "schedule";
 }
 
 // 테스트·뷰에서 공용으로 쓰는 날짜 헬퍼

@@ -12,6 +12,14 @@
 - 결함 수정: JPY 화면 새 종목이 USD·USD 환율로 저장되던 것을 `currency="JPY"`·오늘 ¥100=₩(`ResyncOptions.jpyRate`)로(`merge.ts`·`apply.ts`)
 - 저장 스키마·키·동기화·서버 전송 변경 0. 첫 등록·마법사·웰컴 diff 0
 
+## 2026-12-05 (5.207)
+### 절세 시뮬레이션 정확도·연말 진입 (issue-5.207, #436, risk:medium)
+- 왜: 실현손익 replay가 `estimated=false`인 채 틀린 값을 냄(D1 기록 이전 보유분 누락·D2 환율 없는 수량 희석·D3 원가 0), 연금·ISA 종목이 후보에 섞임(D6), 12월에 시뮬레이션 입구가 안 보임
+- 계산: `computeForeignRealizedGain`이 종목별로 현재 보유에서 반영 거래를 역산(`deriveBaseSnapshot`)해 시작점으로 사용(역산이 현재 수량과 안 맞으면 0 시작+추정), replay 매수에 `fillBaseRateForBuy`(적용되면 추정), 원가 불명 매도는 합산 제외 + `excludedCount`(추정). `isTaxSimCandidate`·실현손익에서 irp/isa/pension 제외
+- 문구: 시뮬 하단 `계산 기준` 박스(`tax-sim-basis`), 합계 카드 `원가를 알 수 없는 매도 N건은 빼고 계산했어요`(`tax-sim-excluded-note`), 칩 `공제 한도 안 (N주·추정)`(`tax-sim-rebuy-chip`)
+- 진입: `taxEntryTarget` — 11/1~12/31·후보≥1·임박 일정 없음이면 허브 세금 행 보조줄 `해외주식 연말 절세 시뮬레이션` + `setInitialTab("simulator")` 직행
+- 새 소식 `20261205-01`. 저장 키·스키마·동기화·공유 토큰·서버 전송·GA 변경 0
+
 ## 2026-12-05 (5.206)
 ### UI 정리(판독 무관 화면)·보유일수·체결일 가드 (issue-5.206, #433, risk:low)
 - 왜: 전수 점검(ui 2·3·4·5·6·7·8·10, dev 6·7)에서 나온 히트 영역·대비·숫자 정렬·`transition-all`·320 범례 잘림을 판독 보호 화면(웰컴·첫날 홈·마법사·설치 카드)과 InlineSelector·CopyrightFooter를 건드리지 않고 정리
