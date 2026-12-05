@@ -27,6 +27,13 @@ import { ScrollToTop } from "../../layout/floating/scroll-to-top";
 type Filter = "mine" | "all";
 type PageTab = "schedule" | "simulator";
 
+/** 실현손익 카드 표시 연도 — 1~5월은 직전 해(그 해 매도분의 5월 신고 기간), 6~12월은 올해 */
+export function realizedGainYear(today: string): { year: number; closed: boolean } {
+  const y = Number(today.slice(0, 4));
+  const closed = Number(today.slice(5, 7)) <= 5;
+  return { year: closed ? y - 1 : y, closed };
+}
+
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export function TaxCalendarView() {
@@ -42,13 +49,16 @@ export function TaxCalendarView() {
 
   const today = todayKst();
   const currentMonth = Number(today.slice(5, 7));
-  const currentYear = Number(today.slice(0, 4));
+  const base = realizedGainYear(today);
 
   const tags = useMemo(() => resolveTaxTags(assetData), [assetData]);
-  const realizedGain = useMemo(
-    () => computeForeignRealizedGain(assetData, currentYear, exchangeRates),
-    [assetData, currentYear, exchangeRates],
-  );
+  // 1~5월에 작년 매도가 없으면 현행처럼 올해 기준 카드로 폴백(둘 다 있으면 작년만, 합산 금지)
+  const { gainYear, gainYearClosed, realizedGain } = useMemo(() => {
+    const prev = computeForeignRealizedGain(assetData, base.year, exchangeRates);
+    if (prev || !base.closed) return { gainYear: base.year, gainYearClosed: base.closed, realizedGain: prev };
+    const cur = computeForeignRealizedGain(assetData, base.year + 1, exchangeRates);
+    return { gainYear: base.year + 1, gainYearClosed: false, realizedGain: cur };
+  }, [assetData, base.year, base.closed, exchangeRates]);
 
   useEffect(() => {
     if (pageTab === "schedule") currentMonthRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
@@ -101,20 +111,22 @@ export function TaxCalendarView() {
           <TrendingUp className="size-5 text-amber-600 dark:text-amber-500 shrink-0 mt-0.5" />
           <div className="space-y-1 min-w-0">
             <p className="text-sm font-bold text-foreground">
-              {currentYear}년 해외주식 실현손익 {formatCurrency(Math.round(realizedGain.gainKrw))}
+              {gainYear}년 해외주식 실현손익 {formatCurrency(Math.round(realizedGain.gainKrw))}
               {realizedGain.estimated && <span className="ml-1 text-xs font-medium text-muted-foreground">(추정)</span>}
             </p>
             <p className="text-sm text-muted-foreground leading-relaxed text-pretty">
               {realizedGain.overDeduction ? (
                 <>
                   기본공제 {formatCurrency(FOREIGN_CAPITAL_GAIN_DEDUCTION)}을 넘었습니다.{" "}
-                  <strong className="text-foreground">{currentYear + 1}년 5월 양도소득세 확정신고 대상</strong>입니다.
+                  <strong className="text-foreground">
+                    {`${gainYear + 1}년`} 5월 양도소득세 확정신고 대상
+                  </strong>입니다.
                   같은 해에 실현한 손실은 이익과 통산되어 계산됩니다.
                 </>
               ) : (
                 <>
-                  기본공제 {formatCurrency(FOREIGN_CAPITAL_GAIN_DEDUCTION)} 이내라 현재로선 신고 대상이 아닙니다.
-                  연말까지의 추가 매도로 달라질 수 있습니다.
+                  기본공제 {formatCurrency(FOREIGN_CAPITAL_GAIN_DEDUCTION)} 이내라 {gainYearClosed ? "" : "현재로선 "}신고 대상이 아닙니다.
+                  {!gainYearClosed && " 연말까지의 추가 매도로 달라질 수 있습니다."}
                 </>
               )}
             </p>
