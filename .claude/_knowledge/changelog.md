@@ -4,6 +4,11 @@
 
 ---
 
+## 2026-12-06 (5.228)
+### 일별 스냅샷 요일 판정 UTC화·차트 렌더 중 삭제 제거 (issue-5.228, #477, risk:medium)
+- 왜: 음수 시간대에서 `new Date("YYYY-MM-DD").getDay()`가 전날로 판정돼 월요일 행이 일요일로 오판 → 차트 effect가 저장소 원본을 덮어써 행 삭제, 저장 분기는 토요일 키를 오염
+- 차트 effect의 setItem 제거(일요일 필터는 화면 표시만), 요일 판정 `isSundayDateStr`(getUTCDay)·토요일 키 `prevDateStr(todayStr)`(`import-inherit.ts`). 저장 키·스키마·동기화 diff 0
+
 ## 2026-12-06 (5.227)
 ### 홈 7일 카드 x축 날짜 라벨 (issue-5.227, #478, risk:low)
 - 왜: 좁은 폭(<768)에서 `MM-DD (요일)`이 칸을 넘치거나 날짜 중간에서 접혔다
@@ -11,10 +16,6 @@
 - 요일 계산 `weekdayKo`(`getUTCDay`)로 기기 시간대 무관(KST 결과 불변). 저장·동기화·서버 전송 diff 0
 
 ## 2026-12-06 (5.226)
-### 동승 #477: 일별 스냅샷 요일 판정 UTC화 (risk:medium)
-- 왜: 음수 시간대에서 `new Date("YYYY-MM-DD").getDay()`가 전날로 판정돼 월요일 행이 일요일로 오판 → 차트 effect가 저장소 원본을 덮어써 행 삭제, 저장 분기는 토요일 키를 오염
-- 차트 effect의 setItem 제거(일요일 필터는 화면 표시만), 요일 판정 `isSundayDateStr`(getUTCDay)·토요일 키 `prevDateStr(todayStr)`(`import-inherit.ts`). 저장 키·스키마·동기화 diff 0
-
 ### 환율 응답 가드 (issue-5.226, #476, risk:low)
 - 왜: `/api/finance?type=exchange`가 503 등으로 `{}`를 주면 USD가 undefined로 state·localStorage에 저장돼 `toLocaleString` 크래시
 - `syncTodayExchangeRate`는 res.ok + USD 유한 양수일 때만 반영, `updateExchangeRate`는 비유한수·0 이하 거부(기존 값 유지·sync 날짜 미기록 → 재조회 가능). 공용 `src/lib/finance/fx-guard.ts`(`isValidFxRate`·`isValidExchangeResponse`). 저장 키·스키마·서버 전송 diff 0
