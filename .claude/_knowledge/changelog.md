@@ -12,6 +12,11 @@
 - ⑤ 공용 `DialogDescription`·`AlertDialogDescription` 기본 `text-pretty break-keep`, 호출부 중복 클래스 제거, 설치 카드(`pwa-install-flow`)는 `break-normal`로 현행 유지
 - 선택창 설명 1줄: 컷(데이터 범위 문구라 C26 대조 비용 대비 체감 작음). 저장·동기화·서버 전송 diff 0
 
+## 2026-12-06 (5.224)
+### 결산 창 리허설 결함 D1·D2 수정 (issue-5.224, #472, risk:medium)
+- D1(체험·데모만): 월 기록은 `DemoSnapshotRebase`가 실시간 시세 배율로 옮기는데 연도별 해 말 값(`linkPrevYearEnd`가 12월 기록에 이은 값)은 JSON 눈금 그대로라 1/1~1/10 월 결산 끝 ≠ 연 결산 끝. `rebaseDemoYearlyEnds`가 기준 12월 기록과 같던 연도 항목을 옮긴 12월 값으로 맞춘다(사용자가 고친 값은 불변). 실사용자 경로·스키마·저장 키·동기화·서버 전송 diff 0
+- D2: `PeriodBars` 연 경계 1월 칸 연도 보조 라벨 잘림 — 버튼·라벨 칸 고정 높이(152/25)를 min-h로. 보조 라벨이 있으면 줄 전체가 159로 늘고 플롯(126) 기준선은 그대로
+
 ## 2026-12-06 (5.222)
 ### 첫 로드에서 종목 마스터 분리 (issue-5.222, #469, risk:medium)
 - (main) 첫 로드 청크에서 종목 마스터(gzip 약 399KB 청크) 제거. logo-source는 파생 JSON·`domestic-domain-map.ts`, finance-service는 지연 import. 화면·저장·동기화·서버 전송 diff 0.

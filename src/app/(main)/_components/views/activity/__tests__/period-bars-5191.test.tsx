@@ -93,7 +93,7 @@ describe("ui R1 라벨–링 간격", () => {
       <PeriodBars period="day" title="일별 기록" hint="h" onSelect={() => {}} selectedId="b"
         bars={[{ id: "a", label: "a", net: 500_000_000, diff: null, name: "a", ariaName: "a" }, { id: "b", label: "b", net: 550_000_000, diff: 1, name: "b", ariaName: "b" }]} />,
     );
-    expect(html).toContain("h-[152px]");
+    expect(html).toContain("min-h-[152px]");
     expect(html).toContain("h-[126px]");
   });
 });
@@ -109,5 +109,24 @@ describe("ui R2 첫 칸 표기", () => {
     expect(html).toContain("이전 기록 없음");
     expect(html).not.toContain("첫 기록");
     expect(html).not.toContain("data-first");
+  });
+});
+
+// 5.224 D2 — 연 경계 1월 칸의 연도 보조 라벨이 고정 높이에 잘렸다. 높이는 내용에 맞춰 늘고 라벨 칸은 고정 높이가 아니다
+describe("5.224 D2 연 경계 보조 라벨", () => {
+  const bars: PeriodBar[] = [
+    { id: "2026-12", label: "12월", net: 500_000_000, diff: null, name: "12월", ariaName: "12월" },
+    { id: "2027-01", label: "1월", subLabel: "2027", net: 510_000_000, diff: 10_000_000, current: true, name: "1월", ariaName: "1월" },
+  ];
+  const html = renderToStaticMarkup(<PeriodBars period="month" title="월별 기록" hint="h" bars={bars} selectedId="2027-01" onSelect={() => {}} />);
+  it("보조 라벨 렌더 + 라벨 칸·버튼 고정 높이 없음(min-h만)", () => {
+    expect(html).toContain(">2027<");
+    expect(html).not.toMatch(/(?<!min-)h-\[25px\]/);
+    expect(html).not.toMatch(/(?<!min-)h-\[152px\]/);
+    expect(html).toContain("min-h-[25px]");
+    expect(html).toContain("min-h-[152px]");
+  });
+  it("플롯 칸 126px 고정 — 다른 달 막대 기준선 불변", () => {
+    expect((html.match(/h-\[126px\]/g) ?? []).length).toBe(2);
   });
 });

@@ -482,6 +482,7 @@ sortCausesByDate(items): AttributionDisplayItem[]    // 시세·환율 → 날�
   - `use-stock-labels.ts`: `record(key, choice, snap, base?, hit?)`. GA 분리 — `grow_label`·`grow_check`·`grow_plan`은 주식 키만, `grow_other_label`은 이 기기 저장으로 주식 외 유효 이름표 0→1
   - `views/activity/report-tab.ts`: `getGrowView`·`setGrowView`(종류 줄 선택 세션 메모리, `resetReportTab`이 함께 비움)
   - `preview/demo-live-rebase.ts`: `priceByAnyLabelKey(stocks, crypto)`(주식 + `c:` 키 시세 — 코인 정한 날 가격 재기준) · `rebaseDemoAveragePrices`는 코인에도 쓴다(id·평단·시세·수량만 본다) · `withCryptoAveragePrices(data, avg)` · `rebaseDemoRows(rows, ref, ks, kc, costShift?, cryptoCostShift?)`(코인 원가 칸). 코인 거래 단가는 옮기지 않는다(결산에 번짐)
+  - (5.224) `rebaseDemoYearlyEnds(current, baseYearly, baseMonthly, scaledMonthly, applied)`: 기준 12월 기록과 같던 연도별 해 말 값을 재기준된 12월 값으로(월 결산 끝 = 연 결산 끝). 사용자가 고친 값 불변·같은 배열 반환 규칙. `DemoSnapshotRebase`가 eligible 안에서 `saveData`로 저장
   - 테스트: `__tests__/stock-labels-5125-compat.test.ts`(5.125 원문 사본 `fixtures/stock-labels-5125.ts` + 복원 7행) · `grow-pick.test.ts` · `views/activity/__tests__/grow-expand-block.test.tsx`
 - 테스트: `__tests__/stock-labels-merge.test.ts` · `stock-labels-storage.test.ts` · `stock-labels-sync.test.ts` · `trial-boot.test.ts` · `hooks/__tests__/use-stock-labels.test.ts` · `report/__tests__/asset-grade-copy.test.ts`
 
