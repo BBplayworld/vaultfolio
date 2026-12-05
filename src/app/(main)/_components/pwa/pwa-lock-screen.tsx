@@ -9,7 +9,7 @@ import { Z_LAYER } from "@/config/theme";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { emitPwaUnlocked, isPwaLocked, markPwaAuthenticated, verifyPwaAuthPin } from "@/lib/pwa/app-lock";
+import { emitPwaUnlocked, isPwaLocked, markPwaAuthenticated, verifyPwaAuthPin, APP_LOCK_FORGOT_HELP } from "@/lib/pwa/app-lock";
 
 const PIN_LENGTH = 4;
 const KEYPAD_DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
@@ -167,9 +167,12 @@ export function PwaLockScreen() {
       {/* 오류 문구 슬롯 — 항상 마운트해 문구 유무로 레이아웃이 움직이지 않게 한다 */}
       <div data-testid="lock-error" className="min-h-5 -mt-4 flex items-center justify-center" role="alert" aria-live="polite">
         {failCount >= 3 ? (
-          <div className="flex items-center gap-1.5 text-sm text-amber-600 dark:text-amber-400">
-            <AlertTriangle className="size-3.5" />
-            <span>비밀번호를 다시 확인해주세요</span>
+          <div className="flex flex-col items-center gap-2">
+            <div className="flex items-center gap-1.5 text-sm text-amber-600 dark:text-amber-400">
+              <AlertTriangle className="size-3.5" />
+              <span>비밀번호를 다시 확인해주세요</span>
+            </div>
+            <p data-testid="lock-forgot-help" className="max-w-xs text-center text-sm text-muted-foreground text-pretty break-keep">{APP_LOCK_FORGOT_HELP}</p>
           </div>
         ) : failCount > 0 ? (
           <p className="text-sm text-muted-foreground">

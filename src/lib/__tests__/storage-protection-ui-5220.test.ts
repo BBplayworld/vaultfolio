@@ -61,3 +61,20 @@ describe("ⓔ 모든 데이터 삭제 전 백업 권유", () => {
     expect(settings).toContain("{showClearDialog && clearAllBackupHint(");
   });
 });
+
+import { APP_LOCK_ENABLE_DESC, APP_LOCK_FORGOT_HELP } from "../pwa/app-lock";
+describe("ⓓ PIN 분실 안내·사전 경고(C26 대조)", () => {
+  it("사전 경고: 잊으면 열 수 없음 · 사이트 데이터 삭제 · 백업 없으면 복구 불가 · 먼저 백업, 부정확한 '설치 시 PIN' 문장 제거", () => {
+    for (const w of ["잊으면 앱을 열 수 없어요", "사이트 데이터를 지우면", "백업 파일이 없으면", "복구되지 않아요", "'데이터 백업'"]) expect(APP_LOCK_ENABLE_DESC).toContain(w);
+    expect(settings).not.toContain("설치 시 사용했던 데이터 전송용 PIN");
+    expect(settings).toContain("APP_LOCK_ENABLE_DESC");
+  });
+  it("잠금 화면: 3회 이상 오입력(failCount>=3) 블록에서만, 클라우드 복원 조건은 동기화 사용 기기로 한정", () => {
+    for (const w of ["PIN을 잊으셨나요?", "백업 파일이 없으면", "동기화 링크와 금고 암호"]) expect(APP_LOCK_FORGOT_HELP).toContain(w);
+    expect(APP_LOCK_FORGOT_HELP).not.toMatch(/모든 기기|영구/);
+    const lock = readFileSync(`${MAIN}/pwa/pwa-lock-screen.tsx`, "utf8");
+    const block = lock.slice(lock.indexOf("failCount >= 3 ?"), lock.indexOf(": failCount > 0 ?"));
+    expect(block).toContain("APP_LOCK_FORGOT_HELP");
+    expect(lock.match(/APP_LOCK_FORGOT_HELP/g)).toHaveLength(2); // import + 사용 1곳
+  });
+});
