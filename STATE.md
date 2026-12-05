@@ -238,3 +238,5 @@
 ## 개선 제안 (다음 설정 PR)
 - 2026-11-29 CEO(5.186-ceo-fail): qa-repro 원인 칸에 실측/간접/가설 등급 표기 · developer는 외부 API 결함 수정 시 preview 실호출 1회 결과를 dev-notes에 필수 기록
 - 2026-11-17 C131: `.claude/agents/cto.md`·`planner-designer.md`에 '대표 지시 항목은 축소 판정 대상 아님 — 위험은 표현으로 해소, 불가 시 대표 확인', cto decision-brief 템플릿에 '대표 약속 대조표' 필수 추가. ORCHESTRATOR.md에 '대표 지시 위임 시 고정 범위 먼저, 선정·미룸 여지 금지'.
+
+- 후속(ceo-d-api503, 12-06): /api 503 본문 `{}` 모의 시 `toLocaleString` TypeError 크래시(asset-data-context 환율 res.ok 미확인 의심). 빠른 경로 아님(risk:low). 다음 실행에서 qa가 실제 503 본문(`{"error":"x"}`·HTML)으로 재현 확정 → 다음 열린 릴리스에 환율 응답 검사 수정 동승. 재현 시 크래시면 빠른 경로 재판정.
