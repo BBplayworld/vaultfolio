@@ -68,7 +68,7 @@ export function ToolMenuPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const backupStale = useMemo(() => isBackupStale(), [exportTick]);
 
-  const { fileInputRef, isImporting, openFilePicker, handleFileChange } = useAssetImport();
+  const { fileInputRef, isImporting, openFilePicker, handleFileChange } = useAssetImport({ confirmUnlinked: true });
   // 저장 현황 — 전체 키 순회 동기 작업이라 진입·백업/가져오기 직후에만 계산
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const stats = useMemo(() => computeStorageStats(), [exportTick]);
