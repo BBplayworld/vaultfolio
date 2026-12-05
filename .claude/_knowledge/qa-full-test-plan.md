@@ -417,6 +417,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - ⚙ `assignColors` 최대값=MAIN_PALETTE[0]
 
 ### F-SHARE. 공유 (Zero-Knowledge) ([header-menu/share](../../src/app/(main)/_components/header-menu/share) · [api/share](../../src/app/api/share))
+- 👤 **5.236** 브라우저(자산 있음)에서 `#share=` 진입(초기·hashchange) 시 토큰 GET 전 "공유 링크로 바꿀까요?" 확인창, 취소하면 데이터 불변·링크 재사용 가능·GA `declined`, 바꾸기는 기존 결과. 자산 0·설치 앱 초기 진입(무시) 불변. ⚙ `share-entry-5236.test.ts`. 백업 안내 유예=자산 등록일 `backup-grace-5236.test.ts`, 동기화 코드 카드 문구 `sync-code-copy-5236.test.ts`
 - 👤 공유 URL 생성·로드, Short URL(s:KEY), PIN 보호(4자리), 잘못된 토큰→invalid-access
 - ⚙ **`#share=` 해시 삭제 시점(보안)** — 복호화 키(localKey) 포함 베어러 토큰이라 소비 **완료 시** `history.replaceState`로 제거: 데이터 적용(712)·PIN 확정(`handlePinConfirm` 746)·취소(`handlePinCancel` 761)·무효(invalid-access). **PIN 다이얼로그가 열리는 틱에는 제거 금지** — Next 패치 replaceState가 Radix `Dialog`를 즉시 닫는 버그(아래 R20). `processShareToken(rawTokenStr)`은 인자만 사용(해시 재읽기 없음)·PIN 확정은 `pendingToken` state라 제거 후에도 복원 정상
 - 👤 공유 시 발신 기기의 테마가 라이트 모드이면 URL 뒤에 `&theme=light` 파라미터가 포함되며, 수신 기기에서 이 링크로 진입 시 즉시 라이트 모드로 전환 및 쿠키 동기화되는지 확인
