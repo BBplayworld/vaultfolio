@@ -1069,3 +1069,4 @@
 - 2026-12-05 21:20 qa 추적(qa-welcome-import-connect-trace.md): 웰컴 가져오기 후 기존 동기화 연결은 merge=false로 클라우드 승, 로컬 자산 대체는 경고 동의 후만 → FAIL 후보 아님(클라우드 덮어쓰기 경로 없음). 경고가 파일이 더 최신인 경우를 구분 안 함·되돌리기 없음은 12-17 묶음 참고. 5.219 테스트에 현행 고정 1건 추가 요청.
 - 2026-12-05 21:35 5.219 개발 완료 PR #463(head b5ed64c, 테스트 선커밋·확인창 armed만) → qa. 오케스트레이터 검토: SyncStatus locked 상태 가져오기 후 잠금 해제 시 push 여부를 qa 추적 항목에 추가.
 - 2026-12-05 21:50 5.219 qa: 코드·데이터 안전 PASS(locked 가져오기 후 unlock은 pull 선행으로 클라우드·타 기기 손실 0, 파일에만 있던 항목만 추가), 절차 FAIL 1(C190① ui-review 부재). → ui-designer 확인창 검수 착수, 승인 시 qa 재판정.
+- 2026-12-05 22:05 5.219 UI 수정 반영(head 9750194: 순서 규약 ②·h-10·buttonVariants destructive) → UI 재검수.
