@@ -80,6 +80,7 @@ export function TaxYearEndSimulator({
   const fxDateLabel = /^\d{4}-\d{2}-\d{2}$/.test(exchangeRateDate)
     ? `(${Number(exchangeRateDate.slice(5, 7))}/${Number(exchangeRateDate.slice(8, 10))} 기준)`
     : "";
+  const hasRateFallback = sim.candidates.some((c) => c.rateFallback);
   const fxParts: string[] = [];
   if (candidateCurrencies.has("USD")) fxParts.push(`지금 환율 ${exchangeRates.USD.toLocaleString()}원${fxDateLabel}`);
   if (candidateCurrencies.has("JPY")) fxParts.push(`100엔 ${exchangeRates.JPY.toLocaleString()}원${candidateCurrencies.has("USD") ? "" : fxDateLabel}`);
@@ -120,7 +121,7 @@ export function TaxYearEndSimulator({
 
       {fxParts.length > 0 && (
         <p data-testid="tax-sim-fx-basis" className="text-xs text-muted-foreground tabular-nums break-keep">
-          원화 환산: 매입은 저장된 환율 · {fxParts.join(" · ")}
+          원화 환산: 매입은 저장된 환율{hasRateFallback ? "(없으면 지금 환율)" : ""} · {fxParts.join(" · ")}
         </p>
       )}
 

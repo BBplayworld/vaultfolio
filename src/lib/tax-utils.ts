@@ -299,6 +299,7 @@ export interface TaxSimCandidate {
   gainPerShareKrw: number;    // 주당 손익(KRW) — 부분 수량 시뮬레이션에 선형 사용
   unrealizedGainKrw: number;  // quantity * gainPerShareKrw (전량 기준 참고값, +이익/-손실)
   estimated: boolean;         // 매입 환율 폴백 여부
+  rateFallback: boolean;      // 매입 환율을 지금 환율로 대신 쓴 종목(환율 줄 문구용, 5.212)
   rebuyQuantity: number;      // 이익 종목 한정 — 잔여 공제 한도를 채우는 수량(0=해당 없음/손실 종목)
 }
 
@@ -339,13 +340,13 @@ export function getYearEndTaxSimulation(
   const candidates: TaxSimCandidate[] = groupForeignStocksByTicker(assetData, rates)
     .map(({ stock: s, partialRate }) => {
       const { gainKrw, estimated: rateEstimated } = computeStockUnrealizedGainKrw(s, rates);
-      const estimated = rateEstimated || partialRate; // 일부가 지금 환율이면 추정
-      const gainPerShareKrw = gainKrw / s.quantity;
+      const rateFallback = rateEstimated || partialRate; // 일부가 지금 환율이면 추정
+            const gainPerShareKrw = gainKrw / s.quantity;
       // 선택 없음(체크박스 0개) 기준 초기값 — 실제 UI는 다른 선택 종목을 반영해 매 선택마다 다시 계산한다
       const rebuyQuantity = computeRebuyQuantity(gainPerShareKrw, s.quantity, baselineGainKrw);
       return {
         stockId: s.id, name: s.name, quantity: s.quantity,
-        gainPerShareKrw, unrealizedGainKrw: gainKrw, estimated, rebuyQuantity,
+        gainPerShareKrw, unrealizedGainKrw: gainKrw, estimated: rateFallback, rateFallback, rebuyQuantity,
       };
     })
     .sort((a, b) => a.unrealizedGainKrw - b.unrealizedGainKrw); // 손실(작을수록 음수 큼) 먼저, 이익은 뒤로
