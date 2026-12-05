@@ -259,6 +259,9 @@ export function CryptoTab() {
   const totalProfit = summary.cryptoProfit;
   const totalCost = summary.cryptoCost;
 
+  // 코인 묶음이 1개면 비중 바·범례·'전체' 칩을 숨긴다(5.221 UI3). 2개 이상은 현행
+  const isSingle = sorted.length === 1;
+
   const cryptoColors = assignColors(sorted.map((d) => ({ value: d.value })));
 
   return (
@@ -275,24 +278,28 @@ export function CryptoTab() {
         />
 
         {/* 카테고리 selector — 단일 옵션(전체)로 다른 탭과 시각 통일 */}
-        <div className="flex justify-start">
-          <InlineSelector
-            value="all"
-            onChange={() => { }}
-            options={[{ value: "all", label: "전체" }]}
-            ariaLabel="암호화폐 카테고리"
-          />
-        </div>
+        {!isSingle && (
+          <div className="flex justify-start">
+            <InlineSelector
+              value="all"
+              onChange={() => { }}
+              options={[{ value: "all", label: "전체" }]}
+              ariaLabel="암호화폐 카테고리"
+            />
+          </div>
+        )}
 
         {/* 거래소별 합계(#325) — 묶음 2개 이상·총 평가금>0일 때만, 접힘 기본·읽기 전용. 인증카드 DOM 0 */}
         <ExchangeTotalsBlock crypto={assetData.crypto} />
 
         {/* 비중 바·범례 — 분류가 '전체' 하나라 지금 탭 = 전체(#360 공용 범례) */}
-        <ShareBarLegend
-          scope="crypto"
-          total={totalValue}
-          items={sorted.map(({ coin, value }, idx) => ({ id: coin.id, name: coin.name, value, color: cryptoColors[idx] ?? MAIN_PALETTE[0] }))}
-        />
+        {!isSingle && (
+          <ShareBarLegend
+            scope="crypto"
+            total={totalValue}
+            items={sorted.map(({ coin, value }, idx) => ({ id: coin.id, name: coin.name, value, color: cryptoColors[idx] ?? MAIN_PALETTE[0] }))}
+          />
+        )}
 
         {sorted.length === 0 ? (
           <div className="flex h-36 items-center justify-center rounded-lg border border-dashed">

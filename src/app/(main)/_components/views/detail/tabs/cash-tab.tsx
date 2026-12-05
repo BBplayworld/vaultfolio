@@ -145,6 +145,9 @@ export function CashTab() {
     .filter((d) => d.value > 0)
     .sort((a, b) => b.value - a.value);
 
+  // 탭 전체 항목이 1개면 비중 바·범례·카테고리 칩이 '100%·같은 이름'만 반복하므로 숨긴다(5.221 UI3). 2개 이상은 현행
+  const isSingle = allSorted.length === 1;
+
   const visibleCategories = useMemo(() => {
     const activeTypes = new Set(allSorted.map(({ item }) => item.type));
     return [
@@ -228,21 +231,25 @@ export function CashTab() {
           </div>
         )}
 
-        <CategoryScrollRow
-          value={activeCategory}
-          onChange={setActiveCategory}
-          options={visibleCategories}
-          ariaLabel="현금 카테고리 선택"
-          testId="cash-category-row"
-        />
+        {!isSingle && (
+          <CategoryScrollRow
+            value={activeCategory}
+            onChange={setActiveCategory}
+            options={visibleCategories}
+            ariaLabel="현금 카테고리 선택"
+            testId="cash-category-row"
+          />
+        )}
 
         <div className="space-y-3">
           {/* 비중 바·범례 — 지금 탭 목록·합계 기준(카드 %와 같은 분모, #360) */}
-          <ShareBarLegend
-            scope="cash"
-            total={displayValue}
-            items={filteredSorted.map(({ item, value }) => ({ id: item.id, name: item.name, value, color: colorById.get(item.id) ?? MAIN_PALETTE[0] }))}
-          />
+          {!isSingle && (
+            <ShareBarLegend
+              scope="cash"
+              total={displayValue}
+              items={filteredSorted.map(({ item, value }) => ({ id: item.id, name: item.name, value, color: colorById.get(item.id) ?? MAIN_PALETTE[0] }))}
+            />
+          )}
 
           {filteredSorted.length === 0 ? (
             <div className="flex h-36 items-center justify-center rounded-lg border border-dashed">

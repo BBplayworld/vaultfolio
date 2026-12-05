@@ -185,7 +185,6 @@ findDuplicateTransaction<T>(transactions: T[], assetIdKey: keyof T, {assetId,dat
 resolveTaxTags(assetData): Map<TaxTag, string>   // 보유 자산 → 세금 태그 + 근거 문구("상가·사무실 1건 보유")
 computeForeignRealizedGain(assetData, year, rates)  // 해외주식 당해 실현손익 KRW 통산 → { gainKrw, sellCount, estimated, excludedCount, overDeduction } | null  // #436: 종목별 기록 이전 보유분 역산(deriveBaseSnapshot)·fillBaseRateForBuy·원가 불명 제외·연금계좌 제외
 getEventsForMonth(month): readonly TaxEvent[]
-getMyEvents(events, tags): TaxEvent[]            // 교집합(common 포함) — 캘린더 "내 세금" 필터
 taxEntryTarget(assetData, today?): "simulator"|"schedule"  // #436 허브 세금 행 진입(시즌·후보≥1 → 시뮬 직행, 5.211 임박 규칙 제거)
 taxEntryImminentLine(assetData, today?): {dueLabel,title}|null  // 5.211 시뮬 상태 보조줄용 임박 첫 건
 taxEntryLine(assetData, today?): {dueLabel,title,imminent}|null  // 4.89 상세 허브 세금 행 보조줄(파생 일정 1건, 홈 팁 닫기 무관)
@@ -1046,6 +1045,7 @@ cancelThenRefetchProfit(queryClient)                          // ["profit"] 취�
   - `imgProps`(`{ src, onError, onLoad }`) — `<img key={imgProps.src} {...imgProps} />`로 스프레드. `null`이면 로고 URL 없음(도메인 매핑 없음) **또는 재시도 3회 소진**.
   - `failed` — URL은 있으나 재시도까지 실패. 호출부가 이니셜 등 폴백을 그릴 신호(`imgProps===null`과 동치이나 의미 구분용).
 - 내부: `resolveLogoSrc`(단일 출처 재사용)로 `base` URL → `onError` 시 지수 백오프(400·800·1600ms)로 `attempt++`, 3회 초과 시 `failed`. `onLoad` 시 대기 타이머 취소. `base`(종목·옵션) 변경 시 상태 리셋. 언마운트 시 `clearTimeout`.
+- 5.221: 재시도 대기 중엔 `imgProps = null`(깨진 이미지·alt 글자 대신 호출부 이니셜 폴백). 실패 시 `isLogoNotFound(url)`(HEAD, 404만 true)로 서버 확정 404면 재시도 없이 `failed`; 5xx·네트워크 오류는 기존 3회 백오프.
 - 재시도 URL엔 캐시버스터 `&r=N`만 붙는다 — `/api/logo` route가 이 파라미터를 파싱하지 않아 **서버 캐시 키 불변(HIT 유지)**, 무력화 대상은 브라우저 HTTP 캐시뿐. 목적은 "모바일 WebView 1회성 디코드 실패" 복구.
 - **왜 필요**: 과거 `BrandMark`/`StockIcon`은 `imgError` state가 한 번 `true`면 영구히 폴백으로 굳어, 캡처(`toPng`) 실행 전에 이미 로고가 사라진 상태였다(인증카드 저장 시 로고 누락, 2026-09). `imgError` 영구 폴백 패턴을 이 훅으로 교체.
 
@@ -1084,6 +1084,7 @@ cancelThenRefetchProfit(queryClient)                          // ["profit"] 취�
 
 ### 보유 현황 맞추기 순수 함수 (`src/lib/asset/resync/`, #4.50 #91)
 - 새 종목 매수일(#146, 4.77): `ResyncSelection.purchaseDate?`(메모리 상태, 없으면 `resyncNewPurchaseDate`). 첫 등록용 `lib/asset/import-inherit.ts`: `pairStockImport`/`pairCryptoImport`(같은 키 기존 항목 1:1 짝, 증권사 같음→매수일 이른 것→기존 순서), `planStockImport`/`planCryptoImport`(merge·reset 저장 목록, 짝은 이어받기 `inheritStock`/`inheritCrypto`, 신규만 입력 매수일), `freshImportCount`, `defaultNewPurchaseDate`·`isValidNewPurchaseDate`·`kstTodayString`. 충돌 단계 `교체` 배지는 `keyOfStock`/`keyOfCrypto`(holdings-conflict, 불변) 기준이고 입력 줄 N은 같은 키 기준 짝짓기에서 나온다.
+- 거래 입력 날짜 하한(5.221): `retentionMinDate(todayKst(), years = TRANSACTION_RETENTION_YEARS)`(`lib/trade/trade-utils.ts`) — cash·trade·loan 입력의 `min`. `new Date().setFullYear()`+`toISOString()` 금지(KST 0~9시 하루 이름). prune 함수 3종(`pruneTransactions` 등)은 저장 데이터 정리라 이번에 미변경. `APP_CONFIG.copyright`는 삭제(푸터가 직접 계산).
 - KST 기간·파일명 공용(5.214): `lib/asset/kst-period.ts` — `kstMonthsAgo(n, now?)`(KST 오늘 N개월 전, 월말 클램프), `periodPresetFrom(preset, now?)`(`1m|3m|1y|all`, 거래 내역 기간 필터 4곳 공용), `kstWindowStartMonth(n, now?)`(성적표 저축 규칙성 6개월 창 시작 월), `pngFileName(variant?, now?)`(PNG 저장 파일명). `new Date().setMonth()`·`toISOString()` 날짜 계산 금지. AI 프롬프트 환율 배수는 `ai-prompts.ts` 내부 `fxMultiplier`(주식·현금 공용).
 - 끊긴 거래 다시 잇기(#147, 4.77): `resync/relink.ts` `detectRelink(data): RelinkRow[]`(대상 S = `(stock|crypto)_import_<ms>_N` + 매수일 = 만든 날/만든 해 1/1, 고아 묶음 합산·전량 매도 회차 구분·`reverseTransaction` 역산 일관 구간·새 매수일), `applyRelink(data, picks)`(적용 직전 재감지, 바뀌는 값 = 거래 stockId/cryptoId·S.purchaseDate), `relinkTotalCount`, `RELINK_OFFER_ID`(`feature-usage` dismissedTipIds). 되돌리기는 `buildUndoEntries`(coll `transactions`·`cryptoTransactions` 추가) + `planUndo`. `pickHomeTip`은 입력 `hasRelink`(호출부가 체험·잠금·해제 판정)로 `{kind:"relink"}` 반환(결산 창 아래). `clearAssetData` keepKeys에 `featureUsage`.
 - 저장·push·notify·모듈 상태 호출 0(정적 테스트로 고정). `resolveScreens`(장 증권사 ①brokerHint ②기존 항목 과반 ③사용자 선택, 국내 계좌 추정)→`mergeScreens`(장 사이 같은 키 1건, 수량 다르면 `quantityCandidates`)→`computeDiff`(rows·removes·kept·scopes·incomplete)→`summarize`/`resolveRow`/`applyResync`(선택 `ResyncSelection`: include·remove·pick·qty·ticker·fx)→`buildUndoEntries(before, after, coll)`·`planUndo(entries, current)`(overwrite-guard `planRevert`/`applyRevert` 재사용, 현재 데이터를 새로 읽어 넘길 것).

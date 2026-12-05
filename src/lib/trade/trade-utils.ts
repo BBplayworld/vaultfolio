@@ -3,6 +3,16 @@ import type { Transaction, PositionSnapshot, PositionPreview } from "@/types/tra
 // 거래 로그 최대 보존 기간(년). 이보다 오래된 기록은 자동 정리.
 export const TRANSACTION_RETENTION_YEARS = 3;
 
+/**
+ * 거래 입력 날짜 하한(min) = KST 오늘 − 보존 기간. `today`는 호출부의 `todayKst()`(YYYY-MM-DD).
+ * 로컬·UTC 날짜가 아니라 KST 기준이라 한국시간 00~09시에도 달력 최소일이 하루 이르게 잡히지 않는다.
+ * 윤일(2/29)은 기존 `setFullYear`와 같이 다음 달 1일로 넘어간다.
+ */
+export function retentionMinDate(today: string, years: number = TRANSACTION_RETENTION_YEARS): string {
+  const [y, m, d] = today.split("-").map(Number);
+  return new Date(Date.UTC(y - years, m - 1, d)).toISOString().slice(0, 10);
+}
+
 // 아래 포지션 재계산 함수들이 실제로 읽는 최소 필드만 뽑은 구조적 타입 — 주식(Transaction·
 // PositionSnapshot)뿐 아니라 코인(CryptoTransaction·코인 포지션)도 그대로 통과시켜 가중평균
 // 재계산 수학을 복제하지 않고 재사용한다. 제네릭 P가 각 자산의 고유 id 필드(stockId·cryptoId

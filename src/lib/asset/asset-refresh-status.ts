@@ -3,6 +3,7 @@
 
 import { STORAGE_KEYS } from "@/lib/local-storage";
 import { isUnassignedBroker, sameBroker } from "@/lib/asset/resync/match";
+import { kstTodayString } from "@/lib/asset/import-inherit";
 import type { AssetData, Stock } from "@/types/asset";
 
 export type RefreshCategory = "stock" | "crypto" | "cash" | "loan";
@@ -14,7 +15,7 @@ const NUDGE_AFTER_DAYS = 30;
 const NEW_USER_GRACE_DAYS = 7;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const todayStr = (): string => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+const todayStr = (): string => kstTodayString();
 
 interface AssetRefreshMeta {
   categories?: Partial<Record<RefreshCategory, string>>; // lastUpdatedAt ISO
@@ -84,7 +85,7 @@ export function isRefreshedToday(category: RefreshCategory): boolean {
   if (!iso) return false;
   const t = Date.parse(iso);
   if (Number.isNaN(t)) return false;
-  return new Date(t + 9 * 60 * 60 * 1000).toISOString().split("T")[0] === todayStr();
+  return kstTodayString(t) === todayStr();
 }
 
 /** 카테고리의 마지막 최신화 시각(ISO). 기록 없으면 null */

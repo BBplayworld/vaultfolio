@@ -5,6 +5,7 @@
 
 import { cashLinkId } from "@/lib/trade/linked-record";
 import { resyncInflowDate } from "@/lib/asset/resync/apply";
+import { kstTodayString } from "@/lib/asset/import-inherit";
 import { assetIdRegisteredDate, DIVIDEND_CAUSE_LABEL } from "./settlement";
 import { deriveBaseSnapshot, type PositionLike, type TxLike } from "@/lib/trade/trade-utils";
 import type { AssetData, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
@@ -1016,7 +1017,7 @@ const inFlowWindow = (date: string, fromDate: string, toDate: string, includeFro
 const createdKstDate = (createdAt: string | undefined): string | null => {
   if (!createdAt) return null;
   const ms = new Date(createdAt).getTime();
-  return Number.isFinite(ms) ? new Date(ms + 9 * 60 * 60 * 1000).toISOString().split("T")[0] : null;
+  return Number.isFinite(ms) ? kstTodayString(ms) : null;
 };
 
 // 현금·대출 기록 윈도우 판정 — inFlowWindow에 시작일 당일 보정(#252)을 더한다.
@@ -1550,7 +1551,7 @@ export function buildLiveAttributionCurr(
   rates: { USD: number; JPY: number },
   summary: AssetSummary,
 ): AttributionPoint {
-  const todayStr = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+  const todayStr = kstTodayString();
   // 통화별 외화노출 기준액(KRW) — 환율효과 분리용. computeFxExposure의 exposureKrw 재사용.
   const fxBase = { USD: 0, JPY: 0 };
   for (const e of computeFxExposure(data, rates, summary.totalValue)) {

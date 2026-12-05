@@ -20,7 +20,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { useAssetData } from "@/contexts/asset-data-context";
 import type { Loan, LoanTransaction } from "@/types/asset";
-import { TRANSACTION_RETENTION_YEARS } from "@/lib/trade/trade-utils";
+import { retentionMinDate } from "@/lib/trade/trade-utils";
 import { todayKst } from "@/lib/tax-utils";
 import { findDuplicateLoanTx, isLoanRepaymentValid } from "@/lib/trade/loan-tx-utils";
 import { formatCurrency } from "@/lib/number-utils";
@@ -63,11 +63,7 @@ export function LoanTxInput() {
   const selectedLoan = loans.find((l) => l.id === selectedLoanId);
 
   const todayStr = todayKst(); // 상한도 KST 오늘(현금 입력과 동일 기준)
-  const minDate = (() => {
-    const d = new Date();
-    d.setFullYear(d.getFullYear() - TRANSACTION_RETENTION_YEARS);
-    return d.toISOString().split("T")[0];
-  })();
+  const minDate = retentionMinDate(todayStr);
 
   useEffect(() => {
     const handler = (e: Event) => {

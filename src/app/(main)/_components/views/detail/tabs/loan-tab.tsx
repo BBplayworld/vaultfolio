@@ -210,6 +210,9 @@ export function LoanTab() {
     navigate({ type: "detail", tab: "loan-transactions" });
   };
 
+  // 탭 전체 항목이 1개면 비중 바·범례·카테고리 칩을 숨긴다(5.221 UI3). 2개 이상은 현행
+  const isSingle = allLoans.length === 1;
+
   const visibleCategories = useMemo(() => {
     const activeTypes = new Set(allLoans.map((l) => l.type));
     return [
@@ -291,21 +294,25 @@ export function LoanTab() {
         />
 
         {/* 카테고리 selector — 항목 많아 가로 스크롤 (스크롤바 숨김) */}
-        <CategoryScrollRow
-          value={activeCategory}
-          onChange={setActiveCategory}
-          options={visibleCategories}
-          ariaLabel="대출 카테고리 선택"
-          testId="loan-category-row"
-        />
+        {!isSingle && (
+          <CategoryScrollRow
+            value={activeCategory}
+            onChange={setActiveCategory}
+            options={visibleCategories}
+            ariaLabel="대출 카테고리 선택"
+            testId="loan-category-row"
+          />
+        )}
 
         <div className="space-y-3">
           {/* 비중 바·범례 — 지금 탭 목록·합계 기준(카드 %와 같은 분모) */}
-          <ShareBarLegend
-            scope="loan"
-            total={filteredTotal}
-            items={filteredLoans.map((l) => ({ id: l.id, name: l.name, value: l.balance, color: colorById.get(l.id) ?? MAIN_PALETTE[0] }))}
-          />
+          {!isSingle && (
+            <ShareBarLegend
+              scope="loan"
+              total={filteredTotal}
+              items={filteredLoans.map((l) => ({ id: l.id, name: l.name, value: l.balance, color: colorById.get(l.id) ?? MAIN_PALETTE[0] }))}
+            />
+          )}
 
           {/* 대출 리스트 */}
           {filteredLoans.length === 0 ? (

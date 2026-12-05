@@ -35,7 +35,7 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { Stock, type Transaction } from "@/types/asset";
 import type { PositionSnapshot } from "@/types/transaction";
 import { validateReflection } from "@/lib/trade/validate-reflection";
-import { TRANSACTION_RETENTION_YEARS, findDuplicateTransaction } from "@/lib/trade/trade-utils";
+import { retentionMinDate, findDuplicateTransaction } from "@/lib/trade/trade-utils";
 import { todayKst } from "@/lib/tax-utils";
 import { applyStockTrade, resolveTradeRate, roundTradePrice, shouldAskPastDate } from "@/lib/trade/trade-form";
 import { PastDateQuestion } from "../common/past-date-question";
@@ -287,11 +287,7 @@ export function TradeInput() {
 
   // 체결일 입력 제한 — 미래 금지(max=오늘), 보존기간 밖 금지(min=오늘-N년)
   const todayStr = todayKst(); // 상한도 KST 오늘(현금 입력과 동일 기준)
-  const minTradeDate = (() => {
-    const d = new Date();
-    d.setFullYear(d.getFullYear() - TRANSACTION_RETENTION_YEARS);
-    return d.toISOString().split("T")[0];
-  })();
+  const minTradeDate = retentionMinDate(todayStr);
 
   useEffect(() => {
     const handler = (e: Event) => {
