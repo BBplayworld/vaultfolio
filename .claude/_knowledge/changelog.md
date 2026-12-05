@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-06 (5.233 A)
+### 작년 말 순자산 폼 검증 강화 (issue-5.233, #491, risk:low)
+- 폼 전용 `yearlyNetAssetInputSchema`(`lib/asset/yearly-input.ts`): 음수 허용·0 저장 차단·올해 연도 차단·연도 오류 한국어·기존 연도 안내 1줄. `NumberInput`에 opt-in `allowNegative`(이 폼만). 저장 키·읽기 스키마·addYearlyNetAsset·올해 자동 기록 diff 0
+
 ## 2026-12-06 (5.231)
 ### 아이콘 버튼 히트영역 40px 확장·간편 공유 안내 외톨이 줄바꿈 (issue-5.231, #487, risk:low)
 - 왜: 삭제·닫기·복사 아이콘 버튼이 24~32px로 눌림 영역이 작았고, 간편 공유 창 안내 문장 끝 '다.'가 홀로 줄바꿈됐다

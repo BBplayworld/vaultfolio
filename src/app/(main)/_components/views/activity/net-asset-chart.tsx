@@ -13,12 +13,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAssetData } from "@/contexts/asset-data-context";
-import { YearlyNetAsset, yearlyNetAssetSchema, DailyAssetSnapshot } from "@/types/asset";
+import { YearlyNetAsset, DailyAssetSnapshot } from "@/types/asset";
+import { existingYearNotice, yearlyNetAssetInputSchema } from "@/lib/asset/yearly-input";
+import { formatCurrency } from "@/lib/number-utils";
 import { STORAGE_KEYS } from "@/lib/asset/asset-storage";
 import { computeRecordStats, type RecordStats } from "@/lib/report/record-streak";
 import { listArchivedDates, listArchivedRecords } from "@/lib/asset/snapshot-archive";
@@ -100,17 +102,21 @@ function YearlyAddLink() {
 }
 
 function YearlyNetAssetForm({ editData, onClose }: YearlyNetAssetFormProps) {
-  const { addYearlyNetAsset, updateYearlyNetAsset } = useAssetData();
+  const { assetData, addYearlyNetAsset, updateYearlyNetAsset } = useAssetData();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const schema = useMemo(() => yearlyNetAssetInputSchema(kstYear(), !!editData), [editData]);
 
   const form = useForm<YearlyNetAsset>({
-    resolver: zodResolver(yearlyNetAssetSchema),
+    resolver: zodResolver(schema),
     defaultValues: editData ? yearlyEditDefaults(editData, kstYear()) : {
       year: kstYear() - 1,
       netAsset: 0,
       note: "",
     },
   });
+
+  const watchedYear = form.watch("year");
+  const yearNotice = existingYearNotice(assetData.yearlyNetAssets ?? [], watchedYear, !!editData, formatCurrency);
 
   const onSubmit = async (data: YearlyNetAsset) => {
     setIsSubmitting(true);
@@ -160,7 +166,8 @@ function YearlyNetAssetForm({ editData, onClose }: YearlyNetAssetFormProps) {
                   disabled={!!editData}
                 />
               </FormControl>
-              <FormMessage />
+              {yearNotice && <FormDescription className="text-pretty break-keep">{yearNotice}</FormDescription>}
+              <FormMessage className="text-pretty break-keep" />
             </FormItem>
           )}
         />
@@ -175,10 +182,11 @@ function YearlyNetAssetForm({ editData, onClose }: YearlyNetAssetFormProps) {
                   value={field.value}
                   onChange={field.onChange}
                   placeholder="0"
+                  allowNegative
                   quickButtons={yearlyNetAssetQuickButtons}
                 />
               </FormControl>
-              <FormMessage />
+              <FormMessage className="text-pretty break-keep" />
             </FormItem>
           )}
         />
