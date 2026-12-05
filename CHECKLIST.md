@@ -205,3 +205,4 @@ cto는 회고 때 항목을 추가한다(ORCHESTRATOR.md "자기 개선 — 회�
 - C194 (CEO 회고 2026-12-05 5.229 qa — Vercel preview가 생성되지 않은 head를 다른 커밋의 preview로 갈음) preview 점검·CEO 승인 조건 ③은 판정 커밋 SHA 자체의 Vercel status success만 인정한다(`gh api repos/{owner}/{repo}/commits/<sha>/status`). 다른 커밋 preview로 갈음 금지 — 미생성이면 빈 커밋 재push 등으로 배포를 만들거나 'preview 미확인'으로 qa를 보류한다. qa-report에 '판정 SHA / preview 배포 SHA / status' 1줄. 담당: qa·CEO / 검증: 두 SHA 일치.
 - **C195** (2026-12-06, CEO 회고 ceo-d-7th) UI·기획 발굴이 '이 화면에서만'·'N곳'을 근거로 들면 `git grep` 사용처 수를 함께 적고, DECISIONS의 '알려진 한계'·반려 결정과 대조하는 열을 둔다(7차 #1 320 범례 말줄임은 #414 되돌림으로 알려진 한계, #2 밑줄 링크는 root-guide-links에도 있음 — 확인 없이 후보로 올라옴).
 - **C196** (2026-12-06, CEO ceo-d-8th) 발굴이 '기존 묶음에 동승'을 권고하면 DASHBOARD에서 그 묶음이 아직 열려 있는지(머지 여부) 먼저 확인한다(8차 'PIN 두 번 입력 → 12-17 묶음 동승' 권고 시 묶음은 이미 5.220으로 머지됨).
+- **C197** (2026-12-06, CEO 회고 ceo-d-9th) 발굴이 '정의만 있고 읽는 곳 0'·'기존 형식 재사용'을 근거로 들면 테스트·픽스처 사용처와 인용 형식 원문을 코드에서 그대로 옮긴다(9차 isBig은 golden 4곳 사용, 백업 표기 인용 불일치).
