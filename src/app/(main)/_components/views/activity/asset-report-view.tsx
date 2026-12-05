@@ -217,7 +217,7 @@ export function AssetReportView() {
 
   // 체험은 종가 응답을 데모 현재가 눈금으로 옮긴다(5.189 D5, 자산 변화 › 주식과 같은 값). 운영·preview는 그대로
   const stockRef = isTrialMode() ? anchorProfitRefToHeldPrices(assetData.stocks, yearlyRefData, dailyRefData) : { period: yearlyRefData, daily: dailyRefData };
-  const stockYearlyProfit = computePeriodStockProfitTotal(assetData.stocks, stockRef.period, stockRef.daily, exchangeRates);
+  const stockYearlyProfit = computePeriodStockProfitTotal(assetData.stocks, stockRef.period, stockRef.daily, exchangeRates, assetData.transactions);
   // 보유 주식 없으면 시세차익 0으로 즉시 확정(조회 대기 불필요)
   const stockYearlyReady = tickerList === "" || (yearlyRefData !== undefined && dailyRefData !== undefined && stockYearlyProfit !== null);
   const stockYearlyValue = tickerList === "" ? 0 : (stockYearlyProfit ?? 0);
