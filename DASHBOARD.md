@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-05 21:25 KST** · 운영 최신 **v5.214**(main 306571e, 5.217 #457 KST 계산 통일 — 운영 스모크 PASS, 반영 확인 10:55Z) · v5.213(43c56d9) 운영 스모크 PASS · v5.212 운영 스모크 PASS · 열린 릴리스 **5.210**(#440+#450 PR #443, 12-18 판독 후) · UI5 종결(재현 0/18)
+> **마지막 갱신: 2026-12-05 21:35 KST** · 운영 최신 **v5.215**(main 25f9e59, 5.218 #459·#460 — 배포 대기) · v5.214(306571e) 운영 스모크 PASS · v5.213(43c56d9) 운영 스모크 PASS · v5.212 운영 스모크 PASS · 열린 릴리스 **5.210**(#440+#450 PR #443, 12-18 판독 후) · UI5 종결(재현 0/18)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -24,7 +24,7 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
-| **5.218** [#459](https://github.com/BBplayworld/vaultfolio/issues/459)+[#460](https://github.com/BBplayworld/vaultfolio/issues/460) | 1월 결산 화면→연 결산 입구(1/1~1/10만) + 세금 일정 주식 태그 오표기 | **development** 20:20 · risk:low · [ceo-d-2110](issues/_discovery/2026-12-05-run/ceo-d-2110.md) | B 재현 확인 → A 9ada566·B 251e92e 개발 완료([PR #461](https://github.com/BBplayworld/vaultfolio/pull/461)) → qa PASS → CEO 조건부 승인(ui-review 대기) → **UI 검수 중** (목표 ≤12/20) |
+| **5.218** [#459](https://github.com/BBplayworld/vaultfolio/issues/459)+[#460](https://github.com/BBplayworld/vaultfolio/issues/460) | 1월 결산 화면→연 결산 입구(1/1~1/10만) + 세금 일정 주식 태그 오표기 | **development** 20:20 · risk:low · [ceo-d-2110](issues/_discovery/2026-12-05-run/ceo-d-2110.md) | B 재현 확인 → A 9ada566·B 251e92e 개발 완료([PR #461](https://github.com/BBplayworld/vaultfolio/pull/461)) → qa PASS → UI 승인 → CEO 승인 risk:low → **v5.215 머지 12-05**(25f9e59) | 배포·운영 스모크 |
 | **5.217** [#457](https://github.com/BBplayworld/vaultfolio/issues/457) | 날짜·연도 KST 계산 통일(A8 잔여+A7 축소, 출력 diff 0) | **development** 20:40 · risk:low · [ceo-d-2030](issues/_discovery/2026-12-05-run/ceo-d-2030.md) | 개발 완료([PR #458](https://github.com/BBplayworld/vaultfolio/pull/458), 462865e) → qa PASS → CEO 승인 risk:low → **v5.214 머지 12-05**(306571e) | 운영 스모크 PASS |
 | UI3 | 항목 1개 상세 탭 비중 바·칩 숨김(현금·대출·부동산·코인) | **12-18 판독 후 착수**(판독 오염 방지) · risk:low | 대기 |
 | **5.216** [#455](https://github.com/BBplayworld/vaultfolio/issues/455) | 자산 삭제 확인에 대상 이름 표시(confirm 문구만) | **development** 22:10 · risk:low · [ceo-d-2200](issues/_discovery/2026-12-05-run/ceo-d-2200.md) | 개발 완료([PR #456](https://github.com/BBplayworld/vaultfolio/pull/456), 9cbe258) → qa PASS → CEO 승인 risk:low → **v5.213 머지 12-05**(43c56d9) | 운영 스모크 PASS |
