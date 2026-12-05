@@ -1,5 +1,6 @@
 "use client";
 
+import { periodPresetFrom, type PeriodPreset } from "@/lib/asset/kst-period";
 import { useMemo, useState } from "react";
 import { ArrowLeftRight, Trash2, TrendingUp, TrendingDown, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -20,7 +21,7 @@ import { ASSET_THEME, PAGE_TITLE } from "@/config/theme";
 import type { Crypto, CryptoTransaction } from "@/types/asset";
 import { TxMemo } from "../tx-memo";
 
-type DatePreset = "1m" | "3m" | "1y" | "all";
+type DatePreset = PeriodPreset;
 type TypeFilter = "all" | "buy" | "sell";
 
 const DATE_PRESETS = [
@@ -34,15 +35,6 @@ const TYPE_FILTERS = [
   { value: "buy" as TypeFilter, label: "매수" },
   { value: "sell" as TypeFilter, label: "매도" },
 ];
-
-function presetFrom(preset: DatePreset): string {
-  if (preset === "all") return "0000-01-01";
-  const d = new Date();
-  if (preset === "1m") d.setMonth(d.getMonth() - 1);
-  else if (preset === "3m") d.setMonth(d.getMonth() - 3);
-  else if (preset === "1y") d.setFullYear(d.getFullYear() - 1);
-  return d.toISOString().split("T")[0];
-}
 
 interface CryptoPosition extends PositionLike {
   cryptoId: string;
@@ -69,7 +61,7 @@ export function CryptoTxView() {
 
   const coin = assetData.crypto.find((c) => c.id === target?.cryptoId);
 
-  const fromDate = presetFrom(datePreset);
+  const fromDate = periodPresetFrom(datePreset);
   const list = useMemo(() => {
     return (assetData.cryptoTransactions || [])
       .filter((t) => t.cryptoId === target?.cryptoId)
