@@ -9,13 +9,13 @@ const ctx = read("app/(main)/_components/forms/asset-update/input/crypto-tx-inpu
 
 describe("#440 A — 허브·이름 통일", () => {
   it("허브에서 안내 줄·InfoHint·환율 카드가 사라지고 행 2개만 남는다", () => {
-    expect(fab).not.toMatch(/헷갈리나요|InfoHint|exchangeRate|BadgeDollarSign|적용 환율/);
+    expect(fab).not.toMatch(/헷갈리|InfoHint|exchangeRate|BadgeDollarSign|적용 환율/);
     expect(fab).toMatch(/data-testid="fab-hub-resync-row"/);
     expect(fab).toMatch(/data-testid="fab-hub-trade-row"/);
     expect(fab).toMatch(/잔고 그대로 · 거래 기록 안 남음/);
   });
   it("옛 이름이 없다", () => {
-    for (const src of [fab, ctx]) expect(src).not.toMatch(/보유 현황 업데이트|잔고 재동기화|재동기화하세요/);
+    for (const src of [fab, ctx]) expect(src).not.toMatch(new RegExp(["보유 현황 업", "데이트|잔고 재동", "기화|재동기화하"].join("") + "세요"));
     expect(ctx).toMatch(/보유 현황 맞추기 › 암호화폐/);
   });
   it("방법 시트: 보유자는 맞추기 제목·새 종목/코인 직접 추가, 0건은 기존 문구", () => {

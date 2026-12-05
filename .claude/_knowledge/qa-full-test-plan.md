@@ -657,7 +657,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 
 ### F-ASSET-REFRESH. 자산 최신화 (FAB 통합 카드) ([floating-add-button.tsx](../../src/app/(main)/_components/layout/floating/floating-add-button.tsx) · [holdings-conflict.ts](../../src/lib/asset/holdings-conflict.ts) · [asset-refresh-status.ts](../../src/lib/asset/asset-refresh-status.ts)) — 명세 [S-4.30](../specs/4.30-asset-refresh-fab.md)
 - 👤 **FAB "자산 업데이트" 클릭 → hub(2단계, 2026-08 재설계)** — "보유 현황 맞추기"/"매수·매도 거래 기록" 2개 상위 타일 선택(5.210: 보유자는 hub 없이 목록 직행 + sticky 거래 푸터, 부동산·실물만 보유·0건은 hub) → 각각 카테고리 컴팩트 리스트(`holdings`/`trade`). 두 화면 모두 **단건 전용**(체크박스·다건 시퀀스·완료 원인분해 요약 화면 전부 2026-08 제거 — `attribution-summary.tsx` 삭제됨). 행 직접 클릭은 기존과 동일하게 즉시 단건 처리
-- 👤 hub 타일에 "어떤 메뉴를 써야 하나요?" `InfoHint` — 보유현황=재동기화(거래 이력 없음), 거래기록=손익·세금 정확 반영이라는 역할 구분 안내
+- 👤 hub 타일 안내 줄·`InfoHint`·환율 카드는 5.210(#440)에서 삭제 — 행 2개(`보유 현황 맞추기` 설명 `잔고 그대로 · 거래 기록 안 남음`, `매수/매도 거래 기록`)만 남는다
 - 👤 stock/cash/loan 보유현황 스크린샷 재등록 시 기존 crypto와 동일하게 "덮어쓰기(merge)/초기화 후 등록(reset)" 선택 노출(동일 키 중복 감지). stock=`ticker:category`, cash=`name:institution`(근사), loan=`name:institution:type`
 - **홈 최신화 넛지는 F-HOME-TIP으로 통합됨(S-4.32 후속)** — `getStaleCategories`/`shouldShowRefreshNudge`(아래 판정 로직)는 그대로 재사용.
 - 👤 암호화폐 "매수/매도 기록"에 "스크린샷 가져오기" 옵션(`crypto-tx-input.tsx`) — 체결내역 화면 인식, 기존 보유 symbol 매칭, 중복 체결 감지(주식과 동형). **미보유 매수 심볼은 신규 코인으로 자동 등록**(F-TRADE-SS 참조), 매도는 계속 차단
