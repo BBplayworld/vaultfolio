@@ -665,7 +665,8 @@ formatNarrowKRW(value, { signed?, tiny?, unit? }): string // (5.191) unit:"man" 
 calculateHoldingDays(purchaseDate): number  // 5.210 #450 D: KST 달력 날짜 차(오늘 0·어제 1·미래 0, 시각 무관)
 // 5.206: 미래 날짜는 0일. formatCurrency·formatShortCurrency(Decimal)는 -0 대신 "0원"
 // lib/asset/trade-date.ts: isRealCalendarDate(YYYY-MM-DD 실존 여부), normalizeTradeDate(raw, today) — 달력에 없는 날짜·미래 날짜는 today. isValidNewPurchaseDate가 isRealCalendarDate 사용
-formatHoldingPeriod(purchaseDate): string  // "1년 3개월" 형식
+formatHoldingPeriod(purchaseDate): string  // "1년 3개월" 형식 = formatPeriodBetween(매입일, 지금)
+formatPeriodBetween(from: Date, to: Date): string  // (5.234) 달력 기준 N년 N개월 N일, from>to면 "0일". 4개 상세 탭 보유 기간·대출 탭 경과/만기 지남/남음 공용(30일=1개월 근사 금지)
 ```
 
 ### utils.ts
@@ -1020,7 +1021,8 @@ COMPARE_PERIOD_LABEL · MARKET_INDEX_NAME(`코스피`/`S&P 500`)
 useCompareBasis() · useDailyRefToken() · useKospiPeerCodes() · useMarketIndexRefs(basis, enabled, token, periods?) · fetchMarketIndex
 // #4.90: useKospiPeerCodes(enabled = true) — false면 종목 마스터 청크를 불러오지 않음. useMarketEntryValue(period, visible, enabled) · values[]에 endDate·holiday 추가
 // lib/report/home-today.ts — pickTopCause(causes)(|amount| 최대, 동률 앞 항목) · weekTrendTitle(snapshots)(연속이면 최근 N일, 아니면 최근 기록 N일) · weekTrendDisplay(snapshots, today, liveNet)(5.202 #421: 마지막 행이 오늘이면 그 칸만 Hero 값 사본, 아니면 저장값 — 저장 0)
-// lib/report/hero-cause-display.ts(5.153 #304) — 홈 Hero·원인 행 표시 글자 단일 출처: formatHeroDelta(Δ)(`▲ +`/`▼ −`, U+2212) · formatHeroPct(pct)(5.155: `+1.2%`/`−1.2%`, 표시값 0.0은 부호 없음) · formatSignedShort(v)(부호+formatShortCurrency) · heroManwon(Δ)(0 방향 버림 만원) · allocateManwon(amounts, total)(만원 정수 최대 나머지 배분, 0만원·부호 반전 금지, 막히면 절댓값 큰 행) · heroCauseTexts(amounts, Δ)(행 합 = Hero). 엔진 fmtManwon·AttributionDisplayItem.text(AI·결산·home-today용)는 그대로 — 합계·내역이 한 카드에 같이 보이면 표시 단계에서 이 배분을 쓴다
+// lib/cloud-sync/format-synced-at.ts(5.234) — formatSyncedAt(iso, now?): 동기화 창 마지막 동기화 글자 `오늘 15:12`/`어제 15:12`/`12/3 15:12`(해 다르면 `2025/12/3 15:12`), KST 달력일 차 판정, 없음·오류 `-`. 표시 전용(저장 형식 diff 0)
+// lib/report/hero-cause-display.ts(5.153 #304) — 홈 Hero·원인 행 표시 글자 단일 출처: formatHeroDelta(Δ)(`▲ +`/`▼ −`, U+2212) · formatHeroPct(pct)(5.155: `+1.2%`/`−1.2%`, 표시값 0.0은 부호 없음) · heroPct(delta, start)(5.234 — 순자산 증감률 단일 규칙: 시작값 ≤ 0·비유한이면 null=% 숨김, 아니면 delta÷start×100. 홈·일·주·월·연·결산·허브 7곳 공용, 표기는 formatHeroPct만) · formatSignedShort(v)(부호+formatShortCurrency) · heroManwon(Δ)(0 방향 버림 만원) · allocateManwon(amounts, total)(만원 정수 최대 나머지 배분, 0만원·부호 반전 금지, 막히면 절댓값 큰 행) · heroCauseTexts(amounts, Δ)(행 합 = Hero). 엔진 fmtManwon·AttributionDisplayItem.text(AI·결산·home-today용)는 그대로 — 합계·내역이 한 카드에 같이 보이면 표시 단계에서 이 배분을 쓴다
 // feature-usage pickRecommendedFeature(assetData, excludeIds?) · home-tip pickHomeTip({suppressFeatureIds}) — dismiss 기록 없이 이번 판정에서만 제외
 // market-compare-view listPeriodFromInit(init) — init.period "day" → 하루, 그 밖 1주
 ```
