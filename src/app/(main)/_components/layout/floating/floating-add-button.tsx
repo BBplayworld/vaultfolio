@@ -431,7 +431,7 @@ export function FloatingAddButton() {
               {holdingsView.rows.map(({ type, label, icon: Icon, navigateTab }, i) => {
                 const held = holdingsView.isHeld(type);
                 const checked = isRefreshCategory(type) && held && holdingsView.today.has(type);
-                const sub = type === "yearly-net-asset" ? "기록" : !held ? "추가" : checked ? "오늘 맞춤" : "맞추기";
+                const sub = type === "yearly-net-asset" ? "기록" : !held || type === "real-estate" || type === "physical" ? "추가" : checked ? "오늘 맞춤" : "맞추기";
                 return (
                   <div key={type} className="contents">
                     <div

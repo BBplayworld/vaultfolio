@@ -33,6 +33,9 @@ describe("#440 A — 허브·이름 통일", () => {
   it("목록 보조줄 이름은 맞추기", () => {
     expect(fab).toMatch(/"오늘 맞춤" : "맞추기"/);
   });
+  it("부동산·실물은 보유해도 보조줄이 추가(신규 폼으로 열리므로)", () => {
+    expect(fab).toMatch(/!held \|\| type === "real-estate" \|\| type === "physical" \? "추가"/);
+  });
   it("methodHeld는 표시 전용 — handleMethodSelect 본문에서 읽지 않고 track 호출은 3곳 그대로", () => {
     const body = fab.slice(fab.indexOf("const handleMethodSelect"), fab.indexOf("const selectedAsset"));
     expect(body).not.toMatch(/methodHeld/);
