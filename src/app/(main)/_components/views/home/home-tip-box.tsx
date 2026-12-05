@@ -14,7 +14,7 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { useCloudSync } from "@/lib/cloud-sync/cloud-sync-provider";
 import { exportAssetData } from "@/lib/asset/asset-storage";
 import { EXPORT_STALE_MSG } from "@/hooks/use-data-export";
-import { markNudgeShown } from "@/lib/asset/backup-status";
+import { markNudgeShown, isPersistDenied } from "@/lib/asset/backup-status";
 import { markRefreshNudgeShown } from "@/lib/asset/asset-refresh-status";
 import { markTaxNoticeDismissed } from "@/lib/tax-utils";
 import { dismissTip, isTipDismissed, runFeatureEntry } from "@/lib/feature-usage";
@@ -245,13 +245,17 @@ function settlementTipTitle(w: SettlementWindow, today: string): ReactNode {
   return <>{nowrap(formatSettlementPoint(w.startDate, w.startLegacy ? w.start!.month : undefined))} 이후 변화를 볼 수 있어요</>;
 }
 
+// 백업 팁 설명 — 저장 보호 거부 기기(5.220)는 정리될 수 있다는 사실을 앞세운다
+export const BACKUP_TIP_DESC = "자산 기록은 이 기기에만 저장돼요. 브라우저 데이터를 지우면 복구할 수 없어요.";
+export const BACKUP_TIP_DESC_PERSIST_DENIED = "이 브라우저는 저장 공간 보호를 허용하지 않았어요. 브라우저가 정리하면 자산 기록이 사라질 수 있으니 백업해 두세요.";
+
 function contentOf(tip: HomeTip) {
   if (tip.kind === "backup") {
     return {
       Icon: ShieldAlert,
       badgeLabel: "백업",
       title: tip.days === null ? "아직 백업한 적이 없어요" : `백업한 지 ${tip.days}일 지났어요`,
-      description: "자산 기록은 이 기기에만 저장돼요. 브라우저 데이터를 지우면 복구할 수 없어요.",
+      description: isPersistDenied() ? BACKUP_TIP_DESC_PERSIST_DENIED : BACKUP_TIP_DESC,
     };
   }
   if (tip.kind === "tax") {
