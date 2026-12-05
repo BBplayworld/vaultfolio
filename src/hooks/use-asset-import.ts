@@ -8,6 +8,8 @@ import { useProfitBasisStore } from "@/stores/profit-basis-store";
 import { skipAllTutorialSteps } from "@/lib/local-storage";
 import { tutorialStore } from "@/stores/tutorial/tutorial-store";
 import { useAssetData, notifyAssetUserEdit } from "@/contexts/asset-data-context";
+import { useCloudSync } from "@/lib/cloud-sync/cloud-sync-provider";
+import { requestImport } from "@/stores/import-confirm-store";
 import { useAssetNavigation } from "@/app/(main)/_components/layout/navigation/navigation-context";
 
 /**
@@ -17,6 +19,7 @@ import { useAssetNavigation } from "@/app/(main)/_components/layout/navigation/n
 export function useAssetImport() {
   const { bumpSnapshotVersion, initAndSync } = useAssetData();
   const { navigate } = useAssetNavigation();
+  const cs = useCloudSync();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
 
@@ -25,7 +28,12 @@ export function useAssetImport() {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (fileInputRef.current) fileInputRef.current.value = ""; // 같은 파일 재선택 허용(확인 대기 중에도 file 참조는 유지)
+    // 동기화 연결(armed) 상태면 확인창 통과 후에만 적용 — 취소 시 apply·push 0 (#462)
+    requestImport(cs.status === "armed", () => { void runImport(file); });
+  };
 
+  const runImport = async (file: File) => {
     setIsImporting(true);
     try {
       const { assetData: imported, snapshotRestored, physicalKept } = await importAssetData(file);
