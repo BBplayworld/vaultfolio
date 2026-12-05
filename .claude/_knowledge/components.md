@@ -519,7 +519,7 @@ InputOTP, InputOTPGroup, InputOTPSlot
 **Button** (`button.tsx`): 기본 누름 피드백 `active:not-disabled:scale-[0.96]` 내장. `link` 변형·`static` prop(`<Button static>`) 전달 시 scale 비활성. 전환은 `transition-[color,box-shadow,transform] duration-150 ease-out`(transition-all 금지). 의미색은 `variant="brand"`(확인·제출) 등 CLAUDE.md 규칙 준수.
 
 > **폴리시 공통(design-system.md §6)**: shadcn 프리미티브(toggle/switch/dialog/sidebar)는 `transition-all` 대신 변하는 속성만 명시. 작은 닫기 버튼은 `after:absolute after:-inset-*`로 40×40 히트영역 확보.
-- **카드 수정·삭제 버튼 접근성(5.215)**: cash·loan·real-estate·crypto 탭 `Button`에 `aria-label={`${이름} 수정|삭제`}`·testId `{cash|loan|re|crypto}-{edit|delete}-{id}`, 히트 40px = 수정 `relative after:absolute after:-inset-y-[5px] after:-left-[6px] after:-right-1` / 삭제 좌우 반대(gap 8px 정중앙에서 겹침 0). stock-tab·`cardActionButton` 토큰은 미적용. 절세 시뮬 -/+는 라벨만. 현금 `cash-fx-row` ≤360px 2줄(`cash-fx-per10`), 성적표 `grow-row-toggle` 3열 4.25rem 고정.
+- **카드 수정·삭제 버튼 접근성(5.215)**: cash·loan·real-estate·crypto 탭 `Button`에 `aria-label={`${이름} 수정|삭제`}`·testId `{cash|loan|re|crypto}-{edit|delete}-{id}`, 히트 40px = 수정 `relative after:absolute after:-inset-y-[5px] after:-left-[6px] after:-right-1` / 삭제 좌우 반대(gap 8px 정중앙에서 겹침 0). stock-tab·`cardActionButton` 토큰은 미적용. 절세 시뮬 -/+는 라벨만. 현금 `cash-fx-row` ≤360px 2줄(`cash-fx-per10`).
 
 ---
 
