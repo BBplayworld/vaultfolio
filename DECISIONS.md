@@ -1088,3 +1088,5 @@
 - 5.226 = #476 + 동승 #477: (a) net-asset-chart 렌더 중 저장소 setItem 제거(재현 무관), (b) 849행 getUTCDay·saturdayStr=todayStr−1(qa TZ 재현 PASS 시만). 동승 시 medium(CEO 승인). 분리 커밋, #476 먼저 PASS·동승 미완이면 #476만 머지 후 동승분 다음 버전(≤12/20). 저장 키·스키마·동기화 diff 생기면 high·제외. 대표 승인 0건.
 - 2026-12-06 01:05 KST 5.226(#476) CEO 승인 → squash main e00b91d 표시 v5.224. #477은 결론 3에 따라 5.228로 이관.
 - 2026-12-06 01:25 KST 5.227(#478) CEO 승인 → squash main d21c147 표시 v5.225.
+- 2026-12-06 01:45 KST 5.228(#477) CEO 승인(medium) → squash main af65b23 표시 v5.226.
+- 2026-12-06 01:45 KST CEO 발굴 3차(ceo-d-3rd): 5.229 = #482 거래내역 삭제 확인창 6개 Dialog 통일(delete-rollback-dialog 재사용, UI 승인 필수) + #483 엔화 이력 0 검증(qa 재현 선행, getRatesForDate 통화별 대체 필수, 576 동승). low. 컷 순서 576 → #483 → '기록 삭제' 창. ≤12/12, 컷 12/20.
