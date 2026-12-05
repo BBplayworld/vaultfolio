@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCloudSync } from "@/lib/cloud-sync/cloud-sync-provider";
 import { SyncQr } from "./sync-qr";
+import { ForgetConfirmDialog } from "./forget-confirm-dialog";
 import { SyncSetupAnimation } from "../../pwa/pwa-guide-illustrations";
 import { SYNC_MENU_SECURITY_DESC } from "@/config/security-copy";
 
@@ -63,6 +64,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
   const [busy, setBusy] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const [confirmPull, setConfirmPull] = useState(false);
+  const [confirmForget, setConfirmForget] = useState(false); // '이 기기 연결 끊기' 확인(5.220)
 
   useEffect(() => {
     if (open) {
@@ -71,6 +73,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
       setBusy(false);
       setShowQr(false);
       setConfirmPull(false);
+      setConfirmForget(false);
     }
   }, [open]);
 
@@ -110,6 +113,12 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
     else toast.error(r.message);
   };
 
+  const doForget = () => {
+    setConfirmForget(false);
+    cs.forget();
+    toast.success("이 기기의 연결을 끊었어요.");
+  };
+
   const shareLink = async () => {
     const link = cs.syncLink;
     if (!link) return;
@@ -137,6 +146,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) resetLocal(); }}>
       <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto touch-pan-y">
         <DialogHeader className="text-left">
@@ -222,7 +232,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
             <Button variant="brand" className="w-full" onClick={doUnlock} disabled={busy || !passphrase}>
               {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Lock className="mr-2 size-4" />} 잠금 해제
             </Button>
-            <Button variant="ghost" size="sm" className="w-full text-sm text-muted-foreground" onClick={cs.forget}>
+            <Button variant="ghost" size="sm" className="w-full text-sm text-muted-foreground" onClick={() => setConfirmForget(true)}>
               이 기기 연결 끊기(다른 금고로 새로 시작)
             </Button>
           </div>
@@ -331,7 +341,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
                   </div>
                 </div>
               )}
-              <Button variant="ghost" size="sm" className="text-sm text-muted-foreground" onClick={cs.forget}>
+              <Button variant="ghost" size="sm" className="text-sm text-muted-foreground" onClick={() => setConfirmForget(true)}>
                 <Lock className="mr-1.5 size-3.5" /> 이 기기 연결 끊기
               </Button>
             </div>
@@ -339,5 +349,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
         )}
       </DialogContent>
     </Dialog>
+    <ForgetConfirmDialog open={confirmForget && open} onOpenChange={setConfirmForget} onConfirm={doForget} />
+    </>
   );
 }
