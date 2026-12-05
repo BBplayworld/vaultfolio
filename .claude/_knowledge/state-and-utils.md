@@ -182,14 +182,13 @@ findDuplicateTransaction<T>(transactions: T[], assetIdKey: keyof T, {assetId,dat
 resolveTaxTags(assetData): Map<TaxTag, string>   // 보유 자산 → 세금 태그 + 근거 문구("상가·사무실 1건 보유")
 computeForeignRealizedGain(assetData, year, rates)  // 해외주식 당해 실현손익 KRW 통산 → { gainKrw, sellCount, estimated, excludedCount, overDeduction } | null  // #436: 종목별 기록 이전 보유분 역산(deriveBaseSnapshot)·fillBaseRateForBuy·원가 불명 제외·연금계좌 제외
 getEventsForMonth(month): readonly TaxEvent[]
-getMyEvents(events, tags): TaxEvent[]            // 교집합(common 포함) — 캘린더 "내 세금" 필터
 taxEntryTarget(assetData, today?): "simulator"|"schedule"  // #436 허브 세금 행 진입(시즌·후보≥1·임박 일정 없음 → 시뮬 직행)
 taxEntryLine(assetData, today?): {dueLabel,title,imminent}|null  // 4.89 상세 허브 세금 행 보조줄(파생 일정 1건, 홈 팁 닫기 무관)
 sortPastDueLast(events, month, today?): TaxEvent[]  // 4.92 세금 화면 이번 달 — 마감 지난 항목을 아래로(안정 정렬, dueEndDate 재사용)
 getAssetDrivenHighlights(assetData, today?, limit=3): TaxEventMatch[]  // 홈 배너 전용 — common 전용 항목 제외.
   // 정렬 = 이번 달 우선 → 같은 달 내 high 우선(#4.29). 이번 달 항목 중 마감 지난 것 제외 — 내부 dueEndDate(event, year)가
   // dueLabel 마지막 "M/D"를 마감일로 해석("~10/25"→10-25, "12/1~12/15"→12-15), 날짜 없는 라벨("2월 급여")은 null=월말까지 유지
-isTaxNoticeDismissed() / markTaxNoticeDismissed() / shouldShowTaxNotice(assetData)
+isTaxNoticeDismissed() / markTaxNoticeDismissed()
 isImminentTaxMatch(match, today?)                 // 이번 달 일정 && 마감일이 오늘~+6일(KST) — 홈 팁 임박 세금(#4.36)
 todayKst() / currentMonthKst()                   // KST YYYY-MM-DD / YYYY-MM — 거래 입력(주식·대출·현금) 기본 날짜·max의 단일 출처(#4.35, UTC toISOString 금지)
 isForeignStock(stock)                            // category==="foreign" 또는 currency!=="KRW" (export, S-4.31에서 UI도 재사용)
@@ -657,7 +656,6 @@ formatHoldingPeriod(purchaseDate): string  // "1년 3개월" 형식
 
 ```typescript
 cn(...inputs: ClassValue[]): string     // clsx + tailwind-merge
-getInitials(str): string                // "홍길동" → "홍"
 ```
 
 ### analytics/ga.ts (`src/lib/analytics/ga.ts`, S-4.28 · 4.41 #68 단순화) — GA4 계측 **단일 진입점**
