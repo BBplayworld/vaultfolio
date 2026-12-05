@@ -38,6 +38,7 @@ import { DAY_EMPTY_MESSAGE, useDayHero } from "./use-day-hero";
 import { PeriodBars, type PeriodBar } from "./period-bars";
 import { prevRecordBefore } from "./week-attribution";
 import { deleteConfirmMessage } from "@/lib/delete-confirm";
+import { kstTodayString } from "@/lib/asset/import-inherit";
 
 // 막대 카드 도움말(5.191)
 const DAY_BARS_HINT = "기록한 날마다 한 칸이에요. 막대 높이는 그날 순자산, 위 숫자는 바로 앞 기록보다 늘거나 줄어든 금액이에요. 오늘 칸은 지금 값이에요";
@@ -104,8 +105,8 @@ function YearlyNetAssetForm({ editData, onClose }: YearlyNetAssetFormProps) {
 
   const form = useForm<YearlyNetAsset>({
     resolver: zodResolver(yearlyNetAssetSchema),
-    defaultValues: editData ? yearlyEditDefaults(editData, new Date().getFullYear()) : {
-      year: new Date().getFullYear() - 1,
+    defaultValues: editData ? yearlyEditDefaults(editData, kstYear()) : {
+      year: kstYear() - 1,
       netAsset: 0,
       note: "",
     },
@@ -213,7 +214,7 @@ function useDailySnapshots(snapshotVersion: number): { month: DailyAssetSnapshot
       const raw = localStorage.getItem(STORAGE_KEYS.dailySnapshots);
       if (!raw) return;
       const all: DailyAssetSnapshot[] = JSON.parse(raw);
-      const currentMonth = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0].substring(0, 7);
+      const currentMonth = kstTodayString().substring(0, 7);
       const sundayRemoved = all.filter(s => new Date(s.date).getDay() !== 0);
       if (sundayRemoved.length !== all.length) {
         localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(sundayRemoved));
@@ -233,7 +234,7 @@ function useRecordStats(snapshotVersion: number): RecordStats | null {
       const raw = localStorage.getItem(STORAGE_KEYS.dailySnapshots);
       const all: DailyAssetSnapshot[] = raw ? JSON.parse(raw) : [];
       if (all.length === 0) return;
-      const todayStr = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+      const todayStr = kstTodayString();
       setStats(computeRecordStats(all.map(s => s.date), todayStr, listArchivedDates()));
     } catch { /* 무시 */ }
   }, [snapshotVersion]);
@@ -296,7 +297,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
     setEditingItem(undefined);
   };
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = kstYear();
 
   // 올해 항목은 saveSnapshots에서 종가 기준으로 자동 upsert됨
   const allYearlyData = [...yearData.yearlyNetAssets].sort((a, b) => a.year - b.year);
@@ -348,7 +349,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
 
   // 연 탭 올해 결산(5.124) — 작년 값(또는 전년 12월 기록) → 올해 enrich 월 → 오늘 체인을 3묶음 + 월 기록 전 기간 행으로. 합계 = Hero 증감.
   // 읽기 전용 계산(저장 0). 올해 항목이 없으면 블록 없음
-  const todayKst = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+  const todayKst = kstTodayString();
   const yearSettle = useMemo(() => {
     if (!view || activeView !== "yearly") return null;
     try {
