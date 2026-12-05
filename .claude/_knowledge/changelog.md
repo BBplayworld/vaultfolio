@@ -4,6 +4,23 @@
 
 ---
 
+## 2026-12-06 (5.233 qa·UI 수정)
+### qa FAIL·UI 수정 반영 (issue-5.233)
+- 올해·미래 연도·오류 시 기존 연도 안내 숨김, 메모 20자 말줄임. 자산 5폼 `noValidate`(한국어 오류 노출)·기존 미래 날짜 수정 시 날짜 칸 안내(`isExistingFutureDate`). PIN 불일치 문구 띄어쓰기·2단계 설명 `PIN_CONFIRM_DESC`. KB 일괄 등록
+
+## 2026-12-06 (5.233 C)
+### 앱 잠금 PIN 설정 2회 입력 확인 (issue-5.233, #493, risk:medium)
+- 왜: PIN을 한 번만 받아 오타 시 모르는 PIN으로 잠길 수 있었다. 설정 창에서 첫 입력 후 '다음' → 'PIN 한 번 더 입력' → 일치 시에만 저장, 불일치는 안내 후 처음부터(`lib/pwa/pin-confirm.ts` `resolvePinConfirm`). `app-lock.ts` 저장 방식·키·검증, 해제 흐름 diff 0
+
+## 2026-12-06 (5.233 B)
+### 자산 매입일·대출일 미래 날짜 차단 (issue-5.233, #492, risk:low)
+- 왜: 미래 매입일이면 올해 배당 합이 0원, 실물 매입이 결산 짝짓기에서 빠졌다(qa 재현). 입력 5곳(주식·코인·부동산·실물 매입일, 대출일)에 `max`=KST 오늘 + 제출 시 `isBeyondEntryMax` 검사·'오늘이나 그 이전 날짜를 골라 주세요'(`lib/asset/import-inherit.ts` `maxEntryDate`·`isBeyondEntryMax`·`FUTURE_DATE_MESSAGE`)
+- 기존 미래 날짜 데이터는 읽기·표시 그대로, 수정 시 원래 값까지는 허용(더 늦추면 차단). 읽기 스키마·저장 키 diff 0. 거래 역산 기준일은 미재현이라 제외
+
+## 2026-12-06 (5.233 A)
+### 작년 말 순자산 폼 검증 강화 (issue-5.233, #491, risk:low)
+- 폼 전용 `yearlyNetAssetInputSchema`(`lib/asset/yearly-input.ts`): 음수 허용·0 저장 차단·올해 연도 차단·연도 오류 한국어·기존 연도 안내 1줄. `NumberInput`에 opt-in `allowNegative`(이 폼만). 저장 키·읽기 스키마·addYearlyNetAsset·올해 자동 기록 diff 0
+
 ## 2026-12-06 (5.232)
 ### 성적표 종목 행 막대 시작 x 정렬 (issue-5.232, #489, risk:low)
 - 왜: % 열이 `minmax(3.625rem,auto)`라 행마다 열 폭이 달라 막대 시작 x가 어긋났다(320 156.0 vs 152.1, 375 187.0 vs 183.1)

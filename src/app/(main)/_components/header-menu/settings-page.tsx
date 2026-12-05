@@ -43,6 +43,7 @@ import { PROFIT_BASIS_COPY, type ProfitBasis } from "@/lib/finance/profit-utils"
 import { useAssetData } from "@/contexts/asset-data-context";
 import { useCloudSync } from "@/lib/cloud-sync/cloud-sync-provider";
 import { MENU_COLUMN, MENU_ROW, MENU_ROW_DESTRUCTIVE, MENU_SECTION_LABEL, MENU_ICON, MENU_LABEL, MENU_DESC, menuBadge } from "./menu-styles";
+import { PIN_CONFIRM_DESC, PIN_MISMATCH_MESSAGE, resolvePinConfirm } from "@/lib/pwa/pin-confirm";
 import { isPwaAuthEnabled, setPwaAuthPin, disablePwaAuth, verifyPwaAuthPin, APP_LOCK_ENABLE_DESC } from "@/lib/pwa/app-lock";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
 import { NotifySection } from "./notify-section";
@@ -63,6 +64,7 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
   const [showAuthDialog, setShowAuthDialog] = useState(false);
   const [authMode, setAuthMode] = useState<"enable" | "disable">("enable");
   const [authPin, setAuthPin] = useState("");
+  const [firstPin, setFirstPin] = useState<string | null>(null); // 설정 시 첫 입력(확인 단계 진입 후 값)
   const [pwaAuthEnabled, setPwaAuthEnabled] = useState(false);
 
   const [mounted, setMounted] = useState(false);
@@ -168,6 +170,7 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
 
   const handleToggleAuth = () => {
     setAuthPin("");
+    setFirstPin(null);
     setAuthMode(pwaAuthEnabled ? "disable" : "enable");
     setShowAuthDialog(true);
   };
@@ -178,6 +181,21 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
       return;
     }
     if (authMode === "enable") {
+      const step = resolvePinConfirm(firstPin, authPin);
+      if (step.kind === "ask-again") {
+        setFirstPin(step.first);
+        setAuthPin("");
+        setTimeout(() => otpRef.current?.focus(), 100);
+        return;
+      }
+      if (step.kind === "mismatch") {
+        toast.error(PIN_MISMATCH_MESSAGE);
+        track("app_lock", { method: "enable", result: "pin_mismatch" });
+        setFirstPin(null);
+        setAuthPin("");
+        setTimeout(() => otpRef.current?.focus(), 100);
+        return;
+      }
       await setPwaAuthPin(authPin);
       setPwaAuthEnabled(true);
       toast.success("앱 잠금이 활성화되었습니다.");
@@ -325,7 +343,7 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
             </DialogTitle>
             <DialogDescription>
               {authMode === "enable"
-                ? APP_LOCK_ENABLE_DESC
+                ? (firstPin !== null ? PIN_CONFIRM_DESC : APP_LOCK_ENABLE_DESC)
                 : "현재 PIN을 입력하여 앱 잠금을 해제합니다."}
             </DialogDescription>
           </DialogHeader>
@@ -333,7 +351,7 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
           <div className="flex flex-col items-center justify-center space-y-4 py-4">
             <div className="flex flex-col items-center gap-3 space-y-2">
               <Label className="text-sm font-medium">
-                PIN (4자리)
+                {authMode === "enable" && firstPin !== null ? "PIN 한 번 더 입력" : "PIN (4자리)"}
               </Label>
               <InputOTP ref={otpRef} maxLength={4} value={authPin} onChange={setAuthPin}>
                 <InputOTPGroup>
@@ -354,7 +372,7 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
               disabled={authPin.length !== 4}
               type="button"
             >
-              {authMode === "enable" ? "설정 완료" : "앱 잠금 해제"}
+              {authMode === "enable" ? (firstPin === null ? "다음" : "설정 완료") : "앱 잠금 해제"}
             </Button>
             <Button variant="secondary" size="lg" onClick={() => setShowAuthDialog(false)}>
               취소

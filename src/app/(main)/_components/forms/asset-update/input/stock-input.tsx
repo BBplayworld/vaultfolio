@@ -6,6 +6,7 @@ import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { useState, useEffect } from "react";
 import { countAssets, trackAssetSave } from "@/lib/analytics/ga";
 import { useForm } from "react-hook-form";
+import { FUTURE_DATE_MESSAGE, isBeyondEntryMax, isExistingFutureDate, kstTodayString, maxEntryDate } from "@/lib/asset/import-inherit";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Search, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -106,6 +107,11 @@ function StockForm({ editData, onClose }: StockFormProps) {
   };
 
   const onSubmit = async (data: Stock) => {
+    const today = kstTodayString();
+    if (isBeyondEntryMax(data.purchaseDate, today, editData?.purchaseDate)) {
+      form.setError("purchaseDate", { message: FUTURE_DATE_MESSAGE });
+      return;
+    }
     // 1차: 신규 입력 시 조회를 하지 않은 경우 등록 차단
     if (!editData && !isUnlisted && lookupState === "idle") {
       toast.error("티커 조회를 먼저 진행해주세요.");
@@ -218,7 +224,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="category"
@@ -472,7 +478,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
               <FormLabel>매수일 *</FormLabel>
               <FormControl>
                 <Input
-                  type="date"
+                  type="date" max={maxEntryDate(kstTodayString(), editData?.purchaseDate)}
                   className="w-full text-sm"
                   name={field.name}
                   ref={field.ref}
@@ -486,6 +492,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
               {!editData && (
                 <FormDescription className="break-keep text-pretty">기본값은 올해 1월 1일이에요. 실제 매수일을 알면 수정해 주세요.</FormDescription>
               )}
+              {isExistingFutureDate(editData?.purchaseDate, kstTodayString()) && <FormDescription className="text-pretty break-keep">{FUTURE_DATE_MESSAGE}</FormDescription>}
               <FormMessage />
             </FormItem>
           )}

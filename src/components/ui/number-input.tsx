@@ -12,10 +12,11 @@ interface NumberInputProps extends Omit<React.InputHTMLAttributes<HTMLInputEleme
   quickButtons?: { label: string; value: number }[];
   allowDecimals?: boolean; // 소숫점 허용 여부
   maxDecimals?: number; // 허용할 최대 소숫점 자리수
+  allowNegative?: boolean; // 음수 허용(정수 모드, 맨 앞 `-` 1개) — 기본 off, opt-in 폼에서만
 }
 
 export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
-  ({ value = 0, onChange, quickButtons, allowDecimals = false, maxDecimals, className, ...props }, ref) => {
+  ({ value = 0, onChange, quickButtons, allowDecimals = false, maxDecimals, allowNegative = false, className, ...props }, ref) => {
     const [displayValue, setDisplayValue] = useState("");
 
     useEffect(() => {
@@ -64,7 +65,8 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         onChange?.(numValue);
       } else {
         // 정수만 입력: 숫자와 콤마만 허용
-        const cleanValue = inputValue.replace(/[^\d,]/g, "");
+        const negative = allowNegative && inputValue.trimStart().startsWith("-");
+        const cleanValue = (negative ? "-" : "") + inputValue.replace(/[^\d,]/g, "");
         setDisplayValue(cleanValue);
 
         const numValue = parseNumberFromCommas(cleanValue);
