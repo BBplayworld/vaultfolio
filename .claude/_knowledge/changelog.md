@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-06 (5.227)
+### 홈 7일 카드 x축 날짜 라벨 (issue-5.227, #478, risk:low)
+- 왜: 좁은 폭(<768)에서 `MM-DD (요일)`이 칸을 넘치거나 날짜 중간에서 접혔다
+- `dashboard.tsx` WeekTrendCard 라벨을 날짜/(요일) 2 span으로 분리(<768 2줄·11px, 375↑ 12px, md↑ 한 줄), 칸 `min-w-0`. textContent 불변
+- 요일 계산 `weekdayKo`(`getUTCDay`)로 기기 시간대 무관(KST 결과 불변). 저장·동기화·서버 전송 diff 0
+
 ## 2026-12-06 (5.226)
 ### 동승 #477: 일별 스냅샷 요일 판정 UTC화 (risk:medium)
 - 왜: 음수 시간대에서 `new Date("YYYY-MM-DD").getDay()`가 전날로 판정돼 월요일 행이 일요일로 오판 → 차트 effect가 저장소 원본을 덮어써 행 삭제, 저장 분기는 토요일 키를 오염
