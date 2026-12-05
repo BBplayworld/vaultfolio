@@ -24,9 +24,9 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
-| **5.224** [#472](https://github.com/BBplayworld/vaultfolio/issues/472) | 결산 창 리허설 결함 D1·D2 수정 | 개발 중(issue-5.224, main 4da3009) · risk:medium · 목표 ≤12/20 반영 | 구현 → PR → qa+ui-review → CEO |
+| **5.224** [#472](https://github.com/BBplayworld/vaultfolio/issues/472) | 결산 창 리허설 결함 D1·D2 수정 | PR [#473](https://github.com/BBplayworld/vaultfolio/pull/473) head 9fc0e8b · D1 체험 1/5 월·연 끝값 547,233,133 일치 · qa+ui-review 중 · risk:medium | qa+ui-review → CEO |
 | **리허설** | 결산 창 리허설(시계 6 × 형태 6 × 2폭, 72셀) | **완료** — 실보유자 5형태 결함 0, D1(체험·데모 연/월 끝값 불일치)·D2(1월 연도 라벨 잘림) → 5.224 · 관찰 O1(12월 기록 21일 이전 보유자 12월 결산 미열림)·O3(연금 세금 팁 우선)은 CEO 판정 대기 · [qa-rehearsal](issues/_discovery/2026-12-06-run/qa-rehearsal.md) | 5.224 |
-| **5.223** [#468](https://github.com/BBplayworld/vaultfolio/issues/468) | 잠금 화면 용어 PIN 통일·40px·Dialog 설명 break-keep 기본값·선택창 1줄 | PR [#471](https://github.com/BBplayworld/vaultfolio/pull/471) · qa FAIL(설치 카드 break-normal → 웰컴 줄바꿈 변화) → 수정 a758ebf → qa 증분·ui-review 중 · risk:low | qa 증분 → main 병합 → CEO |
+| **5.223** [#468](https://github.com/BBplayworld/vaultfolio/issues/468) | 잠금 화면 용어 PIN 통일·40px·Dialog 설명 break-keep 기본값·선택창 1줄 | PR [#471](https://github.com/BBplayworld/vaultfolio/pull/471) head e339a50(main v5.220 병합·ui 수정 2건) · qa 증분·ui 재검수 중 · risk:low | qa+ui → CEO |
 | **5.222** [#469](https://github.com/BBplayworld/vaultfolio/issues/469) | 첫 로드에서 종목 마스터 분리(축소)·로고 5xx 깜빡임 | **v5.220 머지 12-05 14:28Z**(4da3009, head f8525ac) · qa PASS(지표② 400KB는 기준 오류로 CEO 충족 판정, 실측 -235KB gz) · CEO 승인 · risk:medium | 운영 스모크 PASS · 판독 경계 2026-12-05 23:29:59 KST |
 | **5.220** [#466](https://github.com/BBplayworld/vaultfolio/issues/466) | 저장 보호 묶음(거부 기기 백업 안내·미동기화 가져오기 확인·연결 끊기 확인·PIN 분실·삭제 전 백업·동기화 창 40px) | **v5.219 머지 12-06 01:00**(8e61b34, head 234fbcb) · qa FAIL→수정→PASS·ui 재검수 승인·CEO 보류(C25)→수정→승인 · risk:medium | 운영 스모크 PASS(14:00~14:20Z) |
 | **5.221** [#464](https://github.com/BBplayworld/vaultfolio/issues/464) | 항목 1개 상세 정리(UI3)·B3/B4·A7 잔여·다크 삭제 버튼 대비·로고 실패 처리 | **v5.218 머지 12-05 23:05**(970d367, head a40f271) · qa PASS·증분 PASS·UI 승인·CEO 승인 · risk:medium | 운영 스모크 PASS(13:33~13:50Z) |
