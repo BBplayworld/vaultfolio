@@ -36,6 +36,7 @@ import { getReportTab, setReportTab, type ReportTab } from "./report-tab";
 import { useStockLabels } from "@/hooks/use-stock-labels";
 import { buildGrowBoards, growStatus as growStatusOf } from "@/lib/asset/grow-kinds";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
+import { kstTodayString } from "@/lib/asset/import-inherit";
 
 // 부호 색상 텍스트 (상승=빨강/하락=파랑)
 /** 0(−0·0.0% 반올림 포함)은 부호·손익색 없이 — 손실인데 `+0원`으로 보이던 표기 정리 */
@@ -274,7 +275,7 @@ export function AssetReportView() {
   );
 
   // 기록 스트릭·기록률 (습관 축 입력 — 30일 원본 + 장기 아카이브에서 파생)
-  const todayStr = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+  const todayStr = kstTodayString();
   const recordStats = useMemo(
     () => computeRecordStats(dailySnapshots.map((s) => s.date), todayStr, listArchivedDates()),
     [dailySnapshots, todayStr],

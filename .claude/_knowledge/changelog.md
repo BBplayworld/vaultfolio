@@ -4,6 +4,11 @@
 
 ---
 
+## 2026-12-05 (5.217)
+### KST 오늘·연도 호출부 통일 (issue-5.217, #457, risk:low, 동작 동일)
+- 복제된 `new Date(Date.now()+9h)...` KST 오늘 계산을 기존 `kstTodayString`(`lib/asset/import-inherit.ts`)으로 교체(net-asset-chart·asset-report-view·performance-hub·settlement-view·week-attribution·demo-snapshot-rebase·asset-data-context). net-asset-chart 폼 기본 연도·'자동' 메모 연도의 `new Date().getFullYear()` 3곳 → `kstYear()`(해외 기기 연말연초 표시 보정). `asset-data-context`의 stockMarkets 병합 중복 2곳 → 파일 내부 `mergeStockMarkets` 1개
+- overwrite-guard·저장·동기화·스키마·서버 전송 변경 0. 테스트 `kst-unify-457.test.ts`
+
 ## 2026-12-05 (5.216)
 ### 자산 삭제 확인에 대상 이름 (issue-5.216, #455, risk:low)
 - 현금·대출·부동산·실물·코인·주식·연도별 순자산 삭제 confirm 문구를 `'{이름}' 삭제할까요?`로 통일(브라우저 기본 confirm 유지). 코인·주식 종합 카드 묶음 삭제는 `'{이름}' {N}개 모두 삭제할까요?`, 연도별은 `'{연도}년 순자산' 삭제할까요?`, 빈 이름은 폴백(`이 항목`·실물 `이 실물 자산`). 공용 `deleteConfirmMessage`(`src/lib/delete-confirm.ts`)

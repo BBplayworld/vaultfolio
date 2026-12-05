@@ -27,6 +27,7 @@ import { settlementDelta } from "./change-hero";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
 import { HubChangeRows } from "./hub-change-rows";
 import { GUIDES } from "@/app/guide/guide-copy";
+import { kstTodayString } from "@/lib/asset/import-inherit";
 
 // 배당 차트와 같은 공용 훅·같은 쿼리 키 → 캐시·계산 공유 (자산 성적표에서도 재사용, #313)
 export function useDividendAnnualTotals() {
@@ -72,7 +73,7 @@ export function PerformanceHub() {
   // 자산 변화 카드(#32 r2) — 결산 창(말일−3일~다음 달 10일, 비교 가능) 안이면 "N월 결산" 배지 + 구간 증감,
   // 창 밖이면 이번 달 진행 중 증감, 첫 달·자산 0건이면 금액 없이 안내. 증감은 결산 Hero와 같은 settlementDelta.
   const hasAssets = hasAnyAssets(assetData);
-  const today = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+  const today = kstTodayString();
   const changeCard = useMemo(() => {
     if (!hasAssets || snapshotVersion < 0) return null;
     const monthly = readMonthlySnapshots();

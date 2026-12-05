@@ -27,8 +27,9 @@ import { PromptPreviewDialog } from "../../layout/ui/prompt-preview-dialog";
 import { buildSettlementPrompt } from "@/lib/ai-prompts";
 import type { ChangeInit } from "../../layout/navigation/navigation-context";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
+import { kstTodayString } from "@/lib/asset/import-inherit";
 
-const kstToday = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+const kstToday = () => kstTodayString();
 const PREP_ID = "settlement-prep";
 
 interface SettlementResult {

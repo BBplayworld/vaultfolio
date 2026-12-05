@@ -23,8 +23,9 @@ import { demoCostShifts, demoSeedStockMap, pickRebaseRef, priceByAnyLabelKey, re
 import { loadDemoPayload } from "@/lib/preview/demo-inject";
 import { parseStockLabels, readStockLabelsState, writeStockLabels, type StockLabels } from "@/lib/asset/stock-labels";
 import type { AssetData, AssetSummary, Crypto, DailyAssetSnapshot, MonthlyAssetSnapshot, Stock } from "@/types/asset";
+import { kstTodayString } from "@/lib/asset/import-inherit";
 
-const kstToday = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+const kstToday = () => kstTodayString();
 
 export function DemoSnapshotRebase() {
   const { assetData, exchangeRates, bumpSnapshotVersion, saveData } = useAssetData();
