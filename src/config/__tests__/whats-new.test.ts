@@ -181,7 +181,7 @@ describe("WHATS_NEW 데이터 형식", () => {
 
   it("5.207 절세 시뮬레이션 정확도·연말 진입: 5.205 다음, 바로 가기 tax-simulator, 금액 0(C82)", () => {
     const e = WHATS_NEW[2];
-    expect(e.id).toBe("20261204-03");
+    expect(e.id).toBe("20261205-01");
     expect(e.featureId).toBe("tax-simulator");
     expect(`${e.title}${e.body ?? ""}`).not.toMatch(/\d+원|추천|유리/);
   });

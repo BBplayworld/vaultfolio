@@ -73,4 +73,6 @@ export interface MergedItem extends Omit<ScreenItem, "screenIndex"> {
 export interface ResyncOptions {
   today: string;
   usdRate: number;
+  /** 오늘 100엔당 원화(JPY 새 종목 매입 환율 기본값, 저장 필드 아님) */
+  jpyRate?: number;
 }
