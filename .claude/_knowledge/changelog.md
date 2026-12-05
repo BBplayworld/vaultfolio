@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-06 (5.233 C)
+### 앱 잠금 PIN 설정 2회 입력 확인 (issue-5.233, #493, risk:medium)
+- 왜: PIN을 한 번만 받아 오타 시 모르는 PIN으로 잠길 수 있었다. 설정 창에서 첫 입력 후 '다음' → 'PIN 한 번 더 입력' → 일치 시에만 저장, 불일치는 안내 후 처음부터(`lib/pwa/pin-confirm.ts` `resolvePinConfirm`). `app-lock.ts` 저장 방식·키·검증, 해제 흐름 diff 0
+
 ## 2026-12-06 (5.233 B)
 ### 자산 매입일·대출일 미래 날짜 차단 (issue-5.233, #492, risk:low)
 - 왜: 미래 매입일이면 올해 배당 합이 0원, 실물 매입이 결산 짝짓기에서 빠졌다(qa 재현). 입력 5곳(주식·코인·부동산·실물 매입일, 대출일)에 `max`=KST 오늘 + 제출 시 `isBeyondEntryMax` 검사·'오늘이나 그 이전 날짜를 골라 주세요'(`lib/asset/import-inherit.ts` `maxEntryDate`·`isBeyondEntryMax`·`FUTURE_DATE_MESSAGE`)
