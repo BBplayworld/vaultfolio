@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-05 (5.219)
+### 동기화 연결 상태 데이터 가져오기 전 확인창 (issue-5.219, #462, risk:medium)
+- 연결(armed) 기기에서 파일 선택 뒤 적용 전 AlertDialog(취소 기본 포커스·진행 destructive). 미연결은 현행과 동일(웰컴 DOM diff 0). 동기화 로직·push 타이밍·저장 키·스키마·서버 전송 diff 0. 오래된 파일 가져오기→push→B pull 소실 한계는 남음(`import-sync-5219.test.ts` 고정). 변경 `hooks/use-asset-import.ts`, `stores/import-confirm-store.ts`, `header-menu/import-confirm-host.tsx`, `(main)/layout.tsx`
+
 ## 2026-12-05 (5.218-B)
 ### 세금 일정 주식 태그 오표기 정정 (issue-5.218, #460, risk:low)
 - 2/28·8/31 국내 상장주식 대주주 예정신고 tags `stock`→`domestic`(해외주식만 보유자에게 오안내 제거), `TAX_TAG_LABEL.stock` "국내주식"→"주식". 12월 홈 팁 출력 main과 동일. 변경 파일 `src/config/tax-calendar.ts`, 저장·동기화·스키마·서버 전송 0. 테스트 `tax-tag-5218.test.ts`

@@ -462,6 +462,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - (2026-08-27: 도넛 차트(사각형→원형) 교체를 두 차례 시도했으나 실사용 확인 후 전면 롤백, 위 원래 구성으로 확정)
 
 ### F-IMPORT-EXPORT. 데이터 내보내기/가져오기
+- (5.219, #462) 동기화 연결(armed) 기기: 더보기 `데이터 가져오기` 파일 선택 뒤 확인창 `import-confirm`("이 파일로 바꿀까요?", 취소 기본 포커스, `바꾸기` destructive). 취소 → 적용·push 0·토스트 0. 미연결·웰컴 가져오기는 확인창 0(현행). 한계 고정 `__tests__/import-sync-5219.test.ts`, 확인창 `__tests__/import-confirm-5219.test.tsx`
 - 👤 JSON 내보내기→가져오기 라운드트립, 자산·스냅샷·옵션 보존
 - ⚙ `use-asset-import`, 스키마·`validate-reflection` 검증, 악성·손상 JSON 방어
 - ⚙ **내보내기 정합 가드(2026-08-06)** — 백업은 **localStorage**(`buildExportPayload`→`getAssetData`)를 뜨는데 화면은 **React state**를 렌더한다. 둘은 CRUD마다 `setAssetData`+`saveAssetData` 쌍으로 수동 정합되고, 같은 탭 pull은 `storage` 이벤트를 발화시키지 않아(브라우저 표준: 다른 탭만) 잠시 갈라질 수 있다. 그 순간 백업하면 **최신 기록이 빠진 파일**이 만들어지고 나중에 그걸로 복원하면 그대로 유실된다(실사례: 08-05 매수 2건이 빠진 백업, 25분 뒤 재백업은 정상). `exportAssetData(currentData?)`가 `isExportDataStale`(자산 5종+거래 4종 **건수** 비교, 파생필드 제외로 오탐 방지)로 감지되면 다운로드를 중단하고 `false` 반환 → 호출처 2곳(`use-data-export`·`home-tip-box.tsx`, 구 `backup-nudge.tsx`)이 `EXPORT_STALE_MSG` 토스트. **인자를 빼면 검사가 꺼진다** — 새 호출처는 반드시 화면 state를 넘길 것
