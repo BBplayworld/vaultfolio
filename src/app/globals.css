@@ -33,6 +33,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-fill: var(--destructive-fill);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -80,6 +81,8 @@ These serve as the fallback; there is no separate default.css file. */
   --accent: oklch(0.905 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  /* 채움 버튼·배지 배경(흰 글자) — 라이트는 --destructive와 같은 값(변화 0) */
+  --destructive-fill: oklch(0.577 0.245 27.325);
   /* --border: oklch(0.85 0 0); */
   /* 장식 헤어라인(WCAG 1.4.11 비대상). 인터랙티브 경계는 --input */
   --border: oklch(0.91 0 0);
@@ -143,6 +146,8 @@ These serve as the fallback; there is no separate default.css file. */
   --accent: oklch(0.33 0.014 265);
   --accent-foreground: oklch(0.965 0.004 265);
   --destructive: oklch(0.704 0.191 22.216);
+  /* 다크 채움 버튼·배지 배경 — 기존 destructive/60 합성은 흰 글자 대비 ~4.3:1(5.219 ui-review). 불투명 고정값으로 5.2:1. 글자색 용도는 위 --destructive 유지 */
+  --destructive-fill: oklch(0.56 0.23 27.325);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring-divider: #000000;
