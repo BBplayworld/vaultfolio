@@ -5,6 +5,10 @@
 ---
 
 ## 2026-12-06 (5.226)
+### 동승 #477: 일별 스냅샷 요일 판정 UTC화 (risk:medium)
+- 왜: 음수 시간대에서 `new Date("YYYY-MM-DD").getDay()`가 전날로 판정돼 월요일 행이 일요일로 오판 → 차트 effect가 저장소 원본을 덮어써 행 삭제, 저장 분기는 토요일 키를 오염
+- 차트 effect의 setItem 제거(일요일 필터는 화면 표시만), 요일 판정 `isSundayDateStr`(getUTCDay)·토요일 키 `prevDateStr(todayStr)`(`import-inherit.ts`). 저장 키·스키마·동기화 diff 0
+
 ### 환율 응답 가드 (issue-5.226, #476, risk:low)
 - 왜: `/api/finance?type=exchange`가 503 등으로 `{}`를 주면 USD가 undefined로 state·localStorage에 저장돼 `toLocaleString` 크래시
 - `syncTodayExchangeRate`는 res.ok + USD 유한 양수일 때만 반영, `updateExchangeRate`는 비유한수·0 이하 거부(기존 값 유지·sync 날짜 미기록 → 재조회 가능). 공용 `src/lib/finance/fx-guard.ts`(`isValidFxRate`·`isValidExchangeResponse`). 저장 키·스키마·서버 전송 diff 0
