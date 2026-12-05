@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { InlineSelector } from "../../../layout/ui/inline-selector";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { useCashTxViewStore } from "@/stores/cash-tx-view-store";
@@ -177,9 +178,14 @@ export function CashTxView() {
 
       {/* 반영 거래 삭제 확인 (잔액 역가감) */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/50 p-4" onClick={() => setDeleteTarget(null)}>
-          <div className="w-full max-w-sm rounded-2xl bg-background dark:bg-popover p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <p className="text-base font-bold">반영된 기록 삭제</p>
+        <Dialog open onOpenChange={(o) => { if (!o) setDeleteTarget(null); }}>
+          <DialogContent data-testid="tx-reflected-delete-confirm" className="sm:max-w-md touch-pan-y">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-destructive">
+                <Trash2 className="size-5" />
+                반영된 기록 삭제
+              </DialogTitle>
+            </DialogHeader>
             <p className="text-sm text-muted-foreground break-keep text-balance">
               이 기록은 잔액에 반영돼 있어요. 삭제하면 잔액이 되돌아가요.
             </p>
@@ -192,25 +198,30 @@ export function CashTxView() {
             {deleteFloored && (
               <p className="text-sm text-muted-foreground">잔액이 부족해 {formatCurrencyDisplay(deleteNext, currency)}만 남아요.</p>
             )}
-            <div className="flex gap-2 justify-end">
-              <Button variant="secondary" onClick={() => setDeleteTarget(null)}>취소</Button>
-              <Button variant="destructive" onClick={runReflectedDelete}>삭제</Button>
-            </div>
-          </div>
-        </div>
+            <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <Button data-testid="tx-reflected-delete-ok" size="lg" variant="destructive" onClick={runReflectedDelete} className="flex-1 min-h-10 sm:flex-initial">삭제</Button>
+              <Button data-testid="tx-reflected-delete-cancel" size="lg" variant="secondary" autoFocus onClick={() => setDeleteTarget(null)} className="flex-1 min-h-10 sm:flex-initial">취소</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
       {/* 기록만 거래 삭제 확인 (잔액·수량 변화 없음) */}
       {recordOnlyTarget && (
-        <div data-testid="tx-delete-confirm" className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/50 p-4" onClick={() => setRecordOnlyTarget(null)} onKeyDown={(e) => { if (e.key === "Escape") setRecordOnlyTarget(null); }}>
-          <div className="w-full max-w-sm rounded-2xl bg-background dark:bg-popover p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <p className="text-base font-bold">기록 삭제</p>
+        <Dialog open onOpenChange={(o) => { if (!o) setRecordOnlyTarget(null); }}>
+          <DialogContent data-testid="tx-delete-confirm" className="sm:max-w-md touch-pan-y">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-destructive">
+                <Trash2 className="size-5" />
+                기록 삭제
+              </DialogTitle>
+            </DialogHeader>
             <p className="text-sm text-muted-foreground text-pretty break-keep">이 기록만 지워요. 잔액은 그대로예요</p>
-            <div className="flex gap-2 justify-end">
-              <Button data-testid="tx-delete-confirm-cancel" size="lg" variant="secondary" autoFocus onClick={() => setRecordOnlyTarget(null)}>취소</Button>
-              <Button data-testid="tx-delete-confirm-ok" size="lg" variant="destructive" onClick={() => { if (deleteCashTransaction(recordOnlyTarget.id)) toast.success("삭제했어요."); setRecordOnlyTarget(null); }}>삭제</Button>
-            </div>
-          </div>
-        </div>
+            <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <Button data-testid="tx-delete-confirm-ok" size="lg" variant="destructive" onClick={() => { if (deleteCashTransaction(recordOnlyTarget.id)) toast.success("삭제했어요."); setRecordOnlyTarget(null); }} className="flex-1 min-h-10 sm:flex-initial">삭제</Button>
+              <Button data-testid="tx-delete-confirm-cancel" size="lg" variant="secondary" autoFocus onClick={() => setRecordOnlyTarget(null)} className="flex-1 min-h-10 sm:flex-initial">취소</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
     </Card>
   );

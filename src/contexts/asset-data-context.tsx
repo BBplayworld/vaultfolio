@@ -575,7 +575,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       if (savedRates) {
         try {
           const parsed = JSON.parse(savedRates);
-          const rates = { USD: parsed.USD || 1380, JPY: parsed.JPY };
+          const rates = { USD: parsed.USD || 1380, JPY: isValidFxRate(parsed.JPY) ? parsed.JPY : 930 };
           exchangeRatesRef.current = rates;
           setExchangeRatesState(rates);
           setExchangeRateDate(todayStr);

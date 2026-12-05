@@ -140,7 +140,7 @@ X-Ray 페이지 초기 축 지정. `initialAxis: XrayAxis | null` · `setInitial
 ## 유틸 함수
 
 ### finance/fx-guard.ts (`src/lib/finance/fx-guard.ts`, #476) — 환율 값·응답 검증
-- `isValidFxRate(v)`: 유한 양수만 true. `isValidExchangeResponse(ok, data)`: res.ok·error 없음·USD 유효. `updateExchangeRate`·`syncTodayExchangeRate`가 사용 — 환율 쓰기 전 반드시 통과
+- `isValidFxRate(v)`: 유한 양수만 true. `isValidExchangeResponse(ok, data)`: res.ok·error 없음·USD 유효. `updateExchangeRate`·`syncTodayExchangeRate`가 사용 · 환율 이력 `mergeExchangeHistory`(통화별 유효 항목만 기록)·`getRatesForDate`(통화별 무효 값은 fallback 대체)도 사용(5.229 #483) — 환율 쓰기·이력 읽기 전 반드시 통과
 
 ### delete-confirm.ts (`src/lib/delete-confirm.ts`, #455) — 삭제 confirm 문구 단일 출처
 - `deleteConfirmMessage(name, {count?, fallback?})`: `'{이름}' 삭제할까요?`, count≥2면 `'{이름}' {N}개 모두 삭제할까요?`, 이름 trim 후 비면 폴백(기본 `이 항목`). 자산 삭제 confirm은 전부 이 헬퍼 사용
