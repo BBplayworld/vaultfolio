@@ -304,10 +304,10 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
             {/* 카드 2: 동기화 코드 (Sync Code) */}
             <div className="rounded-lg bg-card/50 dark:bg-muted shadow-xs p-3 space-y-2.5">
               <Label className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
-                <KeyRound className="size-3.5 text-primary" /> PWA/네이티브 앱 연동 코드
+                <KeyRound className="size-3.5 text-primary" /> 동기화 코드
               </Label>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                PWA 앱이나 네이티브 앱 최초 설치 시 (또는 초기화 후) 아래의 동기화 코드를 붙여넣어 자산을 즉시 복원하고 연동할 수 있습니다.
+                다른 기기나 홈 화면에 추가한 앱에서 처음 연결할 때(또는 초기화 후) 이 코드와 금고 암호를 넣으면 자산을 가져와 동기화를 이어 가요.
               </p>
               <div className="flex gap-1.5 items-center">
                 <Input
