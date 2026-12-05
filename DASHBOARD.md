@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-06 02:20 KST** · 운영 **v5.226**(main af65b23, 5.228 #477 차트 렌더 중 일별 기록 삭제 제거·요일 UTC — 운영 스모크 PASS, 판독 경계 16:21Z) · v5.225(d21c147, 5.227 #478 — 스모크 PASS 16:09Z) · v5.224(e00b91d, 5.226 #476 — 스모크 PASS 16:02Z) · **v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST** · 열린 릴리스 **5.229**(PR #484: #482 확인창 통일 구현 완료·ui-review 중 · #483 엔화 이력 0 구현 완료 0401c51 · qa 중, low) · 발굴 3차 CEO 판정 [ceo-d-3rd](issues/_discovery/2026-12-06-run/ceo-d-3rd.md) · 열린 릴리스 **5.230**(#485 결산 가이드 문구·백업 파일명 KST·간편 공유 PIN, low, 구현 완료·ui-review 중) · 발굴 4차 CEO 판정 [ceo-d-4th](issues/_discovery/2026-12-06-run/ceo-d-4th.md)
+> **마지막 갱신: 2026-12-06 02:05 KST** · 운영 **v5.227**(main 237a51e, 5.229 #482 거래내역 삭제 확인창 통일·#483 엔화 이력 0 검증 — CEO 승인, Vercel success 17:02:57Z, 운영 스모크 진행) · v5.226(af65b23, 5.228 #477 — 스모크 PASS 16:21Z) · v5.225·v5.224 스모크 PASS · **v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST** · 열린 릴리스 **5.230**(PR #486 #485 가이드 문구·백업 파일명 KST·간편 공유 PIN, low, qa 중) · CHECKLIST C193·C194·C177 보강2 추가
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -25,8 +25,8 @@
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
 | **5.227** [#478](https://github.com/BBplayworld/vaultfolio/issues/478) | 홈 7일 카드 날짜 라벨 320/360 끊김·미주 요일 보정(dashboard.tsx 1파일) | **v5.225 머지**(d21c147, [PR #480](https://github.com/BBplayworld/vaultfolio/pull/480) head 3abcc1c) · qa PASS·UI 승인·CEO 승인 · risk:low | 운영 스모크 PASS(16:09Z, 320·375 두 줄·1280 한 줄) |
-| **5.230** [#485](https://github.com/BBplayworld/vaultfolio/issues/485) | 결산·순자산 가이드 문구 현행화(A)·백업 파일명 KST(B)·간편 공유 PIN(C) | 구현 완료(issue-5.230 head a14fad2, 커밋 A fa52297·B 3da6faa·C a14fad2) · C UI 승인 · 5.229 머지 후 재병합·KB → PR·qa · risk:low · 5.229와 코드 겹침 0 · 목표 qa ≤12/12·머지 ≤12/15 | 구현 → (5.229 머지 후 재병합·KB) → PR → qa·UI 승인(C) → CEO |
-| **5.229** [#482](https://github.com/BBplayworld/vaultfolio/issues/482)·[#483](https://github.com/BBplayworld/vaultfolio/issues/483) | 거래내역 삭제 확인창 6개 공용 Dialog 통일 · 엔화 환율 이력 0 검증(+576 기본값 동승) | [PR #484](https://github.com/BBplayworld/vaultfolio/pull/484) · qa PASS(0401c51)·#482 UI 승인 · 0401c51 Vercel 미생성 → KB 커밋 11b84e5 push·preview 대기 · qa CHECKLIST C144~C192 미판정·pkill 위반(C177) → 증분 qa·CEO 회고 · risk:low | qa·UI 승인 → CEO |
+| **5.230** [#485](https://github.com/BBplayworld/vaultfolio/issues/485) | 결산·순자산 가이드 문구 현행화(A)·백업 파일명 KST(B)·간편 공유 PIN(C) | [PR #486](https://github.com/BBplayworld/vaultfolio/pull/486) head 07d3bf7(main v5.227 병합·KB) · C UI 승인 · qa 중 · risk:low | qa → CEO |
+| **5.229** [#482](https://github.com/BBplayworld/vaultfolio/issues/482)·[#483](https://github.com/BBplayworld/vaultfolio/issues/483) | 거래내역 삭제 확인창 6개 Dialog 통일 · 엔화 환율 이력 0 검증 | **v5.227 머지**(237a51e, [PR #484](https://github.com/BBplayworld/vaultfolio/pull/484) head 11b84e5) · qa PASS(C1~C194)·UI 승인·CEO 승인 · risk:low · 후속 후보: 서버 JPY 0 기록·USD만 유효 시 USD 기록 | 운영 스모크 진행 |
 | **5.228** [#477](https://github.com/BBplayworld/vaultfolio/issues/477) | 차트 렌더 중 일별 기록 삭제 제거·요일 UTC | **v5.226 머지**(af65b23, [PR #481](https://github.com/BBplayworld/vaultfolio/pull/481) head e687aa2) · qa PASS·CEO 승인 · risk:medium | 운영 스모크 PASS(Seoul·NY×375·1280 스냅샷 바이트 동일·손실 0) |
 | **5.226** [PR #479](https://github.com/BBplayworld/vaultfolio/pull/479) | #476 환율 응답 가드 | **v5.224 머지**(e00b91d, head 9484aec) · qa PASS·CEO 승인(low, #477 분리) · Vercel success | 운영 스모크 PASS(16:02Z, 홈 환율·pageerror 0) |
 | **5.225** [#474](https://github.com/BBplayworld/vaultfolio/issues/474) | 12월 결산 미열림 기기 연 결산 입구(리허설 O1) | **v5.223 머지**(48ab6f6, head e8a910a) · qa PASS·UI 승인·CEO 승인(월 기록 0건 기기 미노출 수용) · risk:low | 운영 스모크 PASS(15:39Z) |
