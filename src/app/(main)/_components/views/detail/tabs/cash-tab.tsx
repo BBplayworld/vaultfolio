@@ -213,14 +213,14 @@ export function CashTab() {
           <div className="rounded-lg bg-muted/30 dark:bg-card dark:rounded-xl dark:shadow-sm p-4 space-y-2">
             <p className="text-sm font-bold text-foreground">통화별 노출</p>
             {fxCash.map((fx) => (
-              <div key={fx.currency} className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="text-muted-foreground">
+              <div key={fx.currency} data-testid="cash-fx-row" className="flex items-baseline justify-between gap-2 text-sm max-[360px]:items-start">
+                <span className="text-muted-foreground max-[360px]:whitespace-nowrap">
                   {fx.currency}
                   <span className="ml-1.5 tabular-nums">{fx.ratio.toFixed(1)}%</span>
                 </span>
-                <span className="text-right">
+                <span className="text-right max-[360px]:flex max-[360px]:flex-col max-[360px]:items-end">
                   <span className="font-semibold tabular-nums text-foreground">{formatPriceByMode(Math.round(fx.exposureKrw))}</span>
-                  <span className="ml-2 text-muted-foreground tabular-nums">환율 10원당 ±{formatShortCurrency(Math.round(fx.per10Won))}</span>
+                  <span data-testid="cash-fx-per10" className="ml-2 text-muted-foreground tabular-nums max-[360px]:ml-0 max-[360px]:text-xs max-[360px]:whitespace-nowrap">환율 10원당 ±{formatShortCurrency(Math.round(fx.per10Won))}</span>
                 </span>
               </div>
             ))}
