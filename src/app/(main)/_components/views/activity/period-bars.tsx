@@ -34,7 +34,7 @@ export const BAR_FILL = `${ASSET_THEME.important} bg-current`;
 export const BAR_CURRENT = `${ASSET_THEME.important} border-[1.5px] border-b-0 border-dashed border-current bg-current/40`;
 export const BAR_SELECTED = "ring-2 ring-inset ring-brand";
 
-const PLOT = 100;          // 플롯 높이(px) — 위 여백 4(선택 링 2px와 라벨 사이, ui R1) + 라벨 22 + 플롯 100 + x 라벨 26 = 152 고정
+const PLOT = 100;          // 플롯 높이(px) — 위 여백 4(선택 링 2px와 라벨 사이, ui R1) + 라벨 22 + 플롯 100 + x 라벨 26 = 152 고정(연 경계 칸은 보조 라벨 12px이 더해져 줄 전체가 159로 늘어난다 — 5.224 D2)
 const MIN_BAR = 6;
 const EOK = 1e8;
 const FLOOR_UNIT = 1e7;    // 축 시작 반올림 단위 0.1억
@@ -210,7 +210,7 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
               aria-label={ariaOf(b)}
               tabIndex={isSel ? 0 : -1}
               onClick={() => onSelect(b.id)}
-              className={`relative flex h-[152px] shrink-0 grow basis-13 md:basis-16 max-w-28 snap-start flex-col items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[box-shadow] motion-safe:duration-150 ${isSel ? BAR_SELECTED : ""}`}
+              className={`relative flex min-h-[152px] shrink-0 grow basis-13 md:basis-16 max-w-28 snap-start flex-col items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[box-shadow] motion-safe:duration-150 ${isSel ? BAR_SELECTED : ""}`}
             >
               {/* 위 라벨 22 + 플롯 104 — 라벨은 막대 위 6px */}
               <span className="flex h-[126px] w-full flex-col items-center justify-end">
@@ -230,7 +230,7 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
               </span>
               {/* 바닥 기준선 1px */}
               <span aria-hidden className="block h-px w-full bg-foreground/20" />
-              <span className={`flex h-[25px] flex-col items-center justify-start pt-1 text-xs tabular-nums leading-4 ${isSel ? "font-bold text-foreground" : "text-muted-foreground"}`}>
+              <span className={`flex min-h-[25px] flex-col items-center justify-start pt-1 text-xs tabular-nums leading-4 ${isSel ? "font-bold text-foreground" : "text-muted-foreground"}`}>
                 <span className="whitespace-nowrap">{b.label}</span>
                 {b.subLabel && <span className="whitespace-nowrap text-2xs leading-3">{b.subLabel}</span>}
               </span>

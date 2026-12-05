@@ -5,7 +5,7 @@
  * 순수 함수만 둔다(저장 접근은 demo-snapshot-rebase.tsx). 부동산·현금·대출·투입원가는 시세 무관이라 건드리지 않는다.
  */
 
-import type { AssetData, Crypto, DailyAssetSnapshot, MonthlyAssetSnapshot, Stock } from "@/types/asset";
+import type { AssetData, Crypto, DailyAssetSnapshot, MonthlyAssetSnapshot, Stock, YearlyNetAsset } from "@/types/asset";
 import { buildLiveAttributionCurr, computeAttributionBetween } from "@/lib/report/asset-report";
 
 type AttributionPoint = ReturnType<typeof buildLiveAttributionCurr>;
@@ -188,4 +188,35 @@ export function withCryptoAveragePrices(data: AssetData, avg: ReadonlyMap<string
 /** 시드 주식 목록 → id별 기준값 */
 export function demoSeedStockMap(stocks: readonly Pick<Stock, "id" | "averagePrice" | "currentPrice" | "quantity">[]): Map<string, DemoSeedStock> {
   return new Map(stocks.map((s) => [s.id, { averagePrice: s.averagePrice, currentPrice: s.currentPrice, quantity: s.quantity }]));
+}
+
+/**
+ * 데모 연도별 순자산의 '해 말 값'을 재기준된 12월 월 기록과 같게 옮긴다(5.224 D1, 체험·데모 전용).
+ * 데모 연도별 값(linkPrevYearEnd로 작년 12월 기록 순자산에 이은 값)은 JSON 시세 눈금이라, 월 기록만 실시간 배율로 옮기면
+ * 1/1~1/10 결산 창에서 월 결산 끝값과 연 결산 끝값이 어긋난다. 기준 연도 항목이 기준 12월 기록과 같은 값일 때만 같은 배율로 옮긴다.
+ *  - baseYearly·baseMonthly = 재기준 전 기준(처음 읽은 값), scaledMonthly = baseMonthly를 옮긴 결과(같은 순서)
+ *  - 현재 값이 기준 값도 직전에 옮긴 값(applied)도 아니면 사용자가 고친 항목이라 건드리지 않는다. 언제나 기준에서 다시 계산(누적 곱셈 없음)
+ *  - 바뀐 게 없으면 같은 배열. applied에 연도별로 이번에 쓴 값을 기록한다
+ */
+export function rebaseDemoYearlyEnds(
+  current: YearlyNetAsset[],
+  baseYearly: readonly YearlyNetAsset[],
+  baseMonthly: readonly MonthlyAssetSnapshot[],
+  scaledMonthly: readonly MonthlyAssetSnapshot[],
+  applied: Map<number, number>,
+): YearlyNetAsset[] {
+  let next: YearlyNetAsset[] | null = null;
+  for (const b of baseYearly) {
+    const i = baseMonthly.findIndex((m) => m.month === `${b.year}-12`);
+    if (i < 0 || baseMonthly[i].netAsset !== b.netAsset) continue;
+    const target = scaledMonthly[i].netAsset;
+    const idx = current.findIndex((y) => y.year === b.year);
+    if (idx < 0) continue;
+    const cv = current[idx].netAsset;
+    if (cv === target || (cv !== b.netAsset && cv !== applied.get(b.year))) continue;
+    next ??= [...current];
+    next[idx] = { ...current[idx], netAsset: target };
+    applied.set(b.year, target);
+  }
+  return next ?? current;
 }
