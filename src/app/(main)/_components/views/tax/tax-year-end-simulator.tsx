@@ -15,6 +15,7 @@ import {
   computeRebuyQuantity,
   getYearEndTaxSimulation,
   simulateSelectedForeignSale,
+  isTaxSimCandidate,
   todayKst,
   type TaxSimCandidate,
 } from "@/lib/tax-utils";
@@ -23,9 +24,11 @@ import type { AssetData } from "@/types/asset";
 export function TaxYearEndSimulator({
   assetData,
   exchangeRates,
+  exchangeRateDate = "",
 }: {
   assetData: AssetData;
   exchangeRates: { USD: number; JPY: number };
+  exchangeRateDate?: string;
 }) {
   const year = Number(todayKst().slice(0, 4));
   const sim = useMemo(
@@ -72,6 +75,15 @@ export function TaxYearEndSimulator({
     });
   };
 
+  // 환율 기준 1줄(5.211) — 후보에 있는 통화만. 기준일이 비면 괄호 생략
+  const candidateCurrencies = new Set(assetData.stocks.filter(isTaxSimCandidate).map((st) => st.currency));
+  const fxDateLabel = /^\d{4}-\d{2}-\d{2}$/.test(exchangeRateDate)
+    ? `(${Number(exchangeRateDate.slice(5, 7))}/${Number(exchangeRateDate.slice(8, 10))} 기준)`
+    : "";
+  const fxParts: string[] = [];
+  if (candidateCurrencies.has("USD")) fxParts.push(`지금 환율 ${exchangeRates.USD.toLocaleString()}원${fxDateLabel}`);
+  if (candidateCurrencies.has("JPY")) fxParts.push(`100엔 ${exchangeRates.JPY.toLocaleString()}원${candidateCurrencies.has("USD") ? "" : fxDateLabel}`);
+
   if (sim.candidates.length === 0) {
     return (
       <div className="flex h-36 items-center justify-center rounded-lg border border-dashed">
@@ -105,6 +117,12 @@ export function TaxYearEndSimulator({
           )}
         </div>
       </div>
+
+      {fxParts.length > 0 && (
+        <p data-testid="tax-sim-fx-basis" className="text-xs text-muted-foreground tabular-nums break-keep">
+          원화 환산: 매입은 저장된 환율 · {fxParts.join(" · ")}
+        </p>
+      )}
 
       <div className="flex flex-col gap-2">
         {sim.candidates.map((c) => {
@@ -217,7 +235,6 @@ export function TaxYearEndSimulator({
         <div className="space-y-1">
           <p className="text-xs font-medium text-foreground">계산 기준</p>
           <ul className="space-y-1 break-keep text-sm text-muted-foreground leading-relaxed text-pretty">
-            <li>환율은 매도는 현재 환율, 매입은 저장된 환율 기준이에요</li>
             <li>수수료는 반영하지 않았어요</li>
             <li>연말 매도는 결제일에 따라 내년 귀속일 수 있어요</li>
             <li>국내 상장 해외 ETF는 대상이 아니에요</li>

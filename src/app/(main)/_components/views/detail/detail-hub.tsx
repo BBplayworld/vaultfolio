@@ -3,7 +3,7 @@
 import { TrendingUp, Building2, Bitcoin, Wallet, CreditCard, Gem, Receipt, ChevronRight, Plus } from "lucide-react";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatShortCurrency, formatPriceByMode } from "@/lib/number-utils";
-import { taxEntryLine, taxEntryTarget } from "@/lib/tax-utils";
+import { taxEntryImminentLine, taxEntryLine, taxEntryTarget } from "@/lib/tax-utils";
 import { useTaxViewStore } from "@/stores/tax-view-store";
 import { ASSET_THEME, PAGE_TITLE } from "@/config/theme";
 import { profitTone } from "./detail-summary-header";
@@ -28,7 +28,9 @@ export function DetailHub() {
   const { navigate } = useAssetNavigation();
 
   const taxTarget = taxEntryTarget(assetData);
-  const taxLine = taxTarget === "simulator" ? null : taxEntryLine(assetData);
+  const isSim = taxTarget === "simulator";
+  const taxLine = isSim ? null : taxEntryLine(assetData);
+  const simDue = isSim ? taxEntryImminentLine(assetData) : null;
 
   const go = (tab: DetailTab) => navigate({ type: "detail", tab });
 
@@ -179,14 +181,21 @@ export function DetailHub() {
         >
           <Receipt aria-hidden className="size-5 shrink-0 text-primary" />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-sm font-semibold text-foreground">세금 관리</span>
+            <span data-testid="detail-hub-tax-title" className="truncate text-sm font-semibold text-foreground">{isSim ? "연말 절세 시뮬레이션" : "세금 관리"}</span>
             <span data-testid="detail-hub-tax-sub" className="truncate text-sm text-muted-foreground">
-              {taxLine ? (
+              {isSim ? (
+                simDue ? (
+                  <>
+                    해외주식 · <span data-testid="detail-hub-tax-due" className={`font-medium tabular-nums ${ASSET_THEME.importantText}`}>{simDue.dueLabel}</span>
+                    {" "}{simDue.title}
+                  </>
+                ) : "해외주식 · 세금 일정도 여기서"
+              ) : taxLine ? (
                 <>
                   <span className={taxLine.imminent ? `font-medium tabular-nums ${ASSET_THEME.importantText}` : "tabular-nums"}>{taxLine.dueLabel}</span>
                   {" "}{taxLine.title}
                 </>
-              ) : taxTarget === "simulator" ? "해외주식 연말 절세 시뮬레이션" : "세금 일정과 연말 절세 시뮬레이션"}
+              ) : "세금 일정과 연말 절세 시뮬레이션"}
             </span>
           </span>
           <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
