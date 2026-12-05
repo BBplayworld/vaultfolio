@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { InlineSelector } from "../../../layout/ui/inline-selector";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { useLoanTxViewStore } from "@/stores/loan-tx-view-store";
@@ -162,9 +163,14 @@ export function LoanTxView() {
 
       {/* 반영 거래 삭제 확인 (잔액 역가감) */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/50 p-4" onClick={() => setDeleteTarget(null)}>
-          <div className="w-full max-w-sm rounded-2xl bg-background dark:bg-popover p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <p className="text-base font-bold">반영된 기록 삭제</p>
+        <Dialog open onOpenChange={(o) => { if (!o) setDeleteTarget(null); }}>
+          <DialogContent data-testid="tx-reflected-delete-confirm" className="sm:max-w-md touch-pan-y">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-destructive">
+                <Trash2 className="size-5" />
+                반영된 기록 삭제
+              </DialogTitle>
+            </DialogHeader>
             <p className="text-sm text-muted-foreground break-keep text-balance">
               이 기록은 잔액에 반영돼 있어요. 삭제하면 잔액이 되돌아가요.
             </p>
@@ -173,12 +179,12 @@ export function LoanTxView() {
               <span className="text-muted-foreground/60"> → </span>
               <span className="font-semibold">{formatCurrency(Math.max(0, loan.balance + (deleteTarget.type === "repay" ? deleteTarget.amount : -deleteTarget.amount)))}</span>
             </p>
-            <div className="flex gap-2 justify-end">
-              <Button variant="secondary" onClick={() => setDeleteTarget(null)}>취소</Button>
-              <Button variant="destructive" onClick={runReflectedDelete}>삭제</Button>
-            </div>
-          </div>
-        </div>
+            <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <Button data-testid="tx-reflected-delete-ok" size="lg" variant="destructive" onClick={runReflectedDelete} className="flex-1 min-h-10 sm:flex-initial">삭제</Button>
+              <Button data-testid="tx-reflected-delete-cancel" size="lg" variant="secondary" autoFocus onClick={() => setDeleteTarget(null)} className="flex-1 min-h-10 sm:flex-initial">취소</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
       {/* 기록만 거래 삭제 확인 (잔액·수량 변화 없음) */}
       {recordOnlyTarget && (
