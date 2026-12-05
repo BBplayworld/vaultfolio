@@ -231,18 +231,18 @@ export function PwaInstallFlow({ children }: PwaInstallFlowProps) {
               {inAppStep ? "기본 브라우저에서 실행하기" : iosStep ? "시크릿에셋 앱 설치 가이드" : guideStep ? "앱 설치 가이드" : "홈 화면에 앱 설치"}
             </DialogTitle>
             {guideStep && env.platform === "pc" && (
-              <DialogDescription className="text-sm text-muted-foreground leading-relaxed mt-1 text-pretty break-normal">
+              <DialogDescription className="text-sm text-muted-foreground leading-relaxed mt-1 text-pretty">
                 지금 브라우저에서 설치하는 방법이에요.
               </DialogDescription>
             )}
             {guideStep && env.platform !== "pc" && (
-              <DialogDescription className="text-sm text-muted-foreground leading-relaxed mt-1 text-pretty break-normal">
+              <DialogDescription className="text-sm text-muted-foreground leading-relaxed mt-1 text-pretty">
                 현재 접속 환경에 맞는 설치 방법입니다. 설치가 안 된다면 아래 <span className="font-semibold text-foreground">설치가 안 되나요?</span>를 펼쳐 확인해 주세요.
               </DialogDescription>
             )}
             {!iosStep && !inAppStep && !guideStep && (
               <DialogDescription asChild>
-                <div className="space-y-1.5 text-sm text-muted-foreground leading-relaxed break-keep mt-1">
+                <div className="space-y-1.5 text-sm text-muted-foreground leading-relaxed break-keep text-wrap mt-1">
                   <p className="text-foreground font-semibold">홈 화면 앱은 브라우저와 저장 공간이 따로예요. 지금 자산을 앱으로 옮겨 갈게요.</p>
                   {isSyncMode ? (
                     <p className="text-sm">
@@ -257,7 +257,7 @@ export function PwaInstallFlow({ children }: PwaInstallFlowProps) {
               </DialogDescription>
             )}
             {iosStep && (
-              <DialogDescription className="text-sm text-muted-foreground leading-relaxed mt-1 break-normal">
+              <DialogDescription className="text-sm text-muted-foreground leading-relaxed mt-1 text-wrap">
                 iOS 환경은 브라우저 보안 규정으로 인해 자동 설치가 불가능합니다. <span className="font-semibold text-foreground">아래 공유 기능을 통해 1분 만에 설치할 수 있습니다.</span>
               </DialogDescription>
             )}
