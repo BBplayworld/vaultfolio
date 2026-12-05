@@ -305,7 +305,7 @@ export function StockTradesView() {
         {/* 거래 리스트 */}
         {filtered.length === 0 ? (
           <div className="flex h-36 items-center justify-center rounded-lg dark:rounded-xl dark:bg-card dark:shadow-sm">
-            <p className="text-muted-foreground text-sm">해당 조건의 거래내역이 없습니다.</p>
+            <p className="text-muted-foreground text-sm">이 조건에 맞는 기록이 없어요</p>
           </div>
         ) : (
           <div className="space-y-3">

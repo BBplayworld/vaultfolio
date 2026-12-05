@@ -157,7 +157,7 @@ export function TaxYearEndSimulator({
               {checked && (
                 <div className="flex items-center gap-2 flex-wrap pl-7">
                   <Button
-                    type="button" variant="secondary" size="sm" className="h-7 text-xs"
+                    type="button" variant="secondary" size="sm" className="h-10 text-xs"
                     onClick={() => setQuantity(c.stockId, c.quantity, c.quantity, "sell_all")}
                     disabled={qty === c.quantity}
                   >
@@ -165,7 +165,7 @@ export function TaxYearEndSimulator({
                   </Button>
                   {showRebuyChip && (
                     <Button
-                      type="button" variant="secondary" size="sm" className="h-7 text-xs" data-testid="tax-sim-rebuy-chip"
+                      type="button" variant="secondary" size="sm" className="h-10 text-xs" data-testid="tax-sim-rebuy-chip"
                       onClick={() => setQuantity(c.stockId, rebuyQuantity, c.quantity, "rebuy")}
                       disabled={qty === rebuyQuantity}
                     >
@@ -175,24 +175,15 @@ export function TaxYearEndSimulator({
                   <div className="flex items-center gap-1 ml-auto flex-wrap justify-end">
                     {c.quantity > 10 && (
                       <Button
-                        type="button" variant="secondary" size="sm" className="h-7 px-1.5 text-xs"
+                        type="button" variant="secondary" size="sm" className="h-10 min-w-10 px-2.5 text-xs"
                         onClick={() => setQuantity(c.stockId, qty - 10, c.quantity)}
                         disabled={qty <= 0}
                       >
                         -10
                       </Button>
                     )}
-                    {c.quantity > 5 && (
-                      <Button
-                        type="button" variant="secondary" size="sm" className="h-7 px-1.5 text-xs"
-                        onClick={() => setQuantity(c.stockId, qty - 5, c.quantity)}
-                        disabled={qty <= 0}
-                      >
-                        -5
-                      </Button>
-                    )}
                     <Button
-                      type="button" variant="secondary" size="icon" className="size-7"
+                      type="button" variant="secondary" size="icon" className="size-10"
                       aria-label={`${c.name} 1주 줄이기`} data-testid={`tax-sim-minus-${c.stockId}`}
                       onClick={() => setQuantity(c.stockId, qty - 1, c.quantity)}
                     >
@@ -200,25 +191,16 @@ export function TaxYearEndSimulator({
                     </Button>
                     <span className="text-sm font-medium tabular-nums w-10 text-center">{qty}주</span>
                     <Button
-                      type="button" variant="secondary" size="icon" className="size-7"
+                      type="button" variant="secondary" size="icon" className="size-10"
                       aria-label={`${c.name} 1주 늘리기`} data-testid={`tax-sim-plus-${c.stockId}`}
                       onClick={() => setQuantity(c.stockId, qty + 1, c.quantity)}
                       disabled={qty >= c.quantity}
                     >
                       <Plus className="size-3.5" />
                     </Button>
-                    {c.quantity > 5 && (
-                      <Button
-                        type="button" variant="secondary" size="sm" className="h-7 px-1.5 text-xs"
-                        onClick={() => setQuantity(c.stockId, qty + 5, c.quantity)}
-                        disabled={qty >= c.quantity}
-                      >
-                        +5
-                      </Button>
-                    )}
                     {c.quantity > 10 && (
                       <Button
-                        type="button" variant="secondary" size="sm" className="h-7 px-1.5 text-xs"
+                        type="button" variant="secondary" size="sm" className="h-10 min-w-10 px-2.5 text-xs"
                         onClick={() => setQuantity(c.stockId, qty + 10, c.quantity)}
                         disabled={qty >= c.quantity}
                       >
@@ -238,7 +220,7 @@ export function TaxYearEndSimulator({
         <div className="space-y-1">
           <p className="text-xs font-medium text-foreground">계산 기준</p>
           <ul className="space-y-1 break-keep text-sm text-muted-foreground leading-relaxed text-pretty">
-            <li>수수료는 반영하지 않았어요</li>
+            <li>판 거래는 기록된 매도 수수료만 빼고, 매수 수수료와 지금 팔 때 수수료는 빼지 않았어요</li>
             <li>연말 매도는 결제일에 따라 내년 귀속일 수 있어요</li>
             <li>국내 상장 해외 ETF는 대상이 아니에요</li>
             <li>공제 한도 안 수량은 다른 선택 종목 손익까지 반영해요</li>

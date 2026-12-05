@@ -135,7 +135,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 
 ### F-CRYPTO-TX. 암호화폐 매수/매도 거래내역 ([crypto-tx-input.tsx](../../src/app/(main)/_components/forms/asset-update/input/crypto-tx-input.tsx) · [crypto-tx-view.tsx](../../src/app/(main)/_components/views/detail/crypto-tx/crypto-tx-view.tsx)) — 명세 [S-4.25](../specs/4.25-crypto-transactions.md)
 - 👤 코인 카드(병합·거래소별 하위 카드) "매수/매도 기록·내역" 진입, "자산업데이트" 플로팅 버튼(코인 선택) → "매수/매도 기록"에서도 동일 폼 진입(현금·대출과 동일 동선). 폼: 코인 선택·매수/매도 토글·수량·체결단가·날짜·메모·반영 ON/OFF·반영 후 예상 포지션 인라인 미리보기·중복 인라인 확인. 로그 뷰 총매수·총매도 통계, 기간·유형 필터
-- 👤 반영 거래 삭제 → 포지션 롤백 확인 다이얼로그(수량·평단 변화 표시, 본문 `이 기록은 보유 수량·평단에 반영돼 있어요. 삭제하면 포지션이 되돌아가요.` `break-keep text-pretty` — 320~440 어절 중간 꺾임 0, #371 동승 5.181. 성공 토스트 `삭제하고 포지션을 되돌렸어요.`·기록만 `삭제했어요.`·빈 상태 `매수/매도 기록이 없어요.`, 자동 `coin-delete-copy-5181.test.ts`) / 기록만 삭제 → 앱 안 확인 창 '이 기록만 지워요. 보유 수량은 그대로예요'(#5.149 #295)
+- 👤 반영 거래 삭제 → 포지션 롤백 확인 다이얼로그(수량·평단 변화 표시, 본문 `이 기록은 보유 수량·평단에 반영돼 있어요. 삭제하면 포지션이 되돌아가요.` `break-keep text-pretty` — 320~440 어절 중간 꺾임 0, #371 동승 5.181. 성공 토스트 `삭제하고 포지션을 되돌렸어요.`·기록만 `삭제했어요.`·빈 상태 `아직 매수/매도 기록이 없어요`(필터 0건은 `이 조건에 맞는 기록이 없어요`, 5.235), 자동 `coin-delete-copy-5181.test.ts`) / 기록만 삭제 → 앱 안 확인 창 '이 기록만 지워요. 보유 수량은 그대로예요'(#5.149 #295)
 - ⚙ **계산 엔진은 잔액 선형 가감(현금·대출)이 아니라 수량×평단 가중평균** — `trade-utils.ts`를 새 유틸 파일 없이 재사용(`computeNewPosition`/`recomputeFromLog`/`reverseTransaction`/`deriveBaseSnapshot`/`rollbackTransaction`/`pruneTransactions`/`findDuplicateTransaction`을 `TxLike`/`PositionLike` 구조적 타입으로 일반화, `validateReflection`도 동일). 삭제 시 단순 산술 역가감이 아니라 `rollbackTransaction`(거래로그 전체 재적용)으로 재계산
 - ⚙ 단일 저장 `addCryptoTransactionWithPosition`/`deleteCryptoTransactionWithPosition`(로그+포지션, stale-closure 방지, R4 대칭)
 - ⚙ 종합 카드는 하위 항목(거래소) 존재 시 `!hasSubItems` 조건으로 기록/내역 버튼을 항상 숨김(1개 거래소만 지정된 경우도 포함) — 개별 거래소 하위 카드(`SubCryptoCard`)에서만 기록. 주식(F-STOCK)과 동일 규칙
@@ -885,7 +885,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 
 ### F-TAX-SEASON. 연말 세금 진입 (상세 허브 `세금 관리` 행·홈 세금 팁) — #4.45 #79, #4.83 문장 상자 → 타일, #5.170 상세·주식 `해외주식 세금` 타일(`stock-tool-tax`) 제거
 - ⚙ `isForeignTaxSeason` 10/31 false·11/1 true·12/31 true·1/1 false(KST 변환 포함), `isTaxSimCandidate`(국내·상폐·정지·수량0 제외)와 시뮬 `candidates` 판정 일치
-- 👤 **진입 A(#436, 5.211 개정)**: 11/1~12/31 + 시뮬 후보≥1 → 허브 행 제목 `연말 절세 시뮬레이션`, 누르면 시뮬 탭 직행(`taxEntryTarget`, 임박 일정이 있어도 시뮬). 보조줄은 `해외주식 · 세금 일정도 여기서` 또는 임박 첫 건 날짜(주황)+제목(`taxEntryImminentLine`). 그 밖(10/31·1/1·국내만·연금계좌 해외)은 제목 `세금 관리`·기존 보조줄·일정 탭. 시뮬 결과 카드 아래 `원화 환산:` 환율 1줄(후보 통화만, 기준일 있으면 `(M/D 기준)`), 하단 계산 기준 박스는 5줄. 날짜×보유 표 테스트 `tax-sim-436.test.ts`
+- 👤 **진입 A(#436, 5.211 개정)**: 11/1~12/31 + 시뮬 후보≥1 → 허브 행 제목 `연말 절세 시뮬레이션`, 누르면 시뮬 탭 직행(`taxEntryTarget`, 임박 일정이 있어도 시뮬). 보조줄은 `해외주식 · 세금 일정도 여기서` 또는 임박 첫 건 날짜(주황)+제목(`taxEntryImminentLine`). 그 밖(10/31·1/1·국내만·연금계좌 해외)은 제목 `세금 관리`·기존 보조줄·일정 탭. 시뮬 결과 카드 아래 `원화 환산:` 환율 1줄(후보 통화만, 기준일 있으면 `(M/D 기준)`), 하단 계산 기준 박스는 5줄(수수료 줄은 `판 거래는 기록된 매도 수수료만 빼고, 매수 수수료와 지금 팔 때 수수료는 빼지 않았어요`, 5.235). 수량 조작은 전량·칩·±10·±1 버튼 40px(±5 없음, `tax-sim-qty-hit-5235.test.ts`). 날짜×보유 표 테스트 `tax-sim-436.test.ts`
 - 👤 **시뮬 숫자 표기(5.212)**: 환율 대체(매입 환율 없음) 후보가 1개 이상일 때만 환율 줄이 `매입은 저장된 환율(없으면 지금 환율)`(testId `tax-sim-fx-basis`). 320에서 환율 줄 2줄 이하
 - 👤 11/1~12/31·해외주식 보유여도 상세>주식 도구 타일에 `해외주식 세금` 타일 DOM 0(5.170). 세금 진입은 상세 허브 `detail-hub-tax-row`(→ `#tax` 일정 탭, #436 시즌 조건에서만 시뮬 탭)·홈 세금 팁(→ `#tax`). 세금 관리 시뮬레이터 탭은 세금 화면 안에서 그대로
 - 테스트: `src/lib/__tests__/tax-utils.test.ts`
