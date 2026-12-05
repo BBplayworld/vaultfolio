@@ -58,7 +58,7 @@ describe("5.213 실현손익 카드 표시 연도", () => {
     for (const d of ["2027-01-02", "2027-03-15", "2027-05-31"]) {
       const h = render(d, [sell("2026-09-10")]);
       expect(h).toContain("2026년 해외주식 실현손익");
-      expect(h).toContain("올해 5월 양도소득세 확정신고 대상");
+      expect(h).toContain("2027년 5월 양도소득세 확정신고 대상");
       expect(h).not.toContain("2028년");
     }
   });

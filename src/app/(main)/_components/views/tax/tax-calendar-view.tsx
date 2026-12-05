@@ -119,7 +119,7 @@ export function TaxCalendarView() {
                 <>
                   기본공제 {formatCurrency(FOREIGN_CAPITAL_GAIN_DEDUCTION)}을 넘었습니다.{" "}
                   <strong className="text-foreground">
-                    {gainYearClosed ? "올해" : `${gainYear + 1}년`} 5월 양도소득세 확정신고 대상
+                    {`${gainYear + 1}년`} 5월 양도소득세 확정신고 대상
                   </strong>입니다.
                   같은 해에 실현한 손실은 이익과 통산되어 계산됩니다.
                 </>
