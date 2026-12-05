@@ -122,7 +122,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
 
   const hasAssets = hasAnyAssets(assetData);
   // 1월 연 결산 입구(5.218) — 연 탭의 닫힌 결산 판정 재사용. 연 탭 이동 콜백이 없으면 숨김
-  const entryYear = onOpenYear ? yearEntryYear(assetData.yearlyNetAssets ?? [], today, month) : null;
+  const entryYear = onOpenYear ? yearEntryYear(assetData.yearlyNetAssets ?? [], today, month, monthly) : null;
 
   if (monthly.length === 0 || !hasAssets) {
     return (
