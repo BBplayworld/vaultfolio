@@ -238,7 +238,7 @@ export function TaxYearEndSimulator({
         <div className="space-y-1">
           <p className="text-xs font-medium text-foreground">계산 기준</p>
           <ul className="space-y-1 break-keep text-sm text-muted-foreground leading-relaxed text-pretty">
-            <li>수수료는 반영하지 않았어요</li>
+            <li>판 거래는 기록된 매도 수수료만 빼고, 매수 수수료와 지금 팔 때 수수료는 빼지 않았어요</li>
             <li>연말 매도는 결제일에 따라 내년 귀속일 수 있어요</li>
             <li>국내 상장 해외 ETF는 대상이 아니에요</li>
             <li>공제 한도 안 수량은 다른 선택 종목 손익까지 반영해요</li>
