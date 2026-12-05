@@ -240,7 +240,7 @@ export function isTaxSimCandidate(s: Stock): boolean {
 function groupForeignStocksByTicker(
   assetData: AssetData,
   rates: { USD: number; JPY: number },
-): { stock: Stock; partialRate: boolean; memberIds: string[] }[] {
+): { stock: Stock; partialRate: boolean }[] {
   const groups = new Map<string, Stock[]>();
   for (const s of assetData.stocks) {
     if (!isTaxSimCandidate(s)) continue;
@@ -250,8 +250,7 @@ function groupForeignStocksByTicker(
     else groups.set(key, [s]);
   }
   return Array.from(groups.entries()).map(([key, items]) => {
-    const memberIds = items.map((it) => it.id);
-    if (items.length === 1) return { stock: items[0], partialRate: false, memberIds };
+    if (items.length === 1) return { stock: items[0], partialRate: false };
     const totalQty = items.reduce((sum, it) => sum + it.quantity, 0);
     const averagePrice = totalQty > 0
       ? items.reduce((sum, it) => sum + it.averagePrice * it.quantity, 0) / totalQty
@@ -271,25 +270,7 @@ function groupForeignStocksByTicker(
     if (partialRate && weight > 0) {
       purchaseExchangeRate = items.reduce((sum, it) => sum + (hasRate(it) ? it.purchaseExchangeRate! : current) * it.averagePrice * it.quantity, 0) / weight;
     }
-    return { stock: { ...items[0], id: key, quantity: totalQty, averagePrice, purchaseExchangeRate, broker: undefined }, partialRate, memberIds };
-  });
-}
-
-/**
- * 5.212 D1d: 반영된 거래 기록(매수 1건 이상)을 0에서 다시 적용한 수량이 현재 보유 수량과 다르면 수동 수정으로 본다.
- * 표시 플래그 전용 — 계산식·금액·저장값 변경 0. 거래 0건·매수 없는 기록은 판정하지 않는다.
- */
-function hasManualQuantityEdit(assetData: AssetData, stockIds: string[]): boolean {
-  return stockIds.some((id) => {
-    const stock = assetData.stocks.find((s) => s.id === id);
-    if (!stock) return false;
-    const tx = assetData.transactions
-      .filter((t) => t.stockId === id && t.reflected)
-      .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
-    if (!tx.some((t) => t.type === "buy")) return false;
-    let pos = { ...({ stockId: id, quantity: 0, avgPrice: 0, avgExchangeRate: 0, source: "computed", effectiveDate: "", lockedByManual: false } as PositionSnapshot) };
-    for (const t of tx) pos = { ...pos, ...computeNewPosition(pos, t) };
-    return Math.abs(pos.quantity - stock.quantity) > 1e-6;
+    return { stock: { ...items[0], id: key, quantity: totalQty, averagePrice, purchaseExchangeRate, broker: undefined }, partialRate };
   });
 }
 
@@ -317,7 +298,7 @@ export interface TaxSimCandidate {
   quantity: number;           // 보유수량("전량" 프리셋 값)
   gainPerShareKrw: number;    // 주당 손익(KRW) — 부분 수량 시뮬레이션에 선형 사용
   unrealizedGainKrw: number;  // quantity * gainPerShareKrw (전량 기준 참고값, +이익/-손실)
-  estimated: boolean;         // 매입 환율 폴백 또는 수량 수동 수정 여부(표시 '추정')
+  estimated: boolean;         // 매입 환율 폴백 여부
   rateFallback: boolean;      // 매입 환율을 지금 환율로 대신 쓴 종목(환율 줄 문구용, 5.212)
   rebuyQuantity: number;      // 이익 종목 한정 — 잔여 공제 한도를 채우는 수량(0=해당 없음/손실 종목)
 }
@@ -357,16 +338,15 @@ export function getYearEndTaxSimulation(
   const remainingDeductionKrw = Math.max(FOREIGN_CAPITAL_GAIN_DEDUCTION - baselineGainKrw, 0);
 
   const candidates: TaxSimCandidate[] = groupForeignStocksByTicker(assetData, rates)
-    .map(({ stock: s, partialRate, memberIds }) => {
+    .map(({ stock: s, partialRate }) => {
       const { gainKrw, estimated: rateEstimated } = computeStockUnrealizedGainKrw(s, rates);
       const rateFallback = rateEstimated || partialRate; // 일부가 지금 환율이면 추정
-      const estimated = rateFallback || hasManualQuantityEdit(assetData, memberIds);
-      const gainPerShareKrw = gainKrw / s.quantity;
+            const gainPerShareKrw = gainKrw / s.quantity;
       // 선택 없음(체크박스 0개) 기준 초기값 — 실제 UI는 다른 선택 종목을 반영해 매 선택마다 다시 계산한다
       const rebuyQuantity = computeRebuyQuantity(gainPerShareKrw, s.quantity, baselineGainKrw);
       return {
         stockId: s.id, name: s.name, quantity: s.quantity,
-        gainPerShareKrw, unrealizedGainKrw: gainKrw, estimated, rateFallback, rebuyQuantity,
+        gainPerShareKrw, unrealizedGainKrw: gainKrw, estimated: rateFallback, rateFallback, rebuyQuantity,
       };
     })
     .sort((a, b) => a.unrealizedGainKrw - b.unrealizedGainKrw); // 손실(작을수록 음수 큼) 먼저, 이익은 뒤로
@@ -408,7 +388,7 @@ export function simulateSelectedForeignSale(
     if (!group || sel.quantity <= 0) continue;
     const stock = group.stock;
     const { gainKrw, estimated: stockEstimated } = computeStockUnrealizedGainKrw(stock, rates);
-    if (stockEstimated || group.partialRate || hasManualQuantityEdit(assetData, group.memberIds)) estimated = true;
+    if (stockEstimated || group.partialRate) estimated = true;
     selectedGainKrw += (gainKrw / stock.quantity) * sel.quantity;
   }
 

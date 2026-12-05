@@ -104,7 +104,7 @@ export function TaxYearEndSimulator({
           </div>
           <p className={`text-2xl font-bold tabular-nums ${ASSET_THEME.important}`}>
             {formatCurrency(Math.round(result.taxKrw))}
-            {result.estimated && <span data-testid="tax-sim-result-estimated" className="ml-1.5 text-sm font-medium text-muted-foreground">(추정)</span>}
+            {result.estimated && <span className="ml-1.5 text-sm font-medium text-muted-foreground">(추정)</span>}
           </p>
           <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
             <span>{year}년 실현손익 {formatCurrency(Math.round(sim.baselineGainKrw))}</span>
@@ -150,7 +150,7 @@ export function TaxYearEndSimulator({
                 </div>
                 <p className={`text-sm font-bold tabular-nums ${getProfitLossColor(previewGainKrw)}`}>
                   {previewGainKrw >= 0 ? "+" : ""}{formatCurrency(Math.round(previewGainKrw))}
-                  {c.estimated && <span data-testid="tax-sim-row-estimated" className="ml-1 text-xs font-medium text-muted-foreground">(추정)</span>}
+                  {c.estimated && <span className="ml-1 text-xs font-medium text-muted-foreground">(추정)</span>}
                 </p>
               </label>
 

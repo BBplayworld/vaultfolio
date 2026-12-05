@@ -43,14 +43,13 @@ describe("5.211 시뮬 환율 기준 줄", () => {
   });
 });
 
-describe("5.212 환율 줄 대체 문구·추정 칩", () => {
+describe("5.212 환율 줄 대체 문구", () => {
   it("매입 환율 있는 USD만: 현행 문구 유지", () => {
     const h = html([st({})], "2026-12-05");
     expect(h).not.toContain("(없으면 지금 환율)");
   });
-  it("매입 환율 없는 종목 섞임: 문구 덧붙임 + 행 추정 칩", () => {
+  it("매입 환율 없는 종목 섞임: 문구 덧붙임", () => {
     const h = html([st({}), st({ id: "s2", ticker: "X", purchaseExchangeRate: undefined })], "2026-12-05");
     expect(h).toContain("원화 환산: 매입은 저장된 환율(없으면 지금 환율) · 지금 환율 1,380원(12/5 기준)");
-    expect(h).toContain('data-testid="tax-sim-row-estimated"');
   });
 });
