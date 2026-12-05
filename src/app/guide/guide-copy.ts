@@ -55,14 +55,14 @@ const STOCK_RATIO_FACTS: string[] = [
 const NET_WORTH_FACTS: string[] = [
   "주식·코인·현금·대출은 앱 화면 캡처를 올려 등록해요. 부동산은 직접 입력하고, 주식·코인 시세는 앱이 반영해요.",
   `${NW_MONTH_FACT} ${NW_MONTH_FACT_REST}`,
-  "결산 화면의 '캘린더에 매월 결산일 추가'로 기록할 날을 정해 둘 수 있어요.",
+  "결산 화면의 '매월 결산일을 캘린더에 추가'로 기록할 날을 정해 둘 수 있어요.",
   "지난 연도 순자산은 직접 입력하면 연도별로 비교할 수 있어요.",
   LOCAL_SAVE_COPY,
 ];
 const YEAR_END_FACTS: string[] = [
   "지난 연도 순자산을 직접 넣으면 성과 > 자산 변화의 '연' 탭에서 올해 전체 변화를 바로 비교해요.",
   `${YEAR_SETTLE_COPY.income}과 ${YEAR_SETTLE_COPY.growth}은 월 기록이 쌓인 달부터 나눠져요. 그 전 기간은 '${YEAR_SETTLE_COPY.periodSub}' 한 줄로 합쳐 보여 줘요.`,
-  `${YEAR_SETTLE_COPY.income}은 입금에서 출금을 뺀 금액, ${YEAR_SETTLE_COPY.growth}은 시세 변동·평가 갱신·환율 효과예요. ${YEAR_SETTLE_COPY.loan}은 ${YEAR_SETTLE_COPY.loanHint}.`,
+  `${YEAR_SETTLE_COPY.income}은 입금에서 출금을 뺀 금액, ${YEAR_SETTLE_COPY.growth}은 시세 변동·평가 갱신·환율 효과·배당 입금이에요. ${YEAR_SETTLE_COPY.loan}은 ${YEAR_SETTLE_COPY.loanHint}.`,
   `${YEAR_SETTLE_COPY.help}. 설명되지 않는 부분은 '기록 안 된 변화'로 따로 보여 줘요.`,
   `작년 말 값이 없으면 처음 기록한 날 이후로 결산하고, ${FIRST_RECORD_MIN_DAYS}일이 지나야 보여요.`,
   `지난해 순자산이 기록돼 있으면 1월 ${CARD_UNTIL_DAY}일까지는 지난해 결산을 보여 줘요.`,
@@ -157,7 +157,7 @@ export const GUIDES: Record<GuideSlug, GuideDoc> = {
     primary: TRIAL_CTA,
     secondary: RATIO_CTA,
     linkLabel: "월말 순자산 정리",
-    lastModified: "2026-12-03",
+    lastModified: "2026-12-05",
   },
   "year-end": {
     slug: "year-end",
@@ -209,7 +209,7 @@ export const GUIDES: Record<GuideSlug, GuideDoc> = {
       "'기록 안 된 변화'로",
       `'${YEAR_SETTLE_COPY.periodSub}'`,
     ],
-    lastModified: "2026-12-03",
+    lastModified: "2026-12-05",
   },
   "market-history": {
     slug: "market-history",
