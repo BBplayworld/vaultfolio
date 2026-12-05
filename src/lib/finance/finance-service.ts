@@ -18,7 +18,7 @@
  */
 
 import { Stock } from "@/types/asset";
-import { KR_CODE_TO_NAME, KR_ETF_CODES, getKrMarketByCode } from "@/lib/finance/kr-master";
+import type * as KrMaster from "@/lib/finance/kr-master";
 
 // 외부(KIS) API fetch 전역 timeout — 응답 지연 시 3초 후 TimeoutError로 중단
 const FETCH_TIMEOUT_MS = 3000;
@@ -65,9 +65,9 @@ export interface ExchangeRates {
 
 // 국내 종목 코드 → 시장 라벨("코스피"/"코스닥"/"국내ETF"). inquire-price 응답엔 이 정보가 없어
 // kr-master.ts(로컬 정적 마스터, API 호출 없음)로 대체한다. KONEX는 기존 관례대로 라벨 없음(undefined).
-function krMarketLabel(code: string): string | undefined {
-  if (KR_ETF_CODES.has(code)) return "국내ETF";
-  const market = getKrMarketByCode(code);
+function krMarketLabel(kr: typeof KrMaster, code: string): string | undefined {
+  if (kr.KR_ETF_CODES.has(code)) return "국내ETF";
+  const market = kr.getKrMarketByCode(code);
   if (market === "KOSPI") return "코스피";
   if (market === "KOSDAQ") return "코스닥";
   return undefined;
@@ -306,6 +306,8 @@ export async function fetchStocksFromKorea(
   appSecret: string
 ): Promise<{ prices: Record<string, StockPriceResult> }> {
   const results: Record<string, StockPriceResult> = {};
+  // 마스터 JSON은 서버 경로에서만 지연 로드 — 클라이언트(첫 로드)가 이 파일의 normalizeTicker를 import해도 마스터가 딸려오지 않는다(5.222)
+  const kr = await import("@/lib/finance/kr-master");
 
   for (let i = 0; i < tickers.length; i++) {
     if (i > 0) await sleep(350); // 해외 조회와 동일한 레이트리밋 방어 간격
@@ -351,9 +353,9 @@ export async function fetchStocksFromKorea(
         const changeRate = parseFloat(output?.prdy_ctrt ?? "");
         results[ticker] = {
           price,
-          name: KR_CODE_TO_NAME[ticker] ?? "",
+          name: kr.KR_CODE_TO_NAME[ticker] ?? "",
           updated_at: todayStr,
-          market: krMarketLabel(ticker),
+          market: krMarketLabel(kr, ticker),
           ...(Number.isFinite(changeRate) ? { changeRate } : {}),
         };
       }

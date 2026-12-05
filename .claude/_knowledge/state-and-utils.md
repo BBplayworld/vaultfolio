@@ -1036,6 +1036,7 @@ cancelThenRefetchProfit(queryClient)                          // ["profit"] 취�
 
 ### 기업 로고 src 해석 (`src/lib/finance/logo-source.ts`)
 
+- **첫 로드 마스터 금지(5.222)**: `logo-source.ts`·`finance-service.ts`·`use-logo-src.ts`는 종목 마스터(`us/kr-master`, `*-master.json`)·`ticker-map`을 정적 import하지 않는다(`first-load-master-free.test.ts`가 검증). 국내 도메인 맵은 `finance/domestic-domain-map.ts`(ticker-map이 재export), 미국 ETF 운용사 도메인은 마스터 파생 `data/us-etf-issuer-domain.json`(마스터 갱신 시 재생성, 동기화는 `logo-source.test.ts`가 검증), `finance-service`의 kr-master는 `fetchStocksFromKorea` 내부 지연 import. 새 클라이언트 사용처는 마스터를 자기 청크에서만 import한다.
 - `resolveLogoSrc(ticker, name, isForeign, { size?, theme? }) → string | null` — `/api/logo` 쿼리를 만드는 **단일 출처**. 해외 티커(`/^[A-Z]+$/`) → `?ticker=`, 국내 ETF 브랜드 접두(`getEtfDomain`) 또는 국내 개별주(`DOMESTIC_STOCK_DOMAIN_MAP`) → `?domain=`. 어디에도 안 걸리면 `null`(호출부가 이니셜·티커 텍스트로 폴백).
 - **`captureLogoSize(displayPx) → number`** = `ceil(displayPx * CAPTURE_PIXEL_RATIO / 2)` = `displayPx * 1.5`. `/api/logo` route가 항상 `retina=true`를 강제해 **반환 PNG = 요청 `size`의 2배**이므로, 표시px×pixelRatio(3) 해상도를 얻으려면 요청 `size`는 그 절반이면 된다. `LogoSourceOptions.size`엔 **반드시 `captureLogoSize(표시px)`로 환산해 전달**한다 — 과거 `BrandMark`가 44~92px 칩에 `size*6`(clamp 512 → retina 1024px PNG)를 요청해 모바일 Web‑View가 디코드/메모리 한계로 로고를 통째로 못 그렸다(인증카드 저장 시 로고 누락, 2026-09). `CAPTURE_PIXEL_RATIO`(=3)는 `share-menu.tsx` `captureImage`의 `pixelRatio`와 동일해야 한다.
 - **`KR_ETF_BRANDS`(22개 브랜드 접두어) 단일 출처** — `stock-xray.ts`가 여기서 import한다(과거엔 양쪽에 중복 정의돼 있었고 주석이 존재하지 않는 파일을 가리켰다). `ETF_DOMAIN`(13개, 브랜드→운용사 도메인)은 그 부분집합.

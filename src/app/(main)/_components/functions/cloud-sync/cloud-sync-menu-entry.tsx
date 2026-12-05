@@ -235,7 +235,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
             <Button variant="brand" size="lg" className="w-full" onClick={doUnlock} disabled={busy || !passphrase}>
               {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Lock className="mr-2 size-4" />} 잠금 해제
             </Button>
-            <Button variant="ghost" size="sm" className="min-h-10 w-full text-sm text-muted-foreground" onClick={() => setConfirmForget(true)}>
+            <Button variant="ghost" size="sm" className="h-auto min-h-10 w-full whitespace-normal py-2 text-balance text-sm text-muted-foreground" onClick={() => setConfirmForget(true)}>
               이 기기 연결 끊기(다른 금고로 새로 시작)
             </Button>
           </div>

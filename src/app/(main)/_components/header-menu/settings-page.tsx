@@ -212,7 +212,7 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
               <ShieldCheck className={MENU_ICON} />
               <div className="flex-1 min-w-0">
                 <span className={MENU_LABEL}>앱 잠금 설정 (App Lock)</span>
-                <p className={MENU_DESC}>앱 실행 시 4자리 PIN 번호 잠금</p>
+                <p className={MENU_DESC}>앱 실행 시 4자리 PIN 잠금</p>
               </div>
               <span className={menuBadge(pwaAuthEnabled)}>
                 {pwaAuthEnabled ? "ON" : "OFF"}
