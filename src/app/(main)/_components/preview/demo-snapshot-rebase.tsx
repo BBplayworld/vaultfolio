@@ -19,17 +19,18 @@ import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-s
 import { STORAGE_KEYS } from "@/lib/local-storage";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
 import { isTrialMode } from "@/lib/trial/trial-mode";
-import { demoCostShifts, demoSeedStockMap, pickRebaseRef, priceByAnyLabelKey, rebaseDemoAveragePrices, rebaseDemoLabelPrices, rebaseDemoRows, rebaseRatio, withAveragePrices, withCryptoAveragePrices, type DemoSeedStock, type RebaseRef } from "@/lib/preview/demo-live-rebase";
+import { demoCostShifts, demoSeedStockMap, pickRebaseRef, priceByAnyLabelKey, rebaseDemoAveragePrices, rebaseDemoLabelPrices, rebaseDemoRows, rebaseDemoYearlyEnds, rebaseRatio, withAveragePrices, withCryptoAveragePrices, type DemoSeedStock, type RebaseRef } from "@/lib/preview/demo-live-rebase";
 import { loadDemoPayload } from "@/lib/preview/demo-inject";
 import { parseStockLabels, readStockLabelsState, writeStockLabels, type StockLabels } from "@/lib/asset/stock-labels";
-import type { AssetData, AssetSummary, Crypto, DailyAssetSnapshot, MonthlyAssetSnapshot, Stock } from "@/types/asset";
+import type { AssetData, AssetSummary, Crypto, DailyAssetSnapshot, MonthlyAssetSnapshot, Stock, YearlyNetAsset } from "@/types/asset";
 import { kstTodayString } from "@/lib/asset/import-inherit";
 
 const kstToday = () => kstTodayString();
 
 export function DemoSnapshotRebase() {
   const { assetData, exchangeRates, bumpSnapshotVersion, saveData } = useAssetData();
-  const base = useRef<{ daily: DailyAssetSnapshot[]; monthly: MonthlyAssetSnapshot[]; ref: RebaseRef; avg: Map<string, DemoSeedStock>; cavg: Map<string, DemoSeedStock> } | null>(null);
+  const base = useRef<{ daily: DailyAssetSnapshot[]; monthly: MonthlyAssetSnapshot[]; ref: RebaseRef; avg: Map<string, DemoSeedStock>; cavg: Map<string, DemoSeedStock>; yearly: YearlyNetAsset[] } | null>(null);
+  const yearlyApplied = useRef(new Map<number, number>());
   const applied = useRef({ ks: 1, kc: 1, avgSig: "" });
 
   const eligible = useMemo(() => {
@@ -71,9 +72,9 @@ export function DemoSnapshotRebase() {
       const ref = pickRebaseRef(daily, today);
       if (!ref) return;
       // 기록들과 맞는 평단 = 이 시점에 저장된 평단(처음 주입 = 시드, 새로고침 뒤 = 지난번에 옮긴 값)
-      base.current = { daily, monthly: readMonthlySnapshots(), ref, avg: demoSeedStockMap(assetData.stocks), cavg: demoSeedStockMap(assetData.crypto) };
+      base.current = { daily, monthly: readMonthlySnapshots(), ref, avg: demoSeedStockMap(assetData.stocks), cavg: demoSeedStockMap(assetData.crypto), yearly: assetData.yearlyNetAssets ?? [] };
     }
-    const { daily, monthly, ref, avg, cavg } = base.current;
+    const { daily, monthly, ref, avg, cavg, yearly } = base.current;
     const ks = rebaseRatio(live.stockValue, ref.stocks);
     const kc = rebaseRatio(live.cryptoValue, ref.crypto);
     const avgSig = [...assetData.stocks, ...assetData.crypto].map((s) => `${s.id}:${s.averagePrice}`).join("|");
@@ -95,10 +96,14 @@ export function DemoSnapshotRebase() {
       const curDaily = readDailySnapshots();
       const curMonthly = readMonthlySnapshots();
       localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(merge(curDaily, daily, rebaseDemoRows(daily, ref, ks, kc, shifts, cShifts), (r) => r.date!)));
-      localStorage.setItem(STORAGE_KEYS.monthlySnapshots, JSON.stringify(merge(curMonthly, monthly, rebaseDemoRows(monthly, ref, ks, kc, shifts, cShifts), (r) => r.month)));
+      const scaledMonthly = rebaseDemoRows(monthly, ref, ks, kc, shifts, cShifts);
+      localStorage.setItem(STORAGE_KEYS.monthlySnapshots, JSON.stringify(merge(curMonthly, monthly, scaledMonthly, (r) => r.month)));
+      // 연도별 해 말 값도 같은 12월 기록으로(5.224 D1) — 월 결산 끝값 = 연 결산 끝값
+      const nextYearly = rebaseDemoYearlyEnds(assetData.yearlyNetAssets ?? [], yearly, monthly, scaledMonthly, yearlyApplied.current);
+      if (nextYearly !== assetData.yearlyNetAssets) saveData({ ...assetData, yearlyNetAssets: nextYearly });
       bumpSnapshotVersion();
     } catch { /* 저장 실패 시 JSON 수준 유지 — 데모 표시만 영향 */ }
-  }, [eligible, live.stockValue, live.cryptoValue, assetData, exchangeRates, bumpSnapshotVersion]);
+  }, [eligible, live.stockValue, live.cryptoValue, assetData, exchangeRates, bumpSnapshotVersion, saveData]);
 
   // 데모 이름표 정한 날 가격
   useEffect(() => {

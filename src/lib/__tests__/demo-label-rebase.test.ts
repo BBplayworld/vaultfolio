@@ -193,7 +193,7 @@ describe("데모 평단 재기준 — 내 매입가 대비 %가 현실 범위·�
     const at = comp.indexOf("rebaseDemoAveragePrices(assetData.stocks");
     expect(comp.slice(at - 120, at)).toContain("if (!eligible || !seed) return;");
     expect(comp).toContain("if (!isTrialMode() && !isPreviewEnv()) return false;");
-    expect(comp.match(/saveData\(/g)).toHaveLength(1);
+    expect(comp.match(/saveData\(/g)).toHaveLength(2); // 평단 1 + 연도별 해 말 값 1(5.224 D1) — 둘 다 eligible 안
   });
 });
 
@@ -340,7 +340,7 @@ describe("평단 재기준 전후 원인 분해 일치(기록 원가를 같은 �
     const comp = readFileSync(path.resolve(__dirname, "../../app/(main)/_components/preview/demo-snapshot-rebase.tsx"), "utf8");
     const at = comp.indexOf("rebaseDemoAveragePrices(assetData.crypto");
     expect(comp.slice(comp.lastIndexOf("useEffect", at), at)).toContain("if (!eligible || !seed) return;");
-    expect(comp.match(/saveData\(/g)).toHaveLength(1);
+    expect(comp.match(/saveData\(/g)).toHaveLength(2);
     expect(comp).toContain("saveData({ ...assetData, stocks: next, crypto: nextCrypto });");
     expect(comp).not.toMatch(/cryptoTransactions/); // 거래는 쓰지 않는다
   });

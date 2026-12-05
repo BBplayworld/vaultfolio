@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { pickRebaseRef, rebaseDemoRows, rebaseRatio } from "../preview/demo-live-rebase";
+import { pickRebaseRef, rebaseDemoRows, rebaseDemoYearlyEnds, rebaseRatio } from "../preview/demo-live-rebase";
 import { materializeDemo } from "../preview/demo-payload";
 import { computeAssetCost, computeNetAsset } from "@/contexts/asset-data-context";
 import { buildLiveAttributionCurr } from "../report/asset-report";
@@ -468,5 +468,57 @@ describe("5.194 #401 A — 연 탭 넣은 돈 행 = 상위 2행", () => {
     const amt = (k: string) => year!.rows.find((r) => r.key === k)?.amount ?? 0;
     expect(amt("valuation")).toBeLessThan(amt("income"));
     expect(year!.rows.slice(0, 2).map((r) => r.key)).toEqual(["period", "income"]);
+  });
+});
+
+// 5.224 D1 — 체험 연도별 해 말 값이 재기준된 12월 월 기록과 같아야 한다(월 결산 끝 = 연 결산 끝)
+describe("5.224 D1 연도별 해 말 값 재기준", () => {
+  const rebased = (today: string, ks: number, kc = 1) => {
+    const p = load(today);
+    const monthly = p.snapshots.monthly;
+    const daily = p.snapshots.daily as unknown as DailyAssetSnapshot[];
+    const ref = pickRebaseRef(daily, today)!;
+    const scaled = rebaseDemoRows(monthly, ref, ks, kc);
+    return { p, monthly, scaled };
+  };
+  it("1/5 체험: 재기준 전엔 12월 끝 ≠ 연 끝, 옮긴 뒤 같다", () => {
+    vi.setSystemTime(new Date("2027-01-05T03:00:00Z"));
+    const { p, monthly, scaled } = rebased("2027-01-05", 1.02);
+    const yearly = p.assetData.yearlyNetAssets;
+    const dec = (rows: MonthlyAssetSnapshot[]) => rows.find((m) => m.month === "2026-12")!.netAsset;
+    expect(yearly.find((y) => y.year === 2026)!.netAsset).toBe(dec(monthly));
+    expect(dec(scaled)).not.toBe(dec(monthly)); // 월 기록만 옮기면 어긋나던 상태(D1)
+    const applied = new Map<number, number>();
+    const next = rebaseDemoYearlyEnds(yearly, yearly, monthly, scaled, applied);
+    expect(next.find((y) => y.year === 2026)!.netAsset).toBe(dec(scaled));
+    expect(next.find((y) => y.year === 2025)).toEqual(yearly.find((y) => y.year === 2025)); // 재작년(시작값)은 그대로
+    // 다시 배율이 바뀌어도 기준에서 계산(누적 곱셈 없음)
+    const again = rebased("2027-01-05", 1.05);
+    const next2 = rebaseDemoYearlyEnds(next, yearly, monthly, again.scaled, applied);
+    expect(next2.find((y) => y.year === 2026)!.netAsset).toBe(dec(again.scaled));
+  });
+  it("1/11 이후: 연 시작(2027년 시작 = 2026 해 말)이 월 1월 시작(12월 기록)과 같다", () => {
+    vi.setSystemTime(new Date("2027-01-12T03:00:00Z"));
+    const { p, monthly, scaled } = rebased("2027-01-12", 0.97);
+    const yearly = p.assetData.yearlyNetAssets;
+    const next = rebaseDemoYearlyEnds(yearly, yearly, monthly, scaled, new Map());
+    expect(next.find((y) => y.year === 2026)!.netAsset).toBe(scaled.find((m) => m.month === "2026-12")!.netAsset);
+  });
+  it("사용자가 고친 값·12월 기록과 다른 연도 값·배율 1은 건드리지 않는다", () => {
+    vi.setSystemTime(new Date("2027-01-05T03:00:00Z"));
+    const { p, monthly, scaled } = rebased("2027-01-05", 1.02);
+    const yearly = p.assetData.yearlyNetAssets;
+    const edited = yearly.map((y) => (y.year === 2026 ? { ...y, netAsset: 123 } : y));
+    expect(rebaseDemoYearlyEnds(edited, yearly, monthly, scaled, new Map())).toBe(edited);
+    const unlinked = yearly.map((y) => (y.year === 2026 ? { ...y, netAsset: 525_680_000 } : y));
+    expect(rebaseDemoYearlyEnds(unlinked, unlinked, monthly, scaled, new Map())).toBe(unlinked);
+    const same = rebased("2027-01-05", 1);
+    expect(rebaseDemoYearlyEnds(yearly, yearly, same.monthly, same.scaled, new Map())).toBe(yearly);
+  });
+  it("4~12월 기준일(작년 12월 기록 없음)은 변화 없음", () => {
+    vi.setSystemTime(new Date("2026-11-13T03:00:00Z"));
+    const { p, monthly, scaled } = rebased("2026-11-13", 1.02);
+    const yearly = p.assetData.yearlyNetAssets;
+    expect(rebaseDemoYearlyEnds(yearly, yearly, monthly, scaled, new Map())).toBe(yearly);
   });
 });
