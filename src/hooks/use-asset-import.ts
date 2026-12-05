@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { track } from "@/lib/analytics/ga";
 import { toast } from "sonner";
-import { importAssetData } from "@/lib/asset/asset-storage";
+import { importAssetData, hasAnyAssets } from "@/lib/asset/asset-storage";
 import { useProfitBasisStore } from "@/stores/profit-basis-store";
 import { skipAllTutorialSteps } from "@/lib/local-storage";
 import { tutorialStore } from "@/stores/tutorial/tutorial-store";
@@ -15,9 +15,10 @@ import { useAssetNavigation } from "@/app/(main)/_components/layout/navigation/n
 /**
  * 자산 데이터 가져오기(JSON) 공용 훅 — tool-menu·welcome-guide 공유.
  * 숨김 file input ref와 핸들러를 반환한다.
+ * confirmUnlinked: 동기화 미연결 기기도 기존 자산이 있으면 확인창을 거친다(더보기, 5.220). 웰컴은 지정하지 않는다.
  */
-export function useAssetImport() {
-  const { bumpSnapshotVersion, initAndSync } = useAssetData();
+export function useAssetImport(opts?: { confirmUnlinked?: boolean }) {
+  const { bumpSnapshotVersion, initAndSync, assetData } = useAssetData();
   const { navigate } = useAssetNavigation();
   const cs = useCloudSync();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -30,7 +31,8 @@ export function useAssetImport() {
     if (!file) return;
     if (fileInputRef.current) fileInputRef.current.value = ""; // 같은 파일 재선택 허용(확인 대기 중에도 file 참조는 유지)
     // 동기화 연결(armed) 상태면 확인창 통과 후에만 적용 — 취소 시 apply·push 0 (#462)
-    requestImport(cs.status === "armed", () => { void runImport(file); });
+    // 미연결은 덮어쓸 자산이 있을 때만(opt-in) 같은 확인창 — 가져오기 적용·push 동작은 그대로(5.220)
+    requestImport(cs.status === "armed", () => { void runImport(file); }, { confirmUnlinked: !!opts?.confirmUnlinked && hasAnyAssets(assetData) });
   };
 
   const runImport = async (file: File) => {

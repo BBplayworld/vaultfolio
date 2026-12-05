@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCloudSync } from "@/lib/cloud-sync/cloud-sync-provider";
 import { SyncQr } from "./sync-qr";
+import { ForgetConfirmDialog } from "./forget-confirm-dialog";
 import { SyncSetupAnimation } from "../../pwa/pwa-guide-illustrations";
 import { SYNC_MENU_SECURITY_DESC } from "@/config/security-copy";
 
@@ -63,6 +64,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
   const [busy, setBusy] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const [confirmPull, setConfirmPull] = useState(false);
+  const [confirmForget, setConfirmForget] = useState(false); // '이 기기 연결 끊기' 확인(5.220)
 
   useEffect(() => {
     if (open) {
@@ -71,6 +73,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
       setBusy(false);
       setShowQr(false);
       setConfirmPull(false);
+      setConfirmForget(false);
     }
   }, [open]);
 
@@ -110,6 +113,12 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
     else toast.error(r.message);
   };
 
+  const doForget = () => {
+    setConfirmForget(false);
+    cs.forget();
+    toast.success("이 기기의 연결을 끊었어요.");
+  };
+
   const shareLink = async () => {
     const link = cs.syncLink;
     if (!link) return;
@@ -137,6 +146,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) resetLocal(); }}>
       <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto touch-pan-y">
         <DialogHeader className="text-left">
@@ -149,27 +159,16 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
         </DialogHeader>
 
 
-        {/* none: 동기화 시작 */}
+        {/* none: 동기화 시작 — 입력란·시작 버튼을 첫 화면에, 설명·4컷은 아래(5.220 ⓕ) */}
         {cs.status === "none" && (
           <div className="space-y-3 py-1">
-            {/* 가치 인지 안내 */}
-            <div className="rounded-lg bg-primary/5 px-3 py-2.5 space-y-1">
-              <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                <Sparkles className="size-3.5 text-primary" /> 언제 어디서나 안전하게 기록을 이어가세요
-              </p>
-            </div>
-            {/* 설정 흐름 4컷 — 공지에서 옮겨온 공용 애니메이션(설정 화면이 실제 사용 시점) */}
-            <div className="rounded-lg bg-muted/40 p-3">
-              <p className="font-semibold text-foreground text-sm mb-2">💡 기기 동기화 설정 방법</p>
-              <SyncSetupAnimation />
-            </div>
             <div className="space-y-1.5">
               <Label className="text-sm flex items-center gap-1.5"><KeyRound className="size-3.5 text-primary" /> 금고 암호</Label>
               <Input
                 type="password"
                 value={passphrase}
                 onChange={(e) => setPassphrase(e.target.value)}
-                placeholder="영문 소문자, 숫자, 특수문자 포함 8~50자"
+                placeholder="8~50자, 영문·숫자·특수문자"
                 onKeyDown={(e) => { if (e.key === "Enter") doEnable(); }}
               />
               <p className="text-sm text-muted-foreground">
@@ -181,7 +180,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
               <Checkbox checked={remember} onCheckedChange={(v) => setRemember(!!v)} />
               <span className="text-sm">이 기기 기억하기 <span className="text-muted-foreground">(공용 PC면 해제)</span></span>
             </label>
-            <Button variant="brand" className="w-full" onClick={doEnable} disabled={busy || !passphrase}>
+            <Button variant="brand" size="lg" className="w-full" onClick={doEnable} disabled={busy || !passphrase}>
               {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Cloud className="mr-2 size-4" />} 동기화 시작
             </Button>
 
@@ -189,6 +188,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
               <p className="text-sm text-muted-foreground text-center">다른 기기에서 이미 기기 동기화를 사용 중이신가요?</p>
               <Button
                 variant="outline"
+                size="lg"
                 className="w-full text-sm gap-1.5"
                 onClick={() => {
                   onOpenChange(false);
@@ -197,6 +197,18 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
               >
                 <Link2 className="size-3.5" /> 기존 기기 동기화 연결
               </Button>
+            </div>
+
+            {/* 가치 인지 안내 */}
+            <div className="rounded-lg bg-primary/5 px-3 py-2.5 space-y-1">
+              <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <Sparkles className="size-3.5 text-primary" /> 언제 어디서나 안전하게 기록을 이어가세요
+              </p>
+            </div>
+            {/* 설정 흐름 4컷 — 공지에서 옮겨온 공용 애니메이션(설정 화면이 실제 사용 시점) */}
+            <div className="rounded-lg bg-muted/40 p-3">
+              <p className="font-semibold text-foreground text-sm mb-2">💡 기기 동기화 설정 방법</p>
+              <SyncSetupAnimation />
             </div>
           </div>
         )}
@@ -222,7 +234,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
             <Button variant="brand" className="w-full" onClick={doUnlock} disabled={busy || !passphrase}>
               {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Lock className="mr-2 size-4" />} 잠금 해제
             </Button>
-            <Button variant="ghost" size="sm" className="w-full text-sm text-muted-foreground" onClick={cs.forget}>
+            <Button variant="ghost" size="sm" className="w-full text-sm text-muted-foreground" onClick={() => setConfirmForget(true)}>
               이 기기 연결 끊기(다른 금고로 새로 시작)
             </Button>
           </div>
@@ -331,7 +343,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
                   </div>
                 </div>
               )}
-              <Button variant="ghost" size="sm" className="text-sm text-muted-foreground" onClick={cs.forget}>
+              <Button variant="ghost" size="sm" className="text-sm text-muted-foreground" onClick={() => setConfirmForget(true)}>
                 <Lock className="mr-1.5 size-3.5" /> 이 기기 연결 끊기
               </Button>
             </div>
@@ -339,5 +351,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
         )}
       </DialogContent>
     </Dialog>
+    <ForgetConfirmDialog open={confirmForget && open} onOpenChange={setConfirmForget} onConfirm={doForget} />
+    </>
   );
 }

@@ -12,6 +12,15 @@ const SESSION_AUTH_KEY = "secretasset_pwa_authenticated";
 /** 잠금 해제 직후 발행되는 이벤트 — CloudSyncProvider가 즉시 pull 트리거 */
 export const PWA_UNLOCKED_EVENT = "secretasset:pwa-unlocked";
 
+// PIN 분실 안내 문구(5.220) — 설정 다이얼로그 사전 경고와 잠금 화면 3회 이상 오입력 안내의 단일 출처.
+// C26 대조: 해제 수단 = 브라우저 사이트 데이터 삭제(PIN 해시도 localStorage), 백업 파일 없으면 이 기기 기록 복구 불가, 동기화 기기는 링크+금고 암호로 복원
+/** 설정 > 앱 잠금 켜기 다이얼로그 설명 */
+export const APP_LOCK_ENABLE_DESC =
+  "앱을 열 때 입력할 4자리 PIN을 설정합니다. PIN을 잊으면 앱을 열 수 없어요. 브라우저의 사이트 데이터를 지우면 다시 쓸 수 있지만, 백업 파일이 없으면 이 기기의 자산 기록은 복구되지 않아요. 먼저 '데이터 백업'을 해 두세요.";
+/** 잠금 화면 — 3회 이상 틀렸을 때 */
+export const APP_LOCK_FORGOT_HELP =
+  "PIN을 잊으셨나요? 브라우저의 사이트 데이터를 지우면 다시 쓸 수 있지만, 백업 파일이 없으면 이 기기의 자산 기록은 복구되지 않아요. 기기 동기화를 쓰고 있었다면 동기화 링크와 금고 암호로 다시 불러올 수 있어요.";
+
 /** SHA-256 해시 생성 (브라우저 WebCrypto) */
 async function sha256(text: string): Promise<string> {
   const encoder = new TextEncoder();

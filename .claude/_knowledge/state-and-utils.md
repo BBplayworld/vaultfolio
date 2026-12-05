@@ -141,6 +141,7 @@ X-Ray 페이지 초기 축 지정. `initialAxis: XrayAxis | null` · `setInitial
 
 ### delete-confirm.ts (`src/lib/delete-confirm.ts`, #455) — 삭제 confirm 문구 단일 출처
 - `deleteConfirmMessage(name, {count?, fallback?})`: `'{이름}' 삭제할까요?`, count≥2면 `'{이름}' {N}개 모두 삭제할까요?`, 이름 trim 후 비면 폴백(기본 `이 항목`). 자산 삭제 confirm은 전부 이 헬퍼 사용
+- `clearAllBackupHint({lastBackupAt, synced})`(5.220, #466): '모든 데이터 삭제' 다이얼로그의 백업 권유 문장. 이력 없음 + 미연결만 `아직 백업하지 않았어요…`, 그 외 일반 권유
 
 ### cash-tx-utils.ts (S-4.22)
 
@@ -540,6 +541,8 @@ sortCausesByDate(items): AttributionDisplayItem[]    // 시세·환율 → 날�
 
 
 ### pwa/app-lock.ts — 앱 잠금(PIN) 상태 **단일 소스**
+
+> 5.220: PIN 분실 안내 문구 상수 `APP_LOCK_ENABLE_DESC`(설정 켜기 사전 경고)·`APP_LOCK_FORGOT_HELP`(잠금 화면 3회 이상 오입력)를 함께 둔다.
 
 ```typescript
 PWA_UNLOCKED_EVENT                       // "secretasset:pwa-unlocked"
@@ -1051,7 +1054,7 @@ cancelThenRefetchProfit(queryClient)                          // ["profit"] 취�
 
 ### 5.115 알림 팁·저장 보호·iOS 판별
 - `lib/push/client.ts` `isNotifyTipEligible()` — `detectPushEnv()==="ready" && Notification.permission==="default" && !readPushPrefs().on`. 호출부(`home-tip-box.tsx`)가 `!isTrialMode() && !isPwaLocked() && !isTipDismissed(NOTIFY_OFFER_ID)`를 더해 `pickHomeTip`의 `notifyOk`로 넘긴다. `HomeTip` kind `notify`(우선순위: 최신화 아래·기능 위).
-- `lib/pwa/persist-storage.ts` `ensureStoragePersist()` — 모듈 플래그로 로드당 1회, `navigator.storage.persist` 미지원·`Firefox/` UA 제외, `persisted()` 참이면 GA 0, 아니면 `persist()` 결과로 `feature_use{category:persist_ok|persist_denied}` 1건, 예외 삼킴.
+- `lib/pwa/persist-storage.ts` `ensureStoragePersist()`(5.220: 결과를 `backup-status` `setPersistDenied(!granted)`로 기기 로컬 1비트 기록 — 새 키 0, 거부 기기는 `shouldShowBackupNudge`·`isBackupStale`이 이력 없음 1일·백업 후 7일 기준) — 모듈 플래그로 로드당 1회, `navigator.storage.persist` 미지원·`Firefox/` UA 제외, `persisted()` 참이면 GA 0, 아니면 `persist()` 결과로 `feature_use{category:persist_ok|persist_denied}` 1건, 예외 삼킴.
 - `lib/pwa/detect-browser.ts` `isIosBelow164(ua?)` — UA `OS 16_3`/`Version/16.3`, 파싱 실패 false. 설치 안내 문장 분기용.
 - `AssetView` `{type:"settings"; focus?:"notify"}` — 메모리 상태만, `SettingsPage`가 `#settings-section-notify`로 1회 스크롤(`scroll-mt-16`).
 

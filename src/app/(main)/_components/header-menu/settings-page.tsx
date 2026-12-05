@@ -28,11 +28,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { clearAssetData, clearPhysicalAssets, clearUserCaches, STORAGE_KEYS } from "@/lib/asset/asset-storage";
 import { clearStockLabels } from "@/lib/asset/stock-labels";
 import { clearCashTxTags } from "@/lib/asset/cash-tx-tags";
-import { clearBackupStatus } from "@/lib/asset/backup-status";
+import { clearBackupStatus, readLastBackupAt } from "@/lib/asset/backup-status";
+import { clearAllBackupHint } from "@/lib/delete-confirm";
 import { clearAssetRefreshStatus } from "@/lib/asset/asset-refresh-status";
 import { APP_VERSION } from "@/config/app-version";
 import { InlineSelector } from "../layout/ui/inline-selector";
@@ -42,7 +43,7 @@ import { PROFIT_BASIS_COPY, type ProfitBasis } from "@/lib/finance/profit-utils"
 import { useAssetData } from "@/contexts/asset-data-context";
 import { useCloudSync } from "@/lib/cloud-sync/cloud-sync-provider";
 import { MENU_COLUMN, MENU_ROW, MENU_ROW_DESTRUCTIVE, MENU_SECTION_LABEL, MENU_ICON, MENU_LABEL, MENU_DESC, menuBadge } from "./menu-styles";
-import { isPwaAuthEnabled, setPwaAuthPin, disablePwaAuth, verifyPwaAuthPin } from "@/lib/pwa/app-lock";
+import { isPwaAuthEnabled, setPwaAuthPin, disablePwaAuth, verifyPwaAuthPin, APP_LOCK_ENABLE_DESC } from "@/lib/pwa/app-lock";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
 import { NotifySection } from "./notify-section";
 import { unsubscribePush } from "@/lib/push/client";
@@ -299,17 +300,18 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>정말 모든 데이터를 삭제하시겠습니까?</AlertDialogTitle>
-            <AlertDialogDescription>
-              이 작업은 되돌릴 수 없습니다. 모든 자산 데이터가 영구적으로 삭제됩니다.
+            <AlertDialogDescription className="text-pretty break-keep">
+              이 작업은 되돌릴 수 없습니다. 모든 자산 데이터가 영구적으로 삭제됩니다.{" "}
+              {showClearDialog && clearAllBackupHint({ lastBackupAt: readLastBackupAt(), synced: cs.status !== "none" })}
               {cs.status !== "none" && " 기기 동기화 연결도 끊어집니다. 동기화 데이터는 보존되어 재연결 시 복구할 수 있습니다."}
               {showClearDialog && !isTrialMode() && readPushPrefs().on && " 알림도 꺼집니다."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-            <AlertDialogAction onClick={handleClear} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 border-none">
+            <AlertDialogAction onClick={handleClear} className={buttonVariants({ variant: "destructive", size: "lg" })}>
               삭제
             </AlertDialogAction>
-            <AlertDialogCancel>취소</AlertDialogCancel>
+            <AlertDialogCancel className="h-10 px-6">취소</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -321,9 +323,9 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
               <ShieldCheck className="size-5 text-primary" />
               {authMode === "enable" ? "앱 잠금 설정 (App Lock)" : "앱 잠금 해제"}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-pretty break-keep">
               {authMode === "enable"
-                ? "앱 실행 시 기기 보호를 위해 입력할 4자리 PIN 비밀번호를 설정합니다. (설치 시 사용했던 데이터 전송용 PIN과는 무관한 독립된 잠금 장치입니다)"
+                ? APP_LOCK_ENABLE_DESC
                 : "현재 비밀번호를 입력하여 앱 잠금을 해제합니다."}
             </DialogDescription>
           </DialogHeader>
@@ -347,13 +349,14 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
           <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             <Button
               variant="brand"
+              size="lg"
               onClick={handleAuthSubmit}
               disabled={authPin.length !== 4}
               type="button"
             >
               {authMode === "enable" ? "설정 완료" : "앱 잠금 해제"}
             </Button>
-            <Button variant="secondary" onClick={() => setShowAuthDialog(false)}>
+            <Button variant="secondary" size="lg" onClick={() => setShowAuthDialog(false)}>
               취소
             </Button>
           </DialogFooter>
