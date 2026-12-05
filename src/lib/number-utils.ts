@@ -114,6 +114,8 @@ export function calculateHoldingDays(purchaseDate: string): number {
 export function formatHoldingPeriod(purchaseDate: string): string {
   const purchase = new Date(purchaseDate);
   const today = new Date();
+  // 미래 매입일은 0일(calculateHoldingDays와 같은 규칙, 연 -1이 버려져 거짓 기간이 나오는 것 방지)
+  if (purchase.getTime() > today.getTime()) return "0일";
   let years = today.getFullYear() - purchase.getFullYear();
   let months = today.getMonth() - purchase.getMonth();
   let days = today.getDate() - purchase.getDate();
