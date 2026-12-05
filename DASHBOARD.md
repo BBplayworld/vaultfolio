@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-05 20:40 KST** · 운영 최신 **v5.213**(main 43c56d9, 5.216 #455 삭제 확인 이름 — Vercel success, 운영 스모크 진행) · v5.212 스모크 403 미확인·재시도 대기 · 열린 릴리스 **5.210**(#440+#450 PR #443, 12-18 판독 후) · **5.216**(#455 착수) · UI5 종결(재현 0/18)
+> **마지막 갱신: 2026-12-05 21:00 KST** · 운영 최신 **v5.213**(main 43c56d9, 5.216 #455 삭제 확인 이름 — Vercel success, 운영 스모크 진행) · v5.212 스모크 403 미확인·재시도 대기 · 열린 릴리스 **5.210**(#440+#450 PR #443, 12-18 판독 후) · **5.216**(#455 착수) · UI5 종결(재현 0/18)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -24,7 +24,7 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
-| **5.217** [#457](https://github.com/BBplayworld/vaultfolio/issues/457) | 날짜·연도 KST 계산 통일(A8 잔여+A7 축소, 출력 diff 0) | **development** 20:40 · risk:low · [ceo-d-2030](issues/_discovery/2026-12-05-run/ceo-d-2030.md) | 개발 → qa → CEO (머지 ≤12/20) |
+| **5.217** [#457](https://github.com/BBplayworld/vaultfolio/issues/457) | 날짜·연도 KST 계산 통일(A8 잔여+A7 축소, 출력 diff 0) | **development** 20:40 · risk:low · [ceo-d-2030](issues/_discovery/2026-12-05-run/ceo-d-2030.md) | 개발 완료([PR #458](https://github.com/BBplayworld/vaultfolio/pull/458), 462865e) → **qa 중** → CEO (머지 ≤12/20) |
 | UI3 | 항목 1개 상세 탭 비중 바·칩 숨김(현금·대출·부동산·코인) | **12-18 판독 후 착수**(판독 오염 방지) · risk:low | 대기 |
 | **5.216** [#455](https://github.com/BBplayworld/vaultfolio/issues/455) | 자산 삭제 확인에 대상 이름 표시(confirm 문구만) | **development** 22:10 · risk:low · [ceo-d-2200](issues/_discovery/2026-12-05-run/ceo-d-2200.md) | 개발 완료([PR #456](https://github.com/BBplayworld/vaultfolio/pull/456), 9cbe258) → qa PASS → CEO 승인 risk:low → **v5.213 머지 12-05**(43c56d9) | 배포·운영 스모크 |
 | **5.214** [#451](https://github.com/BBplayworld/vaultfolio/issues/451) | 날짜·금액 표기 정확성 — AI 프롬프트 외화 현금·기간 필터 월말·PNG 파일명 KST | **v5.211 머지 12-05** (CEO 승인 risk:low, [PR #453](https://github.com/BBplayworld/vaultfolio/pull/453), ecfaddb) · qa PASS(로컬 프로덕션 빌드 실측) | 운영 스모크 PASS 18:55 |
