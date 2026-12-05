@@ -390,7 +390,7 @@ export function ToolMenuPage() {
             </div>
           </div>
           <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-            <Button variant="rose" onClick={confirmShareShort} disabled={shortUrlLoading || !preGeneratedShortUrl || sharePin.length !== 4} type="button" className="flex-1 sm:flex-initial">
+            <Button variant="brand" onClick={confirmShareShort} disabled={shortUrlLoading || !preGeneratedShortUrl || sharePin.length !== 4} type="button" className="flex-1 sm:flex-initial">
               <Share2 className="mr-2 size-4" />
               {shortUrlLoading ? "생성 중..." : "공유 URL 복사"}
             </Button>
