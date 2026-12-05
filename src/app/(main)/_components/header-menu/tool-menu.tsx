@@ -384,7 +384,7 @@ export function ToolMenuPage() {
                   <InputOTPSlot index={3} />
                 </InputOTPGroup>
               </InputOTP>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground text-pretty break-keep">
                 받는 사람도 동일한 PIN으로 자산을 열람합니다.
               </p>
             </div>
