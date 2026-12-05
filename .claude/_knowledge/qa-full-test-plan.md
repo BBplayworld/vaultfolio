@@ -147,6 +147,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - ⚙ **자산 파생 항목 판정**(AC2): `getAssetDrivenHighlights`는 `common`(연말정산·건강보험료) 전용 항목을 제외한다.
 - ⚙ **월 단위 dismiss**(AC4): `STORAGE_KEYS.taxNotice` = `{ dismissedMonth: "YYYY-MM" }`(KST). 같은 달 재방문 미노출, 달이 바뀌면 재노출
 - ⚙ **태그 매칭**(AC1): 상가(`realEstate.type==="commercial"`)→business, 부동산 보유→realestate, `category==="foreign" || currency!=="KRW"`→foreign, irp/isa/pension→pension, `mortgage-home`→loan, 현금 보유→cash
+- ⚙ **5.218 #460 주식 태그 정정**: 2/28·8/31 국내 상장주식 대주주 예정신고 tags=`["domestic"]`(해외만 보유자 제외·국내 보유자는 유지), `TAX_TAG_LABEL.stock`="주식"(domestic=국내주식, foreign=해외주식). 5/31 양도세 칩은 "주식"·"해외주식". 12월 홈 팁 입력은 main과 동일. 테스트 `config/__tests__/tax-tag-5218.test.ts`
 - ⚙ **해외주식 실현차익**(AC6·AC7): `computeForeignRealizedGain`이 거래 로그를 날짜순 replay(`computeNewPosition` 재사용)해 당해 매도분 손익을 KRW 통산. 250만원 초과 시 이듬해 5월 신고 대상 표기. 매수 로그·체결 환율 누락 시 현재 평단·환율 폴백 + "추정" 표기. 거래 로그 없거나 당해 매도 0건이면 `null`(미표시). 국내주식(KRW)은 집계 제외
 - ⚙ **#436(5.207) 실현손익 정확도**: 기록 이전 보유분은 현재 보유에서 역산(estimated=false), 환율 없는 수량 위 환율 있는 매수는 체결 환율로 채우고 추정, 원가 불명 매도는 합산 제외+`N건` 표시(세금 카드·시뮬 합계 카드), irp/isa/pension 종목은 집계·후보 제외. 테스트 `tax-sim-436.test.ts`
 - 👤 **새해 연도 전환(5.213, #448)**: 실현손익 카드 연도 = 1~5월 작년/6~12월 올해(5/31=작년·6/1=올해). 닫힌 연도(1~5월)는 `${gainYear+1}년 5월 … 확정신고 대상`·이내면 `신고 대상이 아닙니다`('연말까지…' 없음), 12월은 현행 그대로. 작년 매도 0이면 올해 기준 카드로 폴백(작년·올해 둘 다면 작년만). 자동 `tax-realized-year.test.tsx`
