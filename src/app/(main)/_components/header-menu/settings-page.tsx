@@ -28,7 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { clearAssetData, clearPhysicalAssets, clearUserCaches, STORAGE_KEYS } from "@/lib/asset/asset-storage";
 import { clearStockLabels } from "@/lib/asset/stock-labels";
 import { clearCashTxTags } from "@/lib/asset/cash-tx-tags";
@@ -306,10 +306,10 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-            <AlertDialogAction onClick={handleClear} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 border-none">
+            <AlertDialogAction onClick={handleClear} className={buttonVariants({ variant: "destructive", size: "lg" })}>
               삭제
             </AlertDialogAction>
-            <AlertDialogCancel>취소</AlertDialogCancel>
+            <AlertDialogCancel className="h-10 px-6">취소</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -347,13 +347,14 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
           <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             <Button
               variant="brand"
+              size="lg"
               onClick={handleAuthSubmit}
               disabled={authPin.length !== 4}
               type="button"
             >
               {authMode === "enable" ? "설정 완료" : "앱 잠금 해제"}
             </Button>
-            <Button variant="secondary" onClick={() => setShowAuthDialog(false)}>
+            <Button variant="secondary" size="lg" onClick={() => setShowAuthDialog(false)}>
               취소
             </Button>
           </DialogFooter>

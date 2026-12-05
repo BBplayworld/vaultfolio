@@ -159,27 +159,16 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
         </DialogHeader>
 
 
-        {/* none: 동기화 시작 */}
+        {/* none: 동기화 시작 — 입력란·시작 버튼을 첫 화면에, 설명·4컷은 아래(5.220 ⓕ) */}
         {cs.status === "none" && (
           <div className="space-y-3 py-1">
-            {/* 가치 인지 안내 */}
-            <div className="rounded-lg bg-primary/5 px-3 py-2.5 space-y-1">
-              <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                <Sparkles className="size-3.5 text-primary" /> 언제 어디서나 안전하게 기록을 이어가세요
-              </p>
-            </div>
-            {/* 설정 흐름 4컷 — 공지에서 옮겨온 공용 애니메이션(설정 화면이 실제 사용 시점) */}
-            <div className="rounded-lg bg-muted/40 p-3">
-              <p className="font-semibold text-foreground text-sm mb-2">💡 기기 동기화 설정 방법</p>
-              <SyncSetupAnimation />
-            </div>
             <div className="space-y-1.5">
               <Label className="text-sm flex items-center gap-1.5"><KeyRound className="size-3.5 text-primary" /> 금고 암호</Label>
               <Input
                 type="password"
                 value={passphrase}
                 onChange={(e) => setPassphrase(e.target.value)}
-                placeholder="영문 소문자, 숫자, 특수문자 포함 8~50자"
+                placeholder="8~50자, 영문·숫자·특수문자"
                 onKeyDown={(e) => { if (e.key === "Enter") doEnable(); }}
               />
               <p className="text-sm text-muted-foreground">
@@ -191,7 +180,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
               <Checkbox checked={remember} onCheckedChange={(v) => setRemember(!!v)} />
               <span className="text-sm">이 기기 기억하기 <span className="text-muted-foreground">(공용 PC면 해제)</span></span>
             </label>
-            <Button variant="brand" className="w-full" onClick={doEnable} disabled={busy || !passphrase}>
+            <Button variant="brand" size="lg" className="w-full" onClick={doEnable} disabled={busy || !passphrase}>
               {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Cloud className="mr-2 size-4" />} 동기화 시작
             </Button>
 
@@ -199,6 +188,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
               <p className="text-sm text-muted-foreground text-center">다른 기기에서 이미 기기 동기화를 사용 중이신가요?</p>
               <Button
                 variant="outline"
+                size="lg"
                 className="w-full text-sm gap-1.5"
                 onClick={() => {
                   onOpenChange(false);
@@ -207,6 +197,18 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
               >
                 <Link2 className="size-3.5" /> 기존 기기 동기화 연결
               </Button>
+            </div>
+
+            {/* 가치 인지 안내 */}
+            <div className="rounded-lg bg-primary/5 px-3 py-2.5 space-y-1">
+              <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <Sparkles className="size-3.5 text-primary" /> 언제 어디서나 안전하게 기록을 이어가세요
+              </p>
+            </div>
+            {/* 설정 흐름 4컷 — 공지에서 옮겨온 공용 애니메이션(설정 화면이 실제 사용 시점) */}
+            <div className="rounded-lg bg-muted/40 p-3">
+              <p className="font-semibold text-foreground text-sm mb-2">💡 기기 동기화 설정 방법</p>
+              <SyncSetupAnimation />
             </div>
           </div>
         )}
