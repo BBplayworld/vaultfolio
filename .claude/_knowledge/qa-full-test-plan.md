@@ -31,8 +31,10 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 > 이 `F-*` 매트릭스가 **기존 기능의 현행 사양** 역할을 겸한다(별도 명세 문서를 만들지 않는 이유).
 > 신규 기능은 [`.claude/specs/`](../specs/) 명세 §6이 지정한 `F-*` 항목을 여기에 추가한 뒤 완료 처리한다.
 
+
 ### F-ASSET. 자산 CRUD (주식·암호화폐·부동산·현금·대출·년도별 순자산)
 - ⚙ add/update/delete가 `saveData` 단일 저장 경로 사용, 삭제 후 합계 재계산 ([asset-data-context](../../src/contexts/asset-data-context.tsx) `getAssetSummary`)
+- 👤 **접근성·320(5.215)**: 현금·대출·부동산·코인 카드 `getByRole("button",{name:"{이름} 수정|삭제"})` 통과·수정/삭제 boundingBox ≥40×40·서로 교차 0·카드 높이 main과 0px 차이, 절세 시뮬 `{종목명} 1주 줄이기/늘리기` 라벨, 현금 `통화별 노출` ≤360px 2줄(361+ 한 줄)·문자 중간 꺾임 0, 성적표 `내 종목` 행별 막대 시작 x ±1px·`+100.0%` 잘림 0, 폭 스캔 320~440 가로 넘침 0
 - 👤 각 자산 유형 추가→수정→삭제, 순자산/총자산/총부채 즉시 갱신
 - 👤 비종목 자산(부동산·대출·현금) 카드 접힘행 왼쪽=`이름 / 비중%`만, 상세 펼침에 종류·매입가(부동산)·금리·금융기관(대출) 노출 — 주식 카드 패턴과 통일
 - 👤 주식 보유종목 스크린샷 가져오기 미리보기([stock-screenshot-import.tsx](../../src/app/(main)/_components/forms/asset-update/screenshot/stock-screenshot-import.tsx)) 카드 레이아웃 그리드 정렬 및 증권사 드롭다운 텍스트 짤림 방지 확인

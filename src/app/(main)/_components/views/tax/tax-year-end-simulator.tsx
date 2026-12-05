@@ -193,6 +193,7 @@ export function TaxYearEndSimulator({
                     )}
                     <Button
                       type="button" variant="secondary" size="icon" className="size-7"
+                      aria-label={`${c.name} 1주 줄이기`} data-testid={`tax-sim-minus-${c.stockId}`}
                       onClick={() => setQuantity(c.stockId, qty - 1, c.quantity)}
                     >
                       <Minus className="size-3.5" />
@@ -200,6 +201,7 @@ export function TaxYearEndSimulator({
                     <span className="text-sm font-medium tabular-nums w-10 text-center">{qty}주</span>
                     <Button
                       type="button" variant="secondary" size="icon" className="size-7"
+                      aria-label={`${c.name} 1주 늘리기`} data-testid={`tax-sim-plus-${c.stockId}`}
                       onClick={() => setQuantity(c.stockId, qty + 1, c.quantity)}
                       disabled={qty >= c.quantity}
                     >

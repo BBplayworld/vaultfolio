@@ -82,10 +82,10 @@ function SubCryptoCard({ coin, idx, onDelete }: { coin: Crypto; idx: number; onD
               </Button>
             </div>
             <div className={ASSET_THEME.cardActions}>
-              <Button size="icon" variant="secondary" className={ASSET_THEME.cardActionButton} title="수정" onClick={() => window.dispatchEvent(new CustomEvent("trigger-edit-crypto", { detail: { id: coin.id } }))}>
+              <Button size="icon" variant="secondary" className={`${ASSET_THEME.cardActionButton} relative after:absolute after:-inset-y-[5px] after:-left-[6px] after:-right-1`} title="수정" aria-label={`${coin.name} 수정`} data-testid={`crypto-edit-${coin.id}`} onClick={() => window.dispatchEvent(new CustomEvent("trigger-edit-crypto", { detail: { id: coin.id } }))}>
                 <Pencil className="size-3.5" />
               </Button>
-              <Button size="icon" variant="secondary" className={ASSET_THEME.cardActionButton} title="삭제" onClick={() => {
+              <Button size="icon" variant="secondary" className={`${ASSET_THEME.cardActionButton} relative after:absolute after:-inset-y-[5px] after:-left-1 after:-right-[6px]`} title="삭제" aria-label={`${coin.name} 삭제`} data-testid={`crypto-delete-${coin.id}`} onClick={() => {
                 if (!confirm("정말 삭제하시겠습니까?")) return;
                 onDelete(coin.id);
               }}>
@@ -190,10 +190,10 @@ function CryptoCard({ coin, value, profit, profitRate, pct, color, onDelete, onD
               </div>
             )}
             <div className={ASSET_THEME.cardActions}>
-              <Button size="icon" variant="secondary" className={`${ASSET_THEME.cardActionButton}${hasSubItems && effectiveGroupItems.length > 1 ? " !opacity-20 cursor-not-allowed" : ""}`} disabled={hasSubItems && effectiveGroupItems.length > 1} title="수정" onClick={() => window.dispatchEvent(new CustomEvent("trigger-edit-crypto", { detail: { id: coin.id } }))}>
+              <Button size="icon" variant="secondary" className={`${ASSET_THEME.cardActionButton} relative after:absolute after:-inset-y-[5px] after:-left-[6px] after:-right-1${hasSubItems && effectiveGroupItems.length > 1 ? " !opacity-20 cursor-not-allowed" : ""}`} disabled={hasSubItems && effectiveGroupItems.length > 1} title="수정" aria-label={`${coin.name} 수정`} data-testid={`crypto-edit-${coin.id}`} onClick={() => window.dispatchEvent(new CustomEvent("trigger-edit-crypto", { detail: { id: coin.id } }))}>
                 <Pencil className="size-3.5" />
               </Button>
-              <Button size="icon" variant="secondary" className={ASSET_THEME.cardActionButton} title="삭제" onClick={() => {
+              <Button size="icon" variant="secondary" className={`${ASSET_THEME.cardActionButton} relative after:absolute after:-inset-y-[5px] after:-left-1 after:-right-[6px]`} title="삭제" aria-label={`${coin.name} 삭제`} data-testid={`crypto-delete-${coin.id}`} onClick={() => {
                 if (!confirm("정말 삭제하시겠습니까?")) return;
                 if (effectiveGroupItems.length <= 1) {
                   onDelete(coin.id);
