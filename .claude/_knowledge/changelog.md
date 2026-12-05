@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-05 (5.218-A)
+### 1월 결산 하단에 연 결산 입구 행 (issue-5.218, #459, risk:low)
+- 1/1~1/10에 월 결산이 직전 해 12월이고 연 탭이 그 해를 닫힌 결산으로 그릴 때(`resolveYearTarget().closed` 재사용), 하단 통합 카드 맨 위에 `{YYYY}년 결산 보기` 행. 누르면 `changePeriod("year")`와 같은 경로. 12/31까지 출력은 main과 동일. GA `feature_use{year_settle_entry}`(값 없음). 저장·동기화·스키마·서버 전송 0. 테스트 `year-entry-5218.test.ts`
+
 ## 2026-12-05 (5.217)
 ### KST 오늘·연도 호출부 통일 (issue-5.217, #457, risk:low, 동작 동일)
 - 복제된 `new Date(Date.now()+9h)...` KST 오늘 계산을 기존 `kstTodayString`(`lib/asset/import-inherit.ts`)으로 교체(net-asset-chart·asset-report-view·performance-hub·settlement-view·week-attribution·demo-snapshot-rebase·asset-data-context). net-asset-chart 폼 기본 연도·'자동' 메모 연도의 `new Date().getFullYear()` 3곳 → `kstYear()`(해외 기기 연말연초 표시 보정). `asset-data-context`의 stockMarkets 병합 중복 2곳 → 파일 내부 `mergeStockMarkets` 1개
