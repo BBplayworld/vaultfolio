@@ -4,7 +4,7 @@
 
 import type { AssetData, DailyAssetSnapshot, MonthlyAssetSnapshot, YearlyNetAsset } from "@/types/asset";
 import {
-  CARD_UNTIL_DAY, isCashTrackedForTrades, FIRST_RECORD_MIN_DAYS, daysBetween, isEnriched, pickFirstRecordStart, snapshotDate,
+  CARD_UNTIL_DAY, pickSettlementMonth, isCashTrackedForTrades, FIRST_RECORD_MIN_DAYS, daysBetween, isEnriched, pickFirstRecordStart, snapshotDate,
   type SettlementCause, type SettlementCauses,
 } from "./settlement";
 
@@ -41,10 +41,18 @@ export function resolveYearTarget(yearly: readonly YearlyNetAsset[], today: stri
  * 월 결산 하단 '{YYYY}년 결산 보기' 행 노출(5.218 #459). 새 날짜 규칙 없이 연 탭 판정(resolveYearTarget)을 재사용한다.
  * 연 탭이 직전 해를 닫힌 결산(closed)으로 그리고(1/1~1/CARD_UNTIL_DAY·년도별 직전 해 항목 있음) 선택 달이 그 해 12월일 때만 연도를 돌려준다.
  */
-export function yearEntryYear(yearly: readonly YearlyNetAsset[], today: string, month: string): number | null {
+export function yearEntryYear(
+  yearly: readonly YearlyNetAsset[],
+  today: string,
+  month: string,
+  monthly?: MonthlyAssetSnapshot[],
+): number | null {
   const target = resolveYearTarget(yearly, today);
   if (!target?.closed) return null;
-  return month === `${target.year}-12` ? target.year : null;
+  if (month === `${target.year}-12`) return target.year;
+  // 5.225: 12월 결산이 열리지 않은 기기(전월 기록이 21일 이전뿐·없음)는 이번 달(1월 진행 중) 탭에서도 입구 1행
+  if (monthly && month === today.slice(0, 7) && pickSettlementMonth(monthly, today) === month) return target.year;
+  return null;
 }
 
 /** 닫힌 결산의 끝점 — 그 해의 마지막 enrich 월 기록(보통 12월). 없으면 null(전부 예측) */

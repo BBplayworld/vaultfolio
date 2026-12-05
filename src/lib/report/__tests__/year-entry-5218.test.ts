@@ -28,3 +28,24 @@ describe("yearEntryYear — 1월 연 결산 입구 노출(5.218)", () => {
     expect(readFileSync(join(process.cwd(), d + "settlement-view.tsx"), "utf8")).toContain('track("feature_use", { category: "year_settle_entry" })');
   });
 });
+
+describe("yearEntryYear — 12월 결산 미개방 기기(5.225)", () => {
+  const m = (month: string, date: string) => ({ month, date }) as unknown as import("@/types/asset").MonthlyAssetSnapshot;
+  it("1/5 + 12월 기록 15일뿐 + 이번 달 탭 → 입구", () => {
+    expect(yearEntryYear(yearly, "2027-01-05", "2027-01", [m("2026-12", "2026-12-15")])).toBe(2026);
+  });
+  it("1/5 + 12월 기록 없음 + 연도값 있음 → 입구", () => {
+    expect(yearEntryYear(yearly, "2027-01-05", "2027-01", [m("2026-11", "2026-11-28")])).toBe(2026);
+  });
+  it("연도값 없음 → 미노출", () => {
+    expect(yearEntryYear([], "2027-01-05", "2027-01", [])).toBeNull();
+  });
+  it("12월 결산 열린 기기(12/28 기록)는 이번 달 탭에서 미노출, 12월 탭은 기존대로", () => {
+    const mm = [m("2026-12", "2026-12-28")];
+    expect(yearEntryYear(yearly, "2027-01-05", "2027-01", mm)).toBeNull();
+    expect(yearEntryYear(yearly, "2027-01-05", "2026-12", mm)).toBe(2026);
+  });
+  it("1/11 이후 미노출", () => {
+    expect(yearEntryYear(yearly, "2027-01-11", "2027-01", [m("2026-12", "2026-12-15")])).toBeNull();
+  });
+});
