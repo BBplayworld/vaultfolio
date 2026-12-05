@@ -1,4 +1,5 @@
 // 5.221 B4 — 거래 입력 날짜 하한이 KST 오늘 기준인가(TZ=Asia/Seoul 01:00 = UTC 전날 16:00에서 하루 이르지 않음).
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { retentionMinDate, TRANSACTION_RETENTION_YEARS } from "@/lib/trade/trade-utils";
 import { todayKst } from "@/lib/tax-utils";
@@ -23,6 +24,14 @@ describe("retentionMinDate", () => {
     const old = new Date();
     old.setFullYear(old.getFullYear() - TRANSACTION_RETENTION_YEARS);
     expect(old.toISOString().split("T")[0]).toBe("2023-12-04");
+  });
+  it("crypto-tx-input 하한이 retentionMinDate(KST 오늘)로 통일됐다(인라인 setFullYear 제거)", () => {
+    const src = readFileSync(
+      "src/app/(main)/_components/forms/asset-update/input/crypto-tx-input.tsx",
+      "utf8",
+    );
+    expect(src).toContain("retentionMinDate(todayStr)");
+    expect(src).not.toContain("setFullYear");
   });
   it("윤일 2/29는 기존 setFullYear와 같이 3/1로 넘어간다", () => {
     expect(retentionMinDate("2028-02-29", 1)).toBe("2027-03-01");

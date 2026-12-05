@@ -19,7 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { useAssetData } from "@/contexts/asset-data-context";
 import type { Crypto, CryptoTransaction } from "@/types/asset";
-import { computeNewPosition, findDuplicateTransaction, TRANSACTION_RETENTION_YEARS, type PositionLike } from "@/lib/trade/trade-utils";
+import { computeNewPosition, findDuplicateTransaction, retentionMinDate, type PositionLike } from "@/lib/trade/trade-utils";
 import { validateReflection } from "@/lib/trade/validate-reflection";
 import { formatCurrency } from "@/lib/number-utils";
 import { blocksCoinZeroQty, COIN_ZERO_QTY_NOTE, TRADE_SAVE_FAIL_TOAST } from "@/lib/trade/trade-form";
@@ -116,11 +116,7 @@ export function CryptoTxInput() {
 
   // KST 기준(스냅샷·다른 "오늘" 계산과 동일 이유, cash-tx-input.tsx와 동형)
   const todayStr = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
-  const minDate = (() => {
-    const d = new Date();
-    d.setFullYear(d.getFullYear() - TRANSACTION_RETENTION_YEARS);
-    return d.toISOString().split("T")[0];
-  })();
+  const minDate = retentionMinDate(todayStr);
 
   useEffect(() => {
     const handler = (e: Event) => {
