@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-05 14:05 KST** · 운영 최신 **v5.207**(main 2f16f25b, 스모크 PASS) · 열린 릴리스 **5.210**(#440 PR #443, 12-18 판독 후 머지 예약) + **5.211**(#444 연말 절세 진입·환율 기준 — CEO 병렬 예외, 머지 목표 ≤12/09)
+> **마지막 갱신: 2026-12-05 14:45 KST** · 운영 최신 **v5.208**(main 853acee, 5.211 #444 연말 절세 진입·환율 기준 — CEO 승인 머지 14:23 Vercel success, 운영 스모크 PASS) · 열린 릴리스 **5.210**(#440 PR #443 head 53fc1d6, FAB 환율 카드 유지 반영, 12-18 판독 후 머지 예약)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -24,7 +24,7 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
-| **5.211** [#444](https://github.com/BBplayworld/vaultfolio/issues/444) | 연말 절세 진입·환율 기준이 보이게(#436 후속, 대표 지적) — 세금 행 제목=시뮬·임박 일정에도 시뮬 유지·환율 기준 1줄 위로 | **planning** 12-05 착수 · risk:medium · CEO 판정 [ceo-d-1353](issues/_discovery/2026-12-05-run/ceo-d-1353.md) | spec·ui → 개발 → qa → 머지 ≤12/09 (12/12 넘으면 3 제외, 12/16 넘으면 5.210 동승) |
+| **5.211** [#444](https://github.com/BBplayworld/vaultfolio/issues/444) | 연말 절세 진입·환율 기준이 보이게(#436 후속, 대표 지적) — 세금 행 제목=시뮬·임박 일정에도 시뮬 유지·환율 기준 1줄 위로 | **v5.208 머지 12-05 14:23** (CEO 승인 risk:medium, [PR #445](https://github.com/BBplayworld/vaultfolio/pull/445)) · qa·ui-review PASS · 운영 스모크 PASS | 후속 p3: 매입 환율 없는 종목 문구·실데이터 기준일 괄호 320 줄바꿈 |
 | **5.209** [#441](https://github.com/BBplayworld/vaultfolio/issues/441) | 기간 손익이 기간 중 사고판 수량 미반영(부분 매도 과소·추가 매수 과대) — qa 확정 결함 · [PR #442](https://github.com/BBplayworld/vaultfolio/pull/442) | **v5.207 머지 12-05 10:30** (CEO 승인 risk:medium) · 운영 스모크 PASS(재판정) | — |
 | **5.210** [#440](https://github.com/BBplayworld/vaultfolio/issues/440) · [PR #443](https://github.com/BBplayworld/vaultfolio/pull/443) | FAB 갱신 입구 정리 — '맞추기' 한 이름·허브 안내/환율 카드 삭제·보유자 직행(조건부) | 개발 완료 head 96290f0 · qa PASS(9f1a982)·UI 승인(재검) · risk:medium | 12-18 판독(ⓓ) → qa 증분 → CEO → 머지 [#5.208] (ⓓ 악화면 B+헤더 커밋 revert) |
 | **5.208** [#438](https://github.com/BBplayworld/vaultfolio/issues/438) | 해외 주식 맞추기 확인 화면 매수 환율 입력 확대·안내 정정(1단계). 2단계(인식 선택 필드) 조건부 보류·12/26 이후, 3단계(첫 등록) 12-18 이후 · [PR #439](https://github.com/BBplayworld/vaultfolio/pull/439) | **v5.205 머지 12-05 09:31** (CEO 승인 risk:medium, 조기 머지) · 운영 스모크 PASS | — |
