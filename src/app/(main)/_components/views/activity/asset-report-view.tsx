@@ -1,5 +1,6 @@
 "use client";
 
+import { kstWindowStartMonth } from "@/lib/asset/kst-period";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Trophy, Sprout, Star, TrendingUp, Sparkles, Banknote, PieChart, Globe2, Repeat, ChevronRight, ChevronDown, Wallet, Link2, type LucideIcon } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -285,9 +286,7 @@ export function AssetReportView() {
     const deposits = (assetData.cashTransactions || []).filter((t) => t.type === "deposit");
     if (deposits.length === 0) return null;
     const windowMonths = 6;
-    const cut = new Date();
-    cut.setMonth(cut.getMonth() - (windowMonths - 1));
-    const cutoffYM = `${cut.getFullYear()}-${String(cut.getMonth() + 1).padStart(2, "0")}`;
+    const cutoffYM = kstWindowStartMonth(windowMonths);
     const months = new Set<string>();
     for (const t of deposits) {
       const ym = t.date.substring(0, 7);
