@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-06 02:50 KST** · 운영 **v5.228**(main c7329b8, 5.230 #485 가이드 문구·백업 파일명 KST·간편 공유 PIN — 운영 스모크 PASS, 환율 감시 JPY≤0 0건) · v5.227(237a51e, 5.229 #482·#483 — 운영 스모크 5/5 PASS) · v5.226·v5.225·v5.224 스모크 PASS · **v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST** · 열린 릴리스 **5.231**(#487 히트 40px·이름·공유 창 줄바꿈, low, PR #488 qa·ui-review 중) · 서버 JPY 0 수정 보류·운영 스모크 감시 · 발굴 6차(사업): C1 W52 결산 시즌 초안 qa PASS(게시는 대표 판단)·C2 알림 문구 폐기 유지·C3 보류
+> **마지막 갱신: 2026-12-06 03:20 KST** · 운영 **v5.229 배포 중**(main 219a1c5, 5.231 #487 상세 작은 버튼 히트 40px·이름·공유 창 줄바꿈 — qa PASS·UI 승인·CEO 승인) · v5.228(c7329b8, 5.230 #485 — 스모크 PASS, 환율 감시 0건) · v5.227~v5.224 스모크 PASS · **v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST** · 열린 릴리스 없음 → 다음 발굴 · 서버 JPY 0 수정 보류·운영 스모크 감시 · 발굴 6차(사업): W52 결산 시즌 초안 qa PASS(게시는 대표 판단)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -24,7 +24,7 @@
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
 | **5.227** [#478](https://github.com/BBplayworld/vaultfolio/issues/478) | 홈 7일 카드 날짜 라벨 320/360 끊김·미주 요일 보정(dashboard.tsx 1파일) | **v5.225 머지**(d21c147, [PR #480](https://github.com/BBplayworld/vaultfolio/pull/480) head 3abcc1c) · qa PASS·UI 승인·CEO 승인 · risk:low | 운영 스모크 PASS(16:09Z, 320·375 두 줄·1280 한 줄) |
-| **5.231** [#487](https://github.com/BBplayworld/vaultfolio/issues/487) | 상세 화면 작은 버튼 6곳 히트 40px·아이콘 버튼 이름(A) · 간편 공유 '열람합니다.' 외톨이 줄바꿈(B, p3) | [PR #488](https://github.com/BBplayworld/vaultfolio/pull/488) head c67b1ee(A 34ba87e·main v5.228 병합·B·KB) · qa·ui-review 중 · risk:low · 목표 qa ≤12/12·머지 ≤12/15 | qa·UI 승인 → CEO |
+| **5.231** [#487](https://github.com/BBplayworld/vaultfolio/issues/487) | 상세 화면 작은 버튼 6곳 히트 40px·아이콘 버튼 이름(A) · 공유 창 외톨이 줄바꿈(B) | **v5.229 머지**(219a1c5, [PR #488](https://github.com/BBplayworld/vaultfolio/pull/488) head c67b1ee) · qa PASS(C1~C194, 6곳 40.5 실측)·UI 승인·CEO 승인 · risk:low | 배포·운영 스모크 |
 | **5.230** [#485](https://github.com/BBplayworld/vaultfolio/issues/485) | 결산·순자산 가이드 문구 현행화(A)·백업 파일명 KST(B)·간편 공유 PIN(C) | **v5.228 머지**(c7329b8, [PR #486](https://github.com/BBplayworld/vaultfolio/pull/486) head 07d3bf7) · qa PASS(C1~C194)·C UI 승인·CEO 승인 · risk:low | 운영 스모크 PASS(①~④, ⑤ 환율 감시 0건) |
 | **5.229** [#482](https://github.com/BBplayworld/vaultfolio/issues/482)·[#483](https://github.com/BBplayworld/vaultfolio/issues/483) | 거래내역 삭제 확인창 6개 Dialog 통일 · 엔화 환율 이력 0 검증 | **v5.227 머지**(237a51e, [PR #484](https://github.com/BBplayworld/vaultfolio/pull/484) head 11b84e5) · qa PASS(C1~C194)·UI 승인·CEO 승인 · risk:low · 후속: 서버 JPY 0 보류·감시 | 운영 스모크 PASS(5/5, revert 불필요) |
 | **5.228** [#477](https://github.com/BBplayworld/vaultfolio/issues/477) | 차트 렌더 중 일별 기록 삭제 제거·요일 UTC | **v5.226 머지**(af65b23, [PR #481](https://github.com/BBplayworld/vaultfolio/pull/481) head e687aa2) · qa PASS·CEO 승인 · risk:medium | 운영 스모크 PASS(Seoul·NY×375·1280 스냅샷 바이트 동일·손실 0) |
