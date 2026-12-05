@@ -8,7 +8,7 @@ import { isTaxNoticeDismissed, getAssetDrivenHighlights, isImminentTaxMatch, tod
 import { pickRecommendedFeature } from "./feature-usage";
 import { readSeen, visibleWhatsNew, whatsNewTip } from "./whats-new";
 import { readDailySnapshots, readMonthlySnapshots } from "./asset/snapshot-storage";
-import { pickFirstRecordStart, pickSettlementCard, type SettlementWindow } from "./report/settlement";
+import { assetIdRegisteredDate, pickFirstRecordStart, pickSettlementCard, type SettlementWindow } from "./report/settlement";
 import type { AppFeature } from "@/config/app-features";
 
 export type HomeTip =
@@ -41,10 +41,27 @@ export interface HomeTipInputs {
   due?: { count: number; unit: "종목" | "개"; reason: string } | null;
 }
 
+/**
+ * 백업 안내 유예 시작 시각(5.236) — 자산·부채 id 등록일 중 가장 이른 날(KST 0시). 읽을 수 있는 id가 없으면 lastUpdated 폴백.
+ * lastUpdated는 시세 반영 저장마다 갱신돼 유예가 계속 밀리므로 쓰지 않는다. 읽기 전용(저장 쓰기 0).
+ */
+export function backupGraceStartIso(assetData: AssetData, today: string): string | undefined {
+  const items = [
+    ...(assetData.stocks ?? []), ...(assetData.crypto ?? []), ...(assetData.cash ?? []),
+    ...(assetData.realEstate ?? []), ...(assetData.loans ?? []), ...(assetData.physicalAssets ?? []),
+  ];
+  let min = "";
+  for (const it of items) {
+    const d = assetIdRegisteredDate((it as { id?: unknown }).id, today);
+    if (d && (!min || d < min)) min = d;
+  }
+  return min ? `${min}T00:00:00+09:00` : assetData.lastUpdated;
+}
+
 // 우선순위(#4.36 cto 판정, #159, #245): 백업 > 임박 세금(이번 달 마감 0~6일) > 월 결산 창 > 점검 차례 > 새 소식 > 끊긴 거래 잇기(#147) > 그 외 세금 > 자산 최신화 > 알림 받기(5.115) > 저방문 기능
 // 세금을 무조건 위에 두면 이번 달·다음 달 일정이 결산 창 내내 결산을 가린다 — 급한 마감만 결산보다 위
 export function pickHomeTip({ assetData, hasAssets, syncArmed, today = todayKst(), keepShown, hasRelink, whatsNewOk, suppressFeatureIds, notifyOk, due }: HomeTipInputs): HomeTip | null {
-  if (shouldShowBackupNudge({ hasAssets, syncArmed, assetLastUpdated: assetData.lastUpdated, keepShown: keepShown === "backup" })) {
+  if (shouldShowBackupNudge({ hasAssets, syncArmed, assetLastUpdated: backupGraceStartIso(assetData, today), keepShown: keepShown === "backup" })) {
     return { kind: "backup", days: daysSinceBackup() };
   }
 
