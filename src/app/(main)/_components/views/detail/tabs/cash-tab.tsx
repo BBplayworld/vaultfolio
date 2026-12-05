@@ -94,10 +94,10 @@ function CashCard({ item, value, pct, color, typeLabel, linkedLoans, onDelete }:
               </Button>
             </div>
             <div className={ASSET_THEME.cardActions}>
-              <Button size="icon" variant="secondary" className={ASSET_THEME.cardActionButton} title="수정" onClick={() => window.dispatchEvent(new CustomEvent("trigger-edit-cash", { detail: { id: item.id } }))}>
+              <Button size="icon" variant="secondary" className={`${ASSET_THEME.cardActionButton} relative after:absolute after:-inset-y-[5px] after:-left-[6px] after:-right-1`} title="수정" aria-label={`${item.name} 수정`} data-testid={`cash-edit-${item.id}`} onClick={() => window.dispatchEvent(new CustomEvent("trigger-edit-cash", { detail: { id: item.id } }))}>
                 <Pencil className="size-3.5" />
               </Button>
-              <Button size="icon" variant="secondary" className={ASSET_THEME.cardActionButton} title="삭제" onClick={() => onDelete(item.id)}>
+              <Button size="icon" variant="secondary" className={`${ASSET_THEME.cardActionButton} relative after:absolute after:-inset-y-[5px] after:-left-1 after:-right-[6px]`} title="삭제" aria-label={`${item.name} 삭제`} data-testid={`cash-delete-${item.id}`} onClick={() => onDelete(item.id)}>
                 <Trash2 className="size-3.5" />
               </Button>
             </div>
