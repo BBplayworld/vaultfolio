@@ -4,14 +4,11 @@
 
 import packageJson from "../../package.json";
 
-const currentYear = new Date().getFullYear();
-
 export const APP_CONFIG = {
   // 사용자에게 노출되는 브랜드명은 한글 "시크릿에셋"으로 통일한다.
   // (영문 secretasset은 도메인·저장소 키·파일명 등 기술 식별자에만 남긴다)
   name: "시크릿에셋",
   version: packageJson.version,
-  copyright: `© ${currentYear}, 시크릿에셋.`,
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.secretasset.xyz",
   // GA4 측정 ID 단일 출처(S-4.28) — layout 스크립트·설정 옵트아웃 토글이 모두 이 값을 쓴다
   gaId: "G-PZXY31JVEW",
