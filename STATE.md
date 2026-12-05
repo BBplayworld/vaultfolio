@@ -236,6 +236,7 @@
 - 없음 (11/18 07:53 🟥 v5.125 승인 요청 발송 — Push + PR #240 @BBplayworld 코멘트)
 
 ## 개선 제안 (다음 설정 PR)
+- 2026-12-05 CEO(5.229 qa 회고, C193·C177 보강2·C194): `.claude/agents/qa.md`에 ① CHECKLIST 판정 전 최대 번호 grep·보고서 "판정 범위 C1~C<max>" 필수 ② 로컬 서버 PID 파일 기동·그 PID만 kill(pkill·killall·-f 금지) ③ preview는 판정 SHA 자체 Vercel status success만 인정 — 3줄 고정 추가 제안(미수정).
 - 2026-11-29 CEO(5.186-ceo-fail): qa-repro 원인 칸에 실측/간접/가설 등급 표기 · developer는 외부 API 결함 수정 시 preview 실호출 1회 결과를 dev-notes에 필수 기록
 - 2026-11-17 C131: `.claude/agents/cto.md`·`planner-designer.md`에 '대표 지시 항목은 축소 판정 대상 아님 — 위험은 표현으로 해소, 불가 시 대표 확인', cto decision-brief 템플릿에 '대표 약속 대조표' 필수 추가. ORCHESTRATOR.md에 '대표 지시 위임 시 고정 범위 먼저, 선정·미룸 여지 금지'.
 
