@@ -5,8 +5,10 @@
  * 동일한 해석 규칙을 공유한다(중복 구현 금지). 렌더 모양만 각자 다르다.
  */
 
-import { DOMESTIC_STOCK_DOMAIN_MAP } from "@/app/api/parse-screenshot/ticker-map";
-import { US_TICKER_TO_NAME } from "@/lib/finance/us-master";
+// 첫 로드 번들 보호(5.222): 종목 마스터 JSON(us/kr-*-master)을 import하지 않는다.
+// 미국 ETF 운용사 도메인은 마스터에서 파생한 소형 JSON(us-etf-issuer-domain.json)으로 조회한다.
+import { DOMESTIC_STOCK_DOMAIN_MAP } from "@/lib/finance/domestic-domain-map";
+import usEtfIssuerDomain from "@/lib/data/us-etf-issuer-domain.json";
 
 /**
  * 국내 ETF 브랜드 접두어 **단일 출처**. 로고(이 파일)와 X-Ray 분류(`stock-xray.ts`)가 공유한다.
@@ -77,10 +79,10 @@ export function getLogoInitial(ticker: string, name: string): string {
 /** 해외 ETF는 logo.dev `ticker/{TICKER}` 카탈로그에 브랜드 로고가 없는 경우가 많다(운용사
  *  브랜드가 아니라 상품명이라 인식 못 함 — 실측: SPY는 성공, QQQ·VOO는 실패). 펀드명(예:
  *  "Vanguard S&P 500 ETF")에 운용사 브랜드가 그대로 포함돼 있으므로, US_TICKER_TO_NAME
- *  (`us-master.ts`, us-etf-master.json 5185종 전체 인덱스 — 신규 데이터 불필요)에서 이름을
+ *  (`us-etf-issuer-domain.json` — us-master에서 파생, 동기화는 logo-source 테스트가 검증)에서 이름을
  *  찾아 키워드 매칭하면 운용사 공식 도메인을 얻을 수 있다 — logo.dev 도메인 모드(국내 ETF
  *  도메인 조회와 동일 방식)로 조회하면 QQQ/VOO뿐 아니라 같은 운용사의 다른 ETF도 커버된다. */
-const US_ETF_ISSUER_KEYWORDS: readonly (readonly [string, string])[] = [
+export const US_ETF_ISSUER_KEYWORDS: readonly (readonly [string, string])[] = [
   ["Vanguard", "vanguard.com"],
   ["iShares", "ishares.com"],
   ["Invesco", "invesco.com"],
@@ -97,12 +99,7 @@ const US_ETF_ISSUER_KEYWORDS: readonly (readonly [string, string])[] = [
 ];
 
 function getUsEtfIssuerDomain(ticker: string): string | null {
-  const name = US_TICKER_TO_NAME[ticker.toUpperCase()];
-  if (!name) return null;
-  for (const [keyword, domain] of US_ETF_ISSUER_KEYWORDS) {
-    if (name.includes(keyword)) return domain;
-  }
-  return null;
+  return (usEtfIssuerDomain as Record<string, string>)[ticker.toUpperCase()] ?? null;
 }
 
 export interface LogoSourceOptions {
