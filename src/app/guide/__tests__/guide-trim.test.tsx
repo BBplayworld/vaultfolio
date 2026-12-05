@@ -153,8 +153,22 @@ describe("sitemap(5.200)", () => {
     for (const slug of GUIDE_SLUGS) {
       const e = m.find((x) => x.url.endsWith(`/guide/${slug}`))!;
       const iso = (e.lastModified as Date).toISOString().slice(0, 10);
-      if (changed.includes(slug)) expect(iso, slug).toBe("2026-12-03");
+      if (slug === "net-worth" || slug === "year-end") expect(iso, slug).toBe("2026-12-05"); // 5.230 #485 화면 일치 수정
+      else if (changed.includes(slug)) expect(iso, slug).toBe("2026-12-03");
       else expect(iso, slug).not.toBe("2026-12-03");
     }
+  });
+});
+
+describe("가이드 문장 ↔ 앱 화면 라벨(5.230 #485)", () => {
+  const all = (slug: GuideSlug) => JSON.stringify(GUIDES[slug]);
+  it("결산 화면 버튼명은 앱 화면과 같다", () => {
+    const view = readFileSync(join(process.cwd(), "src/app/(main)/_components/views/activity/settlement-view.tsx"), "utf8");
+    expect(view).toContain("매월 결산일을 캘린더에 추가");
+    expect(all("net-worth")).toContain("'매월 결산일을 캘린더에 추가'");
+    expect(all("net-worth")).not.toContain("캘린더에 매월 결산일 추가");
+  });
+  it("불어난 돈 설명에 배당 입금이 포함된다", () => {
+    expect(all("year-end")).toContain("시세 변동·평가 갱신·환율 효과·배당 입금");
   });
 });

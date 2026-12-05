@@ -2,6 +2,7 @@
 
 import { encryptShare, decryptShare } from "@/lib/asset/share-crypto";
 import { z } from "zod";
+import { kstTodayString } from "@/lib/asset/import-inherit";
 import { AssetData, assetDataSchema, physicalAssetSchema, type PhysicalAsset, AssetSnapshots, DailyArchive, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
 import { readDailyArchive, writeDailyArchive, mergeDailyArchives, archiveDailySnapshots } from "@/lib/asset/snapshot-archive";
 import { markBackedUp } from "@/lib/asset/backup-status";
@@ -242,7 +243,7 @@ export function exportAssetData(currentData?: AssetData): boolean {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `secretasset-${new Date().toISOString().split("T")[0]}.json`;
+  a.download = `secretasset-${kstTodayString()}.json`; // 파일명 날짜는 KST(5.214 PNG와 동일)
   a.click();
   URL.revokeObjectURL(url);
   // 백업 시각 기록 — 호출처가 늘어도 자동 반영되도록 함수 내부에서 처리.
