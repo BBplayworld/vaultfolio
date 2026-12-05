@@ -139,6 +139,9 @@ X-Ray 페이지 초기 축 지정. `initialAxis: XrayAxis | null` · `setInitial
 
 ## 유틸 함수
 
+### finance/fx-guard.ts (`src/lib/finance/fx-guard.ts`, #476) — 환율 값·응답 검증
+- `isValidFxRate(v)`: 유한 양수만 true. `isValidExchangeResponse(ok, data)`: res.ok·error 없음·USD 유효. `updateExchangeRate`·`syncTodayExchangeRate`가 사용 — 환율 쓰기 전 반드시 통과
+
 ### delete-confirm.ts (`src/lib/delete-confirm.ts`, #455) — 삭제 confirm 문구 단일 출처
 - `deleteConfirmMessage(name, {count?, fallback?})`: `'{이름}' 삭제할까요?`, count≥2면 `'{이름}' {N}개 모두 삭제할까요?`, 이름 trim 후 비면 폴백(기본 `이 항목`). 자산 삭제 confirm은 전부 이 헬퍼 사용
 - `clearAllBackupHint({lastBackupAt, synced})`(5.220, #466): '모든 데이터 삭제' 다이얼로그의 백업 권유 문장. 이력 없음 + 미연결만 `아직 백업하지 않았어요…`, 그 외 일반 권유
