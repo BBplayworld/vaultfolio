@@ -44,6 +44,7 @@
 | 손실 / 매도 / 출금·차입 | `ASSET_THEME.loss` | **파랑** `text-blue-700 dark:text-blue-400` (#5.192 R3, Hero 틴트 5.38) |
 | 부채·임차보증금 차감 | `ASSET_THEME.liability` | rose 계열 |
 | 삭제·위험 | `variant="destructive"` / `--destructive` | oklch 레드 |
+| 삭제·위험 채움(버튼·배지 배경, 흰 글자) | `bg-destructive-fill` (`--destructive-fill`) | 5.221: 다크 `oklch(.56 .23 27.325)` 흰 글자 5.2:1(기존 `destructive/60` 합성 4.3:1), 라이트는 `--destructive`와 같은 값. 글자·테두리색은 계속 `--destructive` |
 | 라벨 배지 글자(`bg-primary/10` 면: `GROUP_BADGE`·`categoryBox`·`이번 달`·결산 배지·세금 태그) | `ASSET_THEME.primary.badgeText` | `text-indigo-700 dark:text-primary` (#5.192 C4·E9: 라이트 text-primary 4.01~4.08 미달 → 7.07). 비중 %·일반 강조 글자에 `text-primary` 금지 → `text-foreground font-semibold` |
 | 정보 아이콘류 | sky(아이콘 한정) | `text-sky-600 dark:text-sky-400/70` (#5.192: 라이트 /70은 캔버스 2.45로 그래픽 3:1 미달 → 불투명 3.65·흰 4.10) |
 

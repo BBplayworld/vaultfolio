@@ -177,6 +177,7 @@ _components/
 - 규칙은 주식 `StockCategorySection` 일반 화면(5.171·5.174)과 같다: N > max면 상위 max−1 + `그 외 N개`(바도 같은 구간, 그 외 색 `SHARE_BAR_REST_COLOR` = `#9ca3af`), 목록·카드는 안 줄임. 폭 = `displayShareWidths(..., {total})`, 전환 `motion-safe:transition-[width]`(`transition-all` 0), 구간 title `이름: X.X%`. 범례 격자 640 미만 2열·이상 4열, 360 미만 열 간격 8px. 항목 = 점 + 이름(1줄 말줄임 + `title`) + % (`text-foreground font-bold tabular-nums`), 그 외는 이름 nowrap·% 모두 muted.
 - 색은 호출부가 `assignColors(지금 탭 목록)`으로 정해 카드 점·하단 막대와 같은 값을 넘긴다(종류 고정색 `CASH_TYPE_COLORS`·`LOAN_TYPE_COLORS`는 5.176에서 삭제).
 - testId `share-bar[data-scope]`·`share-bar-seg[data-pct]`·`share-legend[data-scope]`·`share-legend-item[data-pct]`·`share-legend-rest[data-count][data-pct]`(`data-pct` = 화면 문자열과 같은 `toFixed(1)`). 4탭 카드 % span은 `row-share`. 주식·인증카드는 이 컴포넌트를 쓰지 않는다(`StockCategorySection` 그대로, 통합은 후속 후보).
+- **항목 1개 숨김(5.221 UI3)**: 현금·대출·부동산·코인 탭은 탭 전체 항목이 1개(`allSorted/allLoans/sorted.length === 1`)면 `ShareBarLegend`와 카테고리 칩(`CategoryScrollRow`·코인 `InlineSelector`)을 렌더링하지 않는다. 필터로 1개만 걸러진 경우는 해당 없음(칩이 사라지면 '전체'로 못 돌아가므로 조건은 필터 결과가 아니라 탭 전체 수).
 
 ### CategoryScrollRow (`views/detail/tabs/category-scroll-row.tsx`, #5.177 #362)
 - 5.206: X-Ray 축 줄(`xray-axis-row`, 6칸)도 이 컴포넌트(옵션 label은 lucide 아이콘 + 글자 ReactNode, 컬러 이모지 금지).
