@@ -49,13 +49,16 @@ export function TaxCalendarView() {
 
   const today = todayKst();
   const currentMonth = Number(today.slice(5, 7));
-  const { year: gainYear, closed: gainYearClosed } = realizedGainYear(today);
+  const base = realizedGainYear(today);
 
   const tags = useMemo(() => resolveTaxTags(assetData), [assetData]);
-  const realizedGain = useMemo(
-    () => computeForeignRealizedGain(assetData, gainYear, exchangeRates),
-    [assetData, gainYear, exchangeRates],
-  );
+  // 1~5월에 작년 매도가 없으면 현행처럼 올해 기준 카드로 폴백(둘 다 있으면 작년만, 합산 금지)
+  const { gainYear, gainYearClosed, realizedGain } = useMemo(() => {
+    const prev = computeForeignRealizedGain(assetData, base.year, exchangeRates);
+    if (prev || !base.closed) return { gainYear: base.year, gainYearClosed: base.closed, realizedGain: prev };
+    const cur = computeForeignRealizedGain(assetData, base.year + 1, exchangeRates);
+    return { gainYear: base.year + 1, gainYearClosed: false, realizedGain: cur };
+  }, [assetData, base.year, base.closed, exchangeRates]);
 
   useEffect(() => {
     if (pageTab === "schedule") currentMonthRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
