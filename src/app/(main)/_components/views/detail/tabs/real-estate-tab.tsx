@@ -248,6 +248,9 @@ export function RealEstateTab() {
   const allSorted = [...assetData.realEstate].sort((a, b) => b.currentValue - a.currentValue);
   const totalValue = summary.realEstateValue;
 
+  // 탭 전체 항목이 1개면 비중 바·범례·카테고리 칩을 숨긴다(5.221 UI3). 2개 이상은 현행
+  const isSingle = allSorted.length === 1;
+
   const visibleCategories = useMemo(() => {
     const activeTypes = new Set(allSorted.map((item) => item.type));
     return [
@@ -317,21 +320,25 @@ export function RealEstateTab() {
           inline={<ProfitMetric label="평가손익" profit={displayProfit} cost={displayCost} decimals={1} />}
         />
 
-        <CategoryScrollRow
-          value={activeCategory}
-          onChange={setActiveCategory}
-          options={visibleCategories}
-          ariaLabel="부동산 카테고리 선택"
-          testId="realestate-category-row"
-        />
+        {!isSingle && (
+          <CategoryScrollRow
+            value={activeCategory}
+            onChange={setActiveCategory}
+            options={visibleCategories}
+            ariaLabel="부동산 카테고리 선택"
+            testId="realestate-category-row"
+          />
+        )}
 
         <div className="space-y-3">
           {/* 비중 바·범례 — 지금 탭 목록·합계 기준(카드 %와 같은 분모, #360) */}
-          <ShareBarLegend
-            scope="real-estate"
-            total={displayValue}
-            items={filteredItems.map((item) => ({ id: item.id, name: item.name, value: item.currentValue, color: colorById.get(item.id) ?? MAIN_PALETTE[0] }))}
-          />
+          {!isSingle && (
+            <ShareBarLegend
+              scope="real-estate"
+              total={displayValue}
+              items={filteredItems.map((item) => ({ id: item.id, name: item.name, value: item.currentValue, color: colorById.get(item.id) ?? MAIN_PALETTE[0] }))}
+            />
+          )}
 
           {filteredItems.length === 0 ? (
             <div className="flex h-36 items-center justify-center rounded-lg border border-dashed">
