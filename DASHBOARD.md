@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-05 18:20 KST** · 운영 최신 **v5.210**(main a5b6664, 5.213 #448 새해 세금 연도 전환 — Vercel 17:17, 운영 스모크 PASS) · 열린 릴리스 **5.210**(#440 PR #443, 12-18 판독 후 머지, main merge 필요) · 진행: 2027 세법 수치 점검 1단계(business-pm, 코드 0)
+> **마지막 갱신: 2026-12-05 18:50 KST** · 운영 최신 **v5.210**(main a5b6664, 5.213 #448 새해 세금 연도 전환 — Vercel 17:17, 운영 스모크 PASS) · 열린 릴리스 **5.210**(#440 PR #443, 12-18 판독 후 머지, main merge 필요) · 진행: 2027 세법 수치 점검 1단계(business-pm, 코드 0)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -24,7 +24,7 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
-| **5.210 동승** [#450](https://github.com/BBplayworld/vaultfolio/issues/450) | 미래 매입일 보유기간 0일·간편 공유 버튼 brand·죽은 코드 삭제(커밋 A·B·C) | **development** 12-05 18:10 · risk:low · [ceo-d-1800b](issues/_discovery/2026-12-05-run/ceo-d-1800b.md) | qa A 재현 → developer → 증분 qa, 머지는 5.210과 12-18 이후 (12-17 컷) |
+| **5.210 동승** [#450](https://github.com/BBplayworld/vaultfolio/issues/450) | 미래 매입일 보유기간 0일·간편 공유 버튼 brand·죽은 코드 삭제(커밋 A·B·C) | **개발 완료 head 5986af76** · 증분 qa 코드 PASS·preview 403으로 B 화면 미확인 · risk:low · [ceo-d-1800b](issues/_discovery/2026-12-05-run/ceo-d-1800b.md) | qa A 재현 → developer → 증분 qa, 머지는 5.210과 12-18 이후 (12-17 컷) |
 | **5.213** [#448](https://github.com/BBplayworld/vaultfolio/issues/448) | 새해 세금 화면 연도 전환 — 1~5월 작년 실현손익 카드 유지·가상자산 과세 문구 확인 | **v5.210 머지 12-05** (CEO 승인 risk:low, [PR #449](https://github.com/BBplayworld/vaultfolio/pull/449), a5b6664) · 1월 전 표시 변화 0 · B(가상자산 문구) 유예로 변경 없음 | 운영 스모크 PASS 17:30 |
 | **5.212** [#446](https://github.com/BBplayworld/vaultfolio/issues/446) | 연말 절세 시뮬 숫자 표기 마감 — 환율 대체 종목 표기·D1d 추정 표시·기준일 괄호 실측 | **v5.209 머지 12-05** (CEO 승인 risk:low, [PR #447](https://github.com/BBplayworld/vaultfolio/pull/447), 6d0a6e5) · B(추정 표시) qa D-1로 제외, A만 | 운영 스모크 PASS 17:05 |
 | **5.211** [#444](https://github.com/BBplayworld/vaultfolio/issues/444) | 연말 절세 진입·환율 기준이 보이게(#436 후속, 대표 지적) — 세금 행 제목=시뮬·임박 일정에도 시뮬 유지·환율 기준 1줄 위로 | **v5.208 머지 12-05 14:23** (CEO 승인 risk:medium, [PR #445](https://github.com/BBplayworld/vaultfolio/pull/445)) · qa·ui-review PASS · 운영 스모크 PASS | 후속 p3: 매입 환율 없는 종목 문구·실데이터 기준일 괄호 320 줄바꿈 |
