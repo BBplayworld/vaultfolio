@@ -250,7 +250,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
                 <RefreshCw className={`size-3.5 text-primary ${cs.syncing ? "animate-spin" : ""}`} />
                 자동 동기화 켜짐{cs.syncing ? " · 동기화 중…" : ""}
               </span>
-              <span className="text-muted-foreground">{formatSyncedAt(cs.lastSyncedAt)}</span>
+              <span className="text-muted-foreground tabular-nums whitespace-nowrap shrink-0 ml-2">{formatSyncedAt(cs.lastSyncedAt)}</span>
             </div>
 
             {/* 덮임 안내(#84) — 덮인 내 변경이 1건 이상일 때만. 라이브 영역은 항상 마운트 */}
