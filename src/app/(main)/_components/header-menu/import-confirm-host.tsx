@@ -1,11 +1,12 @@
 "use client";
 
 // 동기화 연결 상태에서 파일 가져오기 전 확인창(#462, 5.219) — (main) layout에 1개 상시 마운트. 닫혀 있으면 DOM 0.
-// 기본 포커스는 취소(AlertDialogCancel 먼저), 진행 버튼은 삭제 확인과 같은 destructive 스타일.
+// DOM 순서 [바꾸기, 취소](팝업 통일 규약 ②), 기본 포커스는 취소(autoFocus), 바꾸기는 buttonVariants destructive+lg(h-10).
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { buttonVariants } from "@/components/ui/button";
 import { useImportConfirmStore } from "@/stores/import-confirm-store";
 
 export const IMPORT_CONFIRM_TITLE = "이 파일로 바꿀까요?";
@@ -22,11 +23,11 @@ export function ImportConfirmHost() {
           <AlertDialogTitle>{IMPORT_CONFIRM_TITLE}</AlertDialogTitle>
           <AlertDialogDescription>{IMPORT_CONFIRM_BODY}</AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <AlertDialogCancel autoFocus data-testid="import-confirm-cancel">취소</AlertDialogCancel>
-          <AlertDialogAction onClick={confirm} data-testid="import-confirm-ok" className="bg-destructive text-destructive-foreground hover:bg-destructive/90 border-none">
+        <AlertDialogFooter>
+          <AlertDialogAction onClick={confirm} data-testid="import-confirm-ok" className={buttonVariants({ variant: "destructive", size: "lg" })}>
             바꾸기
           </AlertDialogAction>
+          <AlertDialogCancel autoFocus data-testid="import-confirm-cancel" className="h-10 px-6">취소</AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
