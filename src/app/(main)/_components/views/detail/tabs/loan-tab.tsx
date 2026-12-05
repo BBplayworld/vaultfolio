@@ -12,7 +12,7 @@ import { useAssetNavigation } from "../../../layout/navigation/navigation-contex
 import { dispatchAddLoanTx } from "../../../layout/navigation/asset-dispatch";
 import { useLoanTxViewStore } from "@/stores/loan-tx-view-store";
 import { useAssetData } from "@/contexts/asset-data-context";
-import { formatShortCurrency, calculateHoldingDays, daysUntil, formatPriceByMode } from "@/lib/number-utils";
+import { formatShortCurrency, daysUntil, formatPeriodBetween, formatPriceByMode } from "@/lib/number-utils";
 import { deleteConfirmMessage } from "@/lib/delete-confirm";
 import { ASSET_THEME, MAIN_PALETTE, PAGE_TITLE } from "@/config/theme";
 import { loanTypes } from "@/config/asset-options";
@@ -21,19 +21,12 @@ import { Loan, RealEstate, Stock, Cash } from "@/types/asset";
 import { assignColors } from "../asset-detail-tabs";
 import { ShareBarLegend } from "../share-bar-legend";
 
-function formatDaysToYMD(days: number): string {
-  const years = Math.floor(days / 365);
-  const months = Math.floor((days % 365) / 30);
-  const d = days - years * 365 - months * 30;
-  const parts = [];
-  if (years > 0) parts.push(`${years}년`);
-  if (months > 0) parts.push(`${months}개월`);
-  if (d > 0 || parts.length === 0) parts.push(`${d}일`);
-  return parts.join(" ");
-}
+// 대출 경과·만기 기간 — 상세 탭 공용 달력 계산(formatPeriodBetween, 5.234). 날짜 문자열은 로컬 자정으로 읽는다(daysUntil과 같음)
+const localDay = (ymd: string) => new Date(`${ymd}T00:00:00`);
+const todayStart = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
 
-function LoanCard({ loan, pct, color, typeLabel, daysElapsed, dDay, linkedRealEstate, linkedStock, linkedCash, onDelete }: {
-  loan: Loan; pct: number; color: string; typeLabel: string; daysElapsed: number; dDay: number | null;
+function LoanCard({ loan, pct, color, typeLabel, dDay, linkedRealEstate, linkedStock, linkedCash, onDelete }: {
+  loan: Loan; pct: number; color: string; typeLabel: string; dDay: number | null;
   linkedRealEstate: RealEstate | null; linkedStock: Stock | null; linkedCash: Cash | null;
   onDelete: (id: string) => void;
 }) {
@@ -101,7 +94,7 @@ function LoanCard({ loan, pct, color, typeLabel, daysElapsed, dDay, linkedRealEs
               <div>
                 <p className={ASSET_THEME.cardDetailLabel}>대출일</p>
                 <p className={ASSET_THEME.cardDetailValue}>{loan.startDate}</p>
-                <p className={ASSET_THEME.cardDetailMeta}>{formatDaysToYMD(daysElapsed)} 경과</p>
+                <p className={ASSET_THEME.cardDetailMeta}>{formatPeriodBetween(localDay(loan.startDate), todayStart())} 경과</p>
               </div>
               {loan.endDate && (
                 <div>
@@ -109,10 +102,10 @@ function LoanCard({ loan, pct, color, typeLabel, daysElapsed, dDay, linkedRealEs
                   <p className={`${ASSET_THEME.cardDetailValueBold} ${ASSET_THEME.text.default}`}>{loan.endDate}</p>
                   {dDay !== null && (
                     dDay < 0 ? (
-                      <p className={`text-sm font-semibold ${ASSET_THEME.liability}`}>만기 {formatDaysToYMD(-dDay)} 지남</p>
+                      <p className={`text-sm font-semibold ${ASSET_THEME.liability}`}>만기 {formatPeriodBetween(localDay(loan.endDate), todayStart())} 지남</p>
                     ) : (
                       <p className={dDay <= 90 ? `text-sm font-semibold ${ASSET_THEME.liability}` : ASSET_THEME.cardDetailMeta}>
-                        D-{dDay} · {formatDaysToYMD(dDay)} 남음
+                        D-{dDay} · {formatPeriodBetween(todayStart(), localDay(loan.endDate))} 남음
                       </p>
                     )
                   )}
@@ -257,7 +250,6 @@ export function LoanTab() {
     const pct = filteredTotal > 0 ? (loan.balance / filteredTotal) * 100 : 0;
     const color = colorById.get(loan.id) ?? MAIN_PALETTE[0];
     const typeLabel = loanTypes.find((t) => t.value === loan.type)?.label ?? loan.type;
-    const daysElapsed = calculateHoldingDays(loan.startDate);
     // 만기 D-day — 지난 만기는 음수로 구분 (calculateHoldingDays는 절대값이라 과거·미래 구분 불가)
     const dDay = loan.endDate ? daysUntil(loan.endDate) : null;
     const linkedRealEstate = loan.linkedRealEstateId ? assetData.realEstate.find((re) => re.id === loan.linkedRealEstateId) ?? null : null;
@@ -266,7 +258,7 @@ export function LoanTab() {
     return (
       <LoanCard
         key={loan.id}
-        loan={loan} pct={pct} color={color} typeLabel={typeLabel} daysElapsed={daysElapsed} dDay={dDay}
+        loan={loan} pct={pct} color={color} typeLabel={typeLabel} dDay={dDay}
         linkedRealEstate={linkedRealEstate} linkedStock={linkedStock} linkedCash={linkedCash} onDelete={handleDelete}
       />
     );

@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-06 (5.234)
+### 증감률 규칙 통일·동기화 시각 날짜·대출 기간 달력 계산 (issue-5.234, #495~#497, risk:low)
+- A: 순자산 증감률을 `heroPct(delta, start)` 하나로 통일(`lib/report/hero-cause-display.ts`). 시작값 ≤ 0이면 % 숨김(홈 Hero는 괄호 덩어리 없음), 시작값 > 0은 기존 값 동일. 표기는 ChangeHero·허브도 `formatHeroPct`(U+2212, `-0.0%` 없음). `isBig` 제거는 범위 밖
+- B: 동기화 창 '마지막 동기화'를 `오늘 15:12`/`어제 15:12`/`12/3 15:12`로(`lib/cloud-sync/format-synced-at.ts`, KST 달력일). 저장·프로토콜 diff 0
+- C: 대출 탭 30일=1개월 근사 함수 제거, `formatPeriodBetween(from, to)`를 `number-utils.ts`에 추출해 `formatHoldingPeriod`와 공용(기존 출력 diff 0)
+
 ## 2026-12-06 (5.233 qa·UI 수정)
 ### qa FAIL·UI 수정 반영 (issue-5.233)
 - 올해·미래 연도·오류 시 기존 연도 안내 숨김, 메모 20자 말줄임. 자산 5폼 `noValidate`(한국어 오류 노출)·기존 미래 날짜 수정 시 날짜 칸 안내(`isExistingFutureDate`). PIN 불일치 문구 띄어쓰기·2단계 설명 `PIN_CONFIRM_DESC`. KB 일괄 등록

@@ -22,6 +22,7 @@ import { YearlyNetAssetChart } from "./net-asset-chart";
 import { ProfitCard } from "./profit-chart";
 import { MarketTile, hasComparableStock } from "./market-entry-line";
 import { SettlementView } from "./settlement-view";
+import { heroPct } from "@/lib/report/hero-cause-display";
 
 const SCOPES: { value: ChangeScope; label: string; testId: string }[] = [
   { value: "all", label: "전체 자산", testId: "change-scope-all" },
@@ -155,7 +156,7 @@ export function WeekList() {
     }
     return bars;
   }, [snapshotVersion, today, startDate, start, end, delta, hero, assetData.yearlyNetAssets]);
-  const pct = delta !== null && start !== undefined && start > 0 ? (delta / start) * 100 : null;
+  const pct = delta !== null && start !== undefined ? heroPct(delta, start) : null;
   const records = decomposed?.records ?? [];
 
   return (

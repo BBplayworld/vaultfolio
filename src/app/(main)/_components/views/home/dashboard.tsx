@@ -28,7 +28,7 @@ import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import type { ReactNode } from "react";
 import { displayShareWidths, MIN_DONUT_PCT } from "@/lib/report/min-share";
 import { pickTopCause, weekTrendDisplay, weekTrendTitle } from "@/lib/report/home-today";
-import { formatHeroDelta, formatHeroPct, heroCauseTexts } from "@/lib/report/hero-cause-display";
+import { formatHeroDelta, formatHeroPct, heroCauseTexts, heroPct } from "@/lib/report/hero-cause-display";
 import { marketLineState, type MarketLineState } from "@/lib/finance/market-compare";
 import { CauseMarketSegment, MarketLine, causeMarketText, useMarketEntryValue, type MarketEntryValue } from "../activity/market-entry-line";
 import { useLatestAssetGrade } from "@/hooks/use-latest-asset-grade";
@@ -461,7 +461,7 @@ export function NetAssetSummaryBox({
                 // 금액·%는 각각 한 덩어리(금액·단위 분리 방지), 좁은 폭에선 flex-wrap으로 %·라벨이 다음 행(#4.36)
                 <span className={`inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums ${getProfitLossColor(change.deltaNet)}`}>
                   <span className="whitespace-nowrap">{formatHeroDelta(change.deltaNet)}</span>
-                  <span className="text-sm font-bold ml-1 whitespace-nowrap">({formatHeroPct(change.pct)})</span>
+                  {change.pct !== null && <span className="text-sm font-bold ml-1 whitespace-nowrap">({formatHeroPct(change.pct)})</span>}
                   {/* 라벨·쉐브론은 한 덩어리 — 쉐브론만 다음 줄에 떨어지지 않게(#4.36 ui-review R1) */}
                   <span className="inline-flex items-center ml-1.5">
                   <span className="text-sm font-medium text-muted-foreground break-keep">{change.label}</span>
@@ -698,7 +698,7 @@ function useLast7DailySnapshots() {
 // Hero 통합 등락 뷰모델 — "지난 접속일 종가 → 실시간 현재"를 원인분해까지 한 줄에 표기.
 interface HeaderChange {
   deltaNet: number;
-  pct: number;
+  pct: number | null; // 시작값 ≤ 0이면 null(% 숨김, 5.234)
   isBig: boolean;
   negligible: boolean;      // |deltaNet| < 만원 → 원 단위 금액·원인 대신 "변동 없음" 표시
   label: string;            // "전일 대비" 또는 "지난 접속(M/D) 이후"
@@ -737,12 +737,12 @@ function useHeaderNetChange(): HeaderChange | null {
     if (!view) return null;
     const { attr } = view;
     const prevNet = summary.netAsset - attr.deltaNet;
-    const pct = prevNet > 0 ? (attr.deltaNet / prevNet) * 100 : 0;
+    const pct = heroPct(attr.deltaNet, prevNet);
     const label = attr.fromDate === yesterdayStr ? "전일 대비" : `${formatAttributionDate(attr.fromDate)} 이후`;
     return {
       deltaNet: attr.deltaNet,
       pct,
-      isBig: Math.abs(pct) >= 5,
+      isBig: pct !== null && Math.abs(pct) >= 5,
       negligible: Math.abs(attr.deltaNet) < CAUSE_DISPLAY_MIN,
       label,
       estimated: attr.estimated,

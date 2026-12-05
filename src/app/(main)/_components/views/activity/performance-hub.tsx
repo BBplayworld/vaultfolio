@@ -18,6 +18,7 @@ import { useStockLabels } from "@/hooks/use-stock-labels";
 import { buildGrowBoards, growStatus } from "@/lib/asset/grow-kinds";
 import { useLatestAssetGrade } from "@/hooks/use-latest-asset-grade";
 import { tierLabel } from "@/lib/report/asset-grade";
+import { formatHeroPct } from "@/lib/report/hero-cause-display";
 import { resetReportTab } from "./report-tab";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { monthlyLogEntryCount } from "@/lib/report/monthly-log";
@@ -123,7 +124,7 @@ export function PerformanceHub() {
           primaryClassName={change ? getProfitLossColor(change.delta) : undefined}
           secondary={change && change.pct !== null ? (
             <span className={`font-semibold tabular-nums ${getProfitLossColor(change.delta)}`}>
-              {change.pct >= 0 ? "+" : ""}{change.pct.toFixed(1)}%
+              {formatHeroPct(change.pct)}
               <span className="text-muted-foreground font-medium ml-1.5">지난 기록 대비</span>
             </span>
           ) : null}

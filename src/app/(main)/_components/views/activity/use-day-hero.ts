@@ -7,6 +7,7 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { readExchangeHistory } from "@/lib/finance/profit-utils";
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
+import { heroPct } from "@/lib/report/hero-cause-display";
 import type { SettlementCauses } from "@/lib/report/settlement";
 import { computeAttributionView, mapWeekCauses, weekStartDate, weekToday, type AttributionView } from "./week-attribution";
 
@@ -35,7 +36,7 @@ export function resolveDayHero(view: AttributionView | null, yesterday: string, 
     range,
     startDate: start,
     delta: attr.deltaNet,
-    pct: startNet > 0 ? (attr.deltaNet / startNet) * 100 : 0,
+    pct: heroPct(attr.deltaNet, startNet),
     start: startNet,
     end: endNet,
     mapped: mapWeekCauses(view),

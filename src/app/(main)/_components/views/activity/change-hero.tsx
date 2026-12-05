@@ -10,6 +10,7 @@ import { ChevronDown, ListChecks } from "lucide-react";
 import { formatPriceByMode } from "@/lib/number-utils";
 import { ASSET_THEME, getProfitLossColor } from "@/config/theme";
 import type { AssetData, MonthlyAssetSnapshot } from "@/types/asset";
+import { formatHeroPct, heroPct } from "@/lib/report/hero-cause-display";
 import { computeAttributionBetween, dividendInflowOf, type buildLiveAttributionCurr } from "@/lib/report/asset-report";
 import { estimateLoanInterest, isCashTrackedForTrades, mapSettlementCauses, SETTLEMENT_CAUSE_LABEL, splitLoanCause, type SettlementCause, type SettlementCauses, type SettlementWindow } from "@/lib/report/settlement";
 import { linkedTradeIdOf } from "@/lib/trade/linked-record";
@@ -32,7 +33,7 @@ export function settlementDelta(w: SettlementWindow, liveNet: number): { prevVal
   const prevValue = w.start?.netAsset ?? 0;
   const currValue = w.end ? w.end.netAsset : liveNet;
   const delta = Math.round(currValue) - Math.round(prevValue);
-  const pct = w.start && prevValue !== 0 ? (delta / Math.abs(prevValue)) * 100 : null;
+  const pct = w.start ? heroPct(delta, prevValue) : null;
   return { prevValue, currValue, delta, pct };
 }
 
@@ -120,7 +121,7 @@ export function ChangeHero({ title, titleTestId, range, rangeTestId, badge, acti
                 </p>
                 {pct !== null && (
                   <span className={`text-base font-bold tabular-nums ${getProfitLossColor(delta)}`}>
-                    {pct >= 0 ? "+" : ""}{pct.toFixed(1)}%
+                    {formatHeroPct(pct)}
                   </span>
                 )}
               </div>

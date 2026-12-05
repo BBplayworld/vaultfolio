@@ -112,17 +112,18 @@ export function calculateHoldingDays(purchaseDate: string): number {
   return Math.max(0, diff);
 }
 
-export function formatHoldingPeriod(purchaseDate: string): string {
-  const purchase = new Date(purchaseDate);
-  const today = new Date();
-  // 미래 매입일은 0일(calculateHoldingDays와 같은 규칙, 연 -1이 버려져 거짓 기간이 나오는 것 방지)
-  if (purchase.getTime() > today.getTime()) return "0일";
-  let years = today.getFullYear() - purchase.getFullYear();
-  let months = today.getMonth() - purchase.getMonth();
-  let days = today.getDate() - purchase.getDate();
+/**
+ * 두 시점 사이 기간을 달력 기준 `N년 N개월 N일`로(5.234 — 대출 탭과 보유 기간이 공유). from > to면 0일.
+ * 로컬 시각 getter 기준이며, 연·월 이월은 to의 직전 달 일수로 빌려 온다.
+ */
+export function formatPeriodBetween(from: Date, to: Date): string {
+  if (from.getTime() > to.getTime()) return "0일";
+  let years = to.getFullYear() - from.getFullYear();
+  let months = to.getMonth() - from.getMonth();
+  let days = to.getDate() - from.getDate();
   if (days < 0) {
     months -= 1;
-    days += new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+    days += new Date(to.getFullYear(), to.getMonth(), 0).getDate();
   }
   if (months < 0) {
     years -= 1;
@@ -133,6 +134,11 @@ export function formatHoldingPeriod(purchaseDate: string): string {
   if (months > 0) parts.push(`${months}개월`);
   if (days > 0 || parts.length === 0) parts.push(`${days}일`);
   return parts.join(" ");
+}
+
+// 미래 매입일은 0일(calculateHoldingDays와 같은 규칙, 연 -1이 버려져 거짓 기간이 나오는 것 방지)
+export function formatHoldingPeriod(purchaseDate: string): string {
+  return formatPeriodBetween(new Date(purchaseDate), new Date());
 }
 
 // 총 수익률(%) → 연환산 수익률(CAGR, %). 보유기간을 감안한 "1년당 수익률".
