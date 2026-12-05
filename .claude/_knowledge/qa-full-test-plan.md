@@ -190,7 +190,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - 회귀: 코인 시세 갱신(`baseDate`·`currentPrice`)이 push를 유발하지 않는지(R14 — 자동 push는 사용자 편집 신호만), 공유 토큰(packV7) crypto 섹션 8필드 유지(R3)
 
 ### F-PHYSICAL. 실물 자산 (#4.55, 이슈 #58) — 분리 키 `secretasset.physical_assets`
-- 등록: FAB → 보유 현황 업데이트 → 실물 자산(0건이면 연필 없음) → 폼(종류 5칩·이름·평가액·매입가 선택·매입일·메모, 등록 시 이중 계상 안내). 저장 토스트 "실물 자산을 저장했어요."
+- 등록: FAB → 보유 현황 맞추기 → 실물 자산(0건이면 연필 없음) → 폼(종류 5칩·이름·평가액·매입가 선택·매입일·메모, 등록 시 이중 계상 안내). 저장 토스트 "실물 자산을 저장했어요."
 - 표시: 허브 카드(1건 이상)·실물 탭(평가액 내림차순, 삭제 마지막 1건이면 허브 복귀)·홈 도넛 "실물" 조각(색 #7a6236, 클릭→실물 탭). 순자산에 합산, 금융자산엔 미포함.
 - 데이터: 본 키에 physicalAssets 없음, 구버전 pull·가져오기·저장 후에도 보존, 구 백업 가져오기는 유지+토스트, 복원 코드 미포함 안내, 모든 삭제·공유 반영 시 비움, `/?trial=1` 거부.
 - 결산: 평가액 수정=평가 갱신, 등록=내부 이동 풀(출금 ±3일 짝짓기), 월·연 원인 합계=Δ순자산. 실물 0건이면 기존 화면과 동일.
@@ -656,7 +656,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - 자동: `ratio-preview.test.ts`·`screenshot-stock-map.test.ts`·`utm-allow.test.ts`·`api-guard.test.ts`·`ga.test.ts`·`app/ratio/__tests__/ratio-page.test.ts`
 
 ### F-ASSET-REFRESH. 자산 최신화 (FAB 통합 카드) ([floating-add-button.tsx](../../src/app/(main)/_components/layout/floating/floating-add-button.tsx) · [holdings-conflict.ts](../../src/lib/asset/holdings-conflict.ts) · [asset-refresh-status.ts](../../src/lib/asset/asset-refresh-status.ts)) — 명세 [S-4.30](../specs/4.30-asset-refresh-fab.md)
-- 👤 **FAB "자산 업데이트" 클릭 → hub(2단계, 2026-08 재설계)** — "보유 현황 업데이트"/"매수·매도 거래 기록" 2개 상위 타일 선택 → 각각 카테고리 컴팩트 리스트(`holdings`/`trade`). 두 화면 모두 **단건 전용**(체크박스·다건 시퀀스·완료 원인분해 요약 화면 전부 2026-08 제거 — `attribution-summary.tsx` 삭제됨). 행 직접 클릭은 기존과 동일하게 즉시 단건 처리
+- 👤 **FAB "자산 업데이트" 클릭 → hub(2단계, 2026-08 재설계)** — "보유 현황 맞추기"/"매수·매도 거래 기록" 2개 상위 타일 선택(5.210: 보유자는 hub 없이 목록 직행 + sticky 거래 푸터, 부동산·실물만 보유·0건은 hub) → 각각 카테고리 컴팩트 리스트(`holdings`/`trade`). 두 화면 모두 **단건 전용**(체크박스·다건 시퀀스·완료 원인분해 요약 화면 전부 2026-08 제거 — `attribution-summary.tsx` 삭제됨). 행 직접 클릭은 기존과 동일하게 즉시 단건 처리
 - 👤 hub 타일에 "어떤 메뉴를 써야 하나요?" `InfoHint` — 보유현황=재동기화(거래 이력 없음), 거래기록=손익·세금 정확 반영이라는 역할 구분 안내
 - 👤 stock/cash/loan 보유현황 스크린샷 재등록 시 기존 crypto와 동일하게 "덮어쓰기(merge)/초기화 후 등록(reset)" 선택 노출(동일 키 중복 감지). stock=`ticker:category`, cash=`name:institution`(근사), loan=`name:institution:type`
 - **홈 최신화 넛지는 F-HOME-TIP으로 통합됨(S-4.32 후속)** — `getStaleCategories`/`shouldShowRefreshNudge`(아래 판정 로직)는 그대로 재사용.
@@ -795,7 +795,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - 끊긴 거래 다시 잇기(#147, v4.77): 홈 팁 `home-tip-relink`(결산 창 아래)·거래내역 안내 줄 `relink-entry`·`relink-dialog`(행 체크·`다시 잇기`·`그대로 두기`·결과·`되돌리기`·토스트). 감지 ⓐ~ⓛ·적용·되돌리기·4.76 하위호환 `resync/__tests__/relink.test.ts`, 결산 합계 불변·대조 픽스처 동일 `report/__tests__/relink-flows.test.ts`, A3 `__tests__/relink-a3-4.77.test.ts`. qa 재현 JSON `resync/__tests__/fixtures/relink-4.77-qa.json`(도구 메뉴 `데이터 가져오기`)
 - 최소 노출 비중(#148, v4.77): 홈 도넛·비중 바(항목 5개 이하)에서 1% 미만 항목도 조각·막대가 보이고 % 숫자는 실제 값. `report/__tests__/min-share.test.ts`
 - 해외 매입 환율(#438, v5.208): 확인 화면 `resync-fx-section`(해외 연결 행 ≥1일 때만, 국내만이면 DOM 0). 일괄 칸 `resync-fx-input`은 새 USD 종목에만(`새 종목 N개에만 적용`), 접힘 `resync-fx-toggle` → 행별 `resync-fx-row-input-{rowId}`(기존 USD `$1=₩`·JPY `¥100=₩`, 저장값 없으면 `오늘 환율로 계산 중`). 기존 행은 값(>0·저장값과 다름)을 넣은 행만 `purchaseExchangeRate` 변경(수량 불변이어도 변경 1건·되돌리기 원복, `ResyncSelection.fxRow` 메모리 전용). JPY 화면 새 종목은 `currency="JPY"`·환율 오늘 ¥100=₩(`ResyncOptions.jpyRate`)로 저장(main은 USD로 저장되던 결함). 안내 문구 2곳 정정. 테스트 `resync/__tests__/fx-rows-5208.test.ts`. 첫 등록·마법사·웰컴 diff 0
-- preview(`?demo=1` → FAB → 보유 현황 업데이트 → 주식/코인 → 스크린샷): `데모증권` 장은 ②로 확정 또는 1회 선택 경로, 합성 잔고 이미지 2~3장(실캡처 금지)
+- preview(`?demo=1` → FAB → 보유 현황 맞추기 → 주식/코인 → 스크린샷): `데모증권` 장은 ②로 확정 또는 1회 선택 경로, 합성 잔고 이미지 2~3장(실캡처 금지)
 
 ### F-BALANCE-RESYNC. 현금·대출 잔액 맞추기 ([balance-resync-dialog.tsx](../../src/app/(main)/_components/forms/asset-update/balance-resync-dialog.tsx) · [balance-edits.ts](../../src/lib/asset/balance-edits.ts)) — #4.52 #93
 - ⚙ vitest: `lib/asset/__tests__/balance-edits.test.ts`(저장 1회·깊은 동등·없는 id·행 검사 표·입력 문자열), `balance-resync-settlement.test.ts`(결산 픽스처 ①~④·월초 귀속), `direct-save-refresh-static.test.ts`(p2-2), `save-failure.test.ts`(p2-6)
@@ -803,7 +803,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - 행: 상세 탭 순서, `현재 …원`(외화 원통화 단위), 빈 칸·같은 값은 변경 아님, 현금 0 차단(문구에 `삭제` 0)·대출 0 허용, 10배·1/10 경고(저장 가능), 합계·비중·순자산 노출 0
 - 저장: `바뀐 N개 저장` → 토스트 `잔액 N개를 고쳤어요`, `balance` 외 필드·거래 기록 불변, `getStaleCategories`에서 해당 카테고리 제거, GA `자산 저장·현금/대출` 1건 + `잔액 맞추기 저장` 1건. 변경 ≥1이면 바깥 탭·Esc 불가·`새 계좌 추가` 링크 비활성, 취소 시 저장 0·GA 0
 - p2: 연 탭 `작년 말 순자산 넣기` 링크(기존 입력 창)·연도별 저장 GA / 직접 추가·수정 후 최신화 기록 / `isNew` 0 / 업로드 문구 `눌러서 사진 고르기` / FAB `적용 환율` / 자동 저장 실패 토스트 세션당 1회
-- preview(`?demo=1` → FAB → 보유 현황 업데이트 → 현금성/대출 → 직접 입력): 현금 3개(USD 1개 포함), 대출 1개
+- preview(`?demo=1` → FAB → 보유 현황 맞추기 → 현금성/대출 → 직접 입력): 현금 3개(USD 1개 포함), 대출 1개
 
 ### F-LINKED-TRADE. 거래 연결 계좌 ([linked-record.ts](../../src/lib/trade/linked-record.ts)) — #4.58 #103
 - ⚙ 짝 id 규칙·금액 반올림·가드(잔액 부족·초과 상환·대금 0 이하·통화·중복·이번 달 아님)·저장 합성 1회·저장 실패 시 전부 이전 값(`linked-record.test.ts`·`linked-save.test.ts`), 되돌림 픽스처 3종(하한, 대출 완납 복귀)·짝 기록 현재 값 기준·`reflected:false`·고아 불변
