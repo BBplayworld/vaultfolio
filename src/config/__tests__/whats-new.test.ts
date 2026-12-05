@@ -96,7 +96,7 @@ describe("WHATS_NEW 데이터 형식", () => {
   });
 
   it("5.204 PC 주식 범례: 상세·주식 탭 표시라 바로 가기 없음(C87), 체험에서 보임(C126), 1줄(C86), 맨 위", () => {
-    const e = WHATS_NEW[0];
+    const e = WHATS_NEW[1];
     expect(e.id).toBe("20261204-01");
     expect(e.title).toBe("PC에서 주식 비중을 더 자세히 봐요");
     expect(e.featureId).toBeUndefined();
@@ -104,14 +104,14 @@ describe("WHATS_NEW 데이터 형식", () => {
   });
 
   it("5.205 결산·연말 안내 정정: 여러 화면이라 바로 가기 없음(C87), 체험에서 숨기지 않음(C126), 1줄(C86), 5.204 다음", () => {
-    const e = WHATS_NEW[1];
+    const e = WHATS_NEW[2];
     expect(e.id).toBe("20261204-02");
     expect(e.featureId).toBeUndefined();
     expect(e.trialHidden).toBeUndefined();
   });
 
   it("5.188 기간 수익: 주식 범위 전환 뒤 화면이라 바로 가기 없음, 자리는 제목에, 성적표 점수 변동을 밝힘, 체험에서 숨기지 않음(C86·C87·C126·C148)", () => {
-    const e = WHATS_NEW[5]; // [0]은 5.204, [1]은 5.205, [2]는 5.207, [3]은 5.191, [4]는 5.192
+    const e = WHATS_NEW[5]; // [0]은 5.207, [1]은 5.204, [2]는 5.205, [3]은 5.191, [4]는 5.192
     expect(e.id).toBe("20261130-01");
     expect(e.title).toBe("자산 변화 › 주식의 기간 수익을 산 값부터 세요");
     expect(e.body).toBe("기간 중 산 종목은 산 값부터 세서 성적표 점수가 바뀔\u00a0수 있어요");
@@ -131,7 +131,7 @@ describe("WHATS_NEW 데이터 형식", () => {
 
   it("5.191 성과 UI 정돈: 기간 막대·월 하단 카드 1장을 1줄로(C86), 도착 = 자산 변화(C87), 체험에서 보임(C126)", () => {
     const e = WHATS_NEW.find((x) => x.id === "20261201-01")!;
-    expect(WHATS_NEW[3]).toBe(e); // 5.204·5.205 다음
+    expect(WHATS_NEW[3]).toBe(e); // 5.207·5.204·5.205 다음
     expect(e.title).toBe("자산 변화 일·주·월·연 기록을 같은 막대로 봐요");
     expect(e.body).toBe("월 결산 아래 구성·AI 질문·캘린더를 한 칸에 모았어요");
     expect(e.featureId).toBe("change");
@@ -180,7 +180,7 @@ describe("WHATS_NEW 데이터 형식", () => {
   });
 
   it("5.207 절세 시뮬레이션 정확도·연말 진입: 5.205 다음, 바로 가기 tax-simulator, 금액 0(C82)", () => {
-    const e = WHATS_NEW[2];
+    const e = WHATS_NEW[0];
     expect(e.id).toBe("20261205-01");
     expect(e.featureId).toBe("tax-simulator");
     expect(`${e.title}${e.body ?? ""}`).not.toMatch(/\d+원|추천|유리/);
