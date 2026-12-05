@@ -4,13 +4,15 @@ import { LAYER_ACTION_DARK } from "@/config/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toGaAssetType, track } from "@/lib/analytics/ga";
 import { ADD_TRIGGER_EVENTS, dispatchAddCashTx, dispatchAddCryptoTx, dispatchAddLoanTx, dispatchAddPhysical, dispatchAddRealEstate, dispatchAddStock, dispatchAddTrade, dispatchOpenYearlyNetAsset, dispatchResyncBalance } from "@/app/(main)/_components/layout/navigation/asset-dispatch";
-import { Plus, Building2, TrendingUp, Bitcoin, Wallet, CreditCard, ImageUp, ChevronLeft, ChevronRight, History, Pencil, ArrowLeftRight, Gem, Check } from "lucide-react";
+import { Plus, Building2, TrendingUp, Bitcoin, Wallet, CreditCard, ImageUp, ChevronLeft, ChevronRight, History, BadgeDollarSign, Pencil, ArrowLeftRight, Gem, Check } from "lucide-react";
 import { Z_LAYER } from "@/config/theme";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
 import { NumberInput } from "@/components/ui/number-input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { useAssetNavigation, type DetailTab } from "../navigation/navigation-context";
 import { CATEGORY_REFRESHED_EVENT, heldRefreshCategories, isRefreshedToday, REFRESH_CATEGORIES, type RefreshCategory } from "@/lib/asset/asset-refresh-status";
 import { consumeResyncSignal, isRefreshCategory, nextDialogWatch, resyncNoticeText, shouldTrackResyncContinue, sortHoldingsRows } from "@/lib/asset/resync-return";
@@ -45,7 +47,7 @@ export function FloatingAddButton() {
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState<Step>("hub");
   const [selectedType, setSelectedType] = useState<AssetType | null>(null);
-  const { assetData } = useAssetData();
+  const { exchangeRates, exchangeRateDate, assetData } = useAssetData();
   const { navigate, view } = useAssetNavigation();
   const { isStandalone } = usePWAInstall();
   const [isHidden, setIsHidden] = useState(false);
@@ -382,6 +384,31 @@ export function FloatingAddButton() {
                 </div>
                 <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground shrink-0" />
               </button>
+
+              <Separator className="my-1" />
+
+              <div className="rounded-xl bg-card dark:bg-muted px-4 py-3 flex flex-col gap-3">
+                <div className="flex items-center gap-2">
+                  <BadgeDollarSign className="size-4 text-primary shrink-0" />
+                  <div>
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">적용 환율
+                      <span className="text-sm text-muted-foreground bg-muted/50 px-2 py-0.5 rounded">
+                         {exchangeRateDate ? `기준일: ${exchangeRateDate}` : "외화 자산의 원화 환산 기준"}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-3 justify-between">
+                    <Label className="text-sm font-medium whitespace-nowrap">🇺🇸 USD</Label>
+                    <span className="text-sm font-semibold tabular-nums text-foreground">{exchangeRates.USD.toLocaleString()}원</span>
+                  </div>
+                  <div className="flex items-center gap-3 justify-between">
+                    <Label className="text-sm font-medium whitespace-nowrap">🇯🇵 JPY (100¥)</Label>
+                    <span className="text-sm font-semibold tabular-nums text-foreground">{exchangeRates.JPY.toLocaleString()}원</span>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 

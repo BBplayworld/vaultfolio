@@ -8,8 +8,10 @@ const fab = read("app/(main)/_components/layout/floating/floating-add-button.tsx
 const ctx = read("app/(main)/_components/forms/asset-update/input/crypto-tx-input.tsx");
 
 describe("#440 A — 허브·이름 통일", () => {
-  it("허브에서 안내 줄·InfoHint·환율 카드가 사라지고 행 2개만 남는다", () => {
-    expect(fab).not.toMatch(/헷갈리|InfoHint|exchangeRate|BadgeDollarSign|적용 환율/);
+  it("허브에서 안내 줄·InfoHint는 사라지고 행 2개와 적용 환율 카드가 남는다", () => {
+    expect(fab).not.toMatch(/헷갈리|InfoHint/);
+    expect(fab).toMatch(/적용 환율/);
+    expect(fab).toMatch(/exchangeRates\.USD/);
     expect(fab).toMatch(/data-testid="fab-hub-resync-row"/);
     expect(fab).toMatch(/data-testid="fab-hub-trade-row"/);
     expect(fab).toMatch(/잔고 그대로 · 거래 기록 안 남음/);
