@@ -92,11 +92,11 @@ _components/
 
 ### FloatingAddButton (`layout/floating/floating-add-button.tsx`, S-4.30 재설계 → 2026-08 hub 단건화)
 
-"자산 업데이트" 버튼 → Sheet. `Step = "hub" | "holdings" | "trade" | "select-method"`. hub는 "보유 현황 업데이트"/"매수·매도 거래 기록" 2개 상위 타일(+환율 설정 카드) — 각각 `holdings`(카테고리 6종 컴팩트 리스트)/`trade`(스크린샷 지원 4종 컴팩트 리스트)로 이동한다.
+"자산 업데이트" 버튼 → Sheet. `Step = "hub" | "holdings" | "trade" | "select-method"`. hub는 "보유 현황 맞추기"/"매수·매도 거래 기록" 2개 상위 타일(안내 줄은 5.210에서 삭제, 적용 환율 카드는 유지, 0건·부동산·실물만 보유일 때 첫 화면) — 각각 `holdings`(카테고리 6종 컴팩트 리스트)/`trade`(스크린샷 지원 4종 컴팩트 리스트)로 이동한다.
 
 - **다건 체크박스·시퀀스·완료 원인분해 요약 화면은 전부 제거됨(2026-08)** — `checkedTypes`/`sequence`/`AttributionSummary`(`./attribution-summary.tsx`) 재도입 금지. 항상 행 클릭 = 즉시 단건 처리, 이벤트 dispatch 경로(`trigger-add-{type}`) 그대로
 - `holdings` 행: `navigateTab`이 있으면 우측에 연필 아이콘(`handleActionEdit`, `navigate({type:"detail", tab})` 직접 호출)만 축소 노출 — "수정" 풀폭 버튼 없음
-- hub 상단 `InfoHint`로 "보유현황=재동기화(거래 이력 없음)" vs "거래기록=손익·세금 정확 반영" 역할 구분 안내
+- (5.210 #440) 보유자 직행 `directList`: 주식·코인·현금·대출 ≥1(`heldRefreshCategories(getAssetData())`, 열 때 신선값)이면 hub를 건너뛰고 holdings로 열림. 캡션 `잔고 그대로 · 거래 기록 안 남음` + 하단 sticky 푸터 거래 기록 1행(`fab-holdings-trade-row`), `이전으로` 없음, 거래 목록 `이전으로`는 직행이면 목록. category 지정 진입·복귀 모드는 제외. 방법 시트는 `methodHeld`(표시 전용)로 보유자에게 `○○ 맞추기`·`새 종목/새 코인 직접 추가`, 현금·대출은 `잔액 직접 맞추기`
 - 홈 `HomeTipBox`의 최신화(refresh) 종류 클릭은 `open-add-asset-sheet` 이벤트에 `detail.category`(가장 오래된 카테고리 1개, 단수)를 실어 hub/holdings를 건너뛰고 해당 카테고리의 단건 흐름(`handleHoldingsClick`)으로 직행(다건 프리셋 아님, S-4.32 후속에서 `RefreshNudge`를 흡수)
 - 보유현황 스크린샷 저장 성공 시 각 `*-screenshot-import.tsx`가 `markCategoryRefreshed(category)` 호출(`lib/asset/asset-refresh-status.ts`)
 - **이어서 맞추기(#110)**: `holdings` 목록은 보유 자산군 우선 정렬(`sortHoldingsRows`, 과거 순자산 맨 아래)·미보유 `추가`·오늘(KST) 맞춘 자산군 `Check`+`오늘 맞춤`(`isRefreshedToday`). 창 선택 시 `armedRef`(메모리 1개)로 대기 → 저장 신호(`asset-category-refreshed`)가 같은 자산군이면 시트를 holdings로 다시 열고 상단 `role="status"` 줄(`{자산군} 맞췄어요` / 부동산·실물 미보유 시 전부 맞춤이면 `보유한 자산을 모두 맞췄어요`) + 하단 `Button variant="brand"` [완료]. 취소·상세 편집·마법사·화면 이동·시트 닫힘 시 대기 해제. 복귀 목록에서 방금 자산군이 아닌 최신화 행을 누르면 GA `feature_use`/`resync_continue`(`이어서 맞추기`) 1회. 홈 팁·결산 진입도 동일. testId `fab-holdings-row-{type}`·`fab-holdings-checked-{type}`·`fab-resync-notice`·`fab-resync-done`
@@ -285,7 +285,6 @@ _components/
 | AttributionRecordList (S-4.33) | `views/attribution-records.tsx` | 원인분해 구간의 반영 기록(입출금·매매·대출) "기록 내역 N건" 펼침 — 날짜·구분·계좌/종목명·금액 시간순. 홈 순자산 헤더 펼침·성과 순자산 변화 공용, 기록 0건이면 미렌더 |
 | AssetReportView     | `views/activity/asset-report-view.tsx`  | 자산 성적표 — 재사용 UI 패턴(섹션 구분·뱃지 라벨·비교 그리드·SpecRow, SpecRow·SectionHeader는 `layout/ui/report-section.tsx`) 레퍼런스, [design-system.md](design-system.md) §5.1 참조 |
 | HomeTipBox (S-4.32 후속) | `views/home/home-tip-box.tsx`      | 홈 알림/팁 통합 박스 — 자산 분포 카드 **아래** 1곳에만 존재. 과거 상단 `BackupNudge`/`RefreshNudge` + 하단 `TaxNoticeBox`/`FeatureTipBox` **4개를 흡수**해 화면엔 한 번에 1개만 뜬다. 판정은 [state-and-utils.md](state-and-utils.md) `home-tip.ts`의 `pickHomeTip()`이 **백업>임박 세금>결산(#4.36)>새 소식(#4.82)>끊긴 거래 잇기>세금>자산최신화>알림 받기(`notify`, 5.115: 누름 = 설정 알림 구역 이동·`notify-offer` 1회 dismiss·GA `home_tip_notify`)>저방문기능** 순으로 골라 반환, 종류별 재노출 정책은 원래 로직 그대로(백업·최신화=노출 시 오늘 flag, 세금=명시적 닫기 시 이번 달 flag, **새 소식(whats_new)=X·클릭 모두 `markWhatsNewSeen()`(읽음, 7일 시계) — 클릭은 `WhatsNewHost` 시트 열기, 강제 노출·`NOTICE_SHOWN_SESSION_KEY` 없음**, 기능=닫기·클릭 이동 둘 다 영구 dismiss). **X 닫기는 종류별 mark에 더해 `sessionStorage` 세션 플래그(`secretasset_home_tip_session_dismissed`, `pwa-connect-prompt.tsx` 패턴)를 찍어 이번 세션(창) 동안 박스 전체를 숨긴다 — 다음 순위 팁이 바로 튀어나오는 두더지잡기 방지. 재접속(새 세션) 시 초기화되어 각 종류의 정책대로 다음 팁이 정상 회전 노출. 단, `isNoticeUnseen() && !NOTICE_SHOWN_SESSION_KEY`인 동안(= 미열람 공지가 이번 세션에 아직 안 뜸)은 이 세션 플래그를 무시하고 무조건 `pickHomeTip`을 호출한다(#4.24) — 다른 팁을 X로 닫아 세션 플래그가 서도 공지의 "최초 1회 노출"은 가로막히지 않는다. 공지가 실제 렌더되면 `NOTICE_SHOWN_SESSION_KEY`를 세워 바이패스를 끄므로, 이후 공지 X 닫기 → 같은 세션 재진입 시 재노출 안 됨(QA에서 재노출 버그 발견·수정).** 인터랙션은 5종 모두 "카드 전체 클릭=유일한 동작(백업 다운로드/세금 화면 이동/최신화 시트 오픈/**공지→해당 기능 다이얼로그 오픈**/기능 화면 이동), X=닫기"로 통일된 단일 보더리스 셸. **공지(#4.24 재도입, 필수 노출)**: 홈 진입 시 강제 팝업하던 과거 `UpdateNoticeDialog`(S-4.32에서 제거)와 달리 다이얼로그를 억지로 띄우진 않지만, 팁 카드 자체는 **최우선순위**라 새 버전 공지가 있으면 백업·세금 안내보다도 먼저 반드시 노출. **클릭 시 공지 본문 다이얼로그가 아니라 이번 릴리스가 홍보하는 실제 기능으로 직행**(#4.24 후속) — 지금은 `dispatchOpenShareCard("type")`로 인증카드를 투자 유형 타입으로 즉시 오픈(#4.26, 이전엔 portfolio)(릴리스마다 홍보 대상이 바뀌면 이 액션도 함께 갱신). 더보기 메뉴의 공지 수동 열람(`notice.tsx`, `tool-menu.tsx`의 `showNotice`)은 그대로 유지 결산 팁(#4.36): 탭 = `navigate({type:"activity",tab:"change",init:{scope:"all",period:"month",month,source:"home_tip"}})`, 제목은 `settlementWindowName`(settled만 `…이 열렸어요`, range·in_progress는 날짜 문구, 4.94). 셸 공통 제목·설명 `break-keep wrap-break-word`, X 히트 40px(`after:-inset-1`), testid `home-tip`/`home-tip-title`/`home-tip-close` |
-| LevelMeter           | `ui/level-meter.tsx`                    | 세그먼트 레벨미터(범용) — 진행률을 칸(기본 10)으로 나눠 `SHARE_SAFE_PALETTE` 색을 순환시키며 채움. 순자산 목표 진행률 바(S-4.28, 롤백됨)에서 처음 만든 디자인을 재사용 컴포넌트로 보존 — **현재 적용처 없음**, 진행률/달성도 시각화가 필요할 때 우선 검토 |
 | OnboardingWizardFlow | `layout/onboarding/onboarding-wizard/onboarding-wizard-flow.tsx` | 스크린샷 일괄 온보딩 마법사(S-4.29) — 주식→코인→현금→대출 4단계(카테고리당 이미지 1장), 부동산은 `dispatchAddRealEstate()`로 즉시 수동 입력 연결. 각 단계는 기존 `*-screenshot-import.tsx`를 `onSaved` 콜백과 함께 직접 마운트해 재사용(신규 인식 로직 없음). 완료 화면은 실제 `<Dashboard/>` 렌더. `useOnboardingWizardStore`로 열림 제어, 웰컴가이드 CTA를 명시적으로 눌렀을 때만 열림(자동 노출 없음). (5.202 #420) 단계 제목 위 진행 표시 `wizard-progress`(`wizardProgress`), Flow 상시 aria-live 자리 + `WizardSavedLine`(`wizard-saved-line`, 직전 단계 저장 때만, 상태는 Flow `useState` — CategoryStep `key=phase` 재마운트 밖) |
 
 ### ProfitCard 점진 로드 (`profit-chart.tsx`)
@@ -505,7 +504,7 @@ Step 1~5 오버레이(Step 0 제거됨). Step 5 내부 sub-step: activity → pr
 
 ## shadcn/ui 주요 컴포넌트 (`src/components/ui/`)
 
-> #4.49: 사용처 없는 27개(accordion·alert·avatar·calendar·carousel·command·dropdown-menu·navigation-menu·scroll-area·table 등) 삭제. 필요하면 shadcn CLI로 다시 추가. `level-meter.tsx`는 보존.
+> #4.49: 사용처 없는 27개(accordion·alert·avatar·calendar·carousel·command·dropdown-menu·navigation-menu·scroll-area·table 등) 삭제. 필요하면 shadcn CLI로 다시 추가. `level-meter.tsx`는 5.210(#450)에서 적용처 0으로 삭제.
 
 ```
 Button, Input, NumberInput(커스텀), Label, Badge

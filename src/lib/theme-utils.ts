@@ -13,7 +13,3 @@ export function persistThemeModeCookie(value: "light" | "dark") {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   document.cookie = `theme_mode=${value}; Path=/; Max-Age=${60 * 60 * 24 * 7}; SameSite=Lax${secure}`;
 }
-
-export function updateThemePreset(value: string) {
-  document.documentElement.setAttribute("data-theme-preset", value);
-}

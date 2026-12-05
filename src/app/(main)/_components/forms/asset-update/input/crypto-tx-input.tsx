@@ -58,8 +58,8 @@ function getCryptoPosition(coin: Crypto): CryptoPosition {
   };
 }
 
-// 처음 사는 코인은 거래 입력이 아니라 `암호화폐` 등록으로 — 실제 진입 이름(FAB 보유 현황 업데이트 › 암호화폐)과 현금 결과를 적는다(#258)
-const NEW_COIN_NOTE = "새 코인은 보유 현황 업데이트 › 암호화폐에서 등록해요. 산 만큼 현금을 직접 줄여 주세요";
+// 처음 사는 코인은 거래 입력이 아니라 `암호화폐` 등록으로 — 실제 진입 이름(FAB 보유 현황 맞추기 › 암호화폐)과 현금 결과를 적는다(#258)
+const NEW_COIN_NOTE = "새 코인은 보유 현황 맞추기 › 암호화폐에서 등록해요. 산 만큼 현금을 직접 줄여 주세요";
 
 export function CryptoTxInput() {
   const { assetData, addCryptoTransaction, addCryptoTransactionWithPosition } = useAssetData();
