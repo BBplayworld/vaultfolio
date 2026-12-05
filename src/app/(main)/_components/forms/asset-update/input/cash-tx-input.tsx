@@ -22,7 +22,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { useAssetData } from "@/contexts/asset-data-context";
 import type { Cash, CashTransaction } from "@/types/asset";
-import { TRANSACTION_RETENTION_YEARS } from "@/lib/trade/trade-utils";
+import { retentionMinDate } from "@/lib/trade/trade-utils";
 import { todayKst } from "@/lib/tax-utils";
 import { roundMoney } from "@/lib/trade/linked-record";
 import { findDuplicateCashTx, isCashWithdrawalValid, isCashWithdrawalBelowFloor } from "@/lib/trade/cash-tx-utils";
@@ -107,11 +107,7 @@ export function CashTxInput() {
   // 스냅샷·다른 "오늘" 계산과 동일하게 KST 기준 — UTC 자정 기준이면 한국시간 00~09시에 기록한
   // 거래가 하루 전 날짜로 저장돼 원인분해(income)에서 누락되고 "현금 잔액 직접 수정"으로 잘못 잡힌다.
   const todayStr = todayKst();
-  const minDate = (() => {
-    const d = new Date();
-    d.setFullYear(d.getFullYear() - TRANSACTION_RETENTION_YEARS);
-    return d.toISOString().split("T")[0];
-  })();
+  const minDate = retentionMinDate(todayStr);
 
   // `M/D 지급일로` 버튼(#339) — 고른 종목의 배당 조회(배당 화면과 같은 쿼리 키·요청 형식)에서 확정·오늘 이전 최신 지급일.
   // 국내형 종목만 조회한다(해외 조회 날짜는 현지 기준일). 조회 중·실패·후보 없음이면 버튼 없음. 누를 때만 날짜를 바꾼다

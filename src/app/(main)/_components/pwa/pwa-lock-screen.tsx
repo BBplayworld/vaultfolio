@@ -143,7 +143,9 @@ export function PwaLockScreen() {
   if (!mounted || !locked) return null;
 
   return (
-    <div className="fixed inset-0 bg-background flex flex-col items-center justify-center gap-8 px-6 pb-8 overflow-y-auto [@media(max-height:620px)]:gap-5" style={{ zIndex: Z_LAYER.lock }}>
+    <div className="fixed inset-0 bg-background flex flex-col items-center px-6 overflow-y-auto" style={{ zIndex: Z_LAYER.lock }}>
+      {/* my-auto: 여유가 있으면 세로 중앙, 넘치면 위쪽이 잘리지 않고 아래로 스크롤(safe center) */}
+      <div data-testid="lock-content" className="my-auto flex shrink-0 flex-col items-center gap-8 pt-6 pb-8 [@media(max-height:620px)]:gap-4 [@media(max-height:620px)]:pb-6">
       <div className="flex flex-col items-center gap-3">
         <Lock data-testid="lock-icon" aria-hidden className="size-8 text-foreground" strokeWidth={1.75} />
         <h1 className="text-lg font-bold">시크릿에셋</h1>
@@ -165,14 +167,14 @@ export function PwaLockScreen() {
       </div>
 
       {/* 오류 문구 슬롯 — 항상 마운트해 문구 유무로 레이아웃이 움직이지 않게 한다 */}
-      <div data-testid="lock-error" className="min-h-5 -mt-4 flex items-center justify-center" role="alert" aria-live="polite">
+      <div data-testid="lock-error" className="min-h-5 -mt-4 flex shrink-0 items-center justify-center" role="alert" aria-live="polite">
         {failCount >= 3 ? (
           <div className="flex flex-col items-center gap-2">
             <div className="flex items-center gap-1.5 text-sm text-amber-600 dark:text-amber-400">
               <AlertTriangle className="size-3.5" />
               <span>비밀번호를 다시 확인해주세요</span>
             </div>
-            <p data-testid="lock-forgot-help" className="max-w-xs text-center text-sm text-muted-foreground text-pretty break-keep">{APP_LOCK_FORGOT_HELP}</p>
+            <p data-testid="lock-forgot-help" className="max-w-xs text-center text-sm text-muted-foreground text-pretty break-keep [@media(max-height:620px)]:max-w-[18rem] [@media(max-height:620px)]:text-xs">{APP_LOCK_FORGOT_HELP}</p>
           </div>
         ) : failCount > 0 ? (
           <p className="text-sm text-muted-foreground">
@@ -215,7 +217,7 @@ export function PwaLockScreen() {
           </KeypadKey>
         </div>
       )}
-
+      </div>
     </div>
   );
 }

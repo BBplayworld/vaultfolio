@@ -13,6 +13,14 @@
 - ⓓ 앱 잠금 켜기 사전 경고·잠금 화면 3회 오입력 안내(`APP_LOCK_*`) ⓔ 모든 데이터 삭제 백업 권유(`clearAllBackupHint`) ⓕ 동기화 시작 창 입력·시작 버튼 첫 화면·placeholder 축소·앱 잠금·삭제 버튼 40px
 - 동기화 provider·sync-client·저장 키·스키마·서버 전송 diff 0, 웰컴 파일 diff 0
 
+## 2026-12-05 (5.221)
+### 항목 1개 상세 탭 정리 + KST 하한 통일 + 다크 destructive 대비 + 로고 실패 (issue-5.221, #464, risk:low)
+- UI3: 현금·대출·부동산·코인 탭에서 **탭 전체 항목이 1개**일 때만 비중 바·범례·카테고리 칩을 렌더링하지 않는다(카드 %·진행바 유지, 2개 이상 DOM 불변, 종류 칩으로 1개만 걸러도 칩 유지). 주식·실물·인증카드 diff 0.
+- B3·B4: 거래 입력 날짜 하한을 `retentionMinDate(todayKst())`(`trade-utils.ts`)로 통일(cash·trade·loan·crypto, KST 0~9시 하루 이름 해소). 미사용 `APP_CONFIG.copyright` 삭제. crypto-tx-input은 5.210 머지 후 main 병합 때 추가.
+- A7 잔여: `asset-refresh-status.ts`·`asset-report.ts`의 KST 오늘 4곳 → `kstTodayString`(출력 동일).
+- 다크 대비: `--destructive-fill` 토큰(다크 `oklch(.56 .23 27.325)`, 라이트는 `--destructive`와 동일). Button·Badge destructive가 사용, 흰 글자 4.3 → 5.2:1.
+- 로고: `useLogoSrc` 재시도 대기 중 `imgProps` null(이니셜 폴백), 실패 시 HEAD로 404 확인되면 재시도 없이 `failed`. 저장·동기화·스키마·서버 전송 diff 0.
+
 ## 2026-12-05 (5.210 동승 #450)
 ### 간편 공유 버튼 brand·참조 0 코드 정리·미래 매입일 보유기간 (risk:low, 커밋 A·B·C 분리)
 - A: `formatHoldingPeriod` 미래 매입일 `0일`(calculateHoldingDays와 같은 규칙, 오늘·과거 출력 불변)
