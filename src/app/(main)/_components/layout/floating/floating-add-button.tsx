@@ -349,7 +349,7 @@ export function FloatingAddButton() {
               <div className="w-10 h-1.5 rounded-full bg-muted-foreground/30" />
             </div>
           )}
-          <SheetHeader className={isMobile ? "mb-4 mt-3" : "mb-4"}>
+          <SheetHeader className={isMobile ? (step === "holdings" && directList && !resumeNotice ? "mb-0 mt-3 pb-1" : "mb-4 mt-3") : "mb-4"}>
             <SheetTitle>{sheetTitle()}</SheetTitle>
           </SheetHeader>
 
