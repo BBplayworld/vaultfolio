@@ -678,6 +678,12 @@ export function useAssetTreemapData() {
   return { treemapData, summary };
 }
 
+// 'YYYY-MM-DD' 요일 — 날짜 문자열은 UTC 자정으로 파싱되므로 getUTCDay로 읽어 기기 시간대와 무관(5.227)
+const WEEKDAYS_KO = ["일", "월", "화", "수", "목", "금", "토"];
+export function weekdayKo(date: string): string {
+  return WEEKDAYS_KO[new Date(date).getUTCDay()];
+}
+
 // 최근 7일 일별 스냅샷 + 전일 대비 손익 (Dashboard / DailyNetAssetTrend 공용)
 function useLast7DailySnapshots() {
   const { snapshotVersion } = useAssetData();
@@ -812,11 +818,10 @@ export function WeekTrendCard({ snapshots }: { snapshots: DailyAssetSnapshot[] }
           const isLast = i === snapshots.length - 1;
           // 값에 정확히 비례한 높이 (반올림 없이) — 어제보다 작으면 막대도 무조건 더 낮음
           const heightPx = MIN_BAR + ((snap.netAsset - baseVal) / range) * (MAX_BAR - MIN_BAR);
-          const dow = ["일", "월", "화", "수", "목", "금", "토"][new Date(snap.date).getDay()];
-          const label = `${snap.date.slice(5)} (${dow})`;
+          const dow = weekdayKo(snap.date);
 
           return (
-            <div key={snap.date} className="flex-1 flex flex-col items-center gap-0.5 relative">
+            <div key={snap.date} className="flex-1 min-w-0 flex flex-col items-center gap-0.5 relative">
               <div className="w-full flex flex-col items-center" style={{ height: MAX_BAR + 24 }}>
                 <div style={{ flex: 1 }} />
                 {/* 640 미만은 원 없는 11px 한 줄(4.96): <375 tiny / 375~639 기본 / 640 이상 기존 표기.
@@ -828,7 +833,11 @@ export function WeekTrendCard({ snapshots }: { snapshots: DailyAssetSnapshot[] }
                 {/* 순자산 막대 = 주황 1색·불투명(5.192 A3, 5.191 C5와 같음). 오늘은 x 라벨 굵기로만 구분 */}
                 <div className={`w-full rounded-t-sm bg-current ${ASSET_THEME.important}`} style={{ height: heightPx }} />
               </div>
-              <span className={`text-sm md:text-xs md:whitespace-nowrap ${isLast ? "font-bold text-foreground" : "text-muted-foreground"}`}>{label}</span>
+              <span className={`text-center text-2xs min-[375px]:text-xs ${isLast ? "font-bold text-foreground" : "text-muted-foreground"}`}>
+                <span className="block md:inline whitespace-nowrap tabular-nums">{snap.date.slice(5)}</span>
+                <span className="hidden md:inline">{" "}</span>
+                <span className="block md:inline whitespace-nowrap">({dow})</span>
+              </span>
             </div>
           );
         })}
