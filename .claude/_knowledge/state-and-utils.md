@@ -441,6 +441,7 @@ sortCausesByDate(items): AttributionDisplayItem[]    // 시세·환율 → 날�
 ### report/year-settlement.ts (#5.124, 이슈 #237) — 올해 결산 순수 함수(읽기 전용, 저장·전송 0)
 
 - `resolveYearTarget(yearly, today)` → `{year, closed, start, end} | null`. 1/1~1/10(`CARD_UNTIL_DAY`)이고 직전 해 항목이 있으면 `closed`(직전 해 유지), 그 밖은 올해 항목이 있을 때만 올해. 끝값의 단일 출처 = 년도별 그 해 항목
+- `yearEntryYear(yearly, today, month)`(5.218 #459) → 월 결산 하단 `{YYYY}년 결산 보기` 행 노출 연도 | null. `resolveYearTarget().closed` + 선택 달 = 그 해 12월일 때만. 테스트 `report/__tests__/year-entry-5218.test.ts`
 - `pickYearEndSnapshot(monthly, year)` — 닫힌 결산 끝점(그 해 마지막 enrich 월 기록). `resolveYearChain(…, today = 끝 기록일)`로 그 해 체인을 얻는다(함수 무수정)
 - `splitYearChain(points, heroStart, heroDelta, run)` → `measured | mixed{period{amount, month, from, until}} | estimated-only`. 기간 행 = 첫 enrich 월 기록 − **Hero 시작값**, 나머지 = `run(points.slice(1), total − 기간 행)` → 합 = Hero 증감
 - `resolveFirstYearChain(monthly, daily|null, assetData, year, endDate)` — 첫 해 시작점: 그 해 가장 이른 enrich 월 기록(끝 달 제외) → `pickFirstRecordStart`(daily가 있을 때만) → 7일 미만이면 null

@@ -615,6 +615,10 @@ describe("4.88 홍보 도착 퍼널 page_title·체험·결산 캘린더 (C90)",
     expect(featureTitleOf("feature_use", { category: "settlement_ics" }, "activity:change")).toBe("결산 캘린더 추가");
   });
 
+  it("연 결산 입구(5.218)", () => {
+    expect(featureTitleOf("feature_use", { category: "year_settle_entry" }, "activity:change")).toBe("성과·자산 변화·연 결산 입구");
+  });
+
   it("송출처 전수: ratio_preview는 /ratio 화면·인계 저장 호스트에서만, demo는 웰컴·가이드에서만, settlement_ics는 결산 화면에서만", () => {
     const root = join(process.cwd(), "src");
     const hits = (cat: string): string[] => {
@@ -633,6 +637,7 @@ describe("4.88 홍보 도착 퍼널 page_title·체험·결산 캘린더 (C90)",
     expect(hits("demo")).toEqual(["app/(main)/_components/layout/onboarding/welcome-guide.tsx", "app/guide/guide-actions.tsx"]);
     expect(hits("guide_move")).toEqual(["app/guide/guide-actions.tsx"]);
     expect(hits("settlement_ics")).toEqual(["app/(main)/_components/views/activity/settlement-view.tsx"]);
+    expect(hits("year_settle_entry")).toEqual(["app/(main)/_components/views/activity/settlement-view.tsx"]);
   });
 });
 

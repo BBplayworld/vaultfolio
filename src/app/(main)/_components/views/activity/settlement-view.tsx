@@ -4,7 +4,7 @@
 // 계산은 전부 기기 안(로컬 스냅샷 + 엔진 래퍼). 서버로 보내는 값 없음 — GA는 source·result 열거형만.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Sparkles } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Sparkles, CalendarRange } from "lucide-react";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { readExchangeHistory } from "@/lib/finance/profit-utils";
@@ -27,6 +27,7 @@ import { PromptPreviewDialog } from "../../layout/ui/prompt-preview-dialog";
 import { buildSettlementPrompt } from "@/lib/ai-prompts";
 import type { ChangeInit } from "../../layout/navigation/navigation-context";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
+import { yearEntryYear } from "@/lib/report/year-settlement";
 import { kstTodayString } from "@/lib/asset/import-inherit";
 
 const kstToday = () => kstTodayString();
@@ -44,7 +45,7 @@ interface SettlementResult {
   cashTracked: boolean;
 }
 
-export function SettlementView({ initialMonth, source, focus }: { initialMonth?: string; source: NonNullable<ChangeInit["source"]>; focus?: ChangeInit["focus"] }) {
+export function SettlementView({ initialMonth, source, focus, onOpenYear }: { initialMonth?: string; source: NonNullable<ChangeInit["source"]>; focus?: ChangeInit["focus"]; onOpenYear?: () => void }) {
   const { assetData, exchangeRates, getAssetSummary, snapshotVersion } = useAssetData();
   // getAssetSummary는 자산·환율이 바뀔 때만 새로 만들어지므로 요약도 그때만 다시 계산한다(매 렌더 재계산 방지)
   const summary = useMemo(() => getAssetSummary(), [getAssetSummary]);
@@ -120,6 +121,8 @@ export function SettlementView({ initialMonth, source, focus }: { initialMonth?:
   );
 
   const hasAssets = hasAnyAssets(assetData);
+  // 1월 연 결산 입구(5.218) — 연 탭의 닫힌 결산 판정 재사용. 연 탭 이동 콜백이 없으면 숨김
+  const entryYear = onOpenYear ? yearEntryYear(assetData.yearlyNetAssets ?? [], today, month) : null;
 
   if (monthly.length === 0 || !hasAssets) {
     return (
@@ -188,6 +191,20 @@ export function SettlementView({ initialMonth, source, focus }: { initialMonth?:
 
       {/* 월 하단 통합 카드(5.191) — 오래된 값·자산 구성·AI 질문·캘린더 행 1장. ①④는 지금 기준, ②③은 선택 달. 개인 조작 요소라 공유 캡처에서 숨김 */}
       <section id={PREP_ID} data-testid="settlement-prep" data-screenshot-hide className="rounded-xl bg-card px-4 py-1 dark:shadow-sm scroll-mt-20">
+        {entryYear !== null && (
+          <div className={EXTRA_ITEM}>
+            <button
+              type="button"
+              data-testid="year-entry-row"
+              onClick={() => { track("feature_use", { category: "year_settle_entry" }); onOpenYear?.(); }}
+              className={EXTRA_ROW}
+            >
+              <CalendarRange aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{entryYear}년 결산 보기</span>
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            </button>
+          </div>
+        )}
         {getStaleRows(assetData).map((r) => (
           <div key={r.category} className={EXTRA_ITEM}>
             <button
