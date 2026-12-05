@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatHoldingPeriod, formatPriceByMode } from "@/lib/number-utils";
+import { deleteConfirmMessage } from "@/lib/delete-confirm";
 import { ASSET_THEME, MAIN_PALETTE, PAGE_TITLE } from "@/config/theme";
 import { physicalAssetTypes } from "@/config/asset-options";
 import { dispatchAddPhysical } from "../../../layout/navigation/asset-dispatch";
@@ -115,7 +116,7 @@ export function PhysicalTab() {
   const total = summary.physicalValue;
 
   const handleDelete = (item: PhysicalAsset) => {
-    if (!confirm("이 실물 자산을 삭제할까요?")) return;
+    if (!confirm(deleteConfirmMessage(item.name, { fallback: "이 실물 자산" }))) return;
     const isLast = sorted.length === 1;
     deletePhysicalAsset(item.id);
     toast.success("삭제했어요.");

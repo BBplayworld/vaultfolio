@@ -37,6 +37,7 @@ import { buildYearSettlementModel, YearSettlementBlock } from "./year-settlement
 import { DAY_EMPTY_MESSAGE, useDayHero } from "./use-day-hero";
 import { PeriodBars, type PeriodBar } from "./period-bars";
 import { prevRecordBefore } from "./week-attribution";
+import { deleteConfirmMessage } from "@/lib/delete-confirm";
 
 // 막대 카드 도움말(5.191)
 const DAY_BARS_HINT = "기록한 날마다 한 칸이에요. 막대 높이는 그날 순자산, 위 숫자는 바로 앞 기록보다 늘거나 줄어든 금액이에요. 오늘 칸은 지금 값이에요";
@@ -278,7 +279,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   const recordStats = useRecordStats(snapshotVersion);
 
   const handleDelete = (year: number) => {
-    if (window.confirm("정말 삭제하시겠습니까?")) {
+    if (window.confirm(deleteConfirmMessage(`${year}년 순자산`))) {
       const success = deleteYearlyNetAsset(year);
       if (success) toast.success("연도별 순자산이 삭제되었습니다.");
       else toast.error("삭제에 실패했습니다.");

@@ -13,6 +13,7 @@ import { dispatchAddLoanTx } from "../../../layout/navigation/asset-dispatch";
 import { useLoanTxViewStore } from "@/stores/loan-tx-view-store";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatShortCurrency, calculateHoldingDays, daysUntil, formatPriceByMode } from "@/lib/number-utils";
+import { deleteConfirmMessage } from "@/lib/delete-confirm";
 import { ASSET_THEME, MAIN_PALETTE, PAGE_TITLE } from "@/config/theme";
 import { loanTypes } from "@/config/asset-options";
 import { DetailSummaryHeader } from "../detail-summary-header";
@@ -246,7 +247,7 @@ export function LoanTab() {
   const colorById = new Map(filteredLoans.map((l, i) => [l.id, loanColors[i]]));
 
   const handleDelete = (id: string) => {
-    if (confirm("정말 삭제하시겠습니까?")) { deleteLoan(id); toast.success("삭제되었습니다."); }
+    if (confirm(deleteConfirmMessage(assetData.loans.find((l) => l.id === id)?.name))) { deleteLoan(id); toast.success("삭제되었습니다."); }
   };
 
   const renderLoanCard = (loan: Loan) => {

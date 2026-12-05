@@ -139,6 +139,9 @@ X-Ray 페이지 초기 축 지정. `initialAxis: XrayAxis | null` · `setInitial
 
 ## 유틸 함수
 
+### delete-confirm.ts (`src/lib/delete-confirm.ts`, #455) — 삭제 confirm 문구 단일 출처
+- `deleteConfirmMessage(name, {count?, fallback?})`: `'{이름}' 삭제할까요?`, count≥2면 `'{이름}' {N}개 모두 삭제할까요?`, 이름 trim 후 비면 폴백(기본 `이 항목`). 자산 삭제 confirm은 전부 이 헬퍼 사용
+
 ### cash-tx-utils.ts (S-4.22)
 
 ```typescript
