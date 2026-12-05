@@ -1086,3 +1086,4 @@
 ## 2026-12-06 00:50 KST — CEO 발굴 2차 판정(ceo-d-2nd)
 - 5.227 = #478 홈 7일 카드 라벨(dashboard.tsx 1파일, low, ≤12/12·컷 12/20→1/11 이후). ui 규칙 1줄 → 구현 → UI 승인 필수. 요일 UTC 기준.
 - 5.226 = #476 + 동승 #477: (a) net-asset-chart 렌더 중 저장소 setItem 제거(재현 무관), (b) 849행 getUTCDay·saturdayStr=todayStr−1(qa TZ 재현 PASS 시만). 동승 시 medium(CEO 승인). 분리 커밋, #476 먼저 PASS·동승 미완이면 #476만 머지 후 동승분 다음 버전(≤12/20). 저장 키·스키마·동기화 diff 생기면 high·제외. 대표 승인 0건.
+- 2026-12-06 01:05 KST 5.226(#476) CEO 승인 → squash main e00b91d 표시 v5.224. #477은 결론 3에 따라 5.228로 이관.
