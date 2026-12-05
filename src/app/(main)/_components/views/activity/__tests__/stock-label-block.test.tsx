@@ -120,11 +120,11 @@ describe("① 종합 카드", () => {
       expect(chevron).toContain("self-center");
     }
   });
-  it("수익률 열은 내용 폭에 맞게 늘어난다 — 고정 폭 아님, 글자는 줄바꿈 없음(#254, +645.3%·+1,234.5%가 ›와 겹침 0)", () => {
+  it("수익률 열은 4.25rem 고정 폭 — 막대 시작 x 통일, 글자는 줄바꿈 없음(5.215, #254 겹침 0)", () => {
     const html = render(SIX, mk({}));
     const btn = html.match(/<button[^>]*data-testid="grow-row-toggle"[^>]*>/)![0];
-    expect(btn).toContain("minmax(3.625rem,auto)");
-    expect(btn).not.toMatch(/_3\.625rem_/);
+    expect(btn).toContain("_4.5rem_4.25rem_0.875rem]");
+    expect(btn).not.toContain("minmax(3.625rem,auto)");
     expect(html.match(/data-testid="grow-row-rate"[^>]*class="[^"]*whitespace-nowrap/)).not.toBeNull();
   });
   it("기준 4칸 균등 버튼, 기본은 모두 닫힘(패널 없음). 묶음이 1개뿐인 축은 숨긴다(P2-7)", () => {
