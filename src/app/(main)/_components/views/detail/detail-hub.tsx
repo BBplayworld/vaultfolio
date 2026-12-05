@@ -3,7 +3,8 @@
 import { TrendingUp, Building2, Bitcoin, Wallet, CreditCard, Gem, Receipt, ChevronRight, Plus } from "lucide-react";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatShortCurrency, formatPriceByMode } from "@/lib/number-utils";
-import { taxEntryLine } from "@/lib/tax-utils";
+import { taxEntryLine, taxEntryTarget } from "@/lib/tax-utils";
+import { useTaxViewStore } from "@/stores/tax-view-store";
 import { ASSET_THEME, PAGE_TITLE } from "@/config/theme";
 import { profitTone } from "./detail-summary-header";
 import { useAssetNavigation, type DetailTab } from "../../layout/navigation/navigation-context";
@@ -26,7 +27,8 @@ export function DetailHub() {
   const s = getAssetSummary();
   const { navigate } = useAssetNavigation();
 
-  const taxLine = taxEntryLine(assetData);
+  const taxTarget = taxEntryTarget(assetData);
+  const taxLine = taxTarget === "simulator" ? null : taxEntryLine(assetData);
 
   const go = (tab: DetailTab) => navigate({ type: "detail", tab });
 
@@ -169,7 +171,10 @@ export function DetailHub() {
           type="button"
           data-testid="detail-hub-tax-row"
           data-screenshot-hide
-          onClick={() => navigate({ type: "tax" })}
+          onClick={() => {
+            if (taxTarget === "simulator") useTaxViewStore.getState().setInitialTab("simulator");
+            navigate({ type: "tax" });
+          }}
           className="flex min-h-16 min-w-0 items-center gap-3 rounded-xl bg-card px-4 py-3 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-safe:transition-[background-color,transform] motion-safe:duration-150 dark:bg-card dark:shadow-sm dark:hover:bg-muted/30 lg:col-span-2"
         >
           <Receipt aria-hidden className="size-5 shrink-0 text-primary" />
@@ -181,7 +186,7 @@ export function DetailHub() {
                   <span className={taxLine.imminent ? `font-medium tabular-nums ${ASSET_THEME.importantText}` : "tabular-nums"}>{taxLine.dueLabel}</span>
                   {" "}{taxLine.title}
                 </>
-              ) : "세금 일정과 연말 절세 시뮬레이션"}
+              ) : taxTarget === "simulator" ? "해외주식 연말 절세 시뮬레이션" : "세금 일정과 연말 절세 시뮬레이션"}
             </span>
           </span>
           <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />

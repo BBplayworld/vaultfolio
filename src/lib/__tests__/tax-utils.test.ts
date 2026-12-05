@@ -188,20 +188,20 @@ describe("tax-utils · getAssetDrivenHighlights (AC2·AC3)", () => {
 describe("tax-utils · computeForeignRealizedGain (AC6·AC7)", () => {
   it("거래 로그가 없으면 null", () => {
     const data = emptyData();
-    data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD" })];
+    data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD", quantity: 0, averagePrice: 0, purchaseExchangeRate: undefined })];
     expect(computeForeignRealizedGain(data, 2026, RATES)).toBeNull();
   });
 
   it("해당 연도 매도가 없으면 null", () => {
     const data = emptyData();
-    data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD" })];
+    data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD", quantity: 0, averagePrice: 0, purchaseExchangeRate: undefined })];
     data.transactions = [makeTx({ stockId: "s1", type: "buy" })];
     expect(computeForeignRealizedGain(data, 2026, RATES)).toBeNull();
   });
 
   it("매수→매도 replay로 실현손익을 KRW로 통산하고 250만원 초과를 판정한다", () => {
     const data = emptyData();
-    data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD" })];
+    data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD", quantity: 0, averagePrice: 0, purchaseExchangeRate: undefined })];
     data.transactions = [
       makeTx({ stockId: "s1", type: "buy", quantity: 100, price: 100, date: "2026-01-10", exchangeRate: 1300 }),
       makeTx({ stockId: "s1", type: "sell", quantity: 100, price: 130, date: "2026-06-10", exchangeRate: 1400, createdAt: "2026-06-10T00:00:00.000Z" }),
@@ -217,7 +217,7 @@ describe("tax-utils · computeForeignRealizedGain (AC6·AC7)", () => {
 
   it("250만원 이하면 overDeduction이 false", () => {
     const data = emptyData();
-    data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD" })];
+    data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD", quantity: 0, averagePrice: 0, purchaseExchangeRate: undefined })];
     data.transactions = [
       makeTx({ stockId: "s1", type: "buy", quantity: 100, price: 100, date: "2026-01-10", exchangeRate: 1400 }),
       makeTx({ stockId: "s1", type: "sell", quantity: 100, price: 101, date: "2026-06-10", exchangeRate: 1400, createdAt: "2026-06-10T00:00:00.000Z" }),
@@ -227,20 +227,20 @@ describe("tax-utils · computeForeignRealizedGain (AC6·AC7)", () => {
     expect(r?.overDeduction).toBe(false);
   });
 
-  it("매수 로그 없이 매도만 있으면 현재 평단으로 폴백하고 estimated=true", () => {
+  it("매수 로그 없이 매도만 있어도 현재 보유에서 기록 이전 보유분을 역산해 정확히 계산한다(D1, estimated=false)", () => {
     const data = emptyData();
-    data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD", averagePrice: 100, purchaseExchangeRate: 1300 })];
+    data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD", quantity: 50, averagePrice: 100, purchaseExchangeRate: 1300 })];
     data.transactions = [
-      makeTx({ stockId: "s1", type: "sell", quantity: 100, price: 130, date: "2026-06-10", exchangeRate: 1400 }),
+      makeTx({ stockId: "s1", type: "sell", quantity: 50, price: 130, date: "2026-06-10", exchangeRate: 1400 }),
     ];
     const r = computeForeignRealizedGain(data, 2026, RATES);
-    expect(r?.estimated).toBe(true);
-    expect(r?.gainKrw).toBeCloseTo(5_200_000, 0);
+    expect(r?.estimated).toBe(false);
+    expect(r?.gainKrw).toBeCloseTo(50 * 130 * 1400 - 50 * 100 * 1300, 0);
   });
 
   it("체결 환율이 없으면 현재 환율로 폴백하고 estimated=true", () => {
     const data = emptyData();
-    data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD" })];
+    data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD", quantity: 0, averagePrice: 0, purchaseExchangeRate: undefined })];
     data.transactions = [
       makeTx({ stockId: "s1", type: "buy", quantity: 100, price: 100, date: "2026-01-10", exchangeRate: 1400 }),
       makeTx({ stockId: "s1", type: "sell", quantity: 100, price: 130, date: "2026-06-10", exchangeRate: undefined, createdAt: "2026-06-10T00:00:00.000Z" }),
@@ -254,7 +254,7 @@ describe("tax-utils · computeForeignRealizedGain (AC6·AC7)", () => {
   describe("체결 환율 0 읽기 보정(#311)", () => {
     const run = (sellRate: number | undefined, buyRate: number | undefined = 1300) => {
       const data = emptyData();
-      data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD" })];
+      data.stocks = [makeStock({ id: "s1", category: "foreign", currency: "USD", quantity: 0, averagePrice: 0, purchaseExchangeRate: undefined })];
       data.transactions = [
         makeTx({ stockId: "s1", type: "buy", quantity: 100, price: 100, date: "2026-01-10", exchangeRate: buyRate }),
         makeTx({ stockId: "s1", type: "sell", quantity: 100, price: 130, date: "2026-06-10", exchangeRate: sellRate, createdAt: "2026-06-10T00:00:00.000Z" }),

@@ -49,12 +49,12 @@ describe("#347 엔화 단위", () => {
     expect(r.estimated).toBe(false);
   });
 
-  it("엔화 실현손익: 매수 로그 없음 → 보유 매입환율(100엔당) 폴백도 1엔당", () => {
+  it("엔화 실현손익: 매수 로그 없음 → 보유분 역산(100엔당 환율)도 1엔당", () => {
     const r = computeForeignRealizedGain(data([jp({ quantity: 50 })], [
       tx({ type: "sell", quantity: 50, price: 2500, exchangeRate: 950, date: "2026-06-10" }),
     ]), 2026, RATES)!;
     expect(r.gainKrw).toBeCloseTo(287_500, 6);
-    expect(r.estimated).toBe(true);
+    expect(r.estimated).toBe(false);
   });
 
   it("통제: 달러 종목 값 변화 0", () => {
