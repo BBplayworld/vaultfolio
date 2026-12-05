@@ -38,7 +38,7 @@ import { DAY_EMPTY_MESSAGE, useDayHero } from "./use-day-hero";
 import { PeriodBars, type PeriodBar } from "./period-bars";
 import { prevRecordBefore } from "./week-attribution";
 import { deleteConfirmMessage } from "@/lib/delete-confirm";
-import { kstTodayString } from "@/lib/asset/import-inherit";
+import { kstTodayString, isSundayDateStr } from "@/lib/asset/import-inherit";
 
 // 막대 카드 도움말(5.191)
 const DAY_BARS_HINT = "기록한 날마다 한 칸이에요. 막대 높이는 그날 순자산, 위 숫자는 바로 앞 기록보다 늘거나 줄어든 금액이에요. 오늘 칸은 지금 값이에요";
@@ -215,10 +215,8 @@ function useDailySnapshots(snapshotVersion: number): { month: DailyAssetSnapshot
       if (!raw) return;
       const all: DailyAssetSnapshot[] = JSON.parse(raw);
       const currentMonth = kstTodayString().substring(0, 7);
-      const sundayRemoved = all.filter(s => new Date(s.date).getDay() !== 0);
-      if (sundayRemoved.length !== all.length) {
-        localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(sundayRemoved));
-      }
+      // 화면 표시에서만 일요일 제외 — 저장소 원본은 건드리지 않는다
+      const sundayRemoved = all.filter(s => !isSundayDateStr(s.date));
       const sorted = [...sundayRemoved].sort((a, b) => a.date.localeCompare(b.date));
       setSnapshots({ month: sorted.filter(s => s.date.startsWith(currentMonth)), all: sorted });
     } catch { /* 무시 */ }

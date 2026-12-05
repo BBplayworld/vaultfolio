@@ -198,7 +198,7 @@ import { MAIN_PALETTE } from "@/config/theme";
 import { realEstateTradeDataset } from "@/config/asset-options";
 import { track } from "@/lib/analytics/ga";
 import { pruneMonthlySnapshots } from "@/lib/report/settlement";
-import { kstTodayString } from "@/lib/asset/import-inherit";
+import { kstTodayString, isSundayDateStr, prevDateStr } from "@/lib/asset/import-inherit";
 
 /** 시세 응답의 종목별 거래소(market)를 localStorage stockMarkets에 병합(실패는 무시) */
 function mergeStockMarkets(stocksData: Record<string, { market?: string }>): void {
@@ -848,7 +848,8 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     // refDate는 getDailyClosingRefDates에서 시장별로 안전하게 산출됨
     // (해외=항상 어제, 국내=장후면 오늘/장중이면 어제) → ref 그대로 사용
     const { netAsset, financialAsset, enrich } = computeSnapshotRow(latestData, latestRates, refMap);
-    const dayOfWeek = new Date(todayStr).getDay();
+    // 날짜 문자열(KST) 기준 UTC 요일 — 기기 시간대와 무관
+    const isSunday = isSundayDateStr(todayStr);
 
     try {
       // ── 일별: 이번 달만 유지 ──
@@ -865,7 +866,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       const prevToday = allDaily.find(s => s.date === todayStr);
 
       // 평일(월~토) 기록
-      if (dayOfWeek !== 0) {
+      if (!isSunday) {
         const filteredDaily = allDaily.filter(s => s.date >= cutoffStr && s.date !== todayStr);
         filteredDaily.push({
           date: todayStr,
@@ -882,9 +883,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
         // 국내·해외 모두 반드시 금요일을 가리키므로(getDailyClosingRefDates), 토요일 새벽
         // 접속으로 목요일 종가가 박힌 stale 스냅샷을 여기서 금요일 종가로 교정한다
         // (그대로 두면 일요일 홈에서 "미국 금요일장 하루치 변동"이 주식 시세 원인으로 오표시된다).
-        const saturday = new Date(now);
-        saturday.setDate(now.getDate() - 1);
-        const saturdayStr = saturday.toISOString().split("T")[0];
+        const saturdayStr = prevDateStr(todayStr);
         const prevSaturday = allDaily.find(s => s.date === saturdayStr);
 
         const filteredDaily = allDaily.filter(s => s.date >= cutoffStr && s.date !== saturdayStr);
@@ -927,7 +926,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
         // 스냅샷은 refPrice로, 홈·성적표의 라이브 값(getAssetSummary)은 currentPrice(실시간 quote)로
         // 계산해 두 값의 소스가 갈리면 "일요일은 변동 없음"이 항등식으로 성립하지 않는다(2026-08).
         // R23이 baseDate는 이미 금요일 슬롯으로 고정해두므로 currentPrice만 맞추면 된다.
-        const stocks = dayOfWeek === 0 && Object.keys(refMap).length > 0
+        const stocks = isSunday && Object.keys(refMap).length > 0
           ? prev.stocks.map(s => {
             const t = normalizeTicker(s);
             const entry = t ? refMap[t] : null;

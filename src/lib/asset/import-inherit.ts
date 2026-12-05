@@ -11,6 +11,12 @@ import { isRealCalendarDate } from "./trade-date";
 /** KST 오늘(YYYY-MM-DD) */
 export const kstTodayString = (now: number = Date.now()): string => new Date(now + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
+/** YYYY-MM-DD 문자열의 일요일 여부 — UTC 기준이라 실행 기기 시간대와 무관 */
+export const isSundayDateStr = (dateStr: string): boolean => new Date(dateStr).getUTCDay() === 0;
+
+/** YYYY-MM-DD 하루 전 날짜(UTC 달력 계산, 시간대 무관) */
+export const prevDateStr = (dateStr: string): string => new Date(new Date(dateStr).getTime() - 86400000).toISOString().slice(0, 10);
+
 /** 새 종목 매수일 입력 기본값 = 올해 1월 1일. 사용자가 고칠 수 있다 */
 export const defaultNewPurchaseDate = (today: string = kstTodayString()): string => resyncNewPurchaseDate(today);
 
