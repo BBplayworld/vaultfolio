@@ -16,7 +16,7 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { formatShortCurrency, formatPriceByMode } from "@/lib/number-utils";
 import { normalizeTicker } from "@/lib/finance/finance-service";
 import { ASSET_THEME, MAIN_PALETTE, getProfitLossColor } from "@/config/theme";
-import { PROFIT_BASIS_COPY, fetchProfitRef, getDailyClosingRefDate, getRatesForDate, computeDailyStockProfit, computePeriodStockValues, anchorProfitRefToHeldPrices, type ProfitPeriod as AnyProfitPeriod } from "@/lib/finance/profit-utils";
+import { PROFIT_BASIS_COPY, fetchProfitRef, getDailyClosingRefDate, getRatesForDate, computeDailyStockProfit, computePeriodStockValues, indexTxsByStock, anchorProfitRefToHeldPrices, type ProfitPeriod as AnyProfitPeriod } from "@/lib/finance/profit-utils";
 // ytd는 시장과 비교 전용 기간이라 자산 변화 기간 선택·라벨에는 없다(#150)
 type ProfitPeriod = Exclude<AnyProfitPeriod, "ytd">;
 import { beginLatestFetch, createFetchSlot, resetFetchSlot, type FetchSlot } from "@/lib/finance/profit-fetch-gate";
@@ -70,7 +70,7 @@ const MARKET_OPTIONS = (Object.keys(MARKET_LABELS) as MarketView[]).map((m) => (
 
 // 자산 변화 Hero 이름(#32 r2) — 기간은 기준 종가 거리(직전 거래일·5거래일·1개월·1년)라 달력 기간명 대신 길이로 표기
 // 주·월·연 Hero 아래 기준 한 줄(5.188 D2) — 하루는 상세 오늘 칩과 같은 값이라 대상 아님
-export const PERIOD_PROFIT_NOTE = "지금 수량 기준 · 기간 중 산 종목은 산 값부터";
+export const PERIOD_PROFIT_NOTE = "거래 반영 · 산 값부터, 판 돈 포함";
 
 const HERO_LABELS: Record<ProfitPeriod, string> = {
   daily: "하루 주식 수익",
@@ -395,6 +395,8 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   const currentRates = { USD: usdRate, JPY: jpyRate };
   // 체험은 보유 현재가가 데모 고정값 — 종가 응답을 데모 현재가 눈금으로 옮겨 기간 끝 값 = 현재가(5.189 D5). 운영·preview는 그대로
   const view = isTrialMode() ? anchorProfitRefToHeldPrices(assetData.stocks, refData, baseRefData) : { period: refData, daily: baseRefData };
+  // 5.209: 기간 중 사고판 수량 반영용 거래 색인(읽기 전용)
+  const txsByStock = indexTxsByStock(assetData.transactions);
   const stockProfits = mergedStocks.map((stock) => {
     const ticker = normalizeTicker(stock);
     const ref = view.period?.[ticker];
@@ -408,18 +410,18 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
     const fallbackCurrent = currentPrice * stock.quantity * currentRate;
 
     if (!ref || !base) {
-      return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false, fromPurchase: false };
+      return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false, fromPurchase: false, withSellProceeds: false };
     }
 
     // 주·월·연: 성적표와 같은 단일 식(기간 중 산 항목은 평단부터, 5.188 D2)
     if (period !== "daily") {
-      const v = computePeriodStockValues(groupItemsById.get(stock.id) ?? [stock], ref, base, currentRates);
+      const v = computePeriodStockValues(groupItemsById.get(stock.id) ?? [stock], ref, base, currentRates, txsByStock);
       if (!v) {
-        return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false, fromPurchase: false };
+        return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false, fromPurchase: false, withSellProceeds: false };
       }
       const profitAmount = v.currentValue - v.refValue;
       const profitRate = v.refValue > 0 ? (profitAmount / v.refValue) * 100 : 0;
-      return { stock, ticker, profitAmount, profitRate, currentValue: v.currentValue, refValue: v.refValue, hasRef: true, refDate: v.refDate, compareDate: v.compareDate, fxGain: 0, isForeign: isUS || isJP, fromPurchase: v.fromPurchase };
+      return { stock, ticker, profitAmount, profitRate, currentValue: v.currentValue, refValue: v.refValue, hasRef: true, refDate: v.refDate, compareDate: v.compareDate, fxGain: 0, isForeign: isUS || isJP, fromPurchase: v.fromPurchase, withSellProceeds: v.withSellProceeds };
     }
 
     // 좌측 (이전 종가)
@@ -427,7 +429,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
     const prevPrice = isDailyPeriod ? ref.prevPrice : ref.refPrice;
     const prevDate = isDailyPeriod ? ref.prevDate : ref.refDate;
     if (prevPrice === undefined || prevDate === undefined) {
-      return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false, fromPurchase: false };
+      return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false, fromPurchase: false, withSellProceeds: false };
     }
 
     // daily는 시점별 환율 적용, 그 외는 현재 환율
@@ -449,7 +451,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
       ? prevPrice * stock.quantity * (refRate - prevRate)
       : 0;
 
-    return { stock, ticker, profitAmount, profitRate, currentValue, refValue, hasRef: true, refDate: baseDate, compareDate, fxGain, isForeign: isUS || isJP, fromPurchase: false };
+    return { stock, ticker, profitAmount, profitRate, currentValue, refValue, hasRef: true, refDate: baseDate, compareDate, fxGain, isForeign: isUS || isJP, fromPurchase: false, withSellProceeds: false };
   });
 
   const filteredProfits = stockProfits.filter((p) => {
@@ -680,7 +682,8 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                             key={`${marketView}-${key}`}
                             active={p === period}
                             items={items}
-                            renderRow={({ stock, ticker, profitAmount, profitRate, currentValue, refValue, hasRef, fxGain, isForeign, fromPurchase }) => {
+                            renderRow={({ stock, ticker, profitAmount, profitRate, currentValue, refValue, hasRef, fxGain, isForeign, fromPurchase, withSellProceeds }) => {
+                              const startText = <>{formatPriceByMode(refValue)}{fromPurchase && <>{" "}<span data-testid="profit-stock-from-purchase" className="whitespace-nowrap">산 값<span className="sr-only">(기간 중 산 종목이라 시작 값은 평단 기준)</span></span></>}</>;
                               const priceGain = profitAmount - fxGain;
                               const showFx = hasRef && isForeign;
                               return (
@@ -699,11 +702,15 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                                         </p>
                                       </div>
                                       <p className="col-span-2 text-right text-sm text-muted-foreground tabular-nums">
-                                        {formatPriceByMode(refValue)}
+                                        {withSellProceeds ? <span className="whitespace-nowrap">{startText}</span> : startText}
                                         {/* 기간 중 산 종목은 시작 값이 기준 종가가 아니라 평단×수량(5.188 qa R-1) — 같은 muted 글자, 새 색·모양 0 */}
                                         {/* 앞 공백은 글자로 둔다 — ml-1만 있으면 DOM·스크린 리더가 `…원산 값`으로 붙여 읽는다(5.188 ui-review 권고, 시각 여백은 같은 수준) */}
-                                        {fromPurchase && <>{" "}<span data-testid="profit-stock-from-purchase" className="whitespace-nowrap">산 값<span className="sr-only">(기간 중 산 종목이라 시작 값은 평단 기준)</span></span></>}
-                                        {" "}→ {formatPriceByMode(currentValue)}
+                                        {withSellProceeds ? (
+                                          // 둘 다 있으면 [시작 값 산 값] / [→ 끝 값 판 돈 포함] 두 덩어리로 묶어 숫자·라벨이 갈라지지 않게 한다(5.209 ui.md)
+                                          <>{" "}<span className="whitespace-nowrap">→ {formatPriceByMode(currentValue)}{" "}<span data-testid="profit-stock-with-sale">판 돈 포함<span className="sr-only">(기간 중 판 금액을 끝 값에 더함)</span></span></span></>
+                                        ) : (
+                                          <>{" "}→ {formatPriceByMode(currentValue)}</>
+                                        )}
                                       </p>
                                     </>
                                   ) : (

@@ -127,6 +127,39 @@ export function payoutMonthDay(date: string): [number, number] {
 // 부동소수 누적 오차(0.3 − 0.1 − 0.2 ≠ 0)로 음수 폴백이 잘못 걸리지 않게 소수 8자리로 맞춘다
 const roundQty = (q: number) => Math.round(q * 1e8) / 1e8 + 0; // +0: -0 → 0
 
+export interface ReconstructedQty extends HeldQty {
+  /** 되돌린(기준일 뒤) 거래 — 파생(derived)일 때만 채운다. 기간 손익이 매수액·매도대금을 더하는 데 쓴다 */
+  reverted: Transaction[];
+}
+
+/**
+ * 시점 수량 역산 코어(5.209 추출, 배당·기간 손익 공용). own = stockId·reflected로 이미 거른 거래.
+ * mode "onOrAfter" = 기준일 당일 거래도 되돌림(배당: 지급일 당일 거래는 지급일 뒤), "after" = 기준일 뒤 거래만 되돌림(기간: 기준 종가일 당일은 반영된 것).
+ * 폴백 ① 반영 거래 0건 ④ manual 덮어씀(기준일 뒤) ② 음수 ③ NaN → 지금 수량(current). 순서·반올림은 heldQtyAt 추출 전과 같다.
+ */
+export function reconstructQty(stock: Stock, own: readonly Transaction[], cutoff: string, mode: "onOrAfter" | "after"): ReconstructedQty {
+  const current: ReconstructedQty = { qty: stock.quantity, qtyUsed: "current", reverted: [] };
+  // 폴백 ① 반영 거래 0건 → 지금 수량
+  if (own.length === 0) return current;
+  // 폴백 ④ 기준일 뒤에 사용자가 수량을 직접 덮어썼으면 그 전 거래를 되돌리는 것은 의미가 없다
+  if (stock.positionSource === "manual") {
+    const effective = stock.positionEffectiveDate || stock.purchaseDate;
+    if (effective && effective > cutoff) return current;
+  }
+  let qty = stock.quantity;
+  const reverted: Transaction[] = [];
+  for (const t of own) {
+    if (mode === "onOrAfter" ? t.date < cutoff : t.date <= cutoff) continue;
+    qty = t.type === "buy" ? qty - t.quantity : qty + t.quantity;
+    reverted.push(t);
+  }
+  qty = roundQty(qty);
+  // 폴백 ② 음수 ③ NaN
+  if (Number.isNaN(qty) || qty < 0) return current;
+  // 수량 0은 폴백이 아니다 — 그 시점에 갖고 있지 않았다
+  return { qty, qtyUsed: "derived", reverted };
+}
+
 /**
  * 지급일 시점 수량. 거래 수량 규칙은 reverseTransaction(src/lib/trade/trade-utils.ts)과 같다
  * (매수 되돌림 = −수량, 매도 되돌림 = +수량). 단 0으로 자르기 전 값으로 음수를 판정해 폴백한다.
@@ -137,23 +170,8 @@ export function heldQtyAt(stock: Stock, txs: readonly Transaction[], payoutDate:
   if (stock.purchaseDate && payoutDate <= stock.purchaseDate) {
     return { qty: 0, qtyUsed: own.length === 0 ? "current" : "derived" };
   }
-  // 폴백 ① 반영 거래 0건 → 지금 수량
-  if (own.length === 0) return { qty: stock.quantity, qtyUsed: "current" };
-  // 폴백 ④ 지급일 뒤에 사용자가 수량을 직접 덮어썼으면 그 전 거래를 되돌리는 것은 의미가 없다
-  if (stock.positionSource === "manual") {
-    const effective = stock.positionEffectiveDate || stock.purchaseDate;
-    if (effective && effective > payoutDate) return { qty: stock.quantity, qtyUsed: "current" };
-  }
-  let qty = stock.quantity;
-  for (const t of own) {
-    if (t.date < payoutDate) continue; // 지급일 당일 거래는 지급일 뒤로 본다(되돌린다)
-    qty = t.type === "buy" ? qty - t.quantity : qty + t.quantity;
-  }
-  qty = roundQty(qty);
-  // 폴백 ② 음수 ③ NaN
-  if (Number.isNaN(qty) || qty < 0) return { qty: stock.quantity, qtyUsed: "current" };
-  // 수량 0은 폴백이 아니다 — 그 시점에 갖고 있지 않았다
-  return { qty, qtyUsed: "derived" };
+  const { qty, qtyUsed } = reconstructQty(stock, own, payoutDate, "onOrAfter");
+  return { qty, qtyUsed };
 }
 
 const zeros = () => new Array<number>(12).fill(0);

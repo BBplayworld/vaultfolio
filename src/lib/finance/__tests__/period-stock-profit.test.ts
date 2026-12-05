@@ -154,3 +154,133 @@ describe("매수일 기본값 1월 1일 = 기간 전 보유(main과 동일)", ()
     expect(v.currentValue - v.refValue).toBe((190000 - 120000) * 100);
   });
 });
+
+// 5.209 #441 — 기간 중 사고판 수량 반영 (KRW 국내주, 기준 종가 100, 최근 종가 110, 기준일 2026-01-02)
+import { indexTxsByStock } from "../profit-utils";
+import { heldQtyAt, reconstructQty } from "../dividend-calc";
+import type { Transaction } from "@/types/asset";
+
+describe("computePeriodStockValues — 기간 중 거래 수량 반영(5.209)", () => {
+  const REF = { refPrice: 100, refDate: "2026-01-02" };
+  const BASE = { refPrice: 110, refDate: "2026-12-04" };
+  const R1 = { USD: 1, JPY: 100 };
+  const st = (o: Partial<Stock> = {}) => stock({ id: "a", quantity: 40, averagePrice: 100, purchaseDate: "2025-06-01", ...o });
+  const tx = (o: Partial<Transaction>): Transaction => ({
+    id: "t", stockId: "a", ticker: "005930", stockName: "x", type: "sell", quantity: 60, price: 105,
+    currency: "KRW", date: "2026-05-10", reflected: true, createdAt: "", ...o,
+  } as Transaction);
+  const calc = (items: Stock[], txs?: Transaction[], rates = R1) =>
+    computePeriodStockValues(items, REF, BASE, rates, txs ? indexTxsByStock(txs) : undefined)!;
+  const diff = (v: { refValue: number; currentValue: number }) => v.currentValue - v.refValue;
+
+  it("A 부분 매도: 시작 10,000 끝 10,700 손익 +700, 판 돈 포함", () => {
+    const v = calc([st()], [tx({})]);
+    expect(v.refValue).toBe(10000);
+    expect(v.currentValue).toBe(10700);
+    expect(diff(v)).toBe(700);
+    expect(v.withSellProceeds).toBe(true);
+    expect(v.fromPurchase).toBe(false);
+  });
+  it("B 기존 행에 추가 매수: 시작 11,000 끝 11,000 손익 0, 산 값", () => {
+    const v = calc([st({ quantity: 100 })], [tx({ type: "buy", quantity: 50, price: 120 })]);
+    expect(v.refValue).toBe(11000);
+    expect(v.currentValue).toBe(11000);
+    expect(v.fromPurchase).toBe(true);
+    expect(v.withSellProceeds).toBe(false);
+  });
+  it("C 새 행(매수일 기간 중, 거래 0건) = main과 같은 값", () => {
+    const rows = [st({ id: "a", quantity: 50 }), st({ id: "c", quantity: 50, averagePrice: 120, purchaseDate: "2026-06-01" })];
+    const v = calc(rows, []);
+    const m = calc(rows);
+    expect(v).toEqual(m);
+    expect(diff(v)).toBe(0);
+    expect(v.fromPurchase).toBe(true);
+  });
+  it("거래 없음(undefined·빈 Map·다른 종목 거래)은 main과 동일", () => {
+    const s = st();
+    const m = calc([s]);
+    expect(calc([s], [])).toEqual(m);
+    expect(calc([s], [tx({ stockId: "zzz" })])).toEqual(m);
+    expect(m.withSellProceeds).toBe(false);
+  });
+  it("맞추기 덮어씀(manual, 기준일 뒤): 지금 식 폴백 시작 4,000 손익 +400", () => {
+    const v = calc([st({ positionSource: "manual", positionEffectiveDate: "2026-08-01" })], [tx({})]);
+    expect(v.refValue).toBe(4000);
+    expect(diff(v)).toBe(400);
+    expect(v.withSellProceeds).toBe(false);
+  });
+  it("음수 역산·부동소수는 폴백, NaN 없음", () => {
+    const v = calc([st()], [tx({ type: "buy", quantity: 60, price: 105 })]);
+    expect(v.refValue).toBe(4000);
+    expect(Number.isNaN(v.currentValue)).toBe(false);
+    const f = calc([st({ quantity: 0.3 })], [tx({ type: "buy", quantity: 0.1, price: 100 }), tx({ id: "t2", type: "buy", quantity: 0.2, price: 100 })]);
+    expect(f.fromPurchase).toBe(true); // 역산 0주(폴백 아님)
+    expect(f.refValue).toBeCloseTo(30, 6);
+  });
+  it("당일 경계·미반영 거래는 기간 안 거래로 세지 않는다", () => {
+    const s = st();
+    expect(calc([s], [tx({ date: "2026-01-02" })])).toEqual(calc([s]));
+    expect(calc([s], [tx({ reflected: false })])).toEqual(calc([s]));
+  });
+  it("통화 불일치·체결가 이상은 폴백", () => {
+    const s = st();
+    expect(calc([s], [tx({ currency: "USD" })])).toEqual(calc([s]));
+    expect(calc([s], [tx({ price: 0 })])).toEqual(calc([s]));
+    expect(calc([s], [tx({ price: NaN })])).toEqual(calc([s]));
+  });
+  it("USD 종목은 현재 환율 1개 적용", () => {
+    const s = st({ ticker: "NVDA", category: "foreign", currency: "USD" });
+    const v = calc([s], [tx({ currency: "USD" })], { USD: 1400, JPY: 100 });
+    expect(diff(v)).toBe(700 * 1400);
+  });
+  it("병합 행: 항목별 계산 후 합, 총합 = computePeriodStockProfitTotal = 행 합", () => {
+    const rows = [st({ id: "a" }), st({ id: "b", quantity: 100 })];
+    const txs = [tx({}), tx({ id: "t3", stockId: "b", type: "buy", quantity: 50, price: 120 })];
+    const v = calc(rows, txs);
+    expect(v.fromPurchase && v.withSellProceeds).toBe(true);
+    expect(diff(v)).toBe(700 + 0);
+    const total = computePeriodStockProfitTotal(
+      rows, { "005930": REF }, { "005930": BASE }, R1, txs,
+    );
+    expect(total).toBe(diff(v));
+    const each = rows.reduce((a, r) => a + diff(calc([r], txs)), 0);
+    expect(each).toBe(diff(v));
+  });
+});
+
+describe("reconstructQty — heldQtyAt 코어 공유(배당 diff 0)", () => {
+  it("무작위 거래 200건: heldQtyAt = 추출 전 식과 qty·qtyUsed 동일", () => {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    for (let i = 0; i < 200; i++) {
+      const s = stock({ id: "a", quantity: Math.floor(rnd() * 100), purchaseDate: rnd() < 0.5 ? "2025-03-01" : "", positionSource: rnd() < 0.3 ? "manual" : undefined, positionEffectiveDate: rnd() < 0.5 ? "2026-05-01" : undefined } as Partial<Stock>);
+      const txs = Array.from({ length: Math.floor(rnd() * 5) }, (_, k) => ({
+        id: `t${k}`, stockId: "a", ticker: "x", stockName: "x", type: rnd() < 0.5 ? "buy" : "sell", quantity: Math.floor(rnd() * 30),
+        price: 100, currency: "KRW", date: `2026-0${1 + Math.floor(rnd() * 9)}-1${Math.floor(rnd() * 9)}`, reflected: rnd() < 0.85, createdAt: "",
+      })) as Transaction[];
+      const payout = `2026-0${1 + Math.floor(rnd() * 9)}-15`;
+      // 추출 전 식(참조 구현)
+      const ref = (() => {
+        const own = txs.filter((t) => t.stockId === s.id && t.reflected);
+        if (s.purchaseDate && payout <= s.purchaseDate) return { qty: 0, qtyUsed: own.length === 0 ? "current" : "derived" };
+        if (own.length === 0) return { qty: s.quantity, qtyUsed: "current" };
+        if (s.positionSource === "manual") {
+          const e = s.positionEffectiveDate || s.purchaseDate;
+          if (e && e > payout) return { qty: s.quantity, qtyUsed: "current" };
+        }
+        let q = s.quantity;
+        for (const t of own) { if (t.date < payout) continue; q = t.type === "buy" ? q - t.quantity : q + t.quantity; }
+        q = Math.round(q * 1e8) / 1e8 + 0;
+        if (Number.isNaN(q) || q < 0) return { qty: s.quantity, qtyUsed: "current" };
+        return { qty: q, qtyUsed: "derived" };
+      })();
+      expect(heldQtyAt(s, txs, payout)).toEqual(ref);
+    }
+  });
+  it("after 모드는 기준일 당일 거래를 되돌리지 않는다", () => {
+    const s = stock({ id: "a", quantity: 10 });
+    const t = { id: "t", stockId: "a", type: "buy", quantity: 4, price: 1, currency: "KRW", date: "2026-01-02", reflected: true } as Transaction;
+    expect(reconstructQty(s, [t], "2026-01-02", "after").qty).toBe(10);
+    expect(reconstructQty(s, [t], "2026-01-02", "onOrAfter").qty).toBe(6);
+  });
+});

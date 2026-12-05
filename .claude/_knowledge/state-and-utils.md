@@ -809,14 +809,14 @@ getStockCacheSlot(type: "domestic"|"foreign"): string
 ### profit-utils.ts (`src/lib/finance/profit-utils.ts`)
 
 ```typescript
-computePeriodStockValues(items: Stock[], ref, base, currentRates)   // 5.188 D2 — 주·월·연 기간 수익 단일 식
+computePeriodStockValues(items: Stock[], ref, base, currentRates, txsByStock?)   // 5.188 D2 — 주·월·연 기간 수익 단일 식. 5.209: txsByStock(indexTxsByStock로 색인)를 주면 기간 중 사고판 수량·체결가 반영, 반환에 withSellProceeds 추가
   // → { refValue, currentValue, refDate, compareDate, fromPurchase } | null(기준가 없음)
   // 시작 = 기간 기준 종가 × 지금 수량, 단 boughtAfterPeriodStart(매수일 > 기준일 && 평단>0) 항목은 평단(현지 통화) × 수량. 둘 다 현재 환율
   // 산 항목 0이면 main 식 그대로(기간 전 보유 행 값 동일). 같은 티커 병합 행은 원래 항목(items)을 넘긴다
   // 소비처: profit-chart(Hero·시장별·분류·종목 행) · computePeriodStockProfitTotal(성적표 투입 대비 성과·레버리지 coverage)
   // 시장과 비교(market-compare.ts)는 지수와 같은 구간 비교라 쓰지 않는다(기준 종가 → 끝 종가 유지)
 boughtAfterPeriodStart(st, refDate): boolean   // 매수일 비었거나 YYYY-MM-DD 아니거나 월-일 01-01(새 종목 매수일 기본값 defaultNewPurchaseDate, qa D-1)이면 false(무변경)
-computePeriodStockProfitTotal(stocks, periodRefData, dailyRefData, rates): number | null   // 항목별 computePeriodStockValues 합
+computePeriodStockProfitTotal(stocks, periodRefData, dailyRefData, rates, txs?): number | null   // 항목별 computePeriodStockValues 합
 anchorProfitRefToHeldPrices(stocks, periodRef, dailyRef) → { period, daily }   // 5.189 D5 — 체험 전용(isTrialMode에서만 호출)
   // 종목별 k = 보유 현재가 ÷ daily refPrice. daily refPrice = 현재가, prevPrice·chipPair·기간 refPrice ×k(국내 분류 원화 종목은 Math.round, qa F-1). 입력 불변, period===daily면 같은 결과 객체
   // 소비처: profit-chart(주식 범위 전 기간)·asset-report-view(성적표 1년 주식 수익). 운영·preview 데모(실시간 시세)는 쓰지 않는다
@@ -1064,6 +1064,7 @@ cancelThenRefetchProfit(queryClient)                          // ["profit"] 취�
 
 ### 배당 공용 계산 (`src/lib/finance/dividend-calc.ts`, #313 5.157) — 배당 금액 계산의 단일 출처
 - `computeDividends(rows, txs, usdRate, todayKst)` → `{ months[12]{month, byCategory{paid,expected}}, byStock: Map<key, {paid,expected,paidForeign,expectedForeign,perMonth{paid,expected,paidForeign,expectedForeign}[12],monthState[12],firstPayout,qtyUsed,heldQty}>, annual{paid,expected,total} }`(전부 반올림 전 — 소비처가 마지막 합산 뒤 1회 `Math.round`). 입력 `rows`는 **계좌별 원본 행**(`mergeStockGroup` 결과 금지 — id가 바뀌어 거래 매칭이 끊긴다). 엔화 행·카테고리 밖 행은 제외
+- `reconstructQty(stock, ownTxs, cutoff, "onOrAfter"|"after")`(5.209, dividend-calc.ts) → `{qty, qtyUsed, reverted}`: 시점 수량 역산 코어. 배당 `heldQtyAt`(onOrAfter)과 기간 손익 `computePeriodStockValues`(after, 기준 종가일 당일은 반영된 것)가 공유. 폴백 규칙은 아래 heldQtyAt과 같다
 - `heldQtyAt(stock, txs, payoutDate)` → `{qty, qtyUsed:'derived'|'current'}`: `지급일 <= purchaseDate`면 0, 반영 거래(`stockId===stock.id && reflected`) 0건·역산 음수·NaN·`positionSource==="manual"`이고 `positionEffectiveDate`(없으면 매수일)가 지급일 뒤면 지금 수량, 그 밖은 `지금 수량 − Σ매수 + Σ매도`(지급일 당일 이후 거래 되돌림, `reverseTransaction` 수량 규칙, 소수 8자리 정리). 수량 0은 0원(폴백 아님)
 - `roundedAnnual(calc)` → `{paid, expected, total}` 연 합계 단일 정본(각각 반올림 후 합산, 5.162) — 배당 Hero·결론 줄·허브·성적표 입력 공용. 월 행 total = totalActual + totalEstimated
 - `isDividendPaid(p, todayKst)` = `payoutDate <= 오늘 && !isEstimated`(연-월 판정 금지) · `isPastEstimate(p, todayKst)`(#376 5.183) = 추정 && 지급 연-월 < 이번 달 — `computeDividends`가 건너뛴다(지난 달 추정은 금액·배지·주당 0, 이번 달 추정은 예상) · `monthSums(calc)`(월별 지급·예상 합, 툴팁 합계 = 월 선택 Hero) · `dividendStockKey(stock)`(= `groupStocksByTickerCategory` 키) · `isDividendExcludedCurrency`(JPY) · `DIVIDEND_CATEGORY_KEYS`
