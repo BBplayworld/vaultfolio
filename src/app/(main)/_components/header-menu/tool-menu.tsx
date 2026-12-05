@@ -457,7 +457,7 @@ export function ToolMenuPage() {
               <Info className="size-5 text-primary" />
               앱 가이드 · 새 소식
             </DialogTitle>
-            <DialogDescription className="text-left break-keep text-pretty">
+            <DialogDescription className="text-left">
               보안 가이드와 최근 새 소식을 확인합니다.
             </DialogDescription>
           </DialogHeader>

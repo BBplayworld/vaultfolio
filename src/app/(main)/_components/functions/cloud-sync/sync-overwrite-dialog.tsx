@@ -75,7 +75,7 @@ export function SyncOverwriteDialog() {
             <History aria-hidden className="size-5 text-primary" />
             <span>바뀐 내 변경 <span className="tabular-nums">{count}</span>건</span>
           </DialogTitle>
-          <DialogDescription className="text-left text-pretty break-keep">
+          <DialogDescription className="text-left">
             다른 기기에서 먼저 저장한 내용이 반영됐어요. 이 기기에서 아직 올라가지 않은 변경이 아래처럼 바뀌었어요.
           </DialogDescription>
         </DialogHeader>

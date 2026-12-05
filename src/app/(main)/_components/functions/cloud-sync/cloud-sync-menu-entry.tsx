@@ -153,7 +153,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
           <DialogTitle className="flex items-center gap-2">
             <Cloud className="size-5 text-primary" /> 기기 동기화
           </DialogTitle>
-          <DialogDescription className="text-left text-pretty break-keep">
+          <DialogDescription className="text-left">
             새 기기로 자산을 암호화해 옮기고(공유), 실시간으로 데이터를 일치시킵니다(지속 자동 동기화). {SYNC_MENU_SECURITY_DESC}
           </DialogDescription>
         </DialogHeader>
