@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-06 01:25 KST** · 운영 최신 **v5.219**(main 8e61b34, 5.220 #466 저장 보호 묶음 — CEO 승인 risk:medium, 배포 대기·운영 스모크 예정) · v5.218(970d367, 5.221) 운영 스모크 PASS · v5.217(4287b0b, 5.210) PASS · 열린 릴리스 **5.223**(#468 PIN 용어·40px·Dialog 줄바꿈, low, 개발) · **5.222**(#469 첫 로드 마스터 분리, medium, 개발) · 결산 창 리허설 qa 진행(보고 ≤12/8)
+> **마지막 갱신: 2026-12-06 01:25 KST** · 운영 최신 **v5.219**(main 8e61b34, 5.220 #466 저장 보호 묶음 — 운영 스모크 PASS, 반영 14:00Z) · v5.218(970d367, 5.221) 운영 스모크 PASS · v5.217(4287b0b, 5.210) PASS · 열린 릴리스 **5.223**(#468 PIN 용어·40px·Dialog 줄바꿈, low, 개발) · **5.222**(#469 첫 로드 마스터 분리, medium, 개발) · 결산 창 리허설 qa 진행(보고 ≤12/8)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -27,7 +27,7 @@
 | **리허설** | 결산 창 리허설(시계 6 × 형태 4, 코드 0) | qa 진행 · 보고 ≤12/8 · 결함 수정 ≤12/20 반영 | 결함 → 빠른 경로 |
 | **5.223** [#468](https://github.com/BBplayworld/vaultfolio/issues/468) | 잠금 화면 용어 PIN 통일·40px·Dialog 설명 break-keep 기본값·선택창 1줄 | 개발 중(issue-5.223, main 8e61b34) · risk:low · 목표 ≤12/9 | 구현 → PR → qa+ui-review → CEO |
 | **5.222** [#469](https://github.com/BBplayworld/vaultfolio/issues/469) | 첫 로드에서 종목 마스터 분리(축소)·로고 5xx 깜빡임 | 개발 중(issue-5.222, main 8e61b34) · risk:medium · 목표 ≤12/15(12/20 미PASS면 1/11 이후) · v5.196 판독 경계 기록 수용 · [ceo-d-0110](issues/_discovery/2026-12-06-run/ceo-d-0110.md) | 구현 → PR → qa → CEO |
-| **5.220** [#466](https://github.com/BBplayworld/vaultfolio/issues/466) | 저장 보호 묶음(거부 기기 백업 안내·미동기화 가져오기 확인·연결 끊기 확인·PIN 분실·삭제 전 백업·동기화 창 40px) | **v5.219 머지 12-06 01:00**(8e61b34, head 234fbcb) · qa FAIL→수정→PASS·ui 재검수 승인·CEO 보류(C25)→수정→승인 · risk:medium | 운영 스모크 |
+| **5.220** [#466](https://github.com/BBplayworld/vaultfolio/issues/466) | 저장 보호 묶음(거부 기기 백업 안내·미동기화 가져오기 확인·연결 끊기 확인·PIN 분실·삭제 전 백업·동기화 창 40px) | **v5.219 머지 12-06 01:00**(8e61b34, head 234fbcb) · qa FAIL→수정→PASS·ui 재검수 승인·CEO 보류(C25)→수정→승인 · risk:medium | 운영 스모크 PASS(14:00~14:20Z) |
 | **5.221** [#464](https://github.com/BBplayworld/vaultfolio/issues/464) | 항목 1개 상세 정리(UI3)·B3/B4·A7 잔여·다크 삭제 버튼 대비·로고 실패 처리 | **v5.218 머지 12-05 23:05**(970d367, head a40f271) · qa PASS·증분 PASS·UI 승인·CEO 승인 · risk:medium | 운영 스모크 PASS(13:33~13:50Z) |
 | **5.219** [#462](https://github.com/BBplayworld/vaultfolio/issues/462) | 동기화 연결 기기에서 백업 가져오기 전 확인창(데이터 손실 완화) | **development** 21:10 · risk:medium(CEO 승인) · [ceo-d-2200b](issues/_discovery/2026-12-05-run/ceo-d-2200b.md) | 개발 완료([PR #463](https://github.com/BBplayworld/vaultfolio/pull/463), b5ed64c) → UI 수정(9750194)·UI 승인 → qa 재판정 PASS → CEO 승인 risk:medium → **v5.216 머지 12-05**(78e0727) | 운영 스모크 PASS |
 | **5.218** [#459](https://github.com/BBplayworld/vaultfolio/issues/459)+[#460](https://github.com/BBplayworld/vaultfolio/issues/460) | 1월 결산 화면→연 결산 입구(1/1~1/10만) + 세금 일정 주식 태그 오표기 | **development** 20:20 · risk:low · [ceo-d-2110](issues/_discovery/2026-12-05-run/ceo-d-2110.md) | B 재현 확인 → A 9ada566·B 251e92e 개발 완료([PR #461](https://github.com/BBplayworld/vaultfolio/pull/461)) → qa PASS → UI 승인 → CEO 승인 risk:low → **v5.215 머지 12-05**(25f9e59) | 운영 스모크 PASS |
