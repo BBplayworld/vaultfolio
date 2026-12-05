@@ -35,7 +35,8 @@ function toScreenItem(it: RawScreenItem, screenIndex: number, row: number, accou
     quantity: it.quantity,
     averagePrice,
     currentPrice,
-    currency: foreign ? "USD" : "KRW",
+    // 엔 화면 새 종목은 JPY로 둔다(엔 가격을 USD로 저장하면 원화 평가가 부풀음, 5.208)
+    currency: foreign ? (it.originalCurrency === "JPY" ? "JPY" : "USD") : "KRW",
     quantityMissing: !!it.quantityMissing,
     averagePriceEstimated: !!it.averagePriceEstimated,
   };
