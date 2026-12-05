@@ -29,6 +29,8 @@ import { isTrialMode } from "@/lib/trial/trial-mode";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
 import { isPwaLocked } from "@/lib/pwa/app-lock";
 import { isStandaloneDisplay } from "@/lib/pwa/detect-browser";
+import { decideShareEntry } from "@/lib/share-entry";
+import { requestImport } from "@/stores/import-confirm-store";
 import { useProfitBasisStore } from "@/stores/profit-basis-store";
 import type { ProfitRefResponse } from "@/app/api/finance/profit/route";
 import { toast } from "sonner";
@@ -1204,6 +1206,18 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     checkAndApplyThemeMode();
     const shareTokenRaw = new URLSearchParams(window.location.hash.substring(1)).get("share");
     if (!shareTokenRaw) return;
+    const action = decideShareEntry({ source: "hashchange", hasToken: true, standalone: isStandaloneDisplay(), hasLocalAssets: hasAnyAssets(getAssetData()) });
+    if (action === "confirm") {
+      // 5.236: 토큰 GET(소진) 전에 확인 — 취소하면 해시만 제거(링크 재사용 가능)
+      requestImport(false, () => { void processShareToken(shareTokenRaw); }, {
+        confirmUnlinked: true, kind: "share",
+        onCancel: () => {
+          track("share_restore", { result: "declined" });
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        },
+      });
+      return;
+    }
     await processShareToken(shareTokenRaw);
   }, [processShareToken, checkAndApplyThemeMode]);
 
@@ -1326,10 +1340,24 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     const hasLocalAssets =
       hasAnyAssets(localData);
 
-    if (shareTokenRaw && isStandaloneDisplay() && hasLocalAssets) {
+    const entryAction = decideShareEntry({ source: "entry", hasToken: !!shareTokenRaw, standalone: isStandaloneDisplay(), hasLocalAssets });
+    if (entryAction === "ignore") {
       track("share_restore", { result: "ignored" });
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
       await initAndSync(localData);
+      return;
+    }
+    if (entryAction === "confirm" && shareTokenRaw) {
+      // 5.236: 토큰 GET(소진) 전에 확인 — 취소하면 로컬 데이터로 평소 진입, 링크는 그대로 재사용 가능
+      requestImport(false, () => { void processShareToken(shareTokenRaw); }, {
+        confirmUnlinked: true, kind: "share",
+        onCancel: () => {
+          track("share_restore", { result: "declined" });
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+          setIsSharePending(false);
+          void initAndSync(localData);
+        },
+      });
       return;
     }
 

@@ -13,17 +13,22 @@ export const IMPORT_CONFIRM_TITLE = "이 파일로 바꿀까요?";
 export const IMPORT_CONFIRM_BODY_LOCAL = "이 기기의 현재 자산·기록이 이 파일 내용으로 바뀌어요. 되돌릴 수 없으니 필요하면 먼저 '데이터 백업'을 해 두세요.";
 export const IMPORT_CONFIRM_BODY = "이 기기와 동기화된 모든 기기의 현재 자산·기록이 이 파일 내용으로 바뀌어요. 되돌릴 수 없으니 필요하면 먼저 '데이터 백업'을 해 두세요.";
 
+// 5.236 공유 링크 받기 — 적용 내용(applySharedData)과 1:1: 자산·기록 교체 / 실물 비움 / 동기화 켜진 기기면 다른 기기 반영
+export const SHARE_CONFIRM_TITLE = "공유 링크로 바꿀까요?";
+export const SHARE_CONFIRM_BODY = "이 기기의 현재 자산·기록이 링크 내용으로 바뀌고, 실물 자산은 비워져요. 동기화를 켜 둔 기기는 다른 기기에도 반영돼요. 되돌릴 수 없으니 필요하면 먼저 '데이터 백업'을 해 두세요.";
+
 export function ImportConfirmHost() {
   const open = useImportConfirmStore((s) => s.pending !== null);
   const armed = useImportConfirmStore((s) => s.armed);
+  const kind = useImportConfirmStore((s) => s.kind);
   const confirm = useImportConfirmStore((s) => s.confirm);
   const cancel = useImportConfirmStore((s) => s.cancel);
   return (
     <AlertDialog open={open} onOpenChange={(o) => { if (!o) cancel(); }}>
       <AlertDialogContent data-testid="import-confirm">
         <AlertDialogHeader>
-          <AlertDialogTitle>{IMPORT_CONFIRM_TITLE}</AlertDialogTitle>
-          <AlertDialogDescription>{armed ? IMPORT_CONFIRM_BODY : IMPORT_CONFIRM_BODY_LOCAL}</AlertDialogDescription>
+          <AlertDialogTitle>{kind === "share" ? SHARE_CONFIRM_TITLE : IMPORT_CONFIRM_TITLE}</AlertDialogTitle>
+          <AlertDialogDescription>{kind === "share" ? SHARE_CONFIRM_BODY : armed ? IMPORT_CONFIRM_BODY : IMPORT_CONFIRM_BODY_LOCAL}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogAction onClick={confirm} data-testid="import-confirm-ok" className={buttonVariants({ variant: "destructive", size: "lg" })}>
