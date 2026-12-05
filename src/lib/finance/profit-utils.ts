@@ -3,6 +3,7 @@ import { STORAGE_KEYS, STORAGE_KEY_PREFIXES } from "@/lib/local-storage";
 import type { Stock, Transaction } from "@/types/asset";
 import { reconstructQty } from "@/lib/finance/dividend-calc";
 import { normalizeTicker } from "@/lib/finance/finance-service";
+import { isValidFxRate } from "@/lib/finance/fx-guard";
 import { isUsEasternDST } from "@/lib/finance/stock-cache-slot";
 
 const DOMESTIC_CATEGORIES = new Set(["domestic", "irp", "isa", "pension"]);
@@ -414,7 +415,8 @@ export function mergeExchangeHistory(server: Record<string, { USD: number; JPY: 
   let changed = false;
   for (const [date, rates] of Object.entries(server)) {
     if (history[date]) continue; // 로컬 우선: 이미 있으면 보존
-    if (!rates || typeof rates.USD !== "number") continue;
+    // USD·JPY 각각 유효해야 기록 (JPY 0 오염 방지, #483)
+    if (!rates || !isValidFxRate(rates.USD) || !isValidFxRate(rates.JPY)) continue;
     history[date] = { USD: rates.USD, JPY: rates.JPY };
     changed = true;
   }
@@ -431,7 +433,11 @@ export function getRatesForDate(
   const history = readExchangeHistory();
   const found = history[date];
   if (!found) return fallback;
-  return { USD: found.USD, JPY: found.JPY };
+  // 통화별로 무효(0·누락)면 fallback 사용 — 이미 저장된 JPY 0 이력 복구 (#483)
+  return {
+    USD: isValidFxRate(found.USD) ? found.USD : fallback.USD,
+    JPY: isValidFxRate(found.JPY) ? found.JPY : fallback.JPY,
+  };
 }
 
 // 현재가 갱신과 동일한 배치 패턴 (asset-data-context.tsx BATCH_SIZE/BATCH_DELAY_MS 참조)
