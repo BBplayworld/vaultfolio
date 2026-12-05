@@ -555,15 +555,20 @@ export function taxEntryLine(assetData: AssetData, today: string = todayKst()): 
   return m ? { dueLabel: m.event.dueLabel, title: m.event.title, imminent: isImminentTaxMatch(m, today) } : null;
 }
 
+/** 시즌 시뮬 진입 시 보조줄용 — 내 자산 파생 일정 중 임박(0~6일, 판정 기준일 제외)한 첫 건. 없으면 null(5.211) */
+export function taxEntryImminentLine(assetData: AssetData, today: string = todayKst()): { dueLabel: string; title: string } | null {
+  const m = getAssetDrivenHighlights(assetData, today, 10).find((x) => isImminentTaxMatch(x, today));
+  return m ? { dueLabel: m.event.dueLabel, title: m.event.title } : null;
+}
+
 export type TaxEntryTarget = "simulator" | "schedule";
 
 /**
- * 상세 허브 세금 행 진입 규칙(#436 진입 A) — 보조줄이 가리키는 곳이 곧 도착하는 곳.
- * 임박(0~6일) 일정이 있으면 일정 / 시즌(11/1~12/31)이고 시뮬 후보가 1건 이상이면 시뮬레이션 / 그 밖은 일정.
+ * 상세 허브 세금 행 진입 규칙(#436 진입 A, 5.211 개정) — 제목이 곧 도착지.
+ * 시즌(11/1~12/31)이고 시뮬 후보가 1건 이상이면 시뮬레이션(임박 일정이 있어도 시뮬, 일정은 보조줄 안내) / 그 밖은 일정.
  */
 export function taxEntryTarget(assetData: AssetData, today: string = todayKst()): TaxEntryTarget {
   if (!isForeignTaxSeason(today)) return "schedule";
-  if (getAssetDrivenHighlights(assetData, today, 10).some((m) => isImminentTaxMatch(m, today))) return "schedule";
   return assetData.stocks.some(isTaxSimCandidate) ? "simulator" : "schedule";
 }
 

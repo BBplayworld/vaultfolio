@@ -30,7 +30,7 @@ type PageTab = "schedule" | "simulator";
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export function TaxCalendarView() {
-  const { assetData, exchangeRates } = useAssetData();
+  const { assetData, exchangeRates, exchangeRateDate } = useAssetData();
   const [filter, setFilter] = useState<Filter>("mine");
   // 홈 기능 팁 박스 등 외부에서 지정한 초기 탭을 1회 소비(진입 후 즉시 clear)
   const [pageTab, setPageTab] = useState<PageTab>(() => {
@@ -80,7 +80,7 @@ export function TaxCalendarView() {
       </div>
 
       {pageTab === "simulator" ? (
-        <TaxYearEndSimulator assetData={assetData} exchangeRates={exchangeRates} />
+        <TaxYearEndSimulator assetData={assetData} exchangeRates={exchangeRates} exchangeRateDate={exchangeRateDate} />
       ) : (
       <>
       <div className="flex items-center justify-end">
