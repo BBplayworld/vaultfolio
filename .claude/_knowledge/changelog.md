@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-06 (5.233 qa·UI 수정)
+### qa FAIL·UI 수정 반영 (issue-5.233)
+- 올해·미래 연도·오류 시 기존 연도 안내 숨김, 메모 20자 말줄임. 자산 5폼 `noValidate`(한국어 오류 노출)·기존 미래 날짜 수정 시 날짜 칸 안내(`isExistingFutureDate`). PIN 불일치 문구 띄어쓰기·2단계 설명 `PIN_CONFIRM_DESC`. KB 일괄 등록
+
 ## 2026-12-06 (5.233 C)
 ### 앱 잠금 PIN 설정 2회 입력 확인 (issue-5.233, #493, risk:medium)
 - 왜: PIN을 한 번만 받아 오타 시 모르는 PIN으로 잠길 수 있었다. 설정 창에서 첫 입력 후 '다음' → 'PIN 한 번 더 입력' → 일치 시에만 저장, 불일치는 안내 후 처음부터(`lib/pwa/pin-confirm.ts` `resolvePinConfirm`). `app-lock.ts` 저장 방식·키·검증, 해제 흐름 diff 0
@@ -16,6 +20,11 @@
 ## 2026-12-06 (5.233 A)
 ### 작년 말 순자산 폼 검증 강화 (issue-5.233, #491, risk:low)
 - 폼 전용 `yearlyNetAssetInputSchema`(`lib/asset/yearly-input.ts`): 음수 허용·0 저장 차단·올해 연도 차단·연도 오류 한국어·기존 연도 안내 1줄. `NumberInput`에 opt-in `allowNegative`(이 폼만). 저장 키·읽기 스키마·addYearlyNetAsset·올해 자동 기록 diff 0
+
+## 2026-12-06 (5.232)
+### 성적표 종목 행 막대 시작 x 정렬 (issue-5.232, #489, risk:low)
+- 왜: % 열이 `minmax(3.625rem,auto)`라 행마다 열 폭이 달라 막대 시작 x가 어긋났다(320 156.0 vs 152.1, 375 187.0 vs 183.1)
+- `stock-label-block.tsx` % 열 폭을 목록 전체 행의 % 최대 글자 수 기준 공통 값(`rateColWidth`: 6자 이하 3.625rem=main 최소, 그 이상 Nch)으로 통일 + `justify-self-end`. 4rem 고정은 332px에서 이름 1→2줄(C186)이라 폐기. 사용처는 asset-report-view 1곳뿐(홈 '내 종목' 별개). 문구·저장 diff 0
 
 ## 2026-12-06 (5.231)
 ### 아이콘 버튼 히트영역 40px 확장·간편 공유 안내 외톨이 줄바꿈 (issue-5.231, #487, risk:low)

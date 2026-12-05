@@ -43,7 +43,7 @@ import { PROFIT_BASIS_COPY, type ProfitBasis } from "@/lib/finance/profit-utils"
 import { useAssetData } from "@/contexts/asset-data-context";
 import { useCloudSync } from "@/lib/cloud-sync/cloud-sync-provider";
 import { MENU_COLUMN, MENU_ROW, MENU_ROW_DESTRUCTIVE, MENU_SECTION_LABEL, MENU_ICON, MENU_LABEL, MENU_DESC, menuBadge } from "./menu-styles";
-import { PIN_MISMATCH_MESSAGE, resolvePinConfirm } from "@/lib/pwa/pin-confirm";
+import { PIN_CONFIRM_DESC, PIN_MISMATCH_MESSAGE, resolvePinConfirm } from "@/lib/pwa/pin-confirm";
 import { isPwaAuthEnabled, setPwaAuthPin, disablePwaAuth, verifyPwaAuthPin, APP_LOCK_ENABLE_DESC } from "@/lib/pwa/app-lock";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
 import { NotifySection } from "./notify-section";
@@ -343,7 +343,7 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
             </DialogTitle>
             <DialogDescription>
               {authMode === "enable"
-                ? APP_LOCK_ENABLE_DESC
+                ? (firstPin !== null ? PIN_CONFIRM_DESC : APP_LOCK_ENABLE_DESC)
                 : "현재 PIN을 입력하여 앱 잠금을 해제합니다."}
             </DialogDescription>
           </DialogHeader>

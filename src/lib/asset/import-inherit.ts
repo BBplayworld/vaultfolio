@@ -33,6 +33,11 @@ export function isBeyondEntryMax(value: string | undefined, today: string, origi
   return !!value && value > maxEntryDate(today, original);
 }
 
+/** 이미 저장된 날짜가 오늘 이후인지(수정 창 날짜 칸 안내용) */
+export function isExistingFutureDate(original: string | undefined, today: string): boolean {
+  return !!original && original > today;
+}
+
 /** 빈 값·형식 오류·달력에 없는 날짜(2026-13-45)·오늘 이후 날짜는 불가(오늘이나 그 이전만) */
 export function isValidNewPurchaseDate(v: string, today: string): boolean {
   return isRealCalendarDate(v) && v <= today;

@@ -546,6 +546,10 @@ sortCausesByDate(items): AttributionDisplayItem[]    // 시세·환율 → 날�
 
 ### pwa/app-lock.ts — 앱 잠금(PIN) 상태 **단일 소스**
 
+> 5.233 `lib/asset/yearly-input.ts`: 연도별 순자산 폼 전용 `yearlyNetAssetInputSchema(currentYear, editing)`(음수 허용·0 차단·올해·미래 연도 차단, 읽기 스키마 `yearlyNetAssetSchema` 불변)·`existingYearNotice(list, year, editing, fmt, currentYear?)`(기존 연도 1줄 안내, 올해·미래면 null, 메모 20자 말줄임). `lib/asset/import-inherit.ts`: `maxEntryDate(today, original?)`·`isBeyondEntryMax`·`isExistingFutureDate`·`FUTURE_DATE_MESSAGE`(자산 매입일·대출일 미래 차단, 기존 미래 값은 수정 시 그 값까지 허용).
+
+> 5.233: PIN 설정은 2단계(첫 입력 → 한 번 더). 순수 판정 `lib/pwa/pin-confirm.ts` `resolvePinConfirm(first, entered)`→`ask-again|save|mismatch`, 문구 `PIN_MISMATCH_MESSAGE`·`PIN_CONFIRM_DESC`. app-lock.ts 저장 방식·키·검증은 불변.
+
 > 5.220: PIN 분실 안내 문구 상수 `APP_LOCK_ENABLE_DESC`(설정 켜기 사전 경고)·`APP_LOCK_FORGOT_HELP`(잠금 화면 3회 이상 오입력)를 함께 둔다.
 
 ```typescript

@@ -7,7 +7,7 @@
 import { useReturnFocusOnClose } from "@/lib/restore-focus";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { FUTURE_DATE_MESSAGE, isBeyondEntryMax, kstTodayString, maxEntryDate } from "@/lib/asset/import-inherit";
+import { FUTURE_DATE_MESSAGE, isBeyondEntryMax, isExistingFutureDate, kstTodayString, maxEntryDate } from "@/lib/asset/import-inherit";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -79,7 +79,7 @@ function PhysicalForm({ editData, onClose }: { editData?: PhysicalAsset; onClose
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" data-testid="physical-form">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" data-testid="physical-form">
         {!editData && (
           <p data-testid="physical-double-count-note" className="rounded-lg bg-muted/40 px-3 py-2 text-sm text-muted-foreground break-keep text-pretty">
             현금·부동산에 금을 넣어 두셨다면 그 항목은 지워 주세요.
@@ -158,6 +158,7 @@ function PhysicalForm({ editData, onClose }: { editData?: PhysicalAsset; onClose
                 <Input data-testid="physical-purchase-date" type="date" max={maxEntryDate(kstTodayString(), editData?.purchaseDate)} className="w-full text-sm" {...field} />
               </FormControl>
               <FormDescription className={HELP}>오래전에 사셨다면 실제 구매일을 골라 주세요. 결산에 반영돼요.</FormDescription>
+              {isExistingFutureDate(editData?.purchaseDate, kstTodayString()) && <FormDescription className="text-pretty break-keep">{FUTURE_DATE_MESSAGE}</FormDescription>}
               <FormMessage />
             </FormItem>
           )}

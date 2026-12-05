@@ -116,7 +116,8 @@ function YearlyNetAssetForm({ editData, onClose }: YearlyNetAssetFormProps) {
   });
 
   const watchedYear = form.watch("year");
-  const yearNotice = existingYearNotice(assetData.yearlyNetAssets ?? [], watchedYear, !!editData, formatCurrency);
+  const yearNotice = existingYearNotice(assetData.yearlyNetAssets ?? [], watchedYear, !!editData, formatCurrency, kstYear());
+  const showYearNotice = yearNotice && !form.formState.errors.year;
 
   const onSubmit = async (data: YearlyNetAsset) => {
     setIsSubmitting(true);
@@ -166,7 +167,7 @@ function YearlyNetAssetForm({ editData, onClose }: YearlyNetAssetFormProps) {
                   disabled={!!editData}
                 />
               </FormControl>
-              {yearNotice && <FormDescription className="text-pretty break-keep">{yearNotice}</FormDescription>}
+              {showYearNotice && <FormDescription className="text-pretty break-keep">{yearNotice}</FormDescription>}
               <FormMessage className="text-pretty break-keep" />
             </FormItem>
           )}

@@ -33,10 +33,12 @@ export function yearlyNetAssetInputSchema(currentYear: number, editing: boolean)
 }
 
 /** 연도 칸 아래 안내 1줄 — 이미 기록된 연도면 기존 금액·메모를 보여 준다(확인창 아님). 수정 중이거나 없으면 null */
-export function existingYearNotice(list: readonly YearlyNetAsset[], year: number, editing: boolean, fmt: (n: number) => string): string | null {
+export function existingYearNotice(list: readonly YearlyNetAsset[], year: number, editing: boolean, fmt: (n: number) => string, currentYear?: number): string | null {
   if (editing) return null;
+  if (currentYear !== undefined && year >= currentYear) return null; // 올해·미래는 저장이 막히므로 '바뀐다' 안내와 모순 방지
   const hit = list.find((y) => y.year === year);
   if (!hit) return null;
-  const note = hit.note?.trim();
+  const raw = hit.note?.trim();
+  const note = raw && raw.length > 20 ? `${raw.slice(0, 20)}…` : raw;
   return `이미 기록된 해예요(기존 ${fmt(hit.netAsset)}${note ? `·메모 ${note}` : ""}). 저장하면 바뀌어요`;
 }

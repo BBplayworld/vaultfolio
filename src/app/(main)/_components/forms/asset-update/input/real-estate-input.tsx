@@ -4,7 +4,7 @@ import { useReturnFocusOnClose } from "@/lib/restore-focus";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { countAssets, trackAssetSave } from "@/lib/analytics/ga";
 import { useForm } from "react-hook-form";
-import { FUTURE_DATE_MESSAGE, isBeyondEntryMax, kstTodayString, maxEntryDate } from "@/lib/asset/import-inherit";
+import { FUTURE_DATE_MESSAGE, isBeyondEntryMax, isExistingFutureDate, kstTodayString, maxEntryDate } from "@/lib/asset/import-inherit";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Loader2, Search, X } from "lucide-react";
@@ -371,7 +371,7 @@ function RealEstateForm({ editData, onClose }: RealEstateFormProps) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="type"
@@ -633,6 +633,7 @@ function RealEstateForm({ editData, onClose }: RealEstateFormProps) {
               <FormControl>
                 <Input type="date" max={maxEntryDate(kstTodayString(), editData?.purchaseDate)} className="w-full text-sm" {...field} />
               </FormControl>
+              {isExistingFutureDate(editData?.purchaseDate, kstTodayString()) && <FormDescription className="text-pretty break-keep">{FUTURE_DATE_MESSAGE}</FormDescription>}
               <FormMessage />
             </FormItem>
           )}
