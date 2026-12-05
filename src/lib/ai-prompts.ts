@@ -84,14 +84,19 @@ ${lines}
 `;
 }
 
-function buildStockList(data: AssetData, exchangeRates?: { USD: number; JPY: number }): string {
+type PromptRates = { USD: number; JPY: number };
+
+/** 통화 → 원화 배수(JPY는 100엔당 환율이라 /100). 환율이 없으면 1 — 주식·현금 공용 */
+function fxMultiplier(currency: string | undefined, exchangeRates?: PromptRates): number {
+  if (!exchangeRates) return 1;
+  if (currency === "USD") return exchangeRates.USD;
+  if (currency === "JPY") return exchangeRates.JPY / 100;
+  return 1;
+}
+
+function buildStockList(data: AssetData, exchangeRates?: PromptRates): string {
   if (data.stocks.length === 0) return "  - 등록된 주식 없음";
-  const getMultiplier = (currency?: string) => {
-    if (!exchangeRates) return 1;
-    if (currency === "USD") return exchangeRates.USD;
-    if (currency === "JPY") return exchangeRates.JPY / 100;
-    return 1;
-  };
+  const getMultiplier = (currency?: string) => fxMultiplier(currency, exchangeRates);
   return data.stocks.map((item) => {
     const category = STOCK_CATEGORY[item.category] ?? item.category;
     const multiplier = getMultiplier(item.currency);
@@ -127,15 +132,15 @@ function buildCryptoList(data: AssetData): string {
   }).join("\n");
 }
 
-function buildCashList(data: AssetData): string {
+function buildCashList(data: AssetData, exchangeRates?: PromptRates): string {
   if (!data.cash || data.cash.length === 0) return "  - 등록된 현금/예금 없음";
   return data.cash.map((item) => {
     const currency = item.currency !== "KRW" ? ` (${item.currency})` : "";
-    return `  • ${item.name}${currency}${item.institution ? ` — ${item.institution}` : ""}: ${formatShortCurrency(item.balance)}`;
+    return `  • ${item.name}${currency}${item.institution ? ` — ${item.institution}` : ""}: ${formatShortCurrency(item.balance * fxMultiplier(item.currency, exchangeRates))}`;
   }).join("\n");
 }
 
-function buildLoanList(data: AssetData): string {
+function buildLoanList(data: AssetData, exchangeRates?: PromptRates): string {
   // 완납(balance=0) 대출은 헤더의 loanCount(활성만 카운트)와 정합을 맞추기 위해 제외
   const activeLoans = data.loans.filter((item) => item.balance > 0);
   if (activeLoans.length === 0) return "  - 등록된 대출 없음";
@@ -153,7 +158,7 @@ function buildLoanList(data: AssetData): string {
     }
     if (item.linkedCashId) {
       const linked = data.cash?.find(c => c.id === item.linkedCashId);
-      if (linked) linkedLine = ` | 연계 예금: ${linked.name} (${formatShortCurrency(linked.balance)})`;
+      if (linked) linkedLine = ` | 연계 예금: ${linked.name} (${formatShortCurrency(linked.balance * fxMultiplier(linked.currency, exchangeRates))})`;
     }
     return `  • ${item.name} (${type})${item.institution ? ` — ${item.institution}` : ""}
     잔액 ${formatShortCurrency(item.balance)} | 금리 ${item.interestRate}%${linkedLine}`;
@@ -192,7 +197,7 @@ ${foreignStocks.map(s => {
   }).join("\n")}`;
 }
 
-function buildCollateralSection(data: AssetData): string {
+function buildCollateralSection(data: AssetData, exchangeRates?: PromptRates): string {
   const collateralLoans = data.loans.filter(
     l => l.linkedRealEstateId || l.linkedStockId || l.linkedCashId
   );
@@ -215,8 +220,9 @@ function buildCollateralSection(data: AssetData): string {
     } else if (loan.linkedCashId) {
       const linked = data.cash?.find(c => c.id === loan.linkedCashId);
       if (linked) {
-        assetDesc = `예금 "${linked.name}" (${formatShortCurrency(linked.balance)})`;
-        const ratio = linked.balance > 0 ? ((loan.balance / linked.balance) * 100).toFixed(1) : "?";
+        const linkedKrw = linked.balance * fxMultiplier(linked.currency, exchangeRates);
+        assetDesc = `예금 "${linked.name}" (${formatShortCurrency(linkedKrw)})`;
+        const ratio = linkedKrw > 0 ? ((loan.balance / linkedKrw) * 100).toFixed(1) : "?";
         ltv = ` | 담보비율 ${ratio}%`;
       }
     }
@@ -245,7 +251,7 @@ function buildDataSection(ctx: AssetPromptContext): string {
     ? ((summary.cryptoProfit / summary.cryptoCost) * 100).toFixed(1) : "0";
 
   const fxSection = buildFxSection(ctx);
-  const collateralSection = buildCollateralSection(data);
+  const collateralSection = buildCollateralSection(data, ctx.exchangeRates);
 
   return `
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -277,12 +283,12 @@ ${buildCryptoList(data)}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 💵 현금 · 예금 (${formatShortCurrency(summary.cashValue)})
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-${buildCashList(data)}
+${buildCashList(data, ctx.exchangeRates)}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 💳 대출 (${formatShortCurrency(summary.loanBalance)}, ${summary.loanCount}건)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-${buildLoanList(data)}${fxSection}${collateralSection}`;
+${buildLoanList(data, ctx.exchangeRates)}${fxSection}${collateralSection}`;
 }
 
 // ─── 프롬프트 템플릿 ──────────────────────────────────────────────────────────
