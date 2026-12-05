@@ -149,7 +149,7 @@ export function PwaLockScreen() {
       <div className="flex flex-col items-center gap-3">
         <Lock data-testid="lock-icon" aria-hidden className="size-8 text-foreground" strokeWidth={1.75} />
         <h1 className="text-lg font-bold">시크릿에셋</h1>
-        <p className="text-sm text-muted-foreground">비밀번호를 입력해주세요</p>
+        <p className="text-sm text-muted-foreground">PIN을 입력해주세요</p>
       </div>
 
       {/* 입력 자릿수 표시 — 값을 담는 input이 아니라 순수 표시용 */}
@@ -172,13 +172,13 @@ export function PwaLockScreen() {
           <div className="flex flex-col items-center gap-2">
             <div className="flex items-center gap-1.5 text-sm text-amber-600 dark:text-amber-400">
               <AlertTriangle className="size-3.5" />
-              <span>비밀번호를 다시 확인해주세요</span>
+              <span>PIN을 다시 확인해주세요</span>
             </div>
             <p data-testid="lock-forgot-help" className="max-w-xs text-center text-sm text-muted-foreground text-pretty break-keep [@media(max-height:620px)]:max-w-[18rem] [@media(max-height:620px)]:text-xs">{APP_LOCK_FORGOT_HELP}</p>
           </div>
         ) : failCount > 0 ? (
           <p className="text-sm text-muted-foreground">
-            비밀번호가 일치하지 않습니다
+            PIN이 일치하지 않습니다
           </p>
         ) : null}
       </div>
@@ -199,10 +199,10 @@ export function PwaLockScreen() {
           // 잠금화면 input 위치를 찾기 어려움 — 이 화면에서만 포커스 때와 같은 border-ring을
           // 항상 노출(공용 input.tsx는 다른 화면에 영향 없게 그대로 두고 여기서만 오버라이드).
           className="h-12 w-48 rounded-xl text-center text-2xl tracking-[0.6em] tabular-nums dark:border dark:border-ring"
-          aria-label="비밀번호 4자리"
+          aria-label="PIN 4자리"
         />
       ) : (
-        <div role="group" aria-label="비밀번호 숫자 키패드" data-testid="lock-keypad" className={cn("grid grid-cols-3 gap-x-5 gap-y-2 w-fit", checking && "pointer-events-none opacity-60")}>
+        <div role="group" aria-label="PIN 숫자 키패드" data-testid="lock-keypad" className={cn("grid grid-cols-3 gap-x-5 gap-y-2 w-fit", checking && "pointer-events-none opacity-60")}>
           {KEYPAD_DIGITS.map((d) => (
             <KeypadKey key={d} label={`숫자 ${d}`} onPress={() => push(d)}>
               {d}
