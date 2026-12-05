@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-06 (5.222)
+### 첫 로드에서 종목 마스터 분리 (issue-5.222, #469, risk:medium)
+- (main) 첫 로드 청크에서 종목 마스터(gzip 약 399KB 청크) 제거. logo-source는 파생 JSON·`domestic-domain-map.ts`, finance-service는 지연 import. 화면·저장·동기화·서버 전송 diff 0.
+
 ## 2026-12-05 (5.220)
 ### 저장 보호 묶음 — 유실 → 이탈 방지 (issue-5.220, #466, risk:medium)
 - 왜: 최근 7일 GA에서 보유자 약 7기기 중 3기기가 저장 보호를 거부했는데 백업 안내는 30일 뒤에야 나왔다

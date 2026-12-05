@@ -44,3 +44,22 @@ describe("resolveLogoSrc", () => {
     expect(src).not.toContain("size=");
   });
 });
+
+describe("us-etf-issuer-domain.json 파생 데이터 (5.222)", () => {
+  it("us-master 이름 + 운용사 키워드로 계산한 결과와 정확히 일치한다(마스터 갱신 시 재생성 필요)", async () => {
+    const { US_TICKER_TO_NAME } = await import("../finance/us-master");
+    const { US_ETF_ISSUER_KEYWORDS } = await import("../finance/logo-source");
+    const derived = (await import("../data/us-etf-issuer-domain.json")).default as Record<string, string>;
+    const expected: Record<string, string> = {};
+    for (const [ticker, name] of Object.entries(US_TICKER_TO_NAME)) {
+      const hit = US_ETF_ISSUER_KEYWORDS.find(([kw]) => name.includes(kw));
+      if (hit) expected[ticker] = hit[1];
+    }
+    expect(derived).toEqual(expected);
+  });
+
+  it("QQQ·VOO는 운용사 도메인, 일반 종목은 ticker 조회", () => {
+    expect(resolveLogoSrc("VOO", "", true)).toContain("domain=vanguard.com");
+    expect(resolveLogoSrc("AAPL", "", true)).toContain("ticker=AAPL");
+  });
+});
