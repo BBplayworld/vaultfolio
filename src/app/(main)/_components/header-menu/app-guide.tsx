@@ -40,7 +40,7 @@ export function AppGuide() {
             {/* 5.199 #414: 과장 수식어 '오직' 제거(C26). 320에서 어절 중간 꺾임 방지(break-keep), '-'가 줄 머리에 오지 않게 앞은 붙는 공백 */}
             <span data-testid="app-guide-title" className="min-w-0 break-keep">{APP_CONFIG.name} 보안 가이드{"\u00A0"}- 내 자산은 나만 볼 수 있게</span>
           </DialogTitle>
-          <DialogDescription className="text-sm leading-relaxed text-left text-pretty break-keep">
+          <DialogDescription className="text-sm leading-relaxed text-left">
             시크릿에셋은 데이터 프라이버시를 최우선으로 생각합니다. {APP_GUIDE_SECURITY_DESC}
           </DialogDescription>
         </DialogHeader>

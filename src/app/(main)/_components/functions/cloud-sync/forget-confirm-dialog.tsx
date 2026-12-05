@@ -23,7 +23,7 @@ export function ForgetConfirmDialog({ open, onOpenChange, onConfirm }: {
       <AlertDialogContent data-testid="forget-confirm">
         <AlertDialogHeader>
           <AlertDialogTitle>{FORGET_CONFIRM_TITLE}</AlertDialogTitle>
-          <AlertDialogDescription className="text-pretty break-keep">{FORGET_CONFIRM_BODY}</AlertDialogDescription>
+          <AlertDialogDescription>{FORGET_CONFIRM_BODY}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogAction

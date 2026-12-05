@@ -126,7 +126,7 @@
 - **웨이트는 3종만**: `font-medium`(보조 라벨) · `font-semibold`(강조·라벨) · `font-bold`(Hero·금액·제목). **`font-extrabold` 미사용**(인증카드 1곳 제외). shadcn 프리미티브의 `font-medium`은 그대로 둔다.
 - **줄높이**: 여러 줄 산문(설명·안내·캡션)은 **line-height ≥1.5**(`leading-relaxed`/`leading-normal`/`leading-7`). 단일 줄 숫자·Hero 금액은 `leading-tight` 허용.
 - Hero 내부도 1순위(금액) > 2순위(수익률) **반 단계** 차등.
-- 숫자·수량·환율·건수·금액 등 **자릿수 흔들리는 표기는 전부 `tabular-nums`**. 제목 `text-balance`, 본문/설명 `text-pretty`, 한글 문장은 `break-keep`(어절 중간 줄바꿈 금지, C25).
+- 숫자·수량·환율·건수·금액 등 **자릿수 흔들리는 표기는 전부 `tabular-nums`**. 제목 `text-balance`, 본문/설명 `text-pretty`, 한글 문장은 `break-keep`(어절 중간 줄바꿈 금지, C25). **공용 `DialogDescription`·`AlertDialogDescription`은 기본값이 `text-pretty break-keep`(5.223)이므로 호출부에 다시 쓰지 않는다. 어절 단위 꺾임이 맞지 않는 설치 카드만 `break-normal`.**
 - SVG 차트 글자(`fontSize` 속성)는 토큰이 닿지 않는다 — 환경별 확대 대상이 아니다(별도 과제).
 - **main(v5.113)보다 작아지는 값(조건 A와 그 예외, 이 목록 밖 감소 금지)**: ① 뒤로 라벨(전 폭) ② 태블릿 페이지 Hero 30 → 27 ③ 태블릿 1차 네비 24 → 22 ④ 조밀 표 14 → 13(배당 표·일 달력 셀) ⑤ 차트 옆 라벨 14 → 13(홈 추이 막대 값·날짜, 768~1279) ⑥ 상세 주식 범례 16 → 15(768~1279, 키우면 1024에서 종목명 말줄임) ⑦ **767 이하는 모바일 값** — 640~767은 1열 모바일 배치라 `sm:`로 커지던 글자가 휴대폰과 같은 값이 된다 ⑧ 1024~1279는 태블릿 값 — `lg:`로 커지던 글자가 1~3px 작다.
 - 목록 행 라벨(성적표 5축 이름 등)은 섹션 제목이 아니다 — `text-sm md:text-base font-bold`. 대상 라벨(세금 일정 `who`)은 설명 문장이 아니라 `text-xs`.

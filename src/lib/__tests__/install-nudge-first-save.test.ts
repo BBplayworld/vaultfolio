@@ -84,9 +84,9 @@ describe("4.85 QA·UI 수정 클래스 계약", () => {
     expect(src).toContain("after:-inset-[13px]");
     expect(src).toContain("min-h-10");
   });
-  it("도움말 선택기 설명은 break-keep text-pretty", () => {
+  it("도움말 선택기 설명은 공용 기본값(break-keep text-pretty)을 쓰고 중복 클래스가 없다(5.223)", () => {
     const src = read("header-menu/tool-menu.tsx");
-    expect(src).toContain('className="text-left break-keep text-pretty"');
+    expect(src).toContain('<DialogDescription className="text-left">');
     expect(src.match(/leading-relaxed break-keep text-pretty/g)?.length).toBeGreaterThanOrEqual(2);
   });
 });

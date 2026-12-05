@@ -212,7 +212,7 @@ export function PhysicalInput() {
       <DialogContent onCloseAutoFocus={returnFocus} className="max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 focus-visible:ring-0">
         <DialogHeader>
           <DialogTitle>{editingItem ? "실물 자산 수정" : "실물 자산 추가"}</DialogTitle>
-          <DialogDescription className="break-keep text-pretty">금, 은, 귀금속처럼 직접 보관하는 자산을 평가액으로 기록해요.</DialogDescription>
+          <DialogDescription>금, 은, 귀금속처럼 직접 보관하는 자산을 평가액으로 기록해요.</DialogDescription>
         </DialogHeader>
         <PhysicalForm key={editingItem?.id ?? "new"} editData={editingItem} onClose={handleDialogClose} />
       </DialogContent>
