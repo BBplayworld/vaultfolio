@@ -101,14 +101,15 @@ export function formatNarrowKRW(value: number, opts: { signed?: boolean; tiny?: 
   return `${sign}${int}${frac ? `.${frac}` : ""}${eok ? "억" : "만"}`;
 }
 
-// 보유일수 계산
+// 보유일수 계산 — KST 달력 날짜 차(오늘 0·어제 1, 시각 무관). 미래는 0
 export function calculateHoldingDays(purchaseDate: string): number {
-  const purchase = new Date(purchaseDate);
-  const today = new Date();
-  // 미래 날짜는 0일(절대값으로 뒤집어 양수 보유일이 되는 것 방지)
-  const diffTime = Math.max(0, today.getTime() - purchase.getTime());
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  return diffDays;
+  const KST = 9 * 3600 * 1000;
+  const t = new Date(purchaseDate).getTime();
+  if (!Number.isFinite(t)) return 0;
+  const ymd = /^\d{4}-\d{2}-\d{2}/.test(purchaseDate) ? purchaseDate.slice(0, 10) : new Date(t + KST).toISOString().slice(0, 10);
+  const todayYmd = new Date(Date.now() + KST).toISOString().slice(0, 10);
+  const diff = Math.round((Date.parse(`${todayYmd}T00:00:00Z`) - Date.parse(`${ymd}T00:00:00Z`)) / 86400000);
+  return Math.max(0, diff);
 }
 
 export function formatHoldingPeriod(purchaseDate: string): string {

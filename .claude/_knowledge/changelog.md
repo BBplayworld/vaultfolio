@@ -9,6 +9,7 @@
 - A: `formatHoldingPeriod` 미래 매입일 `0일`(calculateHoldingDays와 같은 규칙, 오늘·과거 출력 불변)
 - B: `tool-menu` 간편 공유 확인 버튼 `rose` → `brand`
 - C: 참조 0 삭제 — `fetchKrStockDailyCloses`·`fetchOverseasDailyCloses`·`getMyEvents`·`shouldShowTaxNotice`(+테스트 2건)·`getInitials`·`updateThemePreset`·`hasRemembered`·`loanTypeOrder`·`clearClassifications`·`ui/level-meter.tsx`
+- D: `calculateHoldingDays` KST 달력 날짜 차로 통일(오늘 0·어제 1·미래 0). 대출 `N일 경과` 당일 0일, `annualizeReturnRate` 1년 경계 9시 이후 하루 늦어짐
 - 저장 스키마·키·서버 전송 변경 0
 
 ## 2026-12-05 (5.210)
