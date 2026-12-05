@@ -172,7 +172,9 @@ export function CashTxView() {
             })}
           </div>
         ) : (
-          <p className="py-8 text-center text-sm text-muted-foreground">입출금 기록이 없습니다.</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            {(assetData.cashTransactions || []).some((t) => t.cashId === target?.cashId) ? "이 조건에 맞는 기록이 없어요" : "아직 입출금 기록이 없어요"}
+          </p>
         )}
       </CardContent>
 

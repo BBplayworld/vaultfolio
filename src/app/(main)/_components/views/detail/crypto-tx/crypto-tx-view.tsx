@@ -190,7 +190,9 @@ export function CryptoTxView() {
             })}
           </div>
         ) : (
-          <p className="py-8 text-center text-sm text-muted-foreground">매수/매도 기록이 없어요.</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            {(assetData.cryptoTransactions || []).some((t) => t.cryptoId === target?.cryptoId) ? "이 조건에 맞는 기록이 없어요" : "아직 매수/매도 기록이 없어요"}
+          </p>
         )}
       </CardContent>
 

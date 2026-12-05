@@ -12,7 +12,7 @@ const data = {
   realEstate: [], stocks: [st], crypto: [], cash: [], loans: [], yearlyNetAssets: [], transactions: [],
   cashTransactions: [], loanTransactions: [], cryptoTransactions: [], lastUpdated: "", nickname: "",
 } as unknown as AssetData;
-const html = renderToStaticMarkup(<TaxYearEndSimulator assetData={data} exchangeRates={{ USD: 1380 }} exchangeRateDate="2026-12-05" />);
+const html = renderToStaticMarkup(<TaxYearEndSimulator assetData={data} exchangeRates={{ USD: 1380, JPY: 912 }} exchangeRateDate="2026-12-05" />);
 
 describe("5.235 A1 수수료 계산 기준 문구", () => {
   it("기록된 매도 수수료 차감·매수 수수료·지금 팔 때 수수료 미반영을 모두 밝힌다", () => {
