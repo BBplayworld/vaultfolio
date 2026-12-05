@@ -4,6 +4,11 @@
 
 ---
 
+## 2026-12-06 (5.229)
+### 거래내역 삭제 확인창 Dialog 통일 (issue-5.229, #482, risk:low)
+- 왜: 현금·암호화폐·대출 거래내역의 '기록 삭제'·'반영된 기록 삭제' 확인창 6개가 직접 만든 div(버튼 36px, Esc·초점·role 없음)였다
+- 주식 `delete-rollback-dialog`의 `Dialog` 구성·`size="lg" min-h-10`·취소 `autoFocus`로 통일. testid: 기록 삭제 `tx-delete-confirm`(-ok/-cancel) 보존, 반영된 기록 삭제 `tx-reflected-delete-confirm`(-ok/-cancel) 신설. 문구·미리보기·삭제 로직·저장 diff 0
+
 ## 2026-12-06 (5.228)
 ### 일별 스냅샷 요일 판정 UTC화·차트 렌더 중 삭제 제거 (issue-5.228, #477, risk:medium)
 - 왜: 음수 시간대에서 `new Date("YYYY-MM-DD").getDay()`가 전날로 판정돼 월요일 행이 일요일로 오판 → 차트 effect가 저장소 원본을 덮어써 행 삭제, 저장 분기는 토요일 키를 오염
