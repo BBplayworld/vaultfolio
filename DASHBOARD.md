@@ -25,7 +25,7 @@
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
 | **5.209** [#441](https://github.com/BBplayworld/vaultfolio/issues/441) | 기간 손익이 기간 중 사고판 수량 미반영(부분 매도 과소·추가 매수 과대) — qa 확정 결함 · [PR #442](https://github.com/BBplayworld/vaultfolio/pull/442) | **v5.207 머지 12-05 10:30** (CEO 승인 risk:medium) · 운영 스모크 PASS(재판정) | — |
-| **5.210(예정)** [#440](https://github.com/BBplayworld/vaultfolio/issues/440) | FAB 갱신 입구 정리 — '맞추기' 한 이름·허브 안내/환율 카드 삭제·보유자 직행(조건부) | planning·design-review 완료(spec·ui·tech-review·흐름 합의) · risk:medium | 5.208 머지 후 개발 12/11~14 → qa ~12/17 → 12-18 판독(ⓓ) 후 머지 |
+| **5.210** [#440](https://github.com/BBplayworld/vaultfolio/issues/440) · [PR #443](https://github.com/BBplayworld/vaultfolio/pull/443) | FAB 갱신 입구 정리 — '맞추기' 한 이름·허브 안내/환율 카드 삭제·보유자 직행(조건부) | 개발 완료 head 96290f0 · qa PASS(9f1a982)·UI 승인(재검) · risk:medium | 12-18 판독(ⓓ) → qa 증분 → CEO → 머지 [#5.208] (ⓓ 악화면 B+헤더 커밋 revert) |
 | **5.208** [#438](https://github.com/BBplayworld/vaultfolio/issues/438) | 해외 주식 맞추기 확인 화면 매수 환율 입력 확대·안내 정정(1단계). 2단계(인식 선택 필드) 조건부 보류·12/26 이후, 3단계(첫 등록) 12-18 이후 · [PR #439](https://github.com/BBplayworld/vaultfolio/pull/439) | **v5.205 머지 12-05 09:31** (CEO 승인 risk:medium, 조기 머지) · 운영 스모크 PASS | — |
 | **5.207** [#436](https://github.com/BBplayworld/vaultfolio/issues/436) | 절세 시뮬레이션 정확도·진입 · [PR #437](https://github.com/BBplayworld/vaultfolio/pull/437) | **v5.206 머지 12-05 10:09** (대표 지시 즉시 머지, CEO 승인) · 운영 스모크 PASS | — |
 | **5.182** [#373](https://github.com/BBplayworld/vaultfolio/issues/373) | 투자 유형 PNG 넘칠 때만 분할 (+cash·loan 확인창 재현) | development · risk:low | developer 구현 + qa 재현 |
