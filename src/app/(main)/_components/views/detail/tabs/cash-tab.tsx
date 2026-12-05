@@ -12,6 +12,7 @@ import { dispatchAddCashTx } from "../../../layout/navigation/asset-dispatch";
 import { useCashTxViewStore } from "@/stores/cash-tx-view-store";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatShortCurrency, formatPriceByMode } from "@/lib/number-utils";
+import { deleteConfirmMessage } from "@/lib/delete-confirm";
 import { ASSET_THEME, MAIN_PALETTE, PAGE_TITLE } from "@/config/theme";
 import { cashTypes } from "@/config/asset-options";
 import { assignColors, getMultiplier, formatCurrencyDisplay } from "../asset-detail-tabs";
@@ -178,7 +179,7 @@ export function CashTab() {
   );
 
   const handleDelete = (id: string) => {
-    if (confirm("정말 삭제하시겠습니까?")) { deleteCash(id); toast.success("삭제되었습니다."); }
+    if (confirm(deleteConfirmMessage(assetData.cash.find((c) => c.id === id)?.name))) { deleteCash(id); toast.success("삭제되었습니다."); }
   };
 
   const renderCard = ({ item, value }: { item: Cash; value: number }) => {

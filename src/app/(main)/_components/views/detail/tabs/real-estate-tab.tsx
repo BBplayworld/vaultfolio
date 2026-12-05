@@ -9,6 +9,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { CategoryScrollRow } from "./category-scroll-row";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatHoldingPeriod, formatPriceByMode, formatArea } from "@/lib/number-utils";
+import { deleteConfirmMessage } from "@/lib/delete-confirm";
 import { ASSET_THEME, MAIN_PALETTE, PAGE_TITLE } from "@/config/theme";
 import { realEstateTypes, realEstateTradeDataset } from "@/config/asset-options";
 import { formatFullAddress } from "@/lib/realestate/real-estate-address";
@@ -284,7 +285,7 @@ export function RealEstateTab() {
     : displayValue - displayCost;
 
   const handleDelete = (id: string) => {
-    if (confirm("정말 삭제하시겠습니까?")) { deleteRealEstate(id); toast.success("삭제되었습니다."); }
+    if (confirm(deleteConfirmMessage(assetData.realEstate.find((r) => r.id === id)?.name))) { deleteRealEstate(id); toast.success("삭제되었습니다."); }
   };
 
   const renderCard = (item: RealEstate) => {

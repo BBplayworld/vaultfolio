@@ -12,6 +12,7 @@ import { useAssetNavigation } from "../../../layout/navigation/navigation-contex
 import { dispatchAddCryptoTx } from "../../../layout/navigation/asset-dispatch";
 import { useCryptoTxViewStore } from "@/stores/crypto-tx-view-store";
 import { formatCurrency, formatHoldingPeriod, formatPriceByMode } from "@/lib/number-utils";
+import { deleteConfirmMessage } from "@/lib/delete-confirm";
 import { ASSET_THEME, MAIN_PALETTE, PAGE_TITLE } from "@/config/theme";
 import { assignColors, groupCryptoBySymbol, mergeCryptoGroup } from "../asset-detail-tabs";
 import { DetailSummaryHeader, ProfitMetric, profitTone } from "../detail-summary-header";
@@ -86,7 +87,7 @@ function SubCryptoCard({ coin, idx, onDelete }: { coin: Crypto; idx: number; onD
                 <Pencil className="size-3.5" />
               </Button>
               <Button size="icon" variant="secondary" className={`${ASSET_THEME.cardActionButton} relative after:absolute after:-inset-y-[5px] after:-left-1 after:-right-[6px]`} title="삭제" aria-label={`${coin.name} 삭제`} data-testid={`crypto-delete-${coin.id}`} onClick={() => {
-                if (!confirm("정말 삭제하시겠습니까?")) return;
+                if (!confirm(deleteConfirmMessage(coin.name))) return;
                 onDelete(coin.id);
               }}>
                 <Trash2 className="size-3.5" />
@@ -194,7 +195,7 @@ function CryptoCard({ coin, value, profit, profitRate, pct, color, onDelete, onD
                 <Pencil className="size-3.5" />
               </Button>
               <Button size="icon" variant="secondary" className={`${ASSET_THEME.cardActionButton} relative after:absolute after:-inset-y-[5px] after:-left-1 after:-right-[6px]`} title="삭제" aria-label={`${coin.name} 삭제`} data-testid={`crypto-delete-${coin.id}`} onClick={() => {
-                if (!confirm("정말 삭제하시겠습니까?")) return;
+                if (!confirm(deleteConfirmMessage(coin.name, { count: effectiveGroupItems.length }))) return;
                 if (effectiveGroupItems.length <= 1) {
                   onDelete(coin.id);
                 } else {
