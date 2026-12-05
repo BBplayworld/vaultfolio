@@ -24,6 +24,7 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
+| **5.212** [#446](https://github.com/BBplayworld/vaultfolio/issues/446) | 연말 절세 시뮬 숫자 표기 마감 — 환율 대체 종목 표기·D1d 추정 표시·기준일 괄호 실측 | **development** 12-05 14:55 착수 · risk:low · [ceo-d-1450](issues/_discovery/2026-12-05-run/ceo-d-1450.md) | tech-review·ui 문구 → 개발 → qa → CEO (12/12 컷: A만, 12/18 넘으면 폐기) |
 | **5.211** [#444](https://github.com/BBplayworld/vaultfolio/issues/444) | 연말 절세 진입·환율 기준이 보이게(#436 후속, 대표 지적) — 세금 행 제목=시뮬·임박 일정에도 시뮬 유지·환율 기준 1줄 위로 | **v5.208 머지 12-05 14:23** (CEO 승인 risk:medium, [PR #445](https://github.com/BBplayworld/vaultfolio/pull/445)) · qa·ui-review PASS · 운영 스모크 PASS | 후속 p3: 매입 환율 없는 종목 문구·실데이터 기준일 괄호 320 줄바꿈 |
 | **5.209** [#441](https://github.com/BBplayworld/vaultfolio/issues/441) | 기간 손익이 기간 중 사고판 수량 미반영(부분 매도 과소·추가 매수 과대) — qa 확정 결함 · [PR #442](https://github.com/BBplayworld/vaultfolio/pull/442) | **v5.207 머지 12-05 10:30** (CEO 승인 risk:medium) · 운영 스모크 PASS(재판정) | — |
 | **5.210** [#440](https://github.com/BBplayworld/vaultfolio/issues/440) · [PR #443](https://github.com/BBplayworld/vaultfolio/pull/443) | FAB 갱신 입구 정리 — '맞추기' 한 이름·허브 안내/환율 카드 삭제·보유자 직행(조건부) | 개발 완료 head 96290f0 · qa PASS(9f1a982)·UI 승인(재검) · risk:medium | 12-18 판독(ⓓ) → qa 증분 → CEO → 머지 [#5.208] (ⓓ 악화면 B+헤더 커밋 revert) |
