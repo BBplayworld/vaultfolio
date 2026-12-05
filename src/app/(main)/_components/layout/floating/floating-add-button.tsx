@@ -4,17 +4,14 @@ import { LAYER_ACTION_DARK } from "@/config/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toGaAssetType, track } from "@/lib/analytics/ga";
 import { ADD_TRIGGER_EVENTS, dispatchAddCashTx, dispatchAddCryptoTx, dispatchAddLoanTx, dispatchAddPhysical, dispatchAddRealEstate, dispatchAddStock, dispatchAddTrade, dispatchOpenYearlyNetAsset, dispatchResyncBalance } from "@/app/(main)/_components/layout/navigation/asset-dispatch";
-import { Plus, Building2, TrendingUp, Bitcoin, Wallet, CreditCard, ImageUp, ChevronLeft, ChevronRight, History, BadgeDollarSign, Pencil, ArrowLeftRight, Gem, Check } from "lucide-react";
+import { Plus, Building2, TrendingUp, Bitcoin, Wallet, CreditCard, ImageUp, ChevronLeft, ChevronRight, History, Pencil, ArrowLeftRight, Gem, Check } from "lucide-react";
 import { Z_LAYER } from "@/config/theme";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
 import { NumberInput } from "@/components/ui/number-input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { useAssetNavigation, type DetailTab } from "../navigation/navigation-context";
-import { InfoHint } from "../ui/info-hint";
 import { CATEGORY_REFRESHED_EVENT, heldRefreshCategories, isRefreshedToday, REFRESH_CATEGORIES, type RefreshCategory } from "@/lib/asset/asset-refresh-status";
 import { consumeResyncSignal, isRefreshCategory, nextDialogWatch, resyncNoticeText, shouldTrackResyncContinue, sortHoldingsRows } from "@/lib/asset/resync-return";
 import { Button } from "@/components/ui/button";
@@ -22,7 +19,7 @@ import { getAssetData } from "@/lib/asset/asset-storage";
 import { restoreFocusAfterDialog } from "@/lib/restore-focus";
 
 type AssetType = "real-estate" | "stock" | "crypto" | "cash" | "loan" | "physical" | "yearly-net-asset";
-// hub: "보유 현황 업데이트" / "매수·매도 거래 기록" 상위 선택
+// hub: "보유 현황 맞추기" / "매수·매도 거래 기록" 상위 선택
 // holdings: 카테고리별 보유현황 컴팩트 리스트(단건 전용)
 // trade: 카테고리별 거래 기록 컴팩트 리스트(단건 전용)
 // select-method: 보유현황 스크린샷/직접입력 선택(holdings에서만 진입)
@@ -48,13 +45,15 @@ export function FloatingAddButton() {
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState<Step>("hub");
   const [selectedType, setSelectedType] = useState<AssetType | null>(null);
-  const { exchangeRates, exchangeRateDate, assetData } = useAssetData();
+  const { assetData } = useAssetData();
   const { navigate, view } = useAssetNavigation();
   const { isStandalone } = usePWAInstall();
   const [isHidden, setIsHidden] = useState(false);
   const [screenshotOpen, setScreenshotOpen] = useState(false);
   // 현금·대출 보유자 여부 — select-method 진입 시 1회 판정(#93). 보유자는 추가가 아니라 잔액 맞추기로 간다
   const [holderResync, setHolderResync] = useState(false);
+  // 주식·코인 보유 여부 — select-method 진입 시 신선값 1회 판정. 제목·직접 입력 이름 표시 전용(dispatch·GA는 읽지 않는다)
+  const [methodHeld, setMethodHeld] = useState(false);
   // 이어서 맞추기(#110) — armed: 창이 열려 있는 최신화 자산군(메모리 1개), resumeNotice: 복귀 후 상단 줄에 쓸 자산군
   const armedRef = useRef<RefreshCategory | null>(null);
   const [resumeNotice, setResumeNotice] = useState<RefreshCategory | null>(null);
@@ -155,6 +154,7 @@ export function FloatingAddButton() {
     setStep("hub");
     setSelectedType(null);
     setHolderResync(false);
+    setMethodHeld(false);
     setResumeNotice(null);
   };
 
@@ -212,6 +212,7 @@ export function FloatingAddButton() {
         const fresh = getAssetData();
         setHolderResync((type === "cash" ? fresh.cash : fresh.loans).length > 0);
       } else setHolderResync(false);
+      setMethodHeld(heldRefreshCategories(getAssetData()).includes(type as RefreshCategory));
       setStep("select-method");
     }
   };
@@ -244,9 +245,9 @@ export function FloatingAddButton() {
 
   const sheetTitle = () => {
     if (step === "hub") return "자산 업데이트";
-    if (step === "holdings") return "보유 현황 업데이트";
+    if (step === "holdings") return "보유 현황 맞추기";
     if (step === "trade") return "매수/매도 거래 기록";
-    if (holderResync) return `${selectedAsset?.label} 업데이트`;
+    if (holderResync || methodHeld) return `${selectedAsset?.label} 맞추기`;
     return `${selectedAsset?.label} 추가`;
   };
 
@@ -347,22 +348,16 @@ export function FloatingAddButton() {
 
           {step === "hub" && (
             <div className="flex flex-col gap-3 px-3">
-              <div className="flex items-center gap-1.5 px-1">
-                <p className="text-xs text-muted-foreground">어떤 메뉴를 써야 하는지 헷갈리나요?</p>
-                <InfoHint summary="어떤 메뉴를 써야 하나요?" inModal>
-                  <p>최초 등록이나 잔고가 어긋났을 때는 보유 현황 업데이트로 재동기화하세요.</p>
-                  <p>이후 매수·매도할 때마다 거래 기록으로 남기면 손익·세금 계산이 정확해져요.</p>
-                </InfoHint>
-              </div>
               <button
                 type="button"
                 className={`group flex items-center gap-3 px-4 py-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
+                data-testid="fab-hub-resync-row"
                 onClick={() => setStep("holdings")}
               >
                 <Plus className="size-5 text-primary shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-base font-semibold">보유 현황 업데이트</p>
-                  <p className="text-sm text-muted-foreground dark:group-hover:text-foreground">잔고 재동기화 · 이력 없음</p>
+                  <p className="text-base font-semibold">보유 현황 맞추기</p>
+                  <p className="text-sm text-muted-foreground text-balance break-keep dark:group-hover:text-foreground">잔고 그대로 · 거래 기록 안 남음</p>
                 </div>
                 <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground shrink-0" />
               </button>
@@ -380,31 +375,6 @@ export function FloatingAddButton() {
                 </div>
                 <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground shrink-0" />
               </button>
-
-              <Separator className="my-1" />
-
-              <div className="rounded-xl bg-card dark:bg-muted px-4 py-3 flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                  <BadgeDollarSign className="size-4 text-primary shrink-0" />
-                  <div>
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">적용 환율
-                      <span className="text-sm text-muted-foreground bg-muted/50 px-2 py-0.5 rounded">
-                         {exchangeRateDate ? `기준일: ${exchangeRateDate}` : "외화 자산의 원화 환산 기준"}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-3 justify-between">
-                    <Label className="text-sm font-medium whitespace-nowrap">🇺🇸 USD</Label>
-                    <span className="text-sm font-semibold tabular-nums text-foreground">{exchangeRates.USD.toLocaleString()}원</span>
-                  </div>
-                  <div className="flex items-center gap-3 justify-between">
-                    <Label className="text-sm font-medium whitespace-nowrap">🇯🇵 JPY (100¥)</Label>
-                    <span className="text-sm font-semibold tabular-nums text-foreground">{exchangeRates.JPY.toLocaleString()}원</span>
-                  </div>
-                </div>
-              </div>
             </div>
           )}
 
@@ -424,7 +394,7 @@ export function FloatingAddButton() {
               {holdingsView.rows.map(({ type, label, icon: Icon, navigateTab }, i) => {
                 const held = holdingsView.isHeld(type);
                 const checked = isRefreshCategory(type) && held && holdingsView.today.has(type);
-                const sub = type === "yearly-net-asset" ? "기록" : !held ? "추가" : checked ? "오늘 맞춤" : "업데이트";
+                const sub = type === "yearly-net-asset" ? "기록" : !held ? "추가" : checked ? "오늘 맞춤" : "맞추기";
                 return (
                   <div key={type} className="contents">
                     <div
@@ -549,9 +519,11 @@ export function FloatingAddButton() {
               >
                 <Plus className="size-5 text-primary shrink-0" />
                 <div>
-                  <p className="text-base font-medium">직접 입력</p>
-                  <p className="text-sm text-muted-foreground dark:group-hover:text-foreground">
-                    {holderResync ? (selectedType === "loan" ? "대출별 잔액 고치기" : "계좌별 잔액 고치기") : "숫자로 직접 입력"}
+                  <p className="text-base font-medium">
+                    {holderResync ? "잔액 직접 맞추기" : methodHeld ? (selectedType === "crypto" ? "새 코인 직접 추가" : "새 종목 직접 추가") : "직접 입력"}
+                  </p>
+                  <p className="text-sm text-muted-foreground break-keep dark:group-hover:text-foreground">
+                    {holderResync ? (selectedType === "loan" ? "대출별 잔액 고치기" : "계좌별 잔액 고치기") : methodHeld ? (selectedType === "crypto" ? "있는 코인은 상세에서 고쳐요" : "있는 종목은 상세에서 고쳐요") : "숫자로 직접 입력"}
                   </p>
                 </div>
                 <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground ml-auto shrink-0" />
