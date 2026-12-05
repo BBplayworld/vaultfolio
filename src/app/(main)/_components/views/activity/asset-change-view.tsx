@@ -101,7 +101,7 @@ export function AssetChangeView({ init }: { init?: ChangeInit }) {
           <ProfitCard isActive period={PROFIT_PERIOD[period]} />
         </>
       ) : period === "month" ? (
-        <SettlementView key={entry.key} initialMonth={entry.month} source={entry.source} focus={entry.focus} />
+        <SettlementView key={entry.key} initialMonth={entry.month} source={entry.source} focus={entry.focus} onOpenYear={() => changePeriod("year")} />
       ) : period === "week" ? (
         <WeekList />
       ) : (

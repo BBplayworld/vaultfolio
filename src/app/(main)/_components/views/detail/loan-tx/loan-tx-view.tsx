@@ -1,5 +1,6 @@
 "use client";
 
+import { periodPresetFrom, type PeriodPreset } from "@/lib/asset/kst-period";
 import { useMemo, useState } from "react";
 import { ArrowLeftRight, Trash2, ArrowDownLeft, ArrowUpRight, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -15,7 +16,7 @@ import { ASSET_THEME, getProfitLossColor, PAGE_TITLE } from "@/config/theme";
 import type { LoanTransaction } from "@/types/asset";
 import { TxMemo } from "../tx-memo";
 
-type DatePreset = "1m" | "3m" | "1y" | "all";
+type DatePreset = PeriodPreset;
 type TypeFilter = "all" | "repay" | "borrow";
 
 const DATE_PRESETS = [
@@ -30,15 +31,6 @@ const TYPE_FILTERS = [
   { value: "borrow" as TypeFilter, label: "추가대출" },
 ];
 
-function presetFrom(preset: DatePreset): string {
-  if (preset === "all") return "0000-01-01";
-  const d = new Date();
-  if (preset === "1m") d.setMonth(d.getMonth() - 1);
-  else if (preset === "3m") d.setMonth(d.getMonth() - 3);
-  else if (preset === "1y") d.setFullYear(d.getFullYear() - 1);
-  return d.toISOString().split("T")[0];
-}
-
 export function LoanTxView() {
   const { assetData, deleteLoanTransaction, deleteLoanTransactionWithBalance } = useAssetData();
   const target = useLoanTxViewStore((s) => s.target);
@@ -48,7 +40,7 @@ export function LoanTxView() {
 
   const loan = assetData.loans.find((l) => l.id === target?.loanId);
 
-  const fromDate = presetFrom(datePreset);
+  const fromDate = periodPresetFrom(datePreset);
   const list = useMemo(() => {
     return (assetData.loanTransactions || [])
       .filter((t) => t.loanId === target?.loanId)

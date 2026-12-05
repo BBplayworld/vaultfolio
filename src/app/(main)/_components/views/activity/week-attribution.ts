@@ -10,6 +10,7 @@ import {
 import type { AssetData, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
 import { daysBetween, type SettlementCause, type SettlementCauseKey, type SettlementCauses } from "@/lib/report/settlement";
 import { matchRecordedTransferDetail } from "./change-hero";
+import { kstTodayString } from "@/lib/asset/import-inherit";
 
 export interface AttributionView {
   attr: PeriodAttribution;
@@ -68,7 +69,7 @@ export const WEEK_LINE_MIN = 10;
 const WEEK_NEGLIGIBLE = 10000;
 
 /** 홈 Hero와 같은 KST 오늘(YYYY-MM-DD) — 날짜 직접 계산 금지(C69) */
-export const weekToday = (): string => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+export const weekToday = (): string => kstTodayString();
 
 /** today − 7일 */
 export function weekSinceDate(today: string): string {

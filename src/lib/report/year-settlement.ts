@@ -37,6 +37,16 @@ export function resolveYearTarget(yearly: readonly YearlyNetAsset[], today: stri
   return pick(thisYear, false);
 }
 
+/**
+ * 월 결산 하단 '{YYYY}년 결산 보기' 행 노출(5.218 #459). 새 날짜 규칙 없이 연 탭 판정(resolveYearTarget)을 재사용한다.
+ * 연 탭이 직전 해를 닫힌 결산(closed)으로 그리고(1/1~1/CARD_UNTIL_DAY·년도별 직전 해 항목 있음) 선택 달이 그 해 12월일 때만 연도를 돌려준다.
+ */
+export function yearEntryYear(yearly: readonly YearlyNetAsset[], today: string, month: string): number | null {
+  const target = resolveYearTarget(yearly, today);
+  if (!target?.closed) return null;
+  return month === `${target.year}-12` ? target.year : null;
+}
+
 /** 닫힌 결산의 끝점 — 그 해의 마지막 enrich 월 기록(보통 12월). 없으면 null(전부 예측) */
 export function pickYearEndSnapshot(monthly: readonly MonthlyAssetSnapshot[], year: number): MonthlyAssetSnapshot | null {
   return [...monthly]

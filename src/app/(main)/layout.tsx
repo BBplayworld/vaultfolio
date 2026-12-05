@@ -22,6 +22,7 @@ import { RatioHandoffHost } from "./_components/ratio/ratio-handoff-host";
 import { WhatsNewHost } from "./_components/views/home/whats-new-sheet";
 import { RelinkHost } from "./_components/forms/asset-update/relink/relink-dialog";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
+import { ImportConfirmHost } from "./_components/header-menu/import-confirm-host";
 import { PushHost } from "./_components/pwa/push-host";
 import { PersistHost } from "./_components/pwa/persist-host";
 import { TrialGate } from "./_components/trial/trial-gate";
@@ -61,6 +62,7 @@ export default async function Layout({ children }: Readonly<{ children: ReactNod
                 <RatioHandoffHost />
                 <RelinkHost />
                 <WhatsNewHost />
+                <ImportConfirmHost />
                 <PushHost />
                 <PersistHost />
               </SidebarInset>

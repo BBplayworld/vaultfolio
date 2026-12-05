@@ -33,7 +33,7 @@ export const TAX_TAG_LABEL: Record<TaxTag, string> = {
   common:     "공통",
   business:   "사업자·상가",
   realestate: "부동산",
-  stock:      "국내주식",
+  stock:      "주식",
   foreign:    "해외주식",
   domestic:   "국내주식",
   pension:    "연금계좌",
@@ -102,7 +102,7 @@ export const TAX_EVENTS: readonly TaxEvent[] = [
     summary: "작년 7~12월 양도분을 예정신고합니다.",
     detail:
       "국내 상장주식은 대주주 요건(종목별 지분율 또는 보유액 기준)에 해당할 때만 양도소득세가 과세됩니다. 반기별로 나눠 예정신고하며, 하반기 양도분은 다음 해 2월 말까지입니다. 소액주주는 해당 없습니다.",
-    tags: ["stock"],
+    tags: ["domestic"],
     severity: "normal",
   },
 
@@ -234,7 +234,7 @@ export const TAX_EVENTS: readonly TaxEvent[] = [
     summary: "올해 1~6월 양도분을 예정신고합니다.",
     detail:
       "상반기(1/1~6/30) 양도분은 그 해 8월 말까지 예정신고합니다. 대주주 요건에 해당하지 않는 소액주주는 신고 의무가 없습니다.",
-    tags: ["stock"],
+    tags: ["domestic"],
     severity: "normal",
   },
 

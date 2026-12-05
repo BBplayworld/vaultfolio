@@ -13,6 +13,7 @@ import { dispatchAddLoanTx } from "../../../layout/navigation/asset-dispatch";
 import { useLoanTxViewStore } from "@/stores/loan-tx-view-store";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatShortCurrency, calculateHoldingDays, daysUntil, formatPriceByMode } from "@/lib/number-utils";
+import { deleteConfirmMessage } from "@/lib/delete-confirm";
 import { ASSET_THEME, MAIN_PALETTE, PAGE_TITLE } from "@/config/theme";
 import { loanTypes } from "@/config/asset-options";
 import { DetailSummaryHeader } from "../detail-summary-header";
@@ -128,10 +129,10 @@ function LoanCard({ loan, pct, color, typeLabel, daysElapsed, dDay, linkedRealEs
               </Button>
             </div>
             <div className={ASSET_THEME.cardActions}>
-              <Button size="icon" variant="secondary" className={ASSET_THEME.cardActionButton} title="수정" onClick={() => window.dispatchEvent(new CustomEvent("trigger-edit-loan", { detail: { id: loan.id } }))}>
+              <Button size="icon" variant="secondary" className={`${ASSET_THEME.cardActionButton} relative after:absolute after:-inset-y-[5px] after:-left-[6px] after:-right-1`} title="수정" aria-label={`${loan.name} 수정`} data-testid={`loan-edit-${loan.id}`} onClick={() => window.dispatchEvent(new CustomEvent("trigger-edit-loan", { detail: { id: loan.id } }))}>
                 <Pencil className="size-3.5" />
               </Button>
-              <Button size="icon" variant="secondary" className={ASSET_THEME.cardActionButton} title="삭제" onClick={() => onDelete(loan.id)}>
+              <Button size="icon" variant="secondary" className={`${ASSET_THEME.cardActionButton} relative after:absolute after:-inset-y-[5px] after:-left-1 after:-right-[6px]`} title="삭제" aria-label={`${loan.name} 삭제`} data-testid={`loan-delete-${loan.id}`} onClick={() => onDelete(loan.id)}>
                 <Trash2 className="size-3.5" />
               </Button>
             </div>
@@ -246,7 +247,7 @@ export function LoanTab() {
   const colorById = new Map(filteredLoans.map((l, i) => [l.id, loanColors[i]]));
 
   const handleDelete = (id: string) => {
-    if (confirm("정말 삭제하시겠습니까?")) { deleteLoan(id); toast.success("삭제되었습니다."); }
+    if (confirm(deleteConfirmMessage(assetData.loans.find((l) => l.id === id)?.name))) { deleteLoan(id); toast.success("삭제되었습니다."); }
   };
 
   const renderLoanCard = (loan: Loan) => {

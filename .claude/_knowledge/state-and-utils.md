@@ -139,6 +139,9 @@ X-Ray 페이지 초기 축 지정. `initialAxis: XrayAxis | null` · `setInitial
 
 ## 유틸 함수
 
+### delete-confirm.ts (`src/lib/delete-confirm.ts`, #455) — 삭제 confirm 문구 단일 출처
+- `deleteConfirmMessage(name, {count?, fallback?})`: `'{이름}' 삭제할까요?`, count≥2면 `'{이름}' {N}개 모두 삭제할까요?`, 이름 trim 후 비면 폴백(기본 `이 항목`). 자산 삭제 confirm은 전부 이 헬퍼 사용
+
 ### cash-tx-utils.ts (S-4.22)
 
 ```typescript
@@ -182,7 +185,9 @@ findDuplicateTransaction<T>(transactions: T[], assetIdKey: keyof T, {assetId,dat
 resolveTaxTags(assetData): Map<TaxTag, string>   // 보유 자산 → 세금 태그 + 근거 문구("상가·사무실 1건 보유")
 computeForeignRealizedGain(assetData, year, rates)  // 해외주식 당해 실현손익 KRW 통산 → { gainKrw, sellCount, estimated, excludedCount, overDeduction } | null  // #436: 종목별 기록 이전 보유분 역산(deriveBaseSnapshot)·fillBaseRateForBuy·원가 불명 제외·연금계좌 제외
 getEventsForMonth(month): readonly TaxEvent[]
-taxEntryTarget(assetData, today?): "simulator"|"schedule"  // #436 허브 세금 행 진입(시즌·후보≥1·임박 일정 없음 → 시뮬 직행)
+getMyEvents(events, tags): TaxEvent[]            // 교집합(common 포함) — 캘린더 "내 세금" 필터
+taxEntryTarget(assetData, today?): "simulator"|"schedule"  // #436 허브 세금 행 진입(시즌·후보≥1 → 시뮬 직행, 5.211 임박 규칙 제거)
+taxEntryImminentLine(assetData, today?): {dueLabel,title}|null  // 5.211 시뮬 상태 보조줄용 임박 첫 건
 taxEntryLine(assetData, today?): {dueLabel,title,imminent}|null  // 4.89 상세 허브 세금 행 보조줄(파생 일정 1건, 홈 팁 닫기 무관)
 sortPastDueLast(events, month, today?): TaxEvent[]  // 4.92 세금 화면 이번 달 — 마감 지난 항목을 아래로(안정 정렬, dueEndDate 재사용)
 getAssetDrivenHighlights(assetData, today?, limit=3): TaxEventMatch[]  // 홈 배너 전용 — common 전용 항목 제외.
@@ -436,6 +441,7 @@ sortCausesByDate(items): AttributionDisplayItem[]    // 시세·환율 → 날�
 ### report/year-settlement.ts (#5.124, 이슈 #237) — 올해 결산 순수 함수(읽기 전용, 저장·전송 0)
 
 - `resolveYearTarget(yearly, today)` → `{year, closed, start, end} | null`. 1/1~1/10(`CARD_UNTIL_DAY`)이고 직전 해 항목이 있으면 `closed`(직전 해 유지), 그 밖은 올해 항목이 있을 때만 올해. 끝값의 단일 출처 = 년도별 그 해 항목
+- `yearEntryYear(yearly, today, month)`(5.218 #459) → 월 결산 하단 `{YYYY}년 결산 보기` 행 노출 연도 | null. `resolveYearTarget().closed` + 선택 달 = 그 해 12월일 때만. 테스트 `report/__tests__/year-entry-5218.test.ts`
 - `pickYearEndSnapshot(monthly, year)` — 닫힌 결산 끝점(그 해 마지막 enrich 월 기록). `resolveYearChain(…, today = 끝 기록일)`로 그 해 체인을 얻는다(함수 무수정)
 - `splitYearChain(points, heroStart, heroDelta, run)` → `measured | mixed{period{amount, month, from, until}} | estimated-only`. 기간 행 = 첫 enrich 월 기록 − **Hero 시작값**, 나머지 = `run(points.slice(1), total − 기간 행)` → 합 = Hero 증감
 - `resolveFirstYearChain(monthly, daily|null, assetData, year, endDate)` — 첫 해 시작점: 그 해 가장 이른 enrich 월 기록(끝 달 제외) → `pickFirstRecordStart`(daily가 있을 때만) → 7일 미만이면 null
@@ -1078,6 +1084,7 @@ cancelThenRefetchProfit(queryClient)                          // ["profit"] 취�
 
 ### 보유 현황 맞추기 순수 함수 (`src/lib/asset/resync/`, #4.50 #91)
 - 새 종목 매수일(#146, 4.77): `ResyncSelection.purchaseDate?`(메모리 상태, 없으면 `resyncNewPurchaseDate`). 첫 등록용 `lib/asset/import-inherit.ts`: `pairStockImport`/`pairCryptoImport`(같은 키 기존 항목 1:1 짝, 증권사 같음→매수일 이른 것→기존 순서), `planStockImport`/`planCryptoImport`(merge·reset 저장 목록, 짝은 이어받기 `inheritStock`/`inheritCrypto`, 신규만 입력 매수일), `freshImportCount`, `defaultNewPurchaseDate`·`isValidNewPurchaseDate`·`kstTodayString`. 충돌 단계 `교체` 배지는 `keyOfStock`/`keyOfCrypto`(holdings-conflict, 불변) 기준이고 입력 줄 N은 같은 키 기준 짝짓기에서 나온다.
+- KST 기간·파일명 공용(5.214): `lib/asset/kst-period.ts` — `kstMonthsAgo(n, now?)`(KST 오늘 N개월 전, 월말 클램프), `periodPresetFrom(preset, now?)`(`1m|3m|1y|all`, 거래 내역 기간 필터 4곳 공용), `kstWindowStartMonth(n, now?)`(성적표 저축 규칙성 6개월 창 시작 월), `pngFileName(variant?, now?)`(PNG 저장 파일명). `new Date().setMonth()`·`toISOString()` 날짜 계산 금지. AI 프롬프트 환율 배수는 `ai-prompts.ts` 내부 `fxMultiplier`(주식·현금 공용).
 - 끊긴 거래 다시 잇기(#147, 4.77): `resync/relink.ts` `detectRelink(data): RelinkRow[]`(대상 S = `(stock|crypto)_import_<ms>_N` + 매수일 = 만든 날/만든 해 1/1, 고아 묶음 합산·전량 매도 회차 구분·`reverseTransaction` 역산 일관 구간·새 매수일), `applyRelink(data, picks)`(적용 직전 재감지, 바뀌는 값 = 거래 stockId/cryptoId·S.purchaseDate), `relinkTotalCount`, `RELINK_OFFER_ID`(`feature-usage` dismissedTipIds). 되돌리기는 `buildUndoEntries`(coll `transactions`·`cryptoTransactions` 추가) + `planUndo`. `pickHomeTip`은 입력 `hasRelink`(호출부가 체험·잠금·해제 판정)로 `{kind:"relink"}` 반환(결산 창 아래). `clearAssetData` keepKeys에 `featureUsage`.
 - 저장·push·notify·모듈 상태 호출 0(정적 테스트로 고정). `resolveScreens`(장 증권사 ①brokerHint ②기존 항목 과반 ③사용자 선택, 국내 계좌 추정)→`mergeScreens`(장 사이 같은 키 1건, 수량 다르면 `quantityCandidates`)→`computeDiff`(rows·removes·kept·scopes·incomplete)→`summarize`/`resolveRow`/`applyResync`(선택 `ResyncSelection`: include·remove·pick·qty·ticker·fx)→`buildUndoEntries(before, after, coll)`·`planUndo(entries, current)`(overwrite-guard `planRevert`/`applyRevert` 재사용, 현재 데이터를 새로 읽어 넘길 것).
 - 코인 저장 계획·되돌리기(5.161): `transfer.ts` `planCryptoResyncSave(fresh, nextCrypto, planDelete)`(삭제 id = fresh.crypto에 있고 nextCrypto에 없는 id → 호출측이 `(d, ids) => planDeleteCryptos(d, ids, rates)`를 넘겨 거래 정리, 지운 코인 0이면 거래 참조 유지), `undo.ts` `buildCryptoResyncUndoEntries(before, after)`(crypto·cryptoTransactions).

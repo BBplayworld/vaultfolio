@@ -1,5 +1,6 @@
 "use client";
 
+import { pngFileName } from "@/lib/asset/kst-period";
 import React, { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics/ga";
 import { IdCard, Check, Loader2, Download, Share2, Copy } from "lucide-react";
@@ -180,7 +181,7 @@ export function ShareScreenshotDialog({ open, onOpenChange, initialVariant }: Pr
       if (!dataUrl) return;
       const a = document.createElement("a");
       a.href = dataUrl;
-      a.download = `secretasset-${new Date().toISOString().slice(0, 10)}.png`;
+      a.download = pngFileName();
       a.click();
       track("share", { method: "save", content_type: variant });
       setSaveSuccess(true);
@@ -230,7 +231,7 @@ export function ShareScreenshotDialog({ open, onOpenChange, initialVariant }: Pr
           ),
         ]);
         if (cancelled || !dataUrl) return;
-        const filename = `secretasset-${variant}-${new Date().toISOString().slice(0, 10)}.png`;
+        const filename = pngFileName(variant);
         const file = await dataUrlToFile(dataUrl, filename);
         if (cancelled) return; // 변환 중 내용이 또 바뀌었으면 늦게 끝난 이전 캡처가 캐시를 덮어쓰지 못하게
         preparedShareRef.current = { file, key };
@@ -258,7 +259,7 @@ export function ShareScreenshotDialog({ open, onOpenChange, initialVariant }: Pr
         ),
       ]);
       if (!dataUrl) return;
-      const filename = `secretasset-${variant}-${new Date().toISOString().slice(0, 10)}.png`;
+      const filename = pngFileName(variant);
       const file = await dataUrlToFile(dataUrl, filename);
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] });

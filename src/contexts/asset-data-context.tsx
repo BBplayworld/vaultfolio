@@ -197,6 +197,18 @@ import { MAIN_PALETTE } from "@/config/theme";
 import { realEstateTradeDataset } from "@/config/asset-options";
 import { track } from "@/lib/analytics/ga";
 import { pruneMonthlySnapshots } from "@/lib/report/settlement";
+import { kstTodayString } from "@/lib/asset/import-inherit";
+
+/** 시세 응답의 종목별 거래소(market)를 localStorage stockMarkets에 병합(실패는 무시) */
+function mergeStockMarkets(stocksData: Record<string, { market?: string }>): void {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.stockMarkets) ?? "{}") as Record<string, string>;
+    for (const [ticker, result] of Object.entries(stocksData)) {
+      if (result.market) saved[ticker] = result.market;
+    }
+    localStorage.setItem(STORAGE_KEYS.stockMarkets, JSON.stringify(saved));
+  } catch { /* ignore */ }
+}
 
 interface AssetDataContextType {
   assetData: AssetData;
@@ -552,7 +564,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   // - 오늘자 localStorage 캐시 있음: 캐시를 state에 반영 후 return (API 호출 없음)
   // - 없으면: /api/finance?type=exchange 호출 → state + localStorage 갱신
   const syncTodayExchangeRate = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
-    const todayStr = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+    const todayStr = kstTodayString();
 
     // exchangeSyncDate 하나로 "오늘 환율 동기화(현재환율 + 2일치 이력)" 완료 여부를 관리
     // 신규 fetch 한 번으로 현재환율과 서버 이력을 함께 처리하므로 별도 가드 키 불필요
@@ -671,13 +683,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
           const stocksData = await res.json();
           if (isCanceled()) return data;
           if (stocksData && !stocksData.error) {
-            try {
-              const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.stockMarkets) ?? "{}") as Record<string, string>;
-              for (const [ticker, result] of Object.entries(stocksData as Record<string, { market?: string }>)) {
-                if (result.market) saved[ticker] = result.market;
-              }
-              localStorage.setItem(STORAGE_KEYS.stockMarkets, JSON.stringify(saved));
-            } catch { /* ignore */ }
+            mergeStockMarkets(stocksData as Record<string, { market?: string }>);
             harvestClassifications(stocksData);
           }
         } catch { /* abort 또는 네트워크 오류: 다음 반복에서 isCanceled가 차단 */ }
@@ -720,13 +726,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
         // 취소된 sync의 응답은 절대 state·localStorage에 반영하지 않음 (삭제된 데이터 부활 방지)
         if (isCanceled()) return current;
         if (stocksData && !stocksData.error) {
-          try {
-            const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.stockMarkets) ?? "{}") as Record<string, string>;
-            for (const [ticker, result] of Object.entries(stocksData as Record<string, { market?: string }>)) {
-              if (result.market) saved[ticker] = result.market;
-            }
-            localStorage.setItem(STORAGE_KEYS.stockMarkets, JSON.stringify(saved));
-          } catch { /* ignore */ }
+          mergeStockMarkets(stocksData as Record<string, { market?: string }>);
           harvestClassifications(stocksData);
           // 응답은 저장 시점의 최신본에 시세 필드만 병합(#104) — 요청이 도는 동안의 사용자 편집·삭제를 되돌리지 않는다
           const patches = buildStockPricePatches(current.stocks, stocksData as Record<string, StockQuote | undefined>, { domestic: slotDomestic, foreign: slotForeign });
@@ -954,7 +954,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   const recordGradeSnapshot = useCallback((grade: SnapshotGrade) => {
     if (typeof window === "undefined") return;
     try {
-      const todayStr = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+      const todayStr = kstTodayString();
       const currentMonth = todayStr.substring(0, 7);
       let changed = false;
 
@@ -1105,7 +1105,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   // 계산은 getAssetData() 최신본(편집 직후 저장 완료)을 쓴다. 조건 판정은 tryRefreshTodayRow 참조
   useEffect(() => {
     const debouncer = createEditDebouncer(SNAPSHOT_REFRESH_DEBOUNCE_MS, () => {
-      const todayStr = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+      const todayStr = kstTodayString();
       const ok = tryRefreshTodayRow({
         last: lastSnapshotRef.current,
         blocked: saveSnapshotsBlockedRef.current || isBackgroundWorkBlocked() || isTrialMode() || isPreviewEnv(),

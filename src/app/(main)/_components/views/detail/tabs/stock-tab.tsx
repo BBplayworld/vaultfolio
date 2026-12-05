@@ -19,6 +19,7 @@ import { InlineSelector } from "../../../layout/ui/inline-selector";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatHoldingPeriod, formatShortCurrency } from "@/lib/number-utils";
+import { deleteConfirmMessage } from "@/lib/delete-confirm";
 import { ASSET_THEME, ASSET_THEME_SHOT, ASSET_THEME_SHOT_BIG, MAIN_PALETTE, SHARE_ETC_COLOR, getProfitLossColor, PAGE_TITLE } from "@/config/theme";
 import { stockCategories, securitiesFirms } from "@/config/asset-options";
 import { normalizeTicker } from "@/lib/finance/finance-service";
@@ -763,7 +764,7 @@ function SubStockCard({ stock, idx, onDelete, exchangeRates, totalValue, onViewT
                 <Pencil className="size-3.5" />
               </Button>
               <Button size="icon" variant="secondary" className={ASSET_THEME.cardActionButton} title="삭제" onClick={() => {
-                if (!confirm("정말 삭제하시겠습니까?")) return;
+                if (!confirm(deleteConfirmMessage(stock.name))) return;
                 onDelete(stock.id);
               }}>
                 <Trash2 className="size-3.5" />
@@ -900,7 +901,7 @@ export function StockCard({ stock, color, pct, currentVal, profit, profitRate, i
                   <Pencil className="size-3.5" />
                 </Button>
                 <Button size="icon" variant="secondary" className={ASSET_THEME.cardActionButton} title="삭제" onClick={() => {
-                  if (!confirm("정말 삭제하시겠습니까?")) return;
+                  if (!confirm(deleteConfirmMessage(stock.name, { count: effectiveGroupItems.length }))) return;
                   if (effectiveGroupItems.length === 1) {
                     onDelete(effectiveGroupItems[0].id);
                   } else {

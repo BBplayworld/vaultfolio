@@ -1,6 +1,6 @@
 // #436 절세 시뮬레이션 정확도(D1·D2·D3·D6)와 허브 진입 A(날짜 × 보유 유형)
 import { describe, it, expect } from "vitest";
-import { computeForeignRealizedGain, getYearEndTaxSimulation, isTaxSimCandidate, taxEntryTarget } from "../tax-utils";
+import { computeForeignRealizedGain, getYearEndTaxSimulation, isTaxSimCandidate, taxEntryImminentLine, taxEntryTarget } from "../tax-utils";
 import type { AssetData, Stock } from "@/types/asset";
 import type { Transaction } from "@/types/transaction";
 
@@ -134,9 +134,34 @@ describe("#436 진입 A — 날짜 × 보유 유형", () => {
     expect(taxEntryTarget(d, date(md))).toBe(want);
   });
 
-  it("임박(0~6일) 일정이 있으면 일정 우선(해외+부동산, 12/10 종부세 마감 5일 전)", () => {
-    const d = { ...foreignOnly, realEstate: [{ type: "apartment" }] } as unknown as AssetData;
-    expect(taxEntryTarget(d, "2026-12-10")).toBe("schedule");
+  const re = { type: "apartment" };
+  const pension = { id: "p1", category: "pension", name: "연금", ticker: "", quantity: 1, averagePrice: 1, currentPrice: 1, currency: "KRW", purchaseDate: "2026-01-01" };
+  const mk = (extra: Record<string, unknown>, base = foreignOnly) => ({ ...base, ...extra }) as unknown as AssetData;
+
+  it("5.211 임박 일정이 있어도 시뮬(해외+부동산, 12/10 종부세 마감 5일 전), 보조줄은 임박 첫 건", () => {
+    const d = mk({ realEstate: [re] });
+    expect(taxEntryTarget(d, "2026-12-10")).toBe("simulator");
     expect(taxEntryTarget(d, "2026-12-01")).toBe("simulator");
+    expect(taxEntryImminentLine(d, "2026-12-10")).toEqual({ dueLabel: "12/1~12/15", title: "종합부동산세 신고·납부" });
+  });
+  it("5.211 12/5 해외+부동산+연금: 임박 없음(시뮬, 날짜 없는 보조줄)", () => {
+    const d = mk({ realEstate: [re], stocks: [us(), pension] });
+    expect(taxEntryTarget(d, "2026-12-05")).toBe("simulator");
+    expect(taxEntryImminentLine(d, "2026-12-05")).toBeNull();
+  });
+  it("5.211 12/5 국내만: 일정", () => {
+    expect(taxEntryTarget(domesticOnly, "2026-12-05")).toBe("schedule");
+  });
+  it("5.211 12/27 해외+연금: 시뮬 + ~12/31 임박", () => {
+    const d = mk({ stocks: [us(), pension] });
+    expect(taxEntryTarget(d, "2026-12-27")).toBe("simulator");
+    expect(taxEntryImminentLine(d, "2026-12-27")?.dueLabel).toBe("~12/31");
+  });
+  it("5.211 12/27 해외+국내(대주주 기준일만): 임박 아님", () => {
+    expect(taxEntryTarget(both, "2026-12-27")).toBe("simulator");
+    expect(taxEntryImminentLine(both, "2026-12-27")).toBeNull();
+  });
+  it("5.211 1/2 해외+연금: 일정", () => {
+    expect(taxEntryTarget(mk({ stocks: [us(), pension] }), "2027-01-02")).toBe("schedule");
   });
 });

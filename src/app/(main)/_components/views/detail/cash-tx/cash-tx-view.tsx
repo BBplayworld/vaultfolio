@@ -1,5 +1,6 @@
 "use client";
 
+import { periodPresetFrom, type PeriodPreset } from "@/lib/asset/kst-period";
 import { useMemo, useState } from "react";
 import { ArrowLeftRight, Trash2, ArrowDownLeft, ArrowUpRight, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -17,7 +18,7 @@ import type { CashTransaction } from "@/types/asset";
 import { TxMemo } from "../tx-memo";
 import { useDividendTags } from "@/hooks/use-cash-tx-tags";
 
-type DatePreset = "1m" | "3m" | "1y" | "all";
+type DatePreset = PeriodPreset;
 type TypeFilter = "all" | "deposit" | "withdrawal";
 
 const DATE_PRESETS = [
@@ -32,15 +33,6 @@ const TYPE_FILTERS = [
   { value: "withdrawal" as TypeFilter, label: "출금" },
 ];
 
-function presetFrom(preset: DatePreset): string {
-  if (preset === "all") return "0000-01-01";
-  const d = new Date();
-  if (preset === "1m") d.setMonth(d.getMonth() - 1);
-  else if (preset === "3m") d.setMonth(d.getMonth() - 3);
-  else if (preset === "1y") d.setFullYear(d.getFullYear() - 1);
-  return d.toISOString().split("T")[0];
-}
-
 export function CashTxView() {
   const { assetData, deleteCashTransaction, deleteCashTransactionWithBalance } = useAssetData();
   const target = useCashTxViewStore((s) => s.target);
@@ -53,7 +45,7 @@ export function CashTxView() {
   const cash = assetData.cash.find((c) => c.id === target?.cashId);
   const currency = cash?.currency || "KRW";
 
-  const fromDate = presetFrom(datePreset);
+  const fromDate = periodPresetFrom(datePreset);
   const list = useMemo(() => {
     return (assetData.cashTransactions || [])
       .filter((t) => t.cashId === target?.cashId)

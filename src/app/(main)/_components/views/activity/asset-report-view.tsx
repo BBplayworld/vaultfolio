@@ -1,5 +1,6 @@
 "use client";
 
+import { kstWindowStartMonth } from "@/lib/asset/kst-period";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Trophy, Sprout, Star, TrendingUp, Sparkles, Banknote, PieChart, Globe2, Repeat, ChevronRight, ChevronDown, Wallet, Link2, type LucideIcon } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -35,6 +36,7 @@ import { getReportTab, setReportTab, type ReportTab } from "./report-tab";
 import { useStockLabels } from "@/hooks/use-stock-labels";
 import { buildGrowBoards, growStatus as growStatusOf } from "@/lib/asset/grow-kinds";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
+import { kstTodayString } from "@/lib/asset/import-inherit";
 
 // 부호 색상 텍스트 (상승=빨강/하락=파랑)
 /** 0(−0·0.0% 반올림 포함)은 부호·손익색 없이 — 손실인데 `+0원`으로 보이던 표기 정리 */
@@ -273,7 +275,7 @@ export function AssetReportView() {
   );
 
   // 기록 스트릭·기록률 (습관 축 입력 — 30일 원본 + 장기 아카이브에서 파생)
-  const todayStr = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
+  const todayStr = kstTodayString();
   const recordStats = useMemo(
     () => computeRecordStats(dailySnapshots.map((s) => s.date), todayStr, listArchivedDates()),
     [dailySnapshots, todayStr],
@@ -285,9 +287,7 @@ export function AssetReportView() {
     const deposits = (assetData.cashTransactions || []).filter((t) => t.type === "deposit");
     if (deposits.length === 0) return null;
     const windowMonths = 6;
-    const cut = new Date();
-    cut.setMonth(cut.getMonth() - (windowMonths - 1));
-    const cutoffYM = `${cut.getFullYear()}-${String(cut.getMonth() + 1).padStart(2, "0")}`;
+    const cutoffYM = kstWindowStartMonth(windowMonths);
     const months = new Set<string>();
     for (const t of deposits) {
       const ym = t.date.substring(0, 7);

@@ -31,9 +31,12 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 > 이 `F-*` 매트릭스가 **기존 기능의 현행 사양** 역할을 겸한다(별도 명세 문서를 만들지 않는 이유).
 > 신규 기능은 [`.claude/specs/`](../specs/) 명세 §6이 지정한 `F-*` 항목을 여기에 추가한 뒤 완료 처리한다.
 
+
 ### F-ASSET. 자산 CRUD (주식·암호화폐·부동산·현금·대출·년도별 순자산)
 - ⚙ add/update/delete가 `saveData` 단일 저장 경로 사용, 삭제 후 합계 재계산 ([asset-data-context](../../src/contexts/asset-data-context.tsx) `getAssetSummary`)
+- 👤 **접근성·320(5.215)**: 현금·대출·부동산·코인 카드 `getByRole("button",{name:"{이름} 수정|삭제"})` 통과·수정/삭제 boundingBox ≥40×40·서로 교차 0·카드 높이 main과 0px 차이, 절세 시뮬 `{종목명} 1주 줄이기/늘리기` 라벨, 현금 `통화별 노출` ≤360px 2줄(361+ 한 줄)·문자 중간 꺾임 0, 성적표 `내 종목` 행별 막대 시작 x ±1px·`+100.0%` 잘림 0, 폭 스캔 320~440 가로 넘침 0
 - 👤 각 자산 유형 추가→수정→삭제, 순자산/총자산/총부채 즉시 갱신
+- 👤 **삭제 확인 이름(5.216 #455)** — 현금·대출·부동산·실물·코인·주식 삭제 confirm에 `'{이름}' 삭제할까요?`, 코인·주식 종합 카드 묶음(N≥2)은 `'{이름}' N개 모두 삭제할까요?`, 연도별 순자산 `'2025년 순자산' 삭제할까요?`, 빈 이름은 따옴표 빈 쌍 없이 폴백. 취소 = 삭제 0·데이터 불변. 자동 `delete-confirm-5216.test.ts`
 - 👤 비종목 자산(부동산·대출·현금) 카드 접힘행 왼쪽=`이름 / 비중%`만, 상세 펼침에 종류·매입가(부동산)·금리·금융기관(대출) 노출 — 주식 카드 패턴과 통일
 - 👤 주식 보유종목 스크린샷 가져오기 미리보기([stock-screenshot-import.tsx](../../src/app/(main)/_components/forms/asset-update/screenshot/stock-screenshot-import.tsx)) 카드 레이아웃 그리드 정렬 및 증권사 드롭다운 텍스트 짤림 방지 확인
 - 👤 주식 스샷 **공통/개별 적용 토글**: 기본 "공통 적용"(카테고리·증권사 1세트 → 전 종목 일괄), "개별 선택" 전환 시 종목별 드롭다운 노출. 공통 카테고리 변경 시 해외↔국내 가격/통화 환산이 개별 변경과 동일한지
@@ -101,6 +104,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - ⚙ API: `price-history` 라우트 `range=2y`/없음/티커 없음 400, 허용 밖 쿼리 무시, 성공 CDN 헤더·실패 no-store·예산 초과 503·외부 호출 0, 페이징 250행 3회(`price-history*.test.ts`)
 
 ### F-CASH-TX. 현금 입출금 거래내역 ([cash-tx-input.tsx](../../src/app/(main)/_components/forms/asset-update/input/cash-tx-input.tsx) · [cash-tx-view.tsx](../../src/app/(main)/_components/views/detail/cash-tx/cash-tx-view.tsx)) — 명세 [S-4.22](../specs/4.22-cash-transactions.md)
+- 👤 기간 필터(1개월·3개월·1년) 시작일 = KST 오늘 N개월 전, 월말 클램프(3/31 1개월 → 2/28, 12/31 3개월 → 9/30, KST 08:00도 하루 밀림 없음). 현금·코인·대출·주식 거래 4개 화면 공용 `lib/asset/kst-period.ts`(5.214). 성적표 저축 규칙성 창 = 오늘 월 포함 6개월(7/31 → 2월~7월). 저장 PNG 파일명 `secretasset-{variant-}YYYY-MM-DD.png`는 KST 오늘. AI 프롬프트 외화 현금은 환율 환산(USD 1,000·1,400 → 140만원, 환율 없으면 배수 1)
 - 👤 **(#5.166 #329) 배당으로 받은 돈**: 입금에서만 `입금 종류` 묶음에 배당 체크가 보인다. 켜면 정기 체크 해제·비활성 + 도움말 `배당을 끄면 선택할 수 있어요`, 상자 위치·높이 불변(320~390), 끄면 정기 다시 가능. `종목 (선택)` 칸 펼침(보유 주식 0이면 없음, 기본 `선택 안 함`). 출금으로 바꾸면 배당 해제. 저장 → 토스트 `배당 입금을 기록했어요`, 레코드 `recurring: false`, 거래 행 `배당` 배지(면) + 날짜 아래 종목 줄(고른 경우만, 고르지 않은 행 높이 = 일반 입금 행). 중복 확인 요약이 `배당 입금`으로 시작하고 `새로 추가`로 저장해도 배지가 붙는다. 거래 삭제·계좌 삭제 시 표시도 사라진다
 - 👤 **(#5.169 #339) 배당 입금 입력 줄이기**: 입금·배당 켬·종목 선택 후 국내형(국내·ISA·IRP·연금) 종목이고 올해 확정·오늘 이전 지급이 있으면 `날짜` 라벨 줄 오른쪽에 `M/D 지급일로`(`cash-tx-dividend-date-btn`, secondary 알약 24px·히트 40px). 누르면 날짜만 바뀌고(금액·계좌·메모·반영 불변) ✓·회색·면 없음 `aria-disabled`(`data-state=applied`), 다시 눌러도 변화·GA 0, 날짜를 직접 바꾸면 준비 상태. 종목 선택만으로 날짜 불변. 추정·미래·1월~첫 지급 전·해외 USD·엔화·비상장·상장폐지·조회 중·실패는 버튼 DOM 0(날짜 칸 높이·폭 불변). 누른 뒤 과거 날짜 질문·동기화 경고는 직접 입력과 같다. GA `feature_use{category:cash_dividend_date}`(category만). 계좌 기본값: 계좌 칸이 빈칸이거나 규칙 값일 때 종목 증권사(1곳)와 기관명이 정확히 같은 현금 계좌로 채움(`cash-tx-account[data-autofill=broker]`, 새 문구 0) — 직접 고른 계좌·계좌 고정 진입(현금 탭 칩·계좌 입출금 화면·배당 칩+현금 1개)은 불변, 매칭 없는 종목으로 바꾸면 규칙 값은 빈칸, 금액 > 0이고 통화가 바뀌는 후보면 계좌·금액 통화 불변. 계좌 요약 상자(`cash-tx-account-summary`)는 grid 높이 펼침(직접 선택 포함). 네트워크는 기존 `/api/finance/dividend?ticker&type&excd`만, 저장 레코드·`cashTxTags` 형식 불변. 자동: `forms/asset-update/input/__tests__/cash-tx-*-5169.test.ts`·`lib/asset/__tests__/broker-cash-default-5169.test.ts`·`lib/finance/__tests__/dividend-date-5169.test.ts`·`views/activity/__tests__/dividend-query-args-5169.test.ts`
 - 👤 **320 거래 행(5.152 #302 A)**: 360 미만(`max-[360px]:`)에서 현금 거래 행이 코인 행과 같은 배치 — 금액·삭제 첫 줄 오른쪽, 날짜·메모 둘째 줄(아이콘 오른쪽 선). 9자리 출금 `−123,456,789원`+메모에서 날짜·금액 겹침 0·가로 넘침 0, 360 이상 배치 불변
@@ -143,8 +147,10 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - ⚙ **자산 파생 항목 판정**(AC2): `getAssetDrivenHighlights`는 `common`(연말정산·건강보험료) 전용 항목을 제외한다.
 - ⚙ **월 단위 dismiss**(AC4): `STORAGE_KEYS.taxNotice` = `{ dismissedMonth: "YYYY-MM" }`(KST). 같은 달 재방문 미노출, 달이 바뀌면 재노출
 - ⚙ **태그 매칭**(AC1): 상가(`realEstate.type==="commercial"`)→business, 부동산 보유→realestate, `category==="foreign" || currency!=="KRW"`→foreign, irp/isa/pension→pension, `mortgage-home`→loan, 현금 보유→cash
+- ⚙ **5.218 #460 주식 태그 정정**: 2/28·8/31 국내 상장주식 대주주 예정신고 tags=`["domestic"]`(해외만 보유자 제외·국내 보유자는 유지), `TAX_TAG_LABEL.stock`="주식"(domestic=국내주식, foreign=해외주식). 5/31 양도세 칩은 "주식"·"해외주식". 12월 홈 팁 입력은 main과 동일. 테스트 `config/__tests__/tax-tag-5218.test.ts`
 - ⚙ **해외주식 실현차익**(AC6·AC7): `computeForeignRealizedGain`이 거래 로그를 날짜순 replay(`computeNewPosition` 재사용)해 당해 매도분 손익을 KRW 통산. 250만원 초과 시 이듬해 5월 신고 대상 표기. 매수 로그·체결 환율 누락 시 현재 평단·환율 폴백 + "추정" 표기. 거래 로그 없거나 당해 매도 0건이면 `null`(미표시). 국내주식(KRW)은 집계 제외
 - ⚙ **#436(5.207) 실현손익 정확도**: 기록 이전 보유분은 현재 보유에서 역산(estimated=false), 환율 없는 수량 위 환율 있는 매수는 체결 환율로 채우고 추정, 원가 불명 매도는 합산 제외+`N건` 표시(세금 카드·시뮬 합계 카드), irp/isa/pension 종목은 집계·후보 제외. 테스트 `tax-sim-436.test.ts`
+- 👤 **새해 연도 전환(5.213, #448)**: 실현손익 카드 연도 = 1~5월 작년/6~12월 올해(5/31=작년·6/1=올해). 닫힌 연도(1~5월)는 `${gainYear+1}년 5월 … 확정신고 대상`·이내면 `신고 대상이 아닙니다`('연말까지…' 없음), 12월은 현행 그대로. 작년 매도 0이면 올해 기준 카드로 폴백(작년·올해 둘 다면 작년만). 자동 `tax-realized-year.test.tsx`
 - 👤 **캘린더 뷰**: `내 세금`/`전체` 필터, 현재 월 강조·자동 스크롤, 카드 `Collapsible` 상세, 하단 면책 문구 항상 노출
 - ⚙ **이번 달 정렬(#4.92)**: 세금 화면 이번 달 섹션은 마감 지난 항목(`dueEndDate` < 오늘)을 아래로(`sortPastDueLast`, 12/16 첫 카드 ≠ 종부세, 12/31 당일은 지남 아님). 새 칩·문구 없음
 - ⚙ **홈 배너 정렬·마감 필터(#4.29)** — `getAssetDrivenHighlights`는 **이번 달 우선 → 같은 달 내 high 우선**(종전 severity 우선이라 다음 달 high가 이번 달 일정을 밀어내던 문제). 이번 달 항목 중 `dueLabel` 마지막 `M/D`(`dueEndDate`)가 오늘보다 이전이면 제외, 날짜 없는 라벨("2월 급여"·"시행 예정")은 월말까지 유지
@@ -244,6 +250,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - ⚙ **기간 전환 경합(#4.73 D1, #137)** — 주식 범위에서 일·주·월·연을 어떤 순서·속도로 눌러도(예: `연` 직후 0.3초 안 `주`) 제목 기간 = 구간 날짜 = 금액 기간 = 글줄 기간. `profit-chart.tsx` ref·daily 조회는 `profit-fetch-gate.ts` `beginLatestFetch`(다른 key면 이전 요청 abort, 늦은 응답·진행 콜백 버림, 같은 key 재실행은 보존). Hero 계산식 diff 0(A14). 자동 `profit-fetch-gate.test.ts`(수정 전 main 재현 포함)
 - 👤 **자산 변화 › 주식 시장 타일(#4.88 #172, 옛 #4.73 글줄 대체, `change-market-entry`)** — Hero 카드 바로 아래 형제 단일 타일(`change-market-entry-button`, 값 `change-market-entry-value`, 헤어라인·지수 글줄 0). 값 접두 일 `하루`·주 `1주`·월 `1개월` + 도착 화면과 같은 지수 값(375는 첫 시장 1개, 640+는 두 지수). **연 탭(#4.78)은 값 없이 `올해 지수와 나란히 보기`**(`data-period="ytd"`, 지수 조회 0). 비교 종목 0이면 타일 0, 로딩은 값 자리 스켈레톤(CLS 0). 누르면 범위·기간을 기억하고 이동 → 뒤로 시 주식·기간 복원. 새 chip 없음. 면·radius는 상세·주식 타일과 동일(`ToolTile`)
 - 👤 **변화 원인 6항목(#4.34, 대표 수정 2026-10-29)** — 월·연 탭 공통 순서 시세 변동 → 평가 갱신 → 환율 효과 → 순유입 → **대출**(`cause-row-loan`, 항상 ≤ 0) → 기록 안 된 변화, 0원 숨김. 대출 = 기록 안 된 변화 U가 음수일 때만 −min(|U|, 대출 순증 + 이자 추정(현재 잔액×금리×일수/365)), 이자 포함 시 예측 배지. 대출과 기록 안 된 변화는 반대 부호가 아니다. 순유입은 기록된 출금↔기록된 매수·상환 ±3일 짝짓기만 상쇄(짝 없는 출금은 순유입 −). 현금 거래가 있는 구간은 입출금 안내 없음
+- 👤 **1월 연 결산 입구(#5.218 #459)** — 오늘(KST) 1/1~1/10 + 월 탭 직전 해 12월 선택 + 연 탭이 닫힌 결산일 때만 하단 카드 맨 위 `year-entry-row`(`{YYYY}년 결산 보기`). 누르면 연 탭, Hero `YYYY년 결산`. 11월 선택·1/11·12/31까지는 행 없음(출력 main 동일). GA `year_settle_entry` 1회. 저장·전송 0
 - 👤 **연 탭 올해 결산(#5.124 #237, 구 연 탭 변화 원인 대체)** — 전체·연에서 Hero 아래 첫 블록 `year-settle`(제목 `year-settle-title` = `올해 결산`). 평면 6행 `cause-block[data-scope=year]`는 없다. 묶음 `year-settle-group-in`(넣은 돈 = 순유입)·`-grow`(불어난 돈 = 시세 변동+평가 갱신+환율 효과, 하위 2행 이상일 때만 `year-settle-grow-toggle` 펼침)·`-out`(빠져나간 돈 = 대출) → `cause-row-unrecorded` → `year-settle-cash-link`(기록 안 된 변화가 크고 입출금 기록 0·현금 계좌 ≥1·1월 초 아님, 도착 상세 › 현금) → `year-settle-period-row`(`1~N월`·N=1 `1월`·해 건너뜀 `N월 기록 전`, 2줄 `월 기록 전 기간 · M/D 기록까지`). 체인은 현행(`resolveYearChain` → 실시간)이고 앵커가 enrich가 아니면 첫 구간만 기간 행으로 뗀다 — 숨김 전 합 = `change-hero-delta`(보이는 행 합과의 차 ≤ 숨긴 행 수 × 9원), Hero 증감과 같은 `data-value` 행 없음. 결론 `year-settle-conclusion`은 넣은 돈·불어난 돈이 둘 다 양수·1~99%일 때만(비율·기간만, 금액 없음), 아니면 예측 섞임에서만 `year-settle-period-note`. 예측 배지·`0원`·`기록이 없던`·`올해 입출금을 기록하면` 없음
   - ⚙ 상태(`data-state`): measured(전년 12월 enrich 앵커, 기간 `올해`) / mixed / estimated-only(올해 enrich 월이 이번 달뿐 → `year-settle-empty` 안내 1줄만, GA 0) / first-year(직전 해 값 없음 — Hero 제목 `M/D 이후`·블록 `M/D 이후 결산`·`year-first-note`에 작년 말 순자산 넣기, 시작점 = 올해 가장 이른 enrich 월 기록 → 4.94 일별 → 7일 미만이면 블록 없음) / closed(1/1~1/10 — 제목 `YYYY년 결산` + `year-settle-head` `2025년 말 → 2026년 말 ±N`, 끝값 = 년도별 그 해 항목, 끝점 = 그 해 마지막 enrich 월 기록, Hero가 `올해 순자산이 기록되면…` 문구여도 뜸, 1/11부터 현행) / 올해 항목 없음 = 블록 없음 / 오류 = `cause-error`
   - ⚙ **꺼낸 돈(#5.149 #295)**: `income < 0`이면 첫 묶음 이름(`year-settle-group-in-name`)·도움말(`yearIncomeHint` income 인자)·블록 help(`yearHelpText`)가 모두 `꺼낸 돈`(0·양수·묶음 없음은 `넣은 돈`). 금액·부호·색·결론 문장 규칙 불변. 가이드 year-end 3단계에 `출금이 더 많은 해에는 '꺼낸 돈'으로 보여요`. 체크 도움말 6곳·거래 배지 `기록만`은 상세 거래 화면 항목 참조
@@ -455,6 +462,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - (2026-08-27: 도넛 차트(사각형→원형) 교체를 두 차례 시도했으나 실사용 확인 후 전면 롤백, 위 원래 구성으로 확정)
 
 ### F-IMPORT-EXPORT. 데이터 내보내기/가져오기
+- (5.219, #462) 동기화 연결(armed) 기기: 더보기 `데이터 가져오기` 파일 선택 뒤 확인창 `import-confirm`("이 파일로 바꿀까요?", 취소 기본 포커스, `바꾸기` destructive). 취소 → 적용·push 0·토스트 0. 미연결·웰컴 가져오기는 확인창 0(현행). 한계 고정 `__tests__/import-sync-5219.test.ts`, 확인창 `__tests__/import-confirm-5219.test.tsx`
 - 👤 JSON 내보내기→가져오기 라운드트립, 자산·스냅샷·옵션 보존
 - ⚙ `use-asset-import`, 스키마·`validate-reflection` 검증, 악성·손상 JSON 방어
 - ⚙ **내보내기 정합 가드(2026-08-06)** — 백업은 **localStorage**(`buildExportPayload`→`getAssetData`)를 뜨는데 화면은 **React state**를 렌더한다. 둘은 CRUD마다 `setAssetData`+`saveAssetData` 쌍으로 수동 정합되고, 같은 탭 pull은 `storage` 이벤트를 발화시키지 않아(브라우저 표준: 다른 탭만) 잠시 갈라질 수 있다. 그 순간 백업하면 **최신 기록이 빠진 파일**이 만들어지고 나중에 그걸로 복원하면 그대로 유실된다(실사례: 08-05 매수 2건이 빠진 백업, 25분 뒤 재백업은 정상). `exportAssetData(currentData?)`가 `isExportDataStale`(자산 5종+거래 4종 **건수** 비교, 파생필드 제외로 오탐 방지)로 감지되면 다운로드를 중단하고 `false` 반환 → 호출처 2곳(`use-data-export`·`home-tip-box.tsx`, 구 `backup-nudge.tsx`)이 `EXPORT_STALE_MSG` 토스트. **인자를 빼면 검사가 꺼진다** — 새 호출처는 반드시 화면 state를 넘길 것
@@ -866,7 +874,8 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 
 ### F-TAX-SEASON. 연말 세금 진입 (상세 허브 `세금 관리` 행·홈 세금 팁) — #4.45 #79, #4.83 문장 상자 → 타일, #5.170 상세·주식 `해외주식 세금` 타일(`stock-tool-tax`) 제거
 - ⚙ `isForeignTaxSeason` 10/31 false·11/1 true·12/31 true·1/1 false(KST 변환 포함), `isTaxSimCandidate`(국내·상폐·정지·수량0 제외)와 시뮬 `candidates` 판정 일치
-- 👤 **진입 A(#436)**: 11/1~12/31 + 시뮬 후보≥1 + 임박(0~6일) 일정 없음 → 허브 행 보조줄 `해외주식 연말 절세 시뮬레이션`, 누르면 시뮬 탭 직행(`taxEntryTarget`). 그 밖(10/31·1/1·국내만·연금계좌 해외·임박 일정)은 기존 보조줄·일정 탭. 날짜×보유 표 테스트 `tax-sim-436.test.ts`
+- 👤 **진입 A(#436, 5.211 개정)**: 11/1~12/31 + 시뮬 후보≥1 → 허브 행 제목 `연말 절세 시뮬레이션`, 누르면 시뮬 탭 직행(`taxEntryTarget`, 임박 일정이 있어도 시뮬). 보조줄은 `해외주식 · 세금 일정도 여기서` 또는 임박 첫 건 날짜(주황)+제목(`taxEntryImminentLine`). 그 밖(10/31·1/1·국내만·연금계좌 해외)은 제목 `세금 관리`·기존 보조줄·일정 탭. 시뮬 결과 카드 아래 `원화 환산:` 환율 1줄(후보 통화만, 기준일 있으면 `(M/D 기준)`), 하단 계산 기준 박스는 5줄. 날짜×보유 표 테스트 `tax-sim-436.test.ts`
+- 👤 **시뮬 숫자 표기(5.212)**: 환율 대체(매입 환율 없음) 후보가 1개 이상일 때만 환율 줄이 `매입은 저장된 환율(없으면 지금 환율)`(testId `tax-sim-fx-basis`). 320에서 환율 줄 2줄 이하
 - 👤 11/1~12/31·해외주식 보유여도 상세>주식 도구 타일에 `해외주식 세금` 타일 DOM 0(5.170). 세금 진입은 상세 허브 `detail-hub-tax-row`(→ `#tax` 일정 탭, #436 시즌 조건에서만 시뮬 탭)·홈 세금 팁(→ `#tax`). 세금 관리 시뮬레이터 탭은 세금 화면 안에서 그대로
 - 테스트: `src/lib/__tests__/tax-utils.test.ts`
 
