@@ -80,6 +80,7 @@ export function TaxYearEndSimulator({
   const fxDateLabel = /^\d{4}-\d{2}-\d{2}$/.test(exchangeRateDate)
     ? `(${Number(exchangeRateDate.slice(5, 7))}/${Number(exchangeRateDate.slice(8, 10))} 기준)`
     : "";
+  const hasRateFallback = sim.candidates.some((c) => c.rateFallback);
   const fxParts: string[] = [];
   if (candidateCurrencies.has("USD")) fxParts.push(`지금 환율 ${exchangeRates.USD.toLocaleString()}원${fxDateLabel}`);
   if (candidateCurrencies.has("JPY")) fxParts.push(`100엔 ${exchangeRates.JPY.toLocaleString()}원${candidateCurrencies.has("USD") ? "" : fxDateLabel}`);
@@ -103,7 +104,7 @@ export function TaxYearEndSimulator({
           </div>
           <p className={`text-2xl font-bold tabular-nums ${ASSET_THEME.important}`}>
             {formatCurrency(Math.round(result.taxKrw))}
-            {result.estimated && <span className="ml-1.5 text-sm font-medium text-muted-foreground">(추정)</span>}
+            {result.estimated && <span data-testid="tax-sim-result-estimated" className="ml-1.5 text-sm font-medium text-muted-foreground">(추정)</span>}
           </p>
           <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
             <span>{year}년 실현손익 {formatCurrency(Math.round(sim.baselineGainKrw))}</span>
@@ -120,7 +121,7 @@ export function TaxYearEndSimulator({
 
       {fxParts.length > 0 && (
         <p data-testid="tax-sim-fx-basis" className="text-xs text-muted-foreground tabular-nums break-keep">
-          원화 환산: 매입은 저장된 환율 · {fxParts.join(" · ")}
+          원화 환산: 매입은 저장된 환율{hasRateFallback ? "(없으면 지금 환율)" : ""} · {fxParts.join(" · ")}
         </p>
       )}
 
@@ -149,7 +150,7 @@ export function TaxYearEndSimulator({
                 </div>
                 <p className={`text-sm font-bold tabular-nums ${getProfitLossColor(previewGainKrw)}`}>
                   {previewGainKrw >= 0 ? "+" : ""}{formatCurrency(Math.round(previewGainKrw))}
-                  {c.estimated && <span className="ml-1 text-xs font-medium text-muted-foreground">(추정)</span>}
+                  {c.estimated && <span data-testid="tax-sim-row-estimated" className="ml-1 text-xs font-medium text-muted-foreground">(추정)</span>}
                 </p>
               </label>
 
