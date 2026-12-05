@@ -41,3 +41,23 @@ describe("ⓕ 앱 잠금·삭제 다이얼로그 히트 40px", () => {
     expect(dlg).not.toContain("bg-destructive");
   });
 });
+
+import { clearAllBackupHint } from "../delete-confirm";
+describe("ⓔ 모든 데이터 삭제 전 백업 권유", () => {
+  it("백업 이력 없음 + 미연결: '아직 백업하지 않았어요'로 강조", () => {
+    expect(clearAllBackupHint({ lastBackupAt: null, synced: false })).toBe("아직 백업하지 않았어요. 삭제하기 전에 '데이터 백업'으로 파일을 저장해 두세요.");
+  });
+  it("백업 이력 있음·동기화 연결: 일반 권유(연결 기기에 '백업 안 함' 단정 0)", () => {
+    const general = "필요하면 삭제하기 전에 '데이터 백업'으로 파일을 저장해 두세요.";
+    expect(clearAllBackupHint({ lastBackupAt: "2026-12-01T00:00:00Z", synced: false })).toBe(general);
+    expect(clearAllBackupHint({ lastBackupAt: null, synced: true })).toBe(general);
+  });
+  it("다이얼로그가 문장을 되돌릴 수 없음 문장 뒤·동기화 보존 문장 앞에 두고, 닫힘 상태에서는 읽지 않는다", () => {
+    const i = settings.indexOf("이 작업은 되돌릴 수 없습니다.");
+    const h = settings.indexOf("clearAllBackupHint(");
+    const sync = settings.indexOf("동기화 데이터는 보존되어");
+    expect(i).toBeLessThan(h);
+    expect(h).toBeLessThan(sync);
+    expect(settings).toContain("{showClearDialog && clearAllBackupHint(");
+  });
+});

@@ -32,7 +32,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { clearAssetData, clearPhysicalAssets, clearUserCaches, STORAGE_KEYS } from "@/lib/asset/asset-storage";
 import { clearStockLabels } from "@/lib/asset/stock-labels";
 import { clearCashTxTags } from "@/lib/asset/cash-tx-tags";
-import { clearBackupStatus } from "@/lib/asset/backup-status";
+import { clearBackupStatus, readLastBackupAt } from "@/lib/asset/backup-status";
+import { clearAllBackupHint } from "@/lib/delete-confirm";
 import { clearAssetRefreshStatus } from "@/lib/asset/asset-refresh-status";
 import { APP_VERSION } from "@/config/app-version";
 import { InlineSelector } from "../layout/ui/inline-selector";
@@ -300,7 +301,8 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
           <AlertDialogHeader>
             <AlertDialogTitle>정말 모든 데이터를 삭제하시겠습니까?</AlertDialogTitle>
             <AlertDialogDescription>
-              이 작업은 되돌릴 수 없습니다. 모든 자산 데이터가 영구적으로 삭제됩니다.
+              이 작업은 되돌릴 수 없습니다. 모든 자산 데이터가 영구적으로 삭제됩니다.{" "}
+              {showClearDialog && clearAllBackupHint({ lastBackupAt: readLastBackupAt(), synced: cs.status !== "none" })}
               {cs.status !== "none" && " 기기 동기화 연결도 끊어집니다. 동기화 데이터는 보존되어 재연결 시 복구할 수 있습니다."}
               {showClearDialog && !isTrialMode() && readPushPrefs().on && " 알림도 꺼집니다."}
             </AlertDialogDescription>
