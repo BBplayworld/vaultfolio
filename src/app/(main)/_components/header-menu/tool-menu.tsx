@@ -369,7 +369,7 @@ export function ToolMenuPage() {
             <div className="flex flex-col items-center gap-3 space-y-2">
               <Label className="text-sm font-medium flex items-center gap-1.5">
                 {sharePin.length === 4 ? <Lock className="size-3.5 text-primary" /> : <Unlock className="size-3.5 text-muted-foreground" />}
-                비밀번호 <span className={`${ASSET_THEME.importantText} font-semibold`}>(4자리, 필수)</span>
+                PIN <span className={`${ASSET_THEME.importantText} font-semibold`}>(4자리, 필수)</span>
               </Label>
               <InputOTP
                 ref={otpRef}
