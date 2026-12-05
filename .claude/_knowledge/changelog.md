@@ -7,7 +7,7 @@
 ## 2026-12-06 (5.232)
 ### 성적표 종목 행 막대 시작 x 정렬 (issue-5.232, #489, risk:low)
 - 왜: % 열이 `minmax(3.625rem,auto)`라 행마다 열 폭이 달라 막대 시작 x가 어긋났다(320 156.0 vs 152.1, 375 187.0 vs 183.1)
-- `stock-label-block.tsx` % 열을 `4rem` 고정 + `justify-self-end`(넘치면 왼쪽으로, ›와 겹침 0). 사용처는 asset-report-view 1곳뿐(홈 '내 종목' 별개). 문구·저장 diff 0
+- `stock-label-block.tsx` % 열 폭을 목록 전체 행의 % 최대 글자 수 기준 공통 값(`rateColWidth`: 6자 이하 3.625rem=main 최소, 그 이상 Nch)으로 통일 + `justify-self-end`. 4rem 고정은 332px에서 이름 1→2줄(C186)이라 폐기. 사용처는 asset-report-view 1곳뿐(홈 '내 종목' 별개). 문구·저장 diff 0
 
 ## 2026-12-06 (5.231)
 ### 아이콘 버튼 히트영역 40px 확장·간편 공유 안내 외톨이 줄바꿈 (issue-5.231, #487, risk:low)

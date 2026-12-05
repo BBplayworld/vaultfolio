@@ -21,7 +21,7 @@ vi.mock("@/hooks/use-stock-labels", () => ({
 vi.mock("../performance-hub", () => ({ useDividendAnnualTotals: () => h.div }));
 vi.mock("../../../layout/navigation/navigation-context", () => ({ useAssetNavigation: () => ({ navigate: () => {} }) }));
 
-import { AxisPanel, planDraftDirty, planFromDraft, ReviewSheet, StockLabelBlock, type PlanDraft } from "../stock-label-block";
+import { AxisPanel, rateColWidth, planDraftDirty, planFromDraft, ReviewSheet, StockLabelBlock, type PlanDraft } from "../stock-label-block";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { boardScale, buildAxisGroups, buildBoardRows } from "@/lib/asset/grow-board";
@@ -120,10 +120,16 @@ describe("① 종합 카드", () => {
       expect(chevron).toContain("self-center");
     }
   });
-  it("수익률 열은 4rem 고정 — 행마다 막대 시작 x 동일(5.232), 넘치면 왼쪽으로(›와 겹침 0), 줄바꿈 없음(#254)", () => {
+  it("rateColWidth — 6자 이하는 3.625rem(main 최소), 7자 이상은 최대 글자 수만큼(5.232)", () => {
+    expect(rateColWidth([{ rate: 8.8 }, { rate: -12.3 }, { rate: null }])).toBe("3.625rem");
+    expect(rateColWidth([{ rate: 8.8 }, { rate: 645.3 }])).toBe("7ch");
+    expect(rateColWidth([])).toBe("3.625rem");
+  });
+  it("수익률 열은 목록 공통 폭 변수 — 행마다 막대 시작 x 동일(5.232), 줄바꿈 없음(#254)", () => {
     const html = render(SIX, mk({}));
     const btn = html.match(/<button[^>]*data-testid="grow-row-toggle"[^>]*>/)![0];
-    expect(btn).toContain("_4rem_0.875rem]");
+    expect(btn).toContain("_var(--rate-w)_0.875rem]");
+    expect(btn).toContain("--rate-w:");
     expect(btn).not.toContain("auto)");
     expect(html).toContain("justify-self-end whitespace-nowrap");
     expect(html.match(/data-testid="grow-row-rate"[^>]*class="[^"]*whitespace-nowrap/)).not.toBeNull();

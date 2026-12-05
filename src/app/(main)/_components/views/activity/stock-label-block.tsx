@@ -445,8 +445,16 @@ export function ReviewSheet({ row, labels, nowMs, planOpen, onPlanOpen, onChoose
 
 // ─── ② 내 종목 행 ───────────────────────────────────────────────────
 
-function BoardRowItem({ row, scale, open, onToggle, children }: {
+/** % 열 폭 — 목록 전체 행의 % 문자열 최대 글자 수 기준으로 통일해 막대 시작 x를 행마다 같게 한다(5.232).
+ *  6자 이하(+645.3% 미만)는 기존 최소 3.625rem 그대로, 그 이상은 글자 수만큼 늘린다. */
+export function rateColWidth(rows: { rate: number | null }[]): string {
+  const n = rows.reduce((m, r) => Math.max(m, r.rate === null ? 1 : pctText(r.rate).length), 0);
+  return n <= 6 ? "3.625rem" : `${n}ch`;
+}
+
+function BoardRowItem({ row, scale, rateW, open, onToggle, children }: {
   row: BoardRow;
+  rateW: string;
   scale: { lo: number; hi: number };
   open: boolean;
   onToggle: () => void;
@@ -473,7 +481,8 @@ function BoardRowItem({ row, scale, open, onToggle, children }: {
         aria-controls={sheetId}
         aria-label={`${row.name}, 보유 ${row.holdText}, ${own ? "매입가 대비" : "평단 대비 수익률"} ${row.rate === null ? "없음" : pctText(row.rate)}${row.due ? ", 점검 차례" : ""}`}
         onClick={onToggle}
-        className={`-mx-2 grid w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_4.5rem_4rem_0.875rem] items-center gap-x-2 gap-y-0.5 px-2 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 max-[360px]:grid-cols-[minmax(0,1fr)_3rem_4rem_0.875rem] ${open ? "rounded-t-lg bg-foreground/6" : "rounded-lg hover:bg-muted/40"}`}
+        style={{ "--rate-w": rateW } as React.CSSProperties}
+        className={`-mx-2 grid w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_4.5rem_var(--rate-w)_0.875rem] items-center gap-x-2 gap-y-0.5 px-2 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 max-[360px]:grid-cols-[minmax(0,1fr)_3rem_var(--rate-w)_0.875rem] ${open ? "rounded-t-lg bg-foreground/6" : "rounded-lg hover:bg-muted/40"}`}
       >
         <span className={`min-w-0 text-sm font-semibold text-foreground text-pretty break-keep ${own ? "col-span-2" : ""}`}>{row.name}</span>
         {own ? null : row.rate === null ? <span /> : <ZeroBar value={row.rate} scale={scale} className="h-2" />}
@@ -705,6 +714,7 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
   };
   const afterOf = pick ? (r: StockLabelReview) => pickAfterOf(pick, r.t, r.at) : undefined;
   const pickPanelId = `grow-pick-panel-${view}`;
+  const rateW = rateColWidth(rows);
 
   return (
     <div data-testid="grow-view" data-view={view} className={`grid gap-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200 ${view === "own" ? "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start" : "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start"}`}>
@@ -846,7 +856,7 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
               </h3>
               <ul data-testid="grow-rows">
                 {b.rows.map((row) => (
-                  <BoardRowItem key={row.key} row={row} scale={scale} open={openKey === row.key} onToggle={() => { setOpenKey(openKey === row.key ? null : row.key); setPlanOpenKey(null); }}>
+                  <BoardRowItem key={row.key} row={row} scale={scale} rateW={rateW} open={openKey === row.key} onToggle={() => { setOpenKey(openKey === row.key ? null : row.key); setPlanOpenKey(null); }}>
                     <ReviewSheet
                       row={row}
                       labels={labels}
