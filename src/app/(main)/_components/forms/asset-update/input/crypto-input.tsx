@@ -5,6 +5,7 @@ import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { useState, useEffect } from "react";
 import { countAssets, trackAssetSave } from "@/lib/analytics/ga";
 import { useForm } from "react-hook-form";
+import { FUTURE_DATE_MESSAGE, isBeyondEntryMax, kstTodayString, maxEntryDate } from "@/lib/asset/import-inherit";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
@@ -97,6 +98,11 @@ function CryptoForm({ editData, onClose }: CryptoFormProps) {
   };
 
   const onSubmit = async (data: Crypto) => {
+    const today = kstTodayString();
+    if (isBeyondEntryMax(data.purchaseDate, today, editData?.purchaseDate)) {
+      form.setError("purchaseDate", { message: FUTURE_DATE_MESSAGE });
+      return;
+    }
     setIsSubmitting(true);
     try {
       if (editData) {
@@ -296,7 +302,7 @@ function CryptoForm({ editData, onClose }: CryptoFormProps) {
             <FormItem>
               <FormLabel>매수일 *</FormLabel>
               <FormControl>
-                <Input type="date" className="w-full text-sm" {...field} />
+                <Input type="date" max={maxEntryDate(kstTodayString(), editData?.purchaseDate)} className="w-full text-sm" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

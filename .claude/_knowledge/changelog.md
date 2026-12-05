@@ -4,6 +4,11 @@
 
 ---
 
+## 2026-12-06 (5.233 B)
+### 자산 매입일·대출일 미래 날짜 차단 (issue-5.233, #492, risk:low)
+- 왜: 미래 매입일이면 올해 배당 합이 0원, 실물 매입이 결산 짝짓기에서 빠졌다(qa 재현). 입력 5곳(주식·코인·부동산·실물 매입일, 대출일)에 `max`=KST 오늘 + 제출 시 `isBeyondEntryMax` 검사·'오늘이나 그 이전 날짜를 골라 주세요'(`lib/asset/import-inherit.ts` `maxEntryDate`·`isBeyondEntryMax`·`FUTURE_DATE_MESSAGE`)
+- 기존 미래 날짜 데이터는 읽기·표시 그대로, 수정 시 원래 값까지는 허용(더 늦추면 차단). 읽기 스키마·저장 키 diff 0. 거래 역산 기준일은 미재현이라 제외
+
 ## 2026-12-06 (5.233 A)
 ### 작년 말 순자산 폼 검증 강화 (issue-5.233, #491, risk:low)
 - 폼 전용 `yearlyNetAssetInputSchema`(`lib/asset/yearly-input.ts`): 음수 허용·0 저장 차단·올해 연도 차단·연도 오류 한국어·기존 연도 안내 1줄. `NumberInput`에 opt-in `allowNegative`(이 폼만). 저장 키·읽기 스키마·addYearlyNetAsset·올해 자동 기록 diff 0

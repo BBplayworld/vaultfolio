@@ -4,6 +4,7 @@ import { useReturnFocusOnClose } from "@/lib/restore-focus";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { countAssets, trackAssetSave } from "@/lib/analytics/ga";
 import { useForm } from "react-hook-form";
+import { FUTURE_DATE_MESSAGE, isBeyondEntryMax, kstTodayString, maxEntryDate } from "@/lib/asset/import-inherit";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Loader2, Search, X } from "lucide-react";
@@ -331,6 +332,11 @@ function RealEstateForm({ editData, onClose }: RealEstateFormProps) {
   };
 
   const onSubmit = async (data: RealEstate) => {
+    const today = kstTodayString();
+    if (isBeyondEntryMax(data.purchaseDate, today, editData?.purchaseDate)) {
+      form.setError("purchaseDate", { message: FUTURE_DATE_MESSAGE });
+      return;
+    }
     setIsSubmitting(true);
     try {
       if (editData) {
@@ -625,7 +631,7 @@ function RealEstateForm({ editData, onClose }: RealEstateFormProps) {
             <FormItem>
               <FormLabel>매입일 *</FormLabel>
               <FormControl>
-                <Input type="date" className="w-full text-sm" {...field} />
+                <Input type="date" max={maxEntryDate(kstTodayString(), editData?.purchaseDate)} className="w-full text-sm" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

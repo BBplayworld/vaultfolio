@@ -20,6 +20,19 @@ export const prevDateStr = (dateStr: string): string => new Date(new Date(dateSt
 /** 새 종목 매수일 입력 기본값 = 올해 1월 1일. 사용자가 고칠 수 있다 */
 export const defaultNewPurchaseDate = (today: string = kstTodayString()): string => resyncNewPurchaseDate(today);
 
+/** 자산 매입일·대출일 입력 차단 문구(#492) — 스크린샷 새 날짜 줄(new-date-row)과 같은 문구 */
+export const FUTURE_DATE_MESSAGE = "오늘이나 그 이전 날짜를 골라 주세요";
+
+/** 자산 입력 날짜 칸의 상한(KST 오늘). 수정 시 기존 값이 미래면 그 값까지는 유지 허용(기존 데이터 읽기·수정 보존) */
+export function maxEntryDate(today: string, original?: string): string {
+  return original && original > today ? original : today;
+}
+
+/** 상한을 넘는 날짜인지(빈 값·형식 오류는 스키마가 처리) */
+export function isBeyondEntryMax(value: string | undefined, today: string, original?: string): boolean {
+  return !!value && value > maxEntryDate(today, original);
+}
+
 /** 빈 값·형식 오류·달력에 없는 날짜(2026-13-45)·오늘 이후 날짜는 불가(오늘이나 그 이전만) */
 export function isValidNewPurchaseDate(v: string, today: string): boolean {
   return isRealCalendarDate(v) && v <= today;

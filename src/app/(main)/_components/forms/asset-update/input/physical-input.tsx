@@ -7,6 +7,7 @@
 import { useReturnFocusOnClose } from "@/lib/restore-focus";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { FUTURE_DATE_MESSAGE, isBeyondEntryMax, kstTodayString, maxEntryDate } from "@/lib/asset/import-inherit";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -44,6 +45,11 @@ function PhysicalForm({ editData, onClose }: { editData?: PhysicalAsset; onClose
   });
 
   const onSubmit = async (data: PhysicalAsset) => {
+    const today = kstTodayString();
+    if (isBeyondEntryMax(data.purchaseDate, today, editData?.purchaseDate)) {
+      form.setError("purchaseDate", { message: FUTURE_DATE_MESSAGE });
+      return;
+    }
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
@@ -149,7 +155,7 @@ function PhysicalForm({ editData, onClose }: { editData?: PhysicalAsset; onClose
             <FormItem>
               <FormLabel>매입일 *</FormLabel>
               <FormControl>
-                <Input data-testid="physical-purchase-date" type="date" className="w-full text-sm" {...field} />
+                <Input data-testid="physical-purchase-date" type="date" max={maxEntryDate(kstTodayString(), editData?.purchaseDate)} className="w-full text-sm" {...field} />
               </FormControl>
               <FormDescription className={HELP}>오래전에 사셨다면 실제 구매일을 골라 주세요. 결산에 반영돼요.</FormDescription>
               <FormMessage />
