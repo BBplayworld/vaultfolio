@@ -1,5 +1,6 @@
 "use client";
 
+import { isValidFxRate, isValidExchangeResponse } from "@/lib/finance/fx-guard";
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { AssetData, RealEstate, PhysicalAsset, Stock, Crypto, Cash, Loan, YearlyNetAsset, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot, AssetSnapshots, SnapshotGrade, Transaction, CashTransaction, LoanTransaction, CryptoTransaction } from "@/types/asset";
 import { archiveDailySnapshots } from "@/lib/asset/snapshot-archive";
@@ -546,6 +547,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
 
   // 환율 state + localStorage 갱신
   const updateExchangeRate = useCallback((currency: "USD" | "JPY", rate: number, date?: string) => {
+    if (!isValidFxRate(rate)) return; // 비유한수·0 이하는 거부, 기존 값 유지 (#476)
     setExchangeRatesState(prev => {
       const newRates = { ...prev, [currency]: rate };
       exchangeRatesRef.current = newRates;
@@ -586,11 +588,11 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     try {
       const res = await fetch("/api/finance?type=exchange");
       const data = await res.json();
-      if (data && !data.error) {
+      if (isValidExchangeResponse(res.ok, data)) {
         // 서버 2일치 이력을 로컬에 보충(없는 날짜만) — 미접속 기기에서도 전날 환율 확보
         if (data.history) mergeExchangeHistory(data.history);
         updateExchangeRate("USD", data.USD, data.updated_at ?? todayStr); // exchangeSyncDate=today 기록
-        if (data.JPY) updateExchangeRate("JPY", data.JPY);
+        if (isValidFxRate(data.JPY)) updateExchangeRate("JPY", data.JPY);
       }
     } catch (e) {
       if (!silent) notify.info(MSG.EXCHANGE_SYNC_FAILED, EXCHANGE_TOAST_ID);

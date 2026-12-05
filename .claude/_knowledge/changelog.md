@@ -4,6 +4,11 @@
 
 ---
 
+## 2026-12-06 (5.226)
+### 환율 응답 가드 (issue-5.226, #476, risk:low)
+- 왜: `/api/finance?type=exchange`가 503 등으로 `{}`를 주면 USD가 undefined로 state·localStorage에 저장돼 `toLocaleString` 크래시
+- `syncTodayExchangeRate`는 res.ok + USD 유한 양수일 때만 반영, `updateExchangeRate`는 비유한수·0 이하 거부(기존 값 유지·sync 날짜 미기록 → 재조회 가능). 공용 `src/lib/finance/fx-guard.ts`(`isValidFxRate`·`isValidExchangeResponse`). 저장 키·스키마·서버 전송 diff 0
+
 ## 2026-12-06 (5.223)
 ### 보안 화면 용어·히트 정돈 (issue-5.223, #468, risk:low)
 - 왜: 5.220이 같은 화면에 '비밀번호'와 'PIN' 두 이름을 만들었고, 확인창 설명 줄바꿈 지적(C25)이 매 릴리스 반복됐다
