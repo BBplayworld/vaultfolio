@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-05 21:00 KST** · 운영 최신 **v5.216**(main 78e0727, 5.219 #462 가져오기 확인창 — 운영 스모크 PASS, 반영 11:51Z) · v5.215(25f9e59) 운영 스모크 PASS · v5.214(306571e) 운영 스모크 PASS · v5.213(43c56d9) 운영 스모크 PASS · v5.212 운영 스모크 PASS · 열린 릴리스 **5.210**(#440+#450 PR #443, 12-18 판독 후) · UI5 종결(재현 0/18)
+> **마지막 갱신: 2026-12-05 21:25 KST** · 운영 최신 **v5.216**(main 78e0727, 5.219 #462 가져오기 확인창 — 운영 스모크 PASS, 반영 11:51Z) · v5.215(25f9e59) 운영 스모크 PASS · v5.214(306571e) 운영 스모크 PASS · v5.213(43c56d9) 운영 스모크 PASS · v5.212 운영 스모크 PASS · 열린 릴리스 **5.210**(#440+#450 PR #443, ⓓ 판정 불가→지금 머지 절차: main 병합 중) · **5.221**(#464 개발) · UI5 종결(재현 0/18)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -24,6 +24,8 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
+| **5.220** (이슈 생성 예정) | 저장 보호 묶음(거부 기기 백업 안내·미동기화 가져오기 확인·연결 끊기 확인·PIN 분실·삭제 전 백업·동기화 창 40px) | 5.210 머지 직후 착수 · risk:medium | 대기 |
+| **5.221** [#464](https://github.com/BBplayworld/vaultfolio/issues/464) | 항목 1개 상세 정리(UI3)·B3/B4·A7 잔여·다크 삭제 버튼 대비·로고 실패 처리 | **development** 21:25 · risk:low · [ceo-d-2115-ga](issues/_discovery/2026-12-05-run/ceo-d-2115-ga.md) | 개발 → qa·UI 검수 → CEO (목표 ≤12/12) |
 | **5.219** [#462](https://github.com/BBplayworld/vaultfolio/issues/462) | 동기화 연결 기기에서 백업 가져오기 전 확인창(데이터 손실 완화) | **development** 21:10 · risk:medium(CEO 승인) · [ceo-d-2200b](issues/_discovery/2026-12-05-run/ceo-d-2200b.md) | 개발 완료([PR #463](https://github.com/BBplayworld/vaultfolio/pull/463), b5ed64c) → UI 수정(9750194)·UI 승인 → qa 재판정 PASS → CEO 승인 risk:medium → **v5.216 머지 12-05**(78e0727) | 운영 스모크 PASS |
 | **5.218** [#459](https://github.com/BBplayworld/vaultfolio/issues/459)+[#460](https://github.com/BBplayworld/vaultfolio/issues/460) | 1월 결산 화면→연 결산 입구(1/1~1/10만) + 세금 일정 주식 태그 오표기 | **development** 20:20 · risk:low · [ceo-d-2110](issues/_discovery/2026-12-05-run/ceo-d-2110.md) | B 재현 확인 → A 9ada566·B 251e92e 개발 완료([PR #461](https://github.com/BBplayworld/vaultfolio/pull/461)) → qa PASS → UI 승인 → CEO 승인 risk:low → **v5.215 머지 12-05**(25f9e59) | 운영 스모크 PASS |
 | **5.217** [#457](https://github.com/BBplayworld/vaultfolio/issues/457) | 날짜·연도 KST 계산 통일(A8 잔여+A7 축소, 출력 diff 0) | **development** 20:40 · risk:low · [ceo-d-2030](issues/_discovery/2026-12-05-run/ceo-d-2030.md) | 개발 완료([PR #458](https://github.com/BBplayworld/vaultfolio/pull/458), 462865e) → qa PASS → CEO 승인 risk:low → **v5.214 머지 12-05**(306571e) | 운영 스모크 PASS |
