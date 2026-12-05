@@ -174,7 +174,7 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
 
   const handleAuthSubmit = async () => {
     if (authPin.length !== 4) {
-      toast.error("PIN 번호 4자리를 입력해주세요.");
+      toast.error("PIN 4자리를 입력해주세요.");
       return;
     }
     if (authMode === "enable") {
@@ -186,7 +186,7 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
     } else {
       const ok = await verifyPwaAuthPin(authPin);
       if (!ok) {
-        toast.error("비밀번호가 일치하지 않습니다.");
+        toast.error("PIN이 일치하지 않습니다.");
         track("app_lock", { method: "disable", result: "pin_mismatch" });
         setAuthPin("");
         setTimeout(() => otpRef.current?.focus(), 100);
@@ -300,7 +300,7 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>정말 모든 데이터를 삭제하시겠습니까?</AlertDialogTitle>
-            <AlertDialogDescription className="text-pretty break-keep">
+            <AlertDialogDescription>
               이 작업은 되돌릴 수 없습니다. 모든 자산 데이터가 영구적으로 삭제됩니다.{" "}
               {showClearDialog && clearAllBackupHint({ lastBackupAt: readLastBackupAt(), synced: cs.status !== "none" })}
               {cs.status !== "none" && " 기기 동기화 연결도 끊어집니다. 동기화 데이터는 보존되어 재연결 시 복구할 수 있습니다."}
@@ -323,17 +323,17 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
               <ShieldCheck className="size-5 text-primary" />
               {authMode === "enable" ? "앱 잠금 설정 (App Lock)" : "앱 잠금 해제"}
             </DialogTitle>
-            <DialogDescription className="text-pretty break-keep">
+            <DialogDescription>
               {authMode === "enable"
                 ? APP_LOCK_ENABLE_DESC
-                : "현재 비밀번호를 입력하여 앱 잠금을 해제합니다."}
+                : "현재 PIN을 입력하여 앱 잠금을 해제합니다."}
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col items-center justify-center space-y-4 py-4">
             <div className="flex flex-col items-center gap-3 space-y-2">
               <Label className="text-sm font-medium">
-                비밀번호 (4자리)
+                PIN (4자리)
               </Label>
               <InputOTP ref={otpRef} maxLength={4} value={authPin} onChange={setAuthPin}>
                 <InputOTPGroup>

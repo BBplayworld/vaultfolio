@@ -153,7 +153,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
           <DialogTitle className="flex items-center gap-2">
             <Cloud className="size-5 text-primary" /> 기기 동기화
           </DialogTitle>
-          <DialogDescription className="text-left text-pretty break-keep">
+          <DialogDescription className="text-left">
             새 기기로 자산을 암호화해 옮기고(공유), 실시간으로 데이터를 일치시킵니다(지속 자동 동기화). {SYNC_MENU_SECURITY_DESC}
           </DialogDescription>
         </DialogHeader>
@@ -222,6 +222,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
             <div className="space-y-1.5">
               <Label className="text-sm flex items-center gap-1.5"><KeyRound className="size-3.5 text-primary" /> 금고 암호</Label>
               <Input
+                className="h-10"
                 type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)}
                 placeholder="금고 암호"
                 onKeyDown={(e) => { if (e.key === "Enter") doUnlock(); }}
@@ -231,10 +232,10 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
               <Checkbox checked={remember} onCheckedChange={(v) => setRemember(!!v)} />
               <span className="text-sm">이 기기 기억하기</span>
             </label>
-            <Button variant="brand" className="w-full" onClick={doUnlock} disabled={busy || !passphrase}>
+            <Button variant="brand" size="lg" className="w-full" onClick={doUnlock} disabled={busy || !passphrase}>
               {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Lock className="mr-2 size-4" />} 잠금 해제
             </Button>
-            <Button variant="ghost" size="sm" className="w-full text-sm text-muted-foreground" onClick={() => setConfirmForget(true)}>
+            <Button variant="ghost" size="sm" className="min-h-10 w-full text-sm text-muted-foreground" onClick={() => setConfirmForget(true)}>
               이 기기 연결 끊기(다른 금고로 새로 시작)
             </Button>
           </div>

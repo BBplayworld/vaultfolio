@@ -165,7 +165,7 @@ function RelinkDialog({ onClose }: { onClose: () => void }) {
             {step === "confirm" ? "끊긴 거래 다시 잇기" : result && result.rows > 0 ? "끊긴 거래를 다시 이었어요" : "끊긴 거래 다시 잇기"}
           </DialogTitle>
           {step === "confirm" && (
-            <DialogDescription className="text-sm text-muted-foreground text-pretty break-keep">
+            <DialogDescription className="text-sm text-muted-foreground">
               예전에 보유 현황을 맞출 때 종목이 새로 만들어지며 떨어진 거래예요. 이으면 거래내역에 다시 보이고 매수일이 첫 매수일로 바뀌어요
             </DialogDescription>
           )}
