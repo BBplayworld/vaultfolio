@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-06 (5.227)
+### 홈 7일 카드 x축 날짜 라벨 (issue-5.227, #478, risk:low)
+- 왜: 좁은 폭(<768)에서 `MM-DD (요일)`이 칸을 넘치거나 날짜 중간에서 접혔다
+- `dashboard.tsx` WeekTrendCard 라벨을 날짜/(요일) 2 span으로 분리(<768 2줄·11px, 375↑ 12px, md↑ 한 줄), 칸 `min-w-0`. textContent 불변
+- 요일 계산 `weekdayKo`(`getUTCDay`)로 기기 시간대 무관(KST 결과 불변). 저장·동기화·서버 전송 diff 0
+
 ## 2026-12-06 (5.226)
 ### 환율 응답 가드 (issue-5.226, #476, risk:low)
 - 왜: `/api/finance?type=exchange`가 503 등으로 `{}`를 주면 USD가 undefined로 state·localStorage에 저장돼 `toLocaleString` 크래시
