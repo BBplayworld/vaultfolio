@@ -406,11 +406,6 @@ export function getEventsForMonth(month: number): readonly TaxEvent[] {
   return TAX_EVENTS_BY_MONTH[month] ?? [];
 }
 
-/** 내 보유 태그와 교집합인 항목만 (common 포함 — 캘린더 "내 세금" 필터용) */
-export function getMyEvents(events: readonly TaxEvent[], tags: TaxTagReasons): TaxEvent[] {
-  return events.filter((e) => e.tags.some((t) => tags.has(t)));
-}
-
 export interface TaxEventMatch {
   event: TaxEvent;
   reasons: string[]; // 매칭 근거 문구 (예: ["상가·사무실 1건 보유"])
@@ -541,12 +536,6 @@ export function markTaxNoticeDismissed(): void {
   try {
     localStorage.setItem(STORAGE_KEYS.taxNotice, JSON.stringify({ dismissedMonth: currentMonthKst() }));
   } catch { /* ignore */ }
-}
-
-/** 홈 배너 노출 여부 — 이번 달 미닫힘 && 내 자산에서 파생된 일정이 1건 이상 */
-export function shouldShowTaxNotice(assetData: AssetData): boolean {
-  if (isTaxNoticeDismissed()) return false;
-  return getAssetDrivenHighlights(assetData).length > 0;
 }
 
 /** 상세 허브 세금 행 보조줄(#4.89) — 내 자산 파생 일정 1건. 없으면 null(기본 문구). 홈 팁 닫기와 무관 */

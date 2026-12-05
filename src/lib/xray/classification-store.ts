@@ -142,12 +142,3 @@ export function upsertClassifications(patches: Record<string, StockClassificatio
   store.updatedAt = new Date().toISOString();
   writeStore(store);
 }
-
-export function clearClassifications(): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* ignore */
-  }
-}

@@ -5,7 +5,6 @@ import {
   getAssetDrivenHighlights,
   isTaxNoticeDismissed,
   markTaxNoticeDismissed,
-  shouldShowTaxNotice,
   getYearEndTaxSimulation,
   simulateSelectedForeignSale,
   computeRebuyQuantity,
@@ -320,17 +319,6 @@ describe("tax-utils · 홈 배너 닫기 (AC4)", () => {
   it("다른 달에 닫은 기록은 이번 달 노출을 막지 않는다", () => {
     localStorage.setItem(STORAGE_KEYS.taxNotice, JSON.stringify({ dismissedMonth: "1999-01" }));
     expect(isTaxNoticeDismissed()).toBe(false);
-  });
-
-  it("닫으면 shouldShowTaxNotice가 false", () => {
-    const data = emptyData();
-    data.realEstate = [makeRealEstate({ type: "commercial" })];
-    markTaxNoticeDismissed();
-    expect(shouldShowTaxNotice(data)).toBe(false);
-  });
-
-  it("자산이 없으면 닫지 않아도 shouldShowTaxNotice가 false", () => {
-    expect(shouldShowTaxNotice(emptyData())).toBe(false);
   });
 });
 

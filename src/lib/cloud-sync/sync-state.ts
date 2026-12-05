@@ -77,10 +77,6 @@ export function setSyncedIds(ids: string[]): void {
   patch({ syncedIds: ids });
 }
 
-export function hasRemembered(): boolean {
-  return !!read().rememberedKey;
-}
-
 // masterBits(바이트) → 기기키로 암호화 보관
 export async function saveRememberedMaster(masterBits: Uint8Array): Promise<void> {
   const rememberedKey = await wrapSecret(toBase64(masterBits));

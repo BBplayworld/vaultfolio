@@ -80,9 +80,6 @@ export const loanTypes = [
   { value: "mortgage-other", label: "기타담보대출", shortLabel: "기타담보" },
 ] as const;
 
-// 대출 종류 표시 순서
-export const loanTypeOrder = loanTypes.map((t) => t.value);
-
 // 주식 카테고리
 export const stockCategories = [
   { value: "domestic", label: "국내주식", shortLabel: "국내" },
