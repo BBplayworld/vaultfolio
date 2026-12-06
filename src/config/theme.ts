@@ -297,10 +297,10 @@ export function cn(...classes: (string | undefined | false)[]): string {
 
 /**
  * 레이어(팝업·시트·대화상자) 안 내부 그룹 면 — 5.238 #513 전 레이어 통일. 면(#191c22) 위 `--foreground` 4% + 헤어라인·상단 하이라이트 inset, hover 7%.
- * 3단(면 → 그룹 → hover)을 넘겨 중첩 금지(그룹 안 그룹은 면 없이 구분선만). 알파 4%가 상한(Safari P3 밝게 보임). 레이어 내부 `dark:bg-muted`·`dark:bg-foreground/10|15` 직접 사용 금지
+ * 그룹 안 보조 글자(.text-muted-foreground)는 foreground/70으로 올려 그룹 위 ≥7:1(전역 --muted-foreground 불변). 3단(면 → 그룹 → hover)을 넘겨 중첩 금지(그룹 안 그룹은 면 없이 구분선만). 알파 4%가 상한(Safari P3 밝게 보임). 레이어 내부 `dark:bg-muted`·`dark:bg-foreground/10|15` 직접 사용 금지
  */
 export const LAYER_ACTION_DARK =
-  "dark:bg-foreground/[0.04] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.06),inset_0_1px_0_rgb(255_255_255/.05)] dark:hover:bg-foreground/[0.07]";
+  "dark:bg-foreground/[0.04] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.06),inset_0_1px_0_rgb(255_255_255/.05)] dark:hover:bg-foreground/[0.07] dark:[&_.text-muted-foreground]:text-foreground/70";
 /** 레이어 안 고스트 칩·보조/취소 버튼 — 투명 + inset ring white/12%, 누름 white/8% (색 없음) */
 export const LAYER_GHOST_DARK =
   "dark:bg-transparent dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.12)] dark:hover:bg-white/8 dark:active:bg-white/8";

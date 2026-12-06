@@ -10,7 +10,7 @@ const read = (rel: string) => readFileSync(path.join(C, rel), "utf8");
 describe("#383 다크 팝업 안쪽 면", () => {
   it("프롬프트 대화상자 선택 칸 = InlineSelector 다크 규약, 라이트 면·글자색은 기존 값", () => {
     const s = read("layout/ui/prompt-preview-dialog.tsx");
-    expect(s).toContain('"bg-background dark:bg-foreground/15 dark:ring-1 dark:ring-inset dark:ring-foreground/50 shadow-sm font-medium text-brand dark:text-foreground"');
+    expect(s).toContain('"bg-background dark:bg-brand/12 dark:ring-1 dark:ring-inset dark:ring-brand/40 shadow-sm font-medium text-brand dark:text-foreground"');
     // 인라인 color 스타일은 dark 변형을 덮으므로 제거(라이트 색은 text-brand = #5b6fbf 동일)
     expect(s).not.toContain("color: MAIN_PALETTE[0]");
   });
@@ -29,11 +29,11 @@ describe("#383 다크 팝업 안쪽 면", () => {
 
   it("스크린샷 미리보기 선택 행 6파일 = 다크 LAYER_ACTION_DARK(해제 행보다 위)", () => {
     for (const f of ["cash", "crypto", "loan"]) {
-      expect(read(`forms/asset-update/screenshot/${f}-screenshot-import.tsx`)).toContain('item.selected ? `bg-card ${LAYER_ACTION_DARK} border-border`');
+      expect(read(`forms/asset-update/screenshot/${f}-screenshot-import.tsx`)).toContain('item.selected ? `bg-card ${LAYER_ACTION_DARK} dark:ring-1 dark:ring-brand/40 border-border`');
     }
-    expect(read("forms/asset-update/screenshot/stock-screenshot-import.tsx")).toContain("`bg-card ${LAYER_ACTION_DARK} border-primary/20 shadow-sm`");
+    expect(read("forms/asset-update/screenshot/stock-screenshot-import.tsx")).toContain("`bg-card ${LAYER_ACTION_DARK} dark:ring-1 dark:ring-brand/40 border-primary/20 shadow-sm`");
     for (const f of ["trade-screenshot-import.tsx", "crypto-trade-screenshot-import.tsx"]) {
-      expect(read(`forms/trade/${f}`)).toContain('active ? `bg-card ${LAYER_ACTION_DARK} cursor-pointer`');
+      expect(read(`forms/trade/${f}`)).toContain('active ? `bg-card ${LAYER_ACTION_DARK} dark:ring-1 dark:ring-brand/40 cursor-pointer`');
     }
   });
 
@@ -43,7 +43,7 @@ describe("#383 다크 팝업 안쪽 면", () => {
     expect(dark).toContain("--card: oklch(0.225 0.012 265);");
     expect(dark).toContain("--popover: oklch(0.225 0.012 265);");
     const theme = readFileSync(path.resolve(__dirname, "../../../../../../config/theme.ts"), "utf8");
-    expect(theme).toContain('"dark:bg-foreground/[0.04] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.06),inset_0_1px_0_rgb(255_255_255/.05)] dark:hover:bg-foreground/[0.07]"');
+    expect(theme).toContain("dark:bg-foreground/[0.04] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.06),inset_0_1px_0_rgb(255_255_255/.05)] dark:hover:bg-foreground/[0.07]");
     for (const f of ["layout/floating/floating-add-button.tsx", "functions/cloud-sync/cloud-sync-menu-entry.tsx", "forms/trade/trade-input.tsx", "forms/trade/guards/delete-rollback-dialog.tsx", "forms/asset-update/input/cash-tx-input.tsx", "header-menu/notify-section.tsx"]) {
       expect(read(f)).not.toMatch(/dark:bg-muted(?![\w-])|dark:bg-muted\/\d+(?!.*hover)|dark:bg-foreground\/1\d/);
     }

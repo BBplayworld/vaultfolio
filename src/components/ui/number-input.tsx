@@ -131,7 +131,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
                 size="sm"
                 variant="secondary"
                 onClick={() => handleQuickAdd(btn.value)}
-                className="h-7 text-xs"
+                className="relative h-7 text-xs after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']"
               >
                 +{btn.label}
               </Button>
