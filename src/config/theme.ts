@@ -315,27 +315,5 @@ export const SEGMENT_PRESS = "seg-press";
 /** 다크 고스트(앱 전체, 5.238 #515: Button secondary 다크·직접 bg-secondary 버튼 공용) — 투명 + inset ring white/12%, 누름 white/8% (색 없음) */
 export const LAYER_GHOST_DARK =
   "dark:bg-transparent dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.12)] dark:hover:bg-white/8 dark:active:bg-white/8";
-/**
- * 레이어 안 아이콘 타일(5.238 #513) — 자산군별 고정 색(순환 아님, 화면 간 일관). MAIN_PALETTE 4색만: 주식·과거=파랑[0], 현금·실물=하늘[9], 코인·부동산=노랑[3], 대출·매수매도=빨강[1].
- * 빨강은 타일에만 쓴다(버튼 채움·글자 금지). 사용: style={{ "--tile": ASSET_TILE_COLOR.stock }} + className={LAYER_TILE_DARK}. 라이트는 기존 아이콘 단색 유지(다크 한정)
- */
-export const ASSET_TILE_COLOR = {
-  stock: MAIN_PALETTE[0],
-  yearly: MAIN_PALETTE[0],
-  cash: MAIN_PALETTE[9],
-  physical: MAIN_PALETTE[9],
-  crypto: MAIN_PALETTE[3].slice(0, 7),
-  realEstate: MAIN_PALETTE[3].slice(0, 7),
-  loan: MAIN_PALETTE[1],
-  trade: MAIN_PALETTE[1],
-} as const;
-/** 32px 타일·동심 radius 10·색 12% 틴트·아이콘은 색+white 20%(대비 ≥4:1). `--tile` 변수 필요 */
-export const LAYER_TILE_DARK =
-  "dark:flex dark:size-8 dark:items-center dark:justify-center dark:rounded-[10px] dark:bg-[color-mix(in_srgb,var(--tile)_12%,transparent)] dark:text-[color-mix(in_srgb,var(--tile)_80%,white)]";
-
-/** 라이트 타일(5.240 #521) — 같은 `--tile` 색 12% 틴트 면 + 아이콘 = 타일색 60%+검정 40%(대비 ≥4.5:1). 다크는 LAYER_TILE_DARK가 덮어쓴다 */
-export const LAYER_TILE_LIGHT =
-  "flex size-8 items-center justify-center rounded-[10px] bg-[color-mix(in_srgb,var(--tile)_12%,transparent)] text-[color-mix(in_srgb,var(--tile)_60%,black)]";
-
 /** 화면·본문 진입(5.238 #517) — fade + 6px, 280ms(globals.css .view-enter, motion은 no-preference 안). 옛 `slide-in-from-bottom-*` duration-300/500 값을 이 하나로 통일 */
 export const ENTER_VIEW = "view-enter";

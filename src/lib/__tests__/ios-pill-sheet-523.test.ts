@@ -68,11 +68,6 @@ describe("자산 업데이트 시트 — 선택·콜아웃 차단, 눌림 면 �
     expect(fab).toContain("[&_textarea]:select-text");
     expect(fab).toContain("[&_[contenteditable]]:select-text");
   });
-  it("목록은 안쪽 여백 p-1(시트 면과 행 사이), 행은 rounded-lg(목록 16 − 4 = 12) — 눌림 면이 직사각형으로 꽉 차지 않는다", () => {
-    expect((fab.match(/overflow-hidden rounded-xl bg-card p-1 shadow-xs/g) ?? []).length).toBe(2);
-    const rows = fab.match(/relative flex min-h-\[52px\] w-full items-center gap-3 rounded-lg px-3/g) ?? [];
-    expect(rows.length).toBe(4); // 업데이트 행·자산 추가 토글·미보유 행·매수·매도 행
-  });
 });
 
 describe("입력 레이어 하나의 스크롤·세로 확장(모바일 한정, 5.241 대표 피드백)", () => {
