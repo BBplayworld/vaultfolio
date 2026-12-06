@@ -231,7 +231,7 @@ export function ToolMenuPage() {
               <Upload className={MENU_ICON} />
               <div className="flex-1 min-w-0">
                 <span className={MENU_LABEL}>데이터 백업</span>
-                <p className={`text-sm mt-0.5 ${backupStale ? `${ASSET_THEME.importantText} font-medium` : "text-muted-foreground"}`}>
+                <p className={`text-sm mt-0.5 ${backupStale ? `${ASSET_THEME.warningText} font-medium` : "text-muted-foreground"}`}>
                   {lastBackup ? `마지막 백업: ${lastBackup}` : "아직 백업하지 않았습니다"}
                 </p>
               </div>

@@ -220,7 +220,7 @@ export function NotifySection() {
             <div className={`h-3.5 w-2/5 rounded ${SKELETON_FILL}`} />
           </div>
         ) : (
-          <p className={`${MENU_DESC} ${state === "denied" ? ASSET_THEME.importantText : ""}`}>
+          <p className={`${MENU_DESC} ${state === "denied" ? ASSET_THEME.warningText : ""}`}>
             {unready
               ? "준비 중이에요"
               : env === "needs-install"
@@ -370,7 +370,7 @@ export function NotifySection() {
           </DialogHeader>
           <div role="status" className="h-5 text-sm">
             {sel.length === 0 ? (
-              <span className={ASSET_THEME.importantText}>1개 이상 골라 주세요</span>
+              <span className={ASSET_THEME.warningText}>1개 이상 골라 주세요</span>
             ) : (
               <span data-testid="notify-target-count" className="text-muted-foreground tabular-nums">
                 {sel.length}개 선택
