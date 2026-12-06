@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-07 01:54 KST** · 열린 릴리스 **5.243 #527**(PR #528, CEO 반려 @28c8387 → warningText 전체 치환 재구현 중) · 정기 실행 01:53은 진행 중 오케스트레이션에 흡수 · 운영 **v5.240**(main 41464db, 5.242 #525 자산 업데이트 아이콘·하위 화면 흐름 통일 — **CEO 승인 머지(대표 위임) 01:13 KST**, 운영 스모크 PASS) · v5.239(e2331fc, 5.241 — 스모크 PASS) · v5.238(03ab046, 5.240 — 스모크 PASS) · v5.237(20187aa, 5.239 — 스모크 PASS) · v5.236(8050e5a, 5.238 — 스모크 PASS) · v5.235(6381fbf, 5.237 — 스모크 PASS) · v5.234~v5.224 스모크 PASS · **v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST** · 발굴 6차(사업): W52 결산 시즌 초안 qa PASS(게시는 대표 판단)
+> **마지막 갱신: 2026-12-07 02:08 KST** · 열린 릴리스 없음 · 운영 **v5.241**(main c920d82, 5.243 #527 주의 글자 warningText 통일 — **CEO 승인 머지(대표 위임) 02:06 KST**, 운영 스모크 진행 중) · v5.240(main 41464db, 5.242 #525 자산 업데이트 아이콘·하위 화면 흐름 통일 — **CEO 승인 머지(대표 위임) 01:13 KST**, 운영 스모크 PASS) · v5.239(e2331fc, 5.241 — 스모크 PASS) · v5.238(03ab046, 5.240 — 스모크 PASS) · v5.237(20187aa, 5.239 — 스모크 PASS) · v5.236(8050e5a, 5.238 — 스모크 PASS) · v5.235(6381fbf, 5.237 — 스모크 PASS) · v5.234~v5.224 스모크 PASS · **v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST** · 발굴 6차(사업): W52 결산 시즌 초안 qa PASS(게시는 대표 판단)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -23,6 +23,7 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
+| **5.243** [#527](https://github.com/BBplayworld/vaultfolio/issues/527) | 주의 글자 색 단일 토큰(warningText) 통일·라벨 배지 대비 | **v5.241 머지**(c920d82, [PR #528](https://github.com/BBplayworld/vaultfolio/pull/528) head 023e4ce, CEO 승인(대표 위임) 02:06 KST, 1회 반려 후 재구현) · qa 보류: 실기기 미확인 / 그 외 PASS · risk:low | 운영 스모크 진행 중 · 후속: 다크 `국내` 배지 4.19 |
 | **5.242** [#525](https://github.com/BBplayworld/vaultfolio/issues/525) | 자산 업데이트 아이콘 영역 AI 느낌 제거·하위 화면(방식 선택·업로드·입력 폼·재동기화) 흐름 통일 | **v5.240 머지**(41464db, [PR #526](https://github.com/BBplayworld/vaultfolio/pull/526) head d949b11, **CEO 승인(대표 위임)** 01:13 KST) · qa 보류: 실기기 미확인 / 그 외 PASS @d949b11 · UI 승인 · risk:medium | 운영 스모크 PASS · 후속: F2 실패 제목 주황·국내 인디고 배지·라이트 '40일 전' 붉은색·토스트 위치·spec §6-5 문구 |
 | **5.241** [#523](https://github.com/BBplayworld/vaultfolio/issues/523) | iPhone PWA 알약 스크롤 축소 미동작 · 자산 업데이트 시트 하단 여유(모바일) | **v5.239 머지**(e2331fc, [PR #524](https://github.com/BBplayworld/vaultfolio/pull/524) head 2a0d2c5, 대표 승인 23:12 KST) · qa 그 외 PASS(실기기 보류) | 운영 스모크 PASS |
 | **5.240** [#520](https://github.com/BBplayworld/vaultfolio/issues/520)·[#521](https://github.com/BBplayworld/vaultfolio/issues/521) | PWA 스크롤 중 하단 알약 25% 축소 · 자산 업데이트 D안(1depth 2선택→보유 자산만·자산 추가 접기·환율 줄 제거) | **v5.238 머지**(03ab046, [PR #522](https://github.com/BBplayworld/vaultfolio/pull/522) head f0e6954, 대표 승인 21:40 KST) · qa 그 외 PASS(실기기 보류) | 운영 스모크 PASS |
