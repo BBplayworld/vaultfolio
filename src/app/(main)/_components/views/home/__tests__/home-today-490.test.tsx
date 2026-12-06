@@ -150,9 +150,8 @@ describe("B 가장 큰 원인 1줄", () => {
 
 describe("A 노출 연결(NetAssetSummaryBox, 5.105 보조 줄·패널 합침)", () => {
   const props = { change: change(), market: market({ values: [mv("kr", 0.8, "2026-11-11"), mv("us", -0.3, "2026-11-11")] }), onMarketOpen: () => {} };
-  const tabs = [{ value: "all", label: "전체" }, { value: "financial", label: "금융자산" }];
   it("원인 있음+on: 카드 밖 줄 없음, 지수는 보조 줄 첫 시장 1개(종가)와 패널 지수 줄에만", () => {
-    const on = box({ ...props, marketLine: "on", visibleTabs: tabs, onSegmentClick: () => {} });
+    const on = box({ ...props, marketLine: "on", onSegmentClick: () => {} });
     expect(on.match(/data-testid="home-market-today"/g)).toHaveLength(1);
     expect(on).toContain('data-placement="panel"');
     expect(on).not.toContain('data-placement="slot"');
@@ -199,13 +198,13 @@ describe("A 노출 연결(NetAssetSummaryBox, 5.105 보조 줄·패널 합침)",
     expect(off).not.toContain("home-cause-market");
   });
   it("원인 없음(예측만): 시장 줄은 카드 안(card) 1개, 카드 밖(slot) 0 (5.120)", () => {
-    const e = box({ ...props, change: change({ causes: [], sentence: null, estimated: true }), marketLine: "on", visibleTabs: tabs, onSegmentClick: () => {} });
+    const e = box({ ...props, change: change({ causes: [], sentence: null, estimated: true }), marketLine: "on", onSegmentClick: () => {} });
     expect(e.match(/data-testid="home-market-today"/g)).toHaveLength(1);
     expect(e).toContain('data-placement="card"');
     expect(e).not.toContain('data-placement="slot"');
-    expect(e.indexOf("home-market-today")).toBeLessThan(e.indexOf('aria-label="자산 분포 필터"'));
-    // 카드 안: 카드 밖 분포 필터 앞이자 카드 닫힘 전 — 정적 가드(변동 없음도 동일)
-    const n = box({ ...props, change: change({ negligible: true, causes: [], sentence: null }), marketLine: "on", visibleTabs: tabs, onSegmentClick: () => {} });
+    expect(e).not.toContain("자산 분포 필터"); // #518 메뉴 UI 제거
+    // 카드 안: 카드 닫힘 전 — 정적 가드(변동 없음도 동일)
+    const n = box({ ...props, change: change({ negligible: true, causes: [], sentence: null }), marketLine: "on", onSegmentClick: () => {} });
     expect(n).toContain('data-placement="card"');
     expect(n).not.toContain('data-placement="slot"');
     expect(n).not.toContain("-mt-2");

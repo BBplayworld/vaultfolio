@@ -26,7 +26,7 @@
 ## 3. 개별 컨트롤
 | 대상 | 값 |
 |---|---|
-| 세그먼트(`InlineSelector`·`SEGMENT_*`) | 칸 `.seg-press` .92(90ms→280ms 스프링), 선택 글자 pop `.9→1.1→1` 240ms, brand 2×16 언더라인(라이트·다크 모두, 라이트는 면 유지·다크 면 foreground 10%)이 칸 사이를 translateX 320ms + scaleX 1→2.6→1로 이동. 높이 32 미만 칸은 하단 오프셋 2px |
+| 세그먼트(`InlineSelector`·`SEGMENT_*`) | 칸 `.seg-press` .92(90ms→280ms 스프링), 선택 글자 pop `.9→1.1→1` 240ms, 선택 면 다크 foreground 10%(파란 언더라인 없음, #518) |
 | 하단 알약(모바일 설치 앱) | `.nav-press` .87(해제 320ms), 활성 `.nav-pop` 1.22 420ms(탭 시만), 채움 `.nav-rise` clipPath 차오름 380ms(해제 160ms) |
 | 상단 아이콘 | `.hdr-icon-btn` 원형 면 foreground 8%(누름 60ms/해제 200ms), 아이콘 scale .88, 인증카드만 `.hdr-fill` opacity 채움 |
 | 체크박스 | 박스 `tap-box` .86, 체크 표시 `.chk-ind` scale .4→1 + opacity 300ms 스프링 |
@@ -37,6 +37,7 @@
 | 대상 | 값 |
 |---|---|
 | 화면 전환 | `ENTER_VIEW`(`view-enter`): fade + translateY 6px, 280ms `cubic-bezier(.2,.8,.2,1)`. **앞으로 이동(push)일 때만** — `navigation-context`의 `navKind`(push/back/none, 메모리·저장 0). 뒤로·재진입·첫 로드 0. 좌우 1차 메뉴 슬라이드(`slideDir`)는 기존 유지 |
+| 홈 도넛 가운데 순자산 | 가운데 라벨은 `button`("전체 보기", 히트 ≥40×40, `tap-row` 면만 눌림·금액 scale 없음), 이미 전체면 무동작 |
 | 홈 카드 | 히어로(첫 카드) 즉시(LCP), 2~6번째 `.stagger-in` + `--i` 40ms 간격, 앱 시작 후 첫 홈 1회(`homeEntered`) |
 | 시트 | 열림 360ms `cubic-bezier(.32,.72,0,1)`(오버슈트 없음), 닫힘 240ms ease-in |
 | 대화상자·AlertDialog | 열림 `zoom .94→1` + fade 280ms `cubic-bezier(.34,1.3,.64,1)`, 닫힘 `.97` 150ms ease-in |
@@ -45,7 +46,7 @@
 
 ## 5. 금지
 - **채움 모션은 하단 알약·인증카드 전용**이다. 신규 화면에 새로 만들지 않는다.
-- **홈 stagger 대상 추가는 이 문서에 먼저 기록**한다(현재: 분포 블록 세그먼트·도넛·범례 / 세부 분포 / 팁 박스, 순서 1~4, 히어로 즉시, 총 지연 ≤240ms). 모듈 변수 `homeEntered`로 앱 시작 후 첫 홈 1회.
+- **홈 stagger 대상 추가는 이 문서에 먼저 기록**한다(현재: 도넛·범례 1 / 세부 분포 2 / 팁 박스 3, 홈 도넛 위 세그먼트는 #518에서 제거, 히어로 즉시, 총 지연 ≤240ms). 모듈 변수 `homeEntered`로 앱 시작 후 첫 홈 1회.
 - 진입 애니메이션(`view-enter`·`stagger-in`·`tap-enter`)은 fill-mode **backwards**만 쓴다. `both`·`forwards`는 끝난 뒤에도 부모에 transform 효과를 남겨 `position:fixed` 자손(맨 위로 가기 등)의 기준 박스를 바꾼다(5.238 qa C64).
 - **금액 숫자 불가침**: 카운트업·scale·pop 금지. 값이 바뀔 때 opacity 150~180ms만 허용(결산·스크린샷·인증카드 제외).
 - `transition: all`·`will-change`·framer-motion·신규 hex 금지. 오버슈트 1.56 초과 금지. 레이아웃(높이·폭) 애니메이션 금지.

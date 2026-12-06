@@ -20,14 +20,13 @@ const market: MarketEntryValue = {
   hasTickerStock: true, markets: ["kr", "us"], ready: true, values: [{ m: "kr", rate: 0.8, endDate: "2026-11-18", holiday: false }],
   linkOnly: false, ytdLinkReady: false, open: true,
 };
-const tabs = [{ value: "all", label: "전체" }, { value: "financial", label: "금융자산" }];
 
 // 줄이 없는 홈 상태 — 이름: 고정 props
 const BASELINE_CASES: Record<string, Record<string, unknown>> = {
-  "주식 없음(지수 줄 off, 원인 있음)": { change: change(), marketLine: "off", visibleTabs: tabs, onSegmentClick: () => {} },
-  "첫 저장 당일(change null)": { change: null, marketLine: "off", visibleTabs: tabs, onSegmentClick: () => {} },
+  "주식 없음(지수 줄 off, 원인 있음)": { change: change(), marketLine: "off", onSegmentClick: () => {} },
+  "첫 저장 당일(change null)": { change: null, marketLine: "off", onSegmentClick: () => {} },
   "캡처 모드": { change: change(), market, marketLine: "on", onMarketOpen: () => {}, screenshotMode: true },
-  "칩 없음·원인 있음·지수 on": { change: change(), market, marketLine: "on", onMarketOpen: () => {}, visibleTabs: tabs, onSegmentClick: () => {} },
+  "칩 없음·원인 있음·지수 on": { change: change(), market, marketLine: "on", onMarketOpen: () => {}, onSegmentClick: () => {} },
   "칩 없음·원인 없음(예측만)·지수 card": { change: change({ causes: [], sentence: null, estimated: true }), market, marketLine: "on", onMarketOpen: () => {} },
   "칩 없음·변동 없음": { change: change({ negligible: true, causes: [], sentence: null }), market, marketLine: "on", onMarketOpen: () => {} },
 };

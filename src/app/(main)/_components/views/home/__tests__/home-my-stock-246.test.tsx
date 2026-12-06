@@ -29,12 +29,12 @@ const btnOf = (html: string) => html.match(/<button[^>]*data-testid="home-my-sto
 const my = (pick: MyStockPick | null, state: "on" | "pending" | "off" = "on") => ({ state, pick, onOpen: () => {} });
 
 describe("#246 줄 문장·자리", () => {
-  it("S1: 문장 글자 그대로, 카드 맨 끝(원인 줄·패널·접기 뒤, 분포 필터 앞)", () => {
-    const html = box({ change: change(), market, marketLine: "on", onMarketOpen: () => {}, myStock: my(up), visibleTabs: [{ value: "all", label: "전체" }, { value: "financial", label: "금융자산" }], onSegmentClick: () => {} });
+  it("S1: 문장 글자 그대로, 카드 맨 끝(원인 줄·패널·접기 뒤, 도넛 앞)", () => {
+    const html = box({ change: change(), market, marketLine: "on", onMarketOpen: () => {}, myStock: my(up), onSegmentClick: () => {} });
     expect(text(btnOf(html))).toBe("엔비디아 11/18 종가 +3.2% · 외 5종목");
     expect(html.match(/data-testid="home-my-stock"/g)).toHaveLength(1);
     expect(html.indexOf("home-cause-collapse")).toBeLessThan(html.indexOf("home-my-stock-slot"));
-    expect(html.indexOf("home-my-stock-slot")).toBeLessThan(html.indexOf('aria-label="자산 분포 필터"'));
+    expect(html).not.toContain("자산 분포 필터"); // #518 메뉴 UI 제거
     expect(html).toContain('aria-label="내 종목 보기, 엔비디아 11/18 종가 +3.2%, 외 5종목"');
     expect(html).toContain('data-state="on"');
     expect(slotOf(html)).toContain("data-screenshot-hide");

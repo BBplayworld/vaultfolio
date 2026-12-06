@@ -1,64 +1,21 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { SEGMENT_TRACK_DARK, SEGMENT_ON_DARK, SEGMENT_PRESS } from "@/config/theme";
 
-// 5.238 #516 — 선택 칸 아래 brand 언더라인 1개가 칸 사이를 translateX로 이동(이동 중 scaleX 1→2.6→1, 320ms), 새 선택 글자 pop 1회(240ms).
-// 위치 = 칸 offsetLeft/Width(스크롤 줄도 막대가 컨테이너 안이라 함께 스크롤). 첫 배치·리사이즈는 이동 모션 없이, reduced-motion이면 stretch·pop 0(위치는 즉시).
-function useSegmentUnderline(groupRef: RefObject<HTMLDivElement>, ulRef: RefObject<HTMLSpanElement>, activeKey: string | null) {
-  const placed = useRef(false);
-  const prevKey = useRef<string | null>(null);
-  const stretch = useRef<Animation | null>(null);
-  const place = (animate: boolean) => {
-    const g = groupRef.current;
-    const ul = ulRef.current;
-    if (!g || !ul) return;
-    const b = g.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
-    if (!b) { ul.style.visibility = "hidden"; return; }
-    ul.style.visibility = "";
-    // 칸 높이 32 미만(인증카드 등 28px 소형)은 글자와 ≥3px 띄우려고 하단 오프셋 2px, 그 외 5px
-    const bottom = b.offsetHeight < 32 ? 2 : 5;
-    const pos = `${b.offsetLeft + b.offsetWidth / 2 - 8}px ${b.offsetTop + b.offsetHeight - bottom - 2}px`;
-    if (!placed.current) {
-      ul.style.transition = "none";
-      ul.style.translate = pos;
-      void ul.offsetWidth;
-      ul.style.transition = "";
-      placed.current = true;
-      return;
-    }
-    ul.style.translate = pos;
-    if (!animate || typeof ul.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    stretch.current?.cancel();
-    stretch.current = ul.animate([{ scale: "1 1" }, { scale: "2.6 1", offset: 0.4 }, { scale: "1 1" }], { duration: 320, easing: "ease-out" });
-    // 선택 pop은 글자 span에만(칸 전체 아님) — 라벨이 span으로 감싸져 있다
-    (b.querySelector<HTMLElement>('[data-slot="label"]') ?? b).animate([{ transform: "scale(0.9)" }, { transform: "scale(1.1)", offset: 0.5 }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(0.3, 0.9, 0.4, 1)" });
-  };
+// 5.238 #516 — 새로 선택된 칸의 글자 span에만 pop 1회(.9→1.1→1, 240ms). 첫 렌더·reduced-motion은 모션 0.
+// (5.239 #518: 선택 하단 brand 언더라인은 제거 — 선택 표시는 면(SEGMENT_ON_DARK)이 맡는다)
+function useSegmentPop(groupRef: RefObject<HTMLDivElement>, activeKey: string | null) {
+  const prevKey = useRef<string | null | undefined>(undefined);
   useLayoutEffect(() => {
-    place(prevKey.current !== activeKey);
+    const first = prevKey.current === undefined;
+    const changed = prevKey.current !== activeKey;
     prevKey.current = activeKey;
+    if (first || !changed) return;
+    const b = groupRef.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
+    if (!b || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    (b.querySelector<HTMLElement>('[data-slot="label"]') ?? b).animate?.([{ transform: "scale(0.9)" }, { transform: "scale(1.1)", offset: 0.5 }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(0.3, 0.9, 0.4, 1)" });
   });
-  useEffect(() => {
-    const g = groupRef.current;
-    if (!g || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => place(false));
-    ro.observe(g);
-    return () => ro.disconnect();
-    // place는 ref만 읽는다 — 마운트 1회 구독
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-}
-
-function SegmentUnderline({ ulRef }: { ulRef: RefObject<HTMLSpanElement> }) {
-  return (
-    <span
-      ref={ulRef}
-      aria-hidden
-      data-slot="underline"
-      className="seg-ul pointer-events-none absolute left-0 top-0 h-0.5 w-4 rounded-sm bg-brand"
-      style={{ translate: "0 0", visibility: "hidden" }}
-    />
-  );
 }
 
 type Option<T extends string> = { value: T; label: ReactNode; dataTutorial?: string; testId?: string };
@@ -137,17 +94,15 @@ export function InlineSelector<T extends string>({
 // 기본 경로 컨테이너 — 이동 언더라인 훅을 쓰려고 분리(자식 칸은 위 map 그대로)
 function BasicSelector({ value, ariaLabel, className, children }: { value: string | null; ariaLabel?: string; className?: string; children: ReactNode }) {
   const groupRef = useRef<HTMLDivElement>(null);
-  const ulRef = useRef<HTMLSpanElement>(null);
-  useSegmentUnderline(groupRef, ulRef, value);
+  useSegmentPop(groupRef, value);
   return (
     <div
       ref={groupRef}
       role="radiogroup"
       aria-label={ariaLabel}
-      className={`relative inline-flex items-center gap-0.5 rounded-md dark:rounded-lg bg-muted/60 ${SEGMENT_TRACK_DARK} p-0.5 ${className ?? ""}`}
+      className={`inline-flex items-center gap-0.5 rounded-md dark:rounded-lg bg-muted/60 ${SEGMENT_TRACK_DARK} p-0.5 ${className ?? ""}`}
     >
       {children}
-      <SegmentUnderline ulRef={ulRef} />
     </div>
   );
 }
@@ -180,12 +135,11 @@ function FullWidthSelector<T extends string>({ value, onChange, options, classNa
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const groupRef = useRef<HTMLDivElement>(null);
-  const ulRef = useRef<HTMLSpanElement>(null);
   const disabled = options.map((o) => disabledValues?.includes(o.value) ?? false);
   const activeIdx = options.findIndex((o) => o.value === value);
   // 로빙 tabindex — 선택 칸(없으면 첫 활성 칸)만 Tab 순서에 들어간다
   const focusIdx = activeIdx >= 0 && !disabled[activeIdx] ? activeIdx : disabled.indexOf(false);
-  useSegmentUnderline(groupRef, ulRef, activeIdx >= 0 ? String(activeIdx) : null);
+  useSegmentPop(groupRef, activeIdx >= 0 ? String(activeIdx) : null);
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
@@ -237,7 +191,6 @@ function FullWidthSelector<T extends string>({ value, onChange, options, classNa
           </button>
         );
       })}
-      <SegmentUnderline ulRef={ulRef} />
     </div>
   );
 }
