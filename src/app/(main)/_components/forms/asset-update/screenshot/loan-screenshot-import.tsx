@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import { countAssets, trackAssetSave, trackParse } from "@/lib/analytics/ga";
-import { ImageUp, Loader2, AlertTriangle, CheckSquare, Square, X } from "lucide-react";
+import { Loader2, AlertTriangle, CheckSquare, Square, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { ScreenshotUploadRow } from "../../common/screenshot-upload-row";
 import { Loan, AssetData } from "@/types/asset";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { loanTypes } from "@/config/asset-options";
@@ -20,7 +21,6 @@ import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ScreenshotFailNotice } from "./screenshot-fail-notice";
 import { emptyFailTitle, mapParseErrorTitle, makeScreenshotFail, SCREENSHOT_FAIL_NETWORK, type ScreenshotFail } from "@/lib/asset/screenshot-fail";
 import { SCREENSHOT_UPLOAD_NOTICE } from "@/config/security-copy";
-import { LAYER_ACTION_DARK } from "@/config/theme";
 
 type ImportLoan = {
   id: string;
@@ -209,9 +209,9 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
         {/* Step 1: 업로드 */}
         {step === "upload" && (
           <div className="space-y-4">
-            <div className="rounded-md bg-muted/50 px-3 py-2 text-sm leading-relaxed text-muted-foreground text-pretty break-keep">
+            <p className="text-xs leading-relaxed text-muted-foreground text-pretty break-keep">
               {SCREENSHOT_UPLOAD_NOTICE}
-            </div>
+            </p>
 
             {fail && !isParsing ? (
               <ScreenshotFailNotice
@@ -224,27 +224,15 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
                 directInput={directInput}
               />
             ) : (
-              <div
-                className={`flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 p-10 transition-colors ${geminiUsage.canUse() ? "hover:border-primary/60 hover:bg-primary/10 cursor-pointer" : "opacity-50 cursor-not-allowed"}`}
-                onClick={() => geminiUsage.canUse() && fileInputRef.current?.click()}
+              <ScreenshotUploadRow
+                title="눌러서 사진 고르기"
+                hint="JPG, PNG, WEBP, HEIC · 최대 10MB"
+                parsingText="AI가 대출 정보를 인식하는 중..."
+                isParsing={isParsing}
+                disabled={!geminiUsage.canUse()}
+                onPick={() => geminiUsage.canUse() && fileInputRef.current?.click()}
                 onDrop={handleDrop}
-                onDragOver={(e) => e.preventDefault()}
-              >
-                {isParsing ? (
-                  <>
-                    <Loader2 className="size-10 text-muted-foreground animate-spin" />
-                    <p className="text-sm text-muted-foreground">AI가 대출 정보를 인식하는 중...</p>
-                  </>
-                ) : (
-                  <>
-                    <ImageUp className="size-10 text-muted-foreground/50" />
-                    <div className="text-center">
-                      <p className="text-sm font-medium">눌러서 사진 고르기</p>
-                      <p className="text-sm text-muted-foreground mt-1">JPG, PNG, WEBP, HEIC · 최대 10MB</p>
-                    </div>
-                  </>
-                )}
-              </div>
+              />
             )}
 
             <input
@@ -259,19 +247,17 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
               }}
             />
 
-            <div className="flex justify-end">
-              <Badge variant={remaining <= 2 ? "destructive" : "secondary"} className="text-xs">
+            <p className={`text-right text-xs ${remaining <= 2 ? "text-destructive" : "text-muted-foreground"}`}>
                 AI 인식 오늘 {remaining}회 남음
-              </Badge>
-            </div>
+            </p>
 
             {!geminiUsage.canUse() && !(fail && !isParsing) && (
-              <div className="rounded-md bg-destructive/10 border border-destructive/20 px-3 py-2 text-sm text-destructive">
+              <p className="flex items-start gap-1.5 text-xs text-destructive text-pretty break-keep">
                 오늘의 AI 인식 한도({geminiUsage.limit}회)를 모두 사용했습니다. 내일 다시 시도해주세요.
-              </div>
+              </p>
             )}
 
-            <div className="rounded-md bg-amber-500/10 px-3 py-2 space-y-1">
+            <div className="space-y-1">
               <p className="text-sm font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1">
                 <AlertTriangle className="size-3" /> 등록 후 확인이 필요한 항목
               </p>
@@ -287,7 +273,7 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
         {/* Step 2: 중복 처리 */}
         {step === "conflict" && (
           <div className="space-y-4">
-            <div className="rounded-md bg-amber-500/10px-4 py-3 flex items-start gap-2">
+            <div className="flex items-start gap-2">
               <AlertTriangle className="size-4 text-amber-500 shrink-0 mt-0.5" />
               <p className="text-sm text-amber-700 dark:text-amber-400">
                 기존 보유 대출과 <span className="font-semibold">{conflictCount}개</span> 이름·기관·종류가 같습니다.
@@ -300,7 +286,7 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
                 <button
                   key={mode}
                   type="button"
-                  className={`tap tap-card w-full rounded-lg border p-4 text-left transition-colors ${conflictMode === mode ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}
+                  className="tap-row w-full border-b border-border/40 py-3 text-left"
                   onClick={() => setConflictMode(mode)}
                 >
                   <div className="flex items-center gap-3">
@@ -343,7 +329,7 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
               {loans.map((item) => (
                 <div
                   key={item.id}
-                  className={`rounded-lg border p-3 transition-colors ${item.selected ? `bg-card ${LAYER_ACTION_DARK} dark:ring-1 dark:ring-brand/40 border-border` : "bg-muted/30 border-muted opacity-60"}`}
+                  className={`border-b border-border/40 py-3 transition-opacity ${item.selected ? "" : "opacity-60"}`}
                 >
                   <div className="flex items-start gap-3">
                     <button type="button" className="tap tap-box mt-0.5 flex-shrink-0" onClick={() => toggleSelect(item.id)}>
@@ -360,7 +346,7 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
                           <span className="text-sm text-muted-foreground">{item.institution}</span>
                         )}
                         {conflictMode === "merge" && assetData.loans.some((l) => keyOfLoan(l) === keyOfLoan(item)) && (
-                          <Badge variant="outline" className="text-2xs text-primary border-primary/30">교체</Badge>
+                          <Badge variant="outline" className="text-2xs text-muted-foreground">교체</Badge>
                         )}
                         {item.startDateMissing && (
                           <Badge variant="outline" className="text-2xs text-amber-500 border-amber-500/30">

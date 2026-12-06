@@ -5,9 +5,10 @@
 // 순수 계산은 `@/lib/asset/resync`가 맡고, 이 파일은 상태·표시·저장 호출(클릭 핸들러에서만)만 한다.
 // 0건 첫 등록·온보딩·/ratio 인계는 기존 StockScreenshotImport를 그대로 쓴다(이 컴포넌트는 진입 분기에서만 열린다).
 // 코인은 `resync/crypto.ts` 어댑터로 같은 5함수를 쓴다(kind="crypto": 범위=거래소, 문구만 증권사→거래소·주식→코인).
+import { ScreenshotUploadRow } from "../../common/screenshot-upload-row";
 import { useReturnFocusOnClose } from "@/lib/restore-focus";
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertCircle, Check, ChevronDown, ImagePlus, Info, Loader2, ShieldCheck, X } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, Info, Loader2, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -661,13 +662,13 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
             />
           )}
           {step === "result" && confirmedSame && (
-            <div data-screenshot-hide data-testid="resync-result" className="space-y-2 rounded-xl bg-muted/40 p-4" aria-live="polite">
+            <div data-screenshot-hide data-testid="resync-result" className="border-b border-border/40 space-y-2 py-3" aria-live="polite">
               {!undoInfo && <p data-testid="resync-result-same" className="text-sm text-foreground text-pretty break-keep">바뀐 내용 없이 오늘 맞춘 날로 남겼어요</p>}
               <p className="text-sm text-muted-foreground text-pretty break-keep">{undoInfo ? "되돌렸어요" : "이 창을 닫기 전에는 되돌릴 수 있어요"}</p>
             </div>
           )}
           {step === "result" && applied && (
-            <div data-screenshot-hide data-testid="resync-result" className="space-y-2 rounded-xl bg-muted/40 p-4" aria-live="polite">
+            <div data-screenshot-hide data-testid="resync-result" className="border-b border-border/40 space-y-2 py-3" aria-live="polite">
               <p className="text-sm text-foreground tabular-nums">{summaryParts({ ...applied, same: 0, needs: 0 })}</p>
               {!undoInfo && <ReconcileLines view={reconcile} />}
               {appliedMoved && (
@@ -812,7 +813,7 @@ function UploadStep({ failedRemoved, shots, running, remaining, resolved, existi
 
   return (
     <div className="space-y-3">
-      <p className="flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground text-pretty break-keep">
+      <p className="flex items-start gap-2 py-2.5 text-sm text-muted-foreground text-pretty break-keep">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
         <span>{SCREENSHOT_UPLOAD_NOTICE}</span>
       </p>
@@ -829,27 +830,23 @@ function UploadStep({ failedRemoved, shots, running, remaining, resolved, existi
         }}
       />
       {!full && (
-        <button
-          type="button"
-          data-testid="resync-dropzone"
+        <ScreenshotUploadRow
+          testId="resync-dropzone"
+          bleed="5"
+          title={`${initialBroker ?? T.broker} 보유 ${T.item} 화면을 골라 주세요`}
+          hint="최대 5장 · JPG, PNG, WEBP, HEIC · 장당 10MB"
+          parsingText=""
           disabled={running || remaining <= 0}
-          onClick={() => fileInputRef.current?.click()}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragOver(true);
-          }}
+          active={dragOver}
+          onPick={() => fileInputRef.current?.click()}
+          onDragOver={() => setDragOver(true)}
           onDragLeave={() => setDragOver(false)}
           onDrop={(e) => {
             e.preventDefault();
             setDragOver(false);
             onFiles(e.dataTransfer.files);
           }}
-          className={`flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-xl p-6 text-center duration-150 tap tap-card disabled:opacity-50 ${dragOver ? "bg-muted/70" : "bg-muted/40 hover:bg-muted/60"}`}
-        >
-          <ImagePlus className="size-6 text-muted-foreground" aria-hidden />
-          <span className="text-sm font-medium text-balance break-keep">{initialBroker ?? T.broker} 보유 {T.item} 화면을 골라 주세요</span>
-          <span className="text-sm text-muted-foreground text-balance break-keep">최대 5장 · JPG, PNG, WEBP, HEIC · 장당 10MB</span>
-        </button>
+        />
       )}
       <p className="text-sm text-muted-foreground text-pretty break-keep">
         {kind === "crypto" ? "보이는 코인 화면과 똑같이 맞춰요. 평단가가 화면에 없으면 기존 값을 그대로 둬요." : "보이는 종목 화면과 똑같이 맞춰요. 평단가가 화면에 없으면 기존 값을 그대로 둬요. 매수 환율은 화면에서 읽지 않아요. 확인 화면에서 넣을 수 있어요. 해외 종목은 달러(외화) 보기로 찍어 주세요."}
@@ -879,7 +876,7 @@ function UploadStep({ failedRemoved, shots, running, remaining, resolved, existi
           const i = shots.findIndex((s) => s.id === r.index);
           const hasLocal = shots.find((s) => s.id === r.index)?.items.some((it) => it.section !== "해외" && it.category !== "foreign");
           return (
-            <div key={r.index} className="space-y-2 rounded-lg bg-muted/40 px-3 py-2.5">
+            <div key={r.index} className="border-b border-border/40 space-y-2 py-2.5">
               <p className="text-sm font-medium break-keep">사진 {i + 1}</p>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Select value={r.broker ?? ""} onValueChange={(v) => onBroker(r.index, v)}>
@@ -1096,7 +1093,7 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
         {summaryParts(counts)}
       </p>
       {transfers.length > 0 && (
-        <section data-testid="resync-transfer-card" aria-labelledby="resync-transfer-title" className="space-y-1 rounded-xl bg-muted/40 p-4" data-screenshot-hide>
+        <section data-testid="resync-transfer-card" aria-labelledby="resync-transfer-title" className="border-b border-border/40 space-y-1 py-3" data-screenshot-hide>
           <h3 id="resync-transfer-title" className="text-sm font-bold text-pretty break-keep">같은 종목이 다른 증권사에도 남아 있어요</h3>
           <p className="text-sm text-muted-foreground leading-relaxed text-pretty break-keep">증권사를 옮겼다면 체크해 주세요. 체크한 종목과 거래 기록을 새 증권사 종목으로 옮겨요.</p>
           <ul className="divide-y divide-border/40">
@@ -1127,7 +1124,7 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
       )}
 
       {[...groups.entries()].map(([title, rows]) => (
-        <section key={title} data-testid={`resync-group-${title}`} className="space-y-1 rounded-xl bg-muted/40 p-4" data-screenshot-hide>
+        <section key={title} data-testid={`resync-group-${title}`} className="border-b border-border/40 space-y-1 py-3" data-screenshot-hide>
           <GroupHead title={title} count={rows.length} />
           <ul className="divide-y divide-border/40">
             {rows.map((r) => (
@@ -1138,7 +1135,7 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
       ))}
 
       {needs.length > 0 && (
-        <section className="space-y-1 rounded-xl bg-muted/40 p-4" data-screenshot-hide>
+        <section className="border-b border-border/40 space-y-1 py-3" data-screenshot-hide>
           <GroupHead title="확인 필요" count={needs.length} />
           <ul className="divide-y divide-border/40">
             {needs.map((r) => (
@@ -1161,7 +1158,7 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
         const rows = diff.removes.filter((r) => r.scopeKey === scope.key);
         const off = rows.some((r) => r.offReason === "incomplete" || r.offReason === "half");
         return (
-          <section key={scope.key} className="space-y-1 rounded-xl bg-muted/40 p-4" data-screenshot-hide>
+          <section key={scope.key} className="border-b border-border/40 space-y-1 py-3" data-screenshot-hide>
             <GroupHead title={`${scope.broker} 화면에 없는 종목${kind === "crypto" ? "" : ` · ${categoryShort(scope.category)}`}`} count={rows.length} />
             {off && <p className="text-sm text-muted-foreground text-pretty break-keep">화면이 다 안 담겼을 수 있어요</p>}
             <ul className="divide-y divide-border/40">
@@ -1186,7 +1183,7 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
             <ChevronDown className={`size-4 shrink-0 motion-safe:transition-[rotate] ${openKept ? "rotate-180" : ""}`} aria-hidden />
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <ul className="divide-y divide-border/40 rounded-xl bg-muted/40 px-4 py-1" data-screenshot-hide>
+            <ul className="border-b border-border/40 divide-y divide-border/40 py-1" data-screenshot-hide>
               {keptRows.map((s) => (
                 <CheckRow
                   key={s.id}
@@ -1212,7 +1209,7 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
             <ChevronDown className={`size-4 shrink-0 motion-safe:transition-[rotate] ${openSame ? "rotate-180" : ""}`} aria-hidden />
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <ul className="divide-y divide-border/40 rounded-xl bg-muted/40 px-4 py-1" data-screenshot-hide>
+            <ul className="border-b border-border/40 divide-y divide-border/40 py-1" data-screenshot-hide>
               {same.map((r) => (
                 <li key={r.rowId} className="min-h-10 py-2.5">
                   <p className="truncate text-sm font-medium">{r.stock?.name ?? r.item!.name}</p>
@@ -1230,7 +1227,7 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
       {hasNewAdd && <NewDateRow prefix="resync" kind={kind} count={freshAdds} value={newDate} onChange={setNewDate} today={todayKst()} />}
 
       {hasForeignRows && (
-        <div data-testid="resync-fx-section" className="space-y-2 rounded-lg bg-muted/40 px-3 py-2.5">
+        <div data-testid="resync-fx-section" className="border-b border-border/40 space-y-2 py-2.5">
           <div>
             <p className="text-sm font-medium break-keep">해외 종목 매입 환율</p>
             <p className="text-sm text-muted-foreground text-pretty break-keep">새 종목은 오늘 환율이 기본이에요. 기존 종목은 고친 것만 바뀌어요.</p>

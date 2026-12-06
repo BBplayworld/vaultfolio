@@ -82,7 +82,7 @@ function PhysicalForm({ editData, onClose }: { editData?: PhysicalAsset; onClose
     <Form {...form}>
       <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" data-testid="physical-form">
         {!editData && (
-          <p data-testid="physical-double-count-note" className="rounded-lg bg-muted/40 px-3 py-2 text-sm text-muted-foreground break-keep text-pretty">
+          <p data-testid="physical-double-count-note" className="py-2 text-sm text-muted-foreground break-keep text-pretty">
             현금·부동산에 금을 넣어 두셨다면 그 항목은 지워 주세요.
           </p>
         )}

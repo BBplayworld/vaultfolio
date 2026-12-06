@@ -23,11 +23,14 @@ planner-designer는 "무엇을 왜, 어떤 흐름으로"를, developer는 "구�
 5. 접근성: 히트영역 40px, role·aria, 키보드, 다크 모드 대비
 6. 문구 최종안(존댓말, 투자 조언 금지), `data-screenshot-hide` 대상, qa용 data-testid
 7. **품질 체크리스트**(qa가 스크린샷·Playwright로 판정 가능한 문장, 최소 10항목) — CHECKLIST.md UI 항목 포함
+- 비주얼 언어를 바꾸는 사양은 ui.md에 '흐름 감사표'(화면·요소·현행·새 기준·조치)를 둔다. 화면 목록은 변경 컴포넌트가 여는 화면을 `git grep`으로 2단계까지 뽑고(명령·건수 기재), 복귀 경로·보유 0 상태를 포함한다(C203·C210)
+- 자기 검수 'AI 느낌 체크' 4항목: 색이 정보인가 / 박스·카드 중첩 / 장식 문구 / 아이콘·누름 면이 상세·상단·설정과 같은가. 항목별 PASS/조치를 ui.md에 적는다
 
 ## development 중 → ui-review.md (UI 검수, qa 전 필수)
 - developer가 preview를 올리면 375·1280 × 라이트·다크로 직접 스크린샷을 찍어 ui.md·체크리스트와 대조
 - 결과: `UI 승인` 또는 `UI 수정 요청: <파일·요소·기대값>` (developer가 바로 고칠 수 있게 구체적으로)
 - UI 승인 전에는 qa 단계로 넘어가지 않는다. 최종 품질 사인은 qa가 한다(당신의 승인은 qa 입력).
+- ui-review는 흐름 감사표의 모든 화면을 구현 SHA 캡처로 확인한다. 한 화면이라도 미확인이면 'UI 승인'을 내지 않는다(C208 ①)
 
 ## 교차 검토
 - planner-designer의 spec, developer의 tech-review에서 UI에 영향 주는 부분 검토

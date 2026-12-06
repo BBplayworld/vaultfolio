@@ -24,16 +24,15 @@ describe("#383 다크 팝업 안쪽 면", () => {
     const sync = read("functions/cloud-sync/cloud-sync-menu-entry.tsx");
     // 5.238 #513: 하드코딩 dark:bg-muted → LAYER_ACTION_DARK 참조(면 + white 4%)
     expect(sync.match(/\$\{LAYER_ACTION_DARK\} shadow-xs/g)?.length).toBe(3);
-    expect(read("forms/trade/guards/delete-rollback-dialog.tsx")).toContain("rounded-lg bg-card ${LAYER_ACTION_DARK} shadow-xs p-3");
+    expect(read("forms/trade/guards/delete-rollback-dialog.tsx")).not.toContain("LAYER_ACTION_DARK"); // 5.242 #525 ③: 박스 제거
   });
 
-  it("스크린샷 미리보기 선택 행 6파일 = 다크 LAYER_ACTION_DARK(해제 행보다 위)", () => {
-    for (const f of ["cash", "crypto", "loan"]) {
-      expect(read(`forms/asset-update/screenshot/${f}-screenshot-import.tsx`)).toContain('item.selected ? `bg-card ${LAYER_ACTION_DARK} dark:ring-1 dark:ring-brand/40 border-border`');
+  it("스크린샷 미리보기 선택 행 6파일 = 박스·ring 없는 헤어라인 행(5.242 #525)", () => {
+    for (const f of ["asset-update/screenshot/cash", "asset-update/screenshot/crypto", "asset-update/screenshot/loan", "asset-update/screenshot/stock"]) {
+      expect(read(`forms/${f}-screenshot-import.tsx`)).not.toContain("dark:ring-1 dark:ring-brand/40");
     }
-    expect(read("forms/asset-update/screenshot/stock-screenshot-import.tsx")).toContain("`bg-card ${LAYER_ACTION_DARK} dark:ring-1 dark:ring-brand/40 border-primary/20 shadow-sm`");
     for (const f of ["trade-screenshot-import.tsx", "crypto-trade-screenshot-import.tsx"]) {
-      expect(read(`forms/trade/${f}`)).toContain('active ? `bg-card ${LAYER_ACTION_DARK} dark:ring-1 dark:ring-brand/40 cursor-pointer`');
+      expect(read(`forms/trade/${f}`)).toContain("border-b border-border/40");
     }
   });
 

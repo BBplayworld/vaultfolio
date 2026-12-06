@@ -159,7 +159,7 @@ describe("결선(소스 고정)", () => {
     expect(src).toContain('checked={!dividend && recurring}');
     expect(src).toContain('if (on) form.setValue("recurring", false);');
     expect(src).toContain('recurring: data.type === "deposit" ? (dividend ? false : data.recurring) : undefined'); // 저장 recurring은 false
-    expect(src).toContain('field.onChange("withdrawal"); toggleDividend(false);'); // 출금으로 바꾸면 false
+    expect(src).toContain('if (v === "withdrawal") toggleDividend(false);'); // 출금으로 바꾸면 false
     expect(src).toContain("setDupPending({ tx, cash, tag });");
     expect(src).toContain("commit(dupPending.tx, dupPending.cash, dupPending.tag)");
     expect(src).toContain('dupPending.tag ? "배당 입금"');

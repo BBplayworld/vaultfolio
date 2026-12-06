@@ -11,6 +11,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 
+import { InlineSelector } from "../../../layout/ui/inline-selector";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
@@ -26,7 +27,6 @@ import { retentionMinDate } from "@/lib/trade/trade-utils";
 import { todayKst } from "@/lib/tax-utils";
 import { findDuplicateLoanTx, isLoanRepaymentValid } from "@/lib/trade/loan-tx-utils";
 import { formatCurrency } from "@/lib/number-utils";
-import { LAYER_ACTION_DARK } from "@/config/theme";
 
 const loanTxFormSchema = z.object({
   loanId: z.string().min(1, "대출을 선택해주세요"),
@@ -165,7 +165,7 @@ export function LoanTxInput() {
               )}
 
               {selectedLoan && (
-                <div className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} px-3 py-2 text-sm`}>
+                <div className={`flex items-center gap-2 py-2 text-sm`}>
                   <span className="font-medium truncate">{selectedLoan.name}</span>
                   <span className="ml-auto text-muted-foreground shrink-0">잔액 {formatCurrency(selectedLoan.balance)}</span>
                 </div>
@@ -178,10 +178,13 @@ export function LoanTxInput() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>유형</FormLabel>
-                    <div className="flex gap-2">
-                      <Button type="button" variant={field.value === "repay" ? "brand" : "secondary"} className="flex-1" onClick={() => field.onChange("repay")}>상환</Button>
-                      <Button type="button" variant={field.value === "borrow" ? "brand" : "secondary"} className="flex-1" onClick={() => field.onChange("borrow")}>추가 대출</Button>
-                    </div>
+                    <InlineSelector
+                      fullWidth
+                      ariaLabel="유형"
+                      value={field.value}
+                      onChange={(v) => field.onChange(v)}
+                      options={[{ value: "repay", label: "상환" }, { value: "borrow", label: "추가 대출" }]}
+                    />
                   </FormItem>
                 )}
               />
@@ -200,6 +203,17 @@ export function LoanTxInput() {
                   </FormItem>
                 )}
               />
+
+              {reflected && selectedLoan && form.watch("amount") > 0 && (
+                <div className={`py-2 text-sm`}>
+                  <p className="text-muted-foreground">반영 후 예상 잔액</p>
+                  <p className="tabular-nums mt-0.5">
+                    <span className="text-muted-foreground">{formatCurrency(selectedLoan.balance)}</span>
+                    <span className="text-muted-foreground/60"> → </span>
+                    <span className="font-semibold">{formatCurrency(selectedLoan.balance + (txType === "repay" ? -form.watch("amount") : form.watch("amount")))}</span>
+                  </p>
+                </div>
+              )}
 
               {/* 날짜 */}
               <FormField
@@ -231,7 +245,7 @@ export function LoanTxInput() {
                 control={form.control}
                 name="reflected"
                 render={({ field }) => (
-                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`}>
+                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 py-2`}>
                     <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} aria-describedby={warnResync ? "loan-tx-resync-warning-text" : undefined} /></FormControl>
                     <div className="leading-none">
                       <FormLabel className="text-sm font-medium cursor-pointer">현재 잔액에 즉시 반영</FormLabel>
@@ -249,17 +263,6 @@ export function LoanTxInput() {
                 id="loan-tx-resync-warning-text"
               />
 
-              {reflected && selectedLoan && form.watch("amount") > 0 && (
-                <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 text-sm`}>
-                  <p className="text-muted-foreground">반영 후 예상 잔액</p>
-                  <p className="tabular-nums mt-0.5">
-                    <span className="text-muted-foreground">{formatCurrency(selectedLoan.balance)}</span>
-                    <span className="text-muted-foreground/60"> → </span>
-                    <span className="font-semibold">{formatCurrency(selectedLoan.balance + (txType === "repay" ? -form.watch("amount") : form.watch("amount")))}</span>
-                  </p>
-                </div>
-              )}
-
               <ModalFooter>
                 <Button type="submit" variant="brand">{txType === "repay" ? "상환 기록" : "추가 대출 기록"}</Button>
                 <Button type="button" variant="secondary" onClick={resetAndClose}>취소</Button>
@@ -271,7 +274,7 @@ export function LoanTxInput() {
         {/* 중복 확인 인라인 */}
         {dupPending && (
           <div className="space-y-4">
-            <div className="rounded-lg bg-amber-500/10 dark:bg-amber-500/20 p-3 space-y-1 text-sm">
+            <div className="py-2 space-y-1 text-sm">
               <p className="font-medium text-amber-600 dark:text-amber-500">이미 동일한 기록이 있습니다</p>
               <p data-testid="tx-help" className="text-muted-foreground break-keep text-pretty">대출·날짜·금액·유형이 동일한 기록이 이미 있습니다.</p>
               <p className="tabular-nums">{dupPending.tx.type === "repay" ? "상환" : "추가 대출"} · {dupPending.tx.date} · {formatCurrency(dupPending.tx.amount)}</p>

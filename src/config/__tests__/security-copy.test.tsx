@@ -178,8 +178,8 @@ describe("동기화 메뉴 설명(cs.enabled=true mock)", () => {
 });
 
 describe("스크린샷 업로드 박스 4종 동일(완료 기준 3·9)", () => {
-  const BOX = '<div className="rounded-md bg-muted/50 px-3 py-2 text-sm leading-relaxed text-muted-foreground text-pretty break-keep">\n              {SCREENSHOT_UPLOAD_NOTICE}\n            </div>';
-  it.each(UPLOAD_FILES)("%s — 같은 상수·같은 클래스, 테두리 없음", (rel) => {
+  const BOX = '<p className="text-xs leading-relaxed text-muted-foreground text-pretty break-keep">\n              {SCREENSHOT_UPLOAD_NOTICE}\n            </p>'; // 5.242 #525: 박스 제거, 문구(상수)는 그대로
+  it.each(UPLOAD_FILES)("%s — 같은 상수·같은 클래스, 박스·테두리 없음", (rel) => {
     const src = read(rel);
     expect(src).toContain('import { SCREENSHOT_UPLOAD_NOTICE } from "@/config/security-copy";');
     expect(src).toContain(BOX);

@@ -22,7 +22,8 @@ describe("5.238 FAB 거래 블록", () => {
     expect(fab.match(/startTrade\(/g)!.length).toBeGreaterThanOrEqual(1);
   });
   it("행 히트 40px 이상", () => {
-    expect(fab).toMatch(/trade-row-[\s\S]{0,400}min-h-\[52px\]/);
+    expect(fab).toMatch(/trade-row-[\s\S]{0,300}ROW_BASE/);
+    expect(fab).toContain("min-h-[52px]");
   });
   it("머리 고정·본문만 스크롤·dvh 상한·닫기 X 40px(모바일)·하단 인셋 훅", () => {
     expect(fab).toContain("max-h-[calc(100dvh-48px)]");

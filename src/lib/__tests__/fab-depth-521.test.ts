@@ -3,10 +3,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getLastDepth, rememberDepth, rowMetaText, buildUpdateRows } from "../asset/update-sheet";
-import * as theme from "../../config/theme";
 
 const fab = readFileSync(path.join(__dirname, "../../app/(main)/_components/layout/floating/floating-add-button.tsx"), "utf8");
-const T = theme as unknown as Record<string, string>;
 
 describe("재진입 메모리(모듈 변수, 저장 0)", () => {
   it("2depth만 기억하고 1depth로 돌아가면 지운다", () => {
@@ -54,10 +52,5 @@ describe("D안 구조", () => {
   it("보유 0개면 자산 추가가 펼친 상태, 거래 dispatch 재사용", () => {
     expect(fab).toMatch(/rows\.length === 0/);
     expect(fab).toMatch(/const startTrade = /);
-  });
-  it("라이트 타일 토큰(신규 hex 0)", () => {
-    expect(T.LAYER_TILE_LIGHT).toContain("var(--tile)");
-    expect(T.LAYER_TILE_LIGHT).not.toMatch(/#[0-9a-fA-F]{3,8}/);
-    expect(fab).toContain("LAYER_TILE_LIGHT");
   });
 });

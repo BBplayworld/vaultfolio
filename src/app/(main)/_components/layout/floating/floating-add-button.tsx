@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toGaAssetType, track } from "@/lib/analytics/ga";
 import { ADD_TRIGGER_EVENTS, dispatchAddCashTx, dispatchAddCryptoTx, dispatchAddLoanTx, dispatchAddPhysical, dispatchAddRealEstate, dispatchAddStock, dispatchAddTrade, dispatchOpenYearlyNetAsset, dispatchResyncBalance } from "@/app/(main)/_components/layout/navigation/asset-dispatch";
 import { Plus, Building2, TrendingUp, Bitcoin, Wallet, CreditCard, ImageUp, ChevronLeft, ChevronRight, ChevronDown, History, ArrowLeftRight, Gem, Check, X, RefreshCw } from "lucide-react";
-import { ASSET_TILE_COLOR, LAYER_ACTION_DARK, LAYER_GHOST_DARK, LAYER_TILE_DARK, LAYER_TILE_LIGHT, Z_LAYER } from "@/config/theme";
+import { Z_LAYER } from "@/config/theme";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
@@ -53,8 +53,14 @@ const TRADE_TYPES = [
   { type: "loan" as const, row: "대출 상환·추가", dispatch: dispatchAddLoanTx },
 ];
 
-// 목록 행 구분선 — 첫 행 제외, 타일 오른쪽부터 헤어라인
-const ROW_DIVIDER = (i: number) => (i > 0 ? "before:absolute before:top-0 before:right-0 before:left-14 before:h-px before:bg-border/40 dark:before:bg-white/7" : "");
+// 목록 행 구분선 — 첫 행 제외, 라벨 시작선(16+20+16=52px)부터 헤어라인
+const ROW_DIVIDER = (i: number) => (i > 0 ? "before:absolute before:top-0 before:right-4 before:left-[52px] before:h-px before:bg-border/40 dark:before:bg-white/7" : "");
+// 큰 행(1depth·방식 선택) 공용
+const ROW_BIG = "relative flex min-h-16 w-full items-center gap-4 px-4 py-2 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap-row";
+const ROW_DIVIDER_LG = "before:absolute before:top-0 before:right-4 before:left-[56px] before:h-px before:bg-border/40 dark:before:bg-white/7";
+// 박스 없는 설정형 행(5.242 #525): 전폭 면(tap-row, scale 없음), 단색 20px 아이콘 — 색은 상태(주황·brand)만
+const ROW_BASE = "relative flex min-h-[52px] w-full items-center gap-4 px-4 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap-row";
+const ROW_ICON = "size-5 shrink-0 text-muted-foreground";
 
 export function FloatingAddButton() {
   const isMobile = useIsMobile();
@@ -379,12 +385,12 @@ export function FloatingAddButton() {
           {/* 머리 고정 — 제목·모바일 닫기 X(40×40)는 본문이 스크롤돼도 남는다 */}
           <SheetHeader className={`shrink-0 flex-row items-center justify-between gap-2 min-h-14 p-0 pl-4 ${isMobile ? "pt-3 pr-2" : "pr-12"}`}>
             <div className="flex min-w-0 items-center gap-1">
-              {(step === "update" || step === "trade") && (
+              {(step === "update" || step === "trade" || step === "select-method") && (
                 <button
                   type="button"
                   data-testid="asset-update-back"
                   aria-label="뒤로"
-                  onClick={() => goStep("home")}
+                  onClick={() => (step === "select-method" ? goStep("update") : goStep("home"))}
                   className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-hidden tap tap-btn"
                 >
                   <ChevronLeft className="size-5" aria-hidden="true" />
@@ -405,24 +411,22 @@ export function FloatingAddButton() {
           <div data-testid="fab-sheet-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y pt-2 pb-[max(16px,var(--sa-bottom,env(safe-area-inset-bottom)))] [html:not([data-device=pc])_&]:pb-[calc(max(var(--sa-bottom,env(safe-area-inset-bottom)),34px)+40px)]">
 
           {step === "home" && (
-            <div className="flex flex-col gap-2 px-3">
+            <div className="flex flex-col">
               {([
-                { id: "update" as const, title: "자산 업데이트", sub: "내 실제 자산으로 맞춰요", icon: RefreshCw, tile: ASSET_TILE_COLOR.stock },
-                { id: "trade" as const, title: "매수·매도 기록", sub: "사고판 내역을 남겨요", icon: ArrowLeftRight, tile: ASSET_TILE_COLOR.trade },
-              ]).map(({ id, title, sub, icon: Icon, tile }) => (
+                { id: "update" as const, title: "자산 업데이트", sub: "내 실제 자산으로 맞춰요", icon: RefreshCw },
+                { id: "trade" as const, title: "매수·매도 기록", sub: "사고판 내역을 남겨요", icon: ArrowLeftRight },
+              ]).map(({ id, title, sub, icon: Icon }, i) => (
                 <button
                   key={id}
                   type="button"
                   data-testid={`asset-update-menu-${id}`}
                   onClick={() => goStep(id)}
-                  className={`flex min-h-[72px] w-full items-center gap-3 rounded-xl bg-card px-4 py-3 text-left shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} tap tap-card`}
+                  className={`${ROW_BIG} ${i > 0 ? ROW_DIVIDER_LG : ""}`}
                 >
-                  <span className={`${LAYER_TILE_LIGHT} ${LAYER_TILE_DARK}`} style={{ "--tile": tile } as React.CSSProperties}>
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
+                  <Icon className="size-6 shrink-0 text-foreground" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-base font-bold">{title}</span>
-                    <span className="block text-sm text-muted-foreground">{sub}</span>
+                    <span className="block text-base font-semibold">{title}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{sub}</span>
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </button>
@@ -431,42 +435,41 @@ export function FloatingAddButton() {
           )}
 
           {step === "trade" && (
-            <div className="px-3">
-              <div data-testid="asset-update-trade-list" className={`overflow-hidden rounded-xl bg-card p-1 shadow-xs ${LAYER_ACTION_DARK}`}>
-                {TRADE_TYPES.map(({ type, row }, i) => (
+            <div data-testid="asset-update-trade-list" className="flex flex-col">
+              {TRADE_TYPES.map(({ type, row }, i) => {
+                const Icon = ROW_META[type].icon;
+                return (
                   <button
                     key={type}
                     type="button"
                     data-testid={`trade-row-${type}`}
                     onClick={() => startTrade(type)}
-                    className={`relative flex min-h-[52px] w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap-row ${ROW_DIVIDER(i)}`}
+                    className={`${ROW_BASE} ${ROW_DIVIDER(i)}`}
                   >
-                    <span className={`${LAYER_TILE_LIGHT} ${LAYER_TILE_DARK}`} style={{ "--tile": ASSET_TILE_COLOR[type] } as React.CSSProperties}>
-                      {(() => { const Icon = ROW_META[type].icon; return <Icon className="size-5" aria-hidden="true" />; })()}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{row}</span>
+                    <Icon className={ROW_ICON} aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate text-base font-medium">{row}</span>
                     <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
           )}
 
           {step === "update" && homeView && (
-            <div className="flex flex-col gap-3 px-3">
+            <div className="flex flex-col gap-3">
               {homeView.notice && (
                 <div
                   role="status"
                   aria-live="polite"
                   data-testid="fab-resync-notice"
-                  className="flex items-center gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-sm font-medium text-foreground text-balance break-keep motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
+                  className="mx-4 flex items-center gap-2 border-b border-border/40 pb-3 text-sm font-medium text-foreground text-balance break-keep motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
                 >
                   <Check className="size-4 text-brand shrink-0" aria-hidden="true" />
                   {homeView.notice}
                 </div>
               )}
 
-              <div data-testid="asset-update-list" className={`overflow-hidden rounded-xl bg-card p-1 shadow-xs ${LAYER_ACTION_DARK}`}>
+              <div data-testid="asset-update-list" className="flex flex-col">
                 {homeView.rows.map((row, i) => {
                   const { label, icon: Icon } = ROW_META[row.type];
                   const today = row.status?.kind === "today";
@@ -481,12 +484,10 @@ export function FloatingAddButton() {
                       data-resync-first={homeView.firstTodo === row.type ? "true" : undefined}
                       aria-label={`${label}, ${row.sub}${row.stale ? ", 오래됨" : ""}`}
                       onClick={() => handleRowClick(row.type)}
-                      className={`relative flex min-h-[52px] w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap-row ${ROW_DIVIDER(i)}`}
+                      className={`${ROW_BASE} ${ROW_DIVIDER(i)}`}
                     >
-                      <span className={`${LAYER_TILE_LIGHT} ${LAYER_TILE_DARK}`} style={{ "--tile": ASSET_TILE_COLOR[row.type] } as React.CSSProperties}>
-                        <Icon className="size-5" aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium">{label}</span>
+                      <Icon className={ROW_ICON} aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate text-base font-medium">{label}</span>
                       {meta && (
                         <span className={`flex items-center gap-1 text-xs tabular-nums whitespace-nowrap ${row.stale ? "font-bold text-orange-700 dark:text-orange-400" : "text-muted-foreground"}`}>
                           {today && <Check data-testid={`fab-holdings-checked-${row.type}`} className="size-3 shrink-0 text-brand" aria-hidden="true" />}
@@ -504,29 +505,25 @@ export function FloatingAddButton() {
                   data-testid="asset-update-add-toggle"
                   aria-expanded={addOpen || homeView.rows.length === 0}
                   onClick={() => setAddOpen((v) => !v)}
-                  className={`relative flex min-h-[52px] w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap-row ${ROW_DIVIDER(homeView.rows.length)}`}
+                  className={`${ROW_BASE} ${ROW_DIVIDER(homeView.rows.length)}`}
                 >
-                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-foreground/6 text-muted-foreground">
-                    <Plus className="size-5" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">자산 추가</span>
+                  <Plus className={ROW_ICON} aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate text-base font-medium text-muted-foreground">자산 추가</span>
                   <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none ${addOpen || homeView.rows.length === 0 ? "rotate-180" : ""}`} aria-hidden="true" />
                 </button>
                 {(addOpen || homeView.rows.length === 0) && (
-                  <div className="view-enter">
-                    {[...homeView.add.map((t) => ({ key: t, id: t as string, label: ROW_META[t].label, icon: ROW_META[t].icon, tile: ASSET_TILE_COLOR[t], asset: ROW_META[t].asset })), { key: "yearly", id: "yearly", label: "과거 순자산 기록", icon: History, tile: ASSET_TILE_COLOR.yearly, asset: "yearly-net-asset" as AssetType }].map((r) => (
+                  <div className="view-enter flex flex-col">
+                    {[...homeView.add.map((t) => ({ key: t, id: t as string, label: ROW_META[t].label, icon: ROW_META[t].icon, asset: ROW_META[t].asset })), { key: "yearly", id: "yearly", label: "과거 순자산 기록", icon: History, asset: "yearly-net-asset" as AssetType }].map((r) => (
                       <button
                         key={r.key}
                         type="button"
                         data-testid={`asset-row-${r.id}`}
                         data-held="false"
                         onClick={() => handleHoldingsClick(r.asset)}
-                        className={`relative flex min-h-[52px] w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap-row ${ROW_DIVIDER(1)}`}
+                        className={`${ROW_BASE} ${ROW_DIVIDER(1)}`}
                       >
-                        <span className={`${LAYER_TILE_LIGHT} ${LAYER_TILE_DARK}`} style={{ "--tile": r.tile } as React.CSSProperties}>
-                          <r.icon className="size-5" aria-hidden="true" />
-                        </span>
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium">{r.label}</span>
+                        <r.icon className={ROW_ICON} aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate text-base font-medium text-muted-foreground">{r.label}</span>
                         <Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       </button>
                     ))}
@@ -535,56 +532,50 @@ export function FloatingAddButton() {
               </div>
 
               {resumeNotice && (
-                <Button
-                  variant="brand"
-                  className="h-11 w-full rounded-lg"
-                  data-testid="fab-resync-done"
-                  data-resync-first={homeView.firstTodo === null ? "true" : undefined}
-                  onClick={() => { armedRef.current = null; setIsOpen(false); resetState(); }}
-                >
-                  완료
-                </Button>
+                <div className="px-4">
+                  <Button
+                    variant="brand"
+                    className="h-11 w-full rounded-lg"
+                    data-testid="fab-resync-done"
+                    data-resync-first={homeView.firstTodo === null ? "true" : undefined}
+                    onClick={() => { armedRef.current = null; setIsOpen(false); resetState(); }}
+                  >
+                    완료
+                  </Button>
+                </div>
               )}
             </div>
           )}
 
           {step === "select-method" && (
-            <div className="flex flex-col gap-2 px-3">
+            <div className="flex flex-col">
               <button
                 type="button"
-                className={`tap tap-card group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
+                className={`${ROW_BIG}`}
                 onClick={() => handleMethodSelect("screenshot")}
               >
-                <ImageUp className="size-5 text-primary shrink-0" />
-                <div>
-                  <p className="text-base font-medium">스크린샷 가져오기</p>
-                  <p className="text-sm text-muted-foreground dark:group-hover:text-foreground">화면 자동 인식</p>
-                </div>
-                <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground ml-auto shrink-0" />
+                <ImageUp className="size-6 shrink-0 text-foreground" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-semibold">스크린샷 가져오기</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">화면 자동 인식</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </button>
               <button
                 type="button"
-                className={`tap tap-card group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
+                className={`${ROW_BIG} ${ROW_DIVIDER_LG}`}
                 onClick={() => handleMethodSelect("manual")}
               >
-                <Plus className="size-5 text-primary shrink-0" />
-                <div>
-                  <p className="text-base font-medium">
+                <Plus className="size-6 shrink-0 text-foreground" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-semibold">
                     {holderResync ? "잔액 직접 맞추기" : methodHeld ? (selectedType === "crypto" ? "새 코인 직접 추가" : "새 종목 직접 추가") : "직접 입력"}
-                  </p>
-                  <p className="text-sm text-muted-foreground break-keep dark:group-hover:text-foreground">
+                  </span>
+                  <span className="mt-0.5 block break-keep text-xs text-muted-foreground">
                     {holderResync ? (selectedType === "loan" ? "대출별 잔액 고치기" : "계좌별 잔액 고치기") : methodHeld ? (selectedType === "crypto" ? "있는 코인은 상세에서 고쳐요" : "있는 종목은 상세에서 고쳐요") : "숫자로 직접 입력"}
-                  </p>
-                </div>
-                <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground ml-auto shrink-0" />
-              </button>
-              <button
-                type="button"
-                className={`tap tap-btn group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted ${LAYER_GHOST_DARK} transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
-                onClick={() => setStep("update")}
-              >
-                <ChevronLeft className="size-4" />
-                이전으로
+                  </span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </button>
             </div>
           )}

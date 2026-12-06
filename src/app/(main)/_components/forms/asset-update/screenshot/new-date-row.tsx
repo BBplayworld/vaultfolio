@@ -24,7 +24,7 @@ export function NewDateRow({ prefix, kind, count, value, onChange, today }: NewD
   const invalid = !isValidNewPurchaseDate(value, today);
   const errId = `${prefix}-new-date-error`;
   return (
-    <div data-testid={`${prefix}-new-date`} data-screenshot-hide className="rounded-lg bg-muted/40 px-3 py-2.5">
+    <div data-testid={`${prefix}-new-date`} data-screenshot-hide className="py-2.5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="min-w-0">
           <p className="text-sm font-medium break-keep">

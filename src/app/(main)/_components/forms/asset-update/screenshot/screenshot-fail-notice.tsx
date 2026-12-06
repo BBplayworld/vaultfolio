@@ -55,7 +55,7 @@ export function ScreenshotFailNotice({ fail, assetType, canRetry, onRetry, onClo
       data-testid="screenshot-fail-notice"
       data-kind={fail.kind}
       data-screenshot-hide
-      className="flex flex-col gap-3 rounded-lg bg-muted/50 px-4 py-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
+      className="flex flex-col gap-3 py-3 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
     >
       <div className="flex items-start gap-2">
         <AlertCircle className="mt-0.5 size-5 shrink-0" style={{ color: ASSET_THEME.importantHex }} aria-hidden="true" />
