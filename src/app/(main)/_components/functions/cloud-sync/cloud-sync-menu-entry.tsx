@@ -283,13 +283,13 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
                 이 링크를 다른 기기에서 열어 연동하거나, <strong>기기 분실 및 로컬 데이터 초기화 시 복구용</strong>으로 백업해 두세요. 금고 암호와 이 링크가 모두 있어야 복구가 가능합니다.
               </p>
               <div className="flex gap-2">
-                <Button variant="secondary" size="sm" className={`flex-1 text-sm ${LAYER_ACTION_DARK}`} data-testid="sync-link-copy" onClick={copyLink}>
+                <Button variant="secondary" size="sm" className="flex-1 text-sm" data-testid="sync-link-copy" onClick={copyLink}>
                   <Copy className="mr-1 size-3" /> 복사
                 </Button>
-                <Button variant="secondary" size="sm" className={`flex-1 text-sm ${LAYER_ACTION_DARK}`} data-testid="sync-link-qr" onClick={() => setShowQr((v) => !v)}>
+                <Button variant="secondary" size="sm" className="flex-1 text-sm" data-testid="sync-link-qr" onClick={() => setShowQr((v) => !v)}>
                   <QrCode className="mr-1 size-3" /> QR 코드
                 </Button>
-                <Button variant="secondary" size="sm" className={`flex-1 text-sm ${LAYER_ACTION_DARK}`} data-testid="sync-link-share" onClick={shareLink}>
+                <Button variant="secondary" size="sm" className="flex-1 text-sm" data-testid="sync-link-share" onClick={shareLink}>
                   <Share2 className="mr-1 size-3" /> 공유
                 </Button>
               </div>
@@ -315,7 +315,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
                   value={`sync:${cs.assetId}`}
                   className="font-mono text-sm text-center select-all bg-muted/40 h-8 flex-1"
                 />
-                <Button variant="secondary" size="sm" className={`relative shrink-0 h-8 w-8 p-0 after:absolute after:-inset-1 after:content-[''] ${LAYER_ACTION_DARK}`} aria-label="동기화 코드 복사" onClick={copySyncCode}>
+                <Button variant="secondary" size="sm" className={`relative shrink-0 h-8 w-8 p-0 after:absolute after:-inset-1 after:content-['']`} aria-label="동기화 코드 복사" onClick={copySyncCode}>
                   <Copy className="size-3.5" />
                 </Button>
               </div>
@@ -329,7 +329,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
                 {cs.syncing ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CloudUpload className="mr-2 size-4" />} 지금 동기화
               </Button>
               {!confirmPull ? (
-                <Button variant="secondary" className={LAYER_ACTION_DARK} onClick={() => setConfirmPull(true)} disabled={cs.syncing}>
+                <Button variant="secondary" onClick={() => setConfirmPull(true)} disabled={cs.syncing}>
                   <CloudDownload className="mr-2 size-4" /> 기기 데이터 가져오기
                 </Button>
               ) : (

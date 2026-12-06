@@ -770,7 +770,7 @@ export function TradeInput() {
                       <Button
                         type="button"
                         variant={field.value === "buy" ? "default" : "secondary"}
-                        className={field.value === "buy" ? "flex-1 bg-red-500 hover:bg-red-600 text-white" : `flex-1 ${LAYER_ACTION_DARK}`}
+                        className={field.value === "buy" ? "flex-1 bg-red-500 hover:bg-red-600 text-white" : "flex-1"}
                         onClick={() => field.onChange("buy")}
                       >
                         매수
@@ -778,7 +778,7 @@ export function TradeInput() {
                       <Button
                         type="button"
                         variant={field.value === "sell" ? "default" : "secondary"}
-                        className={field.value === "sell" ? "flex-1 bg-blue-500 hover:bg-blue-600 text-white" : `flex-1 ${LAYER_ACTION_DARK}`}
+                        className={field.value === "sell" ? "flex-1 bg-blue-500 hover:bg-blue-600 text-white" : "flex-1"}
                         onClick={() => field.onChange("sell")}
                       >
                         매도

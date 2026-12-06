@@ -82,3 +82,26 @@ describe("직접 bg-secondary 버튼 역할 = 고스트(분류표 '고스트' �
     expect(read(C + f)).toContain(tok);
   });
 });
+
+describe("레이어 안 Button secondary는 #513 값 유지(CEO 조건 ②, 1회차 qa FAIL 수정)", () => {
+  // cn()이 뒤의 LAYER_ACTION_DARK(foreground 4%·ring 6%)로 고스트 클래스를 덮어 #513(투명+ring 12%)과 달라졌다 → secondary 버튼에서 제거
+  it.each(["functions/cloud-sync/cloud-sync-menu-entry.tsx", "forms/trade/trade-input.tsx"])("%s: secondary 버튼에 LAYER_ACTION_DARK 없음", (f) => {
+    const lines = read(C + f).split("\n");
+    lines.forEach((l, i) => {
+      if (!l.includes("LAYER_ACTION_DARK") || l.trimStart().startsWith("import")) return;
+      const ctx = lines.slice(Math.max(0, i - 6), i + 1).join(" ");
+      expect(/secondary/.test(ctx), `${f}:${i + 1}`).toBe(false);
+    });
+  });
+  it("인증카드 대화상자 아이콘 보조 버튼은 #513 값(고스트 12%)을 유지 — share-menu에 HEADER_GHOST_DARK 없음", () => {
+    expect(read(C + "header-menu/share/share-menu.tsx")).not.toContain("HEADER_GHOST_DARK");
+  });
+});
+
+describe("세그먼트 base 경로 다크 반경 정렬(fullWidth와 동일, 라이트 불변)", () => {
+  it("InlineSelector 기본 경로: 트랙 dark:rounded-lg, 칸 dark:rounded-md", () => {
+    const s = read(C + "layout/ui/inline-selector.tsx");
+    expect(s).toContain("rounded-md dark:rounded-lg bg-muted/60");
+    expect(s).toContain("shrink-0 rounded dark:rounded-md transition-colors");
+  });
+});
