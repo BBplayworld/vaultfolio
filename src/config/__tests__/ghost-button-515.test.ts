@@ -30,15 +30,9 @@ describe("Button secondary 다크 = 고스트(전역)", () => {
   });
 });
 
-describe("상단 더보기·설치 = 고스트, brand는 인증카드 1개", () => {
-  it("HEADER_ENTRY_BTN_GHOST 존재, 라이트 bg-secondary, 다크 HEADER_GHOST_DARK", () => {
-    const m = read(C + "header-menu/menu-styles.ts");
-    expect(m).toContain("HEADER_ENTRY_BTN_GHOST");
-    expect(m).toContain("bg-secondary");
-    expect(m).toContain("HEADER_GHOST_DARK");
-    expect(m).toContain("HEADER_ENTRY_BTN_BRAND");
-  });
-  it("MoreButton·PwaInstallButton: 고스트 사용, MAIN_PALETTE·text-white·style 제거, aria-label 유지", () => {
+// #516 I-1: 상단 3버튼은 박스 없는 아이콘만(고스트 박스·HEADER_GHOST_DARK 폐지) — header-icon-516.test.ts가 검증
+describe("상단 더보기·설치·인증카드 = 아이콘만(#516 I-1)", () => {
+  it("MoreButton·PwaInstallButton: 공용 상수 사용, MAIN_PALETTE 없음, aria-label·max-[358px]:hidden 유지", () => {
     const top = read(C + "header-menu/top-bar.tsx");
     const pwa = read(C + "pwa/pwa-install-button.tsx");
     expect(top).toContain("HEADER_ENTRY_BTN_GHOST");
@@ -48,24 +42,6 @@ describe("상단 더보기·설치 = 고스트, brand는 인증카드 1개", () 
     expect(pwa).toContain('aria-label="앱 설치"');
     expect(pwa).toContain("max-[358px]:hidden");
     expect(top).toContain('aria-label="더보기"');
-  });
-});
-
-describe("상단 고스트 대비(다크 배경 #0e1116·#000) — 경계 ring ≥3:1, 아이콘 ≥3:1, 보정값", () => {
-  const ringA = Number(/rgb\(255_255_255\/\.(\d+)\)/.exec(T.HEADER_GHOST_DARK ?? "")?.[1] ?? "0") / 100;
-  const faceA = Number(/dark:bg-white\/\[?0?\.?(\d+)\]?/.exec(T.HEADER_GHOST_DARK ?? "")?.[1] ?? "0");
-  for (const [name, bg] of [["#0e1116", [14, 17, 22]], ["#000000", [0, 0, 0]]] as const) {
-    it(`${name}: ring 대 배경 ≥3:1`, () => {
-      expect(ringA).toBeGreaterThan(0.12); // 12%는 1.3:1이라 미달 → 보정
-      expect(ratio(over(WHITE, ringA, [...bg]), [...bg])).toBeGreaterThanOrEqual(3);
-    });
-    it(`${name}: 아이콘(foreground) 대 면 ≥3:1`, () => {
-      const face = over(WHITE, faceA > 1 ? faceA / 100 : 0.06, [...bg]);
-      expect(ratio(FG, face)).toBeGreaterThanOrEqual(3);
-    });
-  }
-  it("신규 hex 0", () => {
-    expect(T.HEADER_GHOST_DARK ?? "").not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 });
 

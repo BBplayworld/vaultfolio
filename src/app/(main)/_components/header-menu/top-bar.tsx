@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { BrandLockup } from "@/components/brand-lockup";
 import { cn } from "@/lib/utils";
 import { useAssetData } from "@/contexts/asset-data-context";
+import { ShareCardIcon } from "./share-card-icon";
 import { HEADER_ENTRY_BTN_BRAND, HEADER_ENTRY_BTN_GHOST, HEADER_ICON_BTN } from "./menu-styles";
 import { ShareScreenshotDialog } from "./share/share-menu";
 import { recordVisit } from "@/lib/feature-usage";
@@ -70,7 +71,7 @@ function ShareScreenshotButton() {
         data-tutorial="tutorial-screenshot-btn"
         data-testid="top-bar-share-card"
       >
-        <IdCard className="size-5 sm:size-6" />
+        <ShareCardIcon />
       </button>
       <ShareScreenshotDialog open={open} onOpenChange={setOpen} initialVariant={initialVariant} />
     </>
@@ -88,7 +89,7 @@ function MoreButton() {
       title="더보기"
       id="tool-menu-trigger"
     >
-      <MoreHorizontal className="size-5 sm:size-6" />
+      <MoreHorizontal className="size-6" />
     </button>
   );
 }

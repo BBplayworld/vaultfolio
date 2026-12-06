@@ -1,5 +1,3 @@
-import { HEADER_GHOST_DARK } from "@/config/theme";
-
 // 더보기·설정 메뉴 행 공용 스타일(#4.46 #81) — 두 화면이 같은 값을 쓴다.
 export const MENU_COLUMN = "flex w-full max-w-2xl flex-col gap-5";
 export const MENU_ROW =
@@ -14,13 +12,10 @@ export const MENU_DESC = "mt-0.5 text-sm text-muted-foreground text-pretty break
 export const menuBadge = (on: boolean) =>
   `text-sm font-semibold px-2 py-0.5 rounded shrink-0 ${on ? "bg-primary/15 text-primary dark:bg-brand/15 dark:text-indigo-300" : "bg-muted text-muted-foreground"}`;
 
-// 상단 아이콘 버튼 공용 크기(top-bar·PWA 허브 인증카드 발송 버튼, #4.66) — Logo(next/font) 의존을 피하려 순수 상수 파일에 둔다.
-export const HEADER_ICON_BTN = "inline-flex items-center justify-center h-10 sm:h-11 w-10 sm:w-11 rounded-lg shrink-0 transition-opacity hover:opacity-85";
-// 헤더 아이콘 진입 버튼(인증카드) 채움 — 메인 인디고(MAIN_PALETTE[0] = --brand, Button variant="brand"와 같은 색)·흰 아이콘(#4.66 R8, R7 foreground 반전 대체).
-// hover는 HEADER_ICON_BTN의 opacity-85, 누름 scale 0.96(Tailwind v4 scale 속성이라 전환 대상도 scale).
-export const HEADER_ENTRY_BTN_BRAND =
-  "border-none bg-brand text-white motion-safe:transition-[opacity,scale] motion-safe:active:scale-[0.96]";
-
-// 보조 아이콘 버튼(더보기·설치, 5.238 #515) — 라이트 bg-secondary, 다크 고스트(HEADER_GHOST_DARK). 한 막대의 brand 채움은 인증카드 진입 1개만.
-export const HEADER_ENTRY_BTN_GHOST =
-  `border-none bg-secondary text-foreground ${HEADER_GHOST_DARK} motion-safe:transition-[opacity,scale] motion-safe:active:scale-[0.96]`;
+// 상단 아이콘 버튼(더보기·설치·인증카드, 5.238 #516 I-1) — 박스(배경·ring) 없이 아이콘 24px만, 히트 40px(sm 44) 원형. 누름·hover 때만 원형 면 foreground 8% + 아이콘 scale .88(globals.css .hdr-icon-btn).
+// top-bar·PWA 설치 버튼·PWA 허브 인증카드 발송 버튼 공용 — Logo(next/font) 의존을 피하려 순수 상수 파일에 둔다.
+export const HEADER_ICON_BTN = "hdr-icon-btn relative inline-flex items-center justify-center h-10 sm:h-11 w-10 sm:w-11 rounded-full shrink-0";
+// 인증카드 = 아이콘만 brand(MAIN_PALETTE[0] = --brand). 누르는 동안 안쪽 채움(.hdr-fill, ShareCardIcon)
+export const HEADER_ENTRY_BTN_BRAND = "text-brand";
+// 더보기·설치 = foreground 70%(hover·눌림 100%)
+export const HEADER_ENTRY_BTN_GHOST = "text-foreground/70 hover:text-foreground active:text-foreground";
