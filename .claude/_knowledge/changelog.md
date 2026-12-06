@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-06 (5.240)
+### PWA 스크롤 중 하단 알약 축소 (#520)
+- 설치 앱 모바일 알약이 스크롤 중(방향 무관) scale .75로 축소, 정지 450ms·끝 도달·터치·키보드/시트 시 복귀. `usePillShrink`·`decidePillShrink`, reduced-motion 끔
+
 ## 2026-12-06 (5.239)
 ### 선택 파란 줄·홈 도넛 위 메뉴 제거 (#518)
 - 세그먼트·탭 선택 하단 brand 언더라인 제거(`SEGMENT_UL_DARK`·`SEGMENT_TABS_UL_DARK`·`.seg-ul`·`SegmentUnderline` 삭제). 선택 면·누름·글자 pop 유지

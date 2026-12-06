@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { usePillShrink } from "./use-pill-shrink";
 import { Home, PieChart, TrendingUp, PlusCircle, type LucideIcon } from "lucide-react";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
 import { useAssetNavigation } from "../layout/navigation/navigation-context";
@@ -74,6 +75,9 @@ export function BottomNav() {
   const [isPc, setIsPc] = useState(false);
   // 5.238 #516: 탭으로 활성이 바뀐 칸만 bounce 1회(첫 렌더·같은 칸 재탭·뒤로가기 전환 제외) — animationend로 해제
   const [popId, setPopId] = useState<string | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  // 5.240 #520: 모바일 알약만 스크롤 중 축소(PC 상단 내비 변화 0)
+  usePillShrink(navRef, mounted && !isPc);
 
   useEffect(() => {
     setMounted(true);
@@ -119,7 +123,7 @@ export function BottomNav() {
   };
 
   return (
-    <nav data-testid="bottom-nav" className="pwa-nav-container fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-md border-t border-border" style={{ zIndex: Z_LAYER.nav }}>
+    <nav ref={navRef} data-testid="bottom-nav" className="pwa-nav-container fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-md border-t border-border" style={{ zIndex: Z_LAYER.nav }}>
         {!isPc && <NavFillClipDefs />}
         <div className={`grid items-center ${isTrialMode() ? "grid-cols-3" : "grid-cols-4"} px-2${isPc ? " pt-2 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))]" : ""}`}>
           {/* 체험 모드(#59): 업데이트(등록) 숨김 — 홈·상세·성과 3칸 */}

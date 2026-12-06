@@ -38,6 +38,7 @@
 |---|---|
 | 화면 전환 | `ENTER_VIEW`(`view-enter`): fade + translateY 6px, 280ms `cubic-bezier(.2,.8,.2,1)`. **앞으로 이동(push)일 때만** — `navigation-context`의 `navKind`(push/back/none, 메모리·저장 0). 뒤로·재진입·첫 로드 0. 좌우 1차 메뉴 슬라이드(`slideDir`)는 기존 유지 |
 | 홈 도넛 가운데 순자산 | 가운데 라벨은 `button`("전체 보기", 히트 ≥40×40, `tap-row` 면만 눌림·금액 scale 없음), 이미 전체면 무동작 |
+| 하단 알약 스크롤 축소 | 설치 앱 모바일 알약만. 스크롤 중이면 방향 무관 scale .75(하단 중앙 기준, 라벨 유지), 축소 240ms `(.2,0,0,1)`·복귀 300ms 스프링. 복귀: 정지 450ms·맨 위/아래 8px 이내·알약 터치·입력 포커스·키보드(visualViewport)·시트 열림. reduced-motion이면 기능 끔, `::before` inset -4px로 히트 ≥40, passive scroll+rAF, `data-shrunk` 속성 토글(리렌더 0, `will-change` 0) |
 | 홈 카드 | 히어로(첫 카드) 즉시(LCP), 2~6번째 `.stagger-in` + `--i` 40ms 간격, 앱 시작 후 첫 홈 1회(`homeEntered`) |
 | 시트 | 열림 360ms `cubic-bezier(.32,.72,0,1)`(오버슈트 없음), 닫힘 240ms ease-in |
 | 대화상자·AlertDialog | 열림 `zoom .94→1` + fade 280ms `cubic-bezier(.34,1.3,.64,1)`, 닫힘 `.97` 150ms ease-in |
