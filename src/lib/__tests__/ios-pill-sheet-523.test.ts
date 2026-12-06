@@ -1,5 +1,5 @@
 // 5.241 #523 — iPhone PWA: 알약 축소 미동작(nav 늦은 마운트·컨테이너 스크롤·키보드 오판) + 시트 하단 여유
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { clampScroll, isKeyboardResize, KEYBOARD_MIN_PX } from "../pwa/pill-shrink";
@@ -68,7 +68,7 @@ describe("자산 업데이트 시트 — 선택·콜아웃 차단, 눌림 면 �
     expect(fab).toContain("[&_textarea]:select-text");
     expect(fab).toContain("[&_[contenteditable]]:select-text");
   });
-  it("목록은 안쪽 여백 p-1(시트 면과 행 사이), 행은 rounded-lg(12 − 4 = 8) — 눌림 면이 직사각형으로 꽉 차지 않는다", () => {
+  it("목록은 안쪽 여백 p-1(시트 면과 행 사이), 행은 rounded-lg(목록 16 − 4 = 12) — 눌림 면이 직사각형으로 꽉 차지 않는다", () => {
     expect((fab.match(/overflow-hidden rounded-xl bg-card p-1 shadow-xs/g) ?? []).length).toBe(2);
     const rows = fab.match(/relative flex min-h-\[52px\] w-full items-center gap-3 rounded-lg px-3/g) ?? [];
     expect(rows.length).toBe(4); // 업데이트 행·자산 추가 토글·미보유 행·매수·매도 행
@@ -91,5 +91,21 @@ describe("입력 레이어 하나의 스크롤·세로 확장(모바일 한정, 
       const src = read(`app/(main)/_components/forms/${f}.tsx`);
       expect(src, f).toMatch(/max-h-\[(45|50)vh\] overflow-y-auto[^"]*max-sm:max-h-none max-sm:overflow-visible/);
     }
+  });
+});
+
+describe("tap-row는 scale 없이 면만(G4) — 같은 행에 tap 단독 토큰 금지(qa F4)", () => {
+  it("앱 전체 tsx에서 tap-row와 bare tap이 함께 붙은 줄 0", () => {
+    const bad: string[] = [];
+    const walk = (dir: string) => {
+      for (const n of readdirSync(dir)) {
+        if (n === "__tests__" || n === "node_modules") continue;
+        const f = path.join(dir, n);
+        if (statSync(f).isDirectory()) walk(f);
+        else if (f.endsWith(".tsx")) readFileSync(f, "utf8").split("\n").forEach((l, i) => { if (l.includes("tap-row") && /(^|[\s"'`])tap(?=[\s"'`]|$)/.test(l)) bad.push(`${path.relative(SRC, f)}:${i + 1}`); });
+      }
+    };
+    walk(SRC);
+    expect(bad).toEqual([]);
   });
 });
