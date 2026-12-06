@@ -234,11 +234,11 @@ export const MAIN_PALETTE = [
 
 /**
  * 인증카드(주식 현황 비중바·포트폴리오 도넛·분야 막대·해시태그 쪽지) 팔레트 — 홈과 같은 계열(5.238 #512).
- * `MAIN_PALETTE` 인덱스 [0,3,5,8,4,9,1] 참조 7색(신규 hex 0). [3]은 8자리 hex라 6자리로 정규화한다.
- * 순서 = 인접 구분 + 빨강 최후순(7번째에만: 이익·부채 혼동 최소화). 핑크·보라·형광 계열은 쓰지 않는다.
+ * `MAIN_PALETTE` 인덱스 [0,3,1,5,4,8,9] 참조 7색(신규 hex 0). [3]은 8자리 hex라 6자리로 정규화한다.
+ * 순서 = 앞 3색이 홈 도넛 3색(인디고·황금·빨강), 하늘은 7번째(원형 이웃 인디고 회피). 핑크·보라·형광 계열은 쓰지 않는다.
  * 구 `PORTFOLIO_PALETTE`(고채도 10색)는 폐기 — 색 조정은 이 인덱스 목록만 손본다.
  */
-export const SHARE_SAFE_PALETTE: readonly string[] = ([0, 3, 5, 8, 4, 9, 1] as const).map((i) => MAIN_PALETTE[i].slice(0, 7));
+export const SHARE_SAFE_PALETTE: readonly string[] = ([0, 3, 1, 5, 4, 8, 9] as const).map((i) => MAIN_PALETTE[i].slice(0, 7));
 
 /** 해시태그 쪽지 압정 색 — 홈 도넛 빨강 [1] */
 export const SHARE_PIN_COLOR: string = MAIN_PALETTE[1].slice(0, 7);

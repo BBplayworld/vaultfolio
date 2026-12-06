@@ -1,4 +1,4 @@
-// 5.238 #512 확장 — 인증카드 팔레트가 MAIN_PALETTE 인덱스 참조 7색(신규 hex 0), 라벨 4.5:1, 빨강은 7번째만
+// 5.238 #512 확장 — 인증카드 팔레트가 MAIN_PALETTE 인덱스 참조 7색(신규 hex 0), 라벨 4.5:1, 빨강은 3번째(앞 3색=홈 3색)
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -15,9 +15,9 @@ const lum = (hex: string) => {
 const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 describe("SHARE_SAFE_PALETTE", () => {
-  it("MAIN_PALETTE [0,3,5,8,4,9,1] 7색(6자리 정규화 일치)", () => {
+  it("MAIN_PALETTE [0,3,1,5,4,8,9] 7색(6자리 정규화 일치)", () => {
     expect(SHARE_SAFE_PALETTE).toHaveLength(7);
-    expect(SHARE_SAFE_PALETTE.map(norm)).toEqual([0, 3, 5, 8, 4, 9, 1].map((i) => norm(MAIN_PALETTE[i])));
+    expect(SHARE_SAFE_PALETTE.map(norm)).toEqual([0, 3, 1, 5, 4, 8, 9].map((i) => norm(MAIN_PALETTE[i])));
   });
   it("구 10색(핑크·퍼플·마젠타·라임·시안·앰버·오렌지·코랄) hex가 소스에 없다", () => {
     const src = readFileSync(path.join(__dirname, "../theme.ts"), "utf8");
@@ -36,10 +36,21 @@ describe("SHARE_SAFE_PALETTE", () => {
   it("darkenColor 후 상대휘도 < 0.45 전수(ETF 배지 흰 글자)", () => {
     for (const c of SHARE_SAFE_PALETTE) expect(lum(darkenColor(c))).toBeLessThan(0.45);
   });
-  it("빨강(MAIN_PALETTE[1])은 7번째에만", () => {
+  it("빨강(MAIN_PALETTE[1])은 3번째, 앞 3색 = 홈 3색(인디고·황금·빨강)", () => {
     const red = norm(MAIN_PALETTE[1]);
-    expect(SHARE_SAFE_PALETTE.map(norm).indexOf(red)).toBe(6);
-    expect(SHARE_SAFE_PALETTE.slice(0, 6).map(norm)).not.toContain(red);
+    expect(SHARE_SAFE_PALETTE.map(norm).indexOf(red)).toBe(2);
+    expect(SHARE_SAFE_PALETTE.slice(0, 3).map(norm)).toEqual([0, 3, 1].map((i) => norm(MAIN_PALETTE[i])));
+  });
+  it("3~6항목 도넛(원형)에서 하늘과 인디고가 이웃하지 않는다", () => {
+    const sky = norm(MAIN_PALETTE[9]);
+    const indigo = norm(MAIN_PALETTE[0]);
+    for (const n of [3, 4, 5, 6]) {
+      const cols = SHARE_SAFE_PALETTE.slice(0, n).map(norm);
+      for (let i = 0; i < n; i++) {
+        const pair = [cols[i], cols[(i + 1) % n]];
+        expect(pair.includes(sky) && pair.includes(indigo)).toBe(false);
+      }
+    }
   });
   it("압정 = MAIN_PALETTE[1], '그 외' #8E8E93 불변", () => {
     expect(norm(SHARE_PIN_COLOR)).toBe(norm(MAIN_PALETTE[1]));
