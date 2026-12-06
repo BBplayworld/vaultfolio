@@ -56,9 +56,9 @@ describe("#513 레이어 회색 채움 0·선택 상태", () => {
   it("금액 빠른 칩 히트영역 40px(28px + 위아래 6px)", () => {
     expect(read("components/ui/number-input.tsx")).toContain("after:-inset-y-1.5");
   });
-  it("스크린샷 import 선택 행 brand 40% ring", () => {
+  it("스크린샷 import 선택 행은 ring·박스 없음(5.242 #525 헤어라인 행)", () => {
     for (const f of ["asset-update/screenshot/cash-screenshot-import.tsx", "asset-update/screenshot/crypto-screenshot-import.tsx", "asset-update/screenshot/loan-screenshot-import.tsx", "asset-update/screenshot/stock-screenshot-import.tsx", "trade/trade-screenshot-import.tsx", "trade/crypto-trade-screenshot-import.tsx"]) {
-      expect(read(C + "forms/" + f)).toContain("dark:ring-1 dark:ring-brand/40");
+      expect(read(C + "forms/" + f)).not.toContain("dark:ring-1 dark:ring-brand/40");
     }
   });
   it("subCard 리터럴은 design-system에 등재", () => {

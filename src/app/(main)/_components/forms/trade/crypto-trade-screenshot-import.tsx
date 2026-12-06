@@ -7,9 +7,10 @@
 import { ASSET_THEME } from "@/config/theme";
 import { useState, useRef, useMemo } from "react";
 import { track, trackParse } from "@/lib/analytics/ga";
-import { ImageUp, Loader2, CheckSquare, Square } from "lucide-react";
+import { Loader2, CheckSquare, Square } from "lucide-react";
 import { toast } from "sonner";
 
+import { ScreenshotUploadRow } from "../common/screenshot-upload-row";
 import { InlineSelector } from "../../layout/ui/inline-selector";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -25,7 +26,6 @@ import type { CryptoTransaction } from "@/types/transaction";
 import { computeNewPosition, findDuplicateTransaction, type PositionLike } from "@/lib/trade/trade-utils";
 import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { TRADE_SAVE_FAIL_TOAST } from "@/lib/trade/trade-form";
-import { LAYER_ACTION_DARK } from "@/config/theme";
 
 interface ImportCryptoTrade {
   id: string;
@@ -284,42 +284,30 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
-      <ModalShell title={<><ImageUp className="size-5 text-primary" />
-            코인 거래 스크린샷 가져오기</>} titleClassName="flex items-center gap-2" className="sm:max-w-lg">
+      <ModalShell title={<>코인 거래 스크린샷 가져오기</>} titleClassName="flex items-center gap-2" className="sm:max-w-lg">
 
         {step === "upload" && (
-          <div
-            className="flex flex-col items-center justify-center gap-3 border-2 border-dashed rounded-xl p-8 cursor-pointer hover:bg-muted/30 transition-colors"
-            onDrop={handleDrop}
-            onDragOver={(e) => e.preventDefault()}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {isParsing ? (
-              <>
-                <Loader2 className="size-8 text-primary animate-spin" />
-                <p className="text-sm text-muted-foreground">체결 내역 분석 중...</p>
-              </>
-            ) : (
-              <>
-                <ImageUp className="size-8 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground text-center">
-                  거래소 앱의 체결 내역 화면을<br />스크린샷으로 찍어 업로드하세요
-                </p>
-                <p className="text-sm text-muted-foreground">클릭 또는 드래그&amp;드롭</p>
-              </>
-            )}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileChange(file);
-                e.target.value = "";
-              }}
+          <>
+            <ScreenshotUploadRow
+              title={<>거래소 앱의 체결 내역 화면을<br />스크린샷으로 찍어 업로드하세요</>}
+              hint="클릭 또는 드래그&드롭"
+              parsingText="체결 내역 분석 중..."
+              isParsing={isParsing}
+              onPick={() => fileInputRef.current?.click()}
+              onDrop={handleDrop}
             />
-          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleFileChange(file);
+              e.target.value = "";
+            }}
+          />
+          </>
         )}
 
         {step === "preview" && (
@@ -366,9 +354,7 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
                 return (
                   <div
                     key={t.id}
-                    className={`flex items-start gap-2 rounded-lg border p-3 transition-colors ${!matched ? "bg-muted/20 opacity-50 cursor-not-allowed"
-                        : active ? `bg-card ${LAYER_ACTION_DARK} dark:ring-1 dark:ring-brand/40 cursor-pointer` : "bg-muted/30 opacity-60 cursor-pointer"
-                      }`}
+                    className={`flex items-start gap-2 border-b border-border/40 py-3 transition-opacity ${!matched ? "opacity-50 cursor-not-allowed" : active ? "cursor-pointer" : "opacity-60 cursor-pointer"}`}
                     onClick={() => toggleSelect(t.id)}
                   >
                     <button type="button" className="tap tap-box mt-0.5 shrink-0" disabled={!matched}>

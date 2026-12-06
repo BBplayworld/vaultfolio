@@ -8,8 +8,7 @@ const count = (rel: string, needle: string) => readFileSync(path.join(C, rel), "
 
 const G3: [string, number][] = [
   ["header-menu/tool-menu.tsx", 4], ["layout/floating/floating-add-button.tsx", 2],
-  ["forms/asset-update/screenshot/crypto-screenshot-import.tsx", 1], ["forms/asset-update/screenshot/stock-screenshot-import.tsx", 1],
-  ["forms/asset-update/screenshot/cash-screenshot-import.tsx", 1], ["forms/asset-update/screenshot/loan-screenshot-import.tsx", 1], ["forms/asset-update/relink/relink-entry.tsx", 1],
+  ["forms/asset-update/relink/relink-entry.tsx", 1],
 ];
 const CTL: [string, number][] = [
   ["views/detail/trades/stock-trades-view.tsx", 1], ["pwa/pwa-install-guide-content.tsx", 1],

@@ -462,7 +462,7 @@ export function FloatingAddButton() {
                   role="status"
                   aria-live="polite"
                   data-testid="fab-resync-notice"
-                  className="mx-4 flex items-center gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-sm font-medium text-foreground text-balance break-keep motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
+                  className="mx-4 flex items-center gap-2 border-b border-border/40 pb-3 text-sm font-medium text-foreground text-balance break-keep motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
                 >
                   <Check className="size-4 text-brand shrink-0" aria-hidden="true" />
                   {homeView.notice}
