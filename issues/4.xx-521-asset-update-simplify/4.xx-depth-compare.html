@@ -102,12 +102,12 @@ tr.rec td{font-weight:600}
   </div>
 </div>
 <div class="stagewrap">
-  <div class="col"><b>A. 2메뉴 탭 · 2depth 동시 노출</b><small>첫 화면에서 모든 자산이 보임 (직전 제출안)</small>
-    <div class="phone" id="pA"><div class="home"><i></i><i class="s"></i><i></i></div><div class="scrim"></div><div class="sheet" id="A"></div></div><div class="stat" id="sA"></div></div>
   <div class="col"><b>B. 1depth → 2depth (뒤로가기)</b><small>큰 선택지 2개만 → 고르면 목록 (옛 허브 구조의 정돈판)</small>
     <div class="phone" id="pB"><div class="home"><i></i><i class="s"></i><i></i></div><div class="scrim"></div><div class="sheet" id="B"></div></div><div class="stat" id="sB"></div></div>
-  <div class="col"><b>C. 2메뉴 탭 · 보유 자산 우선 (권고)</b><small>탭 구조는 A, 목록은 보유 자산만 + "자산 추가" 접힘 한 줄</small>
+  <div class="col"><b>C. 2메뉴 탭 · 보유 자산 우선</b><small>탭 구조는 A, 목록은 보유 자산만 + "자산 추가" 접힘 한 줄</small>
     <div class="phone" id="pC"><div class="home"><i></i><i class="s"></i><i></i></div><div class="scrim"></div><div class="sheet" id="C"></div></div><div class="stat" id="sC"></div></div>
+  <div class="col"><b>D. 1depth → 2depth · 보유 자산만</b><small>B의 큰 선택 2개 + 들어가면 C의 보유 자산 목록(자산 추가 접힘)</small>
+    <div class="phone" id="pD"><div class="home"><i></i><i class="s"></i><i></i></div><div class="scrim"></div><div class="sheet" id="D"></div></div><div class="stat" id="sD"></div></div>
 </div>
 <div class="tbl" id="tbl"></div>
 <script>
@@ -136,11 +136,8 @@ const rowOff=r=>`<button class="row off">${tile(r.c,r.i)}<span class="lb">${r.l}
 const rowT=r=>`<button class="row">${tile(r.c,r.i)}<span class="lb">${r.l}</span>${sv(I.chev,'i ch')}</button>`;
 const X=`<button class="ib" aria-label="닫기">${sv(I.x)}</button>`;
 const BACK=`<button class="ib" aria-label="뒤로" data-back>${sv(I.back)}</button>`;
-const state={A:{tab:'upd'},B:{step:'home',d2:'upd'},C:{tab:'upd',more:false}};
+const state={D:{step:'home',d2:'upd',more:false},B:{step:'home',d2:'upd'},C:{tab:'upd',more:false}};
 const SEG=(k,tab)=>`<div class="seg" role="radiogroup" aria-label="자산 업데이트 메뉴"><button role="radio" aria-checked="${tab==='upd'}" data-tab="upd">자산 업데이트</button><button role="radio" aria-checked="${tab==='trade'}" data-tab="trade">매수·매도 기록</button></div>`;
-function renderA(anim){const s=state.A;const lst=s.tab==='upd'?[...ALL.map(r=>isH(r)?rowH(r):rowOff(r)),rowH(YR)].join(''):trades.map(rowT).join('');
- $('#A').innerHTML=`<div class="grab"></div><div class="hd">${SEG('A',s.tab)}${X}</div><div class="body" data-body style="min-height:${7*52+20}px"><div class="list ${anim?'enter':''}">${lst}</div></div>`;
- $('#A').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(s.tab!==b.dataset.tab){s.tab=b.dataset.tab;renderA(true);measure()}})}
 function renderC(anim){const s=state.C;let lst;
  if(s.tab==='upd'){const hs=ALL.filter(isH),un=ALL.filter(r=>!isH(r));
   lst=hs.map(rowH).join('')+`<button class="row more" aria-expanded="${s.more}" data-more>${`<span class="tile">${sv(I.plus)}</span>`}<span class="lb">자산 추가</span>${sv(I.chev,'i ch')}</button>`+(s.more?[...un.map(rowOff),rowH(YR)].map(h=>h).join(''):'');}
@@ -158,42 +155,59 @@ function renderB(anim){const s=state.B;
   const lst=s.d2==='upd'?[...ALL.map(r=>isH(r)?rowH(r):rowOff(r)),rowH(YR)].join(''):trades.map(rowT).join('');
   $('#B').innerHTML=`<div class="grab"></div><div class="hd">${BACK}<span class="ttl">${s.d2==='upd'?'자산 업데이트':'매수·매도 기록'}</span>${X}</div><div class="body" data-body><div class="list ${anim?'enter':''}">${lst}</div></div>`;
   $('#B [data-back]').onclick=()=>{s.step='home';renderB(true);measure()}}}
+function renderD(anim){const s=state.D;
+ if(s.step==='home'){
+  $('#D').innerHTML=`<div class="grab"></div><div class="hd"><span class="ttl">자산 업데이트</span>${X}</div><div class="body" data-body><div class="enter" style="display:flex;flex-direction:column;gap:12px">
+   <button class="big" data-go="upd"><span class="tile" style="--tile:var(--blue)">${sv(I.refresh)}</span><span style="flex:1"><div class="t">자산 업데이트</div><div class="d">지금 잔고로 맞추기</div></span>${sv(I.chev,'i ch')}</button>
+   <button class="big" data-go="trade"><span class="tile" style="--tile:var(--red)">${sv(I.lr)}</span><span style="flex:1"><div class="t">매수·매도 기록</div><div class="d">사고판 내역 남기기</div></span>${sv(I.chev,'i ch')}</button></div></div>`;
+  $('#D').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{s.step='d2';s.d2=b.dataset.go;s.more=false;renderD(true);measure()});
+ }else{
+  let lst;if(s.d2==='upd'){const hs=ALL.filter(isH),un=ALL.filter(r=>!isH(r));
+   lst=hs.map(rowH).join('')+`<button class="row more" aria-expanded="${s.more}" data-more><span class="tile">${sv(I.plus)}</span><span class="lb">자산 추가</span>${sv(I.chev,'i ch')}</button>`+(s.more?[...un.map(rowOff),rowH(YR)].join(''):'');}
+  else lst=trades.map(rowT).join('');
+  $('#D').innerHTML=`<div class="grab"></div><div class="hd">${BACK}<span class="ttl">${s.d2==='upd'?'자산 업데이트':'매수·매도 기록'}</span>${X}</div><div class="body" data-body><div class="list ${anim?'enter':''}">${lst}</div></div>`;
+  $('#D [data-back]').onclick=()=>{s.step='home';renderD(true);measure()};
+  const m=$('#D [data-more]');if(m)m.onclick=()=>{s.more=!s.more;renderD(false);measure()}}}
 function count(el){let n=0;el.querySelectorAll('*').forEach(e=>{if(!e.children.length&&e.textContent.trim()&&!e.closest('svg'))n++});return n}
 function rows(el){return el.querySelectorAll('.row,.big').length}
 const log={};
 function measure(){
- for(const k of ['A','B','C']){const el=$('#'+k),b=el.querySelector('[data-body]');if(!b)continue;
+ for(const k of ['B','C','D']){const el=$('#'+k),b=el.querySelector('[data-body]');if(!b)continue;
   const txt=count(el),items=rows(el),scroll=b.scrollHeight>b.clientHeight+1;
   $('#s'+k).innerHTML=`현재 화면: 글자 <b>${txt}</b>개 · 보이는 항목 <b>${items}</b>개 · 스크롤 <b>${scroll?'필요':'불필요'}</b> (프레임 ${$('#h').value}px)`;}
 }
 function measureAll(){ // 표용 정적 측정: 각 안의 각 화면 상태를 순회
  const out={};const save=JSON.stringify(state);
  const put=(k,name)=>{const el=$('#'+k),b=el.querySelector('[data-body]');out[k+':'+name]={t:count(el),n:rows(el),s:b.scrollHeight>b.clientHeight+1?'필요':'불필요'}};
- state.A.tab='upd';renderA();put('A','upd');state.A.tab='trade';renderA();put('A','trade');
+ state.D.step='home';renderD();put('D','home');state.D.step='d2';state.D.d2='upd';state.D.more=false;renderD();put('D','upd');state.D.more=true;renderD();put('D','upd+more');state.D.more=false;state.D.d2='trade';renderD();put('D','trade');
  state.B.step='home';renderB();put('B','home');state.B.step='d2';state.B.d2='upd';renderB();put('B','upd');state.B.d2='trade';renderB();put('B','trade');
  state.C.tab='upd';state.C.more=false;renderC();put('C','upd');state.C.more=true;renderC();put('C','upd+more');state.C.more=false;state.C.tab='trade';renderC();put('C','trade');
- Object.assign(state,JSON.parse(save));renderA();renderB();renderC();measure();return out}
-function renderAll(){renderA();renderB();renderC();measure()}
+ Object.assign(state,JSON.parse(save));renderD();renderB();renderC();measure();return out}
+function renderAll(){renderD();renderB();renderC();measure()}
 $('#theme').onclick=()=>{root.classList.toggle('dark');$('#theme').textContent=root.classList.contains('dark')?'라이트로 전환':'다크로 전환'};
-$('#h').onchange=()=>{const h=$('#h').value+'px';['pA','pB','pC'].forEach(i=>$('#'+i).style.height=h);measure()};
+$('#h').onchange=()=>{const h=$('#h').value+'px';['pB','pC','pD'].forEach(i=>$('#'+i).style.height=h);measure()};
 $('#own').onchange=()=>{renderAll()};
 $('#slow').onchange=e=>root.style.setProperty('--slow',e.target.checked?4:1);
 $('#rm').onchange=e=>document.body.classList.toggle('rm',e.target.checked);
-$('#reset').onclick=()=>{state.A={tab:'upd'};state.B={step:'home',d2:'upd'};state.C={tab:'upd',more:false};renderAll()};
+$('#reset').onclick=()=>{state.D={step:'home',d2:'upd',more:false};state.B={step:'home',d2:'upd'};state.C={tab:'upd',more:false};renderAll()};
 const hs=location.hash;if(hs.includes('light'))root.classList.remove('dark');if(hs.includes('h667'))$('#h').value='667';if(hs.includes('few'))$('#own').value='few';if(hs.includes('many'))$('#own').value='many';
-if(hs.includes('b2')){state.B={step:'d2',d2:'upd'}}
+if(hs.includes('b2')){state.B={step:'d2',d2:'upd'};state.D={step:'d2',d2:'upd',more:false}}
 $('#h').onchange();renderAll();
 // 표
 function table(){const m=measureAll();window.__m=m;const g=(k)=>`${m[k].t}개 / ${m[k].n}개 / ${m[k].s}`;
  $('#tbl').innerHTML=`<h2 style="font-size:14px">비교표 (현재 보유 설정·프레임 높이 기준 실측: 글자수 / 보이는 항목 / 스크롤)</h2><table>
- <tr><th></th><th>A. 동시 노출</th><th>B. 1depth→2depth</th><th>C. 보유 우선</th></tr>
- <tr><td>업데이트까지 누름 수(열기→행)</td><td>2 (탭 기본)</td><td>3 (선택지+행)</td><td>2</td></tr>
- <tr><td>매수·매도까지 누름 수</td><td>3 (탭+행, 마지막 탭 기억 시 2)</td><td>3</td><td>3 (기억 시 2)</td></tr>
- <tr><td>첫 화면 글자/항목/스크롤</td><td>${g('A:upd')}</td><td>${g('B:home')}</td><td>${g('C:upd')}</td></tr>
- <tr><td>업데이트 목록 화면</td><td>${g('A:upd')}</td><td>${g('B:upd')} (뒤로 포함)</td><td>${g('C:upd')} · 자산 추가 펼침 ${g('C:upd+more')}</td></tr>
- <tr><td>매수·매도 목록 화면</td><td>${g('A:trade')}</td><td>${g('B:trade')} (뒤로 포함)</td><td>${g('C:trade')}</td></tr>
- <tr><td>미보유 자산 행 노출</td><td>항상(회색)</td><td>2depth에서(회색)</td><td>펼칠 때만</td></tr>
- <tr><td>선택지 의미 설명 필요</td><td>불필요(내용이 곧 설명)</td><td>필요(부제 2줄)</td><td>불필요</td></tr></table>`}
+ <tr><th></th><th>B. 1depth→2depth</th><th>C. 탭 · 보유 우선</th><th>D. 1depth→2depth · 보유만</th></tr>
+ <tr><td>첫 화면 글자/항목/스크롤</td><td>${g('B:home')}</td><td>${g('C:upd')}</td><td>${g('D:home')}</td></tr>
+ <tr><td>업데이트 2depth 화면</td><td>${g('B:upd')}</td><td>${g('C:upd')} · 자산 추가 펼침 ${g('C:upd+more')}</td><td>${g('D:upd')} · 펼침 ${g('D:upd+more')}</td></tr>
+ <tr><td>매수·매도 2depth 화면</td><td>${g('B:trade')}</td><td>${g('C:trade')}</td><td>${g('D:trade')}</td></tr>
+ <tr><td>업데이트까지 (재진입 규칙 없음)</td><td>3 (열기→선택→행)</td><td>2</td><td>3</td></tr>
+ <tr><td>업데이트까지 (재진입 규칙 적용)</td><td>-</td><td>2 (마지막 탭 기억)</td><td>첫 진입 3, 이후 2 (마지막 2depth 바로 열림)</td></tr>
+ <tr><td>매수·매도까지 (규칙 없음)</td><td>3</td><td>3</td><td>3</td></tr>
+ <tr><td>매수·매도까지 (규칙 적용)</td><td>-</td><td>마지막이 매수·매도면 2, 아니면 3</td><td>마지막이 매수·매도면 2, 업데이트면 4 (뒤로+선택 추가)</td></tr>
+ <tr><td>저장 후 연속 작업</td><td>1depth로 복귀 시 +1</td><td>탭 유지, 1</td><td>2depth 복귀로 1</td></tr>
+ <tr><td>다른 쪽으로 전환</td><td>뒤로+선택 2</td><td>탭 1</td><td>뒤로+선택 2</td></tr>
+ <tr><td>미보유 자산 행 노출</td><td>2depth에서 항상</td><td>펼칠 때만</td><td>펼칠 때만</td></tr>
+ <tr><td>선택지 설명 필요</td><td>필요(부제)</td><td>불필요</td><td>필요(부제)</td></tr></table>`}
 setTimeout(()=>{table();},50);
 $('#h').addEventListener('change',()=>setTimeout(table,50));$('#own').addEventListener('change',()=>setTimeout(table,50));
 </script>
