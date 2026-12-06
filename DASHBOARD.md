@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-06 20:35 KST** · 열린 릴리스 **5.239**([#518](https://github.com/BBplayworld/vaultfolio/issues/518) 선택 하단 파란 줄 제거·홈 도넛 위 메뉴 제거, 대표 지시 · qa 그 외 PASS @9785cd0 → 대표 확인 대기) · 운영 **v5.236**(main 8050e5a, 5.238 #509·#511~#517 — 대표 승인 머지 19:51 KST, 운영 스모크 PASS) · v5.235(6381fbf, 5.237 — 스모크 PASS) · v5.234~v5.224 스모크 PASS · **v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST** · 발굴 6차(사업): W52 결산 시즌 초안 qa PASS(게시는 대표 판단)
+> **마지막 갱신: 2026-12-06 20:35 KST** · 열린 릴리스 **5.239**([#518](https://github.com/BBplayworld/vaultfolio/issues/518) 선택 하단 파란 줄 제거·홈 도넛 위 메뉴 제거, 대표 지시 · qa 그 외 PASS @9785cd0 → 대표 확인 대기) · v5.236(8050e5a, 5.238 — 스모크 PASS) · v5.235(6381fbf, 5.237 — 스모크 PASS) · v5.234~v5.224 스모크 PASS · **v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST** · 발굴 6차(사업): W52 결산 시즌 초안 qa PASS(게시는 대표 판단)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -23,7 +23,7 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
-| **5.239** [#518](https://github.com/BBplayworld/vaultfolio/issues/518) | 선택 하단 파란 줄 제거·홈 도넛 위 텍스트 메뉴만 제거(도넛 조각 필터 유지·중앙 순자산 누르면 전체 복귀)(대표 지시) | [PR #519](https://github.com/BBplayworld/vaultfolio/pull/519) head 9785cd0 · qa 보류: 실기기 미확인 / 그 외 PASS · Vercel success · risk:medium | **대표 확인 대기** → squash `[#5.237]` |
+| **5.239** [#518](https://github.com/BBplayworld/vaultfolio/issues/518) | 선택 하단 파란 줄 제거·홈 도넛 위 텍스트 메뉴만 제거(도넛 조각 필터 유지·중앙 순자산 누르면 전체 복귀)(대표 지시) | [PR #519](https://github.com/BBplayworld/vaultfolio/pull/519) head 9785cd0 · qa 보류: 실기기 미확인 / 그 외 PASS · Vercel success · risk:medium | **v5.237 머지**(20187aa, 대표 승인 20:28 KST) → 운영 스모크 진행 중 |
 | **5.238** [#509](https://github.com/BBplayworld/vaultfolio/issues/509)·#511~#517 | 자산 업데이트 전면 고도화·팔레트·다크 레이어·플로팅 알약·인증카드 빨강·세그먼트 통일·폴리시·앱 전체 인터랙션 모션(G2 .92) | [PR #510](https://github.com/BBplayworld/vaultfolio/pull/510) head 30ea2b8 · qa 그 외 PASS(실기기 보류)·UI 승인·CEO medium PASS · Vercel success | **v5.236 머지**(8050e5a, 대표 승인 19:51 KST) · 운영 스모크 PASS(§26) |
 | **5.227** [#478](https://github.com/BBplayworld/vaultfolio/issues/478) | 홈 7일 카드 날짜 라벨 320/360 끊김·미주 요일 보정(dashboard.tsx 1파일) | **v5.225 머지**(d21c147, [PR #480](https://github.com/BBplayworld/vaultfolio/pull/480) head 3abcc1c) · qa PASS·UI 승인·CEO 승인 · risk:low | 운영 스모크 PASS(16:09Z, 320·375 두 줄·1280 한 줄) |
 | **자산 업데이트 전면 고도화**(대표 지시) | 진입점·화면 구조·매수매도 기록 위치·최신화 흐름 재설계 | 이력 추적·qa 실측 완료(하단 잘림 재현: 667·740 높이) · 기획·사업 합의·CEO 수정 후 진행·ui.md·시안 대표 검토 대기(실기기 결제 결정 대기) | 방향(기획+사업+UI)→CEO→대표 알림 · 반영 대표 승인 |
