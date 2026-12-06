@@ -1,11 +1,10 @@
 "use client";
 
-import { LAYER_ACTION_DARK } from "@/config/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toGaAssetType, track } from "@/lib/analytics/ga";
 import { ADD_TRIGGER_EVENTS, dispatchAddCashTx, dispatchAddCryptoTx, dispatchAddLoanTx, dispatchAddPhysical, dispatchAddRealEstate, dispatchAddStock, dispatchAddTrade, dispatchOpenYearlyNetAsset, dispatchResyncBalance } from "@/app/(main)/_components/layout/navigation/asset-dispatch";
 import { Plus, Building2, TrendingUp, Bitcoin, Wallet, CreditCard, ImageUp, ChevronLeft, ChevronRight, History, ArrowLeftRight, Gem, Check, X } from "lucide-react";
-import { Z_LAYER } from "@/config/theme";
+import { ASSET_TILE_COLOR, LAYER_ACTION_DARK, LAYER_GHOST_DARK, LAYER_TILE_DARK, Z_LAYER } from "@/config/theme";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAssetData } from "@/contexts/asset-data-context";
@@ -365,7 +364,7 @@ export function FloatingAddButton() {
               }}
               aria-hidden="true"
             >
-              <div className="w-10 h-1.5 rounded-full bg-muted-foreground/30" />
+              <div className="w-10 h-1.5 rounded-full bg-muted-foreground/30 dark:bg-white/18" />
             </div>
           )}
           {/* 머리 고정 — 제목·모바일 닫기 X(40×40)는 본문이 스크롤돼도 남는다 */}
@@ -398,9 +397,11 @@ export function FloatingAddButton() {
               )}
 
               {/* ① 매수·매도 기록 — 보유 무관 항상 */}
-              <div data-testid="asset-update-trade-block" className="rounded-xl bg-card p-3 shadow-xs dark:bg-foreground/10">
+              <div data-testid="asset-update-trade-block" className={`rounded-xl bg-card p-3 shadow-xs ${LAYER_ACTION_DARK}`}>
                 <div className="flex items-center gap-2">
-                  <ArrowLeftRight className="size-4 shrink-0" style={{ color: "#FF6B6B" }} aria-hidden="true" />
+                  <span className={`inline-flex shrink-0 text-[#FF6B6B] ${LAYER_TILE_DARK}`} style={{ "--tile": ASSET_TILE_COLOR.trade } as React.CSSProperties}>
+                    <ArrowLeftRight className="size-4" aria-hidden="true" />
+                  </span>
                   <p className="text-base font-bold">매수·매도 기록</p>
                 </div>
                 <p className="mt-0.5 text-sm text-muted-foreground">손익·세금에 반영돼요</p>
@@ -410,7 +411,7 @@ export function FloatingAddButton() {
                       key={type}
                       type="button"
                       data-testid={`trade-chip-${type}`}
-                      className="h-10 min-w-10 rounded-full bg-background text-sm font-semibold hover:bg-accent dark:bg-muted dark:hover:bg-muted/70 active:scale-[0.96] motion-safe:transition-[background-color,scale]"
+                      className={`h-10 min-w-10 rounded-full bg-background text-sm font-semibold hover:bg-accent ${LAYER_GHOST_DARK} active:scale-[0.96] motion-safe:transition-[background-color,scale]`}
                       onClick={() => startTrade(type)}
                     >
                       {chip}
@@ -423,7 +424,7 @@ export function FloatingAddButton() {
               {homeView.rows.length > 0 && (
                 <section aria-label="지금 잔고로 맞추기">
                   <p className="px-1 pb-2 text-sm font-semibold text-muted-foreground">지금 잔고로 맞추기</p>
-                  <div data-testid="asset-update-list" className="overflow-hidden rounded-xl bg-card shadow-xs dark:bg-foreground/10">
+                  <div data-testid="asset-update-list" className={`overflow-hidden rounded-xl bg-card shadow-xs ${LAYER_ACTION_DARK}`}>
                     {homeView.rows.map((row, i) => {
                       const { label, icon: Icon } = ROW_META[row.type];
                       const today = row.status?.kind === "today";
@@ -435,9 +436,11 @@ export function FloatingAddButton() {
                           data-resync-first={homeView.firstTodo === row.type ? "true" : undefined}
                           aria-label={`${label}, ${row.sub}${row.stale ? ", 오래됨" : ""}`}
                           onClick={() => handleRowClick(row.type)}
-                          className={`relative flex min-h-[52px] w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-accent ${LAYER_ACTION_DARK} active:scale-[0.98] motion-safe:transition-[background-color,scale] ${i > 0 ? "before:absolute before:top-0 before:right-0 before:left-11 before:h-px before:bg-border/40" : ""}`}
+                          className={`relative flex min-h-[52px] w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] active:scale-[0.98] motion-safe:transition-[background-color,scale] ${i > 0 ? "before:absolute before:top-0 before:right-0 before:left-11 before:h-px before:bg-border/40 dark:before:left-14 dark:before:bg-white/7" : ""}`}
                         >
-                          <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                          <span className={`inline-flex shrink-0 text-primary ${LAYER_TILE_DARK}`} style={{ "--tile": ASSET_TILE_COLOR[row.type] } as React.CSSProperties}>
+                            <Icon className="size-5" aria-hidden="true" />
+                          </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium">{label}</span>
                             <span className="flex items-center gap-1.5 text-2xs text-muted-foreground tabular-nums">
@@ -475,13 +478,13 @@ export function FloatingAddButton() {
                   {homeView.add.map((t) => {
                     const { label, icon: Icon, asset } = ROW_META[t];
                     return (
-                      <button key={t} type="button" data-testid={`add-chip-${t}`} onClick={() => handleHoldingsClick(asset)} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm font-medium hover:bg-accent active:scale-[0.96] motion-safe:transition-[background-color,scale]">
+                      <button key={t} type="button" data-testid={`add-chip-${t}`} onClick={() => handleHoldingsClick(asset)} className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm font-medium hover:bg-accent ${LAYER_GHOST_DARK} active:scale-[0.96] motion-safe:transition-[background-color,scale]`}>
                         <Icon className="size-4" aria-hidden="true" />
                         {label}
                       </button>
                     );
                   })}
-                  <button type="button" data-testid="add-chip-yearly" onClick={() => handleHoldingsClick("yearly-net-asset")} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm font-medium hover:bg-accent active:scale-[0.96] motion-safe:transition-[background-color,scale]">
+                  <button type="button" data-testid="add-chip-yearly" onClick={() => handleHoldingsClick("yearly-net-asset")} className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm font-medium hover:bg-accent ${LAYER_GHOST_DARK} active:scale-[0.96] motion-safe:transition-[background-color,scale]`}>
                     <History className="size-4" aria-hidden="true" />
                     과거 순자산 기록
                   </button>
@@ -527,7 +530,7 @@ export function FloatingAddButton() {
               </button>
               <button
                 type="button"
-                className={`group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
+                className={`group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted ${LAYER_GHOST_DARK} transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
                 onClick={() => setStep("home")}
               >
                 <ChevronLeft className="size-4" />

@@ -135,7 +135,8 @@ These serve as the fallback; there is no separate default.css file. */
   --card: oklch(0.225 0.012 265);
   --card-foreground: oklch(0.965 0.004 265);
   /* --popover: oklch(0.205 0 0); */
-  --popover: oklch(0.275 0.014 265);
+  /* 5.238 #513: 레이어 면 = --card 와 동일(전 레이어 통일). 비레이어 소비처는 subCard 만 있어 값 고정 처리 */
+  --popover: oklch(0.225 0.012 265);
   --popover-foreground: oklch(0.965 0.004 265);
   /* Indigo primary color */
   --primary: oklch(0.704 0.040 256.788);
@@ -567,4 +568,9 @@ html:has([data-trial-bar]) {
   body:has([data-slot="modal-footer"]) [data-sonner-toaster] {
     --mobile-offset-bottom: calc(64px + max(12px, var(--sa-bottom, env(safe-area-inset-bottom)))) !important;
   }
+}
+
+/* 5.238 #513: 다크 토스트 — 면이 카드·시트와 같아져 겹칠 때 경계가 사라지므로 헤어라인 + 그림자(라이트 불변) */
+.dark [data-sonner-toast] {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 24px -8px rgb(0 0 0 / 0.5);
 }

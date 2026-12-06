@@ -54,7 +54,7 @@ export const ASSET_THEME = {
   cardSectionMeta: "bg-muted/20 dark:bg-transparent dark:pb-3", // 메타 strip(보유·매수일)
   cardExpandBox: "divide-y divide-border dark:divide-border/30 border-t border-border dark:border-t-0 dark:bg-transparent", // 확장부 래퍼: 라이트=헤어라인, 다크=listBox card 면 위(상단선 없음, 행 사이 헤어라인 border/30)
   subItemsWell: "bg-muted/20 dark:bg-transparent dark:px-3 dark:pb-3 dark:pt-1 dark:space-y-2 dark:divide-y-0", // 증권사별 항목 컨테이너(라이트 회색 well)
-  subCard: "rounded-lg overflow-hidden bg-card dark:bg-popover dark:rounded-lg", // 서브카드 외피
+  subCard: "rounded-lg overflow-hidden bg-card dark:bg-[oklch(0.275_0.014_265)] dark:rounded-lg", // 서브카드 외피
   dividerAccent: "border-t border-amber-400/25", // 논리 그룹·섹션 경계 강조 구분선(별점 text-amber-400 톤 통일). 중립 헤어라인과 구별해 '큰 단락' 분리에만.
   subCardHeader: "bg-muted/30 hover:bg-muted/40 dark:bg-transparent dark:hover:bg-muted/30", // 서브카드 헤더(라이트=중립 회색, 다크=슬레이트)
   // 다크 리스트 box(#4.44): 항목 배경 없이 리스트 전체를 card 면 1장+둥근 모서리로 감싸고 항목은 헤어라인으로만 구분. 라이트 불변
@@ -295,5 +295,29 @@ export function cn(...classes: (string | undefined | false)[]): string {
   return classes.filter(Boolean).join(' ');
 }
 
-/** 레이어(팝업·시트·muted 카드) 안 조작 면 다크 인지성(5.204 #427) — `--foreground` 알파 면. 정보 박스는 `dark:bg-muted` 유지, 일반 배경 위 secondary 대체 금지 */
-export const LAYER_ACTION_DARK = "dark:bg-foreground/10 dark:hover:bg-foreground/15";
+/**
+ * 레이어(팝업·시트·대화상자) 안 내부 그룹 면 — 5.238 #513 전 레이어 통일. 면(#191c22) 위 `--foreground` 4% + 헤어라인·상단 하이라이트 inset, hover 7%.
+ * 3단(면 → 그룹 → hover)을 넘겨 중첩 금지(그룹 안 그룹은 면 없이 구분선만). 알파 4%가 상한(Safari P3 밝게 보임). 레이어 내부 `dark:bg-muted`·`dark:bg-foreground/10|15` 직접 사용 금지
+ */
+export const LAYER_ACTION_DARK =
+  "dark:bg-foreground/[0.04] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.06),inset_0_1px_0_rgb(255_255_255/.05)] dark:hover:bg-foreground/[0.07]";
+/** 레이어 안 고스트 칩·보조/취소 버튼 — 투명 + inset ring white/12%, 누름 white/8% (색 없음) */
+export const LAYER_GHOST_DARK =
+  "dark:bg-transparent dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.12)] dark:hover:bg-white/8 dark:active:bg-white/8";
+/**
+ * 레이어 안 아이콘 타일(5.238 #513) — 자산군별 고정 색(순환 아님, 화면 간 일관). MAIN_PALETTE 4색만: 주식·과거=파랑[0], 현금·실물=하늘[9], 코인·부동산=노랑[3], 대출·매수매도=빨강[1].
+ * 빨강은 타일에만 쓴다(버튼 채움·글자 금지). 사용: style={{ "--tile": ASSET_TILE_COLOR.stock }} + className={LAYER_TILE_DARK}. 라이트는 기존 아이콘 단색 유지(다크 한정)
+ */
+export const ASSET_TILE_COLOR = {
+  stock: MAIN_PALETTE[0],
+  yearly: MAIN_PALETTE[0],
+  cash: MAIN_PALETTE[9],
+  physical: MAIN_PALETTE[9],
+  crypto: MAIN_PALETTE[3].slice(0, 7),
+  realEstate: MAIN_PALETTE[3].slice(0, 7),
+  loan: MAIN_PALETTE[1],
+  trade: MAIN_PALETTE[1],
+} as const;
+/** 32px 타일·동심 radius 10·색 12% 틴트·아이콘은 색+white 20%(대비 ≥4:1). `--tile` 변수 필요 */
+export const LAYER_TILE_DARK =
+  "dark:flex dark:size-8 dark:items-center dark:justify-center dark:rounded-[10px] dark:bg-[color-mix(in_srgb,var(--tile)_12%,transparent)] dark:text-[color-mix(in_srgb,var(--tile)_80%,white)]";

@@ -24,6 +24,7 @@ import type { CryptoTransaction } from "@/types/transaction";
 import { computeNewPosition, findDuplicateTransaction, type PositionLike } from "@/lib/trade/trade-utils";
 import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { TRADE_SAVE_FAIL_TOAST } from "@/lib/trade/trade-form";
+import { LAYER_ACTION_DARK } from "@/config/theme";
 
 interface ImportCryptoTrade {
   id: string;
@@ -365,7 +366,7 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
                   <div
                     key={t.id}
                     className={`flex items-start gap-2 rounded-lg border p-3 transition-colors ${!matched ? "bg-muted/20 opacity-50 cursor-not-allowed"
-                        : active ? "bg-card dark:bg-muted cursor-pointer" : "bg-muted/30 opacity-60 cursor-pointer"
+                        : active ? `bg-card ${LAYER_ACTION_DARK} cursor-pointer` : "bg-muted/30 opacity-60 cursor-pointer"
                       }`}
                     onClick={() => toggleSelect(t.id)}
                   >

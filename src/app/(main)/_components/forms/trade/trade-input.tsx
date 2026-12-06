@@ -623,7 +623,7 @@ export function TradeInput() {
                   <CollapseSlot open={!!pickedNew} testId="trade-new-stock-slot">
                   {shownPicked && (
                     <>
-                      <div data-testid="trade-new-stock-summary" className="flex items-center gap-2 rounded-lg bg-muted/50 dark:bg-muted/40 py-2 pl-3 pr-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 duration-200">
+                      <div data-testid="trade-new-stock-summary" className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} py-2 pl-3 pr-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 duration-200`}>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold" title={shownPicked.name}>{shownPicked.name}</p>
                           <p className="truncate text-xs tabular-nums text-muted-foreground">{shownPicked.ticker} · {shownPicked.exchange || (shownPicked.market === "us" ? "해외" : "국내")}</p>
@@ -681,7 +681,7 @@ export function TradeInput() {
 
                   {/* 검색 패널 — 보유 0개면 박스 없이 처음부터 열림 */}
                   <CollapseSlot open={showSearchPanel} testId="trade-stock-search">
-                      <div className={stocks.length > 0 ? "space-y-3 rounded-lg bg-muted/40 p-3 dark:bg-muted/25" : "space-y-3"}>
+                      <div className={stocks.length > 0 ? `space-y-3 rounded-lg bg-muted/40 p-3 ${LAYER_ACTION_DARK}` : "space-y-3"}>
                         <div data-testid="trade-stock-search-market" data-value={searchMarket}>
                           <InlineSelector
                             value={searchMarket}
@@ -745,7 +745,7 @@ export function TradeInput() {
 
               {/* 선택 종목 보유 정보 (사용자 확인용) */}
               {lockedStock && selectedStock && (
-                <div className="flex items-center gap-2 rounded-lg bg-muted/50 dark:bg-muted/40 px-3 py-2 text-xs">
+                <div className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} px-3 py-2 text-xs`}>
                   <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
                     {categoryLabel(selectedStock.category)}
                   </span>
@@ -969,7 +969,7 @@ export function TradeInput() {
                 control={form.control}
                 name="reflected"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 dark:bg-muted/20 p-3">
+                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`}>
                     <FormControl>
                       <Checkbox
                         checked={field.value || isNewSelected}

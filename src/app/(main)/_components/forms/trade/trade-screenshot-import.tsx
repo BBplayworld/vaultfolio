@@ -27,6 +27,7 @@ import {
   getPositionSnapshot,
   type TradeTarget,
 } from "./stock-target-picker";
+import { LAYER_ACTION_DARK } from "@/config/theme";
 
 interface ImportTrade {
   id: string;
@@ -450,7 +451,7 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
                   <div
                     key={t.id}
                     className={`space-y-2 rounded-lg border p-3 transition-colors ${excluded ? "bg-muted/20 opacity-50 cursor-not-allowed"
-                        : active ? "bg-card dark:bg-muted cursor-pointer" : "bg-muted/30 opacity-60 cursor-pointer"
+                        : active ? `bg-card ${LAYER_ACTION_DARK} cursor-pointer` : "bg-muted/30 opacity-60 cursor-pointer"
                       }`}
                     onClick={() => toggleSelect(t.id)}
                   >

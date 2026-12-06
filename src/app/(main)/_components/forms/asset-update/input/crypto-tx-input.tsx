@@ -307,7 +307,7 @@ export function CryptoTxInput() {
               )}
 
               {selectedCrypto && (
-                <div className="flex items-center gap-2 rounded-lg bg-muted/50 dark:bg-muted/40 px-3 py-2 text-sm">
+                <div className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} px-3 py-2 text-sm`}>
                   <span className="font-medium truncate">{selectedCrypto.name} ({selectedCrypto.symbol})</span>
                   <span className="ml-auto text-muted-foreground shrink-0">보유 {selectedCrypto.quantity.toLocaleString(undefined, { maximumFractionDigits: 10 })}개</span>
                 </div>
@@ -394,7 +394,7 @@ export function CryptoTxInput() {
                 control={form.control}
                 name="reflected"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 dark:bg-muted/20 p-3">
+                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`}>
                     <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                     <div className="leading-none">
                       <FormLabel className="text-sm font-medium cursor-pointer">보유 수량에 즉시 반영</FormLabel>
@@ -416,7 +416,7 @@ export function CryptoTxInput() {
                     보유 수량({selectedCrypto.quantity.toLocaleString(undefined, { maximumFractionDigits: 10 })}개)을 초과합니다
                   </div>
                 ) : (
-                  <div className="rounded-lg bg-muted/40 dark:bg-muted/25 p-3 space-y-2">
+                  <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 space-y-2`}>
                     <p className="text-sm font-medium text-muted-foreground">반영 후 예상 포지션</p>
                     <div className="grid grid-cols-2 gap-3 text-sm">
                       <div>

@@ -26,6 +26,7 @@ import { retentionMinDate } from "@/lib/trade/trade-utils";
 import { todayKst } from "@/lib/tax-utils";
 import { findDuplicateLoanTx, isLoanRepaymentValid } from "@/lib/trade/loan-tx-utils";
 import { formatCurrency } from "@/lib/number-utils";
+import { LAYER_ACTION_DARK } from "@/config/theme";
 
 const loanTxFormSchema = z.object({
   loanId: z.string().min(1, "대출을 선택해주세요"),
@@ -164,7 +165,7 @@ export function LoanTxInput() {
               )}
 
               {selectedLoan && (
-                <div className="flex items-center gap-2 rounded-lg bg-muted/50 dark:bg-muted/40 px-3 py-2 text-sm">
+                <div className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} px-3 py-2 text-sm`}>
                   <span className="font-medium truncate">{selectedLoan.name}</span>
                   <span className="ml-auto text-muted-foreground shrink-0">잔액 {formatCurrency(selectedLoan.balance)}</span>
                 </div>
@@ -230,7 +231,7 @@ export function LoanTxInput() {
                 control={form.control}
                 name="reflected"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 dark:bg-muted/20 p-3">
+                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`}>
                     <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} aria-describedby={warnResync ? "loan-tx-resync-warning-text" : undefined} /></FormControl>
                     <div className="leading-none">
                       <FormLabel className="text-sm font-medium cursor-pointer">현재 잔액에 즉시 반영</FormLabel>
@@ -249,7 +250,7 @@ export function LoanTxInput() {
               />
 
               {reflected && selectedLoan && form.watch("amount") > 0 && (
-                <div className="rounded-lg bg-muted/40 dark:bg-muted/25 p-3 text-sm">
+                <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 text-sm`}>
                   <p className="text-muted-foreground">반영 후 예상 잔액</p>
                   <p className="tabular-nums mt-0.5">
                     <span className="text-muted-foreground">{formatCurrency(selectedLoan.balance)}</span>

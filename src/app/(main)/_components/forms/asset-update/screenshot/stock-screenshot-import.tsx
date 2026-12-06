@@ -34,6 +34,7 @@ import {
   convertStockCategory,
   mapParsedStocks,
 } from "@/lib/asset/screenshot-stock-map";
+import { LAYER_ACTION_DARK } from "@/config/theme";
 
 const CATEGORY_OPTIONS = stockCategories.map((c) => ({ value: c.value, label: c.label }));
 
@@ -561,7 +562,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                     key={stock.id}
                     className={`rounded-xl border p-4 transition-[background-color,border-color,opacity,box-shadow] duration-200 ${
                       stock.selected
-                        ? "bg-card dark:bg-muted border-primary/20 shadow-sm"
+                        ? `bg-card ${LAYER_ACTION_DARK} border-primary/20 shadow-sm`
                         : "bg-muted/10 border-muted opacity-60"
                     }`}
                   >
@@ -623,7 +624,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                         </div>
 
                         {/* 2행: 핵심 자산 정보 그리드 (2열/4열 구성으로 넓고 깔끔하게 배치) */}
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 rounded-lg bg-muted/40 dark:bg-muted/10 p-3 text-sm">
+                        <div className={`grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 text-sm`}>
                           <div className="space-y-0.5">
                             <p className="text-sm text-muted-foreground">수량</p>
                             <p className={`font-semibold text-sm ${ASSET_THEME.primary.text}`}>

@@ -8,6 +8,7 @@ import { securitiesFirms, stockCategories } from "@/config/asset-options";
 import type { Stock } from "@/types/asset";
 import type { PositionSnapshot } from "@/types/transaction";
 import { CATEGORY_TABS } from "../../views/detail/tabs/stock-tab";
+import { LAYER_ACTION_DARK } from "@/config/theme";
 
 // 거래 반영 대상 — 기존 보유 항목 직접 선택 또는 신규 자산(증권사 + 주식 타입) 등록
 export type TradeTarget =
@@ -49,7 +50,7 @@ interface StockTargetPickerProps {
 export function StockTargetPicker({ candidates, value, onChange, allowNew, defaultCategory, defaultBroker = "", allowedCategories }: StockTargetPickerProps) {
   const isNew = value?.kind === "new";
   const cardClass = (selected: boolean) =>
-    `flex w-full min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-[background-color,box-shadow] motion-safe:active:scale-[0.96] ${selected ? "bg-card shadow-sm ring-2 ring-brand" : "bg-muted/40 hover:bg-muted/70 dark:bg-muted/25 dark:hover:bg-muted/40"
+    `flex w-full min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-[background-color,box-shadow] motion-safe:active:scale-[0.96] ${selected ? "bg-card shadow-sm ring-2 ring-brand" : `bg-muted/40 hover:bg-muted/70 ${LAYER_ACTION_DARK}`
     }`;
 
   return (
@@ -122,7 +123,7 @@ interface PositionChangePreviewProps {
 // 반영 후 예상 포지션(보유 수량·평단 before → after)
 export function PositionChangePreview({ before, after, currency, title = "반영 후 예상 포지션" }: PositionChangePreviewProps) {
   return (
-    <div className="rounded-lg bg-muted/40 dark:bg-muted/25 p-3 space-y-2">
+    <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 space-y-2`}>
       <p className="text-sm font-medium text-muted-foreground">{title}</p>
       <div className="grid grid-cols-2 gap-3 text-sm">
         <div>

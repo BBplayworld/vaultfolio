@@ -1154,3 +1154,4 @@ _최종 갱신: 2026-10-18 · **공개 API 방어(F-API-SECURITY)·GA4 행동 �
 - ⚙ **투자 탭 R2(#267, 5.139)** — 겹쳐 보기 4항목(미국)·한국 1항목, 물가·실업률 계단선(점 해마다 1개, 2024에서 끝, 켜기 전후 ⓒ층·문서 높이 0), 연도별 표 1280 열 2개·모바일 `row-bls`, `same-year` 1줄(현재 지수 제외), 해별 이슈 93행(빈 해 1963·1983·1988·2006), 가이드 2·3편 표(2편 두 행 해 수 합=전체 해 수, 3편 침체 중 오른 해 표기), `clip-mark` 개수+`clip-label`=클립 막대 수.
 
 - ⚙ **데이터 안전 회귀(#306, 5.154)** — vitest `lib/__tests__/data-safety-5154.test.ts`: 구버전 백업(래퍼 없음·중간 버전) 복원 왕복(누락 기본값·금액·거래 수 불변·미지 필드 strip 고정), 구·신 저장 키 공존(신 키 우선·구 키 잔존·getAssetData는 구 키 미조회). fetchProfitRef dedup abort는 `finance/__tests__/profit-ref-dedup.test.ts`(#141).
+- ⚙ **다크 레이어 면 통일(5.238 #513)** — 다크 `--popover`=`--card` rgb(25,28,34), Sheet·Dialog·AlertDialog·Popover·Select·ModalShell 푸터·토스트·검색 드롭다운·차트 툴팁 면 일치, 내부 그룹 면 = 면+white 4%(hover 7%), 칩·취소 고스트(ring white/12%), FAB 행 아이콘 타일 자산군 고정색, 라이트 모드 및 비레이어 다크 화면(홈·투자·활동·카드·사이드바·상세 subCard) 변경 0, Dialog 위 Dialog·토스트 경계 식별

@@ -20,6 +20,7 @@ import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ScreenshotFailNotice } from "./screenshot-fail-notice";
 import { emptyFailTitle, mapParseErrorTitle, makeScreenshotFail, SCREENSHOT_FAIL_NETWORK, type ScreenshotFail } from "@/lib/asset/screenshot-fail";
 import { SCREENSHOT_UPLOAD_NOTICE } from "@/config/security-copy";
+import { LAYER_ACTION_DARK } from "@/config/theme";
 
 type ImportCash = {
   id: string;
@@ -354,7 +355,7 @@ export function CashScreenshotImport({ open: externalOpen, onOpenChange, onSaved
               {cashes.map((item) => (
                 <div
                   key={item.id}
-                  className={`rounded-lg border p-3 transition-colors ${item.selected ? "bg-card dark:bg-muted border-border" : "bg-muted/30 border-muted opacity-60"}`}
+                  className={`rounded-lg border p-3 transition-colors ${item.selected ? `bg-card ${LAYER_ACTION_DARK} border-border` : "bg-muted/30 border-muted opacity-60"}`}
                 >
                   <div className="flex items-start gap-3">
                     <button type="button" className="mt-0.5 flex-shrink-0" onClick={() => toggleSelect(item.id)}>

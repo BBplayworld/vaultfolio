@@ -13,6 +13,7 @@
 - **#512 팔레트 3색 단색 A안**: `--accent-blue/sky/yellow/red`(MAIN_PALETTE [0][9][3][1]과 같은 값, 동기화 vitest). 다크 한정: 순자산 Hero 상단 2px×40px 단색 막대(파랑60·하늘25·노랑15), 잠금 자물쇠 44px 단색 링(파랑·노랑·빨강 1/3)·PIN 점(파랑·노랑·빨강·하늘). 그라데이션·blur 0, 신규 hex 0, 라이트 diff 0
 - **#512 확장(인증카드)**: `SHARE_SAFE_PALETTE`를 `MAIN_PALETTE` [0,3,5,8,4,9,1] 참조 7색으로(구 `PORTFOLIO_PALETTE` 10색 폐기, 신규 hex 0), 압정 `SHARE_PIN_COLOR`=`MAIN_PALETTE[1]`, 빨강은 7번째만. 주식 현황 비중바·포트폴리오 도넛·분야 막대·쪽지가 홈과 같은 계열로(공유 이미지 색 변경). 동기화·라벨 4.5:1 vitest
 - 거래 스크린샷 2종 `다시 촬영` 버튼 outline → secondary(테두리 버튼 0 규약). 저장 스키마·키·동기화·서버 전송 diff 0. 허브·행 순서·문구는 2단계
+- **#513 다크 고급화 A안 + 전 레이어 통일(다크 한정, 라이트 diff 0)**: 다크 `--popover` = `--card`(#191c22)로 전 레이어 면 통일, `LAYER_ACTION_DARK` 값 교체(4% + 헤어라인), 레이어 내부 하드코딩 `dark:bg-muted`·`foreground/10` 약 20파일을 상수 참조로 치환, Dialog·AlertDialog·Sheet·Popover·Select·토스트·검색 드롭다운·차트 툴팁 경계(ring/shadow), ModalShell 구분선 white/7%·취소 고스트, 칩 고스트(`LAYER_GHOST_DARK`), FAB 행 아이콘 타일(`ASSET_TILE_COLOR` 자산군 고정 4색 12% 틴트), 입력 칸 white 3% + ring 12%. `subCard`는 구 popover 값 고정(비레이어 diff 0). 신규 hex 0, 저장·동기화·서버 전송 0
 
 ## 2026-12-06 (5.237)
 ### 결산 가이드 주 버튼 도착지 (issue-5.237, #507, risk:low)
