@@ -60,7 +60,7 @@
 ### 1.3 차트 팔레트 (`MAIN_PALETTE`, 12색)
 `[0]` 인디고=최대 비율 고정 · `[1]` 빨강=대출 고정 · `[2]` 주황=임차보증금 고정 · `[3~10]` 자산 항목 순차 · `[11]` `#4e5763` 무채색 버튼. `assignColors`에서 **최댓값=`MAIN_PALETTE[0]`** 규칙 유지. (CSS `--chart-1~6`은 라이트=teal/다크=indigo 계열)
 
-**`PORTFOLIO_PALETTE` / `SHARE_SAFE_PALETTE` / `SHARE_ETC_COLOR` / `pickOnColor()`** (theme.ts) — 인증카드 "포트폴리오" 타입 전용 **고채도 10색**(`MAIN_PALETTE`와는 별개인 독립 팔레트 — 포트폴리오 도넛·분야 막대바·보유 유형 막대바는 계속 `SHARE_SAFE_PALETTE`로 참조).
+**`SHARE_SAFE_PALETTE` / `SHARE_PIN_COLOR` / `SHARE_ETC_COLOR` / `pickOnColor()`** (theme.ts, 5.238 #512 개정) — 인증카드 팔레트는 `MAIN_PALETTE` 인덱스 [0,3,5,8,4,9,1] 참조 **7색**(6자리 정규화, 신규 hex 0, 핑크·보라·형광 배제, 빨강 [1]은 7번째에만). 구 `PORTFOLIO_PALETTE` 고채도 10색은 폐기. 압정 `SHARE_PIN_COLOR`=`MAIN_PALETTE[1]`, '그 외' `#8E8E93` 불변. 도넛 라벨 7색 모두 ≥4.5:1(vitest 전수). 아래 "고채도 10색" 설명은 대체됨
 - "그 외"/미분류는 `SHARE_ETC_COLOR`(`#8E8E93`).
 - **팔레트 색을 글자색으로 쓰지 않는다(5.174 실측).** 다크(배경·팝오버)에서는 4.0~10.6:1이지만 **라이트에서는 10색 전부 4.5:1 미달**(프리뷰 배경 #F0F2F4 대비 1.76~3.53, 저장 PNG 흰 배경 대비 1.98~3.96). 이전 문구 "라이트에서 문제되면 2색만 조정"은 실측과 달라 폐기.
 - **범례 % 규칙**: 범례·도넛 라벨의 비중 % 글자는 `text-foreground font-bold tabular-nums`, 식별색은 점·막대·조각 면만 담당한다(홈 도넛 범례(#5.192 C3), 주식 현황·상세 주식 범례, 상세 현금·암호화폐·부동산·대출 범례 `ShareBarLegend`(#5.176), 분야·보유 유형 막대 범례, 포트폴리오 도넛 라벨). 주식 범례의 `그 외 N종목`·4탭 범례의 `그 외 N개` % 는 `text-muted-foreground` 유지.

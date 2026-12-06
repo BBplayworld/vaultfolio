@@ -11,6 +11,7 @@
 - (ui 검수 수정) ModalShell 푸터 하단=창 하단(본문 하단 padding 0·`-mb` 제거), 푸터 위 h-7 스크롤 페이드(`data-more`), 모바일(<640) 바닥 시트 `rounded-t-2xl`(데스크톱 중앙 다이얼로그 유지, `dialog.tsx` diff 0), `SheetContent closeLabel`(FAB PC 닫기 `닫기`)
 - **2단계(#511)**: FAB 첫 화면 단일 `home`(허브·`directList`·행 연필·`잔고 그대로…` 캡션·거래 단계 삭제). 제목 `자산 업데이트`, 블록 ①`매수·매도 기록`(항상) ②`지금 잔고로 맞추기`(보유분, 주식·코인·현금·대출·부동산·실물 고정 순서, `asset-row-*`, 맞춘 날·30일 이상/기록 없음 `stale-tag` `오래됨`, `이 기기에서 맞춘 날 기준`) ③`새로 추가`(미보유+과거 순자산) ④환율 1줄. 계산은 `lib/asset/update-sheet.ts`. 부동산·실물 행 = 기존 `trigger-edit-*`(1건 바로, 2건 이상 상세 탭). 맞춘 날: 거래 저장 5경로(주식 거래 입력·스크린샷·코인 거래 입력·현금 입출금·대출 상환/추가)가 `markCategoryRefreshed(cat,{notify:false})`(기존 키·필드, 연결 계좌 자동 차감·삭제는 미기록). GA `feature_use` `asset_update_open` → `자산 업데이트 열기`(열림 1회, 파라미터 0)
 - **#512 팔레트 3색 단색 A안**: `--accent-blue/sky/yellow/red`(MAIN_PALETTE [0][9][3][1]과 같은 값, 동기화 vitest). 다크 한정: 순자산 Hero 상단 2px×40px 단색 막대(파랑60·하늘25·노랑15), 잠금 자물쇠 44px 단색 링(파랑·노랑·빨강 1/3)·PIN 점(파랑·노랑·빨강·하늘). 그라데이션·blur 0, 신규 hex 0, 라이트 diff 0
+- **#512 확장(인증카드)**: `SHARE_SAFE_PALETTE`를 `MAIN_PALETTE` [0,3,5,8,4,9,1] 참조 7색으로(구 `PORTFOLIO_PALETTE` 10색 폐기, 신규 hex 0), 압정 `SHARE_PIN_COLOR`=`MAIN_PALETTE[1]`, 빨강은 7번째만. 주식 현황 비중바·포트폴리오 도넛·분야 막대·쪽지가 홈과 같은 계열로(공유 이미지 색 변경). 동기화·라벨 4.5:1 vitest
 - 거래 스크린샷 2종 `다시 촬영` 버튼 outline → secondary(테두리 버튼 0 규약). 저장 스키마·키·동기화·서버 전송 diff 0. 허브·행 순서·문구는 2단계
 
 ## 2026-12-06 (5.237)

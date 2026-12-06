@@ -233,32 +233,15 @@ export const MAIN_PALETTE = [
 ] as const;
 
 /**
- * 인증카드 "포트폴리오" 타입 전용 **고채도 팔레트**.
- *
- * 레퍼런스 인포그래픽(국민연금 포트폴리오 등) 수준의 선명한 색감을 위해 만든 세트.
- * hue를 고르게 벌려 인접 조각이 확실히 구분되게 했고, 라이트/다크 배경 모두에서
- * 조각 fill 과 라벨 % 텍스트로 함께 쓸 수 있는 명도대로 맞췄다.
- * `[0]`은 브랜드 인디고(`--brand`)의 고채도 버전 — "최대 비율 = 브랜드색" 규약 유지.
- *
- * 2026-09-05(#4.24)부터 이 10색이 그대로 `MAIN_PALETTE[0~9]`로 승격돼 앱 전역 기본
- * 팔레트가 됐다(`MAIN_PALETTE` 상단 주석 참고). 이 상수는 여전히 독립 export로 유지 —
- * 포트폴리오 도넛·분야 막대바는 계속 이 이름(`SHARE_SAFE_PALETTE`)으로 참조한다.
+ * 인증카드(주식 현황 비중바·포트폴리오 도넛·분야 막대·해시태그 쪽지) 팔레트 — 홈과 같은 계열(5.238 #512).
+ * `MAIN_PALETTE` 인덱스 [0,3,5,8,4,9,1] 참조 7색(신규 hex 0). [3]은 8자리 hex라 6자리로 정규화한다.
+ * 순서 = 인접 구분 + 빨강 최후순(7번째에만: 이익·부채 혼동 최소화). 핑크·보라·형광 계열은 쓰지 않는다.
+ * 구 `PORTFOLIO_PALETTE`(고채도 10색)는 폐기 — 색 조정은 이 인덱스 목록만 손본다.
  */
-export const PORTFOLIO_PALETTE = [
-  "#5B7CFA", // 인디고 블루 — 브랜드/1위 고정
-  "#FF4D8D", // 핑크
-  "#00C795", // 에메랄드
-  "#A855F7", // 퍼플
-  "#FF7A2F", // 오렌지
-  "#12B5E5", // 시안
-  "#84CC16", // 라임그린
-  "#F5A623", // 앰버
-  "#D946EF", // 마젠타
-  "#FF5A5A", // 코랄레드
-] as const;
+export const SHARE_SAFE_PALETTE: readonly string[] = ([0, 3, 5, 8, 4, 9, 1] as const).map((i) => MAIN_PALETTE[i].slice(0, 7));
 
-/** 인증카드 포트폴리오 도넛·분야 막대바 공용 — 색 조정은 PORTFOLIO_PALETTE만 손보면 된다 */
-export const SHARE_SAFE_PALETTE = PORTFOLIO_PALETTE;
+/** 해시태그 쪽지 압정 색 — 홈 도넛 빨강 [1] */
+export const SHARE_PIN_COLOR: string = MAIN_PALETTE[1].slice(0, 7);
 
 /**
  * 배경색 위에 얹을 글자색(흰/검정)을 상대휘도로 고른다 — 조각색 위 브랜드 텍스트 배지용.
@@ -294,7 +277,7 @@ export const SHARE_ETC_COLOR = "#8E8E93";
 /**
  * hex 색상을 검정 쪽으로 `factor`만큼 혼합해 어둡게 — 인증카드 ETF 배지 원형처럼 "원래 색과
  * 같은 색조를 유지하되 흰/검정 고정 2톤보다 다양하고, 항상 밝은 텍스트와 대비되는 어두운 배경"이
- * 필요할 때 재사용. 기본 0.55는 `SHARE_SAFE_PALETTE`(채도 높은 중간~밝은 톤) 전체를 어떤 값이든
+ * 필요할 때 재사용. 기본 0.55는 `SHARE_SAFE_PALETTE` 7색 전체를 어떤 값이든
  * 상대휘도 0.45 미만(=밝은 텍스트로 충분히 대비)까지 낮추도록 실측 검증된 값.
  */
 export function darkenColor(hex: string, factor = 0.55): string {
