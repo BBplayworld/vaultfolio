@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-06 (5.238)
+### 자산 업데이트 1단계 — 매수·매도 상단 이동·입력/가져오기 창 공용 셸 (issue-5.238, #509, risk:medium)
+- 공용 셸 `ModalShell`·`ModalFooter`(`components/ui/modal-shell.tsx`) 추가. 입력 10종 + 스크린샷 가져오기 6종을 머리 고정(제목·닫기 X 40×40)·본문만 스크롤·푸터 sticky(버튼 40px, 저장 `type=submit` 유지)·높이 `calc(100dvh-48px)` 이하로 통일. 하단 인셋 `var(--sa-bottom, env(safe-area-inset-bottom))`. `dialog.tsx` 기본값 diff 0
+- FAB 시트: 하단 sticky 거래 푸터 삭제, 보유 직행 목록 위에 `매수·매도 기록` 블록(칩 `주식·코인·현금·대출` 40px, 기존 거래 단계 행과 같은 dispatch를 `startTrade`로 공유). 시트 머리 고정·모바일 닫기 X·본문만 스크롤(`fab-sheet-body`)
+- 거래 스크린샷 2종 `다시 촬영` 버튼 outline → secondary(테두리 버튼 0 규약). 저장 스키마·키·동기화·서버 전송 diff 0. 허브·행 순서·문구는 2단계
+
 ## 2026-12-06 (5.237)
 ### 결산 가이드 주 버튼 도착지 (issue-5.237, #507, risk:low)
 - `/guide/year-end` 주 버튼을 `예시로 올해 결산 보기`로, 이동을 `/?trial=1#activity/netasset`(체험의 자산 변화 연 탭)으로. `guide-actions`는 이동 대상을 `cta.href`로 읽어 다른 가이드 10편·웰컴은 주소 동일(diff 0). 저장·서버·동기화 0, 클래스 diff 0

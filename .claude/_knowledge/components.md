@@ -97,6 +97,7 @@ _components/
 - **다건 체크박스·시퀀스·완료 원인분해 요약 화면은 전부 제거됨(2026-08)** — `checkedTypes`/`sequence`/`AttributionSummary`(`./attribution-summary.tsx`) 재도입 금지. 항상 행 클릭 = 즉시 단건 처리, 이벤트 dispatch 경로(`trigger-add-{type}`) 그대로
 - `holdings` 행: `navigateTab`이 있으면 우측에 연필 아이콘(`handleActionEdit`, `navigate({type:"detail", tab})` 직접 호출)만 축소 노출 — "수정" 풀폭 버튼 없음
 - (5.210 #440) 보유자 직행 `directList`: 주식·코인·현금·대출 ≥1(`heldRefreshCategories(getAssetData())`, 열 때 신선값)이면 hub를 건너뛰고 holdings로 열림. 캡션 `잔고 그대로 · 거래 기록 안 남음` + 하단 sticky 푸터 거래 기록 1행(`fab-holdings-trade-row`), `이전으로` 없음, 거래 목록 `이전으로`는 직행이면 목록. category 지정 진입·복귀 모드는 제외. 방법 시트는 `methodHeld`(표시 전용)로 보유자에게 `○○ 맞추기`·`새 종목/새 코인 직접 추가`, 현금·대출은 `잔액 직접 맞추기`
+- (5.238 #509 1단계) FAB 시트 셸: 머리 고정(제목 + 모바일 닫기 X `SheetClose` 40×40, 그랩 핸들은 가운데 `left-16 right-16`만 끌기)·본문 `fab-sheet-body`만 스크롤·`max-h-[calc(100dvh-48px)]`·하단 `pb-[max(16px,var(--sa-bottom,…))]`. **하단 sticky 거래 푸터(`fab-holdings-trade-footer`·`fab-holdings-trade-row`) 삭제** → 직행 목록(`directList && !resumeNotice`) 위 `asset-update-trade-block`(`매수·매도 기록` + `손익·세금에 반영돼요` + 칩 `trade-chip-{stock|crypto|cash|loan}` 40px). 칩·거래 단계 행은 `TRADE_TYPES` + `startTrade(type)` 공유(주식·코인은 거래 입력 창에서 방법 선택). 허브·목록 행·연필·문구는 2단계까지 diff 0
 - 홈 `HomeTipBox`의 최신화(refresh) 종류 클릭은 `open-add-asset-sheet` 이벤트에 `detail.category`(가장 오래된 카테고리 1개, 단수)를 실어 hub/holdings를 건너뛰고 해당 카테고리의 단건 흐름(`handleHoldingsClick`)으로 직행(다건 프리셋 아님, S-4.32 후속에서 `RefreshNudge`를 흡수)
 - 보유현황 스크린샷 저장 성공 시 각 `*-screenshot-import.tsx`가 `markCategoryRefreshed(category)` 호출(`lib/asset/asset-refresh-status.ts`)
 - **이어서 맞추기(#110)**: `holdings` 목록은 보유 자산군 우선 정렬(`sortHoldingsRows`, 과거 순자산 맨 아래)·미보유 `추가`·오늘(KST) 맞춘 자산군 `Check`+`오늘 맞춤`(`isRefreshedToday`). 창 선택 시 `armedRef`(메모리 1개)로 대기 → 저장 신호(`asset-category-refreshed`)가 같은 자산군이면 시트를 holdings로 다시 열고 상단 `role="status"` 줄(`{자산군} 맞췄어요` / 부동산·실물 미보유 시 전부 맞춤이면 `보유한 자산을 모두 맞췄어요`) + 하단 `Button variant="brand"` [완료]. 취소·상세 편집·마법사·화면 이동·시트 닫힘 시 대기 해제. 복귀 목록에서 방금 자산군이 아닌 최신화 행을 누르면 GA `feature_use`/`resync_continue`(`이어서 맞추기`) 1회. 홈 팁·결산 진입도 동일. testId `fab-holdings-row-{type}`·`fab-holdings-checked-{type}`·`fab-resync-notice`·`fab-resync-done`
@@ -111,8 +112,13 @@ _components/
 - `bg-foreground/70 text-background` (선명한 무채색 회색). hover `bg-foreground/90 scale-105`
 - 크기: `size-10`, `shadow-md` — FAB보다 시각 비중 약함 (utility 위계)
 
+### ModalShell · ModalFooter (`components/ui/modal-shell.tsx`, 5.238 #509)
+
+입력·가져오기 창 16종(`*-input.tsx` 10 + 스크린샷 가져오기 6)의 공용 셸. `<ModalShell title description? titleClassName? className? ...DialogContent props>` = `DialogContent`(showCloseButton 끔) + 고정 머리(제목·`size-10` 닫기 X `aria-label=닫기`) + 본문(`min-h-0 flex-1 overflow-y-auto`, flex-col gap-4, 포커스 입력칸 `scrollIntoView({block:"nearest"})`). 높이 `max-h-[calc(100dvh-48px)] sm:max-h-[90dvh]`. `ModalFooter` = 본문 안 `sticky bottom-0`(form 안에 둬도 Enter 제출·`type=submit` 유지), DOM 순서 [주요, 취소]·시각 취소→저장(`flex-row-reverse`, 첫 자식 2배 폭), 버튼 `h-10`, 하단 `pb-[max(12px,var(--sa-bottom,env(safe-area-inset-bottom)))]`(qa가 `--sa-bottom` 주입 측정). 규격 상수 `MODAL_SHELL`. `components/ui/dialog.tsx` 기본값은 변경 금지 — 새 입력·가져오기 창은 이 셸을 쓴다. 다이얼로그 여는 쪽 `Dialog` 래퍼·포커스 복귀·바깥 클릭 가드는 소비처 그대로.
+
 ### \*-input.tsx 공통 구조
 
+0. (5.238) 창 껍데기는 `ModalShell`·`ModalFooter` — `DialogContent`·`DialogFooter` 직접 사용 금지
 1. `XxxForm` — React Hook Form + Zod Dialog 폼
 2. `XxxInput` (export) — 목록 렌더링 + CRUD 제어 (`hideList` prop)
 
