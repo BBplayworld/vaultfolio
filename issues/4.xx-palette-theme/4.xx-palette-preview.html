@@ -1,0 +1,49 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>팔레트 현행 vs 제안</title>
+<style>
+:root{--bg:#0B0D12;--card:#191C22;--fg:#F2F3F6;--mut:#A9AEBB;--bd:rgba(255,255,255,.1);--ora:#ff8904;
+--gold:#EEC743;--lime:#9ED24D;--emerald:#38C789;--teal:#30C8CF;--sky:#3FAFF3;--indigo:#5b6fbf;--violet:#A181EF;--pink:#ED76B3;
+--grad:linear-gradient(90deg,#5b6fbf,#A181EF,#ED76B3,#EEC743,#38C789,#30C8CF,#3FAFF3)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:24px}
+h1{font-size:18px;margin:0 0 4px}p.s{color:var(--mut);margin:0 0 20px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px}
+.col>h2{font-size:14px;margin:0 0 10px;color:var(--mut)}.col>h2 b{color:var(--fg)}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.card h3{font-size:12px;color:var(--mut);margin:0 0 10px;font-weight:600}
+.hero{position:relative;overflow:hidden}.new .hero::before{content:"";position:absolute;inset:-30% -10% auto auto;width:70%;height:140%;background:radial-gradient(closest-side,rgba(161,129,239,.22),rgba(238,199,67,.08) 55%,transparent);pointer-events:none}
+.hero .v{font-size:28px;font-weight:700;color:var(--ora);font-variant-numeric:tabular-nums;position:relative}.hero .l{color:var(--mut);font-size:12px;position:relative}
+.row{display:flex;gap:16px;align-items:center}
+.donut{width:120px;height:120px;border-radius:50%;position:relative;flex:none}
+.donut::after{content:"";position:absolute;inset:26px;background:var(--card);border-radius:50%}
+.leg{font-size:12px;color:var(--mut);display:grid;gap:4px}.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}.bar span{display:block}
+.lock{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 16px;background:var(--bg);border-radius:16px;border:1px solid var(--bd)}
+.ico{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--card);font-size:20px}
+.new .ico{padding:2px;background:conic-gradient(#5b6fbf,#A181EF,#ED76B3,#EEC743,#38C789,#30C8CF,#3FAFF3,#5b6fbf)}.new .ico b{width:100%;height:100%;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:400}
+.dots{display:flex;gap:10px}.dots i{width:11px;height:11px;border-radius:50%;background:rgba(169,174,187,.3)}
+.sheet{border-radius:16px 16px 0 0;background:var(--card);padding:14px 16px;position:relative;overflow:hidden}.new .sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--grad)}
+.btn{display:block;text-align:center;background:var(--indigo);color:#fff;border-radius:10px;padding:10px;margin-top:10px;font-weight:600}
+.sw{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sw span{font-size:10px;color:#111;padding:6px 7px;border-radius:6px;font-variant-numeric:tabular-nums}
+</style>
+<h1>시크릿에셋 팔레트 — 현행 vs 제안 (다크 기준)</h1><p class="s">베이스(배경·카드·텍스트)는 동일. 도넛·비중바·Hero 오라·잠금 링·시트 헤어라인만 달라집니다.</p>
+<div class="cols">
+<!-- 현행 -->
+<div class="col old"><h2><b>현행</b> MAIN_PALETTE</h2>
+<div class="card hero"><div class="l">순자산</div><div class="v">3억 2,480만원</div></div>
+<div class="card"><h3>홈 도넛</h3><div class="row"><div class="donut" style="background:conic-gradient(#5b6fbf 0 38%,#d6b72e 0 55%,#3a9e6e 0 69%,#2a9db5 0 79%,#8860a8 0 88%,#c45e8a 0 94%,#4a7ab5 0 100%)"></div>
+<div class="leg"><div><i style="background:#5b6fbf"></i>부동산 38%</div><div><i style="background:#d6b72e"></i>주식 17%</div><div><i style="background:#3a9e6e"></i>현금 14%</div><div><i style="background:#2a9db5"></i>코인 10%</div><div><i style="background:#8860a8"></i>예금 9%</div></div></div></div>
+<div class="card"><h3>상세 비중바</h3><div class="bar"><span style="width:38%;background:#5b6fbf"></span><span style="width:17%;background:#d6b72e"></span><span style="width:14%;background:#3a9e6e"></span><span style="width:10%;background:#2a9db5"></span><span style="width:9%;background:#8860a8"></span><span style="width:6%;background:#c45e8a"></span><span style="width:6%;background:#7a6236"></span></div></div>
+<div class="card"><h3>PWA 잠금 화면</h3><div class="lock"><div class="ico">🔒</div><b>시크릿에셋</b><span style="color:var(--mut);font-size:12px">비밀번호를 입력해주세요</span><div class="dots"><i style="background:#F2F3F6"></i><i style="background:#F2F3F6"></i><i></i><i></i></div></div></div>
+<div class="sheet"><span style="color:var(--mut);font-size:12px">자산 업데이트</span><div class="btn">저장</div></div></div>
+<!-- 제안 -->
+<div class="col new"><h2><b>제안</b> 스펙트럼 팔레트</h2>
+<div class="card hero"><div class="l">순자산</div><div class="v">3억 2,480만원</div></div>
+<div class="card"><h3>홈 도넛</h3><div class="row"><div class="donut" style="background:conic-gradient(#5b6fbf 0 38%,#EEC743 0 55%,#38C789 0 69%,#30C8CF 0 79%,#A181EF 0 88%,#ED76B3 0 94%,#9ED24D 0 100%)"></div>
+<div class="leg"><div><i style="background:#5b6fbf"></i>부동산 38%</div><div><i style="background:#EEC743"></i>주식 17%</div><div><i style="background:#38C789"></i>현금 14%</div><div><i style="background:#30C8CF"></i>코인 10%</div><div><i style="background:#A181EF"></i>예금 9%</div></div></div></div>
+<div class="card"><h3>상세 비중바</h3><div class="bar"><span style="width:38%;background:#5b6fbf"></span><span style="width:17%;background:#EEC743"></span><span style="width:14%;background:#38C789"></span><span style="width:10%;background:#30C8CF"></span><span style="width:9%;background:#A181EF"></span><span style="width:6%;background:#ED76B3"></span><span style="width:6%;background:#9ED24D"></span></div></div>
+<div class="card"><h3>PWA 잠금 화면</h3><div class="lock"><div class="ico"><b>🔒</b></div><b>시크릿에셋</b><span style="color:var(--mut);font-size:12px">비밀번호를 입력해주세요</span><div class="dots"><i style="background:#EEC743"></i><i style="background:#38C789"></i><i></i><i></i></div></div></div>
+<div class="sheet"><span style="color:var(--mut);font-size:12px">자산 업데이트</span><div class="btn">저장</div></div></div>
+</div>
+<div class="card" style="margin-top:20px"><h3>제안 스펙트럼 토큰 (카드 #191C22 대비)</h3><div class="sw">
+<span style="background:#EEC743">gold 10.5</span><span style="background:#9ED24D">lime 9.6</span><span style="background:#38C789">emerald 7.9</span><span style="background:#30C8CF">teal 8.4</span><span style="background:#3FAFF3">sky 7.0</span><span style="background:#5b6fbf;color:#fff">indigo 3.6</span><span style="background:#A181EF">violet 5.6</span><span style="background:#ED76B3">pink 6.4</span></div>
+<div class="bar" style="margin-top:12px;height:4px;background:var(--grad)"></div></div>
+</html>
