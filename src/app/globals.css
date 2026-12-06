@@ -688,3 +688,43 @@ html:has([data-trial-bar]) {
     }
   }
 }
+
+/* 5.238 #516 하단 알약(설치 앱 모바일) — 칸 누름 .87(90ms) → 해제 320ms 스프링, 활성 bounce 1.22(420ms, 탭 시만), 채움 차오름(clip 안 색 사각형 translateY). 활성 위치(채움)는 즉시 반영하고 모션만 reduced-motion에서 제외 */
+.nav-rise {
+  transform: translateY(24px);
+}
+[aria-current="page"] .nav-rise {
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-press {
+    transition: scale 320ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms, color 150ms;
+  }
+  .nav-press:active {
+    scale: 0.87;
+    transition: scale 90ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms, color 150ms;
+  }
+  .nav-rise {
+    transition: transform 160ms ease-in;
+  }
+  [aria-current="page"] .nav-rise {
+    transition: transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .nav-pop {
+    animation: nav-pop 420ms cubic-bezier(0.3, 0.9, 0.4, 1) 1;
+  }
+}
+@keyframes nav-pop {
+  0% {
+    transform: scale(0.78) translateY(1px);
+  }
+  40% {
+    transform: scale(1.22) translateY(-3px);
+  }
+  70% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: none;
+  }
+}

@@ -50,8 +50,8 @@ describe("#514 설치 앱 플로팅 알약", () => {
   });
   it("nav: 칸 구성 불변, 활성 칩·aria-current·히트영역·transition-all 금지", () => {
     expect(nav).toContain('aria-current={isActive ? "page" : undefined}');
-    expect(nav).toContain("motion-safe:transition-[background-color,color,scale]");
-    expect(nav).toContain("active:scale-[0.96]");
+    // #516: 누름 .87·스프링은 globals.css .nav-press(bottom-nav-516.test.ts), 옛 scale-[0.96] 교체
+    expect(nav).toContain("nav-press");
     expect(nav).toContain("rounded-[26px]");
     expect(nav).toContain("motion-reduce:transition-none");
     expect(nav).toContain("min-h-[44px]");
