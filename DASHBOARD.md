@@ -23,6 +23,7 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
+| **5.244** [#529](https://github.com/BBplayworld/vaultfolio/issues/529) | 토스트가 하단 버튼 가림 해소(오프셋 규칙 확장)·라벨 배지 대비(자율 발굴) | **v5.242 머지**(c2d0811, [PR #530](https://github.com/BBplayworld/vaultfolio/pull/530) head f091939, CEO 승인(대표 위임) 08:43 KST; 상단 이동안 CEO 반려→하단 유지, 1회 qa FAIL 후 수정) · qa 보류: 실기기 미확인 / 그 외 PASS · risk:low | 운영 스모크 진행 중 · 후속 1순위: FAB 시트 맞추기 저장 시 토스트 생략(인라인 알림 중복·'자산 추가' 행 가림) |
 | **5.243** [#527](https://github.com/BBplayworld/vaultfolio/issues/527) | 주의 글자 색 단일 토큰(warningText) 통일·라벨 배지 대비 | **v5.241 머지**(c920d82, [PR #528](https://github.com/BBplayworld/vaultfolio/pull/528) head 023e4ce, CEO 승인(대표 위임) 02:06 KST, 1회 반려 후 재구현) · qa 보류: 실기기 미확인 / 그 외 PASS · risk:low | 운영 스모크 PASS · 후속: 다크 `국내` 배지 4.19 |
 | **5.242** [#525](https://github.com/BBplayworld/vaultfolio/issues/525) | 자산 업데이트 아이콘 영역 AI 느낌 제거·하위 화면(방식 선택·업로드·입력 폼·재동기화) 흐름 통일 | **v5.240 머지**(41464db, [PR #526](https://github.com/BBplayworld/vaultfolio/pull/526) head d949b11, **CEO 승인(대표 위임)** 01:13 KST) · qa 보류: 실기기 미확인 / 그 외 PASS @d949b11 · UI 승인 · risk:medium | 운영 스모크 PASS · 후속: F2 실패 제목 주황·국내 인디고 배지·라이트 '40일 전' 붉은색·토스트 위치·spec §6-5 문구 |
 | **5.241** [#523](https://github.com/BBplayworld/vaultfolio/issues/523) | iPhone PWA 알약 스크롤 축소 미동작 · 자산 업데이트 시트 하단 여유(모바일) | **v5.239 머지**(e2331fc, [PR #524](https://github.com/BBplayworld/vaultfolio/pull/524) head 2a0d2c5, 대표 승인 23:12 KST) · qa 그 외 PASS(실기기 보류) | 운영 스모크 PASS |

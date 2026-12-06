@@ -1180,3 +1180,9 @@
 - PR #528 head 023e4ce → squash c920d82 `[#5.241]`. 1차 CEO 반려(@28c8387: 같은 흐름 주의 글자 3색 혼재·amber-600/700 대비 미달·디자이너 미검수) → 디자이너 단일 토큰 승인 → 20파일 치환 → qa 재판정 PASS → CEO 승인. risk:low.
 - 확정: 주의 글자 = `ASSET_THEME.warningText`(amber-800 / dark orange-400). `importantText`=순자산·핵심 수치, `destructive`=삭제·한도 소진. 금지 글자 클래스 `text-amber-500/600/700`·`text-orange-600/800`(아이콘 예외). C214.
 - 후속: 다크 `국내` 배지 대비 4.19.
+
+## 2026-12-07 08:43 KST — 5.244(#529) v5.242 머지 (CEO 승인, 대표 위임, 자율 발굴)
+- PR #530 head f091939 → squash c2d0811 `[#5.242]`. risk:low.
+- 토스트 상단 이동안 CEO 반려(큰 방향 변경·기존 5.238 오프셋 규칙 뒤집음·실물 재현 없음) → 하단 유지 + `globals.css` `body:has()` 오프셋 규칙 확장(R1 잔액 완료 130, R2 holdings `max(145px, calc(50dvh - 188px))`, R4 브라우저 FAB, R4는 `:where()`로 특이도 낮춤). `sonner.tsx` 무변경. C215.
+- 배지: `badgeText` 다크 indigo-300, 라이트 `text-primary` on `bg-primary/N` 4곳 indigo-700.
+- 후속 1순위: FAB 시트 맞추기 저장 시 토스트 생략(인라인 알림과 중복·'자산 추가' 행 가림). 후속: 라벨 PLAN_DROP 본문 가림, 다크 배지 톤 통일.
