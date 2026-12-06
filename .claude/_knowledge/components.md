@@ -323,6 +323,8 @@ useQuery 제거 → `useEffect` + `useState` 직접 관리로 전환:
 
 ### BottomNav (`pwa/bottom-nav.tsx`)
 
+> **5.238 #514**: 모바일 설치 앱(비 PC)은 하단 4칸이 **플로팅 알약**(좌우 16·높이 64·`bottom:max(12px,safe)`·max-w 420·full radius, 면 `--card` 라이트 90%+blur12 / 다크 95% 불투명·blur 0, `prefers-reduced-transparency` 불투명). 활성 칸 = 칩(`rounded-[26px]` foreground 6%+ring)+인디고 아이콘·라벨 foreground 600, 업데이트 = brand 타일 28px radius 10. 위치·면은 `globals.css` standalone 블록(`html:not([data-device="pc"]) nav.pwa-nav-container`), PC 상단 내비는 불변.
+
 PWA standalone 전용 하단 탭바(`nav.pwa-nav-container`, `globals.css`의 `display-mode: standalone`
 미디어쿼리로만 노출 — 일반 브라우저는 항상 `display:none`). `NAV_ITEMS`(홈/상세/**업데이트(가운데)**/성과/더보기, #4.66에 인증카드 칸 제거 —
 `grid-cols-5` 균등, 체험 `grid-cols-3`, testId `bottom-nav-{id}`, 활성 `aria-current="page"`) 공통 렌더 루프가 `icon: Icon`(lucide)을 그리되, **(#4.66 r2 이전 설명, 현재는 홈도 lucide `Home` 동일 렌더) "홈" 탭만 예외적으로 `Logo`

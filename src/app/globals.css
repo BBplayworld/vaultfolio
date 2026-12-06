@@ -463,7 +463,7 @@ html:has([data-trial-bar]) {
 
   /* 기본값 및 모바일 PWA 환경 (iOS / Android) - 하단 NAV */
   [data-content-area] {
-    padding-bottom: 6.75rem !important;
+    padding-bottom: 7.5rem !important;
     /* iOS의 노치 및 상태바 높이에 대응하고, 안드로이드 등 일반 환경에서도 최소 1.5rem(24px)의 상단 여백 확보 */
     padding-top: max(1.5rem, env(safe-area-inset-top, 0px)) !important;
   }
@@ -504,10 +504,38 @@ html:has([data-trial-bar]) {
 
   nav.pwa-nav-container {
     display: block !important;
-    bottom: 0 !important;
     top: auto !important;
-    border-top: 1px solid var(--border) !important;
     border-bottom: none !important;
+  }
+
+  /* 5.238 #514: 모바일 설치 앱 하단 4칸 = 플로팅 알약(PC 상단 내비 제외). 폭 좌우 16·높이 64·인디케이터 위 max(12px, safe).
+     라이트 card 90% + blur 12px + ring/그림자, 다크 card 95% 불투명(blur 없음) + 헤어라인·상단 하이라이트. 신규 토큰 0 */
+  html:not([data-device="pc"]) nav.pwa-nav-container {
+    left: 16px;
+    right: 16px;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    height: 64px;
+    max-width: 420px;
+    margin-inline: auto;
+    border: 0 !important;
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--card) 90%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 10px 28px -6px rgb(0 0 0 / 0.18);
+  }
+
+  html:not([data-device="pc"]) nav.pwa-nav-container > div {
+    height: 100%;
+    padding: 6px;
+  }
+
+  .dark html:not([data-device="pc"]) nav.pwa-nav-container,
+  html.dark:not([data-device="pc"]) nav.pwa-nav-container {
+    background-color: color-mix(in srgb, var(--card) 95%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.05), 0 10px 28px -6px rgb(0 0 0 / 0.7);
   }
 
   /* 데스크톱 및 PC PWA 환경 (Windows / macOS) - 상단 NAV */
@@ -562,6 +590,13 @@ html:has([data-trial-bar]) {
     display: none !important;
   }
 }
+/* 5.238 #514: 모바일 설치 앱 토스트는 플로팅 알약 위로 — 오프셋 = 알약 상단(64 + max(12, 인셋)) + 12px. 아래 모달 푸터 규칙이 뒤에서 이긴다 */
+@media (display-mode: standalone) and (max-width: 600px) {
+  html:not([data-device="pc"]) [data-sonner-toaster] {
+    --mobile-offset-bottom: calc(64px + max(12px, env(safe-area-inset-bottom)) + 12px) !important;
+  }
+}
+
 /* 입력·가져오기 창(ModalShell)이 열려 푸터가 보이는 동안 모바일 토스트를 푸터 위로 올린다 — 하단 저장·취소 버튼 가림 방지(5.238).
    푸터 높이 = 12 + 40 + max(12, 인셋). 토스트 전역 기본(하단 12px)은 그대로, 푸터가 있을 때만 */
 @media (max-width: 600px) {
@@ -597,4 +632,13 @@ html:has([data-trial-bar]) {
 .dark :is([data-slot=dialog-content], [data-slot=alert-dialog-content], [data-slot=sheet-content]) [role=radiogroup] > [data-slot=thumb] {
   background-color: color-mix(in srgb, var(--brand) 12%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 40%, transparent);
+}
+
+/* 5.238 #514: 투명도 줄이기 설정이면 알약 면을 불투명 card로 폴백 */
+@media (prefers-reduced-transparency: reduce) {
+  html:not([data-device="pc"]) nav.pwa-nav-container {
+    background-color: var(--card) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
 }

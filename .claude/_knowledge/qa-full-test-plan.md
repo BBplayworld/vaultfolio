@@ -1155,3 +1155,7 @@ _최종 갱신: 2026-10-18 · **공개 API 방어(F-API-SECURITY)·GA4 행동 �
 
 - ⚙ **데이터 안전 회귀(#306, 5.154)** — vitest `lib/__tests__/data-safety-5154.test.ts`: 구버전 백업(래퍼 없음·중간 버전) 복원 왕복(누락 기본값·금액·거래 수 불변·미지 필드 strip 고정), 구·신 저장 키 공존(신 키 우선·구 키 잔존·getAssetData는 구 키 미조회). fetchProfitRef dedup abort는 `finance/__tests__/profit-ref-dedup.test.ts`(#141).
 - ⚙ **다크 레이어 면 통일(5.238 #513)** — 다크 `--popover`=`--card` rgb(25,28,34), Sheet·Dialog·AlertDialog·Popover·Select·ModalShell 푸터·토스트·검색 드롭다운·차트 툴팁 면 일치, 내부 그룹 면 = 면+white 4%(hover 7%), 칩·취소 고스트(ring white/12%), FAB 행 아이콘 타일 자산군 고정색, 라이트 모드 및 비레이어 다크 화면(홈·투자·활동·카드·사이드바·상세 subCard) 변경 0, Dialog 위 Dialog·토스트 경계 식별
+
+### F-PWA-NAV-PILL (5.238 #514) 설치 앱 하단 플로팅 알약
+- 설치 앱 390×844: 알약 폭 358·높이 64·좌우 16·하단 ≥12(홈 인디케이터 위). 다크 면 rgb(25,28,34)@95%·backdrop-filter 없음, 라이트 blur 12. 활성 칸만 인디고 아이콘+칩·`aria-current="page"`. 칸 히트영역 ≥40, 체험 3칸 균등
+- 맨 아래 스크롤 시 마지막 카드가 알약 위 ≥12px. 토스트·scroll-to-top 알약과 간격 ≥12. 입력 창 푸터가 있으면 토스트는 푸터 위. 브라우저·PC 설치 앱 상단 내비 변경 0

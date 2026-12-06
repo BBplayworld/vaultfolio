@@ -5,6 +5,8 @@
 ---
 
 ## 2026-12-06 (5.238)
+### 하단 메뉴 플로팅 알약 (#514, 설치 앱 한정)
+- 모바일 설치 앱 하단 4칸을 플로팅 알약으로(칸·순서·라벨 불변). 본문 하단 여백 6.75→7.5rem, scroll-to-top 7→8rem+safe, 토스트 오프셋 알약 상단+12px. 브라우저 FAB 바·PC 상단 내비 diff 0
 ### 자산 업데이트 1단계 — 매수·매도 상단 이동·입력/가져오기 창 공용 셸 (issue-5.238, #509, risk:medium)
 - 공용 셸 `ModalShell`·`ModalFooter`(`components/ui/modal-shell.tsx`) 추가. 입력 10종 + 스크린샷 가져오기 6종을 머리 고정(제목·닫기 X 40×40)·본문만 스크롤·푸터 sticky(버튼 40px, 저장 `type=submit` 유지)·높이 `calc(100dvh-48px)` 이하로 통일. 하단 인셋 `var(--sa-bottom, env(safe-area-inset-bottom))`. `dialog.tsx` 기본값 diff 0
 - FAB 시트: 하단 sticky 거래 푸터 삭제, 보유 직행 목록 위에 `매수·매도 기록` 블록(칩 `주식·코인·현금·대출` 40px, 기존 거래 단계 행과 같은 dispatch를 `startTrade`로 공유). 시트 머리 고정·모바일 닫기 X·본문만 스크롤(`fab-sheet-body`)
