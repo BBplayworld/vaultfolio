@@ -1139,3 +1139,8 @@
 - 화면 영역은 살짝: 앞으로 이동 시 fade + 6px, 홈 카드 첫 1회 stagger(히어로 제외), 시트·대화상자 스프링.
 - 금액 숫자는 불가침(scale·이동·카운트업 금지, tabular-nums). motion-safe 전용, reduced-motion 0, transform·opacity만, transition:all·will-change·framer-motion 금지.
 - 규칙 정본: 저장소 `.claude/_knowledge/interaction.md`(별도 문서). 이후 신규 UI는 이 문서를 따른다.
+
+## 2026-12-06 5.238 반영 (대표 승인)
+- 5.238 = #509·#511·#512·#513·#514·#515·#516·#517, PR #510 squash `[#5.236]` main 8050e5a, 머지 2026-12-06 19:51:25 KST(대표 승인 "승인. 머지 진행해").
+- 판독 경계(머지 시각): 결산 창 11/27~12/10 중 머지 · install_icon_tap(14일 내 주간 탭이 직전 4주 평균 절반 미만이면 brand 복귀) · 홈 종가 줄 제거.
+- FAB 바 폴리시 동결 해제.
