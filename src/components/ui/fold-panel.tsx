@@ -30,10 +30,10 @@ export function FoldPanel({ label, testId, heading, buttonClassName = "", panelC
       aria-expanded={open}
       aria-controls={id}
       onClick={() => setOpen((o) => !o)}
-      className={`flex min-h-11 w-full items-center justify-between gap-3 text-left break-keep outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-transform motion-safe:duration-150 active:scale-[0.99] ${buttonClassName}`}
+      className={`flex min-h-11 w-full items-center justify-between gap-3 text-left break-keep outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap-row ${buttonClassName}`}
     >
       <span className="min-w-0">{label}</span>
-      <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />
+      <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground tap-chev ${open ? "rotate-180" : ""}`} />
     </button>
   );
   const Heading = heading;
@@ -49,7 +49,7 @@ export function FoldPanel({ label, testId, heading, buttonClassName = "", panelC
         className={`grid ease-out motion-safe:transition-[grid-template-rows,opacity,visibility] motion-safe:duration-300 ${open ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}
       >
         {/* 여백은 잘리는 칸 안쪽에 둔다 — 닫힘 0fr에서 빈칸 0(qa R-1) */}
-        <div className="min-h-0 overflow-hidden">{panelClassName ? <div className={panelClassName}>{children}</div> : children}</div>
+        <div className={open ? "min-h-0 overflow-hidden tap-enter" : "min-h-0 overflow-hidden"}>{panelClassName ? <div className={panelClassName}>{children}</div> : children}</div>
       </div>
     </div>
   );

@@ -340,7 +340,7 @@ export function WelcomeInAppCta({ isIOS, primary = true }: { isIOS: boolean; pri
   );
 }
 
-// 등록 메뉴 행 공통(시트·팝오버) — 히트영역 44px, 동심 radius(rounded-md), scale 전환만(transition-all 금지)
+// 등록 메뉴 행 공통(시트·팝오버) — 히트영역 44px, 동심 radius(rounded-md), scale 전환만(전체 속성 전환 금지)
 const ROW_CLASS =
   "flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm text-popover-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset transition-[background-color,scale] motion-safe:active:scale-[0.98]";
 

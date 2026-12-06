@@ -36,7 +36,7 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-[10001] bg-black/80",
+        "motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:duration-[360ms] data-[state=closed]:duration-[240ms] fixed inset-0 z-[10001] bg-black/80",
         className
       )}
       {...props}
@@ -64,7 +64,7 @@ function SheetContent({
         data-slot="sheet-content"
         onOpenAutoFocus={onOpenAutoFocus ?? ((e) => e.preventDefault())}
         className={cn(
-          "bg-background dark:bg-popover data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-[10002] flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
+          "bg-background dark:bg-popover motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out fixed z-[10002] flex flex-col gap-4 shadow-lg data-[state=open]:duration-[360ms] data-[state=closed]:duration-[240ms] data-[state=open]:ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=closed]:ease-in",
           side === "right" &&
           "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 border-l-0 sm:max-w-sm dark:shadow-[-1px_0_0_rgb(255_255_255/.08)]",
           side === "left" &&
