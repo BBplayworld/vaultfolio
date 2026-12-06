@@ -561,3 +561,10 @@ html:has([data-trial-bar]) {
     display: none !important;
   }
 }
+/* 입력·가져오기 창(ModalShell)이 열려 푸터가 보이는 동안 모바일 토스트를 푸터 위로 올린다 — 하단 저장·취소 버튼 가림 방지(5.238).
+   푸터 높이 = 12 + 40 + max(12, 인셋). 토스트 전역 기본(하단 12px)은 그대로, 푸터가 있을 때만 */
+@media (max-width: 600px) {
+  body:has([data-slot="modal-footer"]) [data-sonner-toaster] {
+    --mobile-offset-bottom: calc(64px + max(12px, var(--sa-bottom, env(safe-area-inset-bottom)))) !important;
+  }
+}

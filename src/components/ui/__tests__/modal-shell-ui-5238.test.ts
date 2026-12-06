@@ -44,3 +44,18 @@ describe("PC 시트 닫기 X·거래 블록 캡션", () => {
     expect(read("app/(main)/_components/layout/floating/floating-add-button.tsx")).toContain('closeLabel="닫기"');
   });
 });
+
+describe("재검수 수정 — 스크롤 여지 감지·토스트 가림", () => {
+  it("useScrollMore는 Portal 마운트 후에도 붙도록 콜백 ref + state element를 쓴다(useEffect([]) + ref.current 금지)", () => {
+    const src = read("components/ui/modal-shell.tsx");
+    expect(src).toMatch(/useState<HTMLDivElement \| null>\(null\)/);
+    expect(src).toMatch(/ref=\{setBody\}/);
+    expect(src).not.toMatch(/useRef<HTMLDivElement>/);
+  });
+  it("모바일에서 모달 푸터가 있으면 토스트를 푸터 위로 올린다(푸터 가림 0, 전역 기본값은 불변)", () => {
+    const css = read("app/globals.css");
+    expect(css).toMatch(/body:has\(\[data-slot="modal-footer"\]\)[\s\S]{0,200}--mobile-offset-bottom/);
+    expect(css).toContain("var(--sa-bottom, env(safe-area-inset-bottom))");
+    expect(read("components/ui/sonner.tsx")).toContain('mobileOffset={{ bottom: "12px" }}');
+  });
+});

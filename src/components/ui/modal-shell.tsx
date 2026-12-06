@@ -43,9 +43,10 @@ function keepFocusVisible(e: React.FocusEvent<HTMLDivElement>) {
 
 // 본문 아래에 더 볼 내용이 있으면 data-more — 푸터 위 h-7 페이드를 켠다(스크롤 여지 표시, 장식 아님)
 function useScrollMore() {
-  const ref = React.useRef<HTMLDivElement>(null)
+  // Portal 안이라 첫 effect 시점에는 ref.current가 비어 있을 수 있다 — 콜백 ref로 element를 state에 담아 붙은 뒤에 등록한다
+  const [body, setBody] = React.useState<HTMLDivElement | null>(null)
   React.useEffect(() => {
-    const el = ref.current
+    const el = body
     if (!el) return
     const update = () => {
       el.dataset.more = String(el.scrollHeight - el.scrollTop - el.clientHeight > 4)
@@ -61,12 +62,12 @@ function useScrollMore() {
       ro?.disconnect()
       mo?.disconnect()
     }
-  }, [])
-  return ref
+  }, [body])
+  return setBody
 }
 
 function ModalShell({ title, titleClassName, description, className, children, ...props }: ModalShellProps) {
-  const bodyRef = useScrollMore()
+  const setBody = useScrollMore()
   return (
     <DialogContent showCloseButton={false} className={cn(MODAL_SHELL.content, className)} {...props}>
       <div data-slot="modal-header" className={MODAL_SHELL.header}>
@@ -75,7 +76,7 @@ function ModalShell({ title, titleClassName, description, className, children, .
           <XIcon className="size-5" aria-hidden />
         </DialogClose>
       </div>
-      <div ref={bodyRef} data-more="false" data-slot="modal-body" className={MODAL_SHELL.body} onFocusCapture={keepFocusVisible}>
+      <div ref={setBody} data-more="false" data-slot="modal-body" className={MODAL_SHELL.body} onFocusCapture={keepFocusVisible}>
         {description && <DialogDescription>{description}</DialogDescription>}
         {children}
       </div>
