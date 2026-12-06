@@ -59,3 +59,9 @@ describe("재검수 수정 — 스크롤 여지 감지·토스트 가림", () =>
     expect(read("components/ui/sonner.tsx")).toContain('mobileOffset={{ bottom: "12px" }}');
   });
 });
+
+describe("qa D1 — 포커스 칸이 sticky 푸터 뒤에 가려지지 않는다", () => {
+  it("본문 scroll-padding-bottom = 푸터 높이(12+40+max(12, 인셋))", () => {
+    expect(MODAL_SHELL.body).toContain("has-[[data-slot=modal-footer]]:scroll-pb-[calc(64px+max(12px,var(--sa-bottom,env(safe-area-inset-bottom))))]");
+  });
+});

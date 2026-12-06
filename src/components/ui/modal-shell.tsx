@@ -22,7 +22,7 @@ export const MODAL_SHELL = {
   title: "min-w-0 flex-1 py-2 leading-snug text-balance break-keep",
   close:
     "inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-hidden motion-safe:transition-[background-color,scale] active:scale-[0.96] [&_svg]:pointer-events-none",
-  body: "group/body has-[[data-slot=modal-footer]]:pb-0 min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y scrollbar-themed flex flex-col gap-4 px-3 py-3 [&>*]:min-w-0 [&>*]:shrink-0",
+  body: "group/body has-[[data-slot=modal-footer]]:pb-0 has-[[data-slot=modal-footer]]:scroll-pb-[calc(64px+max(12px,var(--sa-bottom,env(safe-area-inset-bottom))))] min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y scrollbar-themed flex flex-col gap-4 px-3 py-3 [&>*]:min-w-0 [&>*]:shrink-0",
   // 본문 안 sticky: <form> 안에 둬도 type="submit"·Enter 제출이 그대로 동작한다. 첫 자식 = 주요(저장), 시각상 오른쪽 2배 폭
   footer:
     "sticky bottom-0 z-10 -mx-3 flex flex-row-reverse gap-2 border-t border-border/40 bg-background px-3 pt-3 pb-[max(12px,var(--sa-bottom,env(safe-area-inset-bottom)))] dark:bg-popover before:pointer-events-none before:absolute before:inset-x-0 before:-top-7 before:h-7 before:bg-gradient-to-t before:from-background before:to-transparent before:opacity-0 before:content-[''] before:motion-safe:transition-opacity dark:before:from-popover group-data-[more=true]/body:before:opacity-100 [&>*]:h-10 [&>*]:min-w-0 [&>*]:flex-1 [&>*:first-child]:flex-[2] [&>button]:active:scale-[0.96] [&>button]:motion-safe:transition-[background-color,scale]",
