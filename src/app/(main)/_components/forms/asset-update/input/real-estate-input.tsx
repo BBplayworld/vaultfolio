@@ -40,7 +40,7 @@ const realEstateQuickButtons = [...quickButtonPresets.realEstate];
 // 추정 신뢰도 등급 — API의 grade를 사용자 언어로. approx 이하는 muted 톤으로 "참고" 성격을 명시.
 type MatchGrade = "exact" | "similar" | "approx" | "estimated";
 export const GRADE_BADGE: Record<MatchGrade, { label: string; tone: string }> = {
-  exact: { label: "정확", tone: "bg-primary/15 text-primary" },
+  exact: { label: "정확", tone: "bg-primary/15 text-indigo-700 dark:text-primary" },
   similar: { label: "유사", tone: "bg-primary/10 text-indigo-700 dark:text-primary" },
   approx: { label: "근사", tone: "bg-muted text-muted-foreground" },
   estimated: { label: "추정", tone: "bg-muted text-muted-foreground" },

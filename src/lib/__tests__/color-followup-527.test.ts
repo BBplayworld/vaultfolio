@@ -15,6 +15,7 @@ describe("5.243 색 후속", () => {
     expect(rd(M + "forms/trade/stock-target-picker.tsx")).toContain("ASSET_THEME.primary.badgeText");
     expect(rd(M + "forms/trade/trade-input.tsx")).toMatch(/bg-primary\/10 px-1\.5 py-0\.5 font-medium \$\{ASSET_THEME\.primary\.badgeText\}/);
     expect(rd(M + "forms/asset-update/input/real-estate-input.tsx")).toContain('"bg-primary/10 text-indigo-700 dark:text-primary"');
+    expect(rd(M + "forms/asset-update/input/real-estate-input.tsx")).toContain('"bg-primary/15 text-indigo-700 dark:text-primary"');
   });
   it("주의 글자는 importantText(orange-600 잔존 없음)", () => {
     for (const p of ["header-menu/tool-menu.tsx", "header-menu/notify-section.tsx", "views/activity/settlement-view.tsx"]) {
