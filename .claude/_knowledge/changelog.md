@@ -8,6 +8,7 @@
 ### 토스트 하단 버튼 가림 해소·다크 라벨 배지 대비 (#529)
 - 토스트 오프셋 규칙 3개 추가(R4 브라우저 FAB 바 / R2 holdings 인식하기·취소 / R1 FAB 시트 완료), 상단 이동·sonner.tsx 변경 0
 - `primary.badgeText` 다크 `text-primary` → `text-indigo-300`(선택 행 회색 면 위 대비)
+- qa 수정: R4 `:where()`로 특이도 (0,1,1) 하향(브라우저에서 R1·R2·푸터를 덮던 문제), R2 `max(145px, 50dvh-188px)`, 라이트 `text-primary` 4곳(직접 설정 칩·번호 원·menuBadge) → indigo-700(다크 유지)
 
 ## 2026-12-06 (5.243)
 ### 자산 업데이트 후속 색 정리 (#527)

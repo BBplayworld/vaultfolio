@@ -33,7 +33,7 @@ export function InAppExternalGuide({ lastStep, notice }: InAppExternalGuideProps
 
       <ol className="space-y-3.5 py-1">
         <li className="flex items-start gap-3.5 text-sm leading-relaxed">
-          <span className="shrink-0 size-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">1</span>
+          <span className="shrink-0 size-6 rounded-full bg-primary/10 text-indigo-700 dark:text-primary flex items-center justify-center text-xs font-bold">1</span>
           <span>
             화면 우측 상단 또는 하단의{" "}
             <span className="inline-flex items-center gap-1 font-semibold text-foreground">
@@ -43,13 +43,13 @@ export function InAppExternalGuide({ lastStep, notice }: InAppExternalGuideProps
           </span>
         </li>
         <li className="flex items-start gap-3.5 text-sm leading-relaxed">
-          <span className="shrink-0 size-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">2</span>
+          <span className="shrink-0 size-6 rounded-full bg-primary/10 text-indigo-700 dark:text-primary flex items-center justify-center text-xs font-bold">2</span>
           <span>
             <span className="font-semibold text-foreground">&ldquo;다른 브라우저로 열기&rdquo;</span>(또는 Safari/Chrome으로 열기)를 선택합니다.
           </span>
         </li>
         <li className="flex items-start gap-3.5 text-sm leading-relaxed">
-          <span className="shrink-0 size-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">3</span>
+          <span className="shrink-0 size-6 rounded-full bg-primary/10 text-indigo-700 dark:text-primary flex items-center justify-center text-xs font-bold">3</span>
           <span>
             {lastStep ?? "이동한 기본 브라우저에서 복사된 주소로 접속하면 그대로 이어집니다."}
           </span>

@@ -10,7 +10,7 @@ export const MENU_LABEL = "text-base font-medium break-keep";
 export const MENU_DESC = "mt-0.5 text-sm text-muted-foreground text-pretty break-keep";
 /** ON/OFF 배지(앱 잠금·다크 모드 공용) */
 export const menuBadge = (on: boolean) =>
-  `text-sm font-semibold px-2 py-0.5 rounded shrink-0 ${on ? "bg-primary/15 text-primary dark:bg-brand/15 dark:text-indigo-300" : "bg-muted text-muted-foreground"}`;
+  `text-sm font-semibold px-2 py-0.5 rounded shrink-0 ${on ? "bg-primary/15 text-indigo-700 dark:bg-brand/15 dark:text-indigo-300" : "bg-muted text-muted-foreground"}`;
 
 // 상단 아이콘 버튼(더보기·설치·인증카드, 5.238 #516 I-1) — 박스(배경·ring) 없이 아이콘 24px만, 히트 40px(sm 44) 원형. 누름·hover 때만 원형 면 foreground 8% + 아이콘 scale .88(globals.css .hdr-icon-btn).
 // top-bar·PWA 설치 버튼·PWA 허브 인증카드 발송 버튼 공용 — Logo(next/font) 의존을 피하려 순수 상수 파일에 둔다.

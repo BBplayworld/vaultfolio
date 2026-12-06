@@ -271,7 +271,7 @@ export function StockTradesView() {
             <button
               type="button"
               onClick={() => setCustomOpen((v) => !v)}
-              className={`tap tap-ctl flex items-center gap-1 rounded-md px-2 py-1.5 text-xs transition-colors ${customOpen ? "bg-primary/10 text-primary font-semibold" : "text-muted-foreground hover:text-foreground"}`}
+              className={`tap tap-ctl flex items-center gap-1 rounded-md px-2 py-1.5 text-xs transition-colors ${customOpen ? "bg-primary/10 text-indigo-700 dark:text-primary font-semibold" : "text-muted-foreground hover:text-foreground"}`}
             >
               <CalendarSearch className="size-3.5" /> 직접 설정
             </button>

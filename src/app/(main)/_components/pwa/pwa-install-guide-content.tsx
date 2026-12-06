@@ -122,7 +122,7 @@ export function InstallGuideContent({
         {shareCode && (
           <div className="flex flex-col gap-2 p-3 rounded-xl bg-muted/10">
             <div className="flex items-center gap-2">
-              <span className="shrink-0 size-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">1</span>
+              <span className="shrink-0 size-5 rounded-full bg-primary/10 text-indigo-700 dark:text-primary flex items-center justify-center text-xs font-bold">1</span>
               <p className="text-sm font-bold text-foreground">{codeLabel} 복사</p>
             </div>
             <div className="flex items-center gap-1.5 rounded-lg bg-emerald-500/10 px-2.5 py-1.5 text-2xs font-medium text-emerald-600 dark:text-emerald-400">
@@ -161,7 +161,7 @@ export function InstallGuideContent({
 
         {/* Step 2: 브라우저 공유/메뉴 열기 */}
         <div className="flex items-start gap-3 p-3 rounded-xl bg-muted/10">
-          <span className="shrink-0 size-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold mt-0.5">
+          <span className="shrink-0 size-5 rounded-full bg-primary/10 text-indigo-700 dark:text-primary flex items-center justify-center text-xs font-bold mt-0.5">
             {shareCode ? 2 : 1}
           </span>
           <div className="space-y-0.5">
@@ -172,7 +172,7 @@ export function InstallGuideContent({
 
         {/* Step 3: 홈 화면에 추가 */}
         <div className="flex items-start gap-3 p-3 rounded-xl bg-muted/10">
-          <span className="shrink-0 size-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold mt-0.5">
+          <span className="shrink-0 size-5 rounded-full bg-primary/10 text-indigo-700 dark:text-primary flex items-center justify-center text-xs font-bold mt-0.5">
             {shareCode ? 3 : 2}
           </span>
           <div className="space-y-0.5">
@@ -183,7 +183,7 @@ export function InstallGuideContent({
 
         {/* Step 4: 앱 첫 실행 및 복원 */}
         <div className="flex items-start gap-3 p-3 rounded-xl bg-muted/10">
-          <span className="shrink-0 size-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold mt-0.5">
+          <span className="shrink-0 size-5 rounded-full bg-primary/10 text-indigo-700 dark:text-primary flex items-center justify-center text-xs font-bold mt-0.5">
             {shareCode ? 4 : 3}
           </span>
           <div className="space-y-0.5">

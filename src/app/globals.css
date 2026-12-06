@@ -632,14 +632,14 @@ html:has([data-trial-bar]) {
 /* 5.244 #529: 푸터 슬롯 규칙이 닿지 않는 하단 고정 버튼 위로 토스트를 올린다 — 특이도 같으므로 순서 R4 → R2 → R1(큰 값이 뒤) */
 /* R4: 브라우저(비설치) 플로팅 `자산 업데이트` 바 = 8+1+40+max(0.8rem, 인셋) + 12px. 스크롤로 숨으면(pointer-events-none) 해제 */
 @media (max-width: 600px) and (not (display-mode: standalone)) {
-  body:has(.pwa-fab-container.fixed:not(.pointer-events-none)) [data-sonner-toaster] {
+  body:has(:where(.pwa-fab-container.fixed:not(.pointer-events-none))) [data-sonner-toaster] {
     --mobile-offset-bottom: calc(61px + max(12.8px, env(safe-area-inset-bottom))) !important;
   }
 }
-/* R2: holdings 대화상자 인식하기·취소(자체 DialogFooter, 슬롯 없음) 상단 133px + 12px */
+/* R2: holdings 대화상자(중앙 정렬 — 인식하기 상단 하단거리가 뷰포트 절반씩 변함: 667→133, 812→203) 상단 + 12px = max(145, 50dvh-188). R4는 :where()로 특이도 (0,1,1)이라 푸터·R1·R2(0,2,1)가 이긴다 */
 @media (max-width: 600px) {
   body:has([data-testid="resync-start"]) [data-sonner-toaster] {
-    --mobile-offset-bottom: calc(145px) !important;
+    --mobile-offset-bottom: max(145px, calc(50dvh - 188px)) !important;
   }
 }
 /* R1: FAB 시트 2depth 완료 버튼 상단 118px + 12px */
