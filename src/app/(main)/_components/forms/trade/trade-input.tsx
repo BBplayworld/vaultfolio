@@ -745,7 +745,7 @@ export function TradeInput() {
               {/* 선택 종목 보유 정보 (사용자 확인용) */}
               {lockedStock && selectedStock && (
                 <div className={`flex items-center gap-2 py-2 text-xs`}>
-                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
+                  <span className={`shrink-0 rounded bg-primary/10 px-1.5 py-0.5 font-medium ${ASSET_THEME.primary.badgeText}`}>
                     {categoryLabel(selectedStock.category)}
                   </span>
                   <span className="font-medium truncate">
