@@ -4,6 +4,11 @@
 
 ---
 
+## 2026-12-06 (5.244)
+### 토스트 하단 버튼 가림 해소·다크 라벨 배지 대비 (#529)
+- 토스트 오프셋 규칙 3개 추가(R4 브라우저 FAB 바 / R2 holdings 인식하기·취소 / R1 FAB 시트 완료), 상단 이동·sonner.tsx 변경 0
+- `primary.badgeText` 다크 `text-primary` → `text-indigo-300`(선택 행 회색 면 위 대비)
+
 ## 2026-12-06 (5.243)
 ### 자산 업데이트 후속 색 정리 (#527)
 - 글자색 클래스만 교체(문구·레이아웃·저장 0): 인식 실패 제목·forms 경고(amber/orange 글자)·cloud-sync·pwa·profit-chart·거래정지·집중도 높음 글자를 `warningText` 단일 토큰으로 통일(아이콘·테두리 유지), `국내`·`유사` 배지 글자 `badgeText`, 오래된 백업 경과·알림 권한 안내·결산 AI 안내·ratio 오류 배지 글자 `warningText`(amber-800/다크 orange-400, 신규 의미 토큰 1개)

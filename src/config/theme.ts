@@ -17,7 +17,7 @@ export const ASSET_THEME = {
   primary: {
     text: "text-primary",
     // 라벨 배지 글자(bg-primary/10 면 위) — 라이트 text-primary(indigo-500)는 4.01~4.08로 미달 → indigo-700(7.07), 다크 현행(5.192 C4·E9)
-    badgeText: "text-indigo-700 dark:text-primary",
+    badgeText: "text-indigo-700 dark:text-indigo-300",
     bgLight: "bg-primary/10",
     border: "border-indigo-600",
   },
