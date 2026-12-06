@@ -1,11 +1,12 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-06 15:40 KST** · 열린 릴리스 **5.238**(PR #510 — #509·#511·#512·#513, head 05350fe(#509·#511~#515) qa 그 외 PASS(실기기 보류)·UI 승인 → 대표 피드백 #516 반영 중(선택 색·아이콘화·하단 인터랙션·히어로 종가 줄) → 대표 승인 재요청 예정, squash `[#5.236]` 예정) · 하단 플로팅 메뉴 대표 결정 대기 · 운영 **v5.235**(main 6381fbf, 5.237 #507 — 운영 스모크 PASS, 환율 감시 0건) · v5.234(e2b033d, 5.236 — 스모크 PASS) · v5.233(2f82c4f, 5.235 — 스모크 PASS) · v5.232(ecafc7f, 5.234 — 스모크 PASS) · v5.231(e7d5b12, 5.233 — 스모크 PASS) · v5.230(b62a6d0, 5.232 #489 — 스모크 PASS) · v5.229(219a1c5, 5.231 #487 — 스모크 PASS) · v5.228(c7329b8, 5.230 #485 — 스모크 PASS, 환율 감시 0건) · v5.227~v5.224 스모크 PASS · **v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST** · 열린 릴리스 **5.232**(#489 성적표 막대 시작점 정렬, p3 low, PR #490 qa·ui-review 중) · 발굴 7차 CEO 판정(#1·#2·#4 폐기) · 서버 JPY 0 수정 보류·운영 스모크 감시 · 발굴 6차(사업): W52 결산 시즌 초안 qa PASS(게시는 대표 판단)
+> **마지막 갱신: 2026-12-06 16:30 KST** · 열린 릴리스 **5.238**(PR #510 — #509·#511~#517, head 30ea2b8 · qa 보류: 실기기 미확인 / 그 외 PASS @30ea2b8(C1~C202) · UI 승인 · CEO risk:medium·사용자 관점 PASS → **대표 승인 요청 중**(자산 업데이트·팔레트 반려 영역), squash `[#5.236]`) · 운영 **v5.235**(main 6381fbf, 5.237 #507 — 운영 스모크 PASS) · v5.234~v5.224 스모크 PASS · **v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST** · 발굴 6차(사업): W52 결산 시즌 초안 qa PASS(게시는 대표 판단)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟥 대표님 할 일
 > 갱신 2026-12-06 02:50 KST, CEO 판정 [ceo-d-6th](issues/_discovery/2026-12-06-run/ceo-d-6th.md) — 색인 요청은 12-03 대표 지적(sitemap 자동 수집, `robots.ts` 선언)에 따라 내림
+0. **[지금] 5.238 반영 승인** — [PR #510](https://github.com/BBplayworld/vaultfolio/pull/510) 자산 업데이트·팔레트·다크 레이어·플로팅 알약·인증카드·폴리시·인터랙션 모션. 브리프 [5.238-decision-brief.md](issues/5.238-509-asset-update-overhaul/5.238-decision-brief.md)
 1. **[12/12·5분·비차단] GA CSV** — 12/5~12/11 '페이지 제목 및 화면 클래스' × 기기 + 채널 그룹·세션 소스 표
 2. **[홍보 D-5] KIS 시세 방침 확인** — 유지. 대대적 홍보 시작 여부는 대표가 따로 요청
 3. **[12/26 전·10분] W52 결산 시즌 게시 판단 — 초안 준비 완료(qa PASS)**: [marketing-w52-draft.md](issues/_discovery/2026-12-06-run/marketing-w52-draft.md) 네이버 블로그 1편(12/28) + Threads 3개(12/26·12/30·1/6). 게시 여부·시점은 대표 결정(외부 게시). W48 게시 항목은 기한 경과로 내림
@@ -23,6 +24,7 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
+| **5.238** [#509](https://github.com/BBplayworld/vaultfolio/issues/509)·#511~#517 | 자산 업데이트 전면 고도화·팔레트·다크 레이어·플로팅 알약·인증카드 빨강·세그먼트 통일·폴리시·앱 전체 인터랙션 모션(G2 .92) | [PR #510](https://github.com/BBplayworld/vaultfolio/pull/510) head 30ea2b8 · qa 그 외 PASS(실기기 보류)·UI 승인·CEO medium PASS · Vercel success | **대표 승인 대기** → squash `[#5.236]`·운영 스모크 |
 | **5.227** [#478](https://github.com/BBplayworld/vaultfolio/issues/478) | 홈 7일 카드 날짜 라벨 320/360 끊김·미주 요일 보정(dashboard.tsx 1파일) | **v5.225 머지**(d21c147, [PR #480](https://github.com/BBplayworld/vaultfolio/pull/480) head 3abcc1c) · qa PASS·UI 승인·CEO 승인 · risk:low | 운영 스모크 PASS(16:09Z, 320·375 두 줄·1280 한 줄) |
 | **자산 업데이트 전면 고도화**(대표 지시) | 진입점·화면 구조·매수매도 기록 위치·최신화 흐름 재설계 | 이력 추적·qa 실측 완료(하단 잘림 재현: 667·740 높이) · 기획·사업 합의·CEO 수정 후 진행·ui.md·시안 대표 검토 대기(실기기 결제 결정 대기) | 방향(기획+사업+UI)→CEO→대표 알림 · 반영 대표 승인 |
 | **5.237** [#507](https://github.com/BBplayworld/vaultfolio/issues/507) | 결산 가이드 버튼 → 예시 올해 결산(연 탭) 직행 · GA 주석 정정 | **v5.235 머지**(6381fbf, [PR #508](https://github.com/BBplayworld/vaultfolio/pull/508) head b7beff7) · qa PASS(C1~C202)·CEO 승인 · risk:low · 머지 12-06 10:47 KST | 운영 스모크 PASS |
