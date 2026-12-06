@@ -21,6 +21,12 @@ describe("#513 레이어 보조 글자 대비 (측정값)", () => {
     expect(ratio(over(fgTok, 0.7, group), group)).toBeGreaterThanOrEqual(7);
     expect(ratio(over(fgTok, 0.7, groupHover), groupHover)).toBeGreaterThanOrEqual(7);
   });
+  it("qa 실측 hover 면 rgb(53,56,61) 위 보조 글자: 70%는 7:1 미달, 80%는 ≥7:1", () => {
+    const hov = [53, 56, 61];
+    expect(ratio(over(fgTok, 0.7, hov), hov)).toBeLessThan(7);
+    expect(ratio(over(fgTok, 0.8, hov), hov)).toBeGreaterThanOrEqual(7);
+    expect(read("config/theme.ts")).toContain("dark:hover:[&_.text-muted-foreground]:text-foreground/80");
+  });
   it("기존 muted-foreground(#a6abb5)는 그룹 위 7:1 미달 → 레이어 한정 규칙 필요", () => {
     expect(ratio([166, 171, 181], group)).toBeLessThan(7);
   });
