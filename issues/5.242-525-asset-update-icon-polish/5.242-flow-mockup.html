@@ -166,9 +166,9 @@ const S2c=`<div class="dlg"><div class="mh"><b>스크린샷으로 가져오기</
  <span class="pill">AI 인식 오늘 5회 남음</span></div></div>`;
 const S2n=`<div class="dlg n"><div class="mh"><b>스크린샷으로 가져오기</b>${X}</div><div class="mb">
  <div class="note" style="font-size:14px">토스증권, 도미노 및 각종 증권 앱의 보유종목 화면을 선택하세요.</div>
- <button class="upl">${sv(I.img,'i ic mu')}<span style="flex:1"><div class="t">사진 고르기</div><div class="d">JPG·PNG·WEBP·HEIC · 최대 10MB</div></span>${sv(I.chev,'i ch')}</button>
+ <button class="upl">${sv(I.img,'i ic mu')}<span style="flex:1"><div class="t">눌러서 사진 고르기</div><div class="d">JPG, PNG, WEBP, HEIC · 최대 10MB</div></span>${sv(I.chev,'i ch')}</button>
  <div class="note">스크린샷은 AI 인식을 위해 전송돼요. 인식된 자산 값은 이 기기에 저장돼요.</div>
- <div class="cnt">오늘 5회 남음</div></div></div>`;
+ <div class="cnt">AI 인식 오늘 5회 남음</div></div></div>`;
 const bt=(a)=>`<button class="bt brand">입금 기록</button><button class="bt sec">취소</button>`;
 const S3c=`<div class="dlg"><div class="mh"><b>입출금 기록</b>${X}</div><div class="mb">
  <div class="fl"><label>계좌</label><div class="inp">토스뱅크 통장${sv(I.chev,'i ch')}</div><div class="box" style="display:flex;padding:8px 12px"><span style="font-weight:500">토스뱅크 통장</span><span class="mu" style="margin-left:auto">잔액 1,200,000원</span></div></div>
@@ -179,7 +179,7 @@ const S3c=`<div class="dlg"><div class="mh"><b>입출금 기록</b>${X}</div><di
  <div class="box"><div class="mu">반영 후 예상 잔액</div><div style="margin-top:2px"><span class="mu">1,200,000원</span><span class="mu"> → </span><b>1,700,000원</b></div></div></div>
  <div class="mf">${bt()}</div></div>`;
 const S3n=`<div class="dlg n"><div class="mh"><b>입출금 기록</b>${X}</div><div class="mb" style="gap:20px">
- <div class="fl"><label>계좌</label><div class="inp">토스뱅크 통장${sv(I.chev,'i ch')}</div><div class="bal"><span>잔액</span><span style="font-variant-numeric:tabular-nums">1,200,000원</span></div></div>
+ <div class="fl"><label>계좌</label><div class="inp">토스뱅크 통장${sv(I.chev,'i ch')}</div><div class="bal" style="justify-content:flex-end;font-variant-numeric:tabular-nums">잔액 1,200,000원</div></div>
  <div class="fl"><label>구분</label>${seg('in')}</div>
  <div class="fl"><label>금액 (원)</label><div class="inp">500,000</div></div>
  <div><div class="sect"><span class="cb off"></span><span><div class="t">매월 정기 입금 (월급·목돈)</div><div class="d">배당을 끄면 선택할 수 있어요</div></span></div>
