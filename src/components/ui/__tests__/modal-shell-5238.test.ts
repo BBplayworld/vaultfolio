@@ -35,7 +35,7 @@ describe("ModalShell 규격(spec 4절)", () => {
     expect(read("components/ui/dialog.tsx")).not.toMatch(/dvh|sa-bottom/);
   });
   it("푸터: 하단 인셋 --sa-bottom 훅 + 버튼 40px, 저장(첫 자식)은 시각상 오른쪽 2배 폭", () => {
-    expect(MODAL_SHELL.footer).toContain("pb-[max(12px,calc(var(--sa-bottom,env(safe-area-inset-bottom))+20px))]");
+    expect(MODAL_SHELL.footer).toContain("pb-[max(12px,var(--sa-bottom,env(safe-area-inset-bottom)))]");
     expect(MODAL_SHELL.footer).toContain("[&>*]:h-10");
     expect(MODAL_SHELL.footer).toContain("flex-row-reverse");
     expect(MODAL_SHELL.footer).toContain("sticky bottom-0");

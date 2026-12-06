@@ -28,7 +28,7 @@ describe("5.238 FAB 거래 블록", () => {
     expect(fab).toContain("max-h-[calc(100dvh-48px)]");
     expect(fab).toContain('data-testid="fab-sheet-body"');
     expect(fab).toMatch(/min-h-0 flex-1 overflow-y-auto/);
-    expect(fab).toContain("pb-[max(16px,calc(var(--sa-bottom,env(safe-area-inset-bottom))+24px))]");
+    expect(fab).toContain("pb-[max(16px,var(--sa-bottom,env(safe-area-inset-bottom)))]");
     expect(fab).toMatch(/SheetClose[\s\S]{0,200}size-10/);
     expect(fab).not.toMatch(/max-h-\[80vh\]/);
   });

@@ -402,7 +402,7 @@ export function FloatingAddButton() {
             )}
           </SheetHeader>
 
-          <div data-testid="fab-sheet-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y pt-2 pb-[max(16px,calc(var(--sa-bottom,env(safe-area-inset-bottom))+24px))]">
+          <div data-testid="fab-sheet-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y pt-2 pb-[max(16px,var(--sa-bottom,env(safe-area-inset-bottom)))] [html:not([data-device=pc])_&]:pb-[calc(var(--sa-bottom,env(safe-area-inset-bottom))+24px)]">
 
           {step === "home" && (
             <div className="flex flex-col gap-2 px-3">

@@ -40,9 +40,14 @@ export function usePillShrink(ref: RefObject<HTMLElement | null>, enabled: boole
     };
     // iOS 설치 앱은 window 대신 내부 컨테이너가 스크롤될 수 있어 capture로 둘 다 받는다(스크롤 이벤트는 버블링하지 않음)
     let src: Element | null = null;
+    let lastTop = 0; // 내부 컨테이너 직전 scrollTop — 가로 스크롤(scrollTop 불변)은 무시
     const onScroll = (e: Event) => {
       const t = e.target;
       src = t instanceof Element && t !== document.documentElement && t !== document.body ? t : null;
+      if (src) {
+        if (src.scrollTop === lastTop) return;
+        lastTop = src.scrollTop;
+      }
       if (!raf) raf = requestAnimationFrame(frame);
     };
     const vv = window.visualViewport;

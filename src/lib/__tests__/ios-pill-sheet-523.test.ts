@@ -35,13 +35,24 @@ describe("알약 축소 훅 — 원인 방어", () => {
   });
 });
 
-describe("시트 하단 여유 — 모바일 홈 바 + 24px, PC(인셋 0)는 기존 값", () => {
+describe("시트 하단 여유 — 모바일(비PC)만 홈 바 + 24px, PC는 기존 값", () => {
   const SA = "var(--sa-bottom,env(safe-area-inset-bottom))";
-  it("FAB 시트 본문", () => {
-    expect(fab).toContain(`pb-[max(16px,calc(${SA}+24px))]`);
+  const MOB = "[html:not([data-device=pc])_&]";
+  it("FAB 시트 본문: PC 기존 16px, 모바일 가산", () => {
+    expect(fab).toContain(`pb-[max(16px,${SA})]`);
+    expect(fab).toContain(`${MOB}:pb-[calc(${SA}+24px)]`);
   });
-  it("ModalShell 푸터·푸터 없는 본문", () => {
-    expect(MODAL_SHELL.footer).toContain(`pb-[max(12px,calc(${SA}+20px))]`);
-    expect(MODAL_SHELL.body).toContain(`pb-[max(12px,calc(${SA}+24px))]`);
+  it("ModalShell 푸터 기존 12px + 모바일 +24px(58 기준), 푸터 없는 본문 모바일 +24px, 푸터 있으면 pb-0 유지", () => {
+    expect(MODAL_SHELL.footer).toContain(`pb-[max(12px,${SA})]`);
+    expect(MODAL_SHELL.footer).toContain(`${MOB}:pb-[calc(${SA}+24px)]`);
+    expect(MODAL_SHELL.body).toContain(`${MOB}:pb-[calc(${SA}+24px)]`);
+    expect(MODAL_SHELL.body).toContain(`${MOB}:has-[[data-slot=modal-footer]]:pb-0`);
+  });
+});
+
+describe("F3 가로 스크롤은 무시", () => {
+  it("내부 컨테이너 scrollTop이 바뀌지 않은 scroll 이벤트는 건너뛴다", () => {
+    expect(hook).toContain("lastTop");
+    expect(hook).toMatch(/scrollTop === lastTop/);
   });
 });
