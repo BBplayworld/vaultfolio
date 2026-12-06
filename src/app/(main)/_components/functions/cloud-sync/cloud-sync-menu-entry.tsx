@@ -306,7 +306,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
               <Label className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
                 <KeyRound className="size-3.5 text-primary" /> 동기화 코드
               </Label>
-              <p className="text-sm text-muted-foreground leading-relaxed">
+              <p className="text-sm text-muted-foreground leading-relaxed text-pretty break-keep">
                 다른 기기나 홈 화면에 추가한 앱에서 처음 연결할 때(또는 초기화 후) 이 코드와 금고 암호를 넣으면 자산을 가져와 동기화를 이어 가요.
               </p>
               <div className="flex gap-1.5 items-center">
