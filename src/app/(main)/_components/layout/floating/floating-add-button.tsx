@@ -407,7 +407,7 @@ export function FloatingAddButton() {
           {step === "home" && (
             <div className="flex flex-col gap-2 px-3">
               {([
-                { id: "update" as const, title: "자산 업데이트", sub: "지금 값으로 맞춰요", icon: RefreshCw, tile: ASSET_TILE_COLOR.stock },
+                { id: "update" as const, title: "자산 업데이트", sub: "내 실제 자산으로 맞춰요", icon: RefreshCw, tile: ASSET_TILE_COLOR.stock },
                 { id: "trade" as const, title: "매수·매도 기록", sub: "사고판 내역을 남겨요", icon: ArrowLeftRight, tile: ASSET_TILE_COLOR.trade },
               ]).map(({ id, title, sub, icon: Icon, tile }) => (
                 <button
