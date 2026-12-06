@@ -26,10 +26,11 @@ describe("#514 설치 앱 플로팅 알약", () => {
     expect(pill).toContain("border-radius: 9999px");
     expect(pill).toContain("border: 0");
   });
-  it("라이트 면 card 90% + blur 12px, 다크 card 95% + backdrop-filter 없음", () => {
+  it("라이트 면 card 90% + blur 12px, 다크 불투명 card(뒤 비침 0) + backdrop-filter 없음", () => {
     expect(pill).toContain("color-mix(in srgb, var(--card) 90%, transparent)");
     expect(pill).toContain("blur(12px)");
-    expect(pillDark).toContain("color-mix(in srgb, var(--card) 95%, transparent)");
+    expect(pillDark).toContain("background-color: var(--card);");
+    expect(pillDark).not.toContain("color-mix");
     expect(pillDark).toMatch(/backdrop-filter:\s*none/);
     expect(pillDark).toContain("inset 0 1px 0 rgb(255 255 255 / 0.05)");
   });
@@ -52,15 +53,28 @@ describe("#514 설치 앱 플로팅 알약", () => {
     expect(nav).toContain("motion-safe:transition-[background-color,color,scale]");
     expect(nav).toContain("active:scale-[0.96]");
     expect(nav).toContain("rounded-[26px]");
+    expect(nav).toContain("motion-reduce:transition-none");
     expect(nav).toContain("min-h-[44px]");
     expect(nav).not.toContain("transition-all");
-    expect(nav).not.toContain("transition-colors");
     expect(nav).toContain("rounded-[10px]");
     for (const l of ['"홈"', '"상세"', '"업데이트"', '"성과"']) expect(nav).toContain(l);
   });
   it("PC 설치 앱 상단 내비 규칙은 유지", () => {
     expect(css).toContain('html[data-device="pc"] nav.pwa-nav-container {');
     expect(css).toContain("border-bottom: 1px solid var(--border) !important");
+  });
+});
+
+describe("#514 PC 설치 앱 상단 내비 = b56cf87 클래스 유지", () => {
+  it("PC 분기 클래스 원문 보존", () => {
+    expect(nav).toContain("const [isPc, setIsPc]");
+    expect(nav).toContain("setIsPc(!isMobile)");
+    expect(nav).toContain('"flex flex-col items-center justify-center gap-0.5 w-full min-h-[44px] py-1.5 select-none transition-transform duration-100 active:scale-95 [-webkit-tap-highlight-color:transparent]"');
+    expect(nav).toContain('"flex items-center justify-center size-8 -mt-1 rounded-lg text-white"');
+    expect(nav).toContain('"flex h-7 w-12 items-center justify-center"');
+    expect(nav).toContain('"size-5 transition-colors"');
+    expect(nav).toContain("pt-2 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))]");
+    expect(nav).toContain("isActive && !isAction && isPc ? { color: MAIN_PALETTE[0] }");
   });
 });
 

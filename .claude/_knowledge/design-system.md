@@ -183,7 +183,7 @@
 - **단일 컨테이너 + drill-down**: `home / detail/{tab} / activity/{tab}` (NavigationProvider, hash 동기화). `back()`은 항상 홈 복귀, `navigate()` 시 `scrollTo(0,0)`.
 - **위계 순서**: Hero → 필터/컨트롤(항상 노출) → 리스트. 컨트롤은 접힘 밖.
 - **본문 최상위 카드**: `ASSET_THEME.contentCard`(border-0·bg-transparent·shadow-none·풀블리드).
-- **PWA 세이프에어리어**(globals.css `@media (display-mode: standalone)`): 모바일 하단 nav + `padding-top: max(1.5rem, env(safe-area-inset-top))`, PC 상단 nav. 일반 웹은 `nav.pwa-nav-container` 숨김. **5.238 #514**: 모바일 설치 앱 하단 nav는 플로팅 알약(64px·좌우16·인디케이터 위 max(12,safe)·다크 blur 금지/불투명 card 95%·reduced-transparency 폴백), 본문 하단 여백 7.5rem·scroll-to-top 8rem+safe·토스트 = 알약 상단+12px(모달 푸터 규칙이 우선).
+- **PWA 세이프에어리어**(globals.css `@media (display-mode: standalone)`): 모바일 하단 nav + `padding-top: max(1.5rem, env(safe-area-inset-top))`, PC 상단 nav. 일반 웹은 `nav.pwa-nav-container` 숨김. **5.238 #514**: 모바일 설치 앱 하단 nav는 플로팅 알약(64px·좌우16·인디케이터 위 max(12,safe)·다크 blur 금지/불투명 card·reduced-transparency 폴백), 본문 하단 여백 7.5rem·scroll-to-top 8rem+safe·토스트 = 알약 상단+12px(모달 푸터 규칙이 우선).
 - **반응형**: `sm:`/`lg:` 분기 일관. 가로 넘침은 `overflow-x-auto`+`min-w-0` 체인, 스크롤바는 `.scrollbar-themed`. `useIsMobile()`의 `undefined`(hydration 전) 처리.
 
 ---

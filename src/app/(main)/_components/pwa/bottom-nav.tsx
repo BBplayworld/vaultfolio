@@ -35,6 +35,8 @@ export function BottomNav() {
   const { view, navigate } = useAssetNavigation();
   const { assetData, isSharePending } = useAssetData();
   const [mounted, setMounted] = useState(false);
+  // 5.238 #514: 알약 스타일은 모바일(비 PC)만 — PC 상단 내비는 b56cf87 클래스·렌더 그대로
+  const [isPc, setIsPc] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -42,6 +44,7 @@ export function BottomNav() {
       const userAgent = window.navigator.userAgent.toLowerCase();
       const isMobile = /iphone|ipad|ipod|android|webos|blackberry|iemobile|opera mini/i.test(userAgent);
       document.documentElement.setAttribute("data-device", isMobile ? "mobile" : "pc");
+      setIsPc(!isMobile);
     }
   }, []);
 
@@ -79,7 +82,7 @@ export function BottomNav() {
 
   return (
     <nav data-testid="bottom-nav" className="pwa-nav-container fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-md border-t border-border" style={{ zIndex: Z_LAYER.nav }}>
-        <div className={`grid items-center ${isTrialMode() ? "grid-cols-3" : "grid-cols-4"} px-2`}>
+        <div className={`grid items-center ${isTrialMode() ? "grid-cols-3" : "grid-cols-4"} px-2${isPc ? " pt-2 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))]" : ""}`}>
           {/* 체험 모드(#59): 업데이트(등록) 숨김 — 홈·상세·성과 3칸 */}
           {(isTrialMode() ? NAV_ITEMS.filter(({ id }) => id !== "update") : NAV_ITEMS).map(({ id, label, icon: Icon }) => {
             const isActive = id === activeId;
@@ -91,7 +94,9 @@ export function BottomNav() {
                 key={id}
                 type="button"
                 onClick={() => handleTap(id)}
-                className={`flex flex-col items-center justify-center gap-0.5 w-full h-full min-h-[44px] rounded-[26px] select-none motion-safe:transition-[background-color,color,scale] duration-150 active:scale-[0.96] [-webkit-tap-highlight-color:transparent] ${isActive && !isAction ? "bg-foreground/[0.06] ring-1 ring-inset ring-foreground/[0.06]" : ""}`}
+                className={isPc
+                  ? "flex flex-col items-center justify-center gap-0.5 w-full min-h-[44px] py-1.5 select-none transition-transform duration-100 active:scale-95 [-webkit-tap-highlight-color:transparent]"
+                  : `flex flex-col items-center justify-center gap-0.5 w-full h-full min-h-[44px] rounded-[26px] select-none motion-safe:transition-[background-color,color,scale] motion-safe:duration-150 motion-reduce:transition-none active:scale-[0.96] [-webkit-tap-highlight-color:transparent] ${isActive && !isAction ? "bg-foreground/[0.06] ring-1 ring-inset ring-foreground/[0.06]" : ""}`}
                 style={{ touchAction: "manipulation" }}
                 aria-label={label}
                 aria-current={isActive ? "page" : undefined}
@@ -99,15 +104,15 @@ export function BottomNav() {
               >
                 {isCenter ? (
                   <div
-                    className="flex items-center justify-center size-7 rounded-[10px] text-white"
+                    className={isPc ? "flex items-center justify-center size-8 -mt-1 rounded-lg text-white" : "flex items-center justify-center size-7 rounded-[10px] text-white"}
                     style={{ backgroundColor: MAIN_PALETTE[0] }}
                   >
                     <Icon className="size-5" />
                   </div>
                 ) : (
-                  <span className="flex size-7 items-center justify-center">
+                  <span className={isPc ? "flex h-7 w-12 items-center justify-center" : "flex size-7 items-center justify-center"}>
                     <Icon
-                      className="size-5 motion-safe:transition-[color]"
+                      className={isPc ? "size-5 transition-colors" : "size-5 motion-safe:transition-[color]"}
                       style={isActive ? { color: MAIN_PALETTE[0] } : undefined}
                       strokeWidth={isActive ? 2.5 : 2}
                     />
@@ -116,10 +121,11 @@ export function BottomNav() {
                 <span
                   className={`text-2xs leading-tight ${
                     isActive && !isAction
-                      ? "font-semibold text-foreground"
+                      ? isPc ? "font-semibold" : "font-semibold text-foreground"
                       : "font-medium text-muted-foreground"
                   }`}
-                  >
+                  style={isActive && !isAction && isPc ? { color: MAIN_PALETTE[0] } : undefined}
+                >
                   {label}
                 </span>
               </button>
