@@ -120,11 +120,13 @@ export function DonutLabel({ cx, cy, midAngle, innerRadius, outerRadius, name, p
   );
 }
 
-export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, screenshotMode = false, showLegend = false, maskFn, stagger }: {
+export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, screenshotMode = false, showLegend = false, maskFn, stagger, onShowAll }: {
   items: TreemapItem[];
   netAsset: number;
   activeTab?: string;
   onSegmentClick?: (key: string) => void;
+  /** 홈만 — 가운데 순자산을 누르면 전체로(#518). 없으면 DOM 변화 0 */
+  onShowAll?: () => void;
   screenshotMode?: boolean;
   /** screenshotMode 범례 3줄 표시(웰컴 미리보기 전용, 5.197 R1) — 켜면 조각 라벨은 DONUT_LABEL_MIN_PCT 기준. 기본 false = 기존 그대로 */
   showLegend?: boolean;
@@ -141,68 +143,88 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
   const shownItems = items.map((it, i) => ({ ...it, shown: widths[i] })).filter((it) => it.shown > 0);
   return (
     <div className={stagger ? "space-y-3 stagger-in" : "space-y-3"} style={stagger ? ({ "--i": stagger } as React.CSSProperties) : undefined} data-testid={screenshotMode ? undefined : "home-donut"}>
-      <ResponsiveContainer width="100%" height={screenshotMode ? 220 : 260} className={`[&_*]:outline-none [&_path]:outline-none ${screenshotMode ? "" : "sm:!h-[360px]"}`} style={screenshotMode ? { pointerEvents: "none" } : undefined}>
-        <PieChart style={{ outline: "none" }}>
-          <Pie
-            data={shownItems}
-            dataKey="shown"
-            nameKey="name"
-            innerRadius={screenshotMode ? 45 : 55}
-            outerRadius={screenshotMode ? 110 : 130}
-            strokeWidth={2}
-            stroke={sliceStroke}
-            labelLine={false}
-            label={({ key, ...props }) => <DonutLabel key={key} itemKey={key} activeTab={activeTab} maskFn={maskFn} legacy={screenshotMode} fitMin={showLegend} color={items.find((it) => it.key === key)?.color} {...props} value={items.find((it) => it.key === key)?.value ?? props.value} />}
-            onClick={(data) => { if (!screenshotMode && data?.key && onSegmentClick) onSegmentClick(data.key as string); }}
-            style={{ cursor: screenshotMode ? "default" : "pointer", outline: "none" }}
-            rootTabIndex={-1}
-            isAnimationActive={false}
-            activeShape={(props: React.ComponentProps<typeof Sector>) => <Sector {...props} outerRadius={screenshotMode ? 110 : 130} strokeWidth={0} stroke="none" />}
-          >
-            {shownItems.map((item, i) => {
+      {(() => {
+        const chart = (
+        <ResponsiveContainer width="100%" height={screenshotMode ? 220 : 260} className={`[&_*]:outline-none [&_path]:outline-none ${screenshotMode ? "" : "sm:!h-[360px]"}`} style={screenshotMode ? { pointerEvents: "none" } : undefined}>
+          <PieChart style={{ outline: "none" }}>
+            <Pie
+              data={shownItems}
+              dataKey="shown"
+              nameKey="name"
+              innerRadius={screenshotMode ? 45 : 55}
+              outerRadius={screenshotMode ? 110 : 130}
+              strokeWidth={2}
+              stroke={sliceStroke}
+              labelLine={false}
+              label={({ key, ...props }) => <DonutLabel key={key} itemKey={key} activeTab={activeTab} maskFn={maskFn} legacy={screenshotMode} fitMin={showLegend} color={items.find((it) => it.key === key)?.color} {...props} value={items.find((it) => it.key === key)?.value ?? props.value} />}
+              onClick={(data) => { if (!screenshotMode && data?.key && onSegmentClick) onSegmentClick(data.key as string); }}
+              style={{ cursor: screenshotMode ? "default" : "pointer", outline: "none" }}
+              rootTabIndex={-1}
+              isAnimationActive={false}
+              activeShape={(props: React.ComponentProps<typeof Sector>) => <Sector {...props} outerRadius={screenshotMode ? 110 : 130} strokeWidth={0} stroke="none" />}
+            >
+              {shownItems.map((item, i) => {
+                const isAll = !activeTab || activeTab === "all";
+                const isActive = item.key === activeTab;
+                return (
+                  <Cell
+                    key={i}
+                    fill={item.color}
+                    stroke={sliceStroke}
+                    strokeWidth={2}
+                    tabIndex={-1}
+                    style={{
+                      opacity: isAll || isActive ? 1 : 0.1,
+                      // 홈은 선택 시 밝기 필터 없음(라벨 대비·배경색 경계 보존), 웰컴(screenshotMode)만 기존 유지
+                      filter: isActive && screenshotMode ? "brightness(1.15)" : undefined,
+                      transition: "opacity 0.2s, filter 0.2s",
+                      cursor: screenshotMode ? "default" : "pointer",
+                      outline: "none",
+                    }}
+                  />
+                );
+              })}
+            </Pie>
+            {(() => {
               const isAll = !activeTab || activeTab === "all";
-              const isActive = item.key === activeTab;
+              const active = isAll ? null : items.find((it) => it.key === activeTab);
               return (
-                <Cell
-                  key={i}
-                  fill={item.color}
-                  stroke={sliceStroke}
-                  strokeWidth={2}
-                  tabIndex={-1}
-                  style={{
-                    opacity: isAll || isActive ? 1 : 0.1,
-                    // 홈은 선택 시 밝기 필터 없음(라벨 대비·배경색 경계 보존), 웰컴(screenshotMode)만 기존 유지
-                    filter: isActive && screenshotMode ? "brightness(1.15)" : undefined,
-                    transition: "opacity 0.2s, filter 0.2s",
-                    cursor: screenshotMode ? "default" : "pointer",
-                    outline: "none",
-                  }}
-                />
+                <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle">
+                  {active ? (
+                    <>
+                      <tspan x="50%" dy="-18" fontSize={12} fontWeight={700} fill="var(--muted-foreground)">{active.name}</tspan>
+                      <tspan x="50%" dy="24" fontSize={18} fontWeight={700} fill="var(--foreground)">{fmt(active.value)}</tspan>
+                      <tspan x="50%" dy="20" fontSize={14} fontWeight={600} fill="var(--muted-foreground)">{active.pct.toFixed(1)}%</tspan>
+                    </>
+                  ) : (
+                    <>
+                      <tspan x="50%" dy="-12" fontSize={12} fill="var(--muted-foreground)">순자산</tspan>
+                      <tspan x="50%" dy="26" fontSize={18} fontWeight={700} fill={screenshotMode ? ASSET_THEME.importantHex : undefined} className={screenshotMode ? undefined : "fill-orange-700 dark:fill-orange-400"}>{fmt(netAsset)}</tspan>
+                    </>
+                  )}
+                </text>
               );
-            })}
-          </Pie>
-          {(() => {
-            const isAll = !activeTab || activeTab === "all";
-            const active = isAll ? null : items.find((it) => it.key === activeTab);
-            return (
-              <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle">
-                {active ? (
-                  <>
-                    <tspan x="50%" dy="-18" fontSize={12} fontWeight={700} fill="var(--muted-foreground)">{active.name}</tspan>
-                    <tspan x="50%" dy="24" fontSize={18} fontWeight={700} fill="var(--foreground)">{fmt(active.value)}</tspan>
-                    <tspan x="50%" dy="20" fontSize={14} fontWeight={600} fill="var(--muted-foreground)">{active.pct.toFixed(1)}%</tspan>
-                  </>
-                ) : (
-                  <>
-                    <tspan x="50%" dy="-12" fontSize={12} fill="var(--muted-foreground)">순자산</tspan>
-                    <tspan x="50%" dy="26" fontSize={18} fontWeight={700} fill={screenshotMode ? ASSET_THEME.importantHex : undefined} className={screenshotMode ? undefined : "fill-orange-700 dark:fill-orange-400"}>{fmt(netAsset)}</tspan>
-                  </>
-                )}
-              </text>
-            );
-          })()}
-        </PieChart>
-      </ResponsiveContainer>
+            })()}
+          </PieChart>
+        </ResponsiveContainer>
+        );
+        if (!onShowAll || screenshotMode) return chart;
+        const isAll = !activeTab || activeTab === "all";
+        return (
+          <div className="relative">
+            {chart}
+            {/* 가운데 순자산 = '전체 보기' 버튼(#518). 이미 전체면 무동작, 눌림은 면만(금액 scale 없음, tap-row) */}
+            <button
+              type="button"
+              data-testid="donut-center-all"
+              aria-label="전체 보기"
+              aria-disabled={isAll || undefined}
+              onClick={() => { if (isAll) return; onShowAll(); }}
+              className="tap-row absolute left-1/2 top-1/2 min-h-10 min-w-10 h-20 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            />
+          </div>
+        );
+      })()}
       {/* 범례 */}
       <div data-testid={showLegend ? "preview-donut-legend" : undefined} className={`grid gap-x-2 ${screenshotMode ? `${showLegend ? "" : "hidden "}gap-y-0.5 grid-cols-1 pointer-events-none` : "gap-y-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"}`}>
         {items.map(({ key, name, value, color, pct }) => {
@@ -355,7 +377,7 @@ export function NetAssetSummaryBox({
   treemapData,
   activeTab = "all",
   onSegmentClick,
-  visibleTabs = [],
+  onShowAll,
   screenshotMode = false,
   grade,
   onGradeClick,
@@ -377,7 +399,8 @@ export function NetAssetSummaryBox({
   treemapData: TreemapItem[];
   activeTab?: string;
   onSegmentClick?: (key: string) => void;
-  visibleTabs?: { value: string; label: string }[];
+  /** 도넛 가운데 순자산(button)을 누르면 '전체'로 — 홈만 넘긴다(#518: 메뉴 UI를 지운 대신 복귀 경로) */
+  onShowAll?: () => void;
   /** 필터 칸이 없을 때 그 자리에 그릴 블록(#250 홈 전용 — 웰컴·인증카드는 넘기지 않아 diff 0) */
   composeSlot?: ReactNode;
   /** Hero 상자 바로 아래에 겹쳐 띄울 설치 안내 카드(#418 홈 전용 — 웰컴·인증카드는 넘기지 않아 diff 0) */
@@ -619,17 +642,7 @@ export function NetAssetSummaryBox({
         {!screenshotMode && nudgeSlot}
       </div>
 
-      {visibleTabs.length > 1 && onSegmentClick && (
-        <div {...(staggerIn ? staggerAt(true, 1) : {})} className={staggerIn ? "flex justify-center stagger-in" : "flex justify-center"}>
-          <InlineSelector
-            value={activeTab}
-            onChange={onSegmentClick}
-            options={visibleTabs.map((t) => ({ value: t.value, label: t.label }))}
-            ariaLabel="자산 분포 필터"
-          />
-        </div>
-      )}
-      {!(visibleTabs.length > 1 && onSegmentClick) && composeSlot}
+      {composeSlot}
 
       <AssetDonutChart
         items={treemapData}
@@ -638,7 +651,8 @@ export function NetAssetSummaryBox({
         onSegmentClick={onSegmentClick}
         screenshotMode={screenshotMode}
         showLegend={showLegend}
-        stagger={staggerIn ? 2 : undefined}
+        stagger={staggerIn ? 1 : undefined}
+        onShowAll={onShowAll}
       />
     </div>
   );
@@ -1014,7 +1028,6 @@ export function Dashboard() {
   const tenantCount = assetData.realEstate.filter((re) => (re.tenantDeposit ?? 0) > 0).length;
 
   const tabs = useDashboardTabs(activeDetailTab);
-  const visibleTabs = composeKind ? [] : tabs.visibleTabs;
   const resolvedTab = composeKind ? "all" : tabs.resolvedTab;
 
   return (
@@ -1037,7 +1050,7 @@ export function Dashboard() {
                   treemapData={treemapData}
                   activeTab={resolvedTab}
                   onSegmentClick={handleSegmentClick}
-                  visibleTabs={visibleTabs}
+                  onShowAll={() => setActiveDetailTab("all")}
                   composeSlot={composeKind ? <HomeCompose kind={composeKind} /> : undefined}
                   nudgeSlot={<InstallNudge />}
                   grade={latestGrade}
@@ -1054,7 +1067,7 @@ export function Dashboard() {
                 />
 
                 {/* col-2: 세부 분포 탭 콘텐츠 */}
-                <div {...staggerAt(staggerPlay, 3)}>
+                <div {...staggerAt(staggerPlay, 2)}>
                   <TabsContent value="all" className="mt-0 space-y-5 lg:pt-0 pt-2">
                     <DailyNetAssetTrend />
                   </TabsContent>
@@ -1111,7 +1124,7 @@ export function Dashboard() {
           1개만 노출. 전부 조건 미충족이면 스스로 null을 반환한다.
           첫 저장 당일(headerChange null — 지수 종가 줄 억제와 같은 판정)은 박스를 마운트하지 않는다(5.202 #420: 첫 홈은 내 홈만) ── */}
       {headerChange !== null && (
-        <div {...(staggerPlay ? staggerAt(staggerPlay, 4) : {})} className={`lg:col-span-2 empty:hidden${staggerPlay ? " stagger-in" : ""}`}>
+        <div {...(staggerPlay ? staggerAt(staggerPlay, 3) : {})} className={`lg:col-span-2 empty:hidden${staggerPlay ? " stagger-in" : ""}`}>
           <HomeTipBox marketLine={marketLine} />
         </div>
       )}

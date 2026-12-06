@@ -38,16 +38,15 @@ describe("#250 블록 렌더", () => {
     expect(s.replace(/<[^>]*>/g, "")).not.toMatch(/\d|실제|정확|맞추|부족|넣어 보세요|아직/);
     expect(renderToStaticMarkup(<HomeCompose kind="crypto" />)).toContain("암호화폐만 더한 값이에요");
   });
-  it("NetAssetSummaryBox: 필터 없으면 슬롯, 필터 2칸↑이면 필터만, 슬롯 미전달(웰컴)이면 변화 없음", () => {
+  it("NetAssetSummaryBox: 슬롯이 있으면 도넛 앞에 그려지고, 메뉴 UI(자산 분포 필터)는 없다(#518), 웰컴은 변화 없음", () => {
     const items = [{ key: "financial", name: "금융자산", value: 100, color: "#3a9e6e", pct: 100 }];
-    const tabs = [{ value: "all", label: "전체" }, { value: "financial", label: "금융자산" }];
     const slot = <div data-testid="slot-x" />;
     const withSlot = renderToStaticMarkup(<NetAssetSummaryBox netAsset={100} treemapData={items} onSegmentClick={() => {}} composeSlot={slot} />);
     expect(withSlot).toContain("slot-x");
     expect(withSlot).not.toContain("자산 분포 필터");
-    const filtered = renderToStaticMarkup(<NetAssetSummaryBox netAsset={100} treemapData={items} onSegmentClick={() => {}} visibleTabs={tabs} composeSlot={slot} />);
-    expect(filtered).not.toContain("slot-x");
-    expect(filtered).toContain("자산 분포 필터");
+    const none = renderToStaticMarkup(<NetAssetSummaryBox netAsset={100} treemapData={items} onSegmentClick={() => {}} />);
+    expect(none).not.toContain("slot-x");
+    expect(none).not.toContain("자산 분포 필터");
     const welcome = renderToStaticMarkup(<NetAssetSummaryBox netAsset={100} treemapData={items} screenshotMode />);
     expect(welcome).not.toContain("slot-x");
   });

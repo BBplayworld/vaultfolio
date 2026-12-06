@@ -303,17 +303,13 @@ export const LAYER_ACTION_DARK =
   "dark:bg-foreground/[0.04] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.06),inset_0_1px_0_rgb(255_255_255/.05)] dark:hover:bg-foreground/[0.07] dark:[&_.text-muted-foreground]:text-foreground/70 dark:hover:[&_.text-muted-foreground]:text-foreground/80";
 /**
  * 세그먼트 컨트롤 다크 단일 규약(5.238 #515 → #516 C안) — InlineSelector(기본·fullWidth)·report-tabs·prompt 탭·GrowKindTabs·tabs.tsx 공용. 라이트는 각 사용처 현행 유지(다크 접두만).
- * 트랙 = foreground 4% + ring 10%, 선택 칸 = 중립 면 foreground 10%(ring 없음) + 글자 semibold + brand 2×16 언더라인(트랙 대비 페이지 3.85·시트 3.27 ≥3:1, segment-c-516 테스트가 계산).
+ * 트랙 = foreground 4% + ring 10%, 선택 칸 = 중립 면 foreground 10%(ring 없음) + 글자 semibold(5.239 #518: brand 언더라인 제거 — 선택 표시는 면이 맡는다).
  */
 export const SEGMENT_TRACK_DARK = "dark:bg-foreground/[0.04] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.10)]";
 export const SEGMENT_ON_FILL_DARK = "dark:bg-foreground/10";
 export const SEGMENT_ON_DARK = `${SEGMENT_ON_FILL_DARK} dark:shadow-none`;
 /** Radix Tabs(components/ui/tabs.tsx)용 — data-state 변형 */
 export const SEGMENT_TABS_ON_DARK = "dark:data-[state=active]:bg-foreground/10 dark:data-[state=active]:shadow-none";
-/** 선택 칸 하단 언더라인(16×2, 칸 하단 5px 위 가운데, 라이트·다크 공통 — 라이트는 면 유지 + 언더라인 추가, #516 qa) — 칸 안 정적 `<span aria-hidden className={SEGMENT_UL_DARK}/>`(칸은 relative). InlineSelector는 이동 막대(SegmentUnderline)가 같은 모양 */
-export const SEGMENT_UL_DARK = "pointer-events-none absolute bottom-[5px] left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-sm bg-brand";
-/** Radix Tabs 활성 칸 언더라인(::after) */
-export const SEGMENT_TABS_UL_DARK = "relative data-[state=active]:after:pointer-events-none data-[state=active]:after:absolute data-[state=active]:after:bottom-[5px] data-[state=active]:after:left-1/2 data-[state=active]:after:h-0.5 data-[state=active]:after:w-4 data-[state=active]:after:-translate-x-1/2 data-[state=active]:after:rounded-sm data-[state=active]:after:bg-brand data-[state=active]:after:content-['']";
 /** 세그먼트 칸 누름(.92, 90ms → 해제 280ms 스프링) — globals.css `.seg-press`, motion-safe(reduced-motion이면 색 전환만) */
 export const SEGMENT_PRESS = "seg-press";
 /** 다크 고스트(앱 전체, 5.238 #515: Button secondary 다크·직접 bg-secondary 버튼 공용) — 투명 + inset ring white/12%, 누름 white/8% (색 없음) */

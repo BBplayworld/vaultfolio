@@ -4,6 +4,11 @@
 
 ---
 
+## 2026-12-06 (5.239)
+### 선택 파란 줄·홈 도넛 위 메뉴 제거 (#518)
+- 세그먼트·탭 선택 하단 brand 언더라인 제거(`SEGMENT_UL_DARK`·`SEGMENT_TABS_UL_DARK`·`.seg-ul`·`SegmentUnderline` 삭제). 선택 면·누름·글자 pop 유지
+- 홈 도넛 위 텍스트 메뉴(전체·금융자산·부동산·부채) 제거. 도넛 조각·범례 필터 동작 유지, 도넛 가운데 순자산을 누르면 '전체'(`donut-center-all`, 무동작 시 aria-disabled). 홈 stagger 순서 도넛 1·세부 분포 2·팁 3
+
 ## 2026-12-06 (5.238)
 ### 앱 전체 인터랙션 (#517, 규칙 단일 출처 `interaction.md`)
 - 누름 등급 `.tap`(G1 .88/.90/.86·G2 .92·G3 .975·G4 눌림 면) + 복귀 300ms 스프링. `Button`은 `transition-[…transform]`이 `scale`을 전환 대상에 넣지 못해 눌림·복귀가 스냅이었음을 확인하고 공용 수정(238+아이콘 28 자동). Checkbox 체크 스프링·Switch thumb 스프링·scaleX 1.18·아코디언 chevron/fade·Select 트리거

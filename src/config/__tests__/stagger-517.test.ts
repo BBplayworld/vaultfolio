@@ -11,13 +11,13 @@ describe("홈 stagger", () => {
   it("히어로(순서 0)는 stagger 대상이 아니다", () => {
     expect(orders).not.toContain(0);
   });
-  it("분포 블록(세그먼트 필터 + 도넛·범례)이 대상에 들어 있다", () => {
+  it("분포 블록(도넛·범례)이 대상에 들어 있다(세그먼트 필터는 #518에서 제거)", () => {
     expect(d).toContain("staggerIn");
-    expect(d).toMatch(/ariaLabel="자산 분포 필터"/);
+    expect(d).not.toMatch(/ariaLabel="자산 분포 필터"/);
     expect(d).toMatch(/<AssetDonutChart[\s\S]{0,300}stagger=\{/);
   });
   it("순서 최대 × 40ms ≤ 240ms (한 번에 2~6번째)", () => {
-    expect(orders.length).toBeGreaterThanOrEqual(3); // 선택기 1·(도넛 2)·세부 분포 3·팁 박스 4
+    expect(orders.length).toBeGreaterThanOrEqual(2); // 도넛 1(prop)·세부 분포 2·팁 박스 3
     expect(Math.max(...orders) * 40).toBeLessThanOrEqual(240);
     expect(Math.min(...orders)).toBeGreaterThanOrEqual(1);
   });

@@ -13,7 +13,7 @@ import { GROW_VIEWS, type GrowView } from "@/lib/asset/grow-kinds";
 import type { BoardRow } from "@/lib/asset/grow-board";
 import { formatPriceByMode } from "@/lib/number-utils";
 import { InfoHint } from "../../layout/ui/info-hint";
-import { SEGMENT_ON_FILL_DARK, SEGMENT_UL_DARK, SEGMENT_PRESS } from "@/config/theme";
+import { SEGMENT_ON_FILL_DARK, SEGMENT_PRESS } from "@/config/theme";
 
 const DUE_TEXT = "font-semibold text-indigo-600 dark:text-indigo-200";
 
@@ -61,7 +61,6 @@ export function GrowKindTabs({ views, value, due, onChange }: {
           >
             <span className="whitespace-nowrap text-sm">{k.label}</span>
             {due[k.value] && !on && <span className={`whitespace-nowrap text-2xs ${DUE_TEXT}`}>점검 차례</span>}
-            {on && <span aria-hidden className={SEGMENT_UL_DARK} />}
           </button>
         );
       })}
