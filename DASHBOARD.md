@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-06 23:14 KST** · 열린 릴리스 없음 · 운영 **v5.239**(main e2331fc, 5.241 #523 iPhone PWA 알약·하단 여유·입력 레이어 — 대표 승인 머지 23:12 KST, 운영 스모크 진행 중) · v5.238(03ab046, 5.240 — 스모크 PASS) · v5.237(20187aa, 5.239 — 스모크 PASS) · v5.236(8050e5a, 5.238 — 스모크 PASS) · v5.235(6381fbf, 5.237 — 스모크 PASS) · v5.234~v5.224 스모크 PASS · **v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST** · 발굴 6차(사업): W52 결산 시즌 초안 qa PASS(게시는 대표 판단)
+> **마지막 갱신: 2026-12-06 23:14 KST** · 열린 릴리스 없음 · 운영 **v5.239**(main e2331fc, 5.241 #523 iPhone PWA 알약·하단 여유·입력 레이어 — 대표 승인 머지 23:12 KST, 운영 스모크 PASS) · v5.238(03ab046, 5.240 — 스모크 PASS) · v5.237(20187aa, 5.239 — 스모크 PASS) · v5.236(8050e5a, 5.238 — 스모크 PASS) · v5.235(6381fbf, 5.237 — 스모크 PASS) · v5.234~v5.224 스모크 PASS · **v5.196 웰컴 판독 경계 2026-12-05 23:29:59 KST** · 발굴 6차(사업): W52 결산 시즌 초안 qa PASS(게시는 대표 판단)
 > 반영 승인은 CEO 에이전트. 대표 결정은 risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시만.
 > 지난 기록: [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
@@ -23,7 +23,7 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
-| **5.241** [#523](https://github.com/BBplayworld/vaultfolio/issues/523) | iPhone PWA 알약 스크롤 축소 미동작 · 자산 업데이트 시트 하단 여유(모바일) | **v5.239 머지**(e2331fc, [PR #524](https://github.com/BBplayworld/vaultfolio/pull/524) head 2a0d2c5, 대표 승인 23:12 KST) · qa 그 외 PASS(실기기 보류) | 운영 스모크 진행 중 |
+| **5.241** [#523](https://github.com/BBplayworld/vaultfolio/issues/523) | iPhone PWA 알약 스크롤 축소 미동작 · 자산 업데이트 시트 하단 여유(모바일) | **v5.239 머지**(e2331fc, [PR #524](https://github.com/BBplayworld/vaultfolio/pull/524) head 2a0d2c5, 대표 승인 23:12 KST) · qa 그 외 PASS(실기기 보류) | 운영 스모크 PASS |
 | **5.240** [#520](https://github.com/BBplayworld/vaultfolio/issues/520)·[#521](https://github.com/BBplayworld/vaultfolio/issues/521) | PWA 스크롤 중 하단 알약 25% 축소 · 자산 업데이트 D안(1depth 2선택→보유 자산만·자산 추가 접기·환율 줄 제거) | **v5.238 머지**(03ab046, [PR #522](https://github.com/BBplayworld/vaultfolio/pull/522) head f0e6954, 대표 승인 21:40 KST) · qa 그 외 PASS(실기기 보류) | 운영 스모크 PASS |
 | **5.239** [#518](https://github.com/BBplayworld/vaultfolio/issues/518) | 선택 하단 파란 줄 제거·홈 도넛 위 텍스트 메뉴만 제거(도넛 조각 필터 유지·중앙 순자산 누르면 전체 복귀)(대표 지시) | [PR #519](https://github.com/BBplayworld/vaultfolio/pull/519) head 9785cd0 · qa 보류: 실기기 미확인 / 그 외 PASS · Vercel success · risk:medium | **v5.237 머지**(20187aa, 대표 승인 20:28 KST) · 운영 스모크 PASS |
 | **5.238** [#509](https://github.com/BBplayworld/vaultfolio/issues/509)·#511~#517 | 자산 업데이트 전면 고도화·팔레트·다크 레이어·플로팅 알약·인증카드 빨강·세그먼트 통일·폴리시·앱 전체 인터랙션 모션(G2 .92) | [PR #510](https://github.com/BBplayworld/vaultfolio/pull/510) head 30ea2b8 · qa 그 외 PASS(실기기 보류)·UI 승인·CEO medium PASS · Vercel success | **v5.236 머지**(8050e5a, 대표 승인 19:51 KST) · 운영 스모크 PASS(§26) |
