@@ -24,7 +24,7 @@
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
 | 4.xx [#520](https://github.com/BBplayworld/vaultfolio/issues/520) | PWA 스크롤 중 하단 알약 25% 축소(방향 무관, 대표 확정) | 5.240 [PR #522](https://github.com/BBplayworld/vaultfolio/pull/522) qa FAIL @7690684(F1 알약 탭 불가·F2 축소 히트 39px) → 수정 중 | qa 재판정 → 대표 확인 → 머지 |
-| 4.xx [#521](https://github.com/BBplayworld/vaultfolio/issues/521) | 자산 업데이트 단순화: 상단 2메뉴·불필요 텍스트 제거·색 아이콘(대표 지시) | 대표 질문: 1depth>2depth vs 동시 노출 — 기획 의견·시안 B 비교 작성 중(환율 줄 제거·마지막 탭 확정) | 팀 의견 → 대표 결정 |
+| 4.xx [#521](https://github.com/BBplayworld/vaultfolio/issues/521) | 자산 업데이트 단순화: 상단 2메뉴·불필요 텍스트 제거·색 아이콘(대표 지시) | **D안 확정**(1depth 2선택 → 보유 자산만·자산 추가 접기·환율 줄 제거) · 5.240 합류, 개발 대기(#520 수정 후) | 개발 → qa → 대표 확인 → 머지 |
 | **5.239** [#518](https://github.com/BBplayworld/vaultfolio/issues/518) | 선택 하단 파란 줄 제거·홈 도넛 위 텍스트 메뉴만 제거(도넛 조각 필터 유지·중앙 순자산 누르면 전체 복귀)(대표 지시) | [PR #519](https://github.com/BBplayworld/vaultfolio/pull/519) head 9785cd0 · qa 보류: 실기기 미확인 / 그 외 PASS · Vercel success · risk:medium | **v5.237 머지**(20187aa, 대표 승인 20:28 KST) · 운영 스모크 PASS |
 | **5.238** [#509](https://github.com/BBplayworld/vaultfolio/issues/509)·#511~#517 | 자산 업데이트 전면 고도화·팔레트·다크 레이어·플로팅 알약·인증카드 빨강·세그먼트 통일·폴리시·앱 전체 인터랙션 모션(G2 .92) | [PR #510](https://github.com/BBplayworld/vaultfolio/pull/510) head 30ea2b8 · qa 그 외 PASS(실기기 보류)·UI 승인·CEO medium PASS · Vercel success | **v5.236 머지**(8050e5a, 대표 승인 19:51 KST) · 운영 스모크 PASS(§26) |
 | **5.227** [#478](https://github.com/BBplayworld/vaultfolio/issues/478) | 홈 7일 카드 날짜 라벨 320/360 끊김·미주 요일 보정(dashboard.tsx 1파일) | **v5.225 머지**(d21c147, [PR #480](https://github.com/BBplayworld/vaultfolio/pull/480) head 3abcc1c) · qa PASS·UI 승인·CEO 승인 · risk:low | 운영 스모크 PASS(16:09Z, 320·375 두 줄·1280 한 줄) |
