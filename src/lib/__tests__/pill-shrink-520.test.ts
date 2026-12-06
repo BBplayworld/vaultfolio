@@ -46,7 +46,12 @@ describe("배선·CSS", () => {
     expect(block).toContain("transform-origin: 50% 100%");
     expect(block).toMatch(/transform 240ms cubic-bezier\(0\.2, 0, 0, 1\)/);
     expect(block).toMatch(/transform 300ms cubic-bezier\(0\.34, 1\.56, 0\.64, 1\)/);
-    expect(block).toMatch(/::before[\s\S]{0,80}inset: -4px 0/);
+    // 히트 확장은 칸(button)의 의사요소 — nav ::before는 칸 위를 덮어 탭을 가로챈다(qa F1)
+    expect(block).not.toMatch(/nav\.pwa-nav-container::before/);
+    expect(block).toMatch(/nav\.pwa-nav-container button \{[^}]*position: relative/);
+    expect(block).toMatch(/nav\.pwa-nav-container button::before \{[^}]*inset: -2px 0/);
+    // 칸 52px + 위아래 2px = 56px × .75 = 42px ≥ 40, 좌우 확장 0이라 칸끼리 겹치지 않음
+    expect((52 + 4) * 0.75).toBeGreaterThanOrEqual(40);
     expect(block).toContain("prefers-reduced-motion: no-preference");
     expect(block).not.toContain("will-change");
     expect(block).not.toMatch(/transition:\s*all/);

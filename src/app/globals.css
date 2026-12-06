@@ -539,14 +539,18 @@ html:has([data-trial-bar]) {
   }
 
   /* 5.240 #520 스크롤 중 하단 알약 축소 — scale .75 하단 중앙 기준(하단 간격 불변), 축소 240ms·복귀 300ms 스프링.
-     히트 영역은 ::before inset -4px로 40px 이상 유지. reduced-motion이면 data-shrunk 자체를 붙이지 않는다(훅) */
+     히트 영역은 칸 button::before inset -2px 0으로 40px 이상 유지. reduced-motion이면 data-shrunk 자체를 붙이지 않는다(훅) */
   html:not([data-device="pc"]) nav.pwa-nav-container {
     transform-origin: 50% 100%;
   }
-  html:not([data-device="pc"]) nav.pwa-nav-container::before {
+  html:not([data-device="pc"]) nav.pwa-nav-container button {
+    position: relative;
+  }
+  /* 칸 히트 확장(투명, 위아래만): 52+4=56px × .75 = 42px. nav ::before는 칸 위를 덮어 탭을 가로채므로 쓰지 않는다 */
+  html:not([data-device="pc"]) nav.pwa-nav-container button::before {
     content: "";
     position: absolute;
-    inset: -4px 0;
+    inset: -2px 0;
   }
   @media (prefers-reduced-motion: no-preference) {
     html:not([data-device="pc"]) nav.pwa-nav-container {
