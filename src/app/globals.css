@@ -611,8 +611,7 @@ html:has([data-trial-bar]) {
 }
 
 /*
- * 5.238 #513 qa·ui 수정 — 다크 레이어(Dialog·AlertDialog·Sheet) 안 회색 채움 0. 공용 컴포넌트(Button secondary·InlineSelector)는 비레이어 다크 diff 0을 위해
- * 클래스를 건드리지 않고 레이어 한정 규칙으로 덮는다. 포커스 ring(box-shadow)은 :focus-visible 에서 건드리지 않는다. 라이트 불변
+ * 5.238 #513 qa·ui 수정 — 다크 레이어(Dialog·AlertDialog·Sheet) 안 회색 채움 0. 공용 컴포넌트 Button secondary는 레이어 한정 규칙으로 덮는다(세그먼트는 #515에서 SEGMENT_* 컴포넌트 클래스로 흡수). 포커스 ring(box-shadow)은 :focus-visible 에서 건드리지 않는다. 라이트 불변
  */
 .dark :is([data-slot=dialog-content], [data-slot=alert-dialog-content], [data-slot=sheet-content]) button.bg-secondary {
   background-color: transparent;
@@ -623,17 +622,6 @@ html:has([data-trial-bar]) {
 .dark :is([data-slot=dialog-content], [data-slot=alert-dialog-content], [data-slot=sheet-content]) button.bg-secondary:hover:not(:disabled) {
   background-color: rgb(255 255 255 / 0.08);
 }
-/* 세그먼트: 트랙 투명 + ring 12%, 선택(글자 칸·thumb) = brand(MAIN_PALETTE[0]) 12% 면 + ring 40% */
-.dark :is([data-slot=dialog-content], [data-slot=alert-dialog-content], [data-slot=sheet-content]) [role=radiogroup] {
-  background-color: transparent;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
-}
-.dark :is([data-slot=dialog-content], [data-slot=alert-dialog-content], [data-slot=sheet-content]) [role=radiogroup] > button[aria-checked=true],
-.dark :is([data-slot=dialog-content], [data-slot=alert-dialog-content], [data-slot=sheet-content]) [role=radiogroup] > [data-slot=thumb] {
-  background-color: color-mix(in srgb, var(--brand) 12%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 40%, transparent);
-}
-
 /* 5.238 #514: 투명도 줄이기 설정이면 알약 면을 불투명 card로 폴백 */
 @media (prefers-reduced-transparency: reduce) {
   html:not([data-device="pc"]) nav.pwa-nav-container {

@@ -301,6 +301,16 @@ export function cn(...classes: (string | undefined | false)[]): string {
  */
 export const LAYER_ACTION_DARK =
   "dark:bg-foreground/[0.04] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.06),inset_0_1px_0_rgb(255_255_255/.05)] dark:hover:bg-foreground/[0.07] dark:[&_.text-muted-foreground]:text-foreground/70 dark:hover:[&_.text-muted-foreground]:text-foreground/80";
+/**
+ * 세그먼트 컨트롤 다크 단일 규약(5.238 #515) — InlineSelector(기본·fullWidth·설정 thumb)·report-tabs·prompt 탭·GrowKindTabs·tabs.tsx 공용. 라이트는 각 사용처 현행 유지(다크 접두만).
+ * 트랙 = foreground 4% + ring 10%(면 #191c22·#0e1116 모두 성립), 선택 = brand 12% 면 + brand ring. 레이어 안·밖 구분 없음(#513 radiogroup 레이어 한정 CSS 흡수).
+ * ring은 brand 100%: 40%·55%는 트랙 대비 3:1 미달(1.7~2.2)이라 qa 대비 기준(≥3:1)을 맞추는 최소 단순값으로 확정(segment-unify-515 테스트가 계산).
+ */
+export const SEGMENT_TRACK_DARK = "dark:bg-foreground/[0.04] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.10)]";
+export const SEGMENT_ON_FILL_DARK = "dark:bg-brand/12";
+export const SEGMENT_ON_DARK = `${SEGMENT_ON_FILL_DARK} dark:shadow-[inset_0_0_0_1px_var(--brand)]`;
+/** Radix Tabs(components/ui/tabs.tsx)용 — data-state 변형 */
+export const SEGMENT_TABS_ON_DARK = "dark:data-[state=active]:bg-brand/12 dark:data-[state=active]:shadow-[inset_0_0_0_1px_var(--brand)]";
 /** 레이어 안 고스트 칩·보조/취소 버튼 — 투명 + inset ring white/12%, 누름 white/8% (색 없음) */
 export const LAYER_GHOST_DARK =
   "dark:bg-transparent dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.12)] dark:hover:bg-white/8 dark:active:bg-white/8";

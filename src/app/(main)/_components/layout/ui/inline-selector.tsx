@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { SEGMENT_TRACK_DARK, SEGMENT_ON_DARK } from "@/config/theme";
 
 type Option<T extends string> = { value: T; label: ReactNode; dataTutorial?: string; testId?: string };
 
@@ -47,7 +48,7 @@ export function InlineSelector<T extends string>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={`inline-flex items-center gap-0.5 rounded-md bg-muted/60 dark:bg-muted/40 p-0.5 ${className ?? ""}`}
+      className={`inline-flex items-center gap-0.5 rounded-md bg-muted/60 ${SEGMENT_TRACK_DARK} p-0.5 ${className ?? ""}`}
     >
       {options.map((o, i) => {
         const active = value === o.value;
@@ -67,7 +68,7 @@ export function InlineSelector<T extends string>({
             className={`${base} whitespace-nowrap shrink-0 rounded transition-colors ${disabled
               ? "text-muted-foreground/40 cursor-not-allowed"
               : active
-                ? "bg-background dark:bg-foreground/15 dark:ring-1 dark:ring-inset dark:ring-foreground/50 text-foreground font-semibold shadow-sm"
+                ? `bg-background ${SEGMENT_ON_DARK} text-foreground font-semibold shadow-sm`
                 : "text-muted-foreground hover:text-foreground"
               }`}
           >
@@ -123,14 +124,14 @@ function FullWidthSelector<T extends string>({ value, onChange, options, classNa
       role="radiogroup"
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
-      className={`relative grid rounded-lg bg-muted/70 dark:bg-muted/50 p-0.5 ${className ?? ""}`}
+      className={`relative grid rounded-lg bg-muted/70 ${SEGMENT_TRACK_DARK} p-0.5 ${className ?? ""}`}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {activeIdx >= 0 && (
         <span
           aria-hidden
           data-slot="thumb"
-          className="pointer-events-none absolute inset-y-0.5 left-0.5 rounded-md bg-card dark:bg-foreground/15 shadow-sm motion-safe:transition-[transform] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+          className={`pointer-events-none absolute inset-y-0.5 left-0.5 rounded-md bg-card ${SEGMENT_ON_DARK} shadow-sm motion-safe:transition-[transform] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)]`}
           style={thumbStyle(activeIdx, options.length)}
         />
       )}

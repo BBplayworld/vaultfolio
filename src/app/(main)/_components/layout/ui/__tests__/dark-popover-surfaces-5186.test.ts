@@ -10,7 +10,7 @@ const read = (rel: string) => readFileSync(path.join(C, rel), "utf8");
 describe("#383 다크 팝업 안쪽 면", () => {
   it("프롬프트 대화상자 선택 칸 = InlineSelector 다크 규약, 라이트 면·글자색은 기존 값", () => {
     const s = read("layout/ui/prompt-preview-dialog.tsx");
-    expect(s).toContain('"bg-background dark:bg-brand/12 dark:ring-1 dark:ring-inset dark:ring-brand/40 shadow-sm font-medium text-brand dark:text-foreground"');
+    expect(s).toContain('`bg-background ${SEGMENT_ON_DARK} shadow-sm font-medium text-brand dark:text-foreground`');
     // 인라인 color 스타일은 dark 변형을 덮으므로 제거(라이트 색은 text-brand = #5b6fbf 동일)
     expect(s).not.toContain("color: MAIN_PALETTE[0]");
   });

@@ -43,14 +43,13 @@ describe("#513 레이어 회색 채움 0·선택 상태", () => {
     expect(css).toContain("[data-slot=alert-dialog-content]");
     expect(css).toMatch(/button\.bg-secondary:not\(:focus-visible\)/);
   });
-  it("레이어 안 세그먼트 = 선택 brand 12% + brand ring 40%, 트랙 투명", () => {
-    const css = read("app/globals.css");
-    expect(css).toContain("[role=radiogroup]");
-    expect(css).toContain("[data-slot=thumb]");
-    expect(css).toContain("color-mix(in srgb, var(--brand) 12%, transparent)");
+  // #515: 레이어 한정 radiogroup CSS를 SEGMENT_* 컴포넌트 클래스로 흡수 — 기대값 변경(레이어 안·밖 동일 규약, 선택 ring 대비 3:1 확보를 위해 brand 40%→100%)
+  it("세그먼트 = 컴포넌트 클래스(SEGMENT_*)로 레이어 안·밖 동일, globals 레이어 규칙 삭제", () => {
+    expect(read("app/globals.css")).not.toContain("[role=radiogroup]");
     const p = read(C + "layout/ui/prompt-preview-dialog.tsx");
-    expect(p).toContain("dark:bg-brand/12 dark:ring-1 dark:ring-inset dark:ring-brand/40");
+    expect(p).toContain("SEGMENT_ON_DARK");
     expect(p).not.toContain("dark:bg-foreground/15");
+    expect(read("config/theme.ts")).toContain("dark:bg-brand/12");
   });
   it("SelectItem focus 다크 = white 7%", () => {
     expect(read("components/ui/select.tsx")).toContain("dark:focus:bg-white/[0.07]");
