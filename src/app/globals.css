@@ -729,13 +729,13 @@ html:has([data-trial-bar]) {
   }
 }
 
-/* 5.238 #517 인터랙션 — 앱 전체 누름 등급: --tap 변수 + .tap(전환·:active scale). G1 icon .88·ctl .9·box .86 / G2 btn .94 / G3 card .975 / G4 row = scale 없이 눌림 면만(.tap-row).
+/* 5.238 #517 인터랙션 — 앱 전체 누름 등급: --tap 변수 + .tap(전환·:active scale). G1 icon .88·ctl .9·box .86 / G2 btn .92 / G3 card .975 / G4 row = scale 없이 눌림 면만(.tap-row).
    복귀 300ms 스프링(오버슈트 1.56 고정), 누름 90ms. 모든 모션은 no-preference 안(reduced-motion이면 모션 0·상태 즉시). 규칙 단일 출처: .claude/_knowledge/interaction.md */
-.tap { --tap: 0.94; }
+.tap { --tap: 0.92; }
 .tap-icon { --tap: 0.88; }
 .tap-ctl { --tap: 0.9; }
 .tap-box { --tap: 0.86; }
-.tap-btn { --tap: 0.94; }
+.tap-btn { --tap: 0.92; }
 .tap-card { --tap: 0.975; }
 .tap-row:active {
   background-image: linear-gradient(color-mix(in srgb, var(--foreground) 6%, transparent), color-mix(in srgb, var(--foreground) 6%, transparent));

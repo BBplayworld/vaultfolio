@@ -14,7 +14,7 @@
 | 등급 | 클래스 | scale | 대상 |
 |---|---|---|---|
 | G1 소형 | `tap tap-icon` / `tap tap-ctl` / `tap tap-box` | .88 / .90 / .86 | 아이콘 버튼(`Button size=icon*` 자동)·칩·토글 / 체크박스 박스 |
-| G2 버튼 | `tap tap-btn` | .94 | `Button` 전 variant(자동, `static`·`link` 제외)·Select 트리거·직접 만든 버튼형 |
+| G2 버튼 | `tap tap-btn` | .92 | `Button` 전 variant(자동, `static`·`link` 제외)·Select 트리거·직접 만든 버튼형 |
 | G3 카드 | `tap tap-card` | .975 | 탭 가능한 큰 면(KpiCard·ToolTile·홈 팁 박스) |
 | G4 행 | `tap-row` | scale 없음, 눌림 면 foreground 6% | 목록 행·표 셀·긴 목록·`MENU_ROW`·등급 미지정 raw `<button>` 기본값 |
 | 금액 숫자 | — | 불가침 | 숫자 요소 자체에 scale·translate·pop·카운트업 금지 |

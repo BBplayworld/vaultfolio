@@ -267,7 +267,7 @@
 > 정적 사전 페인트 조각은 서버/클라 공용 조각을 재사용하고 ENTER는 생략한다(`welcome-intro.tsx`, #4.61) — 조각→본 화면 교체 시 같은 위치·불투명 1.0, 아래 새로 붙는 요소만 ENTER.
 
 - **`transition: all` 금지** → `transition-[color,box-shadow,transform]` 등 **변하는 속성만 명시**(레이아웃 thrash 방지).
-- **누름 피드백**: 등급(G1 .88~.90 · G2 .94 · G3 .975 · G4 scale 없음)은 `interaction.md` 단일 출처(`.tap`, 복귀 300ms 스프링).
+- **누름 피드백**: 등급(G1 .88~.90 · G2 .92 · G3 .975 · G4 scale 없음)은 `interaction.md` 단일 출처(`.tap`, 복귀 300ms 스프링).
 - **Tailwind 4.1 `scale-*`·`active:scale-*`는 CSS `scale` 속성**이다 — 전환 목록에 `transform`이 아니라 `scale`을 넣는다(`transition-[background-color,scale]`, 또는 v4 `transition-transform`은 scale 포함). `transform`만 적으면 보간 없이 즉시 바뀐다(#4.37 조사: 공용 `Button` 포함 9곳 해당, 수정은 별도 과제).
 - **진입(enter)**: 뷰 컨테이너 `motion-safe:animate-in fade-in slide-in-from-bottom-*`, 리스트는 `animationDelay`로 **stagger** 분산(예: 40ms 간격). **인터럽터블**(중간 조작 시 부드럽게 가로채기).
 - **퇴장(exit)은 절제** — subtle하게.

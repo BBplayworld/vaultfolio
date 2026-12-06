@@ -10,11 +10,11 @@ const block = css.slice(css.indexOf("5.238 #517 인터랙션"));
 const ui = (f: string) => read(`components/ui/${f}`);
 
 describe("공용 토큰 — 등급 4개 + 300ms 스프링", () => {
-  it("--tap 4등급(G1 icon .88·ctl .9·box .86 / G2 btn .94 / G3 card .975), 오버슈트 1.56 고정", () => {
+  it("--tap 4등급(G1 icon .88·ctl .9·box .86 / G2 btn .92 / G3 card .975), 오버슈트 1.56 고정", () => {
     expect(block).toMatch(/\.tap-icon\s*\{\s*--tap:\s*0\.88/);
     expect(block).toMatch(/\.tap-ctl\s*\{\s*--tap:\s*0\.9;/);
     expect(block).toMatch(/\.tap-box\s*\{\s*--tap:\s*0\.86/);
-    expect(block).toMatch(/\.tap-btn\s*\{\s*--tap:\s*0\.94/);
+    expect(block).toMatch(/\.tap-btn\s*\{\s*--tap:\s*0\.92/);
     expect(block).toMatch(/\.tap-card\s*\{\s*--tap:\s*0\.975/);
     expect(block).toContain("scale 300ms cubic-bezier(0.34, 1.56, 0.64, 1)");
     expect(block).toContain("scale 90ms cubic-bezier(0.2, 0, 0, 1)");
@@ -30,7 +30,7 @@ describe("공용 토큰 — 등급 4개 + 300ms 스프링", () => {
 });
 
 describe("공용 컴포넌트", () => {
-  it("Button: transform 누락 transition·옛 scale 제거, tap 등급(아이콘 .88·그 외 .94), static·link 제외", () => {
+  it("Button: transform 누락 transition·옛 scale 제거, tap 등급(아이콘 .88·그 외 .92), static·link 제외", () => {
     const b = ui("button.tsx");
     expect(b).not.toContain("transition-[color,box-shadow,transform]");
     expect(b).not.toContain("active:not-disabled:scale-[0.96]");
@@ -82,5 +82,19 @@ describe("공용 컴포넌트", () => {
   it("transition-all 소스 0(input-otp·welcome-guide 정리)", () => {
     expect(ui("input-otp.tsx")).not.toContain("transition-all");
     expect(read("app/(main)/_components/layout/onboarding/welcome-guide.tsx")).not.toContain("transition-all");
+  });
+});
+
+describe("G2 버튼 .92 (대표 결정) — 다른 등급·#516 값 불변", () => {
+  it(".tap 기본·tap-btn = .92, icon .88·ctl .9·box .86·card .975 그대로", () => {
+    expect(block).toMatch(/\.tap\s*\{\s*--tap:\s*0\.92;/);
+    expect(block).toMatch(/\.tap-icon\s*\{\s*--tap:\s*0\.88/);
+    expect(block).toMatch(/\.tap-card\s*\{\s*--tap:\s*0\.975/);
+    expect(css.slice(css.indexOf(".seg-press:not(:disabled):active"))).toContain("scale: 0.92");
+    expect(css).toContain("scale: 0.87");
+  });
+  it("문서 등급표도 .92", () => {
+    const doc = readFileSync(path.join(SRC, "../.claude/_knowledge/interaction.md"), "utf8");
+    expect(doc).toMatch(/\| G2 버튼 \| `tap tap-btn` \| \.92 \|/);
   });
 });

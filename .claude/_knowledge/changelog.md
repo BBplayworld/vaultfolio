@@ -6,7 +6,8 @@
 
 ## 2026-12-06 (5.238)
 ### 앱 전체 인터랙션 (#517, 규칙 단일 출처 `interaction.md`)
-- 누름 등급 `.tap`(G1 .88/.90/.86·G2 .94·G3 .975·G4 눌림 면) + 복귀 300ms 스프링. `Button`은 `transition-[…transform]`이 `scale`을 전환 대상에 넣지 못해 눌림·복귀가 스냅이었음을 확인하고 공용 수정(238+아이콘 28 자동). Checkbox 체크 스프링·Switch thumb 스프링·scaleX 1.18·아코디언 chevron/fade·Select 트리거
+- 누름 등급 `.tap`(G1 .88/.90/.86·G2 .92·G3 .975·G4 눌림 면) + 복귀 300ms 스프링. `Button`은 `transition-[…transform]`이 `scale`을 전환 대상에 넣지 못해 눌림·복귀가 스냅이었음을 확인하고 공용 수정(238+아이콘 28 자동). Checkbox 체크 스프링·Switch thumb 스프링·scaleX 1.18·아코디언 chevron/fade·Select 트리거
+- G2 버튼 누름 .94→.92(대표 결정, `--tap` 값만)
 - 대화상자 .94 280ms·시트 360/240ms·Popover 180ms. 직접 `active:scale-[.96/.98/.99]` 31파일 치환(잔존 0), 카드 G3, 행·raw `<button>` 96곳 G4. `transition-all` 소스 0
 - 화면 영역: `navKind`(push/back/none, 저장 0)로 앞으로 이동만 fade+6px 280ms(`ENTER_VIEW`), 홈 카드 2~6번째 stagger 40ms 세션 1회. 금액 숫자 불가침(카운트업 없음)
 - #517 후속(qa 1회차): 진입 애니메이션 fill-mode both→backwards(fixed 기준 박스 회귀), 소형 버튼 tap-icon·둥근 눌림 면, 레거시 active:scale 잔존 0, raw button 36곳 G1~G3 상향, 홈 stagger에 분포 블록 추가(순서 1~4)
