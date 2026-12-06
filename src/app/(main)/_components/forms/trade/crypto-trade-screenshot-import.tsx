@@ -355,7 +355,7 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
               인식된 거래 {trades.length}건 — 등록할 항목을 선택하세요
             </p>
 
-            <div className="space-y-2 max-h-[50vh] overflow-y-auto">
+            <div className="space-y-2 max-h-[50vh] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
               {trades.map((t) => {
                 const cryptoId = matchMap.get(t.id);
                 const matched = cryptoId !== null;

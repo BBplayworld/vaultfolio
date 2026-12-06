@@ -115,6 +115,7 @@ _components/
 - 크기: `size-10`, `shadow-md` — FAB보다 시각 비중 약함 (utility 위계)
 
 ### ModalShell · ModalFooter (`components/ui/modal-shell.tsx`, 5.238 #509)
+- **(5.241 #523) ModalShell 모바일 규칙**: 비PC에서 푸터 `static`(본문 끝에 이어 붙음, 페이드 숨김)·레이어 상한 `100dvh-24px`·끝 여유 `max(인셋,34px)+12px`, PC는 sticky 유지. 사용처 17곳(거래 입력·스크린샷 가져오기 6곳·자산 입력 9곳) 모두 같은 셸을 쓰므로 자동 적용. 스크린샷 가져오기 목록은 모바일 `max-sm:max-h-none max-sm:overflow-visible`
 
 입력·가져오기 창 16종(`*-input.tsx` 10 + 스크린샷 가져오기 6)의 공용 셸. `<ModalShell title description? titleClassName? className? ...DialogContent props>` = `DialogContent`(showCloseButton 끔) + 고정 머리(제목·`size-10` 닫기 X `aria-label=닫기`) + 본문(`min-h-0 flex-1 overflow-y-auto`, flex-col gap-4, 포커스 입력칸 `scrollIntoView({block:"nearest"})`). 높이 `max-h-[calc(100dvh-48px)] sm:max-h-[90dvh]`. `ModalFooter` = 본문 안 `sticky bottom-0`(form 안에 둬도 Enter 제출·`type=submit` 유지), DOM 순서 [주요, 취소]·시각 취소→저장(`flex-row-reverse`, 첫 자식 2배 폭), 버튼 `h-10`, 하단 `pb-[max(12px,var(--sa-bottom,env(safe-area-inset-bottom)))]`(qa가 `--sa-bottom` 주입 측정). 규격 상수 `MODAL_SHELL`. `components/ui/dialog.tsx` 기본값은 변경 금지 — 새 입력·가져오기 창은 이 셸을 쓴다. 다이얼로그 여는 쪽 `Dialog` 래퍼·포커스 복귀·바깥 클릭 가드는 소비처 그대로.
 

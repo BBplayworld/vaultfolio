@@ -2,26 +2,36 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { decidePillShrink, PILL_IDLE_MS } from "../pwa/pill-shrink";
+import { initialPillState, stepPill, SHRINK_DOWN_PX, RESTORE_UP_PX } from "../pwa/pill-shrink";
 
 const SRC = path.resolve(__dirname, "../..");
 const read = (rel: string) => readFileSync(path.join(SRC, rel), "utf8");
 
-describe("decidePillShrink", () => {
-  const base = { y: 300, lastY: 280, max: 2000, blocked: false };
-  it("중간에서 스크롤 중이면 아래·위 모두 축소", () => {
-    expect(decidePillShrink(base)).toBe("shrink");
-    expect(decidePillShrink({ ...base, lastY: 320 })).toBe("shrink");
+describe("stepPill — 아래로 24px 축소·위로 8px 복귀(5.241 대표 지시, 정지 복귀 없음)", () => {
+  const run = (ys: number[], max = 3000) => ys.reduce((st, y) => stepPill(st, { y, max, blocked: false }), initialPillState(ys[0]));
+  it("임계값", () => {
+    expect(SHRINK_DOWN_PX).toBe(24);
+    expect(RESTORE_UP_PX).toBe(8);
   });
-  it("맨 위·맨 아래 도달이면 복귀", () => {
-    expect(decidePillShrink({ ...base, y: 0, lastY: 30 })).toBe("restore");
-    expect(decidePillShrink({ ...base, y: 1995, lastY: 1900 })).toBe("restore");
+  it("아래로 24px 미만은 유지, 이상이면 축소", () => {
+    expect(run([100, 110, 120]).shrunk).toBe(false);
+    expect(run([100, 140, 180]).shrunk).toBe(true);
   });
-  it("키보드·시트(blocked)면 복귀, 이동 없으면 유지", () => {
-    expect(decidePillShrink({ ...base, blocked: true })).toBe("restore");
-    expect(decidePillShrink({ ...base, lastY: 300 })).toBe("keep");
+  it("축소 후 멈춰도 유지(타이머 없음), 위로 8px이면 즉시 복귀, 7px은 유지", () => {
+    const s = run([100, 140, 180]);
+    expect(stepPill(s, { y: 180, max: 3000, blocked: false }).shrunk).toBe(true);
+    expect(run([100, 140, 180, 173]).shrunk).toBe(true);
+    expect(run([100, 140, 180, 172]).shrunk).toBe(false);
   });
-  it("정지 450ms", () => expect(PILL_IDLE_MS).toBe(450));
+  it("위로만 스크롤하면 축소 안 됨(방향 무관 축소 폐기)", () => {
+    expect(run([900, 850, 800, 700]).shrunk).toBe(false);
+  });
+  it("맨 위·맨 아래·키보드/시트면 복귀", () => {
+    const s = run([100, 140, 180]);
+    expect(stepPill(s, { y: 2, max: 3000, blocked: false }).shrunk).toBe(false);
+    expect(stepPill(s, { y: 2995, max: 3000, blocked: false }).shrunk).toBe(false);
+    expect(stepPill(s, { y: 200, max: 3000, blocked: true }).shrunk).toBe(false);
+  });
 });
 
 describe("배선·CSS", () => {
@@ -32,6 +42,8 @@ describe("배선·CSS", () => {
   it("passive scroll + rAF, ref 속성 토글(리렌더 0), reduced-motion 끔", () => {
     expect(hook).toMatch(/addEventListener\("scroll"[\s\S]{0,80}passive: true/);
     expect(hook).toContain("requestAnimationFrame");
+    expect(hook).not.toContain("PILL_IDLE_MS");
+    expect(hook).not.toContain("setTimeout");
     expect(hook).toContain("data-shrunk");
     expect(hook).toContain("prefers-reduced-motion: reduce");
     expect(hook).toContain("pointerdown");

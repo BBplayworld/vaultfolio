@@ -351,7 +351,7 @@ export function CashScreenshotImport({ open: externalOpen, onOpenChange, onSaved
               </Button>
             </div>
 
-            <div className="space-y-2 max-h-[45vh] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-[45vh] overflow-y-auto pr-1 max-sm:max-h-none max-sm:overflow-visible">
               {cashes.map((item) => (
                 <div
                   key={item.id}

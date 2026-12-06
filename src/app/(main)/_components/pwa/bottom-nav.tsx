@@ -77,7 +77,9 @@ export function BottomNav() {
   const [popId, setPopId] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
   // 5.240 #520: 모바일 알약만 스크롤 중 축소(PC 상단 내비 변화 0)
-  usePillShrink(navRef, mounted && !isPc);
+  // 웰컴가이드 등으로 nav가 아직 없다가 나중에 그려지는 경우에도 훅이 다시 붙도록 enabled에 포함(#523: 실기기에서 ref가 null인 채 한 번만 실행돼 축소가 영영 안 붙던 원인)
+  const isWelcomeGuide = isSharePending || !hasAnyAssets(assetData);
+  usePillShrink(navRef, mounted && !isPc && !isWelcomeGuide);
 
   useEffect(() => {
     setMounted(true);
@@ -92,10 +94,6 @@ export function BottomNav() {
   if (!mounted) return null;
 
   // 웰컴가이드(자산 없음·공유 대기) 시 숨김
-  const isWelcomeGuide =
-    isSharePending ||
-    !hasAnyAssets(assetData);
-
   if (isWelcomeGuide) return null;
 
   const activeId = getActiveId(view.type);

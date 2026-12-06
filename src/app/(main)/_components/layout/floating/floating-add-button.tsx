@@ -341,8 +341,8 @@ export function FloatingAddButton() {
           hideClose={isMobile}
           closeLabel="닫기"
           className={isMobile
-            ? "rounded-t-2xl gap-0 overflow-hidden max-h-[calc(100dvh-48px)]"
-            : "rounded-t-2xl gap-0 overflow-hidden"}
+            ? "rounded-t-2xl gap-0 overflow-hidden max-h-[calc(100dvh-48px)] select-none [-webkit-touch-callout:none] [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"
+            : "rounded-t-2xl gap-0 overflow-hidden select-none [-webkit-touch-callout:none] [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"}
         >
           {isMobile && (
             <div
@@ -402,7 +402,7 @@ export function FloatingAddButton() {
             )}
           </SheetHeader>
 
-          <div data-testid="fab-sheet-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y pt-2 pb-[max(16px,var(--sa-bottom,env(safe-area-inset-bottom)))]">
+          <div data-testid="fab-sheet-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y pt-2 pb-[max(16px,var(--sa-bottom,env(safe-area-inset-bottom)))] [html:not([data-device=pc])_&]:pb-[calc(max(var(--sa-bottom,env(safe-area-inset-bottom)),34px)+40px)]">
 
           {step === "home" && (
             <div className="flex flex-col gap-2 px-3">
@@ -432,14 +432,14 @@ export function FloatingAddButton() {
 
           {step === "trade" && (
             <div className="px-3">
-              <div data-testid="asset-update-trade-list" className={`overflow-hidden rounded-xl bg-card shadow-xs ${LAYER_ACTION_DARK}`}>
+              <div data-testid="asset-update-trade-list" className={`overflow-hidden rounded-xl bg-card p-1 shadow-xs ${LAYER_ACTION_DARK}`}>
                 {TRADE_TYPES.map(({ type, row }, i) => (
                   <button
                     key={type}
                     type="button"
                     data-testid={`trade-row-${type}`}
                     onClick={() => startTrade(type)}
-                    className={`relative flex min-h-[52px] w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap tap-row ${ROW_DIVIDER(i)}`}
+                    className={`relative flex min-h-[52px] w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap-row ${ROW_DIVIDER(i)}`}
                   >
                     <span className={`${LAYER_TILE_LIGHT} ${LAYER_TILE_DARK}`} style={{ "--tile": ASSET_TILE_COLOR[type] } as React.CSSProperties}>
                       {(() => { const Icon = ROW_META[type].icon; return <Icon className="size-5" aria-hidden="true" />; })()}
@@ -466,7 +466,7 @@ export function FloatingAddButton() {
                 </div>
               )}
 
-              <div data-testid="asset-update-list" className={`overflow-hidden rounded-xl bg-card shadow-xs ${LAYER_ACTION_DARK}`}>
+              <div data-testid="asset-update-list" className={`overflow-hidden rounded-xl bg-card p-1 shadow-xs ${LAYER_ACTION_DARK}`}>
                 {homeView.rows.map((row, i) => {
                   const { label, icon: Icon } = ROW_META[row.type];
                   const today = row.status?.kind === "today";
@@ -481,7 +481,7 @@ export function FloatingAddButton() {
                       data-resync-first={homeView.firstTodo === row.type ? "true" : undefined}
                       aria-label={`${label}, ${row.sub}${row.stale ? ", 오래됨" : ""}`}
                       onClick={() => handleRowClick(row.type)}
-                      className={`relative flex min-h-[52px] w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap tap-row ${ROW_DIVIDER(i)}`}
+                      className={`relative flex min-h-[52px] w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap-row ${ROW_DIVIDER(i)}`}
                     >
                       <span className={`${LAYER_TILE_LIGHT} ${LAYER_TILE_DARK}`} style={{ "--tile": ASSET_TILE_COLOR[row.type] } as React.CSSProperties}>
                         <Icon className="size-5" aria-hidden="true" />
@@ -504,7 +504,7 @@ export function FloatingAddButton() {
                   data-testid="asset-update-add-toggle"
                   aria-expanded={addOpen || homeView.rows.length === 0}
                   onClick={() => setAddOpen((v) => !v)}
-                  className={`relative flex min-h-[52px] w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap tap-row ${ROW_DIVIDER(homeView.rows.length)}`}
+                  className={`relative flex min-h-[52px] w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap-row ${ROW_DIVIDER(homeView.rows.length)}`}
                 >
                   <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-foreground/6 text-muted-foreground">
                     <Plus className="size-5" aria-hidden="true" />
@@ -521,7 +521,7 @@ export function FloatingAddButton() {
                         data-testid={`asset-row-${r.id}`}
                         data-held="false"
                         onClick={() => handleHoldingsClick(r.asset)}
-                        className={`relative flex min-h-[52px] w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap tap-row ${ROW_DIVIDER(1)}`}
+                        className={`relative flex min-h-[52px] w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap-row ${ROW_DIVIDER(1)}`}
                       >
                         <span className={`${LAYER_TILE_LIGHT} ${LAYER_TILE_DARK}`} style={{ "--tile": r.tile } as React.CSSProperties}>
                           <r.icon className="size-5" aria-hidden="true" />
