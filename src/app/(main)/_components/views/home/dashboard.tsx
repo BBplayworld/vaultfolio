@@ -13,7 +13,7 @@ import { realEstateTypes } from "@/config/asset-options";
 import { PieChart, Pie, Cell, ResponsiveContainer, Sector } from "recharts";
 import { DailyAssetSnapshot, SnapshotGrade } from "@/types/asset";
 import { AttributionRecordList } from "../attribution-records";
-import { PriceAsOfLine, usePriceAsOfLine } from "../price-asof-line";
+import { PriceAsOfLine, homePriceAsOf, usePriceAsOfLine } from "../price-asof-line";
 import type { PriceAsOfLineValue } from "@/lib/finance/price-freshness";
 import { InlineSelector } from "../../layout/ui/inline-selector";
 import { useNickname } from "@/hooks/use-nickname";
@@ -950,7 +950,8 @@ export function Dashboard() {
   const market = useMarketEntryValue("daily", true, headerChange !== null);
   const marketLine = marketLineState({ hasHeaderChange: headerChange !== null, hasTickerStock: market.hasTickerStock, markets: market.markets });
   // 내 종목 오늘 줄(#246) — 누르면 상세·주식 목록(정렬 그대로)
-  const priceAsOf = usePriceAsOfLine(assetData.stocks, "주식 ");
+  // 홈은 평소 줄 없음, 시세 받기 실패 때만 `N종목 이전 시세`(#516) — 기준 시각 정본은 상세·주식 요약
+  const priceAsOf = homePriceAsOf(usePriceAsOfLine(assetData.stocks, "주식 "));
   const myStock = useMyStockToday(headerChange !== null, () => {
     track("feature_use", { category: "home_my_stock" });
     navigate({ type: "detail", tab: "stocks" });

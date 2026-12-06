@@ -21,6 +21,13 @@ export function usePriceAsOfLine(stocks: readonly Stock[], prefix = ""): PriceAs
 }
 
 /**
+ * 홈 카드용 거르기(5.238 #516) — 기준 시각 글자는 홈에서 내리고(정본은 상세·주식 요약), 받기 실패 꼬리가 있을 때만 남긴다.
+ */
+export function homePriceAsOf(value: PriceAsOfLineValue | null): PriceAsOfLineValue | null {
+  return value?.failedText ? { main: "", failedText: value.failedText } : null;
+}
+
+/**
  * 표시 전용 각주 줄(ui.md 3장). 조각 2개 각각 nowrap, 점은 앞 조각 끝에 붙여 둘째 줄이 점으로 시작하지 않는다.
  * aria-live 없음(복귀마다 읽어 주면 소음), 캡처에서는 숨김.
  */
