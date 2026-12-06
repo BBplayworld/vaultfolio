@@ -477,9 +477,9 @@ exports[`검색 메타 불변(5.200) > year-end: metadata·h1·summary·linkLabe
     },
   },
   "primary": {
-    "href": "/?trial=1",
+    "href": "/?trial=1#activity/netasset",
     "kind": "trial",
-    "label": "직접 둘러보기",
+    "label": "예시로 올해 결산 보기",
   },
   "secondary": {
     "href": "/ratio",

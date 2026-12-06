@@ -86,6 +86,7 @@ export function stockPageBackAction(origin: "stocks" | "market-compare" | undefi
   return origin === "market-compare" && historyLength > 1 ? "pop" : "stocks";
 }
 // 옛 해시(북마크·공유 링크 보호) → 자산 변화의 해당 범위·기간으로 리다이렉트(#32)
+// netasset은 가이드 결산 버튼(/guide/year-end)의 도착 해시이기도 하다(5.237) — 정리로 지우지 말 것(테스트 guide-year-end-cta)
 const LEGACY_ACTIVITY_TABS: Record<string, ChangeInit> = {
   netasset: { scope: "all", period: "year" },
   profit: { scope: "stock", period: "day" },

@@ -4,6 +4,11 @@
 
 ---
 
+## 2026-12-06 (5.237)
+### 결산 가이드 주 버튼 도착지 (issue-5.237, #507, risk:low)
+- `/guide/year-end` 주 버튼을 `예시로 올해 결산 보기`로, 이동을 `/?trial=1#activity/netasset`(체험의 자산 변화 연 탭)으로. `guide-actions`는 이동 대상을 `cta.href`로 읽어 다른 가이드 10편·웰컴은 주소 동일(diff 0). 저장·서버·동기화 0, 클래스 diff 0
+- 옛 해시 `netasset`이 새 입구의 정본이라 지우지 못하게 테스트·주석으로 고정. `ga.ts` 구성 화면키 주석을 실제 사용처로 정정(동작 0)
+
 ## 2026-12-06 (5.236)
 ### 백업 안내 유예 기준·공유 링크 받기 확인·동기화 코드 문구 (issue-5.236, #503~#505, risk:medium)
 - 백업 안내(#503): 이력 없음 유예를 `assetData.lastUpdated`(시세 반영 저장마다 갱신) 대신 자산·부채 id 등록일 최솟값(`backupGraceStartIso`, `assetIdRegisteredDate` 재사용)으로. id를 못 읽으면 lastUpdated 폴백. 저장 쓰기 0·키 diff 0. 자산 최신화 팁 diff 0.

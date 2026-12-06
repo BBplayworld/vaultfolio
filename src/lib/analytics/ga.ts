@@ -168,7 +168,7 @@ const SCREEN_TITLES: Record<string, string> = {
   "activity:hub": "성과",
   "activity:change": "성과·자산 변화",
   "activity:change-market": "성과·자산 변화·시장 비교",
-  "activity:change:composition": "성과·자산 변화·구성", // 현재 사용처 없음(#4.44에서 카드 제거) — 4.45 재사용 예정
+  "activity:change:composition": "성과·자산 변화·구성", // 구성 블록 처음 펼침(composition-block.tsx:84)에서 사용
   "activity:dividend": "성과·배당",
   "activity:report": "성과·자산 성적표",
 };
