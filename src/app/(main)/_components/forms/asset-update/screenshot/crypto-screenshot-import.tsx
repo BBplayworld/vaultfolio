@@ -425,7 +425,7 @@ export function CryptoScreenshotImport({ open: externalOpen, onOpenChange, onSav
 
             {freshCount > 0 && <NewDateRow prefix="import" kind="crypto" count={freshCount} value={newDate} onChange={setNewDate} today={newDateToday} />}
 
-            <div className="space-y-2 max-h-[45vh] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-[45vh] overflow-y-auto pr-1 max-sm:max-h-none max-sm:overflow-visible">
               {cryptos.map((item) => (
                 <div
                   key={item.id}

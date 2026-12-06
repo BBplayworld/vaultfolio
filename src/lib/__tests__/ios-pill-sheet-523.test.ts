@@ -43,11 +43,13 @@ describe("시트 하단 여유 — 모바일(비PC)만 홈 바 + 40px, PC는 기
     expect(fab).toContain(`pb-[max(16px,${SA})]`);
     expect(fab).toContain(`${MOB}:pb-[calc(${BAR}+40px)]`);
   });
-  it("ModalShell 푸터 기존 12px + 모바일 +40px(58 기준), 푸터 없는 본문 모바일 +40px, 푸터 있으면 pb-0 유지", () => {
+  it("ModalShell(입력 레이어): 푸터·본문 끝 여유는 홈 바 + 12px만(+40 가산 제거), PC 기존 값 유지", () => {
+    const END = `${MOB}:pb-[calc(${BAR}+12px)]`;
     expect(MODAL_SHELL.footer).toContain(`pb-[max(12px,${SA})]`);
-    expect(MODAL_SHELL.footer).toContain(`${MOB}:pb-[calc(${BAR}+40px)]`);
-    expect(MODAL_SHELL.body).toContain(`${MOB}:pb-[calc(${BAR}+40px)]`);
+    expect(MODAL_SHELL.footer).toContain(END);
+    expect(MODAL_SHELL.body).toContain(END);
     expect(MODAL_SHELL.body).toContain(`${MOB}:has-[[data-slot=modal-footer]]:pb-0`);
+    expect(MODAL_SHELL.footer + MODAL_SHELL.body).not.toContain("+40px");
   });
 });
 
@@ -70,5 +72,24 @@ describe("자산 업데이트 시트 — 선택·콜아웃 차단, 눌림 면 �
     expect((fab.match(/overflow-hidden rounded-xl bg-card p-1 shadow-xs/g) ?? []).length).toBe(2);
     const rows = fab.match(/relative flex min-h-\[52px\] w-full items-center gap-3 rounded-lg px-3/g) ?? [];
     expect(rows.length).toBe(4); // 업데이트 행·자산 추가 토글·미보유 행·매수·매도 행
+  });
+});
+
+describe("입력 레이어 하나의 스크롤·세로 확장(모바일 한정, 5.241 대표 피드백)", () => {
+  const MOB = "[html:not([data-device=pc])_&]";
+  it("푸터는 모바일에서 sticky 해제(본문 끝에 이어 붙음), 페이드 숨김, PC sticky 유지", () => {
+    expect(MODAL_SHELL.footer).toContain("sticky bottom-0");
+    expect(MODAL_SHELL.footer).toContain(`${MOB}:static`);
+    expect(MODAL_SHELL.footer).toContain(`${MOB}:before:hidden`);
+  });
+  it("모바일 레이어 상한 100dvh-24px(기존 48px에서 확대), 데스크톱 90dvh 유지", () => {
+    expect(MODAL_SHELL.content).toContain(`max-sm:${MOB}:max-h-[calc(100dvh-24px)]`);
+    expect(MODAL_SHELL.content).toContain("sm:max-h-[90dvh]");
+  });
+  it("스크린샷 가져오기 5곳: 모바일에서 안쪽 목록은 자체 스크롤 없이 본문 하나만 스크롤", () => {
+    for (const f of ["trade/crypto-trade-screenshot-import", "trade/trade-screenshot-import", "asset-update/screenshot/crypto-screenshot-import", "asset-update/screenshot/stock-screenshot-import", "asset-update/screenshot/cash-screenshot-import", "asset-update/screenshot/loan-screenshot-import"]) {
+      const src = read(`app/(main)/_components/forms/${f}.tsx`);
+      expect(src, f).toMatch(/max-h-\[(45|50)vh\] overflow-y-auto[^"]*max-sm:max-h-none max-sm:overflow-visible/);
+    }
   });
 });

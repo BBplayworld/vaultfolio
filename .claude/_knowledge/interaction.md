@@ -42,6 +42,7 @@
 | 자산 업데이트 시트(FAB) | 1depth↔2depth 전환은 본문만 `tap-enter` 계열 fade+6px, 머리·시트 높이 고정, `+ 자산 추가` 펼침 `view-enter` 280ms, 행 `tap-row`(면만). 마지막 2depth 재진입은 모듈 변수(저장 0) |
 | 시트·입력 창 하단 여유(5.241) | 모바일(비PC, `html:not([data-device=pc])`) 본문·푸터 하단 = max(홈 바 인셋, 34px) + 40px(최소 74px)(viewport-fit 미설정으로 iOS env()가 0이어도 보장), PC는 기존 16/12px 그대로 |
 | 자산 업데이트 시트 터치 | 시트 안은 `select-none`+`-webkit-touch-callout:none`(입력 필드는 선택 가능). 목록은 `p-1` 안쪽 여백 + 행 `rounded-lg`(시트 목록 12 − 4 = 8)라 눌림 면(`tap-row`)·hover 면이 둥근 모양으로 좌우 inset을 갖는다(전폭 직사각형 금지) |
+| 입력 레이어(ModalShell) 모바일(5.241) | 푸터 sticky 해제·본문과 한 스크롤, 레이어 상한 100dvh-24px, 끝 여유 max(인셋,34px)+12px. 키보드는 `keepFocusVisible`(포커스 입력칸 scrollIntoView)로 스크롤 도달 |
 | 홈 카드 | 히어로(첫 카드) 즉시(LCP), 2~6번째 `.stagger-in` + `--i` 40ms 간격, 앱 시작 후 첫 홈 1회(`homeEntered`) |
 | 시트 | 열림 360ms `cubic-bezier(.32,.72,0,1)`(오버슈트 없음), 닫힘 240ms ease-in |
 | 대화상자·AlertDialog | 열림 `zoom .94→1` + fade 280ms `cubic-bezier(.34,1.3,.64,1)`, 닫힘 `.97` 150ms ease-in |

@@ -435,7 +435,7 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
                 ⓘ 해외 거래는 체결환율이 없어 <span className="font-medium">오늘자 환율</span>(USD {Math.round(exchangeRates.USD || 0).toLocaleString()}원)로 반영됩니다.
               </p>
             )}
-            <div className="space-y-2 max-h-[50vh] overflow-y-auto">
+            <div className="space-y-2 max-h-[50vh] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
               {trades.map((t) => {
                 const excluded = isExcluded(t);
                 const active = !excluded && t.selected;
