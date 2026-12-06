@@ -42,7 +42,7 @@ describe("D안 구조", () => {
     expect(fab).toMatch(/asset-update-back[\s\S]{0,300}size-10/);
     expect(fab).toMatch(/aria-label="뒤로"/);
     expect(fab).toContain("max-h-[calc(100dvh-48px)]");
-    expect(fab).toContain("pb-[max(16px,var(--sa-bottom,env(safe-area-inset-bottom)))]");
+    expect(fab).toContain("pb-[max(16px,calc(var(--sa-bottom,env(safe-area-inset-bottom))+24px))]");
     expect(fab).not.toMatch(/SegmentUnderline|seg-ul/);
   });
   it("재진입: 열 때 마지막 2depth, 저장 후 복귀·이어서는 update, 저장 키 0", () => {
