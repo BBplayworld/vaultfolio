@@ -7,7 +7,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatPriceByMode, formatShortCurrency } from "@/lib/number-utils";
-import { ASSET_THEME, getProfitLossColor, PAGE_TITLE, SEGMENT_TRACK_DARK, SEGMENT_ON_DARK } from "@/config/theme";
+import { ASSET_THEME, getProfitLossColor, PAGE_TITLE, SEGMENT_TRACK_DARK, SEGMENT_ON_DARK, SEGMENT_UL_DARK, SEGMENT_PRESS } from "@/config/theme";
 import { buildAssetReport, computeFxExposure, formatAttributionDate } from "@/lib/report/asset-report";
 import { buildFxExposureLines } from "@/lib/report/composition";
 import { computeAssetGrade, tierLabel, diffGrade, toSnapshotGrade, GRADE_THRESHOLDS, type AxisKey, type GradeTier } from "@/lib/report/asset-grade";
@@ -495,10 +495,11 @@ export function AssetReportView() {
                     data-kind={t.value === "grow" ? growStatus.kind : undefined}
                     aria-selected={shownTab === t.value}
                     onClick={() => chooseTab(t.value)}
-                    className={`flex min-h-12 flex-col items-center justify-center rounded-lg px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-safe:transition-[transform,background-color] motion-safe:duration-150 ${shownTab === t.value ? `bg-card ${SEGMENT_ON_DARK} shadow-sm text-foreground` : "text-muted-foreground hover:bg-background/50"}`}
+                    className={`relative flex min-h-12 flex-col items-center justify-center rounded-lg px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${SEGMENT_PRESS} ${shownTab === t.value ? `bg-card ${SEGMENT_ON_DARK} shadow-sm text-foreground` : "text-muted-foreground hover:bg-background/50"}`}
                   >
                     <span className="text-sm font-bold">{t.title}</span>
                     <span className="text-xs text-muted-foreground">{t.sub}</span>
+                    {shownTab === t.value && <span aria-hidden className={SEGMENT_UL_DARK} />}
                   </button>
                 ))}
               </div>

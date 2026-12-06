@@ -13,7 +13,7 @@ import { GROW_VIEWS, type GrowView } from "@/lib/asset/grow-kinds";
 import type { BoardRow } from "@/lib/asset/grow-board";
 import { formatPriceByMode } from "@/lib/number-utils";
 import { InfoHint } from "../../layout/ui/info-hint";
-import { SEGMENT_ON_FILL_DARK } from "@/config/theme";
+import { SEGMENT_ON_FILL_DARK, SEGMENT_UL_DARK, SEGMENT_PRESS } from "@/config/theme";
 
 const DUE_TEXT = "font-semibold text-indigo-600 dark:text-indigo-200";
 
@@ -57,10 +57,11 @@ export function GrowKindTabs({ views, value, due, onChange }: {
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(k.value)}
             onKeyDown={(e) => onKey(e, k.value)}
-            className={`relative inline-flex min-h-8 min-w-min flex-[0_1_auto] flex-wrap items-center justify-center gap-x-1 rounded-2xl px-2 py-0.5 outline-none after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.96] motion-safe:transition-[transform,background-color] motion-safe:duration-150 sm:px-3 ${on ? `bg-muted ${SEGMENT_ON_FILL_DARK} font-semibold text-foreground` : "text-muted-foreground"}`}
+            className={`relative inline-flex min-h-8 min-w-min flex-[0_1_auto] flex-wrap items-center justify-center gap-x-1 rounded-2xl px-2 py-0.5 outline-none after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-2 focus-visible:ring-ring/50 ${SEGMENT_PRESS} sm:px-3 ${on ? `bg-muted ${SEGMENT_ON_FILL_DARK} font-semibold text-foreground` : "text-muted-foreground"}`}
           >
             <span className="whitespace-nowrap text-sm">{k.label}</span>
             {due[k.value] && !on && <span className={`whitespace-nowrap text-2xs ${DUE_TEXT}`}>점검 차례</span>}
+            {on && <span aria-hidden className={SEGMENT_UL_DARK} />}
           </button>
         );
       })}

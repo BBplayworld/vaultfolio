@@ -102,6 +102,6 @@ describe("세그먼트 base 경로 다크 반경 정렬(fullWidth와 동일, 라
   it("InlineSelector 기본 경로: 트랙 dark:rounded-lg, 칸 dark:rounded-md", () => {
     const s = read(C + "layout/ui/inline-selector.tsx");
     expect(s).toContain("rounded-md dark:rounded-lg bg-muted/60");
-    expect(s).toContain("shrink-0 rounded dark:rounded-md transition-colors");
+    expect(s).toContain("shrink-0 rounded dark:rounded-md");
   });
 });

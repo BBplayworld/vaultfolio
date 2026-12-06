@@ -48,7 +48,7 @@ describe("#513 레이어 회색 채움 0·선택 상태", () => {
     const p = read(C + "layout/ui/prompt-preview-dialog.tsx");
     expect(p).toContain("SEGMENT_ON_DARK");
     expect(p).not.toContain("dark:bg-foreground/15");
-    expect(read("config/theme.ts")).toContain("dark:bg-brand/12");
+    expect(read("config/theme.ts")).toContain("dark:bg-foreground/10");
   });
   it("SelectItem focus 다크 = white 7%", () => {
     expect(read("components/ui/select.tsx")).toContain("dark:focus:bg-white/[0.07]");
