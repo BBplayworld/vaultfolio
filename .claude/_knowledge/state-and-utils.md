@@ -139,6 +139,9 @@ X-Ray 페이지 초기 축 지정. `initialAxis: XrayAxis | null` · `setInitial
 
 ## 유틸 함수
 
+### navigation-context `navKind` (5.238 #517)
+- `useAssetNavigation().navKind`: "push"(앞으로 이동)·"back"(`back()` 실행 중 navigate·popstate)·"none"(첫 로드·같은 화면 재진입). 메모리 상태, 저장 0. `resolveNavKind(from,to,isBack)` 순수 함수. asset-page-tabs가 push일 때만 `ENTER_VIEW`.
+
 ### price-asof-line.tsx `homePriceAsOf` (`views/price-asof-line.tsx`, 5.238 #516)
 - 홈 순자산 카드용 거르기 — `usePriceAsOfLine` 결과에서 시세 받기 실패 꼬리가 있을 때만 `{main:"", failedText}`, 아니면 null(홈 `price-asof` DOM 0). 상세·주식 요약은 그대로(기준 시각 정본).
 

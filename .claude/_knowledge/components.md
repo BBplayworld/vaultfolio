@@ -328,8 +328,11 @@ useQuery 제거 → `useEffect` + `useState` 직접 관리로 전환:
 ### 상단 아이콘 I-1 (`header-menu/menu-styles.ts`·`share-card-icon.tsx`, 5.238 #516)
 - 더보기·설치·인증카드 = 박스(배경·ring·shadow) 없이 아이콘 24px만. `HEADER_ICON_BTN`(`.hdr-icon-btn` 원형 40/sm 44) + 색 `HEADER_ENTRY_BTN_BRAND`(`text-brand`, 인증카드) / `HEADER_ENTRY_BTN_GHOST`(`text-foreground/70`, hover·눌림 100%). `HEADER_GHOST_DARK`는 폐지. 누름·hover 때만 원형 면 foreground 8% + 아이콘 scale .88(스프링), `ShareCardIcon`(top-bar·`HubShareButton` 공용)은 인증카드 누르는 동안 카드 안쪽 채움(`.hdr-fill` opacity). 설치 버튼은 `HEADER_ICON_BTN` 재사용
 
+### 인터랙션 공용 클래스 (`globals.css` "5.238 #517", 규칙 `interaction.md`)
+- `.tap`+`tap-icon|ctl|box|btn|card`(--tap 등급), `.tap-row`(눌림 면), `.sw-thumb`·`.chk-ind`·`.tap-chev`·`.tap-enter`(컨트롤), `.view-enter`(`ENTER_VIEW`, theme.ts)·`.stagger-in`(홈 stagger). 공용 컴포넌트(button·checkbox·switch·toggle·select·fold-panel·collapsible·dialog·alert-dialog·sheet·popover)에 내장 — 사용처 수정 없이 반영. `navigation-context` `navKind`("push"|"back"|"none", `resolveNavKind`) 노출
+
 ### 세그먼트 C안 (`InlineSelector` + `SEGMENT_*`, 5.238 #516)
-- 다크 선택 칸 = 중립 면 foreground 10% + semibold + brand 2×16 언더라인(ring 없음, 라이트 diff 0·언더라인 다크 한정). `InlineSelector` 기본·fullWidth는 이동 언더라인 1개(`SegmentUnderline`·`useSegmentUnderline`: translate 320ms + 이동 중 scaleX 1→2.6→1, 선택 변경 시 글자 pop 240ms, 첫 배치·리사이즈는 모션 없음, reduced-motion 모션 0), report-tabs·prompt 탭·GrowKindTabs는 칸 안 정적 언더라인(`SEGMENT_UL_DARK`), Radix `tabs.tsx`는 `SEGMENT_TABS_UL_DARK`(::after). 칸 누름 `SEGMENT_PRESS`(`.seg-press` .92·해제 280ms 스프링)
+- 선택 칸 = (다크) 중립 면 foreground 10% + semibold + brand 2×16 언더라인(ring 없음, 언더라인은 라이트·다크 공통·라이트는 면 유지, #516 qa). `InlineSelector` 기본·fullWidth는 이동 언더라인 1개(`SegmentUnderline`·`useSegmentUnderline`: translate 320ms + 이동 중 scaleX 1→2.6→1, 선택 변경 시 글자 pop 240ms, 첫 배치·리사이즈는 모션 없음, reduced-motion 모션 0), report-tabs·prompt 탭·GrowKindTabs는 칸 안 정적 언더라인(`SEGMENT_UL_DARK`), Radix `tabs.tsx`는 `SEGMENT_TABS_UL_DARK`(::after). 칸 누름 `SEGMENT_PRESS`(`.seg-press` .92·해제 280ms 스프링)
 
 > **5.238 #514**: 모바일 설치 앱(비 PC)은 하단 4칸이 **플로팅 알약**(좌우 16·높이 64·`bottom:max(12px,safe)`·max-w 420·full radius, 면 `--card` 라이트 90%+blur12 / 다크 불투명 card·blur 0, `prefers-reduced-transparency` 불투명). 활성 칸 = 칩(`rounded-[26px]` foreground 6%+ring)+인디고 아이콘·라벨 foreground 600, 업데이트 = brand 타일 28px radius 10. 위치·면은 `globals.css` standalone 블록(`html:not([data-device="pc"]) nav.pwa-nav-container`), PC 상단 내비는 불변.
 

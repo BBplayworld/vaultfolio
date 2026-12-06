@@ -5,8 +5,13 @@
 ---
 
 ## 2026-12-06 (5.238)
+### 앱 전체 인터랙션 (#517, 규칙 단일 출처 `interaction.md`)
+- 누름 등급 `.tap`(G1 .88/.90/.86·G2 .94·G3 .975·G4 눌림 면) + 복귀 300ms 스프링. `Button`은 `transition-[…transform]`이 `scale`을 전환 대상에 넣지 못해 눌림·복귀가 스냅이었음을 확인하고 공용 수정(238+아이콘 28 자동). Checkbox 체크 스프링·Switch thumb 스프링·scaleX 1.18·아코디언 chevron/fade·Select 트리거
+- 대화상자 .94 280ms·시트 360/240ms·Popover 180ms. 직접 `active:scale-[.96/.98/.99]` 31파일 치환(잔존 0), 카드 G3, 행·raw `<button>` 96곳 G4. `transition-all` 소스 0
+- 화면 영역: `navKind`(push/back/none, 저장 0)로 앞으로 이동만 fade+6px 280ms(`ENTER_VIEW`), 홈 카드 2~6번째 stagger 40ms 세션 1회. 금액 숫자 불가침(카운트업 없음)
+- #516 qa 수정: 라이트 세그먼트 언더라인 추가, 소형(<32px) 언더라인 간격, 하단 4칸 아이콘 래퍼 32px, 상단 눌림 면 :active 우선, 선택 pop 글자 span 한정
 ### 폴리시 라운드 (#516, 다크 세그먼트 C안·상단 I-1·하단 알약 모션·홈 종가 줄)
-- 세그먼트: 선택 칸 다크 = foreground 10% 면 + brand 2×16 언더라인(#515 brand ring 대체, 트랙 대비 ≥3:1 vitest). `InlineSelector` 이동 언더라인·누름 .92·글자 pop. 라이트 diff 0
+- 세그먼트: 선택 칸 다크 = foreground 10% 면 + brand 2×16 언더라인(#515 brand ring 대체, 트랙 대비 ≥3:1 vitest). `InlineSelector` 이동 언더라인·누름 .92·글자 pop. 라이트도 언더라인 추가(면 유지, #516 qa)
 - 상단: 더보기·설치·인증카드 박스 제거, 아이콘 24px만(인증카드 brand·나머지 foreground 70%), 누름 때 원형 면·scale .88·인증카드 채움. `HEADER_GHOST_DARK` 폐지
 - 하단 알약(모바일 설치 앱): 칸 누름 .87·활성 bounce 1.22·outline→filled 차오름·아이콘 24px. PC 상단 내비 diff 0
 - 홈: `주식 12/4 종가` 줄 평소 제거, 시세 받기 실패 `N종목 이전 시세`만 남김(`homePriceAsOf`). 저장·서버 변경 0

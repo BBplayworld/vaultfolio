@@ -32,6 +32,9 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 > 신규 기능은 [`.claude/specs/`](../specs/) 명세 §6이 지정한 `F-*` 항목을 여기에 추가한 뒤 완료 처리한다.
 
 
+### F-MOTION. 인터랙션 모션 (5.238 #517, 규칙 `interaction.md`)
+- 👤 Button·Select 트리거 `:active` scale .94(아이콘 .88)·복귀 300ms 스프링, 체크박스 .86+체크 스프링, 스위치 thumb 스프링·누름 scaleX 1.18, 카드 .975, 행 scale 없음·눌림 면, 아코디언 chevron 회전·내용 fade(높이 즉시). 금액 숫자 요소 transform 없음. 앞으로 이동만 fade+6px 280ms(뒤로·재진입·첫 로드 0), 홈 카드 2~6번째 stagger 세션 1회, 시트 360/240·대화상자 .94. reduced-motion이면 전부 0·상태 즉시. 자동: `config/__tests__/tap-517.test.ts`·`tap-codemod-517.test.ts`·`view-motion-517.test.ts`
+
 ### F-ASSET. 자산 CRUD (주식·암호화폐·부동산·현금·대출·년도별 순자산)
 - ⚙ add/update/delete가 `saveData` 단일 저장 경로 사용, 삭제 후 합계 재계산 ([asset-data-context](../../src/contexts/asset-data-context.tsx) `getAssetSummary`)
 - 👤 **접근성·320(5.215)**: 현금·대출·부동산·코인 카드 `getByRole("button",{name:"{이름} 수정|삭제"})` 통과·수정/삭제 boundingBox ≥40×40·서로 교차 0·카드 높이 main과 0px 차이, 절세 시뮬 `{종목명} 1주 줄이기/늘리기` 라벨, 현금 `통화별 노출` ≤360px 2줄(361+ 한 줄)·문자 중간 꺾임 0, 성적표 `내 종목` 행별 막대 시작 x ±1px·`+100.0%` 잘림 0, 폭 스캔 320~440 가로 넘침 0
