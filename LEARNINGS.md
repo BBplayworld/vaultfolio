@@ -122,3 +122,4 @@
 - 2026-12-06 대표 실기기 제보: #520 알약 축소가 iPhone PWA에서 미동작(에뮬 PASS). 스크롤·뷰포트 이벤트 기반 기능은 iOS WebKit 에뮬(webkit 엔진)로도 확인해야 하며, chromium 에뮬 PASS만으로 iOS 동작을 추정하지 않는다.
 - 2026-12-06 대표 지적(2회): 대표 확인·승인 요청에는 preview를 항상 데모 URL로 제공한다 — https://secretasset-git-issue-<버전점제거>-bbplayworlds-projects.vercel.app/?demo=1
 - 2026-12-06 5.241 qa F4: 목록 행에 tap + tap-row 동시 적용 → .tap:active .92 축소로 눌림 면 inset 소실(G4 위반). 행·면 반응 요소에는 tap 단독 토큰 금지, tap-row만.
+- 2026-12-06 대표 지적(#525): 자산 업데이트 1·2depth만 비주얼을 바꾸고 다음 단계(입력·스크린샷·탭)를 그대로 둬 흐름 중간에 UI 언어가 끊김. 디자이너·CEO가 흐름 전체를 보지 않은 누락. → 화면 비주얼 언어를 바꿀 때는 그 흐름의 진입 전·후 모든 화면을 감사 범위에 넣는다(CHECKLIST C203 후보).
