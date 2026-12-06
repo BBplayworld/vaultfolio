@@ -13,6 +13,10 @@ export function ScreenshotUploadRow({
   disabled = false,
   onPick,
   onDrop,
+  testId = "screenshot-upload-row",
+  active = false,
+  onDragOver,
+  onDragLeave,
 }: {
   title: ReactNode;
   hint?: ReactNode;
@@ -21,17 +25,23 @@ export function ScreenshotUploadRow({
   disabled?: boolean;
   onPick: () => void;
   onDrop: (e: DragEvent<HTMLElement>) => void;
+  testId?: string;
+  /** 드래그 중 면 강조 */
+  active?: boolean;
+  onDragOver?: () => void;
+  onDragLeave?: () => void;
 }) {
   return (
     <div className="-mx-3">
       <button
         type="button"
-        data-testid="screenshot-upload-row"
+        data-testid={testId}
         disabled={disabled}
         onClick={onPick}
         onDrop={onDrop}
-        onDragOver={(e) => e.preventDefault()}
-        className={`relative flex min-h-16 w-full items-center gap-4 border-y border-border/40 px-4 py-2 text-left tap-row ${disabled ? "cursor-not-allowed opacity-50" : "hover:bg-accent dark:hover:bg-foreground/[0.07]"}`}
+        onDragOver={(e) => { e.preventDefault(); onDragOver?.(); }}
+        onDragLeave={onDragLeave}
+        className={`relative flex min-h-16 w-full items-center gap-4 border-y border-border/40 px-4 py-2 text-left tap-row ${disabled ? "cursor-not-allowed opacity-50" : active ? "bg-foreground/10" : "hover:bg-accent dark:hover:bg-foreground/[0.07]"}`}
       >
         {isParsing ? (
           <>

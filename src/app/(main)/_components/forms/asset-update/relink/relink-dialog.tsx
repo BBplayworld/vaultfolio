@@ -207,7 +207,7 @@ function RelinkDialog({ onClose }: { onClose: () => void }) {
             </>
           )}
           {step === "result" && result && (
-            <div data-screenshot-hide data-testid="relink-result" className="space-y-2 rounded-xl bg-muted/40 p-4" aria-live="polite">
+            <div data-screenshot-hide data-testid="relink-result" className="border-b border-border/40 space-y-2 py-3" aria-live="polite">
               {result.rows > 0 ? (
                 <>
                   <p className="text-sm text-foreground tabular-nums text-pretty break-keep">{result.rows}개 종목의 거래 {result.txs}건을 다시 이었어요</p>
@@ -276,7 +276,7 @@ function RelinkRowView({ row, checked, target, picked, onCheck, onPick }: {
   const key = rowKeyOf(row);
   const label = (t: RelinkTarget) => `${t.broker || (row.kind === "crypto" ? "거래소 미지정" : "증권사 미지정")} · 거래 ${t.count}건`;
   return (
-    <li data-testid={`relink-row-${key}`} className="rounded-lg bg-muted/40 px-3 py-2.5">
+    <li data-testid={`relink-row-${key}`} className="border-b border-border/40 py-2.5">
       <label htmlFor={`relink-chk-${key}`} className="flex min-h-10 cursor-pointer items-start gap-3">
         <Checkbox
           id={`relink-chk-${key}`}

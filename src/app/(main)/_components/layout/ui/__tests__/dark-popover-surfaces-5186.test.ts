@@ -24,7 +24,7 @@ describe("#383 다크 팝업 안쪽 면", () => {
     const sync = read("functions/cloud-sync/cloud-sync-menu-entry.tsx");
     // 5.238 #513: 하드코딩 dark:bg-muted → LAYER_ACTION_DARK 참조(면 + white 4%)
     expect(sync.match(/\$\{LAYER_ACTION_DARK\} shadow-xs/g)?.length).toBe(3);
-    expect(read("forms/trade/guards/delete-rollback-dialog.tsx")).toContain("rounded-lg bg-card ${LAYER_ACTION_DARK} shadow-xs p-3");
+    expect(read("forms/trade/guards/delete-rollback-dialog.tsx")).not.toContain("LAYER_ACTION_DARK"); // 5.242 #525 ③: 박스 제거
   });
 
   it("스크린샷 미리보기 선택 행 6파일 = 박스·ring 없는 헤어라인 행(5.242 #525)", () => {

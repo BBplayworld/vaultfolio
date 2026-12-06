@@ -1,7 +1,6 @@
 "use client";
 
 import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
-import { LAYER_ACTION_DARK } from "@/config/theme";
 import { ASSET_THEME } from "@/config/theme";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { track } from "@/lib/analytics/ga";
@@ -623,7 +622,7 @@ export function TradeInput() {
                   <CollapseSlot open={!!pickedNew} testId="trade-new-stock-slot">
                   {shownPicked && (
                     <>
-                      <div data-testid="trade-new-stock-summary" className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} py-2 pl-3 pr-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 duration-200`}>
+                      <div data-testid="trade-new-stock-summary" className={`flex items-center gap-2 py-2 pl-3 pr-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 duration-200`}>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold" title={shownPicked.name}>{shownPicked.name}</p>
                           <p className="truncate text-xs tabular-nums text-muted-foreground">{shownPicked.ticker} · {shownPicked.exchange || (shownPicked.market === "us" ? "해외" : "국내")}</p>
@@ -681,7 +680,7 @@ export function TradeInput() {
 
                   {/* 검색 패널 — 보유 0개면 박스 없이 처음부터 열림 */}
                   <CollapseSlot open={showSearchPanel} testId="trade-stock-search">
-                      <div className={stocks.length > 0 ? `space-y-3 rounded-lg bg-muted/40 p-3 ${LAYER_ACTION_DARK}` : "space-y-3"}>
+                      <div className={stocks.length > 0 ? `space-y-3 py-2` : "space-y-3"}>
                         <div data-testid="trade-stock-search-market" data-value={searchMarket}>
                           <InlineSelector
                             value={searchMarket}
@@ -745,7 +744,7 @@ export function TradeInput() {
 
               {/* 선택 종목 보유 정보 (사용자 확인용) */}
               {lockedStock && selectedStock && (
-                <div className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} px-3 py-2 text-xs`}>
+                <div className={`flex items-center gap-2 py-2 text-xs`}>
                   <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
                     {categoryLabel(selectedStock.category)}
                   </span>
@@ -969,7 +968,7 @@ export function TradeInput() {
                 control={form.control}
                 name="reflected"
                 render={({ field }) => (
-                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`}>
+                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 py-2`}>
                     <FormControl>
                       <Checkbox
                         checked={field.value || isNewSelected}
@@ -999,7 +998,7 @@ export function TradeInput() {
               {/* 반영 후 예상 포지션 미리보기 */}
               {reflectionPreview && selectedStock && (
                 reflectionPreview.oversell ? (
-                  <div className="rounded-lg bg-destructive/10 dark:bg-destructive/20 p-3 text-sm text-destructive font-medium">
+                  <div className="py-2 text-sm text-destructive font-medium">
                     보유 수량({selectedStock.quantity.toLocaleString()}주)을 초과합니다
                   </div>
                 ) : (
@@ -1026,7 +1025,7 @@ export function TradeInput() {
           {/* 중복 거래 확인 — 같은 Dialog 내 인라인(중첩 모달 회피) */}
           {mode === "manual" && dupPending && (
             <div className="space-y-4">
-              <div className="rounded-lg bg-amber-500/10 dark:bg-amber-500/20 p-3 space-y-1 text-sm">
+              <div className="py-2 space-y-1 text-sm">
                 <p className="font-medium text-amber-600 dark:text-amber-500">이미 동일한 거래가 있습니다</p>
                 <p className="text-muted-foreground text-sm">증권사·날짜·수량·체결가·유형이 동일한 거래가 이미 기록되어 있습니다.</p>
                 <p className="tabular-nums">

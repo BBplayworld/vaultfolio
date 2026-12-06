@@ -444,7 +444,7 @@ function RealEstateForm({ editData, onClose }: RealEstateFormProps) {
               {/* 앱 다이얼로그 안에서 바로 검색 — 별도 브라우저 팝업 없음 */}
               {addressSearchOpen && (
                 <div className="rounded-lg border border-border dark:border-border/60 overflow-hidden">
-                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-muted/40">
+                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 ">
                     <span className="text-sm font-medium text-muted-foreground">주소를 검색해 선택하세요</span>
                     <Button
                       type="button"

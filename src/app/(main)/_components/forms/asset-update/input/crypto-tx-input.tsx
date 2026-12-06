@@ -1,7 +1,6 @@
 "use client";
 
 import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
-import { LAYER_ACTION_DARK } from "@/config/theme";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { track } from "@/lib/analytics/ga";
 import { useForm } from "react-hook-form";
@@ -307,7 +306,7 @@ export function CryptoTxInput() {
               )}
 
               {selectedCrypto && (
-                <div className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} px-3 py-2 text-sm`}>
+                <div className={`flex items-center gap-2 py-2 text-sm`}>
                   <span className="font-medium truncate">{selectedCrypto.name} ({selectedCrypto.symbol})</span>
                   <span className="ml-auto text-muted-foreground shrink-0">보유 {selectedCrypto.quantity.toLocaleString(undefined, { maximumFractionDigits: 10 })}개</span>
                 </div>
@@ -394,7 +393,7 @@ export function CryptoTxInput() {
                 control={form.control}
                 name="reflected"
                 render={({ field }) => (
-                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`}>
+                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 py-2`}>
                     <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                     <div className="leading-none">
                       <FormLabel className="text-sm font-medium cursor-pointer">보유 수량에 즉시 반영</FormLabel>
@@ -412,11 +411,11 @@ export function CryptoTxInput() {
               {/* 반영 후 예상 포지션 미리보기 */}
               {reflectionPreview && selectedCrypto && (
                 reflectionPreview.oversell ? (
-                  <div className="rounded-lg bg-destructive/10 dark:bg-destructive/20 p-3 text-sm text-destructive font-medium">
+                  <div className="py-2 text-sm text-destructive font-medium">
                     보유 수량({selectedCrypto.quantity.toLocaleString(undefined, { maximumFractionDigits: 10 })}개)을 초과합니다
                   </div>
                 ) : (
-                  <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 space-y-2`}>
+                  <div className={`py-2 space-y-2`}>
                     <p className="text-sm font-medium text-muted-foreground">반영 후 예상 포지션</p>
                     <div className="grid grid-cols-2 gap-3 text-sm">
                       <div>
@@ -457,7 +456,7 @@ export function CryptoTxInput() {
         {/* 중복 확인 인라인 */}
         {dupPending && (
           <div className="space-y-4">
-            <div className="rounded-lg bg-amber-500/10 dark:bg-amber-500/20 p-3 space-y-1 text-sm">
+            <div className="py-2 space-y-1 text-sm">
               <p className="font-medium text-amber-600 dark:text-amber-500">이미 동일한 거래가 있습니다</p>
               <p className="text-muted-foreground">코인·날짜·수량·체결가·유형이 동일한 기록이 이미 있습니다.</p>
               <p className="tabular-nums">

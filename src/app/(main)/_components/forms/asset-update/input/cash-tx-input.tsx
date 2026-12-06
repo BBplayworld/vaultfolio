@@ -38,7 +38,6 @@ import { dividendQueryOptions } from "@/lib/finance/dividend-client";
 import { latestPaidPayout, payoutMonthDay } from "@/lib/finance/dividend-calc";
 import { dividendDateQueryArgs } from "../../../views/activity/use-dividend-data";
 import { brokerCashDefault, nextAutoCash } from "@/lib/asset/broker-totals";
-import { LAYER_ACTION_DARK } from "@/config/theme";
 
 const cashTxFormSchema = z.object({
   cashId: z.string().min(1, "계좌를 선택해주세요"),
@@ -54,7 +53,7 @@ type CashTxFormValues = z.infer<typeof cashTxFormSchema>;
 
 // 종목 칸의 '선택 안 함' 값(Radix Select는 빈 문자열 값을 받지 않는다)
 const NO_STOCK = "none";
-const KIND_BOX = `flex flex-row items-center gap-2 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`;
+const KIND_BOX = `flex flex-row items-center gap-2 py-2`;
 const KIND_LABEL = "flex min-h-10 min-w-0 flex-1 cursor-pointer flex-col justify-center leading-none";
 const KIND_HELP = "mt-0.5 block text-sm leading-snug text-muted-foreground break-keep text-pretty";
 // 정기 상자 도움말 2종 — 배당을 켜면 OFF 문구로 바뀐다(보이지 않는 쪽은 자리만 잡는다)
@@ -304,7 +303,7 @@ export function CashTxInput() {
                   <div className="min-h-0 overflow-hidden">
                     <div className={lockedCash ? "pt-0" : "pt-4"}>
                       {selectedCash && (
-                        <div data-testid="cash-tx-account-summary" className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} px-3 py-2 text-sm`}>
+                        <div data-testid="cash-tx-account-summary" className={`flex items-center gap-2 py-2 text-sm`}>
                           <span className="font-medium truncate">{selectedCash.name}</span>
                           <span className="ml-auto text-muted-foreground shrink-0">잔액 {formatCurrencyDisplay(selectedCash.balance, selectedCash.currency)}</span>
                         </div>
@@ -348,7 +347,7 @@ export function CashTxInput() {
               />
 
               {reflected && selectedCash && form.watch("amount") > 0 && (
-                <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 text-sm`}>
+                <div className={`py-2 text-sm`}>
                   <p className="text-muted-foreground">반영 후 예상 잔액</p>
                   <p className="tabular-nums mt-0.5">
                     <span className="text-muted-foreground">{formatCurrencyDisplay(selectedCash.balance, selectedCash.currency)}</span>
@@ -385,7 +384,7 @@ export function CashTxInput() {
                       </span>
                     </label>
                   </div>
-                  <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`}>
+                  <div className={`py-2`}>
                     <div className="flex flex-row items-center gap-2">
                       <Checkbox
                         id="cash-tx-dividend"
@@ -494,7 +493,7 @@ export function CashTxInput() {
                 control={form.control}
                 name="reflected"
                 render={({ field }) => (
-                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`}>
+                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 py-2`}>
                     <FormControl><Checkbox checked={field.value} onCheckedChange={(v) => { setAnswered(true); field.onChange(v); }} aria-describedby={warnResync ? "cash-tx-resync-warning-text" : undefined} /></FormControl>
                     <div className="leading-none">
                       <FormLabel className="text-sm font-medium cursor-pointer">현재 잔액에 즉시 반영</FormLabel>
@@ -523,7 +522,7 @@ export function CashTxInput() {
         {/* 중복 확인 인라인 */}
         {dupPending && (
           <div className="space-y-4">
-            <div className="rounded-lg bg-amber-500/10 dark:bg-amber-500/20 p-3 space-y-1 text-sm">
+            <div className="py-2 space-y-1 text-sm">
               <p className="font-medium text-amber-600 dark:text-amber-500">이미 동일한 입출금이 있습니다</p>
               <p data-testid="tx-help" className="text-muted-foreground break-keep text-pretty">계좌·날짜·금액·유형이 동일한 기록이 이미 있습니다.</p>
               {/* 조각마다 nowrap, 조각 사이에서만 줄바꿈. 가운뎃점은 뒤 조각 머리에 두고 줄 머리로 내려가면 잘려 보이지 않는다(dot-wrap, C152) */}

@@ -11,7 +11,6 @@ import { todayKst } from "@/lib/tax-utils";
 import { isLinkDateAllowed, linkCandidates, type LinkTrade } from "@/lib/trade/linked-record";
 import { LINK_NONE, linkPreviewText, linkValueOf, type LinkEval } from "@/lib/trade/link-text";
 import type { AssetData } from "@/types/asset";
-import { LAYER_ACTION_DARK } from "@/config/theme";
 
 export function LinkAccountRow({ data, trade, reflected, value, onChange, ev, hasFee = false, hideResyncWarning = false }: {
   data: AssetData;
@@ -55,7 +54,7 @@ export function LinkAccountRow({ data, trade, reflected, value, onChange, ev, ha
 
   return (
     <>
-      <div data-testid="account-link-row" className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`}>
+      <div data-testid="account-link-row" className={`py-2`}>
         <div className="flex items-center gap-2">
           <span className="shrink-0 whitespace-nowrap text-sm font-medium">연결 계좌</span>
           <Select value={value} onValueChange={onChange}>
@@ -116,7 +115,7 @@ export function LinkAccountRow({ data, trade, reflected, value, onChange, ev, ha
         />
       )}
       {ev.state === "error" && (
-        <div role="alert" data-testid={ev.testId} className="rounded-lg bg-destructive/10 dark:bg-destructive/20 p-3 text-sm text-destructive font-medium break-keep text-pretty">
+        <div role="alert" data-testid={ev.testId} className="py-2 text-sm text-destructive font-medium break-keep text-pretty">
           {ev.message}
         </div>
       )}
