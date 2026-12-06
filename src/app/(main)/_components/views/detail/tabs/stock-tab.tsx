@@ -315,7 +315,7 @@ export function StockRowHeader({ stock, color, pct, currentVal, profit, profitRa
             {stock.name}
           </span>
           {stock.inactiveStatus === "halted" && (
-            <Badge variant="outline" className={`text-amber-600 border-amber-600 ${badgeCls}`}>거래정지</Badge>
+            <Badge variant="outline" className={`${ASSET_THEME.warningText} border-amber-600 ${badgeCls}`}>거래정지</Badge>
           )}
           {stock.inactiveStatus === "delisted" && (
             <Badge variant="outline" className={`text-destructive border-destructive ${badgeCls}`}>상장폐지</Badge>

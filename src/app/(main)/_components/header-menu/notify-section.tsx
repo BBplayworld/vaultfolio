@@ -25,7 +25,7 @@ import { PUSH_COND_TOPICS, readPushPrefs, summarizePushPrefs, type PushPrefs } f
 import type { PushCond } from "@/lib/push/types";
 import { PwaInstallFlow } from "../pwa/pwa-install-flow";
 import { MENU_DESC, MENU_ICON, MENU_LABEL, MENU_ROW, MENU_SECTION_LABEL, menuBadge } from "./menu-styles";
-import { LAYER_ACTION_DARK } from "@/config/theme";
+import { ASSET_THEME, LAYER_ACTION_DARK } from "@/config/theme";
 
 // 설정 '알림' 섹션(#179, 4.91) — 아침 시장 요약·국내 장 마감·월 결산 열림·세금 마감 알림 + 시장 알림 받는 날(매일·큰 움직임 있는 날만). 서버에는 endpoint·keys·알림 종류 ID만 저장(보유 정보 0).
 // 켜기 안내(종류를 직접 고름, 미리 체크 없음) → 권한 → 구독 → 종류 Dialog. 체험 모드·Push 미지원 기기에서는 섹션 전체를 그리지 않는다.
@@ -220,7 +220,7 @@ export function NotifySection() {
             <div className={`h-3.5 w-2/5 rounded ${SKELETON_FILL}`} />
           </div>
         ) : (
-          <p className={`${MENU_DESC} ${state === "denied" ? "text-orange-600 dark:text-orange-400" : ""}`}>
+          <p className={`${MENU_DESC} ${state === "denied" ? ASSET_THEME.warningText : ""}`}>
             {unready
               ? "준비 중이에요"
               : env === "needs-install"
@@ -370,7 +370,7 @@ export function NotifySection() {
           </DialogHeader>
           <div role="status" className="h-5 text-sm">
             {sel.length === 0 ? (
-              <span className="text-orange-600 dark:text-orange-400">1개 이상 골라 주세요</span>
+              <span className={ASSET_THEME.warningText}>1개 이상 골라 주세요</span>
             ) : (
               <span data-testid="notify-target-count" className="text-muted-foreground tabular-nums">
                 {sel.length}개 선택

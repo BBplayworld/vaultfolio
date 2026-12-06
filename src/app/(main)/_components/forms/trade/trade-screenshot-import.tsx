@@ -420,7 +420,7 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
               인식된 거래 {trades.length}건 — 거래마다 반영할 자산 항목을 선택하세요
             </p>
             {trades.some((t) => t.currency !== "KRW") && (
-              <p className="text-sm text-amber-600 dark:text-amber-400">
+              <p className={`text-sm ${ASSET_THEME.warningText}`}>
                 ⓘ 해외 거래는 체결환율이 없어 <span className="font-medium">오늘자 환율</span>(USD {Math.round(exchangeRates.USD || 0).toLocaleString()}원)로 반영됩니다.
               </p>
             )}
@@ -471,7 +471,7 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
                       ) : active && (
                         <div className="space-y-1.5" onClick={(e) => e.stopPropagation()}>
                           {fuzzyCandidates && candidates.length > 0 && (
-                            <p className="text-2xs text-amber-600 dark:text-amber-400">인식된 종목명과 유사한 보유 항목입니다 — 확인 후 선택하세요</p>
+                            <p className={`text-2xs ${ASSET_THEME.warningText}`}>인식된 종목명과 유사한 보유 항목입니다 — 확인 후 선택하세요</p>
                           )}
                           {/* 반영할 자산 항목 직접 선택 — 보유 후보 + 신규 자산 등록(매수만) */}
                           <StockTargetPicker
@@ -483,10 +483,10 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
                             defaultBroker={matchBrokerHint(t.brokerHint ?? "") ?? ""}
                           />
                           {!target && (
-                            <p className="text-2xs text-amber-600 dark:text-amber-400">반영할 자산 항목을 선택하세요</p>
+                            <p className={`text-2xs ${ASSET_THEME.warningText}`}>반영할 자산 항목을 선택하세요</p>
                           )}
                           {target?.kind === "new" && !target.broker && (
-                            <p className="text-2xs text-amber-600 dark:text-amber-400">신규 자산의 증권사를 선택하세요</p>
+                            <p className={`text-2xs ${ASSET_THEME.warningText}`}>신규 자산의 증권사를 선택하세요</p>
                           )}
                           {/* 같은 증권사·종류 보유 항목이 있으면 그 항목에 이어서 기록(#259) — 신규 칸은 열어 둔다 */}
                           {!fuzzyCandidates && findSameComboStock(target, candidates) && (
@@ -497,7 +497,7 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
 
                           {isDup && (
                             <div className="space-y-1">
-                              <p className="text-2xs text-amber-600 dark:text-amber-400">⚠ 이미 동일 거래가 있습니다</p>
+                              <p className={`text-2xs ${ASSET_THEME.warningText}`}>⚠ 이미 동일 거래가 있습니다</p>
                               <InlineSelector
                                 size="sm"
                                 ariaLabel="중복 거래 처리"

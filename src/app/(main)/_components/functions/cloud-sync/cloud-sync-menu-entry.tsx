@@ -7,7 +7,7 @@
  * 상태별 UI: none(동기화 시작) / locked(금고 암호로 잠금 해제) / armed(링크·QR·공유 + 백업/불러오기).
  */
 
-import { LAYER_ACTION_DARK } from "@/config/theme";
+import { LAYER_ACTION_DARK, ASSET_THEME } from "@/config/theme";
 import { useState, useEffect } from "react";
 import { track } from "@/lib/analytics/ga";
 import {
@@ -217,7 +217,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
         {/* locked: 잠금 해제 */}
         {cs.status === "locked" && (
           <div className="space-y-3 py-1">
-            <div className="rounded-md bg-amber-500/10 px-3 py-2 text-sm text-amber-600 dark:text-amber-400">
+            <div className={`rounded-md bg-amber-500/10 px-3 py-2 text-sm ${ASSET_THEME.warningText}`}>
               이 기기는 금고에 연결돼 있어요. 금고 암호로 잠금을 해제하면 동기화가 재개됩니다.
             </div>
             <div className="space-y-1.5">
@@ -334,7 +334,7 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
                 </Button>
               ) : (
                 <div className="rounded-md bg-amber-500/10 p-3 space-y-2">
-                  <p className="text-sm text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                  <p className={`text-sm ${ASSET_THEME.warningText} flex items-center gap-1`}>
                     <AlertTriangle className="size-3.5" /> 이 기기의 현재 자산을 클라우드 데이터로 덮어씁니다.
                   </p>
                   <div className="flex gap-2">

@@ -31,7 +31,7 @@ const AXIS_OPTIONS = [
 ];
 
 const CONCENTRATION_LABEL: Record<BreakdownResult["concentration"], { label: string; color: string }> = {
-  high: { label: "집중도 높음", color: "text-amber-600" },
+  high: { label: "집중도 높음", color: ASSET_THEME.warningText },
   medium: { label: "집중도 보통", color: "text-foreground" },
   low: { label: "분산", color: "text-emerald-600" },
 };
@@ -41,7 +41,7 @@ function ConcentrationInfo() {
     <InfoHint side="bottom" summary="상위 1개 항목의 비중으로 집중도를 평가해요.">
       <p className="text-muted-foreground">60% 이상이면 집중도 높음, 35~60%는 보통, 35% 미만은 분산입니다.</p>
       <ul className="space-y-1 pt-1">
-        <li><span className="text-amber-600 font-semibold">집중도 높음</span> <span className="text-muted-foreground">— 60% 이상. 단일 영역 의존도가 큼</span></li>
+        <li><span className={`${ASSET_THEME.warningText} font-semibold`}>집중도 높음</span> <span className="text-muted-foreground">— 60% 이상. 단일 영역 의존도가 큼</span></li>
         <li><span className="text-foreground font-semibold">집중도 보통</span> <span className="text-muted-foreground">— 35~60%. 무난한 분산</span></li>
         <li><span className="text-emerald-600 font-semibold">분산</span> <span className="text-muted-foreground">— 35% 미만. 고르게 분산됨</span></li>
       </ul>

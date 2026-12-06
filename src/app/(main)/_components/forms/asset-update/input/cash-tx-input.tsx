@@ -38,6 +38,7 @@ import { dividendQueryOptions } from "@/lib/finance/dividend-client";
 import { latestPaidPayout, payoutMonthDay } from "@/lib/finance/dividend-calc";
 import { dividendDateQueryArgs } from "../../../views/activity/use-dividend-data";
 import { brokerCashDefault, nextAutoCash } from "@/lib/asset/broker-totals";
+import { ASSET_THEME } from "@/config/theme";
 
 const cashTxFormSchema = z.object({
   cashId: z.string().min(1, "계좌를 선택해주세요"),
@@ -523,7 +524,7 @@ export function CashTxInput() {
         {dupPending && (
           <div className="space-y-4">
             <div className="py-2 space-y-1 text-sm">
-              <p className="font-medium text-amber-600 dark:text-amber-500">이미 동일한 입출금이 있습니다</p>
+              <p className={`font-medium ${ASSET_THEME.warningText}`}>이미 동일한 입출금이 있습니다</p>
               <p data-testid="tx-help" className="text-muted-foreground break-keep text-pretty">계좌·날짜·금액·유형이 동일한 기록이 이미 있습니다.</p>
               {/* 조각마다 nowrap, 조각 사이에서만 줄바꿈. 가운뎃점은 뒤 조각 머리에 두고 줄 머리로 내려가면 잘려 보이지 않는다(dot-wrap, C152) */}
               <p data-testid="cash-tx-dup-summary" className={`flex flex-wrap gap-x-1 tabular-nums ${DOT_WRAP_ROW}`}>

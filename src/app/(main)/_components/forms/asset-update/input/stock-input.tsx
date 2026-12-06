@@ -39,6 +39,7 @@ import { stockCategories, quickButtonPresets, securitiesFirms } from "@/config/a
 import { StockScreenshotImport } from "../screenshot/stock-screenshot-import";
 import { HoldingsResyncDialog } from "../screenshot/holdings-resync-dialog";
 import { TickerSearchField } from "../../common/ticker-search-field";
+import { ASSET_THEME } from "@/config/theme";
 
 interface StockFormProps {
   editData?: Stock;
@@ -319,7 +320,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
                   <Input placeholder={getNamePlaceholder()} {...field} />
                 </FormControl>
                 {lookupState === "failed" && (
-                  <FormDescription className="text-sm text-amber-500">조회 실패 — 직접 입력해 주세요.</FormDescription>
+                  <FormDescription className={`text-sm ${ASSET_THEME.warningText}`}>조회 실패 — 직접 입력해 주세요.</FormDescription>
                 )}
                 <FormMessage />
               </FormItem>

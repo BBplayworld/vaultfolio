@@ -7,7 +7,7 @@ import { AlertCircle, ExternalLink, ImageUp, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { MAIN_PALETTE, SHARE_ETC_COLOR } from "@/config/theme";
+import { ASSET_THEME, MAIN_PALETTE, SHARE_ETC_COLOR } from "@/config/theme";
 import { RATIO_PREVIEW_UPLOAD_NOTICE } from "@/config/security-copy";
 import { useGeminiUsage } from "@/hooks/use-gemini-usage";
 import { displayShareWidths } from "@/lib/report/min-share";
@@ -310,7 +310,7 @@ export function RatioPreview() {
             role="alert"
             className={cn(
               "mb-5 flex items-start gap-2 rounded-md px-3 py-2 text-sm leading-relaxed text-pretty break-keep motion-safe:animate-in motion-safe:fade-in duration-150",
-              errorKind === "empty" ? "bg-muted/50 text-muted-foreground" : "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+              errorKind === "empty" ? "bg-muted/50 text-muted-foreground" : `bg-orange-500/10 ${ASSET_THEME.warningText}`,
             )}
           >
             {errorKind === "empty" ? <Info className="mt-0.5 size-4 shrink-0 text-sky-500" /> : <AlertCircle className="mt-0.5 size-4 shrink-0" />}

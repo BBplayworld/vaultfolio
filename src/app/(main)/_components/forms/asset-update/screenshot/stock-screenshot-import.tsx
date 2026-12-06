@@ -388,7 +388,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
             )}
 
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+              <p className={`text-sm font-semibold ${ASSET_THEME.warningText} flex items-center gap-1`}>
                 <AlertTriangle className="size-3" /> 등록 후 확인이 필요한 항목
               </p>
               <ul className="text-sm text-muted-foreground space-y-0.5 list-disc list-inside">
@@ -407,7 +407,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
           <div className="space-y-4">
             <div className="flex items-start gap-2">
               <AlertTriangle className="size-4 text-amber-500 shrink-0 mt-0.5" />
-              <p className="text-sm text-amber-700 dark:text-amber-400">
+              <p className={`text-sm ${ASSET_THEME.warningText}`}>
                 기존 보유 종목과 <span className="font-semibold">{conflictCount}개</span> 중복됩니다(동일 티커·계좌유형).
                 처리 방식을 선택해주세요.
               </p>
@@ -560,7 +560,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                               {stock.name}
                             </span>
                             {!stock.ticker && (
-                              <Badge variant="outline" className="text-2xs text-amber-500 border-amber-500/30 font-medium shrink-0">
+                              <Badge variant="outline" className={`text-2xs ${ASSET_THEME.warningText} border-amber-500/30 font-medium shrink-0`}>
                                 티커 미확인
                               </Badge>
                             )}

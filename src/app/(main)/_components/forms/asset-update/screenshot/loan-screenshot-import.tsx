@@ -21,6 +21,7 @@ import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ScreenshotFailNotice } from "./screenshot-fail-notice";
 import { emptyFailTitle, mapParseErrorTitle, makeScreenshotFail, SCREENSHOT_FAIL_NETWORK, type ScreenshotFail } from "@/lib/asset/screenshot-fail";
 import { SCREENSHOT_UPLOAD_NOTICE } from "@/config/security-copy";
+import { ASSET_THEME } from "@/config/theme";
 
 type ImportLoan = {
   id: string;
@@ -258,7 +259,7 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
             )}
 
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+              <p className={`text-sm font-semibold ${ASSET_THEME.warningText} flex items-center gap-1`}>
                 <AlertTriangle className="size-3" /> 등록 후 확인이 필요한 항목
               </p>
               <ul className="text-sm text-muted-foreground space-y-0.5 list-disc list-inside">
@@ -275,7 +276,7 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
           <div className="space-y-4">
             <div className="flex items-start gap-2">
               <AlertTriangle className="size-4 text-amber-500 shrink-0 mt-0.5" />
-              <p className="text-sm text-amber-700 dark:text-amber-400">
+              <p className={`text-sm ${ASSET_THEME.warningText}`}>
                 기존 보유 대출과 <span className="font-semibold">{conflictCount}개</span> 이름·기관·종류가 같습니다.
                 동일 대출이 맞는지 미리보기에서 확인 후 처리 방식을 선택해주세요.
               </p>
@@ -339,7 +340,7 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
                     <div className="flex-1 min-w-0 space-y-2">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-sm">{item.name}</span>
-                        <Badge variant="outline" className="text-2xs text-amber-600 border-amber-600/30">
+                        <Badge variant="outline" className={`text-2xs ${ASSET_THEME.warningText} border-amber-600/30`}>
                           {getTypeLabel(item.type)}
                         </Badge>
                         {item.institution && (
@@ -349,7 +350,7 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
                           <Badge variant="outline" className="text-2xs text-muted-foreground">교체</Badge>
                         )}
                         {item.startDateMissing && (
-                          <Badge variant="outline" className="text-2xs text-amber-500 border-amber-500/30">
+                          <Badge variant="outline" className={`text-2xs ${ASSET_THEME.warningText} border-amber-500/30`}>
                             대출일 확인 필요
                           </Badge>
                         )}

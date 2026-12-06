@@ -33,9 +33,9 @@ describe("업로드 행 7곳 공용(holdings-resync 포함, testId 보존)", () 
 });
 
 describe("의미색 안내는 아이콘 또는 의미색 제목 유지", () => {
-  it("입력 폼의 중복 경고는 amber 제목 텍스트 유지", () => {
+  it("입력 폼의 중복 경고는 warningText 제목 텍스트 유지", () => {
     for (const f of ["asset-update/input/cash-tx-input.tsx", "asset-update/input/crypto-tx-input.tsx", "asset-update/input/loan-tx-input.tsx", "trade/trade-input.tsx"]) {
-      expect(readFileSync(path.join(FORMS, f), "utf8"), f).toMatch(/text-amber-(600|700)/);
+      expect(readFileSync(path.join(FORMS, f), "utf8"), f).toContain("ASSET_THEME.warningText");
     }
   });
   it("대상 종목 선택은 brand ring 없이 중립 면", () => {

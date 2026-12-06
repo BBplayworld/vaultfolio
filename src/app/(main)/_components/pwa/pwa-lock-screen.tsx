@@ -5,7 +5,7 @@ import { track } from "@/lib/analytics/ga";
 import { Lock, AlertTriangle, Delete } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Z_LAYER } from "@/config/theme";
+import { Z_LAYER, ASSET_THEME } from "@/config/theme";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -181,7 +181,7 @@ export function PwaLockScreen() {
       <div data-testid="lock-error" className="min-h-5 -mt-4 flex shrink-0 items-center justify-center" role="alert" aria-live="polite">
         {failCount >= 3 ? (
           <div className="flex flex-col items-center gap-2">
-            <div className="flex items-center gap-1.5 text-sm text-amber-600 dark:text-amber-400">
+            <div className={`flex items-center gap-1.5 text-sm ${ASSET_THEME.warningText}`}>
               <AlertTriangle className="size-3.5" />
               <span>PIN을 다시 확인해주세요</span>
             </div>

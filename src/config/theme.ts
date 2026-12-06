@@ -26,6 +26,8 @@ export const ASSET_THEME = {
   important: "text-orange-600 dark:text-orange-400",
   // 본문 크기 순자산 금액 글자(5.191 C6·C7) — orange-600은 라이트 흰 카드 위 3.59라 본문 4.5 미달 → 한 단계 진하게
   importantText: "text-orange-700 dark:text-orange-400",
+  // 경고성 글자(백업 경과·주의 안내·오류 배지) — 순자산 주황(important)과 분리, rose(손익)와 색 구분. 라이트 amber-800(흰 7.09·회색 6.32·주황면 5.71)
+  warningText: "text-amber-800 dark:text-orange-400",
   importantHex: "#ff8904",
   // ===== 부채 및 손실 (Liability / Loss) =====
   liability: "text-rose-600 dark:text-rose-400",
