@@ -9,6 +9,7 @@
 - 누름 등급 `.tap`(G1 .88/.90/.86·G2 .94·G3 .975·G4 눌림 면) + 복귀 300ms 스프링. `Button`은 `transition-[…transform]`이 `scale`을 전환 대상에 넣지 못해 눌림·복귀가 스냅이었음을 확인하고 공용 수정(238+아이콘 28 자동). Checkbox 체크 스프링·Switch thumb 스프링·scaleX 1.18·아코디언 chevron/fade·Select 트리거
 - 대화상자 .94 280ms·시트 360/240ms·Popover 180ms. 직접 `active:scale-[.96/.98/.99]` 31파일 치환(잔존 0), 카드 G3, 행·raw `<button>` 96곳 G4. `transition-all` 소스 0
 - 화면 영역: `navKind`(push/back/none, 저장 0)로 앞으로 이동만 fade+6px 280ms(`ENTER_VIEW`), 홈 카드 2~6번째 stagger 40ms 세션 1회. 금액 숫자 불가침(카운트업 없음)
+- #517 후속(qa 1회차): 진입 애니메이션 fill-mode both→backwards(fixed 기준 박스 회귀), 소형 버튼 tap-icon·둥근 눌림 면, 레거시 active:scale 잔존 0, raw button 36곳 G1~G3 상향, 홈 stagger에 분포 블록 추가(순서 1~4)
 - #516 qa 수정: 라이트 세그먼트 언더라인 추가, 소형(<32px) 언더라인 간격, 하단 4칸 아이콘 래퍼 32px, 상단 눌림 면 :active 우선, 선택 pop 글자 span 한정
 ### 폴리시 라운드 (#516, 다크 세그먼트 C안·상단 I-1·하단 알약 모션·홈 종가 줄)
 - 세그먼트: 선택 칸 다크 = foreground 10% 면 + brand 2×16 언더라인(#515 brand ring 대체, 트랙 대비 ≥3:1 vitest). `InlineSelector` 이동 언더라인·누름 .92·글자 pop. 라이트도 언더라인 추가(면 유지, #516 qa)
