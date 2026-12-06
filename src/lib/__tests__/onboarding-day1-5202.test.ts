@@ -68,7 +68,7 @@ describe("코치마크 렌더 중단", () => {
 describe("첫 저장 당일 홈 팁 숨김", () => {
   it("HomeTipBox 렌더는 1곳, headerChange !== null일 때만(지수 종가 줄과 같은 판정)", () => {
     expect(DASH.match(/<HomeTipBox\b/g)?.length).toBe(1);
-    expect(DASH).toMatch(/\{headerChange !== null && \(\s*<div className="lg:col-span-2 empty:hidden">\s*<HomeTipBox marketLine=\{marketLine\} \/>/);
+    expect(DASH).toMatch(/\{headerChange !== null && \(\s*<div [^>]*className=\{`lg:col-span-2 empty:hidden[^>]*>\s*<HomeTipBox marketLine=\{marketLine\} \/>/);
     expect(DASH).toContain("marketLineState({ hasHeaderChange: headerChange !== null,");
     // 새 판정 함수 없음 — headerChange는 Hero와 같은 useHeaderNetChange 1회
     expect(DASH.match(/= useHeaderNetChange\(\)/g)?.length).toBe(1);

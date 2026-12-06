@@ -336,3 +336,6 @@ export const ASSET_TILE_COLOR = {
 /** 32px 타일·동심 radius 10·색 12% 틴트·아이콘은 색+white 20%(대비 ≥4:1). `--tile` 변수 필요 */
 export const LAYER_TILE_DARK =
   "dark:flex dark:size-8 dark:items-center dark:justify-center dark:rounded-[10px] dark:bg-[color-mix(in_srgb,var(--tile)_12%,transparent)] dark:text-[color-mix(in_srgb,var(--tile)_80%,white)]";
+
+/** 화면·본문 진입(5.238 #517) — fade + 6px, 280ms(globals.css .view-enter, motion은 no-preference 안). 옛 `slide-in-from-bottom-*` duration-300/500 값을 이 하나로 통일 */
+export const ENTER_VIEW = "view-enter";

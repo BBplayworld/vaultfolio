@@ -186,7 +186,7 @@ export function MarketCompareView({ init }: { init?: ChangeInit } = {}) {
   const loadingNote = <LoadingNote active label={LOADING_LABEL.price} className="min-h-5" />;
 
   return (
-    <div className={`flex flex-col gap-3 sm:gap-4 ${ASSET_THEME.contentPad} motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-500`}>
+    <div className={`flex flex-col gap-3 sm:gap-4 ${ASSET_THEME.contentPad}`}>
       <div>
         <div className="flex h-11 items-center gap-1.5">
           <h2 className={PAGE_TITLE}>시장과 비교</h2>

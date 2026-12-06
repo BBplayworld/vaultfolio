@@ -936,7 +936,15 @@ export function useDashboardTabs(activeDetailTab: string): { visibleTabs: Dashbo
   return { visibleTabs: TAB_META, resolvedTab };
 }
 
+// 5.238 #517 — 홈 카드 순차 진입(2~6번째 fade + 6px, 40ms 간격)은 앱 시작 후 첫 홈 1회만. 히어로(첫 카드)는 모션 없이 즉시(LCP 보호).
+// 모듈 변수라 탭 복귀·뒤로가기·재마운트에서는 재생하지 않고 새로고침하면 다시 1회(저장 0)
+let homeEntered = false;
+const staggerAt = (play: boolean, order: number): { className?: string; style?: React.CSSProperties } =>
+  play ? { className: "stagger-in", style: { "--i": Math.min(order, 5) } as React.CSSProperties } : {};
+
 export function Dashboard() {
+  const [staggerPlay] = useState(() => !homeEntered);
+  useEffect(() => { homeEntered = true; }, []);
   const [activeDetailTab, setActiveDetailTab] = useState("");
   const [nickname] = useNickname();
   const { assetData, getAssetSummary } = useAssetData();
@@ -1004,7 +1012,7 @@ export function Dashboard() {
   const resolvedTab = composeKind ? "all" : tabs.resolvedTab;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-500">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {/* ── 자산 분포 카드 (통합) ── */}
       <Card className={`lg:col-span-2 gap-2 ${ASSET_THEME.contentCard}`}>
         <CardContent className={`pb-2 overflow-hidden ${ASSET_THEME.contentPad}`}>
@@ -1039,7 +1047,7 @@ export function Dashboard() {
                 />
 
                 {/* col-2: 세부 분포 탭 콘텐츠 */}
-                <div>
+                <div {...staggerAt(staggerPlay, 1)}>
                   <TabsContent value="all" className="mt-0 space-y-5 lg:pt-0 pt-2">
                     <DailyNetAssetTrend />
                   </TabsContent>
@@ -1096,7 +1104,7 @@ export function Dashboard() {
           1개만 노출. 전부 조건 미충족이면 스스로 null을 반환한다.
           첫 저장 당일(headerChange null — 지수 종가 줄 억제와 같은 판정)은 박스를 마운트하지 않는다(5.202 #420: 첫 홈은 내 홈만) ── */}
       {headerChange !== null && (
-        <div className="lg:col-span-2 empty:hidden">
+        <div {...(staggerPlay ? staggerAt(staggerPlay, 2) : {})} className={`lg:col-span-2 empty:hidden${staggerPlay ? " stagger-in" : ""}`}>
           <HomeTipBox marketLine={marketLine} />
         </div>
       )}

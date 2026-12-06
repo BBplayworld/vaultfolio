@@ -8,7 +8,7 @@ import { createContext, useContext, useId, useState, type ReactNode } from "reac
 import { createPortal } from "react-dom";
 import { ChevronDown, ListChecks } from "lucide-react";
 import { formatPriceByMode } from "@/lib/number-utils";
-import { ASSET_THEME, getProfitLossColor } from "@/config/theme";
+import { ASSET_THEME, ENTER_VIEW, getProfitLossColor } from "@/config/theme";
 import type { AssetData, MonthlyAssetSnapshot } from "@/types/asset";
 import { formatHeroPct, heroPct } from "@/lib/report/hero-cause-display";
 import { computeAttributionBetween, dividendInflowOf, type buildLiveAttributionCurr } from "@/lib/report/asset-report";
@@ -18,7 +18,7 @@ import { InfoHint } from "../../layout/ui/info-hint";
 import { SECTION, SectionHeader, SpecRow } from "../../layout/ui/report-section";
 
 // 본문 진입 — Hero 숫자는 자리 고정(fade만), Hero 아래 본문만 살짝 올라온다
-export const BODY_ENTER = "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300";
+export const BODY_ENTER = ENTER_VIEW;
 
 // 진행 중 배지(5.191) — 면 없는 점선 테두리. 기간 막대의 진행 중 점선과 같은 뜻
 export const PROGRESS_BADGE = "shrink-0 whitespace-nowrap rounded border border-dashed border-foreground/45 px-1.5 text-2xs font-semibold leading-4 text-foreground";
