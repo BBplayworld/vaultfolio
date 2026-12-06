@@ -8,14 +8,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import {
     Form,
     FormControl,
@@ -258,7 +252,7 @@ function CashForm({ editData, onClose }: CashFormProps) {
                     )}
                 />
 
-                <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                <ModalFooter>
                     <Button type="submit"
                         variant="brand"
                         disabled={isSubmitting}>
@@ -267,7 +261,7 @@ function CashForm({ editData, onClose }: CashFormProps) {
                     <Button type="button" variant="secondary" onClick={onClose}>
                         취소
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
             </form>
         </Form>
     );
@@ -315,15 +309,9 @@ export function CashInput() {
             <CashScreenshotImport open={isScreenshotOpen} onOpenChange={setIsScreenshotOpen} />
             <BalanceResyncDialog category="cash" />
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogContent onCloseAutoFocus={returnFocus} className="max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y">
-                    <DialogHeader>
-                        <DialogTitle>{editingItem ? "현금성 자산 수정" : "현금성 자산 추가"}</DialogTitle>
-                        <DialogDescription>
-                            {editingItem ? "현금성 자산 정보를 수정합니다." : "새로운 현금성 자산을 추가합니다."}
-                        </DialogDescription>
-                    </DialogHeader>
+                <ModalShell title={editingItem ? "현금성 자산 수정" : "현금성 자산 추가"} description={editingItem ? "현금성 자산 정보를 수정합니다." : "새로운 현금성 자산을 추가합니다."} onCloseAutoFocus={returnFocus} >
                     <CashForm editData={editingItem} onClose={handleDialogClose} />
-                </DialogContent>
+                </ModalShell>
             </Dialog>
         </>
     );

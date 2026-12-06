@@ -11,13 +11,8 @@ import { toast } from "sonner";
 
 import { ImageUp, Plus, ChevronRight, Search, Info, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import {
   Form,
   FormControl,
@@ -554,10 +549,7 @@ export function TradeInput() {
   return (
     <>
       <Dialog open={isOpen} onOpenChange={(open) => { if (!open) resetAndClose(); }}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto touch-pan-y">
-          <DialogHeader>
-            <DialogTitle>{mode === "select" ? "거래 입력" : "거래 직접 입력"}</DialogTitle>
-          </DialogHeader>
+        <ModalShell title={mode === "select" ? "거래 입력" : "거래 직접 입력"} className="sm:max-w-md">
 
           {mode === "select" && (
             <div className="flex flex-col gap-2">
@@ -1016,14 +1008,14 @@ export function TradeInput() {
                 )
               )}
 
-              <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <ModalFooter>
                 <Button type="submit" variant="brand" disabled={quoteLoading} aria-busy={quoteLoading}>
                   {tradeType === "buy" ? "매수 기록" : "매도 기록"}
                 </Button>
                 <Button type="button" variant="secondary" onClick={resetAndClose}>
                   취소
                 </Button>
-              </DialogFooter>
+              </ModalFooter>
             </form>
           </Form>
           )}
@@ -1041,7 +1033,7 @@ export function TradeInput() {
                   {dupPending.tx.date} · {dupPending.tx.quantity}주 · {formatPriceByCurrency(dupPending.tx.price, dupPending.tx.currency)}
                 </p>
               </div>
-              <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <ModalFooter>
                 <Button type="button" variant="brand" onClick={() => { setDupPending(null); toast.success("기존 거래를 그대로 뒀어요"); resetAndClose(); }}>
                   덮어쓰기 (기존 유지)
                 </Button>
@@ -1051,10 +1043,10 @@ export function TradeInput() {
                 <Button type="button" variant="secondary" onClick={() => setDupPending(null)}>
                   취소
                 </Button>
-              </DialogFooter>
+              </ModalFooter>
             </div>
           )}
-        </DialogContent>
+        </ModalShell>
       </Dialog>
 
       {/* 거래 스크린샷 가져오기 */}

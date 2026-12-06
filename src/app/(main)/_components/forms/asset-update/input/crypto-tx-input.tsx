@@ -10,7 +10,8 @@ import { toast } from "sonner";
 
 import { ImageUp, Plus, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
@@ -237,10 +238,7 @@ export function CryptoTxInput() {
   return (
     <>
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) resetAndClose(); }}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto touch-pan-y">
-        <DialogHeader>
-          <DialogTitle>{mode === "select" ? "매수/매도 기록" : "매수/매도 직접 입력"}</DialogTitle>
-        </DialogHeader>
+      <ModalShell title={mode === "select" ? "매수/매도 기록" : "매수/매도 직접 입력"} className="sm:max-w-md">
 
         {mode === "select" && (
           <div className="flex flex-col gap-2">
@@ -277,9 +275,9 @@ export function CryptoTxInput() {
             <p data-testid="crypto-tx-new-coin-note" className="text-sm leading-relaxed text-muted-foreground text-pretty break-keep">
               {NEW_COIN_NOTE}
             </p>
-            <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <ModalFooter>
               <Button type="button" variant="secondary" onClick={resetAndClose}>닫기</Button>
-            </DialogFooter>
+            </ModalFooter>
           </div>
         )}
 
@@ -446,10 +444,10 @@ export function CryptoTxInput() {
                 </p>
               )}
 
-              <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <ModalFooter>
                 <Button type="submit" variant="brand" disabled={zeroQtyBlocked} aria-describedby={zeroQtyBlocked ? "crypto-zero-qty-note" : undefined}>{txType === "buy" ? "매수 기록" : "매도 기록"}</Button>
                 <Button type="button" variant="secondary" onClick={resetAndClose}>취소</Button>
-              </DialogFooter>
+              </ModalFooter>
             </form>
           </Form>
         )}
@@ -464,14 +462,14 @@ export function CryptoTxInput() {
                 {dupPending.tx.type === "buy" ? "매수" : "매도"} · {dupPending.tx.date} · {dupPending.tx.quantity.toLocaleString(undefined, { maximumFractionDigits: 10 })}개 · {formatCurrency(dupPending.tx.price)}
               </p>
             </div>
-            <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <ModalFooter>
               <Button type="button" variant="brand" onClick={() => { setDupPending(null); toast.success("기존 기록을 그대로 뒀어요"); resetAndClose(); }}>기존 유지</Button>
               <Button type="button" variant="secondary" onClick={() => { if (dupPending) commit(dupPending.tx, dupPending.coin); }}>새로 추가</Button>
               <Button type="button" variant="secondary" onClick={() => setDupPending(null)}>취소</Button>
-            </DialogFooter>
+            </ModalFooter>
           </div>
         )}
-      </DialogContent>
+      </ModalShell>
     </Dialog>
     <CryptoTradeScreenshotImport
       open={screenshotOpen}

@@ -13,7 +13,8 @@ import { z } from "zod";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
@@ -260,8 +261,9 @@ export function CashTxInput() {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) resetAndClose(); }}>
-      <DialogContent
-        className="sm:max-w-md max-h-[90vh] overflow-y-auto touch-pan-y"
+      <ModalShell
+        title="입출금 기록"
+        className="sm:max-w-md"
         onCloseAutoFocus={(e) => {
           const opener = openerRef.current;
           openerRef.current = null;
@@ -270,9 +272,6 @@ export function CashTxInput() {
           opener.focus({ preventScroll: true });
         }}
       >
-        <DialogHeader>
-          <DialogTitle>입출금 기록</DialogTitle>
-        </DialogHeader>
 
         {!dupPending && (
           <Form {...form}>
@@ -506,10 +505,10 @@ export function CashTxInput() {
                 </div>
               )}
 
-              <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <ModalFooter>
                 <Button type="submit" variant="brand">{txType === "deposit" ? "입금 기록" : "출금 기록"}</Button>
                 <Button type="button" variant="secondary" onClick={resetAndClose}>취소</Button>
-              </DialogFooter>
+              </ModalFooter>
             </form>
           </Form>
         )}
@@ -527,14 +526,14 @@ export function CashTxInput() {
                 <span className="whitespace-nowrap"><DotLead />{formatCurrencyDisplay(dupPending.tx.amount, dupPending.tx.currency)}</span>
               </p>
             </div>
-            <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <ModalFooter>
               <Button type="button" variant="brand" onClick={() => { setDupPending(null); toast.success("기존 기록을 그대로 뒀어요"); resetAndClose(); }}>기존 유지</Button>
               <Button type="button" variant="secondary" onClick={() => { if (dupPending) commit(dupPending.tx, dupPending.cash, dupPending.tag); }}>새로 추가</Button>
               <Button type="button" variant="secondary" onClick={() => setDupPending(null)}>취소</Button>
-            </DialogFooter>
+            </ModalFooter>
           </div>
         )}
-      </DialogContent>
+      </ModalShell>
     </Dialog>
   );
 }
