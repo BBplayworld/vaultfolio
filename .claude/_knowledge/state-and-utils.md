@@ -365,6 +365,7 @@ resolveKept(existing, importedKeys, mode: "merge"|"reset", keyOf): T[]  // merge
 `RESULT_CLOSE_GUARD_MS`=400·`isResultCloseGuarded(enteredAt, now)`(맞추기 결과 화면 진입 직후 바깥·Escape 닫기 무시 판정, null이면 false, 5.180 #368)·`createUndoToastSlot(base)`(`next()` 새 id·`take()` 떠 있는 id 비우고 반환 — sonner `dismiss(id)`가 삭제를 다음 프레임으로 미뤄 같은 id 재생성 토스트를 지우는 경합 방지)·`sortHoldingsRows`(보유 우선 안정 정렬·과거 순자산 맨 아래), `resyncNoticeText`(상단 줄 문구), `consumeResyncSignal`(대기 자산군과 같은 신호만 복귀·소비), `shouldTrackResyncContinue`(GA 조건), `isRefreshCategory`, `RESYNC_LABELS`. 저장·스키마와 무관.
 
 ### asset-refresh-status.ts (S-4.30) — 카테고리별 자산 최신화 상태(홈 넛지용)
+- **5.245 #531 `markSheetResumed()`·`consumeSheetResumed()`**: FAB가 저장 신호로 시트를 다시 열었는지 알리는 메모리 플래그(저장·동기화 무관). `markCategoryRefreshed`가 매번 false로 초기화, FAB 핸들러가 resume 분기 안에서만 `markSheetResumed()`, 입력 창은 `markCategoryRefreshed(...)` **바로 다음 줄**에서만 `consumeSheetResumed()`(읽고 즉시 리셋, 사이 await·콜백 금지)로 성공 토스트를 생략(`if (!resumed) toast.success`). 실패 토스트·되돌리기 토스트·`notify:false` 경로는 대상 아님. 애매하면 false=토스트 유지.
 
 ```typescript
 markCategoryRefreshed(category, {notify?})   // 보유현황 저장 성공 시 호출(반환: 쓴 ISO 시각 = appliedAt, #4.62). 기본으로 window 이벤트 `asset-category-refreshed`(detail.category) 발행(#110). 거래 스크린샷·보유 현황 맞추기 적용은 notify:false

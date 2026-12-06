@@ -13,7 +13,7 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { ASSET_THEME } from "@/config/theme";
 import { countAssets, track, trackAssetSave } from "@/lib/analytics/ga";
 import { getAssetData } from "@/lib/asset/asset-storage";
-import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
+import { consumeSheetResumed, markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import {
   applyBalanceEdits, BALANCE_RESYNC_INTRO, checkBalanceRow, formatBalanceText, maxDecimalsOf, orderBalanceRows, parseBalanceText, sanitizeBalanceText,
   type BalanceCategory, type BalanceCurrency,
@@ -110,9 +110,10 @@ export function BalanceResyncDialog({ category }: { category: BalanceCategory })
       return;
     }
     markCategoryRefreshed(category);
+    const resumed = consumeSheetResumed(); // FAB 복귀 시 인라인 알림이 대신(5.245)
     trackAssetSave({ asset_type: category, method: "manual", result: "update" }, countAssets(fresh));
     track("feature_use", { category: "balance_resync" });
-    toast(`잔액 ${applied}개를 고쳤어요`, { duration: 2500, closeButton: false });
+    if (!resumed) toast(`잔액 ${applied}개를 고쳤어요`, { duration: 2500, closeButton: false });
     setSaving(false);
     setOpen(false);
   };
