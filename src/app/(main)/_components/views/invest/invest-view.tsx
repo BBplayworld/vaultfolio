@@ -77,7 +77,7 @@ function InfoDot({ left, top, label, children }: { left: number; top: number; la
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" aria-label={label} data-testid="invest-info" style={{ left: left - 8, top: top - 8 }} className="tap-row group absolute z-[1] inline-flex size-10 items-center justify-center rounded-full text-muted-foreground outline-none">
+        <button type="button" aria-label={label} data-testid="invest-info" style={{ left: left - 8, top: top - 8 }} className="tap tap-icon group absolute z-[1] inline-flex size-10 items-center justify-center rounded-full text-muted-foreground outline-none">
           <span className="inline-flex size-6 items-center justify-center rounded-full group-focus-visible:ring-2 group-focus-visible:ring-ring/50"><Info aria-hidden className="size-3.5" /></span>
         </button>
       </PopoverTrigger>

@@ -219,7 +219,7 @@ export function InstallGuideContent({
                 key={b}
                 type="button"
                 onClick={() => setBrowser(b)}
-                className={`tap-row text-sm px-2.5 py-0.5 rounded-md font-semibold transition-colors ${browser === b ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                className={`tap tap-ctl text-sm px-2.5 py-0.5 rounded-md font-semibold transition-colors ${browser === b ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
               >
                 {BROWSER_LABEL[b]}
               </button>

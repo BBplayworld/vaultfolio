@@ -439,7 +439,7 @@ export function NetAssetSummaryBox({
             type="button"
             onClick={onGradeClick}
             aria-label={`자산 성적표 보기 — ${tierLabel(grade.tier)} ${grade.overall}점`}
-            className="tap-row absolute top-2 right-2 p-2 inline-flex items-center gap-1 sm:gap-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+            className="tap tap-ctl absolute top-2 right-2 p-2 inline-flex items-center gap-1 sm:gap-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           >
             <Trophy className={`size-4 sm:size-5 lg:size-6 ${TIER_STYLE[grade.tier].color} ${TIER_STYLE[grade.tier].shadow}`} strokeWidth={2} />
             <span className="text-sm md:text-base font-bold tabular-nums text-foreground">{grade.overall}</span>
@@ -481,7 +481,7 @@ export function NetAssetSummaryBox({
                       onClick={toggleCause}
                       aria-expanded={causeOpen}
                       aria-label="변동 원인 보기"
-                      className="tap-row ml-1 -my-2 p-2 text-muted-foreground hover:text-foreground"
+                      className="tap tap-icon ml-1 -my-2 p-2 text-muted-foreground hover:text-foreground"
                     >
                       <ChevronDown className={`size-3.5 transition-transform duration-200 ${causeOpen ? "rotate-180" : ""}`} />
                     </button>

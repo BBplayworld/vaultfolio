@@ -950,7 +950,7 @@ function ShotThumb({ shot, index, remaining, running, onRemove, onRetry }: { sho
             data-testid={`resync-thumb-remove-${index}`}
             aria-label={`사진 ${index + 1} 빼기`}
             onClick={() => onRemove(shot)}
-            className="tap-row absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-black/60 text-white after:absolute after:-inset-2 after:content-['']"
+            className="tap tap-icon absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-black/60 text-white after:absolute after:-inset-2 after:content-['']"
           >
             <X className="size-3.5" aria-hidden />
           </button>

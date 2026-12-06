@@ -46,7 +46,7 @@ type Phase = "intro" | WizardCategory | "complete";
 function WizardHeader({ onClose }: { onClose: () => void }) {
   return (
     <div className="flex items-center justify-end px-4 pt-3">
-      <button type="button" onClick={onClose} aria-label="닫기" className="tap-row -m-2 p-2 text-muted-foreground hover:text-foreground">
+      <button type="button" onClick={onClose} aria-label="닫기" className="tap tap-icon -m-2 p-2 text-muted-foreground hover:text-foreground">
         <X className="size-5" />
       </button>
     </div>

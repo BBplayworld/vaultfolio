@@ -370,7 +370,7 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
                       }`}
                     onClick={() => toggleSelect(t.id)}
                   >
-                    <button type="button" className="tap-row mt-0.5 shrink-0" disabled={!matched}>
+                    <button type="button" className="tap tap-box mt-0.5 shrink-0" disabled={!matched}>
                       {active
                         ? <CheckSquare className="size-4 text-primary" />
                         : <Square className="size-4 text-muted-foreground" />}
@@ -397,7 +397,7 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
                                 <button
                                   key={act}
                                   type="button"
-                                  className={`tap-row px-2 py-1 transition-colors ${dupActionOf(t.id) === act ? "bg-brand text-primary-foreground font-semibold" : "text-muted-foreground hover:bg-muted/50"}`}
+                                  className={`tap tap-ctl px-2 py-1 transition-colors ${dupActionOf(t.id) === act ? "bg-brand text-primary-foreground font-semibold" : "text-muted-foreground hover:bg-muted/50"}`}
                                   onClick={() => setDupActions((prev) => ({ ...prev, [t.id]: act }))}
                                 >
                                   {act === "overwrite" ? "덮어쓰기(기존 유지)" : "새로 추가"}

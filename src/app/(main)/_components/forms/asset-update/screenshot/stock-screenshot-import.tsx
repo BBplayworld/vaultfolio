@@ -431,7 +431,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                 <button
                   key={mode}
                   type="button"
-                  className={`tap-row w-full rounded-lg border p-4 text-left transition-colors ${conflictMode === mode ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}
+                  className={`tap tap-card w-full rounded-lg border p-4 text-left transition-colors ${conflictMode === mode ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}
                   onClick={() => setConflictMode(mode)}
                 >
                   <div className="flex items-center gap-3">
@@ -470,7 +470,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                   <button
                     key={m.v}
                     type="button"
-                    className={`tap-row flex-1 px-3 py-2 transition-colors ${
+                    className={`tap tap-ctl flex-1 px-3 py-2 transition-colors ${
                       applyMode === m.v
                         ? "bg-brand text-primary-foreground font-semibold"
                         : "text-muted-foreground hover:bg-muted/50"
@@ -570,7 +570,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                       {/* 선택 체크박스 */}
                       <button
                         type="button"
-                        className="tap-row mt-1 flex-shrink-0 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                        className="tap tap-box mt-1 flex-shrink-0 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
                         onClick={() => toggleSelect(stock.id)}
                       >
                         {stock.selected ? (

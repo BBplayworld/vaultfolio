@@ -342,7 +342,7 @@ export function CryptoScreenshotImport({ open: externalOpen, onOpenChange, onSav
                 <button
                   key={mode}
                   type="button"
-                  className={`tap-row w-full rounded-lg border p-4 text-left transition-colors ${conflictMode === mode ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}
+                  className={`tap tap-card w-full rounded-lg border p-4 text-left transition-colors ${conflictMode === mode ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}
                   onClick={() => setConflictMode(mode)}
                 >
                   <div className="flex items-center gap-3">
@@ -391,7 +391,7 @@ export function CryptoScreenshotImport({ open: externalOpen, onOpenChange, onSav
                   <button
                     key={m.v}
                     type="button"
-                    className={`tap-row flex-1 px-3 py-2 transition-colors ${
+                    className={`tap tap-ctl flex-1 px-3 py-2 transition-colors ${
                       applyMode === m.v
                         ? "bg-brand text-primary-foreground font-semibold"
                         : "text-muted-foreground hover:bg-muted/50"
@@ -432,7 +432,7 @@ export function CryptoScreenshotImport({ open: externalOpen, onOpenChange, onSav
                   className={`rounded-lg border p-3 transition-colors ${item.selected ? `bg-card ${LAYER_ACTION_DARK} dark:ring-1 dark:ring-brand/40 border-border` : "bg-muted/30 border-muted opacity-60"}`}
                 >
                   <div className="flex items-start gap-3">
-                    <button type="button" className="tap-row mt-0.5 flex-shrink-0" onClick={() => toggleSelect(item.id)}>
+                    <button type="button" className="tap tap-box mt-0.5 flex-shrink-0" onClick={() => toggleSelect(item.id)}>
                       {item.selected ? <CheckSquare className="size-4 text-primary" /> : <Square className="size-4 text-muted-foreground" />}
                     </button>
 

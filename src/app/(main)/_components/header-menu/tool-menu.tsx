@@ -295,7 +295,7 @@ export function ToolMenuPage() {
           <div className="flex flex-col gap-3 py-4">
             <button
               type="button"
-              className={`tap-row flex flex-col text-left p-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-[background-color,box-shadow] duration-200 group relative overflow-hidden`}
+              className={`tap tap-card flex flex-col text-left p-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-[background-color,box-shadow] duration-200 group relative overflow-hidden`}
               data-testid="tool-sync-chooser-row"
               onClick={() => {
                 setShowShareSyncChooser(false);
@@ -316,7 +316,7 @@ export function ToolMenuPage() {
 
             <button
               type="button"
-              className={`tap-row flex flex-col text-left p-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-[background-color,box-shadow] duration-200 group relative overflow-hidden disabled:opacity-50 disabled:cursor-not-allowed`}
+              className={`tap tap-card flex flex-col text-left p-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-[background-color,box-shadow] duration-200 group relative overflow-hidden disabled:opacity-50 disabled:cursor-not-allowed`}
               disabled={!cs.enabled}
               onClick={() => {
                 setShowShareSyncChooser(false);
