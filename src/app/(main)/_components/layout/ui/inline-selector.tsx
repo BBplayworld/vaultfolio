@@ -48,7 +48,7 @@ export function InlineSelector<T extends string>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={`inline-flex items-center gap-0.5 rounded-md bg-muted/60 ${SEGMENT_TRACK_DARK} p-0.5 ${className ?? ""}`}
+      className={`inline-flex items-center gap-0.5 rounded-md dark:rounded-lg bg-muted/60 ${SEGMENT_TRACK_DARK} p-0.5 ${className ?? ""}`}
     >
       {options.map((o, i) => {
         const active = value === o.value;
@@ -65,7 +65,7 @@ export function InlineSelector<T extends string>({
             data-tutorial={o.dataTutorial}
             data-testid={o.testId}
             onClick={() => onChange(o.value)}
-            className={`${base} whitespace-nowrap shrink-0 rounded transition-colors ${disabled
+            className={`${base} whitespace-nowrap shrink-0 rounded dark:rounded-md transition-colors ${disabled
               ? "text-muted-foreground/40 cursor-not-allowed"
               : active
                 ? `bg-background ${SEGMENT_ON_DARK} text-foreground font-semibold shadow-sm`
