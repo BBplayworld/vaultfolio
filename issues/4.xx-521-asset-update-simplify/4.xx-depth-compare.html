@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#521 원점 비교 — A 동시 노출 / B 1depth>2depth / C 보유 우선</title>
+<style>
+/* 토큰 = globals.css·theme.ts 값 그대로(신규 hex 0). 타일 = ASSET_TILE_COLOR(MAIN_PALETTE 4색) */
+:root{
+  --background:oklch(.96 .004 250);--foreground:oklch(.136 .0097 18.3);--card:oklch(1 0 0);--popover:oklch(1 0 0);--muted:oklch(.88 0 0);
+  --muted-fg:oklch(.45 0 0);--brand:#5b6fbf;--blue:#5b6fbf;--sky:#4a7ab5;--yellow:#d6b72e;--red:#c0625a;
+  --track:color-mix(in srgb,var(--muted) 60%,transparent);--track-ring:transparent;
+  --row:var(--card);--row-ring:color-mix(in srgb,var(--foreground) 8%,transparent);
+  --tile-ic:color-mix(in srgb,var(--tile) 60%,black);--orange:oklch(.55 .17 50);
+  --spring:cubic-bezier(.34,1.56,.64,1);--down:cubic-bezier(.2,0,0,1);--slow:1;
+}
+:root.dark{
+  --background:oklch(.16 .010 265);--foreground:oklch(.965 .004 265);--card:oklch(.225 .012 265);--popover:oklch(.275 .014 265);--muted:oklch(.31 .014 265);--muted-fg:#a6abb5;
+  --track:color-mix(in srgb,var(--foreground) 4%,transparent);--track-ring:rgb(255 255 255/.10);
+  --row:color-mix(in srgb,var(--foreground) 4%,transparent);--row-ring:rgb(255 255 255/.06);
+  --tile-ic:color-mix(in srgb,var(--tile) 80%,white);--orange:oklch(.75 .17 55);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0c0f;color:var(--foreground);font:15px/1.5 -apple-system,"Pretendard","Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+:root:not(.dark) body{background:#d9dbe0}
+.top{max-width:1260px;margin:0 auto;padding:14px 16px 4px;color:#c8ccd4}
+:root:not(.dark) .top{color:#333}
+.top h1{font-size:16px;margin:0 0 4px}.top p{font-size:12.5px;margin:0 0 8px;opacity:.85}
+.tools{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.tools button,.tools label,.tools select{font:inherit;font-size:12.5px}
+.tools button{min-height:36px;border:0;border-radius:8px;padding:0 12px;background:#2a2d35;color:#eee;cursor:pointer}
+:root:not(.dark) .tools button{background:#fff;color:#222}
+.tools input{accent-color:var(--brand)}
+.stagewrap{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:10px 12px 20px}
+.col{display:flex;flex-direction:column;align-items:center;gap:6px;width:375px}
+.col b{font-size:13px;color:#e0e3ea}.col small{font-size:11.5px;color:#9aa0ab;text-align:center;min-height:32px}
+:root:not(.dark) .col b{color:#222}:root:not(.dark) .col small{color:#555}
+.phone{position:relative;width:375px;height:740px;border-radius:28px;overflow:hidden;background:var(--background);box-shadow:0 0 0 1px rgb(255 255 255/.1),0 20px 50px rgb(0 0 0/.5);color:var(--foreground)}
+.home{position:absolute;inset:0;padding:14px;opacity:.9}.home i{display:block;border-radius:14px;background:var(--card);margin-bottom:10px;height:120px}.home i.s{height:40px}
+.scrim{position:absolute;inset:0;background:rgb(0 0 0/.6)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 48px);display:flex;flex-direction:column;background:var(--popover);border-radius:16px 16px 0 0;box-shadow:0 -1px 0 rgb(255 255 255/.08)}
+:root:not(.dark) .sheet{box-shadow:0 -8px 30px rgb(0 0 0/.12)}
+.grab{width:40px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--foreground) 22%,transparent);margin:8px auto 0;flex:none}
+.hd{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 8px 6px 12px}
+.ttl{font-size:18px;font-weight:600;flex:1;padding-left:4px}
+.ib{all:unset;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--muted-fg);cursor:pointer;flex:none;transition:scale calc(280ms*var(--slow)) var(--spring),background-color 120ms}
+.ib:active{scale:.88;background:color-mix(in srgb,var(--foreground) 8%,transparent);transition-duration:90ms}
+.ib svg{width:20px;height:20px}
+svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.body{min-height:0;overflow-y:auto;padding:4px 12px 16px;display:flex;flex-direction:column;gap:12px}
+.seg{flex:1;display:flex;padding:2px;border-radius:10px;background:var(--track);box-shadow:inset 0 0 0 1px var(--track-ring)}
+.seg button{all:unset;box-sizing:border-box;flex:1;min-height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;color:var(--muted-fg);cursor:pointer;transition:scale calc(280ms*var(--slow)) var(--spring),background-color 150ms}
+.seg button:active{scale:.92;transition:scale calc(90ms*var(--slow)) var(--down)}
+.seg button[aria-checked=true]{color:var(--foreground);font-weight:600;background:color-mix(in srgb,var(--foreground) 10%,transparent)}
+:root:not(.dark) .seg button[aria-checked=true]{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.14)}
+.list{border-radius:12px;background:var(--row);box-shadow:inset 0 0 0 1px var(--row-ring);overflow:hidden}
+:root:not(.dark) .list{box-shadow:0 1px 2px rgb(0 0 0/.06)}
+.row{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px;cursor:pointer;transition:background-color 120ms}
+.row+.row::before{content:"";position:absolute;top:0;right:0;left:56px;height:1px;background:color-mix(in srgb,var(--foreground) 8%,transparent)}
+.row:active{background:color-mix(in srgb,var(--foreground) 6%,transparent)}
+.tile{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,var(--tile) 12%,transparent);color:var(--tile-ic)}
+.tile svg{width:20px;height:20px}
+.row.off .tile{--tile:var(--muted-fg)!important;background:color-mix(in srgb,var(--foreground) 6%,transparent);color:var(--muted-fg)}
+.row.off .lb{color:var(--muted-fg)}
+.lb{flex:1;font-size:14px;font-weight:500;min-width:0}
+.meta{font-size:12px;color:var(--muted-fg);display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meta.stale{color:var(--orange);font-weight:600}.meta .ck{width:14px;height:14px;color:var(--brand)}
+.ch{width:16px;height:16px;color:var(--muted-fg);flex:none}
+.more .lb{color:var(--muted-fg)}
+.more .tile{--tile:var(--muted-fg);background:color-mix(in srgb,var(--foreground) 6%,transparent);color:var(--muted-fg)}
+.more .ch{transition:rotate calc(300ms*var(--slow)) var(--spring)}.more[aria-expanded=true] .ch{rotate:90deg}
+/* B 1depth 큰 선택지 */
+.big{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;min-height:92px;padding:16px;border-radius:14px;background:var(--row);box-shadow:inset 0 0 0 1px var(--row-ring);cursor:pointer;transition:scale calc(300ms*var(--slow)) var(--spring)}
+:root:not(.dark) .big{box-shadow:0 1px 2px rgb(0 0 0/.06)}
+.big:active{scale:.975;transition:scale calc(90ms*var(--slow)) var(--down)}
+.big .tile{width:48px;height:48px;border-radius:14px}.big .tile svg{width:26px;height:26px}
+.big .t{font-size:17px;font-weight:700}.big .d{font-size:13px;color:var(--muted-fg);margin-top:1px}
+.enter{animation:enter calc(240ms*var(--slow)) cubic-bezier(.2,.8,.2,1) both}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.rm *{animation:none!important;transition:none!important;scale:none!important}
+.stat{font-size:11.5px;color:#b7bcc7;background:rgb(255 255 255/.05);border-radius:8px;padding:6px 8px;width:100%;line-height:1.5}
+:root:not(.dark) .stat{background:rgb(0 0 0/.05);color:#333}
+.tbl{max-width:1260px;margin:0 auto;padding:0 16px 60px;color:#c8ccd4}
+:root:not(.dark) .tbl{color:#222}
+table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{border:1px solid rgb(255 255 255/.12);padding:6px 8px;text-align:left;vertical-align:top}
+:root:not(.dark) th,:root:not(.dark) td{border-color:rgb(0 0 0/.15)}
+th{background:rgb(255 255 255/.06)}:root:not(.dark) th{background:rgb(0 0 0/.05)}
+tr.rec td{font-weight:600}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>#521 원점 비교 — A 동시 노출 · B 1depth>2depth · C 보유 우선(권고)</h1>
+  <p>세 프레임 모두 눌러서 동작합니다. 아래 수치(탭 수·화면 글자·보이는 항목·스크롤)는 프레임에서 실시간으로 측정합니다. 신규 hex 0.</p>
+  <div class="tools">
+    <button id="theme" type="button">라이트로 전환</button>
+    <label>높이 <select id="h"><option>667</option><option selected>740</option><option>844</option></select></label>
+    <label>보유 <select id="own"><option value="few">보유 2종(주식·현금)</option><option value="mid" selected>보유 4종(+코인·부동산)</option><option value="many">보유 6종 전부(7행)</option></select></label>
+    <label><input type="checkbox" id="slow"> 4배 느리게</label>
+    <label><input type="checkbox" id="rm"> reduced-motion</label>
+    <button id="reset" type="button">모두 처음으로</button>
+  </div>
+</div>
+<div class="stagewrap">
+  <div class="col"><b>A. 2메뉴 탭 · 2depth 동시 노출</b><small>첫 화면에서 모든 자산이 보임 (직전 제출안)</small>
+    <div class="phone" id="pA"><div class="home"><i></i><i class="s"></i><i></i></div><div class="scrim"></div><div class="sheet" id="A"></div></div><div class="stat" id="sA"></div></div>
+  <div class="col"><b>B. 1depth → 2depth (뒤로가기)</b><small>큰 선택지 2개만 → 고르면 목록 (옛 허브 구조의 정돈판)</small>
+    <div class="phone" id="pB"><div class="home"><i></i><i class="s"></i><i></i></div><div class="scrim"></div><div class="sheet" id="B"></div></div><div class="stat" id="sB"></div></div>
+  <div class="col"><b>C. 2메뉴 탭 · 보유 자산 우선 (권고)</b><small>탭 구조는 A, 목록은 보유 자산만 + "자산 추가" 접힘 한 줄</small>
+    <div class="phone" id="pC"><div class="home"><i></i><i class="s"></i><i></i></div><div class="scrim"></div><div class="sheet" id="C"></div></div><div class="stat" id="sC"></div></div>
+</div>
+<div class="tbl" id="tbl"></div>
+<script>
+const $=s=>document.querySelector(s),root=document.documentElement;
+const I={trend:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+ btc:'<path d="M11.767 19.089c4.924.868 6.14-6.025 1.216-6.894m-1.216 6.894L5.86 18.047m5.908 1.042-.347 1.97m1.563-8.864c4.924.869 6.14-6.025 1.215-6.893m-1.215 6.893-3.94-.694m5.155-6.2L8.29 4.26m5.908 1.042.348-1.97M7.48 20.364l3.126-17.727"/>',
+ wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+ card:'<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+ bldg:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
+ gem:'<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>',
+ hist:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+ lr:'<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+ x:'<path d="M18 6 6 18M6 6l12 12"/>',chev:'<path d="m9 18 6-6-6-6"/>',plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',check:'<path d="M20 6 9 17l-5-5"/>',back:'<path d="m15 18-6-6 6-6"/>',refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'};
+const sv=(p,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const ALL=[{t:'stock',l:'주식',i:I.trend,c:'--blue',d:2},{t:'crypto',l:'암호화폐',i:I.btc,c:'--yellow',d:2},{t:'cash',l:'현금성 자산',i:I.wallet,c:'--sky',d:40},
+ {t:'loan',l:'대출',i:I.card,c:'--red',d:40},{t:'re',l:'부동산',i:I.bldg,c:'--yellow',d:null},{t:'phys',l:'실물 자산',i:I.gem,c:'--sky',d:null}];
+const YR={t:'yr',l:'과거 순자산 기록',i:I.hist,c:'--blue',d:null};
+const OWN={few:['stock','cash'],mid:['stock','crypto','cash','re'],many:['stock','crypto','cash','loan','re','phys']};
+const held=()=>OWN[$('#own').value];
+const isH=r=>held().includes(r.t);
+const trades=[{l:'주식 매수·매도',i:I.trend,c:'--blue'},{l:'코인 매수·매도',i:I.btc,c:'--yellow'},{l:'현금 입출금',i:I.wallet,c:'--sky'},{l:'대출 상환·추가',i:I.card,c:'--red'}];
+const tile=(c,i)=>`<span class="tile" style="--tile:var(${c})">${sv(i)}</span>`;
+const meta=r=>r.d===null?'':`<span class="meta ${r.d>=30?'stale':''}">${r.d}일 전</span>`;
+const rowH=r=>`<button class="row">${tile(r.c,r.i)}<span class="lb">${r.l}</span>${meta(r)}${sv(I.chev,'i ch')}</button>`;
+const rowOff=r=>`<button class="row off">${tile(r.c,r.i)}<span class="lb">${r.l}</span>${sv(I.plus,'i ch')}</button>`;
+const rowT=r=>`<button class="row">${tile(r.c,r.i)}<span class="lb">${r.l}</span>${sv(I.chev,'i ch')}</button>`;
+const X=`<button class="ib" aria-label="닫기">${sv(I.x)}</button>`;
+const BACK=`<button class="ib" aria-label="뒤로" data-back>${sv(I.back)}</button>`;
+const state={A:{tab:'upd'},B:{step:'home',d2:'upd'},C:{tab:'upd',more:false}};
+const SEG=(k,tab)=>`<div class="seg" role="radiogroup" aria-label="자산 업데이트 메뉴"><button role="radio" aria-checked="${tab==='upd'}" data-tab="upd">자산 업데이트</button><button role="radio" aria-checked="${tab==='trade'}" data-tab="trade">매수·매도 기록</button></div>`;
+function renderA(anim){const s=state.A;const lst=s.tab==='upd'?[...ALL.map(r=>isH(r)?rowH(r):rowOff(r)),rowH(YR)].join(''):trades.map(rowT).join('');
+ $('#A').innerHTML=`<div class="grab"></div><div class="hd">${SEG('A',s.tab)}${X}</div><div class="body" data-body style="min-height:${7*52+20}px"><div class="list ${anim?'enter':''}">${lst}</div></div>`;
+ $('#A').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(s.tab!==b.dataset.tab){s.tab=b.dataset.tab;renderA(true);measure()}})}
+function renderC(anim){const s=state.C;let lst;
+ if(s.tab==='upd'){const hs=ALL.filter(isH),un=ALL.filter(r=>!isH(r));
+  lst=hs.map(rowH).join('')+`<button class="row more" aria-expanded="${s.more}" data-more>${`<span class="tile">${sv(I.plus)}</span>`}<span class="lb">자산 추가</span>${sv(I.chev,'i ch')}</button>`+(s.more?[...un.map(rowOff),rowH(YR)].map(h=>h).join(''):'');}
+ else lst=trades.map(rowT).join('');
+ $('#C').innerHTML=`<div class="grab"></div><div class="hd">${SEG('C',s.tab)}${X}</div><div class="body" data-body style="min-height:${5*52+20}px"><div class="list ${anim?'enter':''}">${lst}</div></div>`;
+ $('#C').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(s.tab!==b.dataset.tab){s.tab=b.dataset.tab;s.more=false;renderC(true);measure()}});
+ const m=$('#C [data-more]');if(m)m.onclick=()=>{s.more=!s.more;renderC(false);measure()}}
+function renderB(anim){const s=state.B;
+ if(s.step==='home'){
+  $('#B').innerHTML=`<div class="grab"></div><div class="hd"><span class="ttl">자산 업데이트</span>${X}</div><div class="body" data-body><div class="enter" style="display:flex;flex-direction:column;gap:12px">
+   <button class="big" data-go="upd"><span class="tile" style="--tile:var(--blue)">${sv(I.refresh)}</span><span style="flex:1"><div class="t">자산 업데이트</div><div class="d">지금 잔고로 맞추기</div></span>${sv(I.chev,'i ch')}</button>
+   <button class="big" data-go="trade"><span class="tile" style="--tile:var(--red)">${sv(I.lr)}</span><span style="flex:1"><div class="t">매수·매도 기록</div><div class="d">사고판 내역 남기기</div></span>${sv(I.chev,'i ch')}</button></div></div>`;
+  $('#B').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{s.step='d2';s.d2=b.dataset.go;renderB(true);measure()});
+ }else{
+  const lst=s.d2==='upd'?[...ALL.map(r=>isH(r)?rowH(r):rowOff(r)),rowH(YR)].join(''):trades.map(rowT).join('');
+  $('#B').innerHTML=`<div class="grab"></div><div class="hd">${BACK}<span class="ttl">${s.d2==='upd'?'자산 업데이트':'매수·매도 기록'}</span>${X}</div><div class="body" data-body><div class="list ${anim?'enter':''}">${lst}</div></div>`;
+  $('#B [data-back]').onclick=()=>{s.step='home';renderB(true);measure()}}}
+function count(el){let n=0;el.querySelectorAll('*').forEach(e=>{if(!e.children.length&&e.textContent.trim()&&!e.closest('svg'))n++});return n}
+function rows(el){return el.querySelectorAll('.row,.big').length}
+const log={};
+function measure(){
+ for(const k of ['A','B','C']){const el=$('#'+k),b=el.querySelector('[data-body]');if(!b)continue;
+  const txt=count(el),items=rows(el),scroll=b.scrollHeight>b.clientHeight+1;
+  $('#s'+k).innerHTML=`현재 화면: 글자 <b>${txt}</b>개 · 보이는 항목 <b>${items}</b>개 · 스크롤 <b>${scroll?'필요':'불필요'}</b> (프레임 ${$('#h').value}px)`;}
+}
+function measureAll(){ // 표용 정적 측정: 각 안의 각 화면 상태를 순회
+ const out={};const save=JSON.stringify(state);
+ const put=(k,name)=>{const el=$('#'+k),b=el.querySelector('[data-body]');out[k+':'+name]={t:count(el),n:rows(el),s:b.scrollHeight>b.clientHeight+1?'필요':'불필요'}};
+ state.A.tab='upd';renderA();put('A','upd');state.A.tab='trade';renderA();put('A','trade');
+ state.B.step='home';renderB();put('B','home');state.B.step='d2';state.B.d2='upd';renderB();put('B','upd');state.B.d2='trade';renderB();put('B','trade');
+ state.C.tab='upd';state.C.more=false;renderC();put('C','upd');state.C.more=true;renderC();put('C','upd+more');state.C.more=false;state.C.tab='trade';renderC();put('C','trade');
+ Object.assign(state,JSON.parse(save));renderA();renderB();renderC();measure();return out}
+function renderAll(){renderA();renderB();renderC();measure()}
+$('#theme').onclick=()=>{root.classList.toggle('dark');$('#theme').textContent=root.classList.contains('dark')?'라이트로 전환':'다크로 전환'};
+$('#h').onchange=()=>{const h=$('#h').value+'px';['pA','pB','pC'].forEach(i=>$('#'+i).style.height=h);measure()};
+$('#own').onchange=()=>{renderAll()};
+$('#slow').onchange=e=>root.style.setProperty('--slow',e.target.checked?4:1);
+$('#rm').onchange=e=>document.body.classList.toggle('rm',e.target.checked);
+$('#reset').onclick=()=>{state.A={tab:'upd'};state.B={step:'home',d2:'upd'};state.C={tab:'upd',more:false};renderAll()};
+const hs=location.hash;if(hs.includes('light'))root.classList.remove('dark');if(hs.includes('h667'))$('#h').value='667';if(hs.includes('few'))$('#own').value='few';if(hs.includes('many'))$('#own').value='many';
+if(hs.includes('b2')){state.B={step:'d2',d2:'upd'}}
+$('#h').onchange();renderAll();
+// 표
+function table(){const m=measureAll();window.__m=m;const g=(k)=>`${m[k].t}개 / ${m[k].n}개 / ${m[k].s}`;
+ $('#tbl').innerHTML=`<h2 style="font-size:14px">비교표 (현재 보유 설정·프레임 높이 기준 실측: 글자수 / 보이는 항목 / 스크롤)</h2><table>
+ <tr><th></th><th>A. 동시 노출</th><th>B. 1depth→2depth</th><th>C. 보유 우선</th></tr>
+ <tr><td>업데이트까지 누름 수(열기→행)</td><td>2 (탭 기본)</td><td>3 (선택지+행)</td><td>2</td></tr>
+ <tr><td>매수·매도까지 누름 수</td><td>3 (탭+행, 마지막 탭 기억 시 2)</td><td>3</td><td>3 (기억 시 2)</td></tr>
+ <tr><td>첫 화면 글자/항목/스크롤</td><td>${g('A:upd')}</td><td>${g('B:home')}</td><td>${g('C:upd')}</td></tr>
+ <tr><td>업데이트 목록 화면</td><td>${g('A:upd')}</td><td>${g('B:upd')} (뒤로 포함)</td><td>${g('C:upd')} · 자산 추가 펼침 ${g('C:upd+more')}</td></tr>
+ <tr><td>매수·매도 목록 화면</td><td>${g('A:trade')}</td><td>${g('B:trade')} (뒤로 포함)</td><td>${g('C:trade')}</td></tr>
+ <tr><td>미보유 자산 행 노출</td><td>항상(회색)</td><td>2depth에서(회색)</td><td>펼칠 때만</td></tr>
+ <tr><td>선택지 의미 설명 필요</td><td>불필요(내용이 곧 설명)</td><td>필요(부제 2줄)</td><td>불필요</td></tr></table>`}
+setTimeout(()=>{table();},50);
+$('#h').addEventListener('change',()=>setTimeout(table,50));$('#own').addEventListener('change',()=>setTimeout(table,50));
+</script>
+</body>
+</html>
