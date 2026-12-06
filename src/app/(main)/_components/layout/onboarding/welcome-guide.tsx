@@ -135,7 +135,7 @@ export function WelcomeGuide({ allowTrial = false, skipHeroEnter = false }: { al
           onClick={() => setSecurityOpen((v) => !v)}
           aria-expanded={securityOpen}
           aria-controls="welcome-security-detail"
-          className="mt-1 inline-flex min-h-10 items-center gap-1 px-2 xl:-ml-2 text-sm text-muted-foreground hover:text-foreground motion-safe:active:scale-[0.96] transition-[color,transform]"
+          className="mt-1 inline-flex min-h-10 items-center gap-1 px-2 xl:-ml-2 text-sm text-muted-foreground hover:text-foreground tap tap-btn "
         >
           {securityOpen ? "접기" : "자세히 보기"}
           <ChevronDown aria-hidden className={`size-3.5 motion-safe:transition-transform duration-200 ${securityOpen ? "rotate-180" : ""}`} />
@@ -342,7 +342,7 @@ export function WelcomeInAppCta({ isIOS, primary = true }: { isIOS: boolean; pri
 
 // 등록 메뉴 행 공통(시트·팝오버) — 히트영역 44px, 동심 radius(rounded-md), scale 전환만(전체 속성 전환 금지)
 const ROW_CLASS =
-  "flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm text-popover-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset transition-[background-color,scale] motion-safe:active:scale-[0.98]";
+  "flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm text-popover-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset tap tap-card";
 
 /** 체험 복귀 등록 칸 제목·설명(#249) — 자산군 낱말 = 메뉴 행 라벨, 조사 확정(spec 4절). 5.198: 등록 버튼(주) 아래에 보인다 */
 export const WELCOME_PICK_COPY: Record<TrialExitAsset, { title: string; desc: string }> = {

@@ -61,7 +61,7 @@ export function PatternSection({ pattern, last, onOpen, go = 0, onThree }: { pat
   const toggle = () => { const n = !open; setOpen(n); if (n) onOpen?.(); };
   return (
     <div ref={rootRef} data-testid="invest-pattern" className="scroll-mt-14 mt-4 border-t border-border/60 pt-1 xl:mt-0 xl:border-t-0">
-      <button type="button" aria-expanded={open} aria-controls="invest-pattern-panel" data-testid="pattern-button" onClick={toggle} className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-transform active:scale-[0.99]">
+      <button type="button" aria-expanded={open} aria-controls="invest-pattern-panel" data-testid="pattern-button" onClick={toggle} className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap-row">
         <span><b className="block text-base font-semibold text-balance break-keep">{PATTERN_TITLE}</b><small className="block text-xs font-normal leading-snug text-muted-foreground">결과를 알 수 있는 해까지 세어 표로 모았어요</small></span>
         <ChevronDown aria-hidden className={`size-5 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
@@ -107,7 +107,7 @@ export function PatternSection({ pattern, last, onOpen, go = 0, onThree }: { pat
           {/* 5.142: 금리 방향 정의 1문장(용어 사전과 같은 문장) + 세 지수 표 링크 1줄. 결론·표·계산은 그대로 */}
           <p data-testid="pattern-rate-def" className="mt-2 text-xs leading-relaxed text-muted-foreground text-pretty break-keep">{TERMS.rateDir.def}</p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground text-pretty break-keep" data-testid="pattern-note">{patternNote(last)}</p>
-          {onThree && <button type="button" data-testid="pattern-link-three" onClick={onThree} className="inline-flex min-h-10 items-center rounded-sm text-sm font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-transform motion-safe:active:scale-[0.98]">{A2_TEXT.linkThree} <span aria-hidden className="ml-1">›</span></button>}
+          {onThree && <button type="button" data-testid="pattern-link-three" onClick={onThree} className="inline-flex min-h-10 items-center rounded-sm text-sm font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-card">{A2_TEXT.linkThree} <span aria-hidden className="ml-1">›</span></button>}
         </div>
       </div>
     </div>

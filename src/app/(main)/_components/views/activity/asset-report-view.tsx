@@ -731,7 +731,7 @@ export function AssetReportView() {
                             type="button"
                             aria-label={`${l.name} 대출 수정`}
                             onClick={() => window.dispatchEvent(new CustomEvent("trigger-edit-loan", { detail: { id: l.id } }))}
-                            className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2.5 text-sm text-left hover:bg-muted/40 active:scale-[0.98] transition-[background-color,transform] duration-150"
+                            className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2.5 text-sm text-left hover:bg-muted/40 tap-row duration-150"
                           >
                             {/* 이름만 말줄임하고 이율·뱃지는 shrink-0 + wrap — 좁은 폭에서 "부동산 연결" 어포던스가 잘려 사라지던 문제 방지 */}
                             <span className="min-w-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-muted-foreground">

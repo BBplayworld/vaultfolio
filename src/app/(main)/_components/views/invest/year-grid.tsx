@@ -102,7 +102,7 @@ function FragmentRow({ rowLabel, k, decs, first, last, view, period, sel, onKey,
             aria-label={`${Y}년 ${fmtPct(r)}${on ? ", 선택됨" : ""}`}
             onClick={() => onSel(Y)} onKeyDown={(e) => onKey(e, Y)}
             style={{ background: near0 ? "var(--secondary)" : `rgb(var(${r > 0 ? "--gp" : "--gl"}) / ${gridAlpha(r).toFixed(3)})`, boxShadow: shadow }}
-            className="h-10 min-w-0 text-xs font-semibold tabular-nums text-foreground outline-none motion-safe:transition-[box-shadow,transform] motion-safe:duration-100 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
+            className="h-10 min-w-0 text-xs font-semibold tabular-nums text-foreground outline-none motion-safe:duration-100 tap tap-btn focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
           >{f1(r)}</button>
         );
       })}

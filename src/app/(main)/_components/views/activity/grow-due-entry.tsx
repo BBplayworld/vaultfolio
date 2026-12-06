@@ -36,7 +36,7 @@ export function GrowDueEntry({ name, text, labelKey, at, className = "" }: {
       data-at={at}
       aria-label={`${name} ${text.replace(" · ", ", ")}, 점검 한 장 열기`}
       onClick={open}
-      className={`flex min-h-10 w-full items-center gap-1 rounded-lg bg-foreground/6 py-2 pl-3 pr-2 text-left text-sm outline-none hover:bg-foreground/9 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-safe:transition-[transform,background-color] motion-safe:duration-150 ${className}`}
+      className={`flex min-h-10 w-full items-center gap-1 rounded-lg bg-foreground/6 py-2 pl-3 pr-2 text-left text-sm outline-none hover:bg-foreground/9 focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-card motion-safe:duration-150 ${className}`}
     >
       <span className={`min-w-0 flex-1 text-pretty break-keep ${DUE_TEXT}`}>{text}</span>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />

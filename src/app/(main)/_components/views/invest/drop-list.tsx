@@ -110,7 +110,7 @@ export function DropList({
                 <div key={k} data-testid="drop-row" className={`rounded-xl transition-colors duration-150 ${open ? "bg-secondary" : ""}`}>
                   <button
                     type="button" data-k={k} aria-expanded={open} onClick={() => onSelect(inlineDetail && sel === k ? null : k)}
-                    className={`relative block min-h-14 w-full rounded-xl px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-transform active:scale-[0.99] ${hl ? "ring-2 ring-brand ring-inset" : ""}`}
+                    className={`relative block min-h-14 w-full rounded-xl px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap-row ${hl ? "ring-2 ring-brand ring-inset" : ""}`}
                   >
                     <div className="flex min-h-[22px] items-center justify-between gap-2">
                       <span className="min-w-0 text-base font-semibold break-keep">{e.name}{e.ongoing && <span className="ml-1.5 rounded-md border border-dashed px-1.5 text-xs font-semibold text-muted-foreground" style={{ borderColor: C.ink2 }}>진행 중</span>}</span>

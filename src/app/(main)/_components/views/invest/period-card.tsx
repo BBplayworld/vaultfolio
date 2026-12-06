@@ -124,7 +124,7 @@ export function PeriodCard({ view, period, onChange, question, ratioLink, mine, 
       <div className="mb-3 flex flex-wrap items-baseline gap-x-2"><h3 data-testid="invest-sec3-title" className="text-base font-bold">{view.label} 기간 수익률</h3><small className="text-xs text-muted-foreground">그해 말에 넣었다면</small></div>
       <div role="group" aria-label="기간 길이" data-testid="period-presets" className="flex gap-1.5">
         {presets.map((p) => { const on = ey === view.last && sy === view.last - p.years; return (
-          <button key={p.key} type="button" aria-pressed={on} onClick={() => set(view.last - p.years, view.last)} className={`h-10 flex-1 rounded-xl text-sm font-semibold outline-none transition-[background-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.96] ${on ? "bg-brand/15 text-brand dark:text-indigo-300" : `bg-secondary ${LAYER_GHOST_DARK} text-muted-foreground`}`}>{p.label}</button>
+          <button key={p.key} type="button" aria-pressed={on} onClick={() => set(view.last - p.years, view.last)} className={`h-10 flex-1 rounded-xl text-sm font-semibold outline-none duration-150 focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-btn ${on ? "bg-brand/15 text-brand dark:text-indigo-300" : `bg-secondary ${LAYER_GHOST_DARK} text-muted-foreground`}`}>{p.label}</button>
         ); })}
       </div>
       <div className="mt-2.5 flex gap-2">

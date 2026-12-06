@@ -270,7 +270,7 @@ export function RatioPreview() {
             onClick={() => fileRef.current?.click()}
             className={cn(
               "flex min-h-40 w-full flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-brand/30 bg-brand/5 p-6 text-center",
-              "motion-safe:transition-colors active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background outline-none",
+              "motion-safe:transition-colors tap-row focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background outline-none",
               "[@media(hover:hover)]:hover:border-brand/60 [@media(hover:hover)]:hover:bg-brand/10",
               (loading || blocked) && "cursor-not-allowed opacity-50",
             )}

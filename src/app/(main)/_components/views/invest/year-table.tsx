@@ -29,7 +29,7 @@ export function YearTable({ view, onOpen }: { view: IndexView; onOpen?: () => vo
     <div data-testid="invest-table" className="mt-4 border-t border-border/60 px-0 pt-1 xl:mt-0 xl:border-t-0">
       <button
         type="button" id="yearly-table-button" aria-expanded={open} aria-controls="yearly-table-panel" onClick={toggle}
-        className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-transform active:scale-[0.99]"
+        className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap-row"
       >
         <span><b className="block text-base font-semibold">연도별 표</b><small className="block text-xs font-normal leading-snug text-muted-foreground"><span className="md:hidden">해를 누르면 나머지 값이 나와요</span><span className="hidden md:inline">{TABLE_HINT}</span></small></span>
         <ChevronDown aria-hidden className={`size-5 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />

@@ -37,7 +37,7 @@ function Chips({ years, label, yr, onYear }: { years: number[]; label: string; y
           <button
             key={y} ref={(el) => { refs.current[i] = el; }} type="button" aria-pressed={on} aria-label={`${y}년`} tabIndex={i === focusIdx ? 0 : -1} data-testid={`a1-chip-${y}`}
             onClick={() => onYear(on ? null : y)}
-            className={`relative h-8 rounded-full text-sm tabular-nums outline-none after:absolute after:-inset-y-1 after:inset-x-0 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[color,background-color,scale] motion-safe:duration-150 motion-safe:active:scale-[0.96] ${on ? "bg-foreground font-semibold text-background" : `bg-secondary ${LAYER_GHOST_DARK} text-foreground`}`}
+            className={`relative h-8 rounded-full text-sm tabular-nums outline-none after:absolute after:-inset-y-1 after:inset-x-0 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:duration-150 tap tap-btn ${on ? "bg-foreground font-semibold text-background" : `bg-secondary ${LAYER_GHOST_DARK} text-foreground`}`}
           >
             {y}
           </button>
@@ -65,7 +65,7 @@ export function ThreeA1({ views, yr, onYear }: { views: ThreeViews; yr: number |
             <div key={r.id} className={k ? "border-t border-border/60" : ""}>
               <button
                 type="button" aria-expanded={isOpen} aria-controls={id} data-testid={`a1-row-${k}`} onClick={() => setOpen(isOpen ? -1 : k)}
-                className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-2 rounded-xl px-2 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-transform motion-safe:active:scale-[0.99]"
+                className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-2 rounded-xl px-2 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap-row"
               >
                 <span className="font-medium text-pretty break-keep"><NoBreak text={r.label} phrases={ROW_PHRASES} /></span>
                 <span className="font-bold tabular-nums">{THREE_TEXT.rowValue(r.years.length)}</span>
@@ -198,7 +198,7 @@ export function ThreeA2({ data, views, go = 0, onBasis, onPattern }: { data: Mar
       <FoldNote label={A2_TEXT.defLabel} testId="a2-info">
         <p data-testid="a2-def" className="mt-1 text-xs leading-relaxed text-muted-foreground text-pretty break-keep">{A2_TEXT.def(basis, { rateFrom: data.rate.us.from, spreadFrom: spreadFirstMonth(data) })}</p>
       </FoldNote>
-      <button type="button" data-testid="a2-link-pattern" onClick={onPattern} className="inline-flex min-h-10 items-center rounded-sm text-sm font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-transform motion-safe:active:scale-[0.98]">{A2_TEXT.linkPattern} <span aria-hidden className="ml-1">›</span></button>
+      <button type="button" data-testid="a2-link-pattern" onClick={onPattern} className="inline-flex min-h-10 items-center rounded-sm text-sm font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-card">{A2_TEXT.linkPattern} <span aria-hidden className="ml-1">›</span></button>
     </section>
   );
 }
@@ -214,7 +214,7 @@ export function ThreeA3({ data, views, onOpen }: { data: MarketHistoryData; view
   const COLS = "grid grid-cols-3 md:grid-cols-[minmax(0,1fr)_repeat(3,7.5rem)]";
   return (
     <section data-testid="three-a3" className={CARD}>
-      <button type="button" aria-expanded={open} aria-controls={id} data-testid="a3-button" onClick={() => { const o = !open; setOpen(o); if (o) onOpen?.(); }} className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-transform motion-safe:active:scale-[0.99]">
+      <button type="button" aria-expanded={open} aria-controls={id} data-testid="a3-button" onClick={() => { const o = !open; setOpen(o); if (o) onOpen?.(); }} className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap-row">
         <span className="min-w-0"><span className="mb-1 block text-xs text-muted-foreground text-balance break-keep">{A3_TEXT.q}</span><span className="block text-base font-bold">{A3_TEXT.title}</span></span>
         <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
@@ -258,7 +258,7 @@ export function ThreeMine({ split, onOpen }: { split: RegionSplit; onOpen: () =>
   return (
     <button
       type="button" data-testid="invest-mine-split" onClick={onOpen} aria-label={`내 주식 ${seg.join(" ")}, 주식 X-Ray 지역 보기`}
-      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl bg-card px-4 py-1 text-left text-sm font-medium shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-transform motion-safe:active:scale-[0.98] dark:shadow-none xl:col-span-2 xl:row-start-1"
+      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl bg-card px-4 py-1 text-left text-sm font-medium shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-card dark:shadow-none xl:col-span-2 xl:row-start-1"
     >
       <span className="break-keep tabular-nums">내 주식{" "}{seg.map((t, i) => <span key={t}>{i > 0 && <span aria-hidden>{i === 1 ? "·" : " · "}</span>}<b className="whitespace-nowrap font-semibold">{t}</b></span>)}</span>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />

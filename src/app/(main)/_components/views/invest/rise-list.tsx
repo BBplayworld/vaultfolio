@@ -73,7 +73,7 @@ export function RiseList({
           const open = selYear === r.y, recEnd = r.recessionEndMonth != null;
           return (
             <div key={r.y} data-testid="rise-row" className={`rounded-xl transition-colors duration-150 ${open ? "bg-secondary" : ""}`}>
-              <button type="button" aria-expanded={open} onClick={() => onSelect(inlineDetail && open ? null : r.y)} className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-transform active:scale-[0.99]">
+              <button type="button" aria-expanded={open} onClick={() => onSelect(inlineDetail && open ? null : r.y)} className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap-row">
                 <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <span className="text-base font-semibold tabular-nums">{r.y}년</span>
                   <span className="text-sm font-semibold tabular-nums text-rose-600 dark:text-rose-400">{fmtPct(r.ret)}</span>
@@ -87,7 +87,7 @@ export function RiseList({
         })}
       </div>
       {limit && !all && rows.length > limit && (
-        <button type="button" data-testid="rise-more" onClick={() => { setAll(true); onMore?.(); }} className={`mt-1 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-secondary ${LAYER_GHOST_DARK} text-sm font-semibold text-muted-foreground outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98]`}>나머지 {rows.length - limit}개 더 보기</button>
+        <button type="button" data-testid="rise-more" onClick={() => { setAll(true); onMore?.(); }} className={`mt-1 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-secondary ${LAYER_GHOST_DARK} text-sm font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-card`}>나머지 {rows.length - limit}개 더 보기</button>
       )}
     </div>
   );

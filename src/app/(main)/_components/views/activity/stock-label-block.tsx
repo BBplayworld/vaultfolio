@@ -241,7 +241,7 @@ function PlanEditor({ row, plan, cycleMonths, open, onOpen, onSave, pct = true, 
         data-testid="grow-plan-summary"
         aria-expanded={false}
         onClick={() => onOpen(true)}
-        className="grid min-h-11 w-full grid-cols-[auto_minmax(0,1fr)_0.875rem] items-center gap-x-2 rounded-lg bg-background px-3 text-left text-sm shadow-[inset_0_0_0_1px] shadow-foreground/14 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-safe:transition-transform"
+        className="grid min-h-11 w-full grid-cols-[auto_minmax(0,1fr)_0.875rem] items-center gap-x-2 rounded-lg bg-background px-3 text-left text-sm shadow-[inset_0_0_0_1px] shadow-foreground/14 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-card "
       >
         <span className="whitespace-nowrap font-bold">{summary ? "다시 볼 조건" : "다시 볼 조건 정하기"}</span>
         <span className="truncate text-right text-muted-foreground tabular-nums">
@@ -378,7 +378,7 @@ export function ReviewSheet({ row, labels, nowMs, planOpen, onPlanOpen, onChoose
                     onChoose(row, choice);
                     if (planHasContent && (choice === "keep" || choice === "none")) toast(PLAN_DROP_TOAST);
                   }}
-                  className={`flex min-h-11 items-center justify-center rounded-lg px-1 text-sm font-semibold leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[transform,background-color] motion-safe:duration-150 ${done ? "cursor-default bg-transparent text-muted-foreground shadow-[inset_0_0_0_1px] shadow-border" : "bg-muted hover:bg-muted/80 active:scale-[0.96]"}`}
+                  className={`flex min-h-11 items-center justify-center rounded-lg px-1 text-sm font-semibold leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:duration-150 ${done ? "cursor-default bg-transparent text-muted-foreground shadow-[inset_0_0_0_1px] shadow-border" : "bg-muted hover:bg-muted/80 tap tap-btn"}`}
                 >
                   <span className="inline-flex items-center gap-1 whitespace-nowrap">{done && <Check aria-hidden className="size-3.5" />}{done ? "오늘 점검함" : text}</span>
                 </button>
@@ -786,7 +786,7 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
                   aria-expanded={openAxis === a.value}
                   aria-label={filtered ? `${activeFilter.label} 거르기 해제` : `${a.label}별로 보기`}
                   onClick={() => onAxis(a.value)}
-                  className={`relative inline-flex min-h-9 min-w-0 items-center justify-center gap-0.5 rounded-md px-1 text-sm outline-none after:absolute after:inset-x-0 after:-inset-y-0.5 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.96] motion-safe:transition-[transform,background-color] motion-safe:duration-150 max-[360px]:text-xs ${
+                  className={`relative inline-flex min-h-9 min-w-0 items-center justify-center gap-0.5 rounded-md px-1 text-sm outline-none after:absolute after:inset-x-0 after:-inset-y-0.5 focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-btn motion-safe:duration-150 max-[360px]:text-xs ${
                     filtered ? "bg-foreground font-bold text-card" : openAxis === a.value ? "bg-foreground/15 font-semibold text-foreground" : "text-muted-foreground"
                   }`}
                 >

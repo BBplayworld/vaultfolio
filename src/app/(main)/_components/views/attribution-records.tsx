@@ -18,7 +18,7 @@ export function AttributionRecordList({ records, className = "" }: { records: At
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="-mx-2 inline-flex min-h-10 items-center gap-1 px-2 text-sm text-muted-foreground hover:text-foreground motion-safe:active:scale-[0.96] transition-[color,transform]"
+        className="-mx-2 inline-flex min-h-10 items-center gap-1 px-2 text-sm text-muted-foreground hover:text-foreground tap tap-btn "
       >
         기록 내역 {records.length}건
         <ChevronDown className={`size-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />

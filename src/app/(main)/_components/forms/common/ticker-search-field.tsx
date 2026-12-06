@@ -229,7 +229,7 @@ export function TickerSearchField({
                     data-ticker={r.ticker}
                     onClick={() => select(r)}
                     onMouseEnter={() => setActiveIndex(i)}
-                    className={`flex min-h-12 w-full flex-col justify-center rounded-sm px-3 py-1.5 text-left motion-safe:animate-in motion-safe:fade-in duration-150 motion-safe:active:scale-[0.98] ${i === activeIndex ? "bg-muted" : "hover:bg-muted/60"}`}
+                    className={`flex min-h-12 w-full flex-col justify-center rounded-sm px-3 py-1.5 text-left motion-safe:animate-in motion-safe:fade-in duration-150 tap-row ${i === activeIndex ? "bg-muted" : "hover:bg-muted/60"}`}
                   >
                     <span className="block truncate text-sm font-medium text-foreground" title={r.name}>{r.name}</span>
                     <span className="block truncate text-xs tabular-nums text-muted-foreground">{r.ticker} · {r.market || marketFallback}</span>

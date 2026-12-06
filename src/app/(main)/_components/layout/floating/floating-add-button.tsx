@@ -279,7 +279,7 @@ export function FloatingAddButton() {
     <button
       onClick={() => openSheet()}
       className="w-full max-w-xs flex items-center justify-center gap-2 rounded-xl
-      py-3 text-base font-bold active:scale-[0.98] transition-colors
+      py-3 text-base font-bold tap tap-card transition-colors
       bg-brand/10 text-foreground/90 hover:bg-brand/20 focus-visible:ring-2 focus-visible:ring-ring"
       aria-label="자산 업데이트"
       data-tutorial="tutorial-fab"
@@ -305,7 +305,7 @@ export function FloatingAddButton() {
             <button
               onClick={() => openSheet()}
               className="w-full max-w-[240px] flex items-center justify-center gap-1.5 rounded-xl
-              py-2.5 text-sm font-bold active:scale-[0.98] transition-colors
+              py-2.5 text-sm font-bold tap tap-card transition-colors
               bg-brand/10 text-foreground hover:bg-brand/20 focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="자산 업데이트"
               data-tutorial="tutorial-fab"
@@ -373,7 +373,7 @@ export function FloatingAddButton() {
             {isMobile && (
               <SheetClose
                 aria-label="닫기"
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-hidden active:scale-[0.96] motion-safe:transition-[background-color,scale]"
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-hidden tap tap-btn "
               >
                 <X className="size-5" aria-hidden="true" />
               </SheetClose>
@@ -411,7 +411,7 @@ export function FloatingAddButton() {
                       key={type}
                       type="button"
                       data-testid={`trade-chip-${type}`}
-                      className={`h-10 min-w-10 rounded-full bg-background text-sm font-semibold hover:bg-accent ${LAYER_GHOST_DARK} active:scale-[0.96] motion-safe:transition-[background-color,scale]`}
+                      className={`h-10 min-w-10 rounded-full bg-background text-sm font-semibold hover:bg-accent ${LAYER_GHOST_DARK} tap tap-btn `}
                       onClick={() => startTrade(type)}
                     >
                       {chip}
@@ -436,7 +436,7 @@ export function FloatingAddButton() {
                           data-resync-first={homeView.firstTodo === row.type ? "true" : undefined}
                           aria-label={`${label}, ${row.sub}${row.stale ? ", 오래됨" : ""}`}
                           onClick={() => handleRowClick(row.type)}
-                          className={`relative flex min-h-[52px] w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] active:scale-[0.98] motion-safe:transition-[background-color,scale] ${i > 0 ? "before:absolute before:top-0 before:right-0 before:left-11 before:h-px before:bg-border/40 dark:before:left-14 dark:before:bg-white/7" : ""}`}
+                          className={`relative flex min-h-[52px] w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap tap-card ${i > 0 ? "before:absolute before:top-0 before:right-0 before:left-11 before:h-px before:bg-border/40 dark:before:left-14 dark:before:bg-white/7" : ""}`}
                         >
                           <span className={`inline-flex shrink-0 text-primary ${LAYER_TILE_DARK}`} style={{ "--tile": ASSET_TILE_COLOR[row.type] } as React.CSSProperties}>
                             <Icon className="size-5" aria-hidden="true" />
@@ -478,13 +478,13 @@ export function FloatingAddButton() {
                   {homeView.add.map((t) => {
                     const { label, icon: Icon, asset } = ROW_META[t];
                     return (
-                      <button key={t} type="button" data-testid={`add-chip-${t}`} onClick={() => handleHoldingsClick(asset)} className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm font-medium hover:bg-accent ${LAYER_GHOST_DARK} active:scale-[0.96] motion-safe:transition-[background-color,scale]`}>
+                      <button key={t} type="button" data-testid={`add-chip-${t}`} onClick={() => handleHoldingsClick(asset)} className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm font-medium hover:bg-accent ${LAYER_GHOST_DARK} tap tap-btn `}>
                         <Icon className="size-4" aria-hidden="true" />
                         {label}
                       </button>
                     );
                   })}
-                  <button type="button" data-testid="add-chip-yearly" onClick={() => handleHoldingsClick("yearly-net-asset")} className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm font-medium hover:bg-accent ${LAYER_GHOST_DARK} active:scale-[0.96] motion-safe:transition-[background-color,scale]`}>
+                  <button type="button" data-testid="add-chip-yearly" onClick={() => handleHoldingsClick("yearly-net-asset")} className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm font-medium hover:bg-accent ${LAYER_GHOST_DARK} tap tap-btn `}>
                     <History className="size-4" aria-hidden="true" />
                     과거 순자산 기록
                   </button>

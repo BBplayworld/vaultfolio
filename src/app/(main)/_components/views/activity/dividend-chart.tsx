@@ -145,7 +145,7 @@ function ReceivedChip({ label, amount, testId, month }: { label: string; amount?
         e.currentTarget.focus(); // 클릭으로 포커스가 가지 않는 브라우저에서도 닫힌 뒤 이 칩으로 돌아오게
         dispatchAddCashTx(undefined, { dividend: true });
       }}
-      className={`relative inline-flex h-[1lh] cursor-pointer items-center gap-1 rounded-full bg-secondary ${LAYER_GHOST_DARK} px-2 align-top text-muted-foreground whitespace-nowrap outline-none after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-[''] hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-brand/40 motion-safe:transition-[background-color,scale] motion-safe:duration-150 motion-safe:active:scale-[0.96]`}
+      className={`relative inline-flex h-[1lh] cursor-pointer items-center gap-1 rounded-full bg-secondary ${LAYER_GHOST_DARK} px-2 align-top text-muted-foreground whitespace-nowrap outline-none after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-[''] hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-brand/40 motion-safe:duration-150 tap tap-btn`}
     >
       <PenLine className="size-3.5 shrink-0" aria-hidden />
       {label}
@@ -231,7 +231,7 @@ export function DividendCard({ isActive = true }: { isActive?: boolean }) {
                     type="button"
                     data-testid="dividend-month-badge"
                     onClick={() => setSelectedMonth(undefined)}
-                    className="relative z-10 h-6 justify-self-start cursor-pointer overflow-visible px-2.5 text-xs after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] hover:bg-accent focus-visible:border-brand focus-visible:ring-[3px] focus-visible:ring-brand/40 motion-safe:transition-[transform,background-color,box-shadow] motion-safe:active:scale-[0.96] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
+                    className="relative z-10 h-6 justify-self-start cursor-pointer overflow-visible px-2.5 text-xs after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] hover:bg-accent focus-visible:border-brand focus-visible:ring-[3px] focus-visible:ring-brand/40 tap tap-btn motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
                   >
                     {selectedMonth}월 · 전체 보기 ×
                   </button>

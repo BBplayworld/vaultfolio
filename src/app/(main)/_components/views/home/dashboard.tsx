@@ -322,7 +322,7 @@ export function netWorthComposeKind(
   return null;
 }
 
-const COMPOSE_BTN = "relative rounded-sm px-0.5 text-sm leading-5 font-medium whitespace-nowrap text-brand dark:text-indigo-300 hover:text-brand/80 dark:hover:text-indigo-200 active:scale-[0.96] motion-safe:transition-[color,scale] motion-safe:duration-150 after:absolute after:content-[''] after:-inset-x-2 after:-top-1.5 after:-bottom-3.5";
+const COMPOSE_BTN = "relative rounded-sm px-0.5 text-sm leading-5 font-medium whitespace-nowrap text-brand dark:text-indigo-300 hover:text-brand/80 dark:hover:text-indigo-200 tap tap-btn motion-safe:duration-150 after:absolute after:content-[''] after:-inset-x-2 after:-top-1.5 after:-bottom-3.5";
 
 /** 홈 필터 자리 블록(#250) — 순자산이 금융 1종만 더한 값이라는 사실 + 허브와 같은 추가 시트 진입 */
 export function HomeCompose({ kind }: { kind: "stocks" | "crypto" }) {
@@ -810,7 +810,7 @@ export function WeekTrendCard({ snapshots }: { snapshots: DailyAssetSnapshot[] }
   return (
     <Root
       {...rootProps}
-      className={`block w-full rounded-lg bg-brand/[0.03] px-4 py-3 text-left space-y-2.5 ${clickable ? "transition-[background-color,scale] hover:bg-brand/[0.06] active:scale-[0.98]" : ""}`}
+      className={`block w-full rounded-lg bg-brand/[0.03] px-4 py-3 text-left space-y-2.5 ${clickable ? "hover:bg-brand/[0.06] tap tap-card" : ""}`}
     >
       <div className="flex w-full items-center gap-1.5">
         <p data-testid="home-week-title" className="text-sm font-semibold text-muted-foreground">{weekTrendTitle(snapshots)}</p>
@@ -858,7 +858,7 @@ function DrillDownRow({ children, onClick }: { children: ReactNode; onClick: () 
     <button
       type="button"
       onClick={onClick}
-      className="w-full flex items-center justify-between gap-2 text-left text-muted-foreground text-sm py-2.5 rounded-lg hover:text-foreground transition-colors active:scale-[0.99]"
+      className="w-full flex items-center justify-between gap-2 text-left text-muted-foreground text-sm py-2.5 rounded-lg hover:text-foreground transition-colors tap-row"
     >
       <span className="min-w-0 text-pretty">{children}</span>
       <ChevronRight className="size-4 shrink-0" />
@@ -900,8 +900,8 @@ export function DrillDownLinks({ links, onNavigate }: { links: DrillLink[]; onNa
           onClick={() => onNavigate(l.tab)}
           className={
             single
-              ? "w-full flex items-center justify-between gap-2 text-left text-muted-foreground text-sm py-2.5 rounded-md hover:text-foreground transition-[color,scale] active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring/50 outline-none"
-              : "inline-flex items-center gap-0.5 py-2.5 pr-2 last:pr-0 text-sm text-muted-foreground rounded-md hover:text-foreground transition-[color,scale] active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring/50 outline-none"
+              ? "w-full flex items-center justify-between gap-2 text-left text-muted-foreground text-sm py-2.5 rounded-md hover:text-foreground tap tap-btn focus-visible:ring-2 focus-visible:ring-ring/50 outline-none"
+              : "inline-flex items-center gap-0.5 py-2.5 pr-2 last:pr-0 text-sm text-muted-foreground rounded-md hover:text-foreground tap tap-btn focus-visible:ring-2 focus-visible:ring-ring/50 outline-none"
           }
         >
           <span className="min-w-0 text-pretty">

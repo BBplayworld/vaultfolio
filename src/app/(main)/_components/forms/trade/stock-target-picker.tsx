@@ -50,7 +50,7 @@ interface StockTargetPickerProps {
 export function StockTargetPicker({ candidates, value, onChange, allowNew, defaultCategory, defaultBroker = "", allowedCategories }: StockTargetPickerProps) {
   const isNew = value?.kind === "new";
   const cardClass = (selected: boolean) =>
-    `flex w-full min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-[background-color,box-shadow] motion-safe:active:scale-[0.96] ${selected ? "bg-card shadow-sm ring-2 ring-brand" : `bg-muted/40 hover:bg-muted/70 ${LAYER_ACTION_DARK}`
+    `flex w-full min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-[background-color,box-shadow] tap tap-btn ${selected ? "bg-card shadow-sm ring-2 ring-brand" : `bg-muted/40 hover:bg-muted/70 ${LAYER_ACTION_DARK}`
     }`;
 
   return (

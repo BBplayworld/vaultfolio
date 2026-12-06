@@ -844,7 +844,7 @@ function UploadStep({ failedRemoved, shots, running, remaining, resolved, existi
             setDragOver(false);
             onFiles(e.dataTransfer.files);
           }}
-          className={`flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-xl p-6 text-center transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-50 ${dragOver ? "bg-muted/70" : "bg-muted/40 hover:bg-muted/60"}`}
+          className={`flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-xl p-6 text-center duration-150 tap tap-card disabled:opacity-50 ${dragOver ? "bg-muted/70" : "bg-muted/40 hover:bg-muted/60"}`}
         >
           <ImagePlus className="size-6 text-muted-foreground" aria-hidden />
           <span className="text-sm font-medium text-balance break-keep">{initialBroker ?? T.broker} 보유 {T.item} 화면을 골라 주세요</span>

@@ -39,7 +39,7 @@ export function ExchangeTotalsBlock({ crypto }: { crypto: Crypto[] }) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={toggle}
-        className="flex min-h-10 w-full items-center gap-1.5 px-4 py-2.5 text-left motion-safe:transition-transform duration-150 active:scale-[0.99]"
+        className="flex min-h-10 w-full items-center gap-1.5 px-4 py-2.5 text-left duration-150 tap-row"
       >
         <span className="text-sm font-semibold">거래소별</span>
         <span className="text-sm text-muted-foreground">· {rows.length}곳</span>

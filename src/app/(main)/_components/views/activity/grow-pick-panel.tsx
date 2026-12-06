@@ -302,7 +302,7 @@ export function OwnValueBox({ row, onEdit }: { row: BoardRow; onEdit: (row: Boar
           data-testid="grow-value-edit"
           aria-label={`${row.name} ${word} 고치기`}
           onClick={(e) => { focusBackAfterDialog(e.currentTarget); onEdit(row); }}
-          className="ml-auto inline-flex min-h-10 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg bg-muted pr-2.5 pl-3 text-sm font-semibold outline-none hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.96] motion-safe:transition-[transform,background-color] motion-safe:duration-150"
+          className="ml-auto inline-flex min-h-10 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg bg-muted pr-2.5 pl-3 text-sm font-semibold outline-none hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-btn motion-safe:duration-150"
         >
           {word} 고치기 <ChevronRight aria-hidden className="size-3.5 text-muted-foreground" />
         </button>

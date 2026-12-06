@@ -863,7 +863,7 @@ export function TradeInput() {
                           type="button"
                           data-testid="fill-current-price"
                           aria-label="현재가를 단가에 넣기"
-                          className="-mx-1 -my-2 inline-flex min-h-10 items-center px-1 text-primary underline motion-safe:transition-transform active:scale-[0.96]"
+                          className="-mx-1 -my-2 inline-flex min-h-10 items-center px-1 text-primary underline tap tap-btn"
                           onClick={() => field.onChange(fillPrice)}
                         >
                           현재가 넣기
