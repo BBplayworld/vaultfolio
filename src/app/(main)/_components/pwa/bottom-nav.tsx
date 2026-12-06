@@ -159,7 +159,7 @@ export function BottomNav() {
                     </span>
                   ) : (
                     <span
-                      className={`grid size-7 place-items-center motion-safe:transition-[color] ${popId === id ? "nav-pop" : ""} ${isActive ? "" : "text-muted-foreground"}`}
+                      className={`grid size-8 place-items-center motion-safe:transition-[color] ${popId === id ? "nav-pop" : ""} ${isActive ? "" : "text-muted-foreground"}`}
                       style={isActive ? { color: MAIN_PALETTE[0] } : undefined}
                       onAnimationEnd={() => setPopId(null)}
                     >

@@ -16,7 +16,9 @@ function useSegmentUnderline(groupRef: RefObject<HTMLDivElement>, ulRef: RefObje
     const b = g.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
     if (!b) { ul.style.visibility = "hidden"; return; }
     ul.style.visibility = "";
-    const pos = `${b.offsetLeft + b.offsetWidth / 2 - 8}px ${b.offsetTop + b.offsetHeight - 7}px`;
+    // 칸 높이 32 미만(인증카드 등 28px 소형)은 글자와 ≥3px 띄우려고 하단 오프셋 2px, 그 외 5px
+    const bottom = b.offsetHeight < 32 ? 2 : 5;
+    const pos = `${b.offsetLeft + b.offsetWidth / 2 - 8}px ${b.offsetTop + b.offsetHeight - bottom - 2}px`;
     if (!placed.current) {
       ul.style.transition = "none";
       ul.style.translate = pos;

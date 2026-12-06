@@ -94,3 +94,10 @@ describe("그 밖의 세그먼트 4곳 — 정적 언더라인 + 누름 공용 �
     expect(read("components/ui/tabs.tsx")).toContain("SEGMENT_TABS_UL_DARK");
   });
 });
+
+describe("소형(<32px) 칸 언더라인은 글자와 ≥3px 간격(하단 오프셋 2px)", () => {
+  const s2 = read(C + "layout/ui/inline-selector.tsx");
+  it("칸 높이 32 미만이면 하단 오프셋 2, 아니면 5", () => {
+    expect(s2).toContain("b.offsetHeight < 32 ? 2 : 5");
+  });
+});

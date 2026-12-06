@@ -66,6 +66,10 @@ describe("#516 bottom-nav.tsx", () => {
     expect(nav).toContain("rounded-[26px]");
     expect(nav).toContain("min-h-[44px]");
   });
+  it("4칸 아이콘 래퍼 높이 32px(size-8) 통일 — 라벨 top 일치", () => {
+    expect(nav).toContain("grid size-8 place-items-center");
+    expect(nav).not.toContain("grid size-7 place-items-center");
+  });
   it("업데이트 칸은 brand 타일 유지, 채움 없음", () => {
     expect(nav).toContain("backgroundColor: MAIN_PALETTE[0]");
     expect(nav).not.toMatch(/update[^\n]*NavFillIcon/);
