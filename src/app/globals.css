@@ -70,6 +70,11 @@ These serve as the fallback; there is no separate default.css file. */
   --primary-foreground: oklch(0.985 0 0);
   /* 브랜드 액션 색 — 확인/제출 버튼·체크박스 공용. MAIN_PALETTE[0](config/theme.ts)과 동일 hex 유지 */
   --brand: #5b6fbf;
+  /* 장식 강조 3색(+하늘) — MAIN_PALETTE [0]·[9]·[3]·[1]과 같은 값(동기화 vitest). Hero 막대·잠금 링/PIN 점 전용, 신규 hex 0 */
+  --accent-blue: #5b6fbf;
+  --accent-sky: #4a7ab5;
+  --accent-yellow: #d6b72e;
+  --accent-red: #c0625a;
   --brand-foreground: #ffffff;
   /* 브랜드 심볼(C 레이어 S)·워드마크 색(#4.66 R3, R5 흑백화) — 심볼은 파비콘과 같은 순흑/순백, 워드마크는 한 단계 부드러운 톤 */
   --brand-logo: #111111;

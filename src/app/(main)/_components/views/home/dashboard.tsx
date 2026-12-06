@@ -426,6 +426,12 @@ export function NetAssetSummaryBox({
   return (
     <div className="space-y-4">
       <div className={`relative flex flex-col rounded-lg ${ASSET_THEME.primary.bgLight} px-4 py-4`}>
+        {/* 상단 좌측 2px 단색 막대(다크 한정, 장식) — 파랑 60·하늘 25·노랑 15. 금액 줄과 분리된 면, 빨강 없음 */}
+        <div data-testid="hero-accent-bar" aria-hidden="true" className="pointer-events-none absolute top-0 left-4 hidden h-0.5 w-10 overflow-hidden rounded-full dark:flex">
+          <span className="h-full w-[60%] bg-[var(--accent-blue)]" />
+          <span className="h-full w-[25%] bg-[var(--accent-sky)]" />
+          <span className="h-full w-[15%] bg-[var(--accent-yellow)]" />
+        </div>
         {/* 자산 성적표 미니 배지 — 성적표 화면이 기록해둔 최신 등급(재계산 없음)을 트로피+점수로
             압축 노출. hasRightSide(총자산/총부채 컬럼)와 자리가 겹치므로 그때는 생략(방어). */}
         {grade && !hasRightSide && onGradeClick && (

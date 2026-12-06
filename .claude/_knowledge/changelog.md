@@ -8,6 +8,9 @@
 ### 자산 업데이트 1단계 — 매수·매도 상단 이동·입력/가져오기 창 공용 셸 (issue-5.238, #509, risk:medium)
 - 공용 셸 `ModalShell`·`ModalFooter`(`components/ui/modal-shell.tsx`) 추가. 입력 10종 + 스크린샷 가져오기 6종을 머리 고정(제목·닫기 X 40×40)·본문만 스크롤·푸터 sticky(버튼 40px, 저장 `type=submit` 유지)·높이 `calc(100dvh-48px)` 이하로 통일. 하단 인셋 `var(--sa-bottom, env(safe-area-inset-bottom))`. `dialog.tsx` 기본값 diff 0
 - FAB 시트: 하단 sticky 거래 푸터 삭제, 보유 직행 목록 위에 `매수·매도 기록` 블록(칩 `주식·코인·현금·대출` 40px, 기존 거래 단계 행과 같은 dispatch를 `startTrade`로 공유). 시트 머리 고정·모바일 닫기 X·본문만 스크롤(`fab-sheet-body`)
+- (ui 검수 수정) ModalShell 푸터 하단=창 하단(본문 하단 padding 0·`-mb` 제거), 푸터 위 h-7 스크롤 페이드(`data-more`), 모바일(<640) 바닥 시트 `rounded-t-2xl`(데스크톱 중앙 다이얼로그 유지, `dialog.tsx` diff 0), `SheetContent closeLabel`(FAB PC 닫기 `닫기`)
+- **2단계(#511)**: FAB 첫 화면 단일 `home`(허브·`directList`·행 연필·`잔고 그대로…` 캡션·거래 단계 삭제). 제목 `자산 업데이트`, 블록 ①`매수·매도 기록`(항상) ②`지금 잔고로 맞추기`(보유분, 주식·코인·현금·대출·부동산·실물 고정 순서, `asset-row-*`, 맞춘 날·30일 이상/기록 없음 `stale-tag` `오래됨`, `이 기기에서 맞춘 날 기준`) ③`새로 추가`(미보유+과거 순자산) ④환율 1줄. 계산은 `lib/asset/update-sheet.ts`. 부동산·실물 행 = 기존 `trigger-edit-*`(1건 바로, 2건 이상 상세 탭). 맞춘 날: 거래 저장 5경로(주식 거래 입력·스크린샷·코인 거래 입력·현금 입출금·대출 상환/추가)가 `markCategoryRefreshed(cat,{notify:false})`(기존 키·필드, 연결 계좌 자동 차감·삭제는 미기록). GA `feature_use` `asset_update_open` → `자산 업데이트 열기`(열림 1회, 파라미터 0)
+- **#512 팔레트 3색 단색 A안**: `--accent-blue/sky/yellow/red`(MAIN_PALETTE [0][9][3][1]과 같은 값, 동기화 vitest). 다크 한정: 순자산 Hero 상단 2px×40px 단색 막대(파랑60·하늘25·노랑15), 잠금 자물쇠 44px 단색 링(파랑·노랑·빨강 1/3)·PIN 점(파랑·노랑·빨강·하늘). 그라데이션·blur 0, 신규 hex 0, 라이트 diff 0
 - 거래 스크린샷 2종 `다시 촬영` 버튼 outline → secondary(테두리 버튼 0 규약). 저장 스키마·키·동기화·서버 전송 diff 0. 허브·행 순서·문구는 2단계
 
 ## 2026-12-06 (5.237)
