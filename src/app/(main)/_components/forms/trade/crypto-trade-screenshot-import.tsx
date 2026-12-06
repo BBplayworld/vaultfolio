@@ -324,8 +324,8 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
               </Select>
             </div>
 
-            <label className="flex flex-row items-center gap-2 rounded-lg border p-3 cursor-pointer">
-              <Checkbox checked={reflectToHoldings} onCheckedChange={(v) => setReflectToHoldings(!!v)} />
+            <label className="flex flex-row items-start gap-2 border-t border-border/40 py-3 cursor-pointer">
+              <Checkbox className="mt-0.5" checked={reflectToHoldings} onCheckedChange={(v) => setReflectToHoldings(!!v)} />
               <div className="leading-none">
                 <span className="text-sm font-medium">보유 수량·평단에 반영</span>
                 <p data-testid="record-only-help" className="text-sm text-muted-foreground mt-0.5 break-keep text-pretty">

@@ -17,6 +17,7 @@ export function ScreenshotUploadRow({
   active = false,
   onDragOver,
   onDragLeave,
+  bleed = "3",
 }: {
   title: ReactNode;
   hint?: ReactNode;
@@ -30,9 +31,11 @@ export function ScreenshotUploadRow({
   active?: boolean;
   onDragOver?: () => void;
   onDragLeave?: () => void;
+  /** 모달 본문 가로 패딩에 맞춘 bleed — 기본 3(px-3), 풀너비 다이얼로그는 "5"(px-5). 아이콘이 본문 글자 시작선에 맞는다 */
+  bleed?: "3" | "5";
 }) {
   return (
-    <div className="-mx-3">
+    <div className={bleed === "5" ? "-mx-5" : "-mx-3"}>
       <button
         type="button"
         data-testid={testId}
@@ -41,7 +44,7 @@ export function ScreenshotUploadRow({
         onDrop={onDrop}
         onDragOver={(e) => { e.preventDefault(); onDragOver?.(); }}
         onDragLeave={onDragLeave}
-        className={`relative flex min-h-16 w-full items-center gap-4 border-y border-border/40 px-4 py-2 text-left tap-row ${disabled ? "cursor-not-allowed opacity-50" : active ? "bg-foreground/10" : "hover:bg-accent dark:hover:bg-foreground/[0.07]"}`}
+        className={`relative flex min-h-16 w-full items-center gap-4 border-y border-border/40 ${bleed === "5" ? "px-5" : "px-3"} py-2 text-left tap-row ${disabled ? "cursor-not-allowed opacity-50" : active ? "bg-foreground/10" : "hover:bg-accent dark:hover:bg-foreground/[0.07]"}`}
       >
         {isParsing ? (
           <>

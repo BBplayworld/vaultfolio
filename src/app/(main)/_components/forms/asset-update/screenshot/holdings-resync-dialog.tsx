@@ -832,6 +832,7 @@ function UploadStep({ failedRemoved, shots, running, remaining, resolved, existi
       {!full && (
         <ScreenshotUploadRow
           testId="resync-dropzone"
+          bleed="5"
           title={`${initialBroker ?? T.broker} 보유 ${T.item} 화면을 골라 주세요`}
           hint="최대 5장 · JPG, PNG, WEBP, HEIC · 장당 10MB"
           parsingText=""
