@@ -276,6 +276,10 @@
   - **변형(#4.90 홈 B 줄·패널)**: 포커스를 옮겨야 하는 펼침은 `visibility` 전환을 빼고 `inert`+`opacity`+`grid-rows`만 쓴다(열린 직후 프레임에 `visibility:hidden`이 남아 `focus()`가 안 들어감). 줄 쪽 히트 40px는 `py-2.5`+음수 마진(`-mt-1.5 -mb-2.5`)으로 레이아웃 높이 20px 유지, 접힘 시 마진도 같이 전환.
 - **폭 부족 시 항목 숨김은 컨테이너 쿼리(#4.90 `MarketLine`)**: 버튼에 `@container`, 둘째 항목에 `@max-[Npx]:hidden`(임계값 = 전체 문구+쉐브론 실측 폭 + 여유, 줄 `whitespace-nowrap overflow-hidden`, 2줄·JS 측정 금지). 컨테이너 폭 = 버튼 content box(패딩 제외).
 - **`will-change` 절제**, 불필요한 합성 레이어 금지.
+- **누름·선택 모션 공용값(5.238 #516)** — 전부 `prefers-reduced-motion: no-preference` 안(reduced-motion이면 모션 0·상태는 즉시), transform·opacity(scale·translate)만, 신규 hex 0. 스프링 = `cubic-bezier(.34,1.56,.64,1)`, 누름 진입 `cubic-bezier(.2,0,0,1)` 90ms.
+  - 세그먼트 칸 `.seg-press` .92(해제 280ms) · 선택 글자 pop 240ms `(.3,.9,.4,1)` · 이동 언더라인 translate 320ms `(.34,1.3,.64,1)`+scaleX 1→2.6→1 · 선택 면 다크 foreground 10% + brand 2×16 언더라인(트랙 대비 ≥3:1).
+  - 상단 아이콘 `.hdr-icon-btn` 원형 면 foreground 8%·아이콘 scale .88(90ms→280ms)·인증카드 채움 opacity(60/240ms).
+  - 하단 알약 `.nav-press` .87(해제 320ms)·`nav-pop` 1.22 420ms(탭 시만)·`.nav-rise` 채움 차오름 380ms(해제 160ms ease-in).
 - **광학 정렬**: 아이콘·텍스트는 수치가 아니라 눈으로 맞춘다(시각 중심).
 - **이미지 outline**: 이미지에 `outline`(1px, 토큰색)으로 경계 또렷하게.
 
