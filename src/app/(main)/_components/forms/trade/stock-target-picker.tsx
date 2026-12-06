@@ -8,6 +8,7 @@ import { securitiesFirms, stockCategories } from "@/config/asset-options";
 import type { Stock } from "@/types/asset";
 import type { PositionSnapshot } from "@/types/transaction";
 import { CATEGORY_TABS } from "../../views/detail/tabs/stock-tab";
+import { ASSET_THEME } from "@/config/theme";
 
 // 거래 반영 대상 — 기존 보유 항목 직접 선택 또는 신규 자산(증권사 + 주식 타입) 등록
 export type TradeTarget =
@@ -57,7 +58,7 @@ export function StockTargetPicker({ candidates, value, onChange, allowNew, defau
         const selected = value?.kind === "existing" && value.stockId === s.id;
         return (
           <button key={s.id} type="button" aria-pressed={selected} className={cardClass(selected)} onClick={() => onChange({ kind: "existing", stockId: s.id })}>
-            <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">{categoryShortLabel(s.category)}</span>
+            <span className={`shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium ${ASSET_THEME.primary.badgeText}`}>{categoryShortLabel(s.category)}</span>
             {/* 좁은 폭에서도 종목명이 과하게 잘리지 않도록 증권사·종목명 / 수량·평단 2줄 */}
             <span className="min-w-0 flex-1">
               <span className="block truncate">
