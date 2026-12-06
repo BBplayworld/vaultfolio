@@ -24,7 +24,7 @@
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
 | **5.227** [#478](https://github.com/BBplayworld/vaultfolio/issues/478) | 홈 7일 카드 날짜 라벨 320/360 끊김·미주 요일 보정(dashboard.tsx 1파일) | **v5.225 머지**(d21c147, [PR #480](https://github.com/BBplayworld/vaultfolio/pull/480) head 3abcc1c) · qa PASS·UI 승인·CEO 승인 · risk:low | 운영 스모크 PASS(16:09Z, 320·375 두 줄·1280 한 줄) |
-| **자산 업데이트 전면 고도화**(대표 지시) | 진입점·화면 구조·매수매도 기록 위치·최신화 흐름 재설계 | 이력 추적·qa 실측 완료(하단 잘림 재현: 667·740 높이) · 기획·사업 방향 작성 중 | 방향(기획+사업+UI)→CEO→대표 알림 · 반영 대표 승인 |
+| **자산 업데이트 전면 고도화**(대표 지시) | 진입점·화면 구조·매수매도 기록 위치·최신화 흐름 재설계 | 이력 추적·qa 실측 완료(하단 잘림 재현: 667·740 높이) · 기획·사업 합의·CEO 수정 후 진행·ui.md·시안 대표 검토 대기(실기기 결제 결정 대기) | 방향(기획+사업+UI)→CEO→대표 알림 · 반영 대표 승인 |
 | **5.237** [#507](https://github.com/BBplayworld/vaultfolio/issues/507) | 결산 가이드 버튼 → 예시 올해 결산(연 탭) 직행 · GA 주석 정정 | **v5.235 머지**(6381fbf, [PR #508](https://github.com/BBplayworld/vaultfolio/pull/508) head b7beff7) · qa PASS(C1~C202)·CEO 승인 · risk:low · 머지 12-06 10:47 KST | 운영 스모크 PASS |
 | **5.236** [#503](https://github.com/BBplayworld/vaultfolio/issues/503)·[#504](https://github.com/BBplayworld/vaultfolio/issues/504)·[#505](https://github.com/BBplayworld/vaultfolio/issues/505) | A 백업 안내 유예 기준 · B 공유 링크 받기 전 확인창 · C 동기화 카드 문구 | **v5.234 머지**(e2b033d, [PR #506](https://github.com/BBplayworld/vaultfolio/pull/506) head 40641a7) · qa PASS(C1~C200)·UI 승인·CEO 승인 · risk:medium · 머지 12-06 10:11 KST | 운영 스모크 PASS(판독 경계 12-06 10:14 KST) |
 | **5.235** [#499](https://github.com/BBplayworld/vaultfolio/issues/499)·[#500](https://github.com/BBplayworld/vaultfolio/issues/500)·[#501](https://github.com/BBplayworld/vaultfolio/issues/501) | A 절세 시뮬 수수료 문구·수량 버튼 · B 거래 내역 빈 목록 필터 구분 · C 종목 검색 실패 표시 | **v5.233 머지**(2f82c4f, [PR #502](https://github.com/BBplayworld/vaultfolio/pull/502) head 4f51b73) · qa PASS(C1~C198)·UI 승인·CEO 승인 · #501 재현 불가 종결 · 머지 05:41 KST | 운영 스모크 PASS |
@@ -246,4 +246,4 @@
 - 2026-12-01 01:58 **정기 실행(새벽, 알림 없음)**: D 선정 1묶음 → [#398](https://github.com/BBplayworld/vaultfolio/issues/398) 체험 데모 첫인상 정비(넣은 돈 1%→20~40%·9월 잔차·2027-03 노화, risk:low) planning 착수. qa 결함 확정 → [#399](https://github.com/BBplayworld/vaultfolio/issues/399) 1만원 미만 배당 주·일 오표기(같은 릴리스 동승). 보류: 라이트 따뜻한 색 3종·P3 색(대표 확인 필요).
 - 2026-12-01 00:57 **5.192 구현**(head c43c0ac, 커밋 9): 순자산 주황(홈 Hero·도넛·7일 막대·가계 내 구간), 라이트 손익 rose/blue-700, brand 준수, 대비 수정 다수(Hero 2.83→4.12 등), 다크 고도, 날짜 의존 테스트 7종(2027-01·03 시뮬 통과). trial-boot 연초 9시간 실패 테스트 추가 지시 중.
 - 2026-12-01 01:01 **5.192 PR #397**(head 59d7236, trial-boot 포함 날짜 테스트 8종). ui·qa 병렬.
-| 팔레트 테마 유려화(대표 지시, 다크 기준) | ui-designer 현행 색 감사·팔레트 변수안 작성 중 | CEO 검토→대표 방향 보고 · 반영 대표 승인 |
+| 팔레트 테마 유려화(대표 지시, 다크 기준) | CEO 수정 후 진행·견본 대표 검토 대기(그라데이션 예외·1차/2차 범위 결정) | CEO 검토→대표 방향 보고 · 반영 대표 승인 |
