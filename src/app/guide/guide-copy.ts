@@ -71,6 +71,8 @@ const YEAR_END_FACTS: string[] = [
 
 const RATIO_CTA: GuideCta = { label: "캡처로 내 비중 보기", kind: "link", href: "/ratio" };
 const TRIAL_CTA: GuideCta = { label: "직접 둘러보기", kind: "trial", href: "/?trial=1" }; // 5.198 #410: 웰컴 주 CTA와 같은 이름(11-16 대표 문구 통일)
+// 5.237 #507: 결산 가이드 전용 — 체험의 자산 변화 연 탭으로 도착(옛 해시 netasset이 정본 입구, navigation-context LEGACY_ACTIVITY_TABS)
+const YEAR_END_TRIAL_CTA: GuideCta = { label: "예시로 올해 결산 보기", kind: "trial", href: "/?trial=1#activity/netasset" };
 
 export const GUIDES: Record<GuideSlug, GuideDoc> = {
   "stock-ratio": {
@@ -197,7 +199,7 @@ export const GUIDES: Record<GuideSlug, GuideDoc> = {
       facts: [YEAR_END_FACTS[0], LOCAL_SAVE_COPY],
       detailFacts: YEAR_END_FACTS.slice(1, 6),
     },
-    primary: TRIAL_CTA,
+    primary: YEAR_END_TRIAL_CTA,
     secondary: RATIO_CTA,
     linkLabel: "올해 자산 결산",
     nowrapPhrases: [

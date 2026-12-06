@@ -5,7 +5,6 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { track, trackScreen, trackThenNavigate } from "@/lib/analytics/ga";
-import { TRIAL_ENTRY_URL } from "@/lib/trial/trial-mode";
 
 import type { GuideCta, GuideSlug } from "./guide-copy";
 
@@ -29,7 +28,7 @@ function GuideCtaButton({ cta, variant, testId }: { cta: GuideCta; variant: "bra
       </Button>
     );
   }
-  // JS 없는 환경에서도 a href로 이동 가능. JS가 있으면 GA 전송 후 이동(웰컴 체험 칩과 같은 호출, 연타 1회 가드)
+  // JS 없는 환경에서도 a href로 이동 가능(이동 대상 = cta.href — 결산 편만 해시가 붙고 나머지는 /?trial=1과 같음). JS가 있으면 GA 전송 후 이동(웰컴 체험 칩과 같은 호출, 연타 1회 가드)
   return (
     <Button asChild variant={variant} className={CTA_BASE} data-testid={testId}>
       <a
@@ -38,7 +37,7 @@ function GuideCtaButton({ cta, variant, testId }: { cta: GuideCta; variant: "bra
           e.preventDefault();
           if (moving.current) return;
           moving.current = true;
-          trackThenNavigate("feature_use", { category: "demo" }, TRIAL_ENTRY_URL);
+          trackThenNavigate("feature_use", { category: "demo" }, cta.href);
         }}
       >
         {cta.label}

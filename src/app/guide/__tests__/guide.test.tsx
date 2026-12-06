@@ -86,7 +86,7 @@ describe("JS 없는 본문", () => {
     expect(html.match(/<h2/g)).toHaveLength(4);
     expect(html.match(/<h3/g)).toHaveLength(doc.steps.length + 1);
     expect(html).toContain('href="/ratio"');
-    expect(html).toContain('href="/?trial=1"');
+    expect(html).toContain(slug === "year-end" ? 'href="/?trial=1#activity/netasset"' : 'href="/?trial=1"'); // 5.237 #507
     expect(html).toContain(GUIDE_BRAND_LINE);
     const others = GUIDE_SLUGS.filter((x) => x !== slug);
     expect(html.match(/data-testid="guide-other-link-/g)).toHaveLength(GUIDE_SLUGS.length - 1);

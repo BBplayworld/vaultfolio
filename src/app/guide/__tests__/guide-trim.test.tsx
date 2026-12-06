@@ -91,7 +91,8 @@ describe("글 3편 핵심 요약·자세히 보기(5.200)", () => {
   });
   it.each(ARTICLES)("%s: 5.198 CTA 이름·a href 유지(직접 둘러보기 = /?trial=1, 캡처로 내 비중 보기 = /ratio)", (slug) => {
     const h = renderToStaticMarkup(<GuideShellFor slug={slug} />);
-    expect(h).toMatch(/<a[^>]*href="\/\?trial=1"[^>]*>직접 둘러보기<\/a>/);
+    if (slug === "year-end") expect(h).toMatch(/<a[^>]*href="\/\?trial=1#activity\/netasset"[^>]*>예시로 올해 결산 보기<\/a>/); // 5.237 #507
+    else expect(h).toMatch(/<a[^>]*href="\/\?trial=1"[^>]*>직접 둘러보기<\/a>/);
     expect(h).toMatch(/<a[^>]*href="\/ratio"[^>]*>캡처로 내 비중 보기<\/a>/);
   });
 });
