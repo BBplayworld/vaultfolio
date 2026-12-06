@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.238 #516 시안 — 선택 색 · 상단 아이콘 · 하단 메뉴 모션</title>
+<style>
+/* 토큰은 globals.css 값 그대로(신규 hex 0). 다크 = :root.dark, 라이트 = :root */
+:root{
+  --background:oklch(.96 .004 250);--foreground:oklch(.136 .0097 18.3);--card:oklch(1 0 0);--muted:oklch(.88 0 0);
+  --muted-fg:oklch(.45 0 0);--brand:#5b6fbf;--yellow:#d6b72e; /* MAIN_PALETTE[0],[3] */
+  --track:color-mix(in srgb,var(--muted) 60%,transparent);
+  --track-ring:transparent;
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --slow:1;
+}
+:root.dark{
+  --background:oklch(.16 .010 265);--foreground:oklch(.965 .004 265);--card:oklch(.225 .012 265);--muted:oklch(.31 .014 265);
+  --muted-fg:#a6abb5;
+  --track:color-mix(in srgb,var(--foreground) 4%,transparent);
+  --track-ring:rgb(255 255 255/.10);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--foreground);font:15px/1.5 -apple-system,"Pretendard","Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:430px;margin:0 auto;padding:16px 16px 140px}
+h1{font-size:17px;margin:4px 0 2px}h2{font-size:15px;margin:28px 0 4px;font-weight:700}h3{font-size:13px;margin:14px 0 6px;color:var(--muted-fg);font-weight:600}
+p.s{margin:0 0 8px;font-size:12.5px;color:var(--muted-fg)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.tools button,.tools label{font:inherit;font-size:12.5px;color:var(--foreground)}
+.tools button{background:var(--card);border:0;border-radius:8px;padding:8px 12px;min-height:40px;box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 12%,transparent)}
+.panel{border-radius:16px;padding:12px;margin-bottom:10px}
+.panel.page{background:var(--background);box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 14%,transparent)}
+.panel.sheet{background:var(--card);box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 8%,transparent)}
+.lab{font-size:11.5px;color:var(--muted-fg);margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.rank{font-weight:700;color:var(--foreground)}
+
+/* ---------- 1. 세그먼트 ---------- */
+.seg{display:inline-flex;padding:2px;border-radius:8px;background:var(--track);box-shadow:inset 0 0 0 1px var(--track-ring);gap:0}
+.seg button{all:unset;box-sizing:border-box;position:relative;min-height:32px;padding:0 14px;border-radius:6px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted-fg);cursor:pointer;transition:background-color 150ms,color 150ms,box-shadow 150ms,scale 120ms;white-space:nowrap}
+.seg button:active{scale:.96}
+.seg button:focus-visible{outline:2px solid color-mix(in srgb,var(--brand) 60%,transparent);outline-offset:1px}
+.seg button[aria-checked=true]{color:var(--foreground);font-weight:600}
+/* A 현행 */
+.va button[aria-checked=true]{background:color-mix(in srgb,var(--brand) 12%,transparent);box-shadow:inset 0 0 0 1px var(--brand)}
+/* B 중립 면 */
+.vb button[aria-checked=true]{background:color-mix(in srgb,var(--foreground) 16%,transparent);box-shadow:0 1px 2px rgb(0 0 0/.35)}
+:root:not(.dark) .vb button[aria-checked=true]{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.14)}
+/* C 중립 면 + brand 언더라인 */
+.vc button[aria-checked=true]{background:color-mix(in srgb,var(--foreground) 10%,transparent)}
+:root:not(.dark) .vc button[aria-checked=true]{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.14)}
+.vc button::after{content:"";position:absolute;left:50%;bottom:3px;width:16px;height:2px;border-radius:2px;background:var(--brand);translate:-50% 0;opacity:0;scale:.4 1;transition:opacity 150ms,scale 200ms var(--ease-spring)}
+.vc button[aria-checked=true]::after{opacity:1;scale:1 1}
+/* D 노랑 */
+.vd button[aria-checked=true]{background:color-mix(in srgb,var(--yellow) 14%,transparent);box-shadow:inset 0 0 0 1px var(--yellow)}
+
+/* ---------- 2. 상단 막대 ---------- */
+.bar{display:flex;align-items:center;gap:4px;padding:4px 0}
+.bar .logo{font:italic 700 26px/1 Georgia,serif;width:40px;text-align:center}
+.bar .sp{flex:1}
+.ib{all:unset;box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;cursor:pointer;border-radius:9999px;-webkit-tap-highlight-color:transparent}
+.ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:scale 280ms var(--ease-spring)}
+.ib:focus-visible{outline:2px solid color-mix(in srgb,var(--brand) 60%,transparent);outline-offset:0}
+.hit .ib{outline:1px dashed #f0a;outline-offset:0}
+/* 현행 박스 */
+.cur .ib{border-radius:8px;width:40px;height:40px}
+.cur .ib svg{width:20px;height:20px}
+.cur .brandbox{background:var(--brand);color:#fff}
+.cur .ghost{color:var(--foreground);background:color-mix(in srgb,var(--muted) 60%,transparent)}
+:root.dark .cur .ghost{background:transparent;box-shadow:inset 0 0 0 1px rgb(255 255 255/.12)}
+/* 아이콘안: 누를 때만 원형 면 */
+.ico .ib::before{content:"";position:absolute;inset:0;border-radius:9999px;background:color-mix(in srgb,var(--foreground) 8%,transparent);opacity:0;scale:.8;transition:opacity 200ms,scale 280ms var(--ease-spring)}
+@media (hover:hover){.ico .ib:hover::before{opacity:.75;scale:1}}
+.ico .ib:active::before{opacity:1;scale:1;transition-duration:60ms}
+.ico .ib:active svg{scale:.88;transition-duration:90ms;transition-timing-function:cubic-bezier(.2,0,0,1)}
+.ico .main{color:var(--brand)}
+:root.dark .ico .main{color:var(--brand)}
+.ico .sub{color:color-mix(in srgb,var(--foreground) 70%,transparent)}
+.ico .sub:hover,.ico .sub:active{color:var(--foreground)}
+/* 보완안: 주요만 brand 12% 원 */
+.ico2 .main::after{content:"";position:absolute;inset:2px;border-radius:9999px;background:color-mix(in srgb,var(--brand) 14%,transparent);z-index:-1}
+.ico2 .ib{z-index:0}
+
+/* ---------- 3. 하단 알약 ---------- */
+.stage{position:relative;height:200px;border-radius:16px;background:var(--background);box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 14%,transparent);overflow:hidden}
+.stage .fake{position:absolute;inset:14px 14px auto;display:grid;gap:8px}
+.stage .fake i{display:block;height:38px;border-radius:12px;background:var(--card)}
+.pill{position:absolute;left:16px;right:16px;bottom:12px;height:64px;border-radius:9999px;padding:6px;display:grid;grid-template-columns:repeat(4,1fr);background:color-mix(in srgb,var(--card) 90%,transparent);box-shadow:0 0 0 1px rgb(0 0 0/.06),0 10px 28px -6px rgb(0 0 0/.18);transition:scale calc(260ms*var(--slow)) var(--ease-spring)}
+:root.dark .pill{background:color-mix(in srgb,var(--card) 95%,transparent);box-shadow:0 0 0 1px rgb(255 255 255/.08),inset 0 1px 0 rgb(255 255 255/.05),0 10px 28px -6px rgb(0 0 0/.7)}
+.pill.barscale:has(.cell:active){scale:.985;transition-duration:calc(90ms*var(--slow))}
+.cell{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:26px;min-height:44px;cursor:pointer;color:var(--muted-fg);font-size:10.5px;font-weight:500;line-height:1.2;-webkit-tap-highlight-color:transparent;user-select:none;
+  transition:scale calc(280ms*var(--slow)) var(--ease-spring),background-color 150ms,color 150ms}
+.cell:active{scale:.92;transition:scale calc(90ms*var(--slow)) cubic-bezier(.2,0,0,1),background-color 150ms,color 150ms}
+.cell:focus-visible{outline:2px solid color-mix(in srgb,var(--brand) 60%,transparent);outline-offset:-2px}
+.cell .ic{display:flex;width:28px;height:28px;align-items:center;justify-content:center}
+.cell svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cell[aria-current=page]{background:color-mix(in srgb,var(--foreground) 6%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--foreground) 6%,transparent);color:var(--foreground);font-weight:600}
+.cell[aria-current=page] .ic{color:var(--brand)}
+.cell[aria-current=page] svg{stroke-width:2.5}
+.cell.act .ic{background:var(--brand);color:#fff;border-radius:10px}
+.cell.act svg{width:20px;height:20px}
+.cell .ic.pop{animation:nav-pop calc(340ms*var(--slow)) cubic-bezier(.3,.9,.4,1) 1}
+@keyframes nav-pop{0%{transform:scale(.82) translateY(1px)}45%{transform:scale(1.14) translateY(-2px)}75%{transform:scale(.97)}100%{transform:none}}
+.log{font:12px/1.5 ui-monospace,monospace;color:var(--muted-fg);margin-top:6px;min-height:18px}
+/* reduced-motion: 시뮬레이션 클래스와 실제 미디어쿼리 모두 모션 0 (색 전환만 즉시) */
+.rm *,.rm *::before,.rm *::after{transition:none!important;animation:none!important;scale:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scale:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>5.238 #516 시안</h1>
+  <p class="s">전부 클릭·터치로 동작합니다. 신규 hex 0 (brand #5b6fbf, 황금 #d6b72e는 기존 MAIN_PALETTE).</p>
+  <div class="tools">
+    <button id="theme" type="button">라이트로 전환</button>
+    <label><input type="checkbox" id="rm"> reduced-motion 시뮬레이션</label>
+  </div>
+
+  <!-- 1 -->
+  <h2>① 선택 색 4안 (페이지 면 · 시트 면)</h2>
+  <p class="s">각 안을 눌러 선택 칸 이동을 확인합니다. 권고 순위는 ui.md 참고.</p>
+
+  <div id="segs"></div>
+
+  <!-- 2 -->
+  <h2>② 상단 막대 아이콘화</h2>
+  <label class="s"><input type="checkbox" id="hit"> 히트영역(40×40) 표시</label>
+  <h3>현행 (박스)</h3>
+  <div class="panel page cur" id="b-cur"></div>
+  <h3>I-1 아이콘만 (권고) — 인증카드 brand 아이콘, 나머지 foreground 70%</h3>
+  <div class="panel page ico" id="b-i1"></div>
+  <h3>I-2 보완 — 인증카드만 brand 14% 원 면 + brand 아이콘</h3>
+  <div class="panel page ico ico2" id="b-i2"></div>
+  <p class="s">hover(마우스)는 white 8% 원, 누르는 동안은 원 + 아이콘 scale .88, 뗄 때 스프링 복귀.</p>
+
+  <!-- 3 -->
+  <h2>③ 하단 알약 인터랙션</h2>
+  <p class="s">칸을 누르고 있어 보세요(.92로 줄었다 스프링 복귀). 홈·상세·성과를 눌러 전환하면 아이콘 bounce 1회.</p>
+  <div class="tools">
+    <label><input type="checkbox" id="bounce" checked> 활성 아이콘 bounce</label>
+    <label><input type="checkbox" id="barscale"> 바 전체 .985 (비권고)</label>
+    <label><input type="checkbox" id="slow"> 4배 느리게</label>
+  </div>
+  <div class="stage">
+    <div class="fake"><i></i><i></i><i></i></div>
+    <nav class="pill" id="pill" aria-label="하단 메뉴"></nav>
+  </div>
+  <div class="log" id="log"></div>
+</div>
+
+<script>
+const root=document.documentElement,$=s=>document.querySelector(s);
+const I={
+ idcard:'<path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/>',
+ more:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+ dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+ home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ pie:'<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+ plus:'<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+ up:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>'
+};
+const svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+
+// theme / toggles
+$('#theme').onclick=()=>{root.classList.toggle('dark');$('#theme').textContent=root.classList.contains('dark')?'라이트로 전환':'다크로 전환'};
+$('#rm').onchange=e=>document.body.classList.toggle('rm',e.target.checked);
+$('#hit').onchange=e=>document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('hit',e.target.checked));
+$('#barscale').onchange=e=>$('#pill').classList.toggle('barscale',e.target.checked);
+$('#slow').onchange=e=>root.style.setProperty('--slow',e.target.checked?4:1);
+
+// 1 segments
+const variants=[
+ ['va','A. 현행 — brand 12% 면 + ring brand 100%'],
+ ['vb','B. 중립 면(foreground 16%) + 글자 강조, ring 없음'],
+ ['vc','C. 중립 면(10%) + brand 2px 언더라인 (권고)'],
+ ['vd','D. 노랑 accent 14% 면 + ring 노랑']
+];
+const labels=['전체','금융자산','부동산','부채'];
+const segs=$('#segs');
+variants.forEach(([cls,name])=>{
+  const box=document.createElement('div');
+  box.innerHTML=`<h3>${name}</h3>`;
+  ['page','sheet'].forEach(surf=>{
+    const p=document.createElement('div');p.className='panel '+surf;
+    p.innerHTML=`<div class="lab"><span>${surf==='page'?'페이지 면':'시트·카드 면'}</span></div>`;
+    const g=document.createElement('div');g.className='seg '+cls;g.setAttribute('role','radiogroup');
+    labels.forEach((l,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',i===0);b.textContent=l;
+      b.onclick=()=>g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));g.appendChild(b)});
+    p.appendChild(g);box.appendChild(p);
+  });
+  segs.appendChild(box);
+});
+
+// 2 top bar
+function bar(id,kind){
+  const el=$(id);
+  let h='<div class="bar"><span class="logo">S</span><span class="sp"></span>';
+  if(kind==='cur'){
+    h+=`<button class="ib ghost" type="button" aria-label="설치">${svg(I.dl)}</button><button class="ib ghost" type="button" aria-label="더보기">${svg(I.more)}</button><button class="ib brandbox" type="button" aria-label="인증카드">${svg(I.idcard)}</button>`;
+  }else{
+    h+=`<button class="ib sub" type="button" aria-label="설치">${svg(I.dl)}</button><button class="ib sub" type="button" aria-label="더보기">${svg(I.more)}</button><button class="ib main" type="button" aria-label="인증카드">${svg(I.idcard)}</button>`;
+  }
+  el.innerHTML=h+'</div>';
+}
+bar('#b-cur','cur');bar('#b-i1','ico');bar('#b-i2','ico');
+
+// 3 pill
+const items=[['home','홈',I.home],['detail','상세',I.pie],['update','업데이트',I.plus],['activity','성과',I.up]];
+const pill=$('#pill');let active='home';
+items.forEach(([id,label,ic])=>{
+  const b=document.createElement('button');b.type='button';b.className='cell'+(id==='update'?' act':'');
+  b.innerHTML=`<span class="ic">${svg(ic)}</span><span>${label}</span>`;
+  if(id===active)b.setAttribute('aria-current','page');
+  b.onclick=()=>{
+    if(id==='update'){$('#log').textContent='업데이트 칸: 활성 없음(시트 열기 액션)';return}
+    if(id===active)return;
+    pill.querySelectorAll('.cell').forEach(c=>c.removeAttribute('aria-current'));
+    b.setAttribute('aria-current','page');active=id;
+    const i=b.querySelector('.ic');
+    if($('#bounce').checked){i.classList.remove('pop');void i.offsetWidth;i.classList.add('pop');i.onanimationend=()=>i.classList.remove('pop')}
+    $('#log').textContent='활성: '+label;
+  };
+  pill.appendChild(b);
+});
+</script>
+</body>
+</html>
