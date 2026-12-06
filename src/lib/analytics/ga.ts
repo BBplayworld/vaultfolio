@@ -80,7 +80,7 @@ export const PARAM_VALUES = {
     "done", "skipped",
     "create", "update",
     "reflected", "unreflected", "blocked", "rollback",
-    "invalid", "pin_mismatch", "ignored",
+    "invalid", "pin_mismatch", "ignored", "declined",
     "conflict", "error",
     // 월말 결산(#32): 전월 결산(월 1회 방문자의 날짜 구간 포함) / 진행 중 구간 / 첫 달
     "settled", "in_progress", "first_month",

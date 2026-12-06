@@ -122,7 +122,7 @@ _components/
 맞추기·첫 등록(주식·코인) 미리보기의 `새 종목/코인 매수일` 줄. props `prefix`(`resync`|`import`, testId 접두)·`kind`·`count`(실제 신규 건수)·`value`·`onChange`·`today`. 셸 `bg-muted/40 rounded-lg px-3 py-2.5`, 320 세로·sm 가로, 주식만 `InfoHint inModal`, 오류(빈 값·오늘 이후) `role="alert"`. 호출부가 신규 0개면 마운트하지 않고, 오류면 확인 버튼을 `disabled`로 둔다.
 
 ### ImportConfirmHost (`header-menu/import-confirm-host.tsx`, #462 5.219)
-(main) layout 1회 마운트. `requestImport(armed, run, {confirmUnlinked?})`(`stores/import-confirm-store.ts`)가 동기화 연결(armed)이면 항상, 미연결은 `confirmUnlinked`(더보기 + 자산 있음, 5.220)일 때만 `run`을 보류해 AlertDialog(`import-confirm`, 취소 기본 포커스, `import-confirm-ok` destructive)를 연다. 문구는 store `armed`로 분기(`IMPORT_CONFIRM_BODY` 동기화된 모든 기기 / `IMPORT_CONFIRM_BODY_LOCAL` 이 기기). 취소 시 `run` 0. 닫힘 DOM 0. `useAssetImport({confirmUnlinked})`가 호출(웰컴은 인자 없음).
+(main) layout 1회 마운트. `requestImport(armed, run, {confirmUnlinked?})`(`stores/import-confirm-store.ts`)가 동기화 연결(armed)이면 항상, 미연결은 `confirmUnlinked`(더보기 + 자산 있음, 5.220)일 때만 `run`을 보류해 AlertDialog(`import-confirm`, 취소 기본 포커스, `import-confirm-ok` destructive)를 연다. 문구는 store `armed`로 분기(`IMPORT_CONFIRM_BODY` 동기화된 모든 기기 / `IMPORT_CONFIRM_BODY_LOCAL` 이 기기). 취소 시 `run` 0. 닫힘 DOM 0. **5.236**: 옵션 `kind:"share"`(공유 링크 받기 문구 `SHARE_CONFIRM_*`)·`onCancel`(취소 시 1회, 확인 후 닫힘에서는 호출 안 함) 추가 — asset-data-context 공유 진입 2경로가 사용. `useAssetImport({confirmUnlinked})`가 호출(웰컴은 인자 없음).
 
 ### ForgetConfirmDialog (`functions/cloud-sync/forget-confirm-dialog.tsx`, #466 5.220)
 `이 기기 연결 끊기`(`cloud-sync-menu-entry` locked·armed 두 버튼) 확인 AlertDialog. props `open`·`onOpenChange`·`onConfirm`. `[연결 끊기(buttonVariants destructive+lg), 취소(autoFocus, h-10)]`. 확인 전 `cs.forget()` 0, 확인 시 1회 + 토스트. 문구 `FORGET_CONFIRM_BODY`(로컬 자산·클라우드 데이터·다른 기기 유지, 재연결에 링크+금고 암호).

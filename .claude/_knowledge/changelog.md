@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-06 (5.236)
+### 백업 안내 유예 기준·공유 링크 받기 확인·동기화 코드 문구 (issue-5.236, #503~#505, risk:medium)
+- 백업 안내(#503): 이력 없음 유예를 `assetData.lastUpdated`(시세 반영 저장마다 갱신) 대신 자산·부채 id 등록일 최솟값(`backupGraceStartIso`, `assetIdRegisteredDate` 재사용)으로. id를 못 읽으면 lastUpdated 폴백. 저장 쓰기 0·키 diff 0. 자산 최신화 팁 diff 0.
+- 공유 링크 받기(#504): 브라우저 + 로컬 자산 있음이면 토큰 GET 전에 `ImportConfirmHost`(kind "share") 확인. 초기 진입·hashchange 2경로(`decideShareEntry`). 취소 = 토큰 소비 0·`share_restore declined`. 설치 앱 무시 유지.
+- 동기화 코드 카드(#505): 제목 `동기화 코드`, 본문을 다른 기기·홈 화면 앱·금고 암호 사실로.
+
 ## 2026-12-06 (5.235)
 ### 절세 시뮬 문구·수량 버튼, 거래 내역 빈 목록 문구 (issue-5.235, #499~#501, risk:low)
 - A1: 계산 기준 수수료 줄을 실제 계산대로 정정(`판 거래는 기록된 매도 수수료만 빼고, 매수 수수료와 지금 팔 때 수수료는 빼지 않았어요`). 계산 diff 0

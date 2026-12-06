@@ -250,6 +250,7 @@ onboarding-wizard-status.ts와 동일한 "단일 키 + JSON 객체" 패턴(`STOR
 카탈로그는 `src/config/app-features.ts`의 `APP_FEATURES`(`AppFeature[]`) — `id`/`title`/`description`/`icon` + 이동 방식(`target`(navigate) 또는 `action`(이동 없이 그 자리에서 실행, 예: 인증카드 다이얼로그 오픈) 중 하나, `beforeNavigate`로 target 진입 직전 로컬 서브탭 지정). `navigation-context.tsx`의 `navigate()` 본문에 `recordVisit(viewToKey(v))` 훅 1곳으로 모든 이동을 커버하고, action형(`share-card`)은 `top-bar.tsx`의 `trigger-open-share-card` 리스너가 `recordVisit("share-card")`를 직접 호출(asset-dispatch.ts↔feature-usage.ts 순환 참조 방지 목적으로 dispatch 함수 자체엔 기록 로직을 넣지 않음).
 
 ### home-tip.ts (S-4.32 후속) — 홈 알림/팁 통합 판정
+- **5.236** `backupGraceStartIso(assetData, today)` — 백업 안내 유예 시작(자산·부채 id 등록일 최솟값, 읽을 id 0이면 lastUpdated). `lib/share-entry.ts` `decideShareEntry({source: entry|hashchange, hasToken, standalone, hasLocalAssets})` → none|ignore|confirm|process(공유 링크 진입 분기 순수 함수).
 
 ```typescript
 pickHomeTip({ assetData, hasAssets, syncArmed, today?, keepShown?, hasRelink?, whatsNewOk?, notifyOk? }): HomeTip | null   // today 기본값 todayKst()(테스트 고정용)
