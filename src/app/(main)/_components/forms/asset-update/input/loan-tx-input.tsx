@@ -27,6 +27,7 @@ import { retentionMinDate } from "@/lib/trade/trade-utils";
 import { todayKst } from "@/lib/tax-utils";
 import { findDuplicateLoanTx, isLoanRepaymentValid } from "@/lib/trade/loan-tx-utils";
 import { formatCurrency } from "@/lib/number-utils";
+import { ASSET_THEME } from "@/config/theme";
 
 const loanTxFormSchema = z.object({
   loanId: z.string().min(1, "대출을 선택해주세요"),
@@ -275,7 +276,7 @@ export function LoanTxInput() {
         {dupPending && (
           <div className="space-y-4">
             <div className="py-2 space-y-1 text-sm">
-              <p className="font-medium text-amber-600 dark:text-amber-500">이미 동일한 기록이 있습니다</p>
+              <p className={`font-medium ${ASSET_THEME.warningText}`}>이미 동일한 기록이 있습니다</p>
               <p data-testid="tx-help" className="text-muted-foreground break-keep text-pretty">대출·날짜·금액·유형이 동일한 기록이 이미 있습니다.</p>
               <p className="tabular-nums">{dupPending.tx.type === "repay" ? "상환" : "추가 대출"} · {dupPending.tx.date} · {formatCurrency(dupPending.tx.amount)}</p>
             </div>

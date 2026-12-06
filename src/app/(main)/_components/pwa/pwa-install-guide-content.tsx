@@ -9,6 +9,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { BrowserEnv, GuideBrowser } from "@/lib/pwa/detect-browser";
 import { PwaSetupAnimation } from "./pwa-guide-illustrations";
 import { useAssetData } from "@/contexts/asset-data-context";
+import { ASSET_THEME } from "@/config/theme";
 
 interface InstallGuideContentProps {
   env: BrowserEnv;
@@ -246,9 +247,9 @@ export function InstallGuideContent({
 function MobileTroubleshooting() {
   return (
     <div className="space-y-3">
-      <div className="rounded-xl bg-amber-500/5 p-3 text-sm text-amber-700 dark:text-amber-400">
+      <div className={`rounded-xl bg-amber-500/5 p-3 text-sm ${ASSET_THEME.warningText}`}>
         <p className="font-semibold">카카오톡·인스타그램 등으로 접속하셨나요?</p>
-        <p className="leading-relaxed text-amber-600 dark:text-amber-300 mt-0.5">
+        <p className={`leading-relaxed ${ASSET_THEME.warningText} mt-0.5`}>
           인앱 브라우저에서는 홈 화면 추가가 막혀 있습니다. <span className="font-semibold text-foreground">우측 상단 메뉴 → &ldquo;다른 브라우저로 열기&rdquo;</span>로 Safari·Chrome·삼성 인터넷에서 다시 열어 주세요.
         </p>
       </div>
@@ -264,21 +265,21 @@ function MobileTroubleshooting() {
 function PcTroubleshooting({ copied, onCopy }: { copied: boolean; onCopy: () => void }) {
   return (
     <div className="space-y-3 text-sm">
-      <div className="rounded-lg bg-amber-500/5 p-3 flex gap-3 items-start text-amber-700 dark:text-amber-400">
+      <div className={`rounded-lg bg-amber-500/5 p-3 flex gap-3 items-start ${ASSET_THEME.warningText}`}>
         <AlertTriangle className="size-5 shrink-0 mt-0.5" />
         <div className="space-y-1">
           <p className="font-semibold">시크릿 모드(사생활 보호 모드) 설치 불가</p>
-          <p className="leading-relaxed text-amber-600/95 dark:text-amber-400/90">
+          <p className={`leading-relaxed ${ASSET_THEME.warningText}`}>
             시크릿/사생활 보호 모드에서는 보안 정책으로 앱 설치(PWA)가 지원되지 않습니다. <strong>일반 브라우저 창</strong>으로 다시 접속해 설치해 주세요.
           </p>
         </div>
       </div>
 
-      <div className="rounded-lg bg-amber-500/5 p-3 flex gap-3 items-start text-amber-700 dark:text-amber-400">
+      <div className={`rounded-lg bg-amber-500/5 p-3 flex gap-3 items-start ${ASSET_THEME.warningText}`}>
         <AlertTriangle className="size-5 shrink-0 mt-0.5" />
         <div className="space-y-1">
           <p className="font-semibold">Firefox 등 일부 브라우저 미지원</p>
-          <p className="leading-relaxed text-amber-600/95 dark:text-amber-400/90">
+          <p className={`leading-relaxed ${ASSET_THEME.warningText}`}>
             Firefox 등은 PWA 설치를 지원하지 않습니다. Chrome·Edge·웨일로 열어 설치해 주세요.
           </p>
         </div>

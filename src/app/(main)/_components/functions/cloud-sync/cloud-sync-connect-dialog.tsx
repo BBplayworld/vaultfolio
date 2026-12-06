@@ -19,6 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useCloudSync } from "@/lib/cloud-sync/cloud-sync-provider";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
+import { ASSET_THEME } from "@/config/theme";
 
 function validateSyncCode(input: string): { ok: boolean; assetId?: string; message?: string } {
   const trimmed = input.trim();
@@ -202,7 +203,7 @@ export function CloudSyncConnectDialog() {
 
           {hasAssets && (
             <div className="rounded-md bg-amber-500/10 p-3">
-              <p className="text-sm text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+              <p className={`text-sm ${ASSET_THEME.warningText} flex items-center gap-1.5`}>
                 <AlertTriangle className="size-4 shrink-0 text-amber-500" />
                 연결 시 이 기기의 현재 자산이 삭제되고 클라우드 데이터로 대체됩니다.
               </p>

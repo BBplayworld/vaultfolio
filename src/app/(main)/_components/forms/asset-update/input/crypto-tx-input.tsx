@@ -28,6 +28,7 @@ import { LinkAccountRow } from "../../trade/link-account-row";
 import { trackLinkedTrade } from "@/lib/trade/link-track";
 import { evaluateLink, LINK_NONE, linkSavedToast, type LinkEval } from "@/lib/trade/link-text";
 import { CryptoTradeScreenshotImport } from "../../trade/crypto-trade-screenshot-import";
+import { ASSET_THEME } from "@/config/theme";
 
 const cryptoTxFormSchema = z.object({
   cryptoId: z.string().min(1, "코인을 선택해주세요"),
@@ -457,7 +458,7 @@ export function CryptoTxInput() {
         {dupPending && (
           <div className="space-y-4">
             <div className="py-2 space-y-1 text-sm">
-              <p className="font-medium text-amber-600 dark:text-amber-500">이미 동일한 거래가 있습니다</p>
+              <p className={`font-medium ${ASSET_THEME.warningText}`}>이미 동일한 거래가 있습니다</p>
               <p className="text-muted-foreground">코인·날짜·수량·체결가·유형이 동일한 기록이 이미 있습니다.</p>
               <p className="tabular-nums">
                 {dupPending.tx.type === "buy" ? "매수" : "매도"} · {dupPending.tx.date} · {dupPending.tx.quantity.toLocaleString(undefined, { maximumFractionDigits: 10 })}개 · {formatCurrency(dupPending.tx.price)}

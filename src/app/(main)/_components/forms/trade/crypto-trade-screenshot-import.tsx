@@ -378,7 +378,7 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
                       {matched ? (
                         dupMap.get(t.id) ? (
                           <div className="space-y-1" onClick={(e) => e.stopPropagation()}>
-                            <p className="text-2xs text-amber-600 dark:text-amber-400">⚠ 이미 동일 거래가 있습니다</p>
+                            <p className={`text-2xs ${ASSET_THEME.warningText}`}>⚠ 이미 동일 거래가 있습니다</p>
                             <InlineSelector
                               size="sm"
                               ariaLabel="중복 거래 처리"

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Copy, MoreHorizontal } from "lucide-react";
+import { ASSET_THEME } from "@/config/theme";
 
 interface InAppExternalGuideProps {
   /** 3단계(이동 후) 문구. 설치 흐름은 '앱 설치', 게이트는 '접속하면 이어짐' 등 맥락별로 주입. */
@@ -18,12 +19,12 @@ interface InAppExternalGuideProps {
 export function InAppExternalGuide({ lastStep, notice }: InAppExternalGuideProps = {}) {
   return (
     <div className="flex flex-col gap-4 py-1">
-      <div className="flex items-start gap-2.5 rounded-lg bg-amber-500/10 px-3.5 py-3 text-sm font-medium text-amber-600 dark:text-amber-400 leading-relaxed">
+      <div className={`flex items-start gap-2.5 rounded-lg bg-amber-500/10 px-3.5 py-3 text-sm font-medium ${ASSET_THEME.warningText} leading-relaxed`}>
         <Copy className="size-4 shrink-0 mt-0.5" />
         {notice ?? (
           <div>
             <strong>현재 웹페이지 주소가 복사되었습니다!</strong>
-            <p className="text-sm text-amber-600/80 dark:text-amber-400/80 mt-0.5">
+            <p className={`text-sm ${ASSET_THEME.warningText} mt-0.5`}>
               카카오톡, 인스타그램 등의 브라우저에서는 앱 설치 기능이 지원되지 않으므로 Chrome, Safari 등 외부 브라우저로 접속해 주세요.
             </p>
           </div>

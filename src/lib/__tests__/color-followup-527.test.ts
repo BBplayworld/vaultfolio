@@ -9,7 +9,7 @@ const M = "(main)/_components/";
 describe("5.243 색 후속", () => {
   it("인식 실패 제목은 주황 800/dark 400", () => {
     const s = rd(M + "forms/asset-update/screenshot/screenshot-fail-notice.tsx");
-    expect(s).toContain("text-sm font-semibold text-orange-800 dark:text-orange-400");
+    expect(s).toContain("text-sm font-semibold ${ASSET_THEME.warningText}");
   });
   it("국내 배지 글자는 badgeText 토큰", () => {
     expect(rd(M + "forms/trade/stock-target-picker.tsx")).toContain("ASSET_THEME.primary.badgeText");

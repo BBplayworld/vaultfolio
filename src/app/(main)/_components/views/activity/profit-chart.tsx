@@ -117,7 +117,7 @@ function MarketDateRow({
       <div className={`tabular-nums leading-tight ${align ?? ""}`}>
         <p className="text-sm">{date}</p>
         {note && (
-          <p className="text-sm leading-none mt-0.5 text-amber-700 dark:text-amber-400" title="휴장일이 있어 직전 영업일 종가로 비교됩니다">
+          <p className={`text-sm leading-none mt-0.5 ${ASSET_THEME.warningText}`} title="휴장일이 있어 직전 영업일 종가로 비교됩니다">
             {note}
           </p>
         )}

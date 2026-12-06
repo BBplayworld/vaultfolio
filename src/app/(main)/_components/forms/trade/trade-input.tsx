@@ -729,7 +729,7 @@ export function TradeInput() {
                   />
                   {!target && <p className="text-sm text-muted-foreground">거래를 반영할 자산 항목을 선택하세요.</p>}
                   {target?.kind === "new" && !target.broker && (
-                    <p className="text-sm text-amber-600 dark:text-amber-400">신규 자산의 증권사를 선택하세요.</p>
+                    <p className={`text-sm ${ASSET_THEME.warningText}`}>신규 자산의 증권사를 선택하세요.</p>
                   )}
                   {sameComboStock && (
                     <p role="status" data-testid="trade-switched-existing-note" data-reason="account" className="text-sm text-muted-foreground break-keep text-pretty">
@@ -1026,7 +1026,7 @@ export function TradeInput() {
           {mode === "manual" && dupPending && (
             <div className="space-y-4">
               <div className="py-2 space-y-1 text-sm">
-                <p className="font-medium text-amber-600 dark:text-amber-500">이미 동일한 거래가 있습니다</p>
+                <p className={`font-medium ${ASSET_THEME.warningText}`}>이미 동일한 거래가 있습니다</p>
                 <p className="text-muted-foreground text-sm">증권사·날짜·수량·체결가·유형이 동일한 거래가 이미 기록되어 있습니다.</p>
                 <p className="tabular-nums">
                   <span className={`${dupPending.tx.type === "buy" ? ASSET_THEME.profit : ASSET_THEME.loss} font-semibold`}>

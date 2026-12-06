@@ -59,7 +59,7 @@ export function ScreenshotFailNotice({ fail, assetType, canRetry, onRetry, onClo
     >
       <div className="flex items-start gap-2">
         <AlertCircle className="mt-0.5 size-5 shrink-0" style={{ color: ASSET_THEME.importantHex }} aria-hidden="true" />
-        <p className="text-sm font-semibold text-orange-800 dark:text-orange-400 text-pretty break-keep">{fail.title}</p>
+        <p className={`text-sm font-semibold ${ASSET_THEME.warningText} text-pretty break-keep`}>{fail.title}</p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
         {canRetry && (

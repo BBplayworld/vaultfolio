@@ -24,6 +24,7 @@ import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ScreenshotFailNotice } from "./screenshot-fail-notice";
 import { emptyFailTitle, mapParseErrorTitle, makeScreenshotFail, SCREENSHOT_FAIL_NETWORK, type ScreenshotFail } from "@/lib/asset/screenshot-fail";
 import { SCREENSHOT_UPLOAD_NOTICE } from "@/config/security-copy";
+import { ASSET_THEME } from "@/config/theme";
 
 type ImportCrypto = {
   id: string;
@@ -300,7 +301,7 @@ export function CryptoScreenshotImport({ open: externalOpen, onOpenChange, onSav
             )}
 
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+              <p className={`text-sm font-semibold ${ASSET_THEME.warningText} flex items-center gap-1`}>
                 <AlertTriangle className="size-3" /> 등록 후 확인이 필요한 항목
               </p>
               <ul className="text-sm text-muted-foreground space-y-0.5 list-disc list-inside">
@@ -318,7 +319,7 @@ export function CryptoScreenshotImport({ open: externalOpen, onOpenChange, onSav
           <div className="space-y-4">
             <div className="flex items-start gap-2">
               <AlertTriangle className="size-4 text-amber-500 shrink-0 mt-0.5" />
-              <p className="text-sm text-amber-700 dark:text-amber-400">
+              <p className={`text-sm ${ASSET_THEME.warningText}`}>
                 기존 보유 코인과 <span className="font-semibold">{conflictCount}개</span> 중복됩니다.
                 처리 방식을 선택해주세요.
               </p>
@@ -416,7 +417,7 @@ export function CryptoScreenshotImport({ open: externalOpen, onOpenChange, onSav
                         <span className="font-semibold text-sm">{item.name}</span>
                         <Badge variant="outline" className="text-2xs font-mono">{item.symbol}</Badge>
                         {item.averagePriceMissing && (
-                          <Badge variant="outline" className="text-2xs text-amber-500 border-amber-500/30">
+                          <Badge variant="outline" className={`text-2xs ${ASSET_THEME.warningText} border-amber-500/30`}>
                             평균단가 미확인
                           </Badge>
                         )}
