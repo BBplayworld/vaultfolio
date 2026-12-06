@@ -1,0 +1,193 @@
+<!doctype html><html lang="ko" class="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#525 다음 단계 화면 연계 — 현행 vs 신규(P1 확장)</title><style>
+/* 토큰 = globals.css·theme.ts 값 그대로(신규 hex 0). 타일 = ASSET_TILE_COLOR(MAIN_PALETTE 4색) */
+:root{
+  --background:oklch(.96 .004 250);--foreground:oklch(.136 .0097 18.3);--card:oklch(1 0 0);--popover:oklch(1 0 0);--muted:oklch(.88 0 0);
+  --muted-fg:oklch(.45 0 0);--brand:#5b6fbf;--blue:#5b6fbf;--sky:#4a7ab5;--yellow:#d6b72e;--red:#c0625a;
+  --track:color-mix(in srgb,var(--muted) 60%,transparent);--track-ring:transparent;
+  --row:var(--card);--row-ring:color-mix(in srgb,var(--foreground) 8%,transparent);
+  --tile-ic:color-mix(in srgb,var(--tile) 60%,black);--orange:oklch(.55 .17 50);
+  --spring:cubic-bezier(.34,1.56,.64,1);--down:cubic-bezier(.2,0,0,1);--slow:1;
+}
+:root.dark{
+  --background:oklch(.16 .010 265);--foreground:oklch(.965 .004 265);--card:oklch(.225 .012 265);--popover:oklch(.275 .014 265);--muted:oklch(.31 .014 265);--muted-fg:#a6abb5;
+  --track:color-mix(in srgb,var(--foreground) 4%,transparent);--track-ring:rgb(255 255 255/.10);
+  --row:color-mix(in srgb,var(--foreground) 4%,transparent);--row-ring:rgb(255 255 255/.06);
+  --tile-ic:color-mix(in srgb,var(--tile) 80%,white);--orange:oklch(.75 .17 55);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0c0f;color:var(--foreground);font:15px/1.5 -apple-system,"Pretendard","Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+:root:not(.dark) body{background:#d9dbe0}
+.top{max-width:1260px;margin:0 auto;padding:14px 16px 4px;color:#c8ccd4}
+:root:not(.dark) .top{color:#333}
+.top h1{font-size:16px;margin:0 0 4px}.top p{font-size:12.5px;margin:0 0 8px;opacity:.85}
+.tools{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.tools button,.tools label,.tools select{font:inherit;font-size:12.5px}
+.tools button{min-height:36px;border:0;border-radius:8px;padding:0 12px;background:#2a2d35;color:#eee;cursor:pointer}
+:root:not(.dark) .tools button{background:#fff;color:#222}
+.tools input{accent-color:var(--brand)}
+.stagewrap{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:10px 12px 20px}
+.col{display:flex;flex-direction:column;align-items:center;gap:6px;width:375px}
+.col b{font-size:13px;color:#e0e3ea}.col small{font-size:11.5px;color:#9aa0ab;text-align:center;min-height:32px}
+:root:not(.dark) .col b{color:#222}:root:not(.dark) .col small{color:#555}
+.phone{position:relative;width:375px;height:740px;border-radius:28px;overflow:hidden;background:var(--background);box-shadow:0 0 0 1px rgb(255 255 255/.1),0 20px 50px rgb(0 0 0/.5);color:var(--foreground)}
+.home{position:absolute;inset:0;padding:14px;opacity:.9}.home i{display:block;border-radius:14px;background:var(--card);margin-bottom:10px;height:120px}.home i.s{height:40px}
+.scrim{position:absolute;inset:0;background:rgb(0 0 0/.6)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 48px);display:flex;flex-direction:column;background:var(--popover);border-radius:16px 16px 0 0;box-shadow:0 -1px 0 rgb(255 255 255/.08)}
+:root:not(.dark) .sheet{box-shadow:0 -8px 30px rgb(0 0 0/.12)}
+.grab{width:40px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--foreground) 22%,transparent);margin:8px auto 0;flex:none}
+.hd{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 8px 6px 12px}
+.ttl{font-size:18px;font-weight:600;flex:1;padding-left:4px}
+.ib{all:unset;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--muted-fg);cursor:pointer;flex:none;transition:scale calc(280ms*var(--slow)) var(--spring),background-color 120ms}
+.ib:active{scale:.88;background:color-mix(in srgb,var(--foreground) 8%,transparent);transition-duration:90ms}
+.ib svg{width:20px;height:20px}
+svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.body{min-height:0;overflow-y:auto;padding:4px 12px 16px;display:flex;flex-direction:column;gap:12px}
+.seg{flex:1;display:flex;padding:2px;border-radius:10px;background:var(--track);box-shadow:inset 0 0 0 1px var(--track-ring)}
+.seg button{all:unset;box-sizing:border-box;flex:1;min-height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;color:var(--muted-fg);cursor:pointer;transition:scale calc(280ms*var(--slow)) var(--spring),background-color 150ms}
+.seg button:active{scale:.92;transition:scale calc(90ms*var(--slow)) var(--down)}
+.seg button[aria-checked=true]{color:var(--foreground);font-weight:600;background:color-mix(in srgb,var(--foreground) 10%,transparent)}
+:root:not(.dark) .seg button[aria-checked=true]{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.14)}
+.list{border-radius:12px;background:var(--row);box-shadow:inset 0 0 0 1px var(--row-ring);overflow:hidden}
+:root:not(.dark) .list{box-shadow:0 1px 2px rgb(0 0 0/.06)}
+.row{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px;cursor:pointer;transition:background-color 120ms}
+.row+.row::before{content:"";position:absolute;top:0;right:0;left:56px;height:1px;background:color-mix(in srgb,var(--foreground) 8%,transparent)}
+.row:active{background:color-mix(in srgb,var(--foreground) 6%,transparent)}
+.tile{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,var(--tile) 12%,transparent);color:var(--tile-ic)}
+.tile svg{width:20px;height:20px}
+.row.off .tile{--tile:var(--muted-fg)!important;background:color-mix(in srgb,var(--foreground) 6%,transparent);color:var(--muted-fg)}
+.row.off .lb{color:var(--muted-fg)}
+.lb{flex:1;font-size:14px;font-weight:500;min-width:0}
+.meta{font-size:12px;color:var(--muted-fg);display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meta.stale{color:var(--orange);font-weight:600}.meta .ck{width:14px;height:14px;color:var(--brand)}
+.ch{width:16px;height:16px;color:var(--muted-fg);flex:none}
+.more .lb{color:var(--muted-fg)}
+.more .tile{--tile:var(--muted-fg);background:color-mix(in srgb,var(--foreground) 6%,transparent);color:var(--muted-fg)}
+.more .ch{transition:rotate calc(300ms*var(--slow)) var(--spring)}.more[aria-expanded=true] .ch{rotate:90deg}
+/* B 1depth 큰 선택지 */
+.big{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;min-height:92px;padding:16px;border-radius:14px;background:var(--row);box-shadow:inset 0 0 0 1px var(--row-ring);cursor:pointer;transition:scale calc(300ms*var(--slow)) var(--spring)}
+:root:not(.dark) .big{box-shadow:0 1px 2px rgb(0 0 0/.06)}
+.big:active{scale:.975;transition:scale calc(90ms*var(--slow)) var(--down)}
+.big .tile{width:48px;height:48px;border-radius:14px}.big .tile svg{width:26px;height:26px}
+.big .t{font-size:17px;font-weight:700}.big .d{font-size:13px;color:var(--muted-fg);margin-top:1px}
+.enter{animation:enter calc(240ms*var(--slow)) cubic-bezier(.2,.8,.2,1) both}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.rm *{animation:none!important;transition:none!important;scale:none!important}
+.stat{font-size:11.5px;color:#b7bcc7;background:rgb(255 255 255/.05);border-radius:8px;padding:6px 8px;width:100%;line-height:1.5}
+:root:not(.dark) .stat{background:rgb(0 0 0/.05);color:#333}
+.tbl{max-width:1260px;margin:0 auto;padding:0 16px 60px;color:#c8ccd4}
+:root:not(.dark) .tbl{color:#222}
+table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{border:1px solid rgb(255 255 255/.12);padding:6px 8px;text-align:left;vertical-align:top}
+:root:not(.dark) th,:root:not(.dark) td{border-color:rgb(0 0 0/.15)}
+th{background:rgb(255 255 255/.06)}:root:not(.dark) th{background:rgb(0 0 0/.05)}
+tr.rec td{font-weight:600}
+
+.grid{display:grid;grid-template-columns:repeat(2,375px);gap:6px 28px;justify-content:center;padding:6px 12px 24px}
+.hd2{font-size:13px;color:#e0e3ea;text-align:center;font-weight:600}:root:not(.dark) .hd2{color:#222}
+.sc{grid-column:1/3;font-size:13px;color:#c8ccd4;margin:14px 0 0;text-align:center}:root:not(.dark) .sc{color:#333}
+.fr{width:375px;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgb(255 255 255/.1);display:flex;flex-direction:column;justify-content:flex-end;min-height:560px;position:relative}
+:root:not(.dark) .fr{background:#5d5f64}
+.dlg{background:var(--popover);border-radius:16px 16px 0 0;display:flex;flex-direction:column}
+:root:not(.dark) .dlg{background:#fff}
+.mh{display:flex;align-items:center;min-height:48px;padding:0 8px 0 16px;border-bottom:1px solid color-mix(in srgb,var(--foreground) 8%,transparent)}
+.mh b{flex:1;font-size:16px;font-weight:600}
+.mb{padding:16px 16px 12px;display:flex;flex-direction:column;gap:16px}
+.mf{display:flex;flex-direction:row-reverse;gap:8px;padding:12px 16px 16px;border-top:1px solid color-mix(in srgb,var(--foreground) 8%,transparent)}
+.bt{all:unset;box-sizing:border-box;min-height:40px;padding:0 16px;border-radius:8px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:1;cursor:pointer}
+.bt.brand{background:var(--brand);color:#fff;flex:2}
+.bt.sec{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--foreground) 14%,transparent)}
+:root:not(.dark) .bt.sec{background:color-mix(in srgb,var(--foreground) 6%,transparent);box-shadow:none}
+.fl{display:flex;flex-direction:column;gap:6px}.fl>label{font-size:14px;font-weight:500}
+.inp{min-height:40px;border-radius:8px;display:flex;align-items:center;padding:0 12px;font-size:14px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--foreground) 22%,transparent);justify-content:space-between}
+.inp.mut{color:var(--muted-fg)}
+.box{border-radius:8px;padding:12px;background:color-mix(in srgb,var(--foreground) 4%,transparent);box-shadow:inset 0 0 0 1px rgb(255 255 255/.06);font-size:14px}
+:root:not(.dark) .box{background:color-mix(in srgb,var(--muted) 40%,transparent);box-shadow:none}
+.mu{color:var(--muted-fg)}
+.cb{width:18px;height:18px;border-radius:4px;background:var(--brand);display:grid;place-items:center;color:#fff;flex:none}.cb svg{width:12px;height:12px;stroke-width:3}
+.cb.off{background:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--foreground) 40%,transparent)}
+/* 현행 방식 선택 카드 */
+.mcard{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:var(--row);box-shadow:inset 0 0 0 1px var(--row-ring);cursor:pointer}
+:root:not(.dark) .mcard{box-shadow:0 1px 2px rgb(0 0 0/.06)}
+.mcard .t{font-size:16px;font-weight:500}.mcard .d{font-size:14px;color:var(--muted-fg)}
+.mcard svg.ic{width:20px;height:20px;color:var(--brand)}
+.ghostb{all:unset;display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:12px;font-size:14px;color:var(--muted-fg);background:color-mix(in srgb,var(--foreground) 6%,transparent);box-shadow:inset 0 0 0 1px rgb(255 255 255/.12)}
+/* 현행 업로드 */
+.dz{border:2px dashed color-mix(in srgb,var(--brand) 30%,transparent);background:color-mix(in srgb,var(--brand) 5%,transparent);border-radius:8px;padding:40px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.dz svg{width:40px;height:40px;color:color-mix(in srgb,var(--foreground) 50%,transparent)}
+.pill{align-self:flex-end;font-size:12px;font-weight:500;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--foreground) 10%,transparent)}
+/* 신규 */
+.n .mrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:16px;min-height:64px;padding:8px 16px;margin:0 -16px;width:calc(100% + 32px);cursor:pointer;position:relative}
+.n .mrow+.mrow::before{content:"";position:absolute;top:0;left:56px;right:16px;height:1px;background:color-mix(in srgb,var(--foreground) 8%,transparent)}
+.n .mrow svg.ic{width:24px;height:24px;color:var(--foreground)}
+.n .mrow .t{font-size:17px;font-weight:600;flex:1}
+.n .mb.flush{padding-top:0;gap:0}
+.n .note{font-size:13px;color:var(--muted-fg);line-height:1.5}
+.n .upl{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:16px;min-height:64px;padding:8px 16px;margin:0 -16px;width:calc(100% + 32px);border-top:1px solid color-mix(in srgb,var(--foreground) 8%,transparent);border-bottom:1px solid color-mix(in srgb,var(--foreground) 8%,transparent)}
+.n .upl svg.ic{width:24px;height:24px}.n .upl .t{font-size:16px;font-weight:500}.n .upl .d{font-size:13px;color:var(--muted-fg)}
+.n .cnt{font-size:13px;color:var(--muted-fg);text-align:right}
+.n .sect{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid color-mix(in srgb,var(--foreground) 8%,transparent)}
+.n .sect .t{font-size:14px;font-weight:500}.n .sect .d{font-size:13px;color:var(--muted-fg)}
+.n .sum{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0 0;border-top:1px solid color-mix(in srgb,var(--foreground) 8%,transparent);font-size:14px}
+.n .bal{font-size:13px;color:var(--muted-fg);margin-top:-2px;display:flex;justify-content:space-between}
+.seg{flex:none;width:100%}
+</style></head><body>
+<div class="top"><h1>#525 다음 단계 화면 연계 — 현행(a073425) vs 신규(P1 언어 확장)</h1>
+<p>대표 화면 3개: ① 방식 선택(스크린샷/직접 입력) ② 스크린샷 업로드 초기 ③ 현금 입출금. 입력 레이어 구조(헤더 고정·본문 단일 스크롤·푸터 고정·높이·하단 여유)와 저장 로직·testId는 그대로, 비주얼만 변경. 신규 hex 0.</p>
+<div class="tools"><button id="theme" type="button">라이트로 전환</button></div></div>
+<div class="grid" id="g"></div>
+<script>
+const $=s=>document.querySelector(s),root=document.documentElement;
+const I={trend:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+ btc:'<path d="M11.767 19.089c4.924.868 6.14-6.025 1.216-6.894m-1.216 6.894L5.86 18.047m5.908 1.042-.347 1.97m1.563-8.864c4.924.869 6.14-6.025 1.215-6.893m-1.215 6.893-3.94-.694m5.155-6.2L8.29 4.26m5.908 1.042.348-1.97M7.48 20.364l3.126-17.727"/>',
+ wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+ card:'<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+ bldg:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
+ gem:'<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>',
+ hist:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+ lr:'<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+ x:'<path d="M18 6 6 18M6 6l12 12"/>',chev:'<path d="m9 18 6-6-6-6"/>',plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',check:'<path d="M20 6 9 17l-5-5"/>',back:'<path d="m15 18-6-6 6-6"/>',refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'};
+
+const sv=(p,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+I.img='<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>';
+const X=`<button class="ib" aria-label="닫기">${sv(I.x)}</button>`;
+const BACK=`<button class="ib" aria-label="뒤로">${sv(I.back)}</button>`;
+const seg=(a)=>`<div class="seg" role="radiogroup"><button role="radio" aria-checked="${a==='in'}">입금</button><button role="radio" aria-checked="${a==='out'}">출금</button></div>`;
+const S1c=`<div class="dlg"><div class="mh"><b>주식</b>${X}</div><div class="mb" style="padding-bottom:16px">
+ <button class="mcard">${sv(I.img,'i ic')}<span style="flex:1"><div class="t">스크린샷 가져오기</div><div class="d">화면 자동 인식</div></span>${sv(I.chev,'i ch')}</button>
+ <button class="mcard">${sv(I.plus,'i ic')}<span style="flex:1"><div class="t">직접 입력</div><div class="d">종목을 직접 추가</div></span>${sv(I.chev,'i ch')}</button>
+ <button class="ghostb">${sv(I.back,'i ch')}이전으로</button></div></div>`;
+const S1n=`<div class="dlg n"><div class="mh">${BACK}<b>주식</b>${X}</div><div class="mb flush" style="padding-bottom:16px">
+ <button class="mrow">${sv(I.img,'i ic')}<span class="t">스크린샷 가져오기</span>${sv(I.chev,'i ch')}</button>
+ <button class="mrow">${sv(I.plus,'i ic')}<span class="t">직접 입력</span>${sv(I.chev,'i ch')}</button></div></div>`;
+const S2c=`<div class="dlg"><div class="mh"><b>스크린샷으로 가져오기</b>${X}</div><div class="mb">
+ <div class="mu" style="font-size:14px">토스증권, 도미노 및 각종 증권 앱의 보유종목 화면을 선택하세요.</div>
+ <div class="box mu" style="border-radius:6px;padding:8px 12px">스크린샷은 AI 인식을 위해 전송돼요. 인식된 자산 값은 이 기기에 저장돼요.</div>
+ <div class="dz">${sv(I.img)}<div><div style="font-size:14px;font-weight:500">눌러서 사진 고르기</div><div class="mu" style="font-size:14px;margin-top:4px">JPG, PNG, WEBP, HEIC · 최대 10MB</div></div></div>
+ <span class="pill">AI 인식 오늘 5회 남음</span></div></div>`;
+const S2n=`<div class="dlg n"><div class="mh"><b>스크린샷으로 가져오기</b>${X}</div><div class="mb">
+ <div class="note" style="font-size:14px">토스증권, 도미노 및 각종 증권 앱의 보유종목 화면을 선택하세요.</div>
+ <button class="upl">${sv(I.img,'i ic mu')}<span style="flex:1"><div class="t">사진 고르기</div><div class="d">JPG·PNG·WEBP·HEIC · 최대 10MB</div></span>${sv(I.chev,'i ch')}</button>
+ <div class="note">스크린샷은 AI 인식을 위해 전송돼요. 인식된 자산 값은 이 기기에 저장돼요.</div>
+ <div class="cnt">오늘 5회 남음</div></div></div>`;
+const bt=(a)=>`<button class="bt brand">입금 기록</button><button class="bt sec">취소</button>`;
+const S3c=`<div class="dlg"><div class="mh"><b>입출금 기록</b>${X}</div><div class="mb">
+ <div class="fl"><label>계좌</label><div class="inp">토스뱅크 통장${sv(I.chev,'i ch')}</div><div class="box" style="display:flex;padding:8px 12px"><span style="font-weight:500">토스뱅크 통장</span><span class="mu" style="margin-left:auto">잔액 1,200,000원</span></div></div>
+ <div class="fl"><label>구분</label><div style="display:flex;gap:8px"><button class="bt brand" style="flex:1">입금</button><button class="bt sec" style="flex:1">출금</button></div></div>
+ <div class="fl"><label>금액 (원)</label><div class="inp">500,000</div></div>
+ <div class="box"><div style="display:flex;gap:8px;align-items:center"><span class="cb off"></span><span><div style="font-weight:500">매월 정기 입금 (월급·목돈)</div><div class="mu" style="font-size:14px">배당을 끄면 선택할 수 있어요</div></span></div></div>
+ <div class="box" style="display:flex;gap:8px;align-items:center"><span class="cb">${sv(I.check)}</span><span style="font-weight:500">현재 잔액에 즉시 반영</span></div>
+ <div class="box"><div class="mu">반영 후 예상 잔액</div><div style="margin-top:2px"><span class="mu">1,200,000원</span><span class="mu"> → </span><b>1,700,000원</b></div></div></div>
+ <div class="mf">${bt()}</div></div>`;
+const S3n=`<div class="dlg n"><div class="mh"><b>입출금 기록</b>${X}</div><div class="mb" style="gap:20px">
+ <div class="fl"><label>계좌</label><div class="inp">토스뱅크 통장${sv(I.chev,'i ch')}</div><div class="bal"><span>잔액</span><span style="font-variant-numeric:tabular-nums">1,200,000원</span></div></div>
+ <div class="fl"><label>구분</label>${seg('in')}</div>
+ <div class="fl"><label>금액 (원)</label><div class="inp">500,000</div></div>
+ <div><div class="sect"><span class="cb off"></span><span><div class="t">매월 정기 입금 (월급·목돈)</div><div class="d">배당을 끄면 선택할 수 있어요</div></span></div>
+ <div class="sect"><span class="cb">${sv(I.check)}</span><span class="t">현재 잔액에 즉시 반영</span></div></div>
+ <div class="sum"><span class="mu">반영 후 예상 잔액</span><span style="font-variant-numeric:tabular-nums"><span class="mu">1,200,000원 → </span><b>1,700,000원</b></span></div></div>
+ <div class="mf">${bt()}</div></div>`;
+const SC=[['① 방식 선택 (스크린샷 / 직접 입력)',S1c,S1n],['② 스크린샷 업로드 초기 (주식)',S2c,S2n],['③ 현금 입출금 입력',S3c,S3n]];
+$('#g').innerHTML='<div class="hd2">현행 (a073425)</div><div class="hd2">신규 (P1 확장)</div>'+SC.map(([t,a,b])=>`<div class="sc">${t}</div><div class="fr">${a}</div><div class="fr n">${b}</div>`).join('');
+$('#theme').onclick=()=>{root.classList.toggle('dark');$('#theme').textContent=root.classList.contains('dark')?'라이트로 전환':'다크로 전환'};
+if(location.hash.includes('light'))root.classList.remove('dark');
+</script></body></html>
