@@ -35,18 +35,18 @@ describe("알약 축소 훅 — 원인 방어", () => {
   });
 });
 
-describe("시트 하단 여유 — 모바일(비PC)만 홈 바 + 24px, PC는 기존 값", () => {
+describe("시트 하단 여유 — 모바일(비PC)만 홈 바 + 40px, PC는 기존 값", () => {
   const SA = "var(--sa-bottom,env(safe-area-inset-bottom))";
   const BAR = `max(${SA},34px)`; // iOS 홈 바 최소값 보장: viewport-fit 미설정 시 env()가 0이어도 34px 확보
   const MOB = "[html:not([data-device=pc])_&]";
   it("FAB 시트 본문: PC 기존 16px, 모바일 가산", () => {
     expect(fab).toContain(`pb-[max(16px,${SA})]`);
-    expect(fab).toContain(`${MOB}:pb-[calc(${BAR}+24px)]`);
+    expect(fab).toContain(`${MOB}:pb-[calc(${BAR}+40px)]`);
   });
-  it("ModalShell 푸터 기존 12px + 모바일 +24px(58 기준), 푸터 없는 본문 모바일 +24px, 푸터 있으면 pb-0 유지", () => {
+  it("ModalShell 푸터 기존 12px + 모바일 +40px(58 기준), 푸터 없는 본문 모바일 +40px, 푸터 있으면 pb-0 유지", () => {
     expect(MODAL_SHELL.footer).toContain(`pb-[max(12px,${SA})]`);
-    expect(MODAL_SHELL.footer).toContain(`${MOB}:pb-[calc(${BAR}+24px)]`);
-    expect(MODAL_SHELL.body).toContain(`${MOB}:pb-[calc(${BAR}+24px)]`);
+    expect(MODAL_SHELL.footer).toContain(`${MOB}:pb-[calc(${BAR}+40px)]`);
+    expect(MODAL_SHELL.body).toContain(`${MOB}:pb-[calc(${BAR}+40px)]`);
     expect(MODAL_SHELL.body).toContain(`${MOB}:has-[[data-slot=modal-footer]]:pb-0`);
   });
 });
@@ -55,5 +55,20 @@ describe("F3 가로 스크롤은 무시", () => {
   it("내부 컨테이너 scrollTop이 바뀌지 않은 scroll 이벤트는 건너뛴다", () => {
     expect(hook).toContain("lastTop");
     expect(hook).toMatch(/scrollTop === lastTop/);
+  });
+});
+
+describe("자산 업데이트 시트 — 선택·콜아웃 차단, 눌림 면 동심 radius(5.241 대표 피드백)", () => {
+  it("시트 루트에 select-none·touch-callout none, 입력 필드는 선택 가능", () => {
+    expect(fab).toContain("select-none");
+    expect(fab).toContain("[-webkit-touch-callout:none]");
+    expect(fab).toContain("[&_input]:select-text");
+    expect(fab).toContain("[&_textarea]:select-text");
+    expect(fab).toContain("[&_[contenteditable]]:select-text");
+  });
+  it("목록은 안쪽 여백 p-1(시트 면과 행 사이), 행은 rounded-lg(12 − 4 = 8) — 눌림 면이 직사각형으로 꽉 차지 않는다", () => {
+    expect((fab.match(/overflow-hidden rounded-xl bg-card p-1 shadow-xs/g) ?? []).length).toBe(2);
+    const rows = fab.match(/relative flex min-h-\[52px\] w-full items-center gap-3 rounded-lg px-3/g) ?? [];
+    expect(rows.length).toBe(4); // 업데이트 행·자산 추가 토글·미보유 행·매수·매도 행
   });
 });
