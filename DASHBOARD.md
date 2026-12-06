@@ -23,7 +23,7 @@
 ## 🔄 진행 중
 | 릴리스 | 내용 | 상태 | 다음 |
 |---|---|---|---|
-| **5.241** [#523](https://github.com/BBplayworld/vaultfolio/issues/523) | iPhone PWA 알약 스크롤 축소 미동작 · 자산 업데이트 시트 하단 여유(모바일) | 진단·수정 중 · risk:medium · bug | qa → 대표 확인 → 머지 |
+| **5.241** [#523](https://github.com/BBplayworld/vaultfolio/issues/523) | iPhone PWA 알약 스크롤 축소 미동작 · 자산 업데이트 시트 하단 여유(모바일) | [PR #524](https://github.com/BBplayworld/vaultfolio/pull/524) 원인 실증(늦은 nav 렌더 시 훅 미연결) · qa FAIL @13a5f2c(푸터 54<58·PC 변화) → 수정 중 · risk:medium · bug | qa → 대표 확인 → 머지 |
 | **5.240** [#520](https://github.com/BBplayworld/vaultfolio/issues/520)·[#521](https://github.com/BBplayworld/vaultfolio/issues/521) | PWA 스크롤 중 하단 알약 25% 축소 · 자산 업데이트 D안(1depth 2선택→보유 자산만·자산 추가 접기·환율 줄 제거) | **v5.238 머지**(03ab046, [PR #522](https://github.com/BBplayworld/vaultfolio/pull/522) head f0e6954, 대표 승인 21:40 KST) · qa 그 외 PASS(실기기 보류) | 운영 스모크 PASS |
 | **5.239** [#518](https://github.com/BBplayworld/vaultfolio/issues/518) | 선택 하단 파란 줄 제거·홈 도넛 위 텍스트 메뉴만 제거(도넛 조각 필터 유지·중앙 순자산 누르면 전체 복귀)(대표 지시) | [PR #519](https://github.com/BBplayworld/vaultfolio/pull/519) head 9785cd0 · qa 보류: 실기기 미확인 / 그 외 PASS · Vercel success · risk:medium | **v5.237 머지**(20187aa, 대표 승인 20:28 KST) · 운영 스모크 PASS |
 | **5.238** [#509](https://github.com/BBplayworld/vaultfolio/issues/509)·#511~#517 | 자산 업데이트 전면 고도화·팔레트·다크 레이어·플로팅 알약·인증카드 빨강·세그먼트 통일·폴리시·앱 전체 인터랙션 모션(G2 .92) | [PR #510](https://github.com/BBplayworld/vaultfolio/pull/510) head 30ea2b8 · qa 그 외 PASS(실기기 보류)·UI 승인·CEO medium PASS · Vercel success | **v5.236 머지**(8050e5a, 대표 승인 19:51 KST) · 운영 스모크 PASS(§26) |
