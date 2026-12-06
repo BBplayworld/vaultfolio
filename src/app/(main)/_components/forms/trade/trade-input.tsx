@@ -486,8 +486,8 @@ export function TradeInput() {
       const link = linkEval.state === "ok" ? linkEval.choice : undefined;
       if (addTransactionsBatch([finalTx], [], [newStock], link)) {
         track("transaction_save", { asset_type: "stock", method: "manual", result: "reflected" });
-        markCategoryRefreshed("stock", { notify: false }); // 맞춘 날(5.238) — 거래 저장도 그 자산군을 맞춘 것으로 센다
         trackLinkedTrade(link);
+        markCategoryRefreshed("stock", { notify: false }); // 맞춘 날(5.238) — 거래 저장도 그 자산군을 맞춘 것으로 센다
         if (pickedNew) trackTradeNewStock(link);
         toast.success(link ? linkSavedToast("buy", link.kind) : "매수 거래를 기록했어요");
         resetAndClose();
@@ -542,8 +542,8 @@ export function TradeInput() {
       : addTransaction(finalTx);
     if (ok) {
       track("transaction_save", { asset_type: "stock", method: "manual", result: finalTx.reflected ? "reflected" : "unreflected" });
-      markCategoryRefreshed("stock", { notify: false });
       trackLinkedTrade(link);
+      markCategoryRefreshed("stock", { notify: false });
       toast.success(link ? linkSavedToast(finalTx.type, link.kind) : finalTx.type === "buy" ? "매수 거래를 기록했어요" : "매도 거래를 기록했어요");
       resetAndClose();
     }

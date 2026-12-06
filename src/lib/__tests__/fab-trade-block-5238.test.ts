@@ -11,18 +11,17 @@ describe("5.238 FAB 거래 블록", () => {
     expect(fab).not.toContain("fab-holdings-trade-row");
     expect(fab).not.toMatch(/sticky bottom-0/);
   });
-  it("목록 위 블록: 제목·보조 문구·칩 4개(주식·코인·현금·대출), 보유 직행 목록(복귀 모드 제외)에서만", () => {
+  it("목록 위 블록: 제목·보조 문구·칩 4개(주식·코인·현금·대출), 보유 무관 항상(2단계)", () => {
     expect(fab).toContain('data-testid="asset-update-trade-block"');
     expect(fab).toContain("매수·매도 기록");
     expect(fab).toContain("손익·세금에 반영돼요");
     expect(fab).toMatch(/trade-chip-\$\{type\}|trade-chip-/);
     for (const l of ["주식", "코인", "현금", "대출"]) expect(fab).toContain(`"${l}"`);
-    expect(fab).toMatch(/directList && !resumeNotice && \(\s*<div[^>]*data-testid="asset-update-trade-block"/);
   });
-  it("칩 4개는 기존 거래 단계 행과 같은 dispatch 함수를 재사용한다(한 곳에서 정의)", () => {
+  it("칩 4개는 기존 거래 dispatch 함수를 재사용한다(한 곳에서 정의)", () => {
     expect(fab.match(/dispatchAddTrade/g)?.length).toBeLessThanOrEqual(2); // import + 매핑 1곳
     expect(fab).toMatch(/const startTrade = /);
-    expect(fab.match(/startTrade\(/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(fab.match(/startTrade\(/g)!.length).toBeGreaterThanOrEqual(1);
   });
   it("칩 히트 40px 이상", () => {
     expect(fab).toMatch(/trade-chip-[\s\S]{0,400}h-10/);
@@ -35,10 +34,7 @@ describe("5.238 FAB 거래 블록", () => {
     expect(fab).toMatch(/SheetClose[\s\S]{0,200}size-10/);
     expect(fab).not.toMatch(/max-h-\[80vh\]/);
   });
-  it("허브·행 문구·연필·dispatch·저장은 1단계 diff 0", () => {
-    expect(fab).toContain("보유 현황 맞추기");
-    expect(fab).toContain("잔고 그대로 · 거래 기록 안 남음");
-    expect(fab).toContain("탭으로 이동"); // 연필 유지(2단계에서 삭제)
+  it("저장 키 미사용", () => {
     expect(fab).not.toMatch(/localStorage|STORAGE_KEYS/);
   });
 });

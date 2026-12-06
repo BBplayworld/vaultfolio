@@ -227,8 +227,8 @@ export function CryptoTxInput() {
       : addCryptoTransaction(tx);
     if (ok) {
       track("transaction_save", { asset_type: "crypto", method: "manual", result: tx.reflected ? "reflected" : "unreflected" });
-      markCategoryRefreshed("crypto", { notify: false });
       trackLinkedTrade(link);
+      markCategoryRefreshed("crypto", { notify: false });
       toast.success(link ? linkSavedToast(tx.type, link.kind) : tx.type === "buy" ? "매수 거래를 기록했어요" : "매도 거래를 기록했어요");
       resetAndClose();
     } else {
