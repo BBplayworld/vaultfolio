@@ -1,3 +1,5 @@
+import { HEADER_GHOST_DARK } from "@/config/theme";
+
 // 더보기·설정 메뉴 행 공용 스타일(#4.46 #81) — 두 화면이 같은 값을 쓴다.
 export const MENU_COLUMN = "flex w-full max-w-2xl flex-col gap-5";
 export const MENU_ROW =
@@ -18,3 +20,7 @@ export const HEADER_ICON_BTN = "inline-flex items-center justify-center h-10 sm:
 // hover는 HEADER_ICON_BTN의 opacity-85, 누름 scale 0.96(Tailwind v4 scale 속성이라 전환 대상도 scale).
 export const HEADER_ENTRY_BTN_BRAND =
   "border-none bg-brand text-white motion-safe:transition-[opacity,scale] motion-safe:active:scale-[0.96]";
+
+// 보조 아이콘 버튼(더보기·설치, 5.238 #515) — 라이트 bg-secondary, 다크 고스트(HEADER_GHOST_DARK). 한 막대의 brand 채움은 인증카드 진입 1개만.
+export const HEADER_ENTRY_BTN_GHOST =
+  `border-none bg-secondary text-foreground ${HEADER_GHOST_DARK} motion-safe:transition-[opacity,scale] motion-safe:active:scale-[0.96]`;

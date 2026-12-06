@@ -11,7 +11,7 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { formatShortCurrency, formatPriceByMode } from "@/lib/number-utils";
 import { niceAxisTicks, formatAxisWon, pickVisibleLabels } from "@/lib/finance/dividend-axis";
 import { ChartContainer, ChartTooltip, ChartConfig } from "@/components/ui/chart";
-import { ASSET_THEME, MAIN_PALETTE, PAGE_TITLE } from "@/config/theme";
+import { ASSET_THEME, MAIN_PALETTE, PAGE_TITLE, LAYER_GHOST_DARK } from "@/config/theme";
 import { isDividendUnknown, DIVIDEND_FETCH_FAILED_MESSAGE, jpyDividendNotice } from "@/lib/finance/dividend-client";
 import { computeDividendYield } from "@/lib/finance/dividend-yield";
 import { monthSums, nextDividendMonth, roundedAnnual, type DividendCalcResult } from "@/lib/finance/dividend-calc";
@@ -145,7 +145,7 @@ function ReceivedChip({ label, amount, testId, month }: { label: string; amount?
         e.currentTarget.focus(); // 클릭으로 포커스가 가지 않는 브라우저에서도 닫힌 뒤 이 칩으로 돌아오게
         dispatchAddCashTx(undefined, { dividend: true });
       }}
-      className="relative inline-flex h-[1lh] cursor-pointer items-center gap-1 rounded-full bg-secondary px-2 align-top text-muted-foreground whitespace-nowrap outline-none after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-[''] hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-brand/40 motion-safe:transition-[background-color,scale] motion-safe:duration-150 motion-safe:active:scale-[0.96]"
+      className={`relative inline-flex h-[1lh] cursor-pointer items-center gap-1 rounded-full bg-secondary ${LAYER_GHOST_DARK} px-2 align-top text-muted-foreground whitespace-nowrap outline-none after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-[''] hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-brand/40 motion-safe:transition-[background-color,scale] motion-safe:duration-150 motion-safe:active:scale-[0.96]`}
     >
       <PenLine className="size-3.5 shrink-0" aria-hidden />
       {label}

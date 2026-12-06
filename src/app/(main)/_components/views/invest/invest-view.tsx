@@ -11,7 +11,7 @@ import { buildIndexView, INDEX_KEYS, INDEX_META } from "@/lib/invest/calc";
 import type { IndexKey } from "@/lib/invest/types";
 import { BLS_INFO, FX_DATASET_HREF, FX_DATASET_LABEL, FX_INFO, FX_SOURCE, INDEX_INFO, PANEL_TERM_IDS, QUESTION_HEAD, RECOVERY_TAIL, TERMS, THREE_LABEL, headlineLines, readoutOf, recoverySummary, sourceLines, threeSourceLines, fmtPct } from "@/lib/invest/text";
 import { marketHistory } from "@/lib/invest/market-history";
-import { getProfitLossColor } from "@/config/theme";
+import { getProfitLossColor, LAYER_GHOST_DARK } from "@/config/theme";
 import { track } from "@/lib/analytics/ga";
 import { PeriodCard } from "./period-card";
 import { NOWRAP_TAIL, NOWRAP_YEAR_SUFFIX, NoBreak, ReadoutChips } from "./nowrap";
@@ -281,7 +281,7 @@ export function InvestView({ variant = "app", defaultIndex = "spx", asof, ratioL
   const openDrop = (k: number | null) => { setSel(k); if (k != null) once("invest_drop_open"); };
   // D-1: 해 스테퍼 — 기존 pickYear만 호출한다(상태 신설 0). 선택이 없으면 어느 쪽이든 마지막 해부터
   const stepYear = (d: 1 | -1) => pickYear(yr == null ? view.last : Math.max(view.start + 1, Math.min(view.last, yr + d)));
-  const stepCls = "inline-flex size-10 items-center justify-center rounded-xl bg-secondary text-foreground outline-none motion-safe:transition-[background-color,transform] motion-safe:duration-150 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-40 disabled:active:scale-100";
+  const stepCls = `inline-flex size-10 items-center justify-center rounded-xl bg-secondary ${LAYER_GHOST_DARK} text-foreground outline-none motion-safe:transition-[background-color,transform] motion-safe:duration-150 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-40 disabled:active:scale-100`;
   const ro = yr != null ? readoutOf(view, yr, width > 0 && width < 300 ? 1 : 2) : null;
   const listW = width || 300;
 

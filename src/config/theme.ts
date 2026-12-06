@@ -311,9 +311,15 @@ export const SEGMENT_ON_FILL_DARK = "dark:bg-brand/12";
 export const SEGMENT_ON_DARK = `${SEGMENT_ON_FILL_DARK} dark:shadow-[inset_0_0_0_1px_var(--brand)]`;
 /** Radix Tabs(components/ui/tabs.tsx)용 — data-state 변형 */
 export const SEGMENT_TABS_ON_DARK = "dark:data-[state=active]:bg-brand/12 dark:data-[state=active]:shadow-[inset_0_0_0_1px_var(--brand)]";
-/** 레이어 안 고스트 칩·보조/취소 버튼 — 투명 + inset ring white/12%, 누름 white/8% (색 없음) */
+/** 다크 고스트(앱 전체, 5.238 #515: Button secondary 다크·직접 bg-secondary 버튼 공용) — 투명 + inset ring white/12%, 누름 white/8% (색 없음) */
 export const LAYER_GHOST_DARK =
   "dark:bg-transparent dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.12)] dark:hover:bg-white/8 dark:active:bg-white/8";
+/**
+ * 상단 막대 아이콘 고스트(더보기·설치, 5.238 #515) — 배경(#0e1116·#000) 위 경계 3:1(WCAG 1.4.11)을 위해 ring white 40%(12%는 1.3:1) + 면 white 6%, hover 10%.
+ * foreground 알파만 사용(신규 hex 0). 일반 고스트(LAYER_GHOST_DARK)는 카드·시트 면 위라 12% 유지.
+ */
+export const HEADER_GHOST_DARK =
+  "dark:bg-white/[0.06] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.40)] dark:hover:bg-white/10 dark:active:bg-white/10";
 /**
  * 레이어 안 아이콘 타일(5.238 #513) — 자산군별 고정 색(순환 아님, 화면 간 일관). MAIN_PALETTE 4색만: 주식·과거=파랑[0], 현금·실물=하늘[9], 코인·부동산=노랑[3], 대출·매수매도=빨강[1].
  * 빨강은 타일에만 쓴다(버튼 채움·글자 금지). 사용: style={{ "--tile": ASSET_TILE_COLOR.stock }} + className={LAYER_TILE_DARK}. 라이트는 기존 아이콘 단색 유지(다크 한정)

@@ -3,10 +3,9 @@
 import { IdCard, ChevronLeft, MoreHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BrandLockup } from "@/components/brand-lockup";
-import { MAIN_PALETTE } from "@/config/theme";
 import { cn } from "@/lib/utils";
 import { useAssetData } from "@/contexts/asset-data-context";
-import { HEADER_ENTRY_BTN_BRAND, HEADER_ICON_BTN } from "./menu-styles";
+import { HEADER_ENTRY_BTN_BRAND, HEADER_ENTRY_BTN_GHOST, HEADER_ICON_BTN } from "./menu-styles";
 import { ShareScreenshotDialog } from "./share/share-menu";
 import { recordVisit } from "@/lib/feature-usage";
 import { useAssetNavigation, getBackLabel, isReportEnteredFromDetail } from "../layout/navigation/navigation-context";
@@ -84,8 +83,7 @@ function MoreButton() {
     <button
       type="button"
       onClick={() => navigate({ type: "more" })}
-      className={`${ICON_BTN} border-none text-white`}
-      style={{ backgroundColor: MAIN_PALETTE[11] }}
+      className={`${ICON_BTN} ${HEADER_ENTRY_BTN_GHOST}`}
       aria-label="더보기"
       title="더보기"
       id="tool-menu-trigger"

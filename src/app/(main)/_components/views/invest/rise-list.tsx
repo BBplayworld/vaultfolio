@@ -9,6 +9,7 @@ import { RISE_NOTE, RISE_SUB } from "@/lib/invest/pattern";
 import { DIR_LABEL, fmtPct, fmtRate } from "@/lib/invest/text";
 import { DirMark } from "./drop-list";
 import { NOWRAP_PCT, NoBreak, EventName, SameYear } from "./nowrap";
+import { LAYER_GHOST_DARK } from "@/config/theme";
 
 const pp = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + "%p";
 
@@ -86,7 +87,7 @@ export function RiseList({
         })}
       </div>
       {limit && !all && rows.length > limit && (
-        <button type="button" data-testid="rise-more" onClick={() => { setAll(true); onMore?.(); }} className="mt-1 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-secondary text-sm font-semibold text-muted-foreground outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98]">나머지 {rows.length - limit}개 더 보기</button>
+        <button type="button" data-testid="rise-more" onClick={() => { setAll(true); onMore?.(); }} className={`mt-1 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-secondary ${LAYER_GHOST_DARK} text-sm font-semibold text-muted-foreground outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98]`}>나머지 {rows.length - limit}개 더 보기</button>
       )}
     </div>
   );

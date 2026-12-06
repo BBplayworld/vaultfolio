@@ -37,11 +37,10 @@ describe("#513 레이어 보조 글자 대비 (측정값)", () => {
 });
 
 describe("#513 레이어 회색 채움 0·선택 상태", () => {
-  it("레이어 안 button.bg-secondary·AlertDialogCancel = 고스트 규칙(globals), 포커스 ring 보존", () => {
-    const css = read("app/globals.css");
-    expect(css).toContain("button.bg-secondary");
-    expect(css).toContain("[data-slot=alert-dialog-content]");
-    expect(css).toMatch(/button\.bg-secondary:not\(:focus-visible\)/);
+  // #515: button.bg-secondary 레이어 한정 CSS를 Button secondary 다크 클래스(LAYER_GHOST_DARK)로 이관 — 레이어 안·밖 동일, 값 불변
+  it("Button secondary = 고스트 토큰(LAYER_GHOST_DARK), globals 레이어 규칙 삭제", () => {
+    expect(read("app/globals.css")).not.toContain("button.bg-secondary");
+    expect(read("components/ui/button.tsx")).toContain("LAYER_GHOST_DARK");
   });
   // #515: 레이어 한정 radiogroup CSS를 SEGMENT_* 컴포넌트 클래스로 흡수 — 기대값 변경(레이어 안·밖 동일 규약, 선택 ring 대비 3:1 확보를 위해 brand 40%→100%)
   it("세그먼트 = 컴포넌트 클래스(SEGMENT_*)로 레이어 안·밖 동일, globals 레이어 규칙 삭제", () => {

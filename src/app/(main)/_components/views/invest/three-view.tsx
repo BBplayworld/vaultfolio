@@ -10,7 +10,7 @@ import { A2_TEXT, A3_TEXT, CALC_PAST, THREE_TEXT, fmtPct } from "@/lib/invest/te
 import { INDEX_META } from "@/lib/invest/calc";
 import type { MarketHistoryData } from "@/lib/invest/types";
 import type { RegionSplit } from "@/lib/xray/region-split";
-import { getProfitLossColor } from "@/config/theme";
+import { getProfitLossColor, LAYER_GHOST_DARK } from "@/config/theme";
 import { FoldNote } from "./fold-note";
 import { NOWRAP_TAIL, NoBreak, ThreeYear } from "./nowrap";
 
@@ -37,7 +37,7 @@ function Chips({ years, label, yr, onYear }: { years: number[]; label: string; y
           <button
             key={y} ref={(el) => { refs.current[i] = el; }} type="button" aria-pressed={on} aria-label={`${y}년`} tabIndex={i === focusIdx ? 0 : -1} data-testid={`a1-chip-${y}`}
             onClick={() => onYear(on ? null : y)}
-            className={`relative h-8 rounded-full text-sm tabular-nums outline-none after:absolute after:-inset-y-1 after:inset-x-0 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[color,background-color,scale] motion-safe:duration-150 motion-safe:active:scale-[0.96] ${on ? "bg-foreground font-semibold text-background" : "bg-secondary text-foreground"}`}
+            className={`relative h-8 rounded-full text-sm tabular-nums outline-none after:absolute after:-inset-y-1 after:inset-x-0 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[color,background-color,scale] motion-safe:duration-150 motion-safe:active:scale-[0.96] ${on ? "bg-foreground font-semibold text-background" : `bg-secondary ${LAYER_GHOST_DARK} text-foreground`}`}
           >
             {y}
           </button>
