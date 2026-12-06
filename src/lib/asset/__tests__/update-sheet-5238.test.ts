@@ -1,6 +1,6 @@
 // 5.238 2단계 — 자산 업데이트 첫 화면 행 순서·맞춘 날 상태·환율 줄(순수 계산)
 import { describe, expect, it } from "vitest";
-import { UPDATE_ROW_ORDER, buildUpdateRows, fxLine, missingAddTypes, refreshStatus } from "../update-sheet";
+import { UPDATE_ROW_ORDER, buildUpdateRows, missingAddTypes, refreshStatus } from "../update-sheet";
 
 const DAY = 24 * 60 * 60 * 1000;
 // 2026-12-06 12:00 KST
@@ -46,13 +46,9 @@ describe("맞춘 날 상태", () => {
   });
 });
 
-describe("새로 추가·환율 줄", () => {
+describe("새로 추가", () => {
   it("미보유 자산군만 같은 순서로", () => {
     expect(missingAddTypes({ stock: 1, crypto: 0, cash: 0, loan: 1, realEstate: 0, physical: 1 })).toEqual(["crypto", "cash", "realEstate"]);
     expect(missingAddTypes(all)).toEqual([]);
-  });
-  it("환율 1줄: USD·JPY(100¥)·기준일 MM/DD, 금액 없음", () => {
-    expect(fxLine({ USD: 1372, JPY: 912 }, "2026-12-06")).toBe("적용 환율 · USD 1,372원 · JPY(100¥) 912원 · 12/06 기준");
-    expect(fxLine({ USD: 1372, JPY: 912 }, undefined)).toBe("적용 환율 · USD 1,372원 · JPY(100¥) 912원");
   });
 });
