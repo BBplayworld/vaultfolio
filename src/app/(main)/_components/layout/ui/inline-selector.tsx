@@ -31,7 +31,8 @@ function useSegmentUnderline(groupRef: RefObject<HTMLDivElement>, ulRef: RefObje
     if (!animate || typeof ul.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     stretch.current?.cancel();
     stretch.current = ul.animate([{ scale: "1 1" }, { scale: "2.6 1", offset: 0.4 }, { scale: "1 1" }], { duration: 320, easing: "ease-out" });
-    b.animate([{ transform: "scale(0.9)" }, { transform: "scale(1.1)", offset: 0.5 }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(0.3, 0.9, 0.4, 1)" });
+    // 선택 pop은 글자 span에만(칸 전체 아님) — 라벨이 span으로 감싸져 있다
+    (b.querySelector<HTMLElement>('[data-slot="label"]') ?? b).animate([{ transform: "scale(0.9)" }, { transform: "scale(1.1)", offset: 0.5 }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(0.3, 0.9, 0.4, 1)" });
   };
   useLayoutEffect(() => {
     place(prevKey.current !== activeKey);
@@ -54,7 +55,7 @@ function SegmentUnderline({ ulRef }: { ulRef: RefObject<HTMLSpanElement> }) {
       ref={ulRef}
       aria-hidden
       data-slot="underline"
-      className="seg-ul pointer-events-none absolute left-0 top-0 hidden h-0.5 w-4 rounded-sm bg-brand dark:block"
+      className="seg-ul pointer-events-none absolute left-0 top-0 h-0.5 w-4 rounded-sm bg-brand"
       style={{ translate: "0 0", visibility: "hidden" }}
     />
   );
@@ -125,7 +126,7 @@ export function InlineSelector<T extends string>({
                 : "text-muted-foreground hover:text-foreground"
               }`}
           >
-            {o.label}
+            <span data-slot="label" className="inline-block">{o.label}</span>
           </button>
         );
       })}
@@ -232,7 +233,7 @@ function FullWidthSelector<T extends string>({ value, onChange, options, classNa
                 : "text-muted-foreground hover:text-foreground"
               }`}
           >
-            {o.label}
+            <span data-slot="label" className="inline-block max-w-full truncate align-middle">{o.label}</span>
           </button>
         );
       })}

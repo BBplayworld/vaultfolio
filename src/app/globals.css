@@ -781,3 +781,8 @@ html:has([data-trial-bar]) {
     animation-delay: calc(var(--i) * 40ms);
   }
 }
+
+/* 5.238 #516 후속: 데스크톱 hover 규칙이 :active보다 뒤라 눌림 면이 hover 값(.75)으로 보이던 문제 — :active를 마지막에 둔다 */
+.hdr-icon-btn:active::before {
+  opacity: 1;
+}

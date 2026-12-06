@@ -89,7 +89,7 @@ describe("1280 이상 — 하위 화면 머리 1차 내비", () => {
       const html = render(v);
       const nav = html.match(/<div[^>]*data-testid="top-bar-primary-nav"[^>]*>/)?.[0] ?? "";
       expect(nav).toContain("pwa-hide-actions"); // 설치 앱(standalone)에서는 CSS로 숨김
-      const radios = [...html.matchAll(/<button[^>]*role="radio"[^>]*>([^<]+)<\/button>/g)];
+      const radios = [...html.matchAll(/<button[^>]*role="radio"[^>]*>(?:<span[^>]*>)?([^<]+)(?:<\/span>)?<\/button>/g)];
       expect(radios.map((m) => m[1])).toEqual(["홈", "상세", "성과"]);
       const cur = radios.filter((m) => m[0].includes('aria-current="page"')).map((m) => m[1]);
       const want = expected[name];
@@ -115,7 +115,7 @@ describe("1280 이상 — 하위 화면 머리 1차 내비", () => {
   it("체험도 같은 3칸", () => {
     h.wide = true; h.trial = true;
     const html = render({ type: "detail", tab: "stocks" });
-    expect([...html.matchAll(/role="radio"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(["홈", "상세", "성과"]);
+    expect([...html.matchAll(/role="radio"[^>]*>(?:<span[^>]*>)?([^<]+)</g)].map((m) => m[1])).toEqual(["홈", "상세", "성과"]);
   });
 });
 

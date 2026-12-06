@@ -68,6 +68,9 @@ describe("모션 CSS — 누름 면 8%, scale .88, 인증카드 채움 opacity�
     expect(block).toContain("opacity 240ms");
     expect(block).toContain("60ms");
   });
+  it("hover가 눌림 면을 덮지 않도록 :active 규칙이 마지막(데스크톱)", () => {
+    expect(block.lastIndexOf(".hdr-icon-btn:active::before")).toBeGreaterThan(block.lastIndexOf(".hdr-icon-btn:hover::before"));
+  });
   it("transition: all·will-change 없음, 모션은 no-preference 안", () => {
     expect(block).not.toMatch(/transition:\s*all/);
     expect(block).not.toContain("will-change");

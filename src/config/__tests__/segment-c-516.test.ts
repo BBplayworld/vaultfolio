@@ -30,7 +30,8 @@ describe("C안 토큰", () => {
     expect(T.SEGMENT_UL_DARK).toContain("bg-brand");
     expect(T.SEGMENT_UL_DARK).toContain("h-0.5");
     expect(T.SEGMENT_UL_DARK).toContain("w-4");
-    expect(T.SEGMENT_UL_DARK).toContain("hidden dark:block");
+    expect(T.SEGMENT_UL_DARK).not.toContain("dark:block"); // 라이트에도 표시(#516 qa)
+    expect(T.SEGMENT_TABS_UL_DARK).not.toMatch(/dark:data-\[state=active\]:after/);
   });
 });
 
@@ -99,5 +100,20 @@ describe("소형(<32px) 칸 언더라인은 글자와 ≥3px 간격(하단 오�
   const s2 = read(C + "layout/ui/inline-selector.tsx");
   it("칸 높이 32 미만이면 하단 오프셋 2, 아니면 5", () => {
     expect(s2).toContain("b.offsetHeight < 32 ? 2 : 5");
+  });
+});
+
+describe("라이트 언더라인 대 트랙 ≥3:1 (페이지 배경·시트 흰 면)", () => {
+  const MUTED = [217, 217, 217]; // --muted oklch(.88 0 0)
+  for (const [name, surface] of [["페이지", [244, 245, 247]], ["시트", [255, 255, 255]]] as const) {
+    it(name, () => {
+      const track = over(MUTED, 0.6, [...surface]); // bg-muted/60
+      expect(ratio(BRAND, track)).toBeGreaterThanOrEqual(3);
+    });
+  }
+  it("선택 pop은 글자 span에만, 언더라인은 hidden 클래스 없음", () => {
+    const s = read(C + "layout/ui/inline-selector.tsx");
+    expect(s).toContain('data-slot="label"');
+    expect(s).not.toContain("bg-brand dark:block");
   });
 });
