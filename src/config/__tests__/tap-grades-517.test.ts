@@ -7,20 +7,20 @@ const C = path.resolve(__dirname, "../../app/(main)/_components");
 const count = (rel: string, needle: string) => readFileSync(path.join(C, rel), "utf8").split(needle).length - 1;
 
 const G3: [string, number][] = [
-  ["header-menu/tool-menu.tsx", 4], ["layout/floating/floating-add-button.tsx", 2], ["forms/trade/trade-input.tsx", 2], ["forms/asset-update/input/crypto-tx-input.tsx", 2],
+  ["header-menu/tool-menu.tsx", 4], ["layout/floating/floating-add-button.tsx", 2],
   ["forms/asset-update/screenshot/crypto-screenshot-import.tsx", 1], ["forms/asset-update/screenshot/stock-screenshot-import.tsx", 1],
   ["forms/asset-update/screenshot/cash-screenshot-import.tsx", 1], ["forms/asset-update/screenshot/loan-screenshot-import.tsx", 1], ["forms/asset-update/relink/relink-entry.tsx", 1],
 ];
 const CTL: [string, number][] = [
-  ["views/detail/trades/stock-trades-view.tsx", 1], ["pwa/pwa-install-guide-content.tsx", 1], ["forms/trade/crypto-trade-screenshot-import.tsx", 1], ["forms/trade/trade-screenshot-import.tsx", 1],
-  ["forms/asset-update/screenshot/crypto-screenshot-import.tsx", 1], ["forms/asset-update/screenshot/stock-screenshot-import.tsx", 1], ["views/home/dashboard.tsx", 1],
+  ["views/detail/trades/stock-trades-view.tsx", 1], ["pwa/pwa-install-guide-content.tsx", 1],
+  ["views/home/dashboard.tsx", 1],
 ];
 const ICON: [string, number][] = [
   ["forms/asset-update/screenshot/holdings-resync-dialog.tsx", 1], ["layout/onboarding/onboarding-wizard/onboarding-wizard-flow.tsx", 1], ["views/home/home-tip-box.tsx", 1],
   ["views/home/dashboard.tsx", 1], ["layout/ui/info-hint.tsx", 1], ["views/invest/invest-view.tsx", 1], ["views/invest/period-card.tsx", 1],
 ];
 const BOX: [string, number][] = [
-  ["forms/trade/crypto-trade-screenshot-import.tsx", 1], ["forms/trade/trade-screenshot-import.tsx", 1], ["forms/asset-update/screenshot/crypto-screenshot-import.tsx", 1],
+  ["forms/trade/crypto-trade-screenshot-import.tsx", 1], ["forms/asset-update/screenshot/crypto-screenshot-import.tsx", 1],
   ["forms/asset-update/screenshot/cash-screenshot-import.tsx", 1], ["forms/asset-update/screenshot/loan-screenshot-import.tsx", 1], ["forms/asset-update/screenshot/stock-screenshot-import.tsx", 1],
 ];
 

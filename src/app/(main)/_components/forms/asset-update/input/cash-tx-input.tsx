@@ -13,6 +13,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 
+import { InlineSelector } from "../../../layout/ui/inline-selector";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
@@ -320,10 +321,13 @@ export function CashTxInput() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>유형</FormLabel>
-                    <div className="flex gap-2">
-                      <Button type="button" variant={field.value === "deposit" ? "brand" : "secondary"} className="flex-1" onClick={() => field.onChange("deposit")}>입금</Button>
-                      <Button type="button" variant={field.value === "withdrawal" ? "brand" : "secondary"} className="flex-1" onClick={() => { field.onChange("withdrawal"); toggleDividend(false); }}>출금</Button>
-                    </div>
+                    <InlineSelector
+                      fullWidth
+                      ariaLabel="유형"
+                      value={field.value}
+                      onChange={(v) => { field.onChange(v); if (v === "withdrawal") toggleDividend(false); }}
+                      options={[{ value: "deposit", label: "입금" }, { value: "withdrawal", label: "출금" }]}
+                    />
                   </FormItem>
                 )}
               />
@@ -342,6 +346,17 @@ export function CashTxInput() {
                   </FormItem>
                 )}
               />
+
+              {reflected && selectedCash && form.watch("amount") > 0 && (
+                <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 text-sm`}>
+                  <p className="text-muted-foreground">반영 후 예상 잔액</p>
+                  <p className="tabular-nums mt-0.5">
+                    <span className="text-muted-foreground">{formatCurrencyDisplay(selectedCash.balance, selectedCash.currency)}</span>
+                    <span className="text-muted-foreground/60"> → </span>
+                    <span className="font-semibold">{formatCurrencyDisplay(roundMoney(selectedCash.balance + (txType === "deposit" ? form.watch("amount") : -form.watch("amount")), selectedCash.currency || "KRW"), selectedCash.currency)}</span>
+                  </p>
+                </div>
+              )}
 
               {/* 입금 종류 (입금 시만) — 정기 / 배당은 함께 켤 수 없다. 배당을 켜면 정기는 해제·비활성(자리 유지, #329) */}
               {txType === "deposit" && (
@@ -496,17 +511,6 @@ export function CashTxInput() {
                 todayKst={todayStr}
                 id="cash-tx-resync-warning-text"
               />
-
-              {reflected && selectedCash && form.watch("amount") > 0 && (
-                <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 text-sm`}>
-                  <p className="text-muted-foreground">반영 후 예상 잔액</p>
-                  <p className="tabular-nums mt-0.5">
-                    <span className="text-muted-foreground">{formatCurrencyDisplay(selectedCash.balance, selectedCash.currency)}</span>
-                    <span className="text-muted-foreground/60"> → </span>
-                    <span className="font-semibold">{formatCurrencyDisplay(roundMoney(selectedCash.balance + (txType === "deposit" ? form.watch("amount") : -form.watch("amount")), selectedCash.currency || "KRW"), selectedCash.currency)}</span>
-                  </p>
-                </div>
-              )}
 
               <ModalFooter>
                 <Button type="submit" variant="brand">{txType === "deposit" ? "입금 기록" : "출금 기록"}</Button>

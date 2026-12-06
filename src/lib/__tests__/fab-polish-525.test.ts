@@ -29,7 +29,8 @@ describe("설정형 목록", () => {
     expect(body).toContain("text-base font-medium");
     expect(body).toContain("text-xs"); // 타입 스케일 토큰(모바일 앱 13px, type-scale-guard: 임의 px 금지)
     expect(body).not.toMatch(/(^|[\s"'`])tap(?=[\s"'`])/m);
-    expect(body).toContain("tap-row");
+    expect(body).toContain("ROW_BIG");
+    expect(fab).toContain("tap-row");
   });
   it("행 사이 헤어라인은 라벨 시작선(52px) 안쪽에서 시작", () => {
     expect(fab).toContain("before:left-[52px]");
@@ -39,7 +40,7 @@ describe("설정형 목록", () => {
     expect(fab).toContain('ROW_ICON = "size-5 shrink-0 text-muted-foreground"');
   });
   it("1depth: 큰 행 ≥64px, 제목 text-base semibold, 부제 유지(text-xs muted, 제목 아래 2px), 아이콘 foreground 24px", () => {
-    expect(body).toContain("min-h-16");
+    expect(fab).toContain("min-h-16");
     expect(body).toContain("text-base font-semibold");
     expect(body).toContain("내 실제 자산으로 맞춰요");
     expect(body).toContain("사고판 내역을 남겨요");

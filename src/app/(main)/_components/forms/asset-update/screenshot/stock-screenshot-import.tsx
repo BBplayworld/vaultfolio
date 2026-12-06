@@ -5,6 +5,7 @@ import { countAssets, trackAssetSave, trackParse } from "@/lib/analytics/ga";
 import { ImageUp, Loader2, AlertTriangle, CheckSquare, Square, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { InlineSelector } from "../../../layout/ui/inline-selector";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog } from "@/components/ui/dialog";
@@ -462,33 +463,21 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
 
             {/* 적용 방식 토글: 공통(한 번에) vs 개별 */}
             <div className="space-y-2.5">
-              <div className="inline-flex rounded-md border overflow-hidden text-sm w-full">
-                {([
-                  { v: "common", label: "공통 적용" },
-                  { v: "individual", label: "개별 선택" },
-                ] as const).map((m) => (
-                  <button
-                    key={m.v}
-                    type="button"
-                    className={`tap tap-ctl flex-1 px-3 py-2 transition-colors ${
-                      applyMode === m.v
-                        ? "bg-brand text-primary-foreground font-semibold"
-                        : "text-muted-foreground hover:bg-muted/50"
-                    }`}
-                    onClick={() => {
-                      // 공통 진입 시 현재 공통값을 전 종목에 재적용("전부 같게" 의미 일치).
-                      // 개별 진입 시 직전 값 유지(미세조정 시작점) — 작업 손실 방지.
-                      if (m.v === "common") {
-                        applyCommonCategory(commonCategory);
-                        applyCommonBroker(commonBroker);
-                      }
-                      setApplyMode(m.v);
-                    }}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
+              <InlineSelector
+                fullWidth
+                ariaLabel="적용 방식"
+                value={applyMode}
+                onChange={(v) => {
+                  // 공통 진입 시 현재 공통값을 전 종목에 재적용("전부 같게" 의미 일치).
+                  // 개별 진입 시 직전 값 유지(미세조정 시작점) — 작업 손실 방지.
+                  if (v === "common") {
+                    applyCommonCategory(commonCategory);
+                    applyCommonBroker(commonBroker);
+                  }
+                  setApplyMode(v);
+                }}
+                options={[{ value: "common", label: "공통 적용" }, { value: "individual", label: "개별 선택" }]}
+              />
 
               {applyMode === "common" ? (
                 <div className="flex flex-col sm:flex-row gap-2.5">

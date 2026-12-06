@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toGaAssetType, track } from "@/lib/analytics/ga";
 import { ADD_TRIGGER_EVENTS, dispatchAddCashTx, dispatchAddCryptoTx, dispatchAddLoanTx, dispatchAddPhysical, dispatchAddRealEstate, dispatchAddStock, dispatchAddTrade, dispatchOpenYearlyNetAsset, dispatchResyncBalance } from "@/app/(main)/_components/layout/navigation/asset-dispatch";
 import { Plus, Building2, TrendingUp, Bitcoin, Wallet, CreditCard, ImageUp, ChevronLeft, ChevronRight, ChevronDown, History, ArrowLeftRight, Gem, Check, X, RefreshCw } from "lucide-react";
-import { LAYER_ACTION_DARK, LAYER_GHOST_DARK, Z_LAYER } from "@/config/theme";
+import { Z_LAYER } from "@/config/theme";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
@@ -55,6 +55,8 @@ const TRADE_TYPES = [
 
 // 목록 행 구분선 — 첫 행 제외, 라벨 시작선(16+20+16=52px)부터 헤어라인
 const ROW_DIVIDER = (i: number) => (i > 0 ? "before:absolute before:top-0 before:right-4 before:left-[52px] before:h-px before:bg-border/40 dark:before:bg-white/7" : "");
+// 큰 행(1depth·방식 선택) 공용
+const ROW_BIG = "relative flex min-h-16 w-full items-center gap-4 px-4 py-2 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap-row";
 const ROW_DIVIDER_LG = "before:absolute before:top-0 before:right-4 before:left-[56px] before:h-px before:bg-border/40 dark:before:bg-white/7";
 // 박스 없는 설정형 행(5.242 #525): 전폭 면(tap-row, scale 없음), 단색 20px 아이콘 — 색은 상태(주황·brand)만
 const ROW_BASE = "relative flex min-h-[52px] w-full items-center gap-4 px-4 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap-row";
@@ -383,12 +385,12 @@ export function FloatingAddButton() {
           {/* 머리 고정 — 제목·모바일 닫기 X(40×40)는 본문이 스크롤돼도 남는다 */}
           <SheetHeader className={`shrink-0 flex-row items-center justify-between gap-2 min-h-14 p-0 pl-4 ${isMobile ? "pt-3 pr-2" : "pr-12"}`}>
             <div className="flex min-w-0 items-center gap-1">
-              {(step === "update" || step === "trade") && (
+              {(step === "update" || step === "trade" || step === "select-method") && (
                 <button
                   type="button"
                   data-testid="asset-update-back"
                   aria-label="뒤로"
-                  onClick={() => goStep("home")}
+                  onClick={() => (step === "select-method" ? goStep("update") : goStep("home"))}
                   className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-hidden tap tap-btn"
                 >
                   <ChevronLeft className="size-5" aria-hidden="true" />
@@ -419,7 +421,7 @@ export function FloatingAddButton() {
                   type="button"
                   data-testid={`asset-update-menu-${id}`}
                   onClick={() => goStep(id)}
-                  className={`relative flex min-h-16 w-full items-center gap-4 px-4 py-2 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap-row ${i > 0 ? ROW_DIVIDER_LG : ""}`}
+                  className={`${ROW_BIG} ${i > 0 ? ROW_DIVIDER_LG : ""}`}
                 >
                   <Icon className="size-6 shrink-0 text-foreground" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
@@ -546,42 +548,34 @@ export function FloatingAddButton() {
           )}
 
           {step === "select-method" && (
-            <div className="flex flex-col gap-2 px-3">
+            <div className="flex flex-col">
               <button
                 type="button"
-                className={`tap tap-card group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
+                className={`${ROW_BIG}`}
                 onClick={() => handleMethodSelect("screenshot")}
               >
-                <ImageUp className="size-5 text-primary shrink-0" />
-                <div>
-                  <p className="text-base font-medium">스크린샷 가져오기</p>
-                  <p className="text-sm text-muted-foreground dark:group-hover:text-foreground">화면 자동 인식</p>
-                </div>
-                <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground ml-auto shrink-0" />
+                <ImageUp className="size-6 shrink-0 text-foreground" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-semibold">스크린샷 가져오기</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">화면 자동 인식</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </button>
               <button
                 type="button"
-                className={`tap tap-card group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
+                className={`${ROW_BIG} ${ROW_DIVIDER_LG}`}
                 onClick={() => handleMethodSelect("manual")}
               >
-                <Plus className="size-5 text-primary shrink-0" />
-                <div>
-                  <p className="text-base font-medium">
+                <Plus className="size-6 shrink-0 text-foreground" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-semibold">
                     {holderResync ? "잔액 직접 맞추기" : methodHeld ? (selectedType === "crypto" ? "새 코인 직접 추가" : "새 종목 직접 추가") : "직접 입력"}
-                  </p>
-                  <p className="text-sm text-muted-foreground break-keep dark:group-hover:text-foreground">
+                  </span>
+                  <span className="mt-0.5 block break-keep text-xs text-muted-foreground">
                     {holderResync ? (selectedType === "loan" ? "대출별 잔액 고치기" : "계좌별 잔액 고치기") : methodHeld ? (selectedType === "crypto" ? "있는 코인은 상세에서 고쳐요" : "있는 종목은 상세에서 고쳐요") : "숫자로 직접 입력"}
-                  </p>
-                </div>
-                <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground ml-auto shrink-0" />
-              </button>
-              <button
-                type="button"
-                className={`tap tap-btn group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted ${LAYER_GHOST_DARK} transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
-                onClick={() => setStep("update")}
-              >
-                <ChevronLeft className="size-4" />
-                이전으로
+                  </span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </button>
             </div>
           )}

@@ -7,6 +7,7 @@ import { track, trackParse } from "@/lib/analytics/ga";
 import { ImageUp, Loader2, CheckSquare, Square } from "lucide-react";
 import { toast } from "sonner";
 
+import { InlineSelector } from "../../layout/ui/inline-selector";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
@@ -511,18 +512,13 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
                           {isDup && (
                             <div className="space-y-1">
                               <p className="text-2xs text-amber-600 dark:text-amber-400">⚠ 이미 동일 거래가 있습니다</p>
-                              <div className="inline-flex rounded-md border overflow-hidden text-2xs">
-                                {(["overwrite", "add"] as const).map((act) => (
-                                  <button
-                                    key={act}
-                                    type="button"
-                                    className={`tap tap-ctl px-2 py-1 transition-colors ${dupActionOf(t.id) === act ? "bg-brand text-primary-foreground font-semibold" : "text-muted-foreground hover:bg-muted/50"}`}
-                                    onClick={() => setDupActions((prev) => ({ ...prev, [t.id]: act }))}
-                                  >
-                                    {act === "overwrite" ? "덮어쓰기(기존 유지)" : "새로 추가"}
-                                  </button>
-                                ))}
-                              </div>
+                              <InlineSelector
+                                size="sm"
+                                ariaLabel="중복 거래 처리"
+                                value={dupActionOf(t.id)}
+                                onChange={(act) => setDupActions((prev) => ({ ...prev, [t.id]: act }))}
+                                options={[{ value: "overwrite", label: "덮어쓰기(기존 유지)" }, { value: "add", label: "새로 추가" }]}
+                              />
                             </div>
                           )}
 

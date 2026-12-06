@@ -11,6 +11,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 
+import { InlineSelector } from "../../../layout/ui/inline-selector";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
@@ -178,10 +179,13 @@ export function LoanTxInput() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>유형</FormLabel>
-                    <div className="flex gap-2">
-                      <Button type="button" variant={field.value === "repay" ? "brand" : "secondary"} className="flex-1" onClick={() => field.onChange("repay")}>상환</Button>
-                      <Button type="button" variant={field.value === "borrow" ? "brand" : "secondary"} className="flex-1" onClick={() => field.onChange("borrow")}>추가 대출</Button>
-                    </div>
+                    <InlineSelector
+                      fullWidth
+                      ariaLabel="유형"
+                      value={field.value}
+                      onChange={(v) => field.onChange(v)}
+                      options={[{ value: "repay", label: "상환" }, { value: "borrow", label: "추가 대출" }]}
+                    />
                   </FormItem>
                 )}
               />
@@ -200,6 +204,17 @@ export function LoanTxInput() {
                   </FormItem>
                 )}
               />
+
+              {reflected && selectedLoan && form.watch("amount") > 0 && (
+                <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 text-sm`}>
+                  <p className="text-muted-foreground">반영 후 예상 잔액</p>
+                  <p className="tabular-nums mt-0.5">
+                    <span className="text-muted-foreground">{formatCurrency(selectedLoan.balance)}</span>
+                    <span className="text-muted-foreground/60"> → </span>
+                    <span className="font-semibold">{formatCurrency(selectedLoan.balance + (txType === "repay" ? -form.watch("amount") : form.watch("amount")))}</span>
+                  </p>
+                </div>
+              )}
 
               {/* 날짜 */}
               <FormField
@@ -248,17 +263,6 @@ export function LoanTxInput() {
                 todayKst={todayStr}
                 id="loan-tx-resync-warning-text"
               />
-
-              {reflected && selectedLoan && form.watch("amount") > 0 && (
-                <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 text-sm`}>
-                  <p className="text-muted-foreground">반영 후 예상 잔액</p>
-                  <p className="tabular-nums mt-0.5">
-                    <span className="text-muted-foreground">{formatCurrency(selectedLoan.balance)}</span>
-                    <span className="text-muted-foreground/60"> → </span>
-                    <span className="font-semibold">{formatCurrency(selectedLoan.balance + (txType === "repay" ? -form.watch("amount") : form.watch("amount")))}</span>
-                  </p>
-                </div>
-              )}
 
               <ModalFooter>
                 <Button type="submit" variant="brand">{txType === "repay" ? "상환 기록" : "추가 대출 기록"}</Button>
