@@ -1,5 +1,6 @@
 "use client";
 
+import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ASSET_THEME } from "@/config/theme";
 import { useState, useRef, useMemo } from "react";
 import { track, trackParse } from "@/lib/analytics/ga";
@@ -357,6 +358,7 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
 
     addTransactionsBatch(txs, patches, newStocks);
     track("transaction_save", { asset_type: "stock", method: "screenshot" });
+    markCategoryRefreshed("stock", { notify: false });
     toast.success(
       `${txs.length}건의 거래가 등록되었습니다.` +
       (overwriteSkipCount > 0 ? ` (중복 ${overwriteSkipCount}건은 기존 유지)` : "")

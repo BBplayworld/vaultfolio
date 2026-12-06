@@ -1,5 +1,6 @@
 "use client";
 
+import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ResyncTxWarning } from "../resync-tx-warning";
 import { lastRefreshedAt } from "@/lib/asset/asset-refresh-status";
 import { shouldWarnTxAfterResync } from "@/lib/asset/balance-edits";
@@ -134,6 +135,7 @@ export function LoanTxInput() {
       : addLoanTransaction(tx);
     if (ok) {
       track("transaction_save", { asset_type: "loan", method: "manual", result: tx.reflected ? "reflected" : "unreflected" });
+      markCategoryRefreshed("loan", { notify: false });
       toast.success(tx.type === "repay" ? "상환을 기록했어요" : "추가 대출을 기록했어요");
       resetAndClose();
     }

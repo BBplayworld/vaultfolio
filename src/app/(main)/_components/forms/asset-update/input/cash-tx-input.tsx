@@ -1,5 +1,6 @@
 "use client";
 
+import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ResyncTxWarning } from "../resync-tx-warning";
 import { lastRefreshedAt } from "@/lib/asset/asset-refresh-status";
 import { shouldWarnTxAfterResync } from "@/lib/asset/balance-edits";
@@ -250,6 +251,7 @@ export function CashTxInput() {
       : addCashTransaction(tx, tag);
     if (ok) {
       track("transaction_save", { asset_type: "cash", method: "manual", result: tx.reflected ? "reflected" : "unreflected" });
+      markCategoryRefreshed("cash", { notify: false });
       // 지표(#329): 배당 입금 기록 — category만(금액·종목·계좌 미전송)
       if (tag) track("feature_use", { category: "cash_dividend" });
       toast.success(tag ? "배당 입금을 기록했어요" : tx.type === "deposit" ? "입금을 기록했어요" : "출금을 기록했어요");
