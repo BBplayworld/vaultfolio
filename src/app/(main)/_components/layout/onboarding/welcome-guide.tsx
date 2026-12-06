@@ -237,7 +237,7 @@ export function WelcomeTrialButton({ inApp = false, again = false }: { inApp?: b
         onClick={handleClick}
         disabled={busy}
         aria-busy={busy || undefined}
-        className="tap-row inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60 motion-safe:transition-[color,scale] motion-safe:duration-150 motion-safe:active:not-disabled:scale-[0.96]"
+        className="tap-row inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60 motion-safe:transition-[color,scale] motion-safe:duration-150"
       >
         다시 둘러보기
         {busy ? <Loader2 aria-hidden className="size-3.5 motion-safe:animate-spin" /> : <ArrowRight aria-hidden className="size-3.5" />}

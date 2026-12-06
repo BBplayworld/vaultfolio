@@ -100,7 +100,7 @@ export function PickLine({ pick, open, panelId, onToggle }: { pick: PickResult; 
         aria-controls={panelId}
         aria-label={`내 선택, ${pickTextOf(parts)}, ${open ? "접기" : "펼치기"}`}
         onClick={onToggle}
-        className="tap-row relative flex w-full items-start justify-between gap-2 text-left text-sm outline-none after:absolute after:-inset-y-2.5 after:-left-[4.75rem] after:-right-2 focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="tap-row relative flex w-full rounded-md items-start justify-between gap-2 text-left text-sm outline-none after:absolute after:-inset-y-2.5 after:-left-[4.75rem] after:-right-2 focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <span className="min-w-0 text-balance break-keep"><Parts parts={parts} /></span>
         <ChevronDown aria-hidden className={`mt-0.5 size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />

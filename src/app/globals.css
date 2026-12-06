@@ -766,18 +766,18 @@ html:has([data-trial-bar]) {
     scale: 1.18 1;
     transition: translate 320ms cubic-bezier(0.34, 1.56, 0.64, 1), scale 90ms cubic-bezier(0.2, 0, 0, 1);
   }
-  .chk-ind { animation: tap-check 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .chk-ind { animation: tap-check 300ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
   /* 아코디언: chevron 회전 스프링, 내용 fade + 6px(높이는 즉시) */
   .tap-chev { transition: rotate 300ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-  .tap-enter { animation: tap-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  [data-slot="collapsible-content"][data-state="open"] { animation: tap-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .tap-enter { animation: tap-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  [data-slot="collapsible-content"][data-state="open"] { animation: tap-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 }
 
 /* 5.238 #517 화면 영역 — 앞으로 이동 시 fade + 6px 280ms(.view-enter), 홈 카드 2~6번째 stagger 40ms(.stagger-in, 앱 시작 후 첫 홈 1회). transform·opacity만, reduced-motion이면 0 */
 @media (prefers-reduced-motion: no-preference) {
-  .view-enter { animation: tap-enter 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .view-enter { animation: tap-enter 280ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
   .stagger-in {
-    animation: tap-enter 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: tap-enter 280ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
     animation-delay: calc(var(--i) * 40ms);
   }
 }

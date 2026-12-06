@@ -227,7 +227,7 @@ export function HomeTipBox({ marketLine = "off" }: { marketLine?: MarketLineStat
           onClick={close}
           aria-label="닫기"
           data-testid="home-tip-close"
-          className="tap-row shrink-0 -m-3 p-3 text-muted-foreground hover:text-foreground transition-colors"
+          className="tap tap-icon rounded-full shrink-0 -m-3 p-3 text-muted-foreground hover:text-foreground transition-colors"
         >
           <X className="size-4" />
         </button>

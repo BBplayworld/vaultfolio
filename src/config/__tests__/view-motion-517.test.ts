@@ -50,7 +50,7 @@ describe("asset-page-tabs 전환", () => {
 describe("CSS", () => {
   it("view-enter = fade + 6px 280ms, 모션은 no-preference 안", () => {
     expect(block).toContain("prefers-reduced-motion: no-preference");
-    expect(block).toMatch(/\.view-enter\s*\{\s*animation:\s*tap-enter 280ms cubic-bezier\(0\.2, 0\.8, 0\.2, 1\) both/);
+    expect(block).toMatch(/\.view-enter\s*\{\s*animation:\s*tap-enter 280ms cubic-bezier\(0\.2, 0\.8, 0\.2, 1\) backwards/);
   });
   it("stagger 40ms 간격, transition all·will-change 0", () => {
     expect(block).toContain("animation-delay: calc(var(--i) * 40ms)");

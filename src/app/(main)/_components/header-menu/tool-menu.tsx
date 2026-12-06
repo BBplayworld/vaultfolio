@@ -465,7 +465,7 @@ export function ToolMenuPage() {
           <div className="flex flex-col gap-3 py-4">
             <button
               type="button"
-              className={`tap-row group flex items-center gap-3 text-left p-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-[background-color,box-shadow] duration-200 active:not-disabled:scale-[0.99]`}
+              className={`tap tap-card group flex items-center gap-3 text-left p-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-[background-color,box-shadow] duration-200`}
               onClick={() => {
                 setShowHelpChooser(false);
                 window.dispatchEvent(new CustomEvent("trigger-restore-guide"));
@@ -481,7 +481,7 @@ export function ToolMenuPage() {
             <button
               type="button"
               data-testid="more-whats-new"
-              className={`tap-row group flex items-center gap-3 text-left p-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-[background-color,box-shadow] duration-200 active:not-disabled:scale-[0.99]`}
+              className={`tap tap-card group flex items-center gap-3 text-left p-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-[background-color,box-shadow] duration-200`}
               onClick={() => {
                 setShowHelpChooser(false);
                 dispatchOpenWhatsNew("more");

@@ -245,7 +245,7 @@ describe("X 버튼 히트 영역 40px (4.84 D1) — 클래스 계약(실측은 q
   it("홈 팁 X 박스 = 16 + p-3×2 = 40, 시트 X는 ::after 확장(아이콘 20 + 10×2, sm 24 + 8×2)", async () => {
     const { readFileSync } = await import("node:fs");
     const tip = readFileSync("src/app/(main)/_components/views/home/home-tip-box.tsx", "utf8");
-    expect(tip).toMatch(/data-testid="home-tip-close"\s+className="(?:tap-row )?shrink-0 -m-3 p-3 /);
+    expect(tip).toMatch(/data-testid="home-tip-close"\s+className="(?:tap tap-icon rounded-full |tap-row )?shrink-0 -m-3 p-3 /);
     const sheet = readFileSync("src/components/ui/sheet.tsx", "utf8");
     expect(sheet).toContain("after:absolute after:-inset-2.5");
     expect(sheet).toContain("sm:after:-inset-2");
