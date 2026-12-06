@@ -38,9 +38,9 @@
 |---|---|
 | 화면 전환 | `ENTER_VIEW`(`view-enter`): fade + translateY 6px, 280ms `cubic-bezier(.2,.8,.2,1)`. **앞으로 이동(push)일 때만** — `navigation-context`의 `navKind`(push/back/none, 메모리·저장 0). 뒤로·재진입·첫 로드 0. 좌우 1차 메뉴 슬라이드(`slideDir`)는 기존 유지 |
 | 홈 도넛 가운데 순자산 | 가운데 라벨은 `button`("전체 보기", 히트 ≥40×40, `tap-row` 면만 눌림·금액 scale 없음), 이미 전체면 무동작 |
-| 하단 알약 스크롤 축소 | 설치 앱 모바일 알약만. 스크롤 중이면 방향 무관 scale .75(하단 중앙 기준, 라벨 유지), 축소 240ms `(.2,0,0,1)`·복귀 300ms 스프링. 복귀: 정지 450ms·맨 위/아래 8px 이내·알약 터치·입력 포커스·키보드(visualViewport)·시트 열림. reduced-motion이면 기능 끔, 칸 `button::before` inset -2px 0으로 히트 ≥40(nav ::before 금지: 칸 탭 가로챔), passive scroll+rAF, `data-shrunk` 속성 토글(리렌더 0, `will-change` 0). iOS 대응(5.241 #523): 훅 enabled에 웰컴가이드 여부 포함(nav 늦은 마운트 시 재부착), scroll capture로 내부 컨테이너 스크롤도 수신, 키보드 판정은 높이 감소 ≥120px, 스크롤 값 [0,max] 클램프 |
+| 하단 알약 스크롤 축소 | 설치 앱 모바일 알약만. 아래로 24px 누적 스크롤하면 scale .75 축소·위로 8px 누적이면 즉시 복귀(5.241 대표 지시, 방향 무관·정지 450ms 복귀 폐기: 정지해도 유지)(하단 중앙 기준, 라벨 유지), 축소 240ms `(.2,0,0,1)`·복귀 300ms 스프링. 추가 복귀: 맨 위/아래 8px 이내·알약 터치·입력 포커스·키보드(visualViewport)·시트 열림. reduced-motion이면 기능 끔, 칸 `button::before` inset -2px 0으로 히트 ≥40(nav ::before 금지: 칸 탭 가로챔), passive scroll+rAF, `data-shrunk` 속성 토글(리렌더 0, `will-change` 0). iOS 대응(5.241 #523): 훅 enabled에 웰컴가이드 여부 포함(nav 늦은 마운트 시 재부착), scroll capture로 내부 컨테이너 스크롤도 수신, 키보드 판정은 높이 감소 ≥120px, 스크롤 값 [0,max] 클램프 |
 | 자산 업데이트 시트(FAB) | 1depth↔2depth 전환은 본문만 `tap-enter` 계열 fade+6px, 머리·시트 높이 고정, `+ 자산 추가` 펼침 `view-enter` 280ms, 행 `tap-row`(면만). 마지막 2depth 재진입은 모듈 변수(저장 0) |
-| 시트·입력 창 하단 여유(5.241) | 모바일(비PC, `html:not([data-device=pc])`) 본문·푸터 하단 = 홈 바 인셋 + 24px(인셋 0 모바일 브라우저도 24px), PC는 기존 16/12px 그대로 |
+| 시트·입력 창 하단 여유(5.241) | 모바일(비PC, `html:not([data-device=pc])`) 본문·푸터 하단 = max(홈 바 인셋, 34px) + 24px(viewport-fit 미설정으로 iOS env()가 0이어도 보장), PC는 기존 16/12px 그대로 |
 | 홈 카드 | 히어로(첫 카드) 즉시(LCP), 2~6번째 `.stagger-in` + `--i` 40ms 간격, 앱 시작 후 첫 홈 1회(`homeEntered`) |
 | 시트 | 열림 360ms `cubic-bezier(.32,.72,0,1)`(오버슈트 없음), 닫힘 240ms ease-in |
 | 대화상자·AlertDialog | 열림 `zoom .94→1` + fade 280ms `cubic-bezier(.34,1.3,.64,1)`, 닫힘 `.97` 150ms ease-in |

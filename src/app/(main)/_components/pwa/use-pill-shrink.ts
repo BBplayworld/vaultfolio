@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
-import { clampScroll, decidePillShrink, isKeyboardResize, PILL_IDLE_MS } from "@/lib/pwa/pill-shrink";
+import { clampScroll, initialPillState, isKeyboardResize, stepPill } from "@/lib/pwa/pill-shrink";
 
 // 5.240 #520 — 스크롤 중 하단 알약 축소. React 상태 없이 ref 속성(data-shrunk)만 토글(리렌더 0). 저장·금액 무관.
 export function usePillShrink(ref: RefObject<HTMLElement | null>, enabled: boolean) {
@@ -9,15 +9,14 @@ export function usePillShrink(ref: RefObject<HTMLElement | null>, enabled: boole
     const el = ref.current;
     if (!enabled || !el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; // reduced-motion: 기능 끔
-    let lastY = window.scrollY;
+    let st = initialPillState(window.scrollY);
     let raf = 0;
-    let idle: ReturnType<typeof setTimeout> | undefined;
     const set = (on: boolean) => {
       if (on) el.setAttribute("data-shrunk", "");
       else el.removeAttribute("data-shrunk");
     };
     const restore = () => {
-      clearTimeout(idle);
+      st = initialPillState(st.lastY);
       set(false);
     };
     const blocked = () => {
@@ -30,13 +29,8 @@ export function usePillShrink(ref: RefObject<HTMLElement | null>, enabled: boole
       const rawMax = src ? src.scrollHeight - src.clientHeight : document.documentElement.scrollHeight - window.innerHeight;
       const max = Math.max(rawMax, 0);
       const y = clampScroll(src ? src.scrollTop : window.scrollY, max);
-      const r = decidePillShrink({ y, lastY, max, blocked: blocked() });
-      lastY = y;
-      if (r === "restore") return restore();
-      if (r === "keep") return;
-      set(true);
-      clearTimeout(idle);
-      idle = setTimeout(restore, PILL_IDLE_MS);
+      st = stepPill(st, { y, max, blocked: blocked() });
+      set(st.shrunk);
     };
     // iOS 설치 앱은 window 대신 내부 컨테이너가 스크롤될 수 있어 capture로 둘 다 받는다(스크롤 이벤트는 버블링하지 않음)
     let src: Element | null = null;
@@ -64,7 +58,6 @@ export function usePillShrink(ref: RefObject<HTMLElement | null>, enabled: boole
       window.removeEventListener("open-add-asset-sheet", restore);
       vv?.removeEventListener("resize", onVv);
       if (raf) cancelAnimationFrame(raf);
-      clearTimeout(idle);
     };
   }, [ref, enabled]);
 }

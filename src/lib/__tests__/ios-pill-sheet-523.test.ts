@@ -37,15 +37,16 @@ describe("알약 축소 훅 — 원인 방어", () => {
 
 describe("시트 하단 여유 — 모바일(비PC)만 홈 바 + 24px, PC는 기존 값", () => {
   const SA = "var(--sa-bottom,env(safe-area-inset-bottom))";
+  const BAR = `max(${SA},34px)`; // iOS 홈 바 최소값 보장: viewport-fit 미설정 시 env()가 0이어도 34px 확보
   const MOB = "[html:not([data-device=pc])_&]";
   it("FAB 시트 본문: PC 기존 16px, 모바일 가산", () => {
     expect(fab).toContain(`pb-[max(16px,${SA})]`);
-    expect(fab).toContain(`${MOB}:pb-[calc(${SA}+24px)]`);
+    expect(fab).toContain(`${MOB}:pb-[calc(${BAR}+24px)]`);
   });
   it("ModalShell 푸터 기존 12px + 모바일 +24px(58 기준), 푸터 없는 본문 모바일 +24px, 푸터 있으면 pb-0 유지", () => {
     expect(MODAL_SHELL.footer).toContain(`pb-[max(12px,${SA})]`);
-    expect(MODAL_SHELL.footer).toContain(`${MOB}:pb-[calc(${SA}+24px)]`);
-    expect(MODAL_SHELL.body).toContain(`${MOB}:pb-[calc(${SA}+24px)]`);
+    expect(MODAL_SHELL.footer).toContain(`${MOB}:pb-[calc(${BAR}+24px)]`);
+    expect(MODAL_SHELL.body).toContain(`${MOB}:pb-[calc(${BAR}+24px)]`);
     expect(MODAL_SHELL.body).toContain(`${MOB}:has-[[data-slot=modal-footer]]:pb-0`);
   });
 });
