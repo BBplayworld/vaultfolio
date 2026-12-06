@@ -54,13 +54,11 @@ describe("#440 B — 보유자 직행", () => {
     const body = fab.slice(fab.indexOf("const resetState"), fab.indexOf("const holdingsView"));
     expect(body).toMatch(/setDirectList\(false\)/);
   });
-  it("직행 목록: 캡션·sticky 거래 푸터는 복귀 모드에서 숨고, 이전으로는 직행이 아닐 때만", () => {
+  it("직행 목록: 캡션·거래 블록은 복귀 모드에서 숨고, 이전으로는 직행이 아닐 때만(5.238: 하단 거래 푸터 삭제 → 목록 위 블록)", () => {
     expect(fab).toMatch(/directList && !resumeNotice && \(/);
-    expect(fab).toMatch(/\) : directList \? \(/);
-    expect(fab).toMatch(/data-testid="fab-holdings-trade-row"/);
-    expect(fab).toMatch(/data-testid="fab-holdings-trade-footer"/);
-    expect(fab).toMatch(/sticky bottom-0/);
-    expect(fab).toMatch(/step === "holdings" && directList && !resumeNotice \? "pb-0" : "pb-10"/);
+    expect(fab).toMatch(/\) : directList \? null : \(/);
+    expect(fab).toMatch(/data-testid="asset-update-trade-block"/);
+    expect(fab).not.toMatch(/fab-holdings-trade-footer|sticky bottom-0/);
   });
   it("거래 목록 이전으로는 직행이면 목록, 아니면 허브", () => {
     expect(fab).toMatch(/setStep\(directList \? "holdings" : "hub"\)/);

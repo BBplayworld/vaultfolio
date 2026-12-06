@@ -4,9 +4,9 @@ import { LAYER_ACTION_DARK } from "@/config/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toGaAssetType, track } from "@/lib/analytics/ga";
 import { ADD_TRIGGER_EVENTS, dispatchAddCashTx, dispatchAddCryptoTx, dispatchAddLoanTx, dispatchAddPhysical, dispatchAddRealEstate, dispatchAddStock, dispatchAddTrade, dispatchOpenYearlyNetAsset, dispatchResyncBalance } from "@/app/(main)/_components/layout/navigation/asset-dispatch";
-import { Plus, Building2, TrendingUp, Bitcoin, Wallet, CreditCard, ImageUp, ChevronLeft, ChevronRight, History, BadgeDollarSign, Pencil, ArrowLeftRight, Gem, Check } from "lucide-react";
+import { Plus, Building2, TrendingUp, Bitcoin, Wallet, CreditCard, ImageUp, ChevronLeft, ChevronRight, History, BadgeDollarSign, Pencil, ArrowLeftRight, Gem, Check, X } from "lucide-react";
 import { Z_LAYER } from "@/config/theme";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
@@ -41,6 +41,14 @@ const ASSET_TYPES = [
 ];
 
 const EVENT_MAP: Record<AssetType, string> = ADD_TRIGGER_EVENTS;
+
+// 거래 기록 대상 4종 — 거래 단계 행·목록 위 칩이 같은 dispatch를 쓴다(주식·코인은 거래 입력 창 안에서 방법 선택)
+const TRADE_TYPES = [
+  { type: "stock" as const, chip: "주식", dispatch: dispatchAddTrade },
+  { type: "crypto" as const, chip: "코인", dispatch: dispatchAddCryptoTx },
+  { type: "cash" as const, chip: "현금", dispatch: dispatchAddCashTx },
+  { type: "loan" as const, chip: "대출", dispatch: dispatchAddLoanTx },
+];
 
 export function FloatingAddButton() {
   const isMobile = useIsMobile();
@@ -192,7 +200,7 @@ export function FloatingAddButton() {
     const id = requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>('[data-resync-first="true"]');
       el?.focus({ preventScroll: true }); // 하단 [완료]로 포커스가 가도 상단 상태 줄이 가려지지 않게 스크롤 금지
-      el?.closest<HTMLElement>('[data-slot="sheet-content"]')?.scrollTo({ top: 0 });
+      el?.closest<HTMLElement>('[data-testid="fab-sheet-body"]')?.scrollTo({ top: 0 });
     });
     return () => cancelAnimationFrame(id);
   }, [isOpen, step, resumeNotice]);
@@ -248,6 +256,14 @@ export function FloatingAddButton() {
     resetState();
     armedRef.current = armTarget;
     if (armTarget) watchDialogCancel();
+  };
+
+  // 거래 기록 시작 — 거래 단계 행·칩 공통: 해당 입력 창을 열고 시트를 닫는다(복귀 포커스는 다음 창이 가진다)
+  const startTrade = (type: (typeof TRADE_TYPES)[number]["type"]) => {
+    TRADE_TYPES.find((t) => t.type === type)?.dispatch();
+    handoffRef.current = true;
+    setIsOpen(false);
+    resetState();
   };
 
   const selectedAsset = ASSET_TYPES.find((a) => a.type === selectedType);
@@ -316,12 +332,12 @@ export function FloatingAddButton() {
           side={isMobile ? "bottom" : "right"}
           hideClose={isMobile}
           className={isMobile
-            ? `rounded-t-2xl ${step === "holdings" && directList && !resumeNotice ? "pb-0" : "pb-10"} max-h-[80vh] overflow-y-auto touch-pan-y`
-            : "rounded-t-2xl pb-10"}
+            ? "rounded-t-2xl gap-0 overflow-hidden max-h-[calc(100dvh-48px)]"
+            : "rounded-t-2xl gap-0 overflow-hidden"}
         >
           {isMobile && (
             <div
-              className="absolute top-0 left-0 right-0 h-10 flex items-center justify-center cursor-grab touch-none z-50"
+              className="absolute top-0 left-16 right-16 h-10 flex items-center justify-center cursor-grab touch-none z-50"
               onPointerDown={(e) => {
                 const startY = e.clientY;
                 const target = e.currentTarget;
@@ -351,9 +367,20 @@ export function FloatingAddButton() {
               <div className="w-10 h-1.5 rounded-full bg-muted-foreground/30" />
             </div>
           )}
-          <SheetHeader className={isMobile ? (step === "holdings" && directList && !resumeNotice ? "mb-0 mt-3 pb-1" : "mb-4 mt-3") : "mb-4"}>
+          {/* 머리 고정 — 제목·모바일 닫기 X(40×40)는 본문이 스크롤돼도 남는다 */}
+          <SheetHeader className={`shrink-0 flex-row items-center justify-between gap-2 min-h-14 p-0 pl-4 ${isMobile ? "pt-3 pr-2" : "pr-12"}`}>
             <SheetTitle>{sheetTitle()}</SheetTitle>
+            {isMobile && (
+              <SheetClose
+                aria-label="닫기"
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-hidden active:scale-[0.96] motion-safe:transition-[background-color,scale]"
+              >
+                <X className="size-5" aria-hidden="true" />
+              </SheetClose>
+            )}
           </SheetHeader>
+
+          <div data-testid="fab-sheet-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y pt-2 pb-[max(16px,var(--sa-bottom,env(safe-area-inset-bottom)))]">
 
           {step === "hub" && (
             <div className="flex flex-col gap-3 px-3">
@@ -426,6 +453,28 @@ export function FloatingAddButton() {
                 </div>
               )}
               {directList && !resumeNotice && (
+                <div data-testid="asset-update-trade-block" className="rounded-xl bg-card p-3 shadow-xs dark:bg-foreground/10">
+                  <div className="flex items-center gap-2">
+                    <ArrowLeftRight className="size-4 shrink-0" style={{ color: "#FF6B6B" }} aria-hidden="true" />
+                    <p className="text-base font-bold">매수·매도 기록</p>
+                  </div>
+                  <p className="mt-0.5 text-sm text-muted-foreground">손익·세금에 반영돼요</p>
+                  <div className="mt-3 grid grid-cols-4 gap-2">
+                    {TRADE_TYPES.map(({ type, chip }) => (
+                      <button
+                        key={type}
+                        type="button"
+                        data-testid={`trade-chip-${type}`}
+                        className="h-10 min-w-10 rounded-full bg-background text-sm font-semibold hover:bg-accent dark:bg-muted dark:hover:bg-muted/70 active:scale-[0.96] motion-safe:transition-[background-color,scale]"
+                        onClick={() => startTrade(type)}
+                      >
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {directList && !resumeNotice && (
                 <p className="px-1 text-xs text-muted-foreground" data-testid="fab-holdings-caption">잔고 그대로 · 거래 기록 안 남음</p>
               )}
               {holdingsView.rows.map(({ type, label, icon: Icon, navigateTab }, i) => {
@@ -484,26 +533,7 @@ export function FloatingAddButton() {
                 >
                   완료
                 </Button>
-              ) : directList ? (
-                <div
-                  className="sticky bottom-0 -mx-3 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-background shadow-[0_-6px_8px_-6px_rgb(0_0_0/0.08)]"
-                  data-testid="fab-holdings-trade-footer"
-                >
-                  <button
-                    type="button"
-                    className="group w-full flex items-center gap-2.5 py-2.5 px-3 rounded-lg bg-card shadow-xs dark:bg-foreground/10 text-left active:scale-[0.98] transition-[background-color,scale]"
-                    data-testid="fab-holdings-trade-row"
-                    onClick={() => setStep("trade")}
-                  >
-                    <ArrowLeftRight className="size-5 shrink-0" style={{ color: "#FF6B6B" }} aria-hidden="true" />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate text-sm">매수/매도 거래 기록</p>
-                      <p className="text-xs text-muted-foreground whitespace-nowrap">손익·세금 반영</p>
-                    </div>
-                    <ChevronRight className="size-4 text-muted-foreground shrink-0" />
-                  </button>
-                </div>
-              ) : (
+              ) : directList ? null : (
                 <button
                   type="button"
                   className={`group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
@@ -520,18 +550,13 @@ export function FloatingAddButton() {
             <div className="flex flex-col gap-2 px-3">
               {ASSET_TYPES.filter((a) => a.hasScreenshot).map(({ type, label, icon: Icon }, i) => {
                 const tradeLabel = type === "cash" ? "입출금 기록" : type === "loan" ? "상환·대출 기록" : "매수·매도 기록";
-                const handler =
-                  type === "stock" ? dispatchAddTrade
-                  : type === "crypto" ? dispatchAddCryptoTx
-                  : type === "cash" ? dispatchAddCashTx
-                  : dispatchAddLoanTx;
                 return (
                   <button
                     key={type}
                     type="button"
                     className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
                     style={{ animationDelay: `${i * 40}ms` }}
-                    onClick={() => { handler(); handoffRef.current = true; setIsOpen(false); resetState(); }}
+                    onClick={() => startTrade(type as (typeof TRADE_TYPES)[number]["type"])}
                   >
                     <Icon className="size-5 shrink-0" style={{ color: "#FF6B6B" }} />
                     <div className="flex-1 min-w-0">
@@ -594,6 +619,7 @@ export function FloatingAddButton() {
               </button>
             </div>
           )}
+          </div>
         </SheetContent>
       </Sheet>
     </>
