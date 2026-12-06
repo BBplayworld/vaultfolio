@@ -7,13 +7,8 @@ import { ImageUp, Loader2, CheckSquare, Square } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { useGeminiUsage } from "@/hooks/use-gemini-usage";
@@ -372,13 +367,8 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
-      <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto touch-pan-y">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ImageUp className="size-5 text-primary" />
-            거래 스크린샷 가져오기
-          </DialogTitle>
-        </DialogHeader>
+      <ModalShell title={<><ImageUp className="size-5 text-primary" />
+            거래 스크린샷 가져오기</>} titleClassName="flex items-center gap-2" className="sm:max-w-lg">
 
         {step === "upload" && (
           <div
@@ -552,23 +542,23 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
               })}
             </div>
 
-            <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <ModalFooter>
               <Button
                 onClick={handleRegister}
                 variant="brand"
                 disabled={isRegistering || registerList.length === 0 || unresolvedCount > 0 || oversellCount > 0}
-                className="flex-1 sm:flex-initial"
+               
               >
                 {isRegistering ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
                 {addList.length}건 등록{overwriteSkipCount > 0 ? ` (유지 ${overwriteSkipCount})` : ""}
               </Button>
-              <Button variant="outline" onClick={() => { reset(); }} className="flex-1 sm:flex-initial">
+              <Button variant="secondary" onClick={() => { reset(); }}>
                 다시 촬영
               </Button>
-            </DialogFooter>
+            </ModalFooter>
           </div>
         )}
-      </DialogContent>
+      </ModalShell>
     </Dialog>
   );
 }

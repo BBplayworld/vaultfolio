@@ -63,3 +63,31 @@ describe("입력 창 10종이 공용 셸을 쓴다", () => {
     });
   }
 });
+
+const IMPORT_DIALOGS = [
+  "asset-update/screenshot/stock-screenshot-import.tsx",
+  "asset-update/screenshot/crypto-screenshot-import.tsx",
+  "asset-update/screenshot/cash-screenshot-import.tsx",
+  "asset-update/screenshot/loan-screenshot-import.tsx",
+  "trade/trade-screenshot-import.tsx",
+  "trade/crypto-trade-screenshot-import.tsx",
+];
+
+describe("스크린샷 가져오기 창 6종이 공용 셸을 쓴다", () => {
+  for (const f of IMPORT_DIALOGS) {
+    it(f, () => {
+      const src = read(F + f);
+      expect(src).toMatch(/from "@\/components\/ui\/modal-shell"/);
+      expect(src).toContain("<ModalShell");
+      expect(src).toContain("<ModalFooter");
+      expect(src).not.toContain("<DialogContent");
+      expect(src).not.toContain("<DialogFooter");
+      expect(src).not.toMatch(/max-h-\[(85|90)vh\]/);
+    });
+  }
+  it("파싱 중 보호(바깥 클릭·Esc 차단) 핸들러가 그대로 남는다", () => {
+    const src = read(F + IMPORT_DIALOGS[0]);
+    expect(src).toContain("onEscapeKeyDown={(e) => e.preventDefault()}");
+    expect(read(F + IMPORT_DIALOGS[1])).toContain("onPointerDownOutside={(e) => e.preventDefault()}");
+  });
+});

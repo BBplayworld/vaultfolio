@@ -7,14 +7,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Stock, AssetData } from "@/types/asset";
@@ -328,8 +322,8 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
         if (!open) handleClose(); else setIsOpen(true);
       }}
     >
-      <DialogContent
-        className="max-w-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden border-primary/40 outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 focus-visible:ring-0"
+      <ModalShell title="스크린샷으로 가져오기" description={<><span className="text-foreground">토스증권, 도미노 및 각종 증권 앱의 보유종목 화면을 선택하세요.</span></>}
+        className="max-w-2xl border-primary/40 outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 focus-visible:ring-0"
         onPointerDownOutside={(e) => {
           const target = e.target as Element;
           if (target.tagName === "DIV" && target.className.includes("bg-black/80")) {
@@ -339,13 +333,6 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
         {isParsing && <div className="absolute inset-0 z-10 rounded-lg cursor-wait" />}
-
-        <DialogHeader>
-          <DialogTitle>스크린샷으로 가져오기</DialogTitle>
-          <DialogDescription>
-            <span className="text-foreground">토스증권, 도미노 및 각종 증권 앱의 보유종목 화면을 선택하세요.</span>
-          </DialogDescription>
-        </DialogHeader>
 
         {/* Step 1: 업로드 */}
         {step === "upload" && (
@@ -700,7 +687,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
           </div>
         )}
 
-        <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <ModalFooter>
           {step === "conflict" && <Button variant="brand" onClick={() => setStep("preview")}>다음</Button>}
           {step === "preview" && (
             <Button
@@ -716,8 +703,8 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
             </Button>
           )}
           <Button variant="secondary" onClick={handleClose}>취소</Button>
-        </DialogFooter>
-      </DialogContent>
+        </ModalFooter>
+      </ModalShell>
     </Dialog>
   );
 }
