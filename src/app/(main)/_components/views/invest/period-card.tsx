@@ -8,7 +8,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import type { IndexView } from "@/lib/invest/calc";
 import { APPROX_DEF, APPROX_LINE, HOLD_LINE, IRR_SENTENCE, PERIOD_FOOT_1, dcaSentence, fixPeriod, lumpSentence, periodPresets, periodResult, periodText, rollingRange } from "@/lib/invest/period";
 import { A6_TEXT, B1_OPTION, CALC_DIV, CALC_FOOT, CALC_PAST, MINUS, RATIO_LINK_LABEL, a6Bounds, fmtPct } from "@/lib/invest/text";
-import { getProfitLossColor } from "@/config/theme";
+import { getProfitLossColor, LAYER_GHOST_DARK } from "@/config/theme";
 import { C, HALO, SVG_TEXT } from "./chart-style";
 import { NOWRAP_TAIL, NoBreak } from "./nowrap";
 import { useElementWidth } from "./use-width";
@@ -124,7 +124,7 @@ export function PeriodCard({ view, period, onChange, question, ratioLink, mine, 
       <div className="mb-3 flex flex-wrap items-baseline gap-x-2"><h3 data-testid="invest-sec3-title" className="text-base font-bold">{view.label} 기간 수익률</h3><small className="text-xs text-muted-foreground">그해 말에 넣었다면</small></div>
       <div role="group" aria-label="기간 길이" data-testid="period-presets" className="flex gap-1.5">
         {presets.map((p) => { const on = ey === view.last && sy === view.last - p.years; return (
-          <button key={p.key} type="button" aria-pressed={on} onClick={() => set(view.last - p.years, view.last)} className={`h-10 flex-1 rounded-xl text-sm font-semibold outline-none transition-[background-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.96] ${on ? "bg-brand/15 text-brand dark:text-indigo-300" : "bg-secondary text-muted-foreground"}`}>{p.label}</button>
+          <button key={p.key} type="button" aria-pressed={on} onClick={() => set(view.last - p.years, view.last)} className={`h-10 flex-1 rounded-xl text-sm font-semibold outline-none duration-150 focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-btn ${on ? "bg-brand/15 text-brand dark:text-indigo-300" : `bg-secondary ${LAYER_GHOST_DARK} text-muted-foreground`}`}>{p.label}</button>
         ); })}
       </div>
       <div className="mt-2.5 flex gap-2">
@@ -162,11 +162,11 @@ export function PeriodCard({ view, period, onChange, question, ratioLink, mine, 
         {/* ⓘ는 끝 어절과 한 묶음(nowrap)이라 줄 첫머리에 혼자 남지 않는다(5.143 UI(a)). 40px 히트, 줄 높이는 음수 마진으로 유지 */}
         {APPROX_LINE.slice(0, APPROX_LINE.lastIndexOf(" ") + 1)}
         <span className="whitespace-nowrap">{APPROX_LINE.slice(APPROX_LINE.lastIndexOf(" ") + 1)}
-        <button type="button" aria-expanded={info} aria-controls="period-honest-def" aria-label="어림 방식 보기" data-testid="honest-info" onClick={() => setInfo((o) => !o)} className="-my-3.5 ml-0.5 inline-flex size-10 items-center justify-center rounded-full align-middle text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"><Info aria-hidden className="size-4" /></button>
+        <button type="button" aria-expanded={info} aria-controls="period-honest-def" aria-label="어림 방식 보기" data-testid="honest-info" onClick={() => setInfo((o) => !o)} className="tap tap-icon -my-3.5 ml-0.5 inline-flex size-10 items-center justify-center rounded-full align-middle text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"><Info aria-hidden className="size-4" /></button>
         </span>
         {/* A6(5.142): 같은 줄 끝에 이어 붙인다(높이 +0). 히트영역 40px은 after로 확보 */}
         {range && (
-          <button type="button" aria-expanded={rangeOpen} aria-controls={rangeId} data-testid="period-range-button" onClick={() => { const o = !rangeOpen; setRangeOpen(o); if (o) onRange?.(); }} className="relative ml-1 whitespace-nowrap rounded-sm align-baseline text-xs font-medium text-foreground/80 outline-none after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] focus-visible:ring-2 focus-visible:ring-ring/50">
+          <button type="button" aria-expanded={rangeOpen} aria-controls={rangeId} data-testid="period-range-button" onClick={() => { const o = !rangeOpen; setRangeOpen(o); if (o) onRange?.(); }} className="tap-row relative ml-1 whitespace-nowrap rounded-sm align-baseline text-xs font-medium text-foreground/80 outline-none after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] focus-visible:ring-2 focus-visible:ring-ring/50">
             <ChevronDown aria-hidden className={`mr-0.5 inline size-3.5 align-[-3px] motion-safe:transition-transform motion-safe:duration-200 ${rangeOpen ? "rotate-180" : ""}`} />{A6_TEXT.button}
           </button>
         )}

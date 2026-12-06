@@ -6,14 +6,8 @@ import { ImageUp, Loader2, AlertTriangle, CheckSquare, Square, X } from "lucide-
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Loan, AssetData } from "@/types/asset";
@@ -26,6 +20,7 @@ import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ScreenshotFailNotice } from "./screenshot-fail-notice";
 import { emptyFailTitle, mapParseErrorTitle, makeScreenshotFail, SCREENSHOT_FAIL_NETWORK, type ScreenshotFail } from "@/lib/asset/screenshot-fail";
 import { SCREENSHOT_UPLOAD_NOTICE } from "@/config/security-copy";
+import { LAYER_ACTION_DARK } from "@/config/theme";
 
 type ImportLoan = {
   id: string;
@@ -204,19 +199,12 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
         if (!open) handleClose(); else setIsOpen(true);
       }}
     >
-      <DialogContent
-        className="max-w-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden border-primary/40 outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 focus-visible:ring-0"
+      <ModalShell title="스크린샷으로 가져오기 — 대출" description={<><span className="text-foreground">대출 현황 또는 대출 상세 화면을 선택하세요.</span></>}
+        className="max-w-2xl border-primary/40 outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 focus-visible:ring-0"
         onPointerDownOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
         {isParsing && <div className="absolute inset-0 z-10 rounded-lg cursor-wait" />}
-
-        <DialogHeader>
-          <DialogTitle>스크린샷으로 가져오기 — 대출</DialogTitle>
-          <DialogDescription>
-            <span className="text-foreground">대출 현황 또는 대출 상세 화면을 선택하세요.</span>
-          </DialogDescription>
-        </DialogHeader>
 
         {/* Step 1: 업로드 */}
         {step === "upload" && (
@@ -312,7 +300,7 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
                 <button
                   key={mode}
                   type="button"
-                  className={`w-full rounded-lg border p-4 text-left transition-colors ${conflictMode === mode ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}
+                  className={`tap tap-card w-full rounded-lg border p-4 text-left transition-colors ${conflictMode === mode ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}
                   onClick={() => setConflictMode(mode)}
                 >
                   <div className="flex items-center gap-3">
@@ -340,7 +328,7 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                className="tap-row flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
                 onClick={toggleAll}
               >
                 {allSelected ? <CheckSquare className="size-4 text-primary" /> : <Square className="size-4" />}
@@ -355,10 +343,10 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
               {loans.map((item) => (
                 <div
                   key={item.id}
-                  className={`rounded-lg border p-3 transition-colors ${item.selected ? "bg-card dark:bg-muted border-border" : "bg-muted/30 border-muted opacity-60"}`}
+                  className={`rounded-lg border p-3 transition-colors ${item.selected ? `bg-card ${LAYER_ACTION_DARK} dark:ring-1 dark:ring-brand/40 border-border` : "bg-muted/30 border-muted opacity-60"}`}
                 >
                   <div className="flex items-start gap-3">
-                    <button type="button" className="mt-0.5 flex-shrink-0" onClick={() => toggleSelect(item.id)}>
+                    <button type="button" className="tap tap-box mt-0.5 flex-shrink-0" onClick={() => toggleSelect(item.id)}>
                       {item.selected ? <CheckSquare className="size-4 text-primary" /> : <Square className="size-4 text-muted-foreground" />}
                     </button>
 
@@ -408,7 +396,7 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
           </div>
         )}
 
-        <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <ModalFooter>
           {step === "conflict" && <Button variant="brand" onClick={() => setStep("preview")}>다음</Button>}
           {step === "preview" && (
             <Button variant="brand" onClick={handleRegister} disabled={isRegistering || selectedCount === 0}>
@@ -416,8 +404,8 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
             </Button>
           )}
           <Button variant="secondary" onClick={handleClose}>취소</Button>
-        </DialogFooter>
-      </DialogContent>
+        </ModalFooter>
+      </ModalShell>
     </Dialog>
   );
 }

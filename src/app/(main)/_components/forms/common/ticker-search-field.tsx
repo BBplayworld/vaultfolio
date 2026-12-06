@@ -184,19 +184,19 @@ export function TickerSearchField({
 
       {/* popover — 주식 추가(기존 마크업 그대로) */}
       {!inline && noResult && !searchDisabled && market && value.trim() && !showDropdown && (
-        <div className="absolute z-50 mt-1 w-full rounded-md bg-popover p-3 text-sm text-muted-foreground shadow-2xl">
+        <div className="absolute z-50 mt-1 w-full rounded-md bg-popover p-3 text-sm text-muted-foreground shadow-2xl dark:ring-1 dark:ring-white/10">
           검색 결과가 없습니다. 티커(종목코드)를 직접 입력한 뒤 &lsquo;조회&rsquo;를 눌러주세요.
         </div>
       )}
       {!inline && showDropdown && results.length > 0 && (
-        <ul id={listId} role="listbox" className="absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-md bg-popover p-1 shadow-2xl scrollbar-themed">
+        <ul id={listId} role="listbox" className="absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-md bg-popover p-1 shadow-2xl dark:ring-1 dark:ring-white/10 scrollbar-themed">
           {results.map((r, i) => (
             <li key={`${r.ticker}-${i}`} id={optionId(i)} role="option" aria-selected={i === activeIndex}>
               <button
                 type="button"
                 onMouseDown={(e) => { e.preventDefault(); select(r); }}
                 onMouseEnter={() => setActiveIndex(i)}
-                className={`flex w-full items-center justify-between gap-2 rounded-sm px-2 py-2 text-left text-sm ${i === activeIndex ? "bg-muted" : "hover:bg-muted/60"}`}
+                className={`tap-row flex w-full items-center justify-between gap-2 rounded-sm px-2 py-2 text-left text-sm ${i === activeIndex ? "bg-muted" : "hover:bg-muted/60"}`}
               >
                 <span className="truncate text-foreground">{r.name}</span>
                 <span className="flex items-center gap-1.5 shrink-0">
@@ -229,7 +229,7 @@ export function TickerSearchField({
                     data-ticker={r.ticker}
                     onClick={() => select(r)}
                     onMouseEnter={() => setActiveIndex(i)}
-                    className={`flex min-h-12 w-full flex-col justify-center rounded-sm px-3 py-1.5 text-left motion-safe:animate-in motion-safe:fade-in duration-150 motion-safe:active:scale-[0.98] ${i === activeIndex ? "bg-muted" : "hover:bg-muted/60"}`}
+                    className={`flex min-h-12 w-full flex-col justify-center rounded-sm px-3 py-1.5 text-left motion-safe:animate-in motion-safe:fade-in duration-150 tap-row ${i === activeIndex ? "bg-muted" : "hover:bg-muted/60"}`}
                   >
                     <span className="block truncate text-sm font-medium text-foreground" title={r.name}>{r.name}</span>
                     <span className="block truncate text-xs tabular-nums text-muted-foreground">{r.ticker} · {r.market || marketFallback}</span>

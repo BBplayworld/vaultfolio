@@ -109,7 +109,7 @@ export function PwaConnectPrompt() {
       <button
         type="button"
         onClick={handleSkip}
-        className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+        className="tap-row text-sm text-muted-foreground hover:text-foreground transition-colors"
       >
         처음 사용해요 (빈 상태로 시작)
       </button>

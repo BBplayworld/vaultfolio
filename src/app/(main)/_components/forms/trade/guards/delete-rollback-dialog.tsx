@@ -16,6 +16,7 @@ import { formatPriceByCurrency } from "@/lib/number-utils";
 import { applyRollbackAvgInput, needsRollbackAvgInput } from "@/lib/trade/trade-form";
 import type { Stock } from "@/types/asset";
 import type { Transaction, PositionPreview } from "@/types/transaction";
+import { LAYER_ACTION_DARK } from "@/config/theme";
 
 interface DeleteRollbackDialogProps {
   open: boolean;
@@ -79,7 +80,7 @@ export function DeleteRollbackDialog({
         </DialogHeader>
 
         <div className="space-y-3">
-          <div className="rounded-lg bg-card dark:bg-muted shadow-xs p-3">
+          <div className={`rounded-lg bg-card ${LAYER_ACTION_DARK} shadow-xs p-3`}>
             <div className="flex items-center gap-2 text-sm">
               <span className={`${tx.type === "buy" ? ASSET_THEME.profit : ASSET_THEME.loss} font-medium`}>
                 [{tx.type === "buy" ? "매수" : "매도"}]

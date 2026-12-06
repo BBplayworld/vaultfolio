@@ -31,7 +31,8 @@
 
 다크 고도(#4.42 후속): bg < card < popover < muted < accent, 청남색 hue 265·채도 0.010~0.016(초과 금지). 다크 카드·다이얼로그·시트는 테두리 없이 톤차로 분리하고, Input·Select 트리거만 `border-input` 경계를 유지한다(WCAG 1.4.11). 새 색 토큰 없이 값만 교체.
 
-- **레이어 안 조작 면 = 다크 `LAYER_ACTION_DARK`(#427, 5.204)**: 눌러서 동작하는 행·버튼(설정>동기화 링크·QR·공유·불러오기, 업데이트 시트 행, 거래 입력 선택 행·비선택 유형, tool-menu 선택 행)은 `config/theme.ts` `LAYER_ACTION_DARK`(`dark:bg-foreground/10 dark:hover:bg-foreground/15`, 부모와 무관한 `--foreground` 알파 면, 다크 대비 ≈1.34). 이전으로류는 `dark:bg-foreground/[0.08] dark:hover:bg-foreground/12`, 라이트는 업데이트 시트 흰 행에 `shadow-xs`. **정보 박스(누르지 않음)는 아래 `dark:bg-muted` 유지.** `Button` secondary variant·일반 배경 위 secondary에는 쓰지 않는다(popover·muted 카드 안에서만). 푸터 취소·import 카드는 대상 아님.
+- **레이어 면 3단 (5.238 #513, 다크 한정·라이트 불변)**: Sheet·Dialog·AlertDialog·Popover·Select·ModalShell 푸터·토스트·종목 검색 드롭다운·차트 툴팁 면 = `--popover` = `--card`(#191c22, `oklch(.225 .012 265)`). ① 면 → ② 내부 그룹 `LAYER_ACTION_DARK`(`config/theme.ts`: `--foreground` 4% + inset 헤어라인 white/6% + 상단 하이라이트 white/5%, hover 7%, 4%가 상한) → ③ hover/눌림. 3단 초과 중첩 금지(그룹 안 그룹은 면 없이 구분선 white/7%). 레이어 내부에서 `dark:bg-muted`·`dark:bg-foreground/10|15` 직접 사용 금지(정보 박스 포함 `LAYER_ACTION_DARK` 참조). 칩·취소·보조 버튼 = 고스트 `LAYER_GHOST_DARK`(투명 + inset ring white/12%, 누름 white/8%). 아이콘 타일 = `LAYER_TILE_DARK` + `ASSET_TILE_COLOR`(자산군 고정: 주식·과거=파랑[0], 현금·실물=하늘[9], 코인·부동산=노랑[3], 대출·매수매도=빨강[1]; 빨강은 타일 한정). 경계: Dialog·Sheet `dark:shadow` 헤어라인(white/8%), 부유형 `dark:ring-1 ring-white/10 + shadow-lg`, 토스트 globals.css `.dark [data-sonner-toast]`, ModalShell 헤더·푸터 `border-white/7`·취소 고스트. 입력 칸(Input·Textarea·SelectTrigger) 다크 = white 3% + inset ring white/12%. `ASSET_THEME.subCard`는 비레이어(상세 증권사별 타일)라 구 `--popover` 값을 토큰 대신 리터럴 `dark:bg-[oklch(0.275_0.014_265)]`(= oklch(0.275 0.014 265))로 고정 보존한다 — `--popover`가 `--card`로 통일되며 상세 화면 다크가 바뀌지 않게 하기 위함(비레이어 diff 0). 새 사용처 금지. 그룹 안 보조 글자는 `LAYER_ACTION_DARK`가 `.text-muted-foreground`를 foreground/70으로 올려 그룹 위 ≥7:1(전역 `--muted-foreground` 불변, 측정 테스트 `dark-layer-513-fix`). 레이어 안 `button.bg-secondary`(AlertDialogCancel·빠른 칩·토글 포함)·`[role=radiogroup]` 세그먼트는 globals.css 레이어 한정 규칙이 고스트(투명 + ring white/12%)·선택=brand 12% 면 + ring 40%로 덮는다(공용 컴포넌트 클래스는 비레이어 diff 0 위해 불변). 스크린샷 가져오기 선택 행 = 면 + `dark:ring-brand/40`. SelectItem focus 다크 = white 7%. `Button` secondary·일반 배경 위에는 쓰지 않는다.
+- **세그먼트·고스트 단일 규약 (5.238 #515, 다크 한정·라이트 불변)**: #513 레이어 한정 CSS 오버라이드(`globals.css`의 `button.bg-secondary`·`[role=radiogroup]` 블록)는 **삭제**하고 컴포넌트 클래스로 흡수 — 레이어 안·밖 구분 없음. ① 세그먼트 = `theme.ts` `SEGMENT_TRACK_DARK`(트랙 foreground 4% + ring 10%)·`SEGMENT_ON_FILL_DARK`(brand 12%)·`SEGMENT_ON_DARK`(+ brand ring 1px 100%)·`SEGMENT_TABS_ON_DARK`(Radix tabs). 선택 ring은 트랙 대비 3:1(#191c22·#0e1116)이라 brand 40%·55%(1.7~2.2:1)가 미달 → 100%(3.3:1 이상). 사용처: InlineSelector 기본·fullWidth(설정 thumb 포함)·report-tabs·prompt 탭·`tabs.tsx`, GrowKindTabs는 fill만. ② Button `secondary` 다크 = `LAYER_GHOST_DARK`(투명 + ring 12% + hover/active white 8%), 직접 `bg-secondary`를 쓰는 버튼 역할 6곳도 같은 토큰(면·배지·스켈레톤은 유지). ③ 상단 보조 아이콘(더보기·설치) = `HEADER_ENTRY_BTN_GHOST`(라이트 bg-secondary, 다크 `HEADER_GHOST_DARK` = 면 white 6% + ring 40%: 12%는 배경 #0e1116·#000 위 1.3:1이라 3:1 미달). 한 막대 brand 채움은 인증카드 진입 1개. 신규 레이어 슬롯·회색 `dark:bg-muted|foreground/15` 직접 사용 금지. **아이콘 전용 보조 = ring 40%(상단 막대 `HEADER_GHOST_DARK`), 텍스트 보조 = ring 12%(`LAYER_GHOST_DARK`)**; 단 대화상자·시트 안 아이콘 보조 버튼은 #513 값(12%)을 우선한다(CEO 조건 ②). 레이어 안 secondary Button에 `LAYER_ACTION_DARK`를 함께 쓰지 않는다(cn이 뒤 클래스로 고스트를 덮음). 세그먼트 기본 경로 다크 반경 = 트랙 lg·칸 md(fullWidth와 동일).
 - **팝업 안 행·박스 = 다크 `bg-muted`(#383, 5.186)**: 대화상자·시트(틀 popover .275) 안의 선택 행·정보 박스는 라이트 `bg-card` 그대로 두고 다크만 `dark:bg-muted`(.31)를 덧붙여 틀보다 위로 띄운다(FAB 시트 선례, hover는 `hover:bg-accent dark:hover:bg-accent`). 적용: tool-menu 대화상자 행(공유·동기화 선택·도움말 선택)·cloud-sync 박스·거래 삭제 롤백 박스·스크린샷 미리보기 선택 행 6파일(해제 행 `bg-muted/30 opacity-60`보다 위 — 라이트와 판독 순서 같음). 알림 켜기 `예시 알림` 상자(#5.192 F3, 안의 알림 카드는 그보다 위 `dark:bg-accent`). 차트 툴팁 면도 `bg-popover shadow-md`(다크 `border-0`, 배당 차트 #5.192 F1) — `bg-background` 툴팁은 다크에서 카드보다 낮다. 예외(대상 아님): 더보기 **페이지** 행(bg 위 card라 정상), 인증카드 대화상자(틀 5.185 `dark:bg-background`, 안쪽 프리뷰 카드 5.195 `dark:bg-card` — §1.1 표), 공용 `dialog.tsx`·`--popover` 값.
 
 ### 1.2 의미색 (이것만 색을 쓴다)
@@ -60,7 +61,7 @@
 ### 1.3 차트 팔레트 (`MAIN_PALETTE`, 12색)
 `[0]` 인디고=최대 비율 고정 · `[1]` 빨강=대출 고정 · `[2]` 주황=임차보증금 고정 · `[3~10]` 자산 항목 순차 · `[11]` `#4e5763` 무채색 버튼. `assignColors`에서 **최댓값=`MAIN_PALETTE[0]`** 규칙 유지. (CSS `--chart-1~6`은 라이트=teal/다크=indigo 계열)
 
-**`PORTFOLIO_PALETTE` / `SHARE_SAFE_PALETTE` / `SHARE_ETC_COLOR` / `pickOnColor()`** (theme.ts) — 인증카드 "포트폴리오" 타입 전용 **고채도 10색**(`MAIN_PALETTE`와는 별개인 독립 팔레트 — 포트폴리오 도넛·분야 막대바·보유 유형 막대바는 계속 `SHARE_SAFE_PALETTE`로 참조).
+**`SHARE_SAFE_PALETTE` / `SHARE_PIN_COLOR` / `SHARE_ETC_COLOR` / `pickOnColor()`** (theme.ts, 5.238 #512 개정) — 인증카드 팔레트는 `MAIN_PALETTE` 인덱스 [0,3,1,5,4,8,9] 참조 **7색**(6자리 정규화, 신규 hex 0, 핑크·보라·형광 배제, 앞 3색 = 홈 도넛 3색 인디고·황금·빨강, 하늘 [9]은 7번째 — 원형이라 3~6항목에서 인디고와 이웃하지 않음, #515). 구 `PORTFOLIO_PALETTE` 고채도 10색은 폐기. 압정 `SHARE_PIN_COLOR`=`MAIN_PALETTE[1]`, '그 외' `#8E8E93` 불변. 도넛 라벨 7색 모두 ≥4.5:1(vitest 전수). 아래 "고채도 10색" 설명은 대체됨
 - "그 외"/미분류는 `SHARE_ETC_COLOR`(`#8E8E93`).
 - **팔레트 색을 글자색으로 쓰지 않는다(5.174 실측).** 다크(배경·팝오버)에서는 4.0~10.6:1이지만 **라이트에서는 10색 전부 4.5:1 미달**(프리뷰 배경 #F0F2F4 대비 1.76~3.53, 저장 PNG 흰 배경 대비 1.98~3.96). 이전 문구 "라이트에서 문제되면 2색만 조정"은 실측과 달라 폐기.
 - **범례 % 규칙**: 범례·도넛 라벨의 비중 % 글자는 `text-foreground font-bold tabular-nums`, 식별색은 점·막대·조각 면만 담당한다(홈 도넛 범례(#5.192 C3), 주식 현황·상세 주식 범례, 상세 현금·암호화폐·부동산·대출 범례 `ShareBarLegend`(#5.176), 분야·보유 유형 막대 범례, 포트폴리오 도넛 라벨). 주식 범례의 `그 외 N종목`·4탭 범례의 `그 외 N개` % 는 `text-muted-foreground` 유지.
@@ -182,7 +183,7 @@
 - **단일 컨테이너 + drill-down**: `home / detail/{tab} / activity/{tab}` (NavigationProvider, hash 동기화). `back()`은 항상 홈 복귀, `navigate()` 시 `scrollTo(0,0)`.
 - **위계 순서**: Hero → 필터/컨트롤(항상 노출) → 리스트. 컨트롤은 접힘 밖.
 - **본문 최상위 카드**: `ASSET_THEME.contentCard`(border-0·bg-transparent·shadow-none·풀블리드).
-- **PWA 세이프에어리어**(globals.css `@media (display-mode: standalone)`): 모바일 하단 nav + `padding-top: max(1.5rem, env(safe-area-inset-top))`, PC 상단 nav. 일반 웹은 `nav.pwa-nav-container` 숨김.
+- **PWA 세이프에어리어**(globals.css `@media (display-mode: standalone)`): 모바일 하단 nav + `padding-top: max(1.5rem, env(safe-area-inset-top))`, PC 상단 nav. 일반 웹은 `nav.pwa-nav-container` 숨김. **5.238 #514**: 모바일 설치 앱 하단 nav는 플로팅 알약(64px·좌우16·인디케이터 위 max(12,safe)·다크 blur 금지/불투명 card·reduced-transparency 폴백), 본문 하단 여백 7.5rem·scroll-to-top 8rem+safe·토스트 = 알약 상단+12px(모달 푸터 규칙이 우선).
 - **반응형**: `sm:`/`lg:` 분기 일관. 가로 넘침은 `overflow-x-auto`+`min-w-0` 체인, 스크롤바는 `.scrollbar-themed`. `useIsMobile()`의 `undefined`(hydration 전) 처리.
 
 ---
@@ -257,6 +258,8 @@
 - **건수 비교는 칸 막대 먼저(#5.127 `PickPanel` Tally)**: 칸 1개 = 1건, 무채색 2단(빈 칸 `bg-foreground/14`, 채운 칸 `bg-foreground/60`), 높이 8·radius 2·간격 2, 눈금·숫자 없음. 왼쪽 수·오른쪽 낱말과 칸 수가 맞아 합이 눈으로 검산된다. 칸 폭이 4px 아래면 같은 자리에 이어진 막대(길이 = 건수 몫, 채움 = 채운 몫). 색 순환 세그먼트 바와 달리 색을 쓰지 않는다. 결과가 좋은 쪽만 굵게·색으로 강조하지 않는다(굵은 것은 숫자뿐).
 - **버튼 안에 둘째 줄을 넣지 않는다(#5.127)**: 3칸 버튼(320 글자 영역 73px)에 날짜 같은 보조 값은 들어가지 않는다 — 버튼 줄 바로 아래 muted 1줄(`mt-1.5 text-2xs`, nowrap 조각 + `flex-wrap`)로 내리고 버튼에 `aria-describedby`.
 - **좁은 이름 열에 참고값을 인라인으로 붙이지 않는다(#5.167 증권사별 `현금 N원`)**: 이름 열이 64~110px인 합계 행에 세 번째 메타 조각을 넣으면 열 밖으로 넘쳐 금액 열과 겹친다 — 참고값은 행 아래 독립 1줄(`col-span-full`, muted·`tabular-nums`·nowrap, 접두 `·` 없음)로 두고, 값이 있는 행만 grid로 그려 없는 행 마크업은 그대로 둔다. 높이 증가(+22px)는 의도된 증가로 기록(C160).
+- **입력·가져오기 창 공용 셸(5.238, `ModalShell`)**: 머리(제목 + 닫기 X `size-10`) 고정 · 본문만 스크롤 · 푸터 sticky(`h-10` 버튼, 저장 `brand`·취소 `secondary`, 테두리 버튼 0) · 높이 `calc(100dvh-48px)` 이하 · 하단 인셋 `var(--sa-bottom, env(safe-area-inset-bottom))`(측정 훅). 작은 화면·키보드(375×377)에서도 스크롤 없이 저장 버튼이 보여야 한다. FAB 시트도 같은 규칙(머리 고정·본문 스크롤·모바일 X 40px). `dialog.tsx` 기본값은 건드리지 않는다
+- **장식 강조 3색 단색(5.238 #512)**: `--accent-blue/sky/yellow/red` = `MAIN_PALETTE` [0][9][3][1] 동일 값(vitest 동기화). 다크 한정·단색 면만(그라데이션·blur 0): 순자산 Hero 상단 2px 막대, 잠금 링·PIN 점. 빨강은 잠금 화면 한정(금액 화면 0), 베이스·의미색·도넛 조각 diff 0
 
 ## 6. 모션 · 인터랙션 폴리시 (UI 디테일 폴리시 체크리스트)
 
@@ -264,7 +267,7 @@
 > 정적 사전 페인트 조각은 서버/클라 공용 조각을 재사용하고 ENTER는 생략한다(`welcome-intro.tsx`, #4.61) — 조각→본 화면 교체 시 같은 위치·불투명 1.0, 아래 새로 붙는 요소만 ENTER.
 
 - **`transition: all` 금지** → `transition-[color,box-shadow,transform]` 등 **변하는 속성만 명시**(레이아웃 thrash 방지).
-- **누름 피드백**: 버튼 `active:not-disabled:scale-[0.96]`, 카드류 `0.98~0.99`.
+- **누름 피드백**: 등급(G1 .88~.90 · G2 .92 · G3 .975 · G4 scale 없음)은 `interaction.md` 단일 출처(`.tap`, 복귀 300ms 스프링).
 - **Tailwind 4.1 `scale-*`·`active:scale-*`는 CSS `scale` 속성**이다 — 전환 목록에 `transform`이 아니라 `scale`을 넣는다(`transition-[background-color,scale]`, 또는 v4 `transition-transform`은 scale 포함). `transform`만 적으면 보간 없이 즉시 바뀐다(#4.37 조사: 공용 `Button` 포함 9곳 해당, 수정은 별도 과제).
 - **진입(enter)**: 뷰 컨테이너 `motion-safe:animate-in fade-in slide-in-from-bottom-*`, 리스트는 `animationDelay`로 **stagger** 분산(예: 40ms 간격). **인터럽터블**(중간 조작 시 부드럽게 가로채기).
 - **퇴장(exit)은 절제** — subtle하게.
@@ -273,6 +276,8 @@
   - **변형(#4.90 홈 B 줄·패널)**: 포커스를 옮겨야 하는 펼침은 `visibility` 전환을 빼고 `inert`+`opacity`+`grid-rows`만 쓴다(열린 직후 프레임에 `visibility:hidden`이 남아 `focus()`가 안 들어감). 줄 쪽 히트 40px는 `py-2.5`+음수 마진(`-mt-1.5 -mb-2.5`)으로 레이아웃 높이 20px 유지, 접힘 시 마진도 같이 전환.
 - **폭 부족 시 항목 숨김은 컨테이너 쿼리(#4.90 `MarketLine`)**: 버튼에 `@container`, 둘째 항목에 `@max-[Npx]:hidden`(임계값 = 전체 문구+쉐브론 실측 폭 + 여유, 줄 `whitespace-nowrap overflow-hidden`, 2줄·JS 측정 금지). 컨테이너 폭 = 버튼 content box(패딩 제외).
 - **`will-change` 절제**, 불필요한 합성 레이어 금지.
+- 세그먼트 선택: 라이트·다크 모두 언더라인, 라이트는 면 유지.
+- **인터랙션 모션(누름 등급 G1~G4·세그먼트·하단 알약·상단 아이콘·화면 전환·시트·대화상자)은 [`interaction.md`](interaction.md)가 단일 출처** — 값·클래스·체크리스트는 그 문서를 따른다(5.238 #516·#517).
 - **광학 정렬**: 아이콘·텍스트는 수치가 아니라 눈으로 맞춘다(시각 중심).
 - **이미지 outline**: 이미지에 `outline`(1px, 토큰색)으로 경계 또렷하게.
 

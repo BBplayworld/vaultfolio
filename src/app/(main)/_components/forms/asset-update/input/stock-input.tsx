@@ -16,14 +16,8 @@ import { todayKst } from "@/lib/tax-utils";
 import { STORAGE_KEYS } from "@/lib/local-storage";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import {
   Form,
   FormControl,
@@ -512,7 +506,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
           )}
         />
 
-        <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <ModalFooter>
           <Button
             type="submit"
             variant="brand"
@@ -524,7 +518,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
           <Button type="button" variant="secondary" onClick={onClose}>
             취소
           </Button>
-        </DialogFooter>
+        </ModalFooter>
       </form>
     </Form>
   );
@@ -597,15 +591,9 @@ export function StockInput() {
         <StockScreenshotImport open={isScreenshotOpen} onOpenChange={setIsScreenshotOpen} activeTab={activeTab} />
       )}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent onCloseAutoFocus={returnFocus} className="max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y">
-          <DialogHeader>
-            <DialogTitle>{editingItem ? "주식 수정" : "주식 추가"}</DialogTitle>
-            <DialogDescription>
-              {editingItem ? "주식 정보를 수정합니다." : "새로운 주식 자산을 추가합니다."}
-            </DialogDescription>
-          </DialogHeader>
+        <ModalShell title={editingItem ? "주식 수정" : "주식 추가"} description={editingItem ? "주식 정보를 수정합니다." : "새로운 주식 자산을 추가합니다."} onCloseAutoFocus={returnFocus} >
           <StockForm editData={editingItem} onClose={handleDialogClose} />
-        </DialogContent>
+        </ModalShell>
       </Dialog>
     </>
   );

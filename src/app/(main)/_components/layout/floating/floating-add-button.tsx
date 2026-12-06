@@ -1,31 +1,25 @@
 "use client";
 
-import { LAYER_ACTION_DARK } from "@/config/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toGaAssetType, track } from "@/lib/analytics/ga";
 import { ADD_TRIGGER_EVENTS, dispatchAddCashTx, dispatchAddCryptoTx, dispatchAddLoanTx, dispatchAddPhysical, dispatchAddRealEstate, dispatchAddStock, dispatchAddTrade, dispatchOpenYearlyNetAsset, dispatchResyncBalance } from "@/app/(main)/_components/layout/navigation/asset-dispatch";
-import { Plus, Building2, TrendingUp, Bitcoin, Wallet, CreditCard, ImageUp, ChevronLeft, ChevronRight, History, BadgeDollarSign, Pencil, ArrowLeftRight, Gem, Check } from "lucide-react";
-import { Z_LAYER } from "@/config/theme";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Plus, Building2, TrendingUp, Bitcoin, Wallet, CreditCard, ImageUp, ChevronLeft, ChevronRight, History, ArrowLeftRight, Gem, Check, X } from "lucide-react";
+import { ASSET_TILE_COLOR, LAYER_ACTION_DARK, LAYER_GHOST_DARK, LAYER_TILE_DARK, Z_LAYER } from "@/config/theme";
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
-import { NumberInput } from "@/components/ui/number-input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { useAssetNavigation, type DetailTab } from "../navigation/navigation-context";
-import { CATEGORY_REFRESHED_EVENT, heldRefreshCategories, isRefreshedToday, REFRESH_CATEGORIES, type RefreshCategory } from "@/lib/asset/asset-refresh-status";
-import { consumeResyncSignal, isRefreshCategory, nextDialogWatch, resyncNoticeText, shouldTrackResyncContinue, sortHoldingsRows } from "@/lib/asset/resync-return";
+import { CATEGORY_REFRESHED_EVENT, heldRefreshCategories, lastRefreshedAt, type RefreshCategory } from "@/lib/asset/asset-refresh-status";
+import { buildUpdateRows, fxLine, missingAddTypes, type UpdateCounts, type UpdateRowType } from "@/lib/asset/update-sheet";
+import { consumeResyncSignal, isRefreshCategory, nextDialogWatch, resyncNoticeText, shouldTrackResyncContinue } from "@/lib/asset/resync-return";
 import { Button } from "@/components/ui/button";
 import { getAssetData } from "@/lib/asset/asset-storage";
 import { restoreFocusAfterDialog } from "@/lib/restore-focus";
 
 type AssetType = "real-estate" | "stock" | "crypto" | "cash" | "loan" | "physical" | "yearly-net-asset";
-// hub: "보유 현황 맞추기" / "매수·매도 거래 기록" 상위 선택
-// holdings: 카테고리별 보유현황 컴팩트 리스트(단건 전용)
-// trade: 카테고리별 거래 기록 컴팩트 리스트(단건 전용)
-// select-method: 보유현황 스크린샷/직접입력 선택(holdings에서만 진입)
-type Step = "hub" | "holdings" | "trade" | "select-method";
+// home: 첫 화면(매수·매도 기록 → 지금 잔고로 맞추기 → 새로 추가 → 환율, 모든 사용자 같은 순서) / select-method: 자산군 방법 선택
+type Step = "home" | "select-method";
 
 // 시트 리스트 진입 stagger 공용 클래스 (모션 비활성 환경에선 즉시 표시)
 const ENTER = "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300";
@@ -42,12 +36,30 @@ const ASSET_TYPES = [
 
 const EVENT_MAP: Record<AssetType, string> = ADD_TRIGGER_EVENTS;
 
+// 첫 화면 행 메타 — 순서는 lib/asset/update-sheet.ts UPDATE_ROW_ORDER(고정)가 정한다
+const ROW_META: Record<UpdateRowType, { label: string; icon: typeof Plus; asset: AssetType; tab: DetailTab }> = {
+  stock: { label: "주식", icon: TrendingUp, asset: "stock", tab: "stocks" },
+  crypto: { label: "암호화폐", icon: Bitcoin, asset: "crypto", tab: "crypto" },
+  cash: { label: "현금성 자산", icon: Wallet, asset: "cash", tab: "cash" },
+  loan: { label: "대출", icon: CreditCard, asset: "loan", tab: "loans" },
+  realEstate: { label: "부동산", icon: Building2, asset: "real-estate", tab: "real-estate" },
+  physical: { label: "실물 자산", icon: Gem, asset: "physical", tab: "physical" },
+};
+
+// 거래 기록 대상 4종 — 거래 단계 행·목록 위 칩이 같은 dispatch를 쓴다(주식·코인은 거래 입력 창 안에서 방법 선택)
+const TRADE_TYPES = [
+  { type: "stock" as const, chip: "주식", dispatch: dispatchAddTrade },
+  { type: "crypto" as const, chip: "코인", dispatch: dispatchAddCryptoTx },
+  { type: "cash" as const, chip: "현금", dispatch: dispatchAddCashTx },
+  { type: "loan" as const, chip: "대출", dispatch: dispatchAddLoanTx },
+];
+
 export function FloatingAddButton() {
   const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState(false);
-  const [step, setStep] = useState<Step>("hub");
+  const [step, setStep] = useState<Step>("home");
   const [selectedType, setSelectedType] = useState<AssetType | null>(null);
-  const { exchangeRates, exchangeRateDate, assetData } = useAssetData();
+  const { exchangeRates, exchangeRateDate } = useAssetData();
   const { navigate, view } = useAssetNavigation();
   const { isStandalone } = usePWAInstall();
   const [isHidden, setIsHidden] = useState(false);
@@ -56,8 +68,6 @@ export function FloatingAddButton() {
   const [holderResync, setHolderResync] = useState(false);
   // 주식·코인 보유 여부 — select-method 진입 시 신선값 1회 판정. 제목·직접 입력 이름 표시 전용(dispatch·GA는 읽지 않는다)
   const [methodHeld, setMethodHeld] = useState(false);
-  // 보유자 직행(#440) — 주식·코인·현금·대출 중 1건 이상 보유하면 허브를 건너뛰고 목록으로 연다. 목록 하단에 거래 기록 푸터, 허브가 없어 이전으로는 숨긴다
-  const [directList, setDirectList] = useState(false);
   // 이어서 맞추기(#110) — armed: 창이 열려 있는 최신화 자산군(메모리 1개), resumeNotice: 복귀 후 상단 줄에 쓸 자산군
   const armedRef = useRef<RefreshCategory | null>(null);
   const [resumeNotice, setResumeNotice] = useState<RefreshCategory | null>(null);
@@ -65,13 +75,10 @@ export function FloatingAddButton() {
   // 시트 닫힘 포커스(#115) — openerRef: 열기 직전 포커스 요소, handoffRef: 방법 선택 등으로 다른 창이 이어서 열리면 true(복귀 생략, 잔액 맞추기 goAddRef와 같은 방식)
   const openerRef = useRef<HTMLElement | null>(null);
   const handoffRef = useRef(false);
-  const openSheet = (opts?: { direct?: boolean }) => {
+  const openSheet = () => {
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     handoffRef.current = false;
-    if (opts?.direct && heldRefreshCategories(getAssetData()).length > 0) { // 열 때 신선값 1회 판정
-      setStep("holdings");
-      setDirectList(true);
-    }
+    track("feature_use", { category: "asset_update_open" }); // 열릴 때 1회 — 출처·자산 종류·건수·금액 없음. 이어서 맞추기 복귀 재열림은 openSheet를 거치지 않아 세지 않는다
     setIsOpen(true);
   };
   const restoreSheetFocus = (e: Event) => {
@@ -91,12 +98,12 @@ export function FloatingAddButton() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // 하단 네비·넛지에서 시트 열기 이벤트 수신. detail.category가 있으면 hub/holdings를 건너뛰고
+  // 하단 네비·넛지에서 시트 열기 이벤트 수신. detail.category가 있으면 첫 화면을 건너뛰고
   // 해당 카테고리의 단건 흐름으로 바로 진입(넛지 CTA — 가장 오래된 카테고리 1개)
   useEffect(() => {
     const handler = (e: Event) => {
       const category = (e as CustomEvent<{ category?: RefreshCategory }>).detail?.category;
-      openSheet({ direct: !category });
+      openSheet();
       if (category) handleHoldingsClick(category as AssetType);
     };
     window.addEventListener("open-add-asset-sheet", handler);
@@ -112,7 +119,7 @@ export function FloatingAddButton() {
       const r = consumeResyncSignal(armedRef.current, category);
       armedRef.current = r.armed;
       if (!r.resume) return;
-      setStep("holdings");
+      setStep("home");
       setResumeNotice(category);
       setIsOpen(true);
     };
@@ -159,40 +166,34 @@ export function FloatingAddButton() {
   const showBar = allowedByView && !screenshotOpen && !isStandalone;
 
   const resetState = () => {
-    setStep("hub");
+    setStep("home");
     setSelectedType(null);
     setHolderResync(false);
     setMethodHeld(false);
-    setDirectList(false);
     setResumeNotice(null);
   };
 
-  // 보유 현황 목록 — 열림·복귀 시 신선값 1회 판정(저장 직후 context 갱신 지연 방지). 보유 우선 정렬 + 오늘 맞춤(✓)
-  const holdingsView = useMemo(() => {
-    if (!isOpen || step !== "holdings") return null;
+  // 첫 화면 데이터 — 열림·복귀 시 신선값 1회 판정(저장 직후 context 갱신 지연 방지). 행 순서 고정·보유분만, 맞춘 날은 이 기기 메타
+  const homeView = useMemo(() => {
+    if (!isOpen || step !== "home") return null;
     const d = getAssetData();
+    const counts: UpdateCounts = { stock: d.stocks?.length ?? 0, crypto: d.crypto?.length ?? 0, cash: d.cash?.length ?? 0, loan: d.loans?.length ?? 0, realEstate: d.realEstate?.length ?? 0, physical: d.physicalAssets?.length ?? 0 };
+    const rows = buildUpdateRows(counts, lastRefreshedAt, Date.now());
+    const firstTodo = rows.find((r) => r.status && r.status.kind !== "today")?.type ?? null;
     const heldRefresh = heldRefreshCategories(d);
-    const hasRealEstate = (d.realEstate?.length ?? 0) > 0;
-    const hasPhysical = (d.physicalAssets?.length ?? 0) > 0;
-    const isHeld = (t: string) => (t === "real-estate" ? hasRealEstate : t === "physical" ? hasPhysical : isRefreshCategory(t) && heldRefresh.includes(t));
-    const today = new Set(REFRESH_CATEGORIES.filter((c) => isRefreshedToday(c)));
-    const rows = sortHoldingsRows(ASSET_TYPES, isHeld);
-    const lastHeldIdx = rows.reduce((acc, r, i) => (isHeld(r.type) ? i : acc), -1);
-    const hasUnheld = rows.some((r) => r.type !== "yearly-net-asset" && !isHeld(r.type));
-    const firstTodo = rows.find((r) => isRefreshCategory(r.type) && isHeld(r.type) && !today.has(r.type))?.type ?? null;
     const notice = resumeNotice
-      ? resyncNoticeText(resumeNotice, { held: heldRefresh, refreshedToday: (c) => today.has(c), hasRealEstateOrPhysical: hasRealEstate || hasPhysical })
+      ? resyncNoticeText(resumeNotice, { held: heldRefresh, refreshedToday: (c) => rows.some((r) => r.type === c && r.status?.kind === "today"), hasRealEstateOrPhysical: counts.realEstate + counts.physical > 0 })
       : null;
-    return { rows, isHeld, today, divideAfter: lastHeldIdx >= 0 && hasUnheld ? lastHeldIdx : -1, firstTodo, notice };
+    return { rows, add: missingAddTypes(counts), firstTodo, notice };
   }, [isOpen, step, resumeNotice]);
 
   // 복귀 시 포커스 — 첫 미맞춤 보유 행(없으면 [완료])
   useEffect(() => {
-    if (!isOpen || step !== "holdings" || !resumeNotice) return;
+    if (!isOpen || step !== "home" || !resumeNotice) return;
     const id = requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>('[data-resync-first="true"]');
       el?.focus({ preventScroll: true }); // 하단 [완료]로 포커스가 가도 상단 상태 줄이 가려지지 않게 스크롤 금지
-      el?.closest<HTMLElement>('[data-slot="sheet-content"]')?.scrollTo({ top: 0 });
+      el?.closest<HTMLElement>('[data-testid="fab-sheet-body"]')?.scrollTo({ top: 0 });
     });
     return () => cancelAnimationFrame(id);
   }, [isOpen, step, resumeNotice]);
@@ -226,11 +227,19 @@ export function FloatingAddButton() {
     }
   };
 
-  const handleActionEdit = (type: AssetType) => {
-    const asset = ASSET_TYPES.find((a) => a.type === type);
-    if (!asset?.navigateTab) return;
+  // 자산군 행 — 주식·코인·현금·대출은 방법 시트, 부동산·실물은 등록된 자산의 평가액 수정(기존 trigger-edit 이벤트): 1건이면 바로 수정 창, 2건 이상이면 상세 탭
+  const handleRowClick = (t: UpdateRowType) => {
+    if (t !== "realEstate" && t !== "physical") { handleHoldingsClick(ROW_META[t].asset); return; }
+    const d = getAssetData();
+    const list = t === "realEstate" ? (d.realEstate ?? []) : (d.physicalAssets ?? []);
+    if (list.length === 0) { handleHoldingsClick(ROW_META[t].asset); return; }
     armedRef.current = null;
-    navigate({ type: "detail", tab: asset.navigateTab as DetailTab });
+    if (list.length === 1) {
+      window.dispatchEvent(new CustomEvent(t === "realEstate" ? "trigger-edit-real-estate" : "trigger-edit-physical", { detail: { id: list[0].id } }));
+      handoffRef.current = true;
+    } else {
+      navigate({ type: "detail", tab: ROW_META[t].tab });
+    }
     setIsOpen(false);
     resetState();
   };
@@ -250,21 +259,27 @@ export function FloatingAddButton() {
     if (armTarget) watchDialogCancel();
   };
 
+  // 거래 기록 시작 — 거래 단계 행·칩 공통: 해당 입력 창을 열고 시트를 닫는다(복귀 포커스는 다음 창이 가진다)
+  const startTrade = (type: (typeof TRADE_TYPES)[number]["type"]) => {
+    TRADE_TYPES.find((t) => t.type === type)?.dispatch();
+    handoffRef.current = true;
+    setIsOpen(false);
+    resetState();
+  };
+
   const selectedAsset = ASSET_TYPES.find((a) => a.type === selectedType);
 
   const sheetTitle = () => {
-    if (step === "hub") return "자산 업데이트";
-    if (step === "holdings") return "보유 현황 맞추기";
-    if (step === "trade") return "매수/매도 거래 기록";
+    if (step === "home") return "자산 업데이트";
     if (holderResync || methodHeld) return `${selectedAsset?.label} 맞추기`;
     return `${selectedAsset?.label} 추가`;
   };
 
   const buttonEl = (
     <button
-      onClick={() => openSheet({ direct: true })}
+      onClick={() => openSheet()}
       className="w-full max-w-xs flex items-center justify-center gap-2 rounded-xl
-      py-3 text-base font-bold active:scale-[0.98] transition-colors
+      py-3 text-base font-bold tap tap-card transition-colors
       bg-brand/10 text-foreground/90 hover:bg-brand/20 focus-visible:ring-2 focus-visible:ring-ring"
       aria-label="자산 업데이트"
       data-tutorial="tutorial-fab"
@@ -288,9 +303,9 @@ export function FloatingAddButton() {
             px-4 py-2 pb-[max(0.8rem,env(safe-area-inset-bottom))]"
           >
             <button
-              onClick={() => openSheet({ direct: true })}
+              onClick={() => openSheet()}
               className="w-full max-w-[240px] flex items-center justify-center gap-1.5 rounded-xl
-              py-2.5 text-sm font-bold active:scale-[0.98] transition-colors
+              py-2.5 text-sm font-bold tap tap-card transition-colors
               bg-brand/10 text-foreground hover:bg-brand/20 focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="자산 업데이트"
               data-tutorial="tutorial-fab"
@@ -315,13 +330,14 @@ export function FloatingAddButton() {
           onCloseAutoFocus={restoreSheetFocus}
           side={isMobile ? "bottom" : "right"}
           hideClose={isMobile}
+          closeLabel="닫기"
           className={isMobile
-            ? `rounded-t-2xl ${step === "holdings" && directList && !resumeNotice ? "pb-0" : "pb-10"} max-h-[80vh] overflow-y-auto touch-pan-y`
-            : "rounded-t-2xl pb-10"}
+            ? "rounded-t-2xl gap-0 overflow-hidden max-h-[calc(100dvh-48px)]"
+            : "rounded-t-2xl gap-0 overflow-hidden"}
         >
           {isMobile && (
             <div
-              className="absolute top-0 left-0 right-0 h-10 flex items-center justify-center cursor-grab touch-none z-50"
+              className="absolute top-0 left-16 right-16 h-10 flex items-center justify-center cursor-grab touch-none z-50"
               onPointerDown={(e) => {
                 const startY = e.clientY;
                 const target = e.currentTarget;
@@ -348,73 +364,27 @@ export function FloatingAddButton() {
               }}
               aria-hidden="true"
             >
-              <div className="w-10 h-1.5 rounded-full bg-muted-foreground/30" />
+              <div className="w-10 h-1.5 rounded-full bg-muted-foreground/30 dark:bg-white/18" />
             </div>
           )}
-          <SheetHeader className={isMobile ? (step === "holdings" && directList && !resumeNotice ? "mb-0 mt-3 pb-1" : "mb-4 mt-3") : "mb-4"}>
+          {/* 머리 고정 — 제목·모바일 닫기 X(40×40)는 본문이 스크롤돼도 남는다 */}
+          <SheetHeader className={`shrink-0 flex-row items-center justify-between gap-2 min-h-14 p-0 pl-4 ${isMobile ? "pt-3 pr-2" : "pr-12"}`}>
             <SheetTitle>{sheetTitle()}</SheetTitle>
+            {isMobile && (
+              <SheetClose
+                aria-label="닫기"
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-hidden tap tap-btn "
+              >
+                <X className="size-5" aria-hidden="true" />
+              </SheetClose>
+            )}
           </SheetHeader>
 
-          {step === "hub" && (
-            <div className="flex flex-col gap-3 px-3">
-              <button
-                type="button"
-                className={`group flex items-center gap-3 px-4 py-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
-                data-testid="fab-hub-resync-row"
-                onClick={() => setStep("holdings")}
-              >
-                <Plus className="size-5 text-primary shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-base font-semibold">보유 현황 맞추기</p>
-                  <p className="text-sm text-muted-foreground text-balance break-keep dark:group-hover:text-foreground">잔고 그대로 · 거래 기록 안 남음</p>
-                </div>
-                <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground shrink-0" />
-              </button>
-              <button
-                type="button"
-                className={`group flex items-center gap-3 px-4 py-4 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
-                style={{ animationDelay: "40ms" }}
-                data-testid="fab-hub-trade-row"
-                onClick={() => setStep("trade")}
-              >
-                <ArrowLeftRight className="size-5 shrink-0" style={{ color: "#FF6B6B" }} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-base font-semibold">매수/매도 거래 기록</p>
-                  <p className="text-sm text-muted-foreground dark:group-hover:text-foreground">신규 종목 등록 가능 · 손익·세금 반영</p>
-                </div>
-                <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground shrink-0" />
-              </button>
+          <div data-testid="fab-sheet-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y pt-2 pb-[max(16px,var(--sa-bottom,env(safe-area-inset-bottom)))]">
 
-              <Separator className="my-1" />
-
-              <div className="rounded-xl bg-card dark:bg-muted px-4 py-3 flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                  <BadgeDollarSign className="size-4 text-primary shrink-0" />
-                  <div>
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">적용 환율
-                      <span className="text-sm text-muted-foreground bg-muted/50 px-2 py-0.5 rounded">
-                         {exchangeRateDate ? `기준일: ${exchangeRateDate}` : "외화 자산의 원화 환산 기준"}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-3 justify-between">
-                    <Label className="text-sm font-medium whitespace-nowrap">🇺🇸 USD</Label>
-                    <span className="text-sm font-semibold tabular-nums text-foreground">{exchangeRates.USD.toLocaleString()}원</span>
-                  </div>
-                  <div className="flex items-center gap-3 justify-between">
-                    <Label className="text-sm font-medium whitespace-nowrap">🇯🇵 JPY (100¥)</Label>
-                    <span className="text-sm font-semibold tabular-nums text-foreground">{exchangeRates.JPY.toLocaleString()}원</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {step === "holdings" && holdingsView && (
-            <div className="flex flex-col gap-2 px-3">
-              {holdingsView.notice && (
+          {step === "home" && homeView && (
+            <div className="flex flex-col gap-4 px-3">
+              {homeView.notice && (
                 <div
                   role="status"
                   aria-live="polite"
@@ -422,135 +392,109 @@ export function FloatingAddButton() {
                   className="flex items-center gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-sm font-medium text-foreground text-balance break-keep motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
                 >
                   <Check className="size-4 text-brand shrink-0" aria-hidden="true" />
-                  {holdingsView.notice}
+                  {homeView.notice}
                 </div>
               )}
-              {directList && !resumeNotice && (
-                <p className="px-1 text-xs text-muted-foreground" data-testid="fab-holdings-caption">잔고 그대로 · 거래 기록 안 남음</p>
-              )}
-              {holdingsView.rows.map(({ type, label, icon: Icon, navigateTab }, i) => {
-                const held = holdingsView.isHeld(type);
-                const checked = isRefreshCategory(type) && held && holdingsView.today.has(type);
-                const sub = type === "yearly-net-asset" ? "기록" : !held || type === "real-estate" || type === "physical" ? "추가" : checked ? "오늘 맞춤" : "맞추기";
-                return (
-                  <div key={type} className="contents">
-                    <div
-                      className={`flex items-center gap-1 rounded-lg bg-card shadow-xs dark:bg-foreground/10 overflow-hidden ${resumeNotice ? "" : ENTER}`}
-                      style={resumeNotice ? undefined : { animationDelay: `${i * 40}ms` }}
+
+              {/* ① 매수·매도 기록 — 보유 무관 항상 */}
+              <div data-testid="asset-update-trade-block" className={`rounded-xl bg-card p-3 shadow-xs ${LAYER_ACTION_DARK}`}>
+                <div className="flex items-center gap-2">
+                  <span className={`inline-flex shrink-0 text-[#FF6B6B] ${LAYER_TILE_DARK}`} style={{ "--tile": ASSET_TILE_COLOR.trade } as React.CSSProperties}>
+                    <ArrowLeftRight className="size-4" aria-hidden="true" />
+                  </span>
+                  <p className="text-base font-bold">매수·매도 기록</p>
+                </div>
+                <p className="mt-0.5 text-sm text-muted-foreground">손익·세금에 반영돼요</p>
+                <div className="mt-3 grid grid-cols-4 gap-2">
+                  {TRADE_TYPES.map(({ type, chip }) => (
+                    <button
+                      key={type}
+                      type="button"
+                      data-testid={`trade-chip-${type}`}
+                      className={`h-10 min-w-10 rounded-full bg-background text-sm font-semibold hover:bg-accent ${LAYER_GHOST_DARK} tap tap-btn `}
+                      onClick={() => startTrade(type)}
                     >
-                      <button
-                        type="button"
-                        className="flex-1 flex items-center gap-2.5 py-3 px-3 text-left min-w-0 active:scale-[0.98] transition-[background-color,scale]"
-                        data-testid={type === "physical" ? "fab-asset-physical" : `fab-holdings-row-${type}`}
-                        data-resync-first={holdingsView.firstTodo === type ? "true" : undefined}
-                        aria-label={checked ? `${label}, 오늘 맞춤` : undefined}
-                        onClick={() => handleHoldingsClick(type)}
-                      >
-                        <Icon className={`size-5 shrink-0 ${held || type === "yearly-net-asset" ? "text-primary" : "text-muted-foreground"}`} />
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium truncate text-sm">{label}</p>
-                          <p className="text-xs text-muted-foreground whitespace-nowrap">{sub}</p>
-                        </div>
-                        {checked && (
-                          <span data-testid={`fab-holdings-checked-${type}`} className="shrink-0 flex">
-                            <Check className="size-4 text-brand motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-200" aria-hidden="true" />
-                          </span>
-                        )}
-                        <ChevronRight className="size-4 text-muted-foreground shrink-0" />
-                      </button>
-                      {navigateTab && !(type === "physical" && (assetData.physicalAssets?.length ?? 0) === 0) && ( // 실물 0건이면 이동할 탭이 비어 연필 숨김
-                        <button
-                          type="button"
-                          aria-label={`${label} 탭으로 이동`}
-                          className="shrink-0 p-3"
-                          onClick={() => handleActionEdit(type)}
-                        >
-                          <Pencil className="size-4 text-muted-foreground" />
-                        </button>
-                      )}
-                    </div>
-                    {i === holdingsView.divideAfter && <div className="h-px bg-border/40 my-1" aria-hidden="true" />}
-                  </div>
-                );
-              })}
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-              {resumeNotice ? (
-                <Button
-                  variant="brand"
-                  className="w-full h-11 rounded-lg mt-1"
-                  data-testid="fab-resync-done"
-                  data-resync-first={holdingsView.firstTodo === null ? "true" : undefined}
-                  onClick={() => { armedRef.current = null; setIsOpen(false); resetState(); }}
-                >
-                  완료
-                </Button>
-              ) : directList ? (
-                <div
-                  className="sticky bottom-0 -mx-3 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-background shadow-[0_-6px_8px_-6px_rgb(0_0_0/0.08)]"
-                  data-testid="fab-holdings-trade-footer"
-                >
-                  <button
-                    type="button"
-                    className="group w-full flex items-center gap-2.5 py-2.5 px-3 rounded-lg bg-card shadow-xs dark:bg-foreground/10 text-left active:scale-[0.98] transition-[background-color,scale]"
-                    data-testid="fab-holdings-trade-row"
-                    onClick={() => setStep("trade")}
-                  >
-                    <ArrowLeftRight className="size-5 shrink-0" style={{ color: "#FF6B6B" }} aria-hidden="true" />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate text-sm">매수/매도 거래 기록</p>
-                      <p className="text-xs text-muted-foreground whitespace-nowrap">손익·세금 반영</p>
-                    </div>
-                    <ChevronRight className="size-4 text-muted-foreground shrink-0" />
+              {/* ② 지금 잔고로 맞추기 — 보유분만, 순서 고정(주식·코인·현금·대출·부동산·실물) */}
+              {homeView.rows.length > 0 && (
+                <section aria-label="지금 잔고로 맞추기">
+                  <p className="px-1 pb-2 text-sm font-semibold text-muted-foreground">지금 잔고로 맞추기</p>
+                  <div data-testid="asset-update-list" className={`overflow-hidden rounded-xl bg-card shadow-xs ${LAYER_ACTION_DARK}`}>
+                    {homeView.rows.map((row, i) => {
+                      const { label, icon: Icon } = ROW_META[row.type];
+                      const today = row.status?.kind === "today";
+                      return (
+                        <button
+                          key={row.type}
+                          type="button"
+                          data-testid={`asset-row-${row.type}`}
+                          data-resync-first={homeView.firstTodo === row.type ? "true" : undefined}
+                          aria-label={`${label}, ${row.sub}${row.stale ? ", 오래됨" : ""}`}
+                          onClick={() => handleRowClick(row.type)}
+                          className={`relative flex min-h-[52px] w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-accent dark:hover:bg-foreground/[0.07] tap tap-card ${i > 0 ? "before:absolute before:top-0 before:right-0 before:left-11 before:h-px before:bg-border/40 dark:before:left-14 dark:before:bg-white/7" : ""}`}
+                        >
+                          <span className={`inline-flex shrink-0 text-primary ${LAYER_TILE_DARK}`} style={{ "--tile": ASSET_TILE_COLOR[row.type] } as React.CSSProperties}>
+                            <Icon className="size-5" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{label}</span>
+                            <span className="flex items-center gap-1.5 text-2xs text-muted-foreground tabular-nums">
+                              {today && <Check data-testid={`fab-holdings-checked-${row.type}`} className="size-3 shrink-0 text-brand" aria-hidden="true" />}
+                              <span className="whitespace-nowrap">{row.sub}</span>
+                              {row.stale && (
+                                <span data-testid="stale-tag" className="rounded-full bg-orange-600/10 px-1.5 py-0.5 text-2xs leading-none font-semibold text-orange-700 dark:bg-orange-400/15 dark:text-orange-400">오래됨</span>
+                              )}
+                            </span>
+                          </span>
+                          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="px-1 pt-1.5 text-2xs text-muted-foreground">이 기기에서 맞춘 날 기준</p>
+                  {resumeNotice && (
+                    <Button
+                      variant="brand"
+                      className="mt-3 h-11 w-full rounded-lg"
+                      data-testid="fab-resync-done"
+                      data-resync-first={homeView.firstTodo === null ? "true" : undefined}
+                      onClick={() => { armedRef.current = null; setIsOpen(false); resetState(); }}
+                    >
+                      완료
+                    </Button>
+                  )}
+                </section>
+              )}
+
+              {/* ③ 새로 추가 — 미보유 자산군 + 과거 순자산 기록 */}
+              <section aria-label="새로 추가">
+                <p className="px-1 pb-2 text-sm font-semibold text-muted-foreground">새로 추가</p>
+                <div data-testid="asset-update-add" className="flex flex-wrap gap-2">
+                  {homeView.add.map((t) => {
+                    const { label, icon: Icon, asset } = ROW_META[t];
+                    return (
+                      <button key={t} type="button" data-testid={`add-chip-${t}`} onClick={() => handleHoldingsClick(asset)} className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm font-medium hover:bg-accent ${LAYER_GHOST_DARK} tap tap-btn `}>
+                        <Icon className="size-4" aria-hidden="true" />
+                        {label}
+                      </button>
+                    );
+                  })}
+                  <button type="button" data-testid="add-chip-yearly" onClick={() => handleHoldingsClick("yearly-net-asset")} className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm font-medium hover:bg-accent ${LAYER_GHOST_DARK} tap tap-btn `}>
+                    <History className="size-4" aria-hidden="true" />
+                    과거 순자산 기록
                   </button>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  className={`group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
-                  onClick={() => setStep("hub")}
-                >
-                  <ChevronLeft className="size-4" />
-                  이전으로
-                </button>
-              )}
-            </div>
-          )}
+              </section>
 
-          {step === "trade" && (
-            <div className="flex flex-col gap-2 px-3">
-              {ASSET_TYPES.filter((a) => a.hasScreenshot).map(({ type, label, icon: Icon }, i) => {
-                const tradeLabel = type === "cash" ? "입출금 기록" : type === "loan" ? "상환·대출 기록" : "매수·매도 기록";
-                const handler =
-                  type === "stock" ? dispatchAddTrade
-                  : type === "crypto" ? dispatchAddCryptoTx
-                  : type === "cash" ? dispatchAddCashTx
-                  : dispatchAddLoanTx;
-                return (
-                  <button
-                    key={type}
-                    type="button"
-                    className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left ${ENTER}`}
-                    style={{ animationDelay: `${i * 40}ms` }}
-                    onClick={() => { handler(); handoffRef.current = true; setIsOpen(false); resetState(); }}
-                  >
-                    <Icon className="size-5 shrink-0" style={{ color: "#FF6B6B" }} />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-base font-medium truncate">{label}</p>
-                      <p className="text-sm text-muted-foreground dark:group-hover:text-foreground">{tradeLabel}</p>
-                    </div>
-                    <ChevronRight className="size-4 text-muted-foreground dark:group-hover:text-foreground shrink-0" />
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                className={`group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
-                onClick={() => setStep(directList ? "holdings" : "hub")}
-              >
-                <ChevronLeft className="size-4" />
-                이전으로
-              </button>
+              {/* ④ 적용 환율 1줄 */}
+              <p data-testid="asset-update-fx" className="px-1 text-2xs text-muted-foreground tabular-nums text-pretty break-keep">
+                {fxLine(exchangeRates, exchangeRateDate || undefined)}
+              </p>
             </div>
           )}
 
@@ -558,7 +502,7 @@ export function FloatingAddButton() {
             <div className="flex flex-col gap-2 px-3">
               <button
                 type="button"
-                className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
+                className={`tap tap-card group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
                 onClick={() => handleMethodSelect("screenshot")}
               >
                 <ImageUp className="size-5 text-primary shrink-0" />
@@ -570,7 +514,7 @@ export function FloatingAddButton() {
               </button>
               <button
                 type="button"
-                className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
+                className={`tap tap-card group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
                 onClick={() => handleMethodSelect("manual")}
               >
                 <Plus className="size-5 text-primary shrink-0" />
@@ -586,14 +530,15 @@ export function FloatingAddButton() {
               </button>
               <button
                 type="button"
-                className={`group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-foreground/[0.08] dark:hover:bg-foreground/12 transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
-                onClick={() => setStep("holdings")}
+                className={`tap tap-btn group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted ${LAYER_GHOST_DARK} transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
+                onClick={() => setStep("home")}
               >
                 <ChevronLeft className="size-4" />
                 이전으로
               </button>
             </div>
           )}
+          </div>
         </SheetContent>
       </Sheet>
     </>

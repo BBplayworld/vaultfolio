@@ -1,6 +1,65 @@
 "use client";
 
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { SEGMENT_TRACK_DARK, SEGMENT_ON_DARK, SEGMENT_PRESS } from "@/config/theme";
+
+// 5.238 #516 — 선택 칸 아래 brand 언더라인 1개가 칸 사이를 translateX로 이동(이동 중 scaleX 1→2.6→1, 320ms), 새 선택 글자 pop 1회(240ms).
+// 위치 = 칸 offsetLeft/Width(스크롤 줄도 막대가 컨테이너 안이라 함께 스크롤). 첫 배치·리사이즈는 이동 모션 없이, reduced-motion이면 stretch·pop 0(위치는 즉시).
+function useSegmentUnderline(groupRef: RefObject<HTMLDivElement>, ulRef: RefObject<HTMLSpanElement>, activeKey: string | null) {
+  const placed = useRef(false);
+  const prevKey = useRef<string | null>(null);
+  const stretch = useRef<Animation | null>(null);
+  const place = (animate: boolean) => {
+    const g = groupRef.current;
+    const ul = ulRef.current;
+    if (!g || !ul) return;
+    const b = g.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
+    if (!b) { ul.style.visibility = "hidden"; return; }
+    ul.style.visibility = "";
+    // 칸 높이 32 미만(인증카드 등 28px 소형)은 글자와 ≥3px 띄우려고 하단 오프셋 2px, 그 외 5px
+    const bottom = b.offsetHeight < 32 ? 2 : 5;
+    const pos = `${b.offsetLeft + b.offsetWidth / 2 - 8}px ${b.offsetTop + b.offsetHeight - bottom - 2}px`;
+    if (!placed.current) {
+      ul.style.transition = "none";
+      ul.style.translate = pos;
+      void ul.offsetWidth;
+      ul.style.transition = "";
+      placed.current = true;
+      return;
+    }
+    ul.style.translate = pos;
+    if (!animate || typeof ul.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    stretch.current?.cancel();
+    stretch.current = ul.animate([{ scale: "1 1" }, { scale: "2.6 1", offset: 0.4 }, { scale: "1 1" }], { duration: 320, easing: "ease-out" });
+    // 선택 pop은 글자 span에만(칸 전체 아님) — 라벨이 span으로 감싸져 있다
+    (b.querySelector<HTMLElement>('[data-slot="label"]') ?? b).animate([{ transform: "scale(0.9)" }, { transform: "scale(1.1)", offset: 0.5 }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(0.3, 0.9, 0.4, 1)" });
+  };
+  useLayoutEffect(() => {
+    place(prevKey.current !== activeKey);
+    prevKey.current = activeKey;
+  });
+  useEffect(() => {
+    const g = groupRef.current;
+    if (!g || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => place(false));
+    ro.observe(g);
+    return () => ro.disconnect();
+    // place는 ref만 읽는다 — 마운트 1회 구독
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
+
+function SegmentUnderline({ ulRef }: { ulRef: RefObject<HTMLSpanElement> }) {
+  return (
+    <span
+      ref={ulRef}
+      aria-hidden
+      data-slot="underline"
+      className="seg-ul pointer-events-none absolute left-0 top-0 h-0.5 w-4 rounded-sm bg-brand"
+      style={{ translate: "0 0", visibility: "hidden" }}
+    />
+  );
+}
 
 type Option<T extends string> = { value: T; label: ReactNode; dataTutorial?: string; testId?: string };
 
@@ -44,11 +103,7 @@ export function InlineSelector<T extends string>({
         : size === "lg" ? "text-sm md:text-base px-3 py-2"
           : "text-sm px-2 py-1.5";
   return (
-    <div
-      role="radiogroup"
-      aria-label={ariaLabel}
-      className={`inline-flex items-center gap-0.5 rounded-md bg-muted/60 dark:bg-muted/40 p-0.5 ${className ?? ""}`}
-    >
+    <BasicSelector value={value} ariaLabel={ariaLabel} className={className}>
       {options.map((o, i) => {
         const active = value === o.value;
         const disabled = disabledValues?.includes(o.value) ?? false;
@@ -64,17 +119,35 @@ export function InlineSelector<T extends string>({
             data-tutorial={o.dataTutorial}
             data-testid={o.testId}
             onClick={() => onChange(o.value)}
-            className={`${base} whitespace-nowrap shrink-0 rounded transition-colors ${disabled
+            className={`${base} ${SEGMENT_PRESS} whitespace-nowrap shrink-0 rounded dark:rounded-md ${disabled
               ? "text-muted-foreground/40 cursor-not-allowed"
               : active
-                ? "bg-background dark:bg-foreground/15 dark:ring-1 dark:ring-inset dark:ring-foreground/50 text-foreground font-semibold shadow-sm"
+                ? `bg-background ${SEGMENT_ON_DARK} text-foreground font-semibold shadow-sm`
                 : "text-muted-foreground hover:text-foreground"
               }`}
           >
-            {o.label}
+            <span data-slot="label" className="inline-block">{o.label}</span>
           </button>
         );
       })}
+    </BasicSelector>
+  );
+}
+
+// 기본 경로 컨테이너 — 이동 언더라인 훅을 쓰려고 분리(자식 칸은 위 map 그대로)
+function BasicSelector({ value, ariaLabel, className, children }: { value: string | null; ariaLabel?: string; className?: string; children: ReactNode }) {
+  const groupRef = useRef<HTMLDivElement>(null);
+  const ulRef = useRef<HTMLSpanElement>(null);
+  useSegmentUnderline(groupRef, ulRef, value);
+  return (
+    <div
+      ref={groupRef}
+      role="radiogroup"
+      aria-label={ariaLabel}
+      className={`relative inline-flex items-center gap-0.5 rounded-md dark:rounded-lg bg-muted/60 ${SEGMENT_TRACK_DARK} p-0.5 ${className ?? ""}`}
+    >
+      {children}
+      <SegmentUnderline ulRef={ulRef} />
     </div>
   );
 }
@@ -106,10 +179,13 @@ function FullWidthSelector<T extends string>({ value, onChange, options, classNa
   tight?: boolean;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const groupRef = useRef<HTMLDivElement>(null);
+  const ulRef = useRef<HTMLSpanElement>(null);
   const disabled = options.map((o) => disabledValues?.includes(o.value) ?? false);
   const activeIdx = options.findIndex((o) => o.value === value);
   // 로빙 tabindex — 선택 칸(없으면 첫 활성 칸)만 Tab 순서에 들어간다
   const focusIdx = activeIdx >= 0 && !disabled[activeIdx] ? activeIdx : disabled.indexOf(false);
+  useSegmentUnderline(groupRef, ulRef, activeIdx >= 0 ? String(activeIdx) : null);
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
@@ -120,17 +196,18 @@ function FullWidthSelector<T extends string>({ value, onChange, options, classNa
   };
   return (
     <div
+      ref={groupRef}
       role="radiogroup"
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
-      className={`relative grid rounded-lg bg-muted/70 dark:bg-muted/50 p-0.5 ${className ?? ""}`}
+      className={`relative grid rounded-lg bg-muted/70 ${SEGMENT_TRACK_DARK} p-0.5 ${className ?? ""}`}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {activeIdx >= 0 && (
         <span
           aria-hidden
           data-slot="thumb"
-          className="pointer-events-none absolute inset-y-0.5 left-0.5 rounded-md bg-card dark:bg-foreground/15 shadow-sm motion-safe:transition-[transform] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+          className={`pointer-events-none absolute inset-y-0.5 left-0.5 rounded-md bg-card ${SEGMENT_ON_DARK} shadow-sm motion-safe:transition-[transform] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)]`}
           style={thumbStyle(activeIdx, options.length)}
         />
       )}
@@ -149,17 +226,18 @@ function FullWidthSelector<T extends string>({ value, onChange, options, classNa
             data-tutorial={o.dataTutorial}
             data-testid={o.testId}
             onClick={() => onChange(o.value)}
-            className={`relative min-h-10 min-w-0 truncate rounded-md ${tight ? "px-1" : "px-2"} text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[color,transform] motion-safe:duration-150 motion-safe:active:scale-[0.96] ${disabled[i]
+            className={`relative min-h-10 min-w-0 truncate rounded-md ${tight ? "px-1" : "px-2"} text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${SEGMENT_PRESS} ${disabled[i]
               ? "text-muted-foreground/40 cursor-not-allowed"
               : active
                 ? "text-foreground font-semibold"
                 : "text-muted-foreground hover:text-foreground"
               }`}
           >
-            {o.label}
+            <span data-slot="label" className="inline-block max-w-full truncate align-middle">{o.label}</span>
           </button>
         );
       })}
+      <SegmentUnderline ulRef={ulRef} />
     </div>
   );
 }

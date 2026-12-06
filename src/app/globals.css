@@ -70,6 +70,11 @@ These serve as the fallback; there is no separate default.css file. */
   --primary-foreground: oklch(0.985 0 0);
   /* 브랜드 액션 색 — 확인/제출 버튼·체크박스 공용. MAIN_PALETTE[0](config/theme.ts)과 동일 hex 유지 */
   --brand: #5b6fbf;
+  /* 장식 강조 3색(+하늘) — MAIN_PALETTE [0]·[9]·[3]·[1]과 같은 값(동기화 vitest). Hero 막대·잠금 링/PIN 점 전용, 신규 hex 0 */
+  --accent-blue: #5b6fbf;
+  --accent-sky: #4a7ab5;
+  --accent-yellow: #d6b72e;
+  --accent-red: #c0625a;
   --brand-foreground: #ffffff;
   /* 브랜드 심볼(C 레이어 S)·워드마크 색(#4.66 R3, R5 흑백화) — 심볼은 파비콘과 같은 순흑/순백, 워드마크는 한 단계 부드러운 톤 */
   --brand-logo: #111111;
@@ -130,7 +135,8 @@ These serve as the fallback; there is no separate default.css file. */
   --card: oklch(0.225 0.012 265);
   --card-foreground: oklch(0.965 0.004 265);
   /* --popover: oklch(0.205 0 0); */
-  --popover: oklch(0.275 0.014 265);
+  /* 5.238 #513: 레이어 면 = --card 와 동일(전 레이어 통일). 비레이어 소비처는 subCard 만 있어 값 고정 처리 */
+  --popover: oklch(0.225 0.012 265);
   --popover-foreground: oklch(0.965 0.004 265);
   /* Indigo primary color */
   --primary: oklch(0.704 0.040 256.788);
@@ -457,7 +463,7 @@ html:has([data-trial-bar]) {
 
   /* 기본값 및 모바일 PWA 환경 (iOS / Android) - 하단 NAV */
   [data-content-area] {
-    padding-bottom: 6.75rem !important;
+    padding-bottom: 7.5rem !important;
     /* iOS의 노치 및 상태바 높이에 대응하고, 안드로이드 등 일반 환경에서도 최소 1.5rem(24px)의 상단 여백 확보 */
     padding-top: max(1.5rem, env(safe-area-inset-top, 0px)) !important;
   }
@@ -498,10 +504,38 @@ html:has([data-trial-bar]) {
 
   nav.pwa-nav-container {
     display: block !important;
-    bottom: 0 !important;
     top: auto !important;
-    border-top: 1px solid var(--border) !important;
     border-bottom: none !important;
+  }
+
+  /* 5.238 #514: 모바일 설치 앱 하단 4칸 = 플로팅 알약(PC 상단 내비 제외). 폭 좌우 16·높이 64·인디케이터 위 max(12px, safe).
+     라이트 card 90% + blur 12px + ring/그림자, 다크 card 95% 불투명(blur 없음) + 헤어라인·상단 하이라이트. 신규 토큰 0 */
+  html:not([data-device="pc"]) nav.pwa-nav-container {
+    left: 16px;
+    right: 16px;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    height: 64px;
+    max-width: 420px;
+    margin-inline: auto;
+    border: 0 !important;
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--card) 90%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 10px 28px -6px rgb(0 0 0 / 0.18);
+  }
+
+  html:not([data-device="pc"]) nav.pwa-nav-container > div {
+    height: 100%;
+    padding: 6px;
+  }
+
+  .dark html:not([data-device="pc"]) nav.pwa-nav-container,
+  html.dark:not([data-device="pc"]) nav.pwa-nav-container {
+    background-color: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.05), 0 10px 28px -6px rgb(0 0 0 / 0.7);
   }
 
   /* 데스크톱 및 PC PWA 환경 (Windows / macOS) - 상단 NAV */
@@ -555,4 +589,200 @@ html:has([data-trial-bar]) {
   .pwa-hide-actions {
     display: none !important;
   }
+}
+/* 5.238 #514: 모바일 설치 앱 토스트는 플로팅 알약 위로 — 오프셋 = 알약 상단(64 + max(12, 인셋)) + 12px. 아래 모달 푸터 규칙이 뒤에서 이긴다 */
+@media (display-mode: standalone) and (max-width: 600px) {
+  html:not([data-device="pc"]) [data-sonner-toaster] {
+    --mobile-offset-bottom: calc(64px + max(12px, env(safe-area-inset-bottom)) + 12px) !important;
+  }
+}
+
+/* 입력·가져오기 창(ModalShell)이 열려 푸터가 보이는 동안 모바일 토스트를 푸터 위로 올린다 — 하단 저장·취소 버튼 가림 방지(5.238).
+   푸터 높이 = 12 + 40 + max(12, 인셋). 토스트 전역 기본(하단 12px)은 그대로, 푸터가 있을 때만 */
+@media (max-width: 600px) {
+  body:has([data-slot="modal-footer"]) [data-sonner-toaster] {
+    --mobile-offset-bottom: calc(64px + max(12px, var(--sa-bottom, env(safe-area-inset-bottom)))) !important;
+  }
+}
+
+/* 5.238 #513: 다크 토스트 — 면이 카드·시트와 같아져 겹칠 때 경계가 사라지므로 헤어라인 + 그림자(라이트 불변) */
+.dark [data-sonner-toast] {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 24px -8px rgb(0 0 0 / 0.5);
+}
+
+/* 5.238 #514: 투명도 줄이기 설정이면 알약 면을 불투명 card로 폴백 */
+@media (prefers-reduced-transparency: reduce) {
+  html:not([data-device="pc"]) nav.pwa-nav-container {
+    background-color: var(--card) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* 5.238 #516 세그먼트 — 누름 .92(90ms) → 해제 280ms 스프링, 언더라인 이동 320ms. 전부 reduced-motion이면 제외(상태는 즉시) */
+@media (prefers-reduced-motion: no-preference) {
+  .seg-press {
+    transition: scale 280ms cubic-bezier(0.34, 1.56, 0.64, 1), color 150ms, background-color 150ms;
+  }
+  .seg-press:not(:disabled):active {
+    scale: 0.92;
+    transition: scale 90ms cubic-bezier(0.2, 0, 0, 1), color 150ms, background-color 150ms;
+  }
+  .seg-ul {
+    transition: translate 320ms cubic-bezier(0.34, 1.3, 0.64, 1);
+  }
+}
+
+/* 5.238 #516 상단 아이콘(I-1) — 누름·hover 때만 원형 면 foreground 8% + 아이콘 scale .88, 인증카드만 채움(.hdr-fill) opacity. 모션은 reduced-motion이면 제외(면·채움은 즉시) */
+.hdr-icon-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.hdr-icon-btn > svg:not(.hdr-fill) {
+  position: relative;
+}
+.hdr-icon-btn:active::before {
+  opacity: 1;
+}
+.hdr-icon-btn .hdr-fill {
+  opacity: 0;
+}
+.hdr-icon-btn:active .hdr-fill {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .hdr-icon-btn:hover::before {
+    opacity: 0.75;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hdr-icon-btn::before {
+    scale: 0.8;
+    transition: opacity 200ms, scale 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .hdr-icon-btn:active::before {
+    scale: 1;
+    transition: opacity 60ms, scale 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .hdr-icon-btn > svg {
+    transition: scale 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .hdr-icon-btn:active > svg {
+    scale: 0.88;
+    transition: scale 90ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .hdr-icon-btn .hdr-fill {
+    transition: opacity 240ms ease-out;
+  }
+  .hdr-icon-btn:active .hdr-fill {
+    transition: opacity 60ms ease-out;
+  }
+  @media (hover: hover) {
+    .hdr-icon-btn:hover::before {
+      scale: 1;
+    }
+  }
+}
+
+/* 5.238 #516 하단 알약(설치 앱 모바일) — 칸 누름 .87(90ms) → 해제 320ms 스프링, 활성 bounce 1.22(420ms, 탭 시만), 채움 차오름(clip 안 색 사각형 translateY). 활성 위치(채움)는 즉시 반영하고 모션만 reduced-motion에서 제외 */
+.nav-rise {
+  transform: translateY(24px);
+}
+[aria-current="page"] .nav-rise {
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-press {
+    transition: scale 320ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms, color 150ms;
+  }
+  .nav-press:active {
+    scale: 0.87;
+    transition: scale 90ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms, color 150ms;
+  }
+  .nav-rise {
+    transition: transform 160ms ease-in;
+  }
+  [aria-current="page"] .nav-rise {
+    transition: transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .nav-pop {
+    animation: nav-pop 420ms cubic-bezier(0.3, 0.9, 0.4, 1) 1;
+  }
+}
+@keyframes nav-pop {
+  0% {
+    transform: scale(0.78) translateY(1px);
+  }
+  40% {
+    transform: scale(1.22) translateY(-3px);
+  }
+  70% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* 5.238 #517 인터랙션 — 앱 전체 누름 등급: --tap 변수 + .tap(전환·:active scale). G1 icon .88·ctl .9·box .86 / G2 btn .92 / G3 card .975 / G4 row = scale 없이 눌림 면만(.tap-row).
+   복귀 300ms 스프링(오버슈트 1.56 고정), 누름 90ms. 모든 모션은 no-preference 안(reduced-motion이면 모션 0·상태 즉시). 규칙 단일 출처: .claude/_knowledge/interaction.md */
+.tap { --tap: 0.92; }
+.tap-icon { --tap: 0.88; }
+.tap-ctl { --tap: 0.9; }
+.tap-box { --tap: 0.86; }
+.tap-btn { --tap: 0.92; }
+.tap-card { --tap: 0.975; }
+.tap-row:active {
+  background-image: linear-gradient(color-mix(in srgb, var(--foreground) 6%, transparent), color-mix(in srgb, var(--foreground) 6%, transparent));
+}
+@keyframes tap-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tap-check {
+  from { opacity: 0; scale: 0.4; }
+  to { opacity: 1; scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tap {
+    transition: scale 300ms cubic-bezier(0.34, 1.56, 0.64, 1), color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms, opacity 150ms;
+  }
+  .tap:not(:disabled):not([aria-disabled="true"]):active {
+    scale: var(--tap);
+    transition: scale 90ms cubic-bezier(0.2, 0, 0, 1), color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms, opacity 150ms;
+  }
+  /* 스위치 thumb: 이동 스프링 + 누르는 동안 가로로 늘어남(scaleX 1.18) */
+  .sw-thumb {
+    transition: translate 320ms cubic-bezier(0.34, 1.56, 0.64, 1), scale 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform-origin: left center;
+  }
+  .sw-thumb[data-state="checked"] { transform-origin: right center; }
+  [data-slot="switch"]:active .sw-thumb {
+    scale: 1.18 1;
+    transition: translate 320ms cubic-bezier(0.34, 1.56, 0.64, 1), scale 90ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .chk-ind { animation: tap-check 300ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+  /* 아코디언: chevron 회전 스프링, 내용 fade + 6px(높이는 즉시) */
+  .tap-chev { transition: rotate 300ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .tap-enter { animation: tap-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  [data-slot="collapsible-content"][data-state="open"] { animation: tap-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+}
+
+/* 5.238 #517 화면 영역 — 앞으로 이동 시 fade + 6px 280ms(.view-enter), 홈 카드 2~6번째 stagger 40ms(.stagger-in, 앱 시작 후 첫 홈 1회). transform·opacity만, reduced-motion이면 0 */
+@media (prefers-reduced-motion: no-preference) {
+  .view-enter { animation: tap-enter 280ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .stagger-in {
+    animation: tap-enter 280ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--i) * 40ms);
+  }
+}
+
+/* 5.238 #516 후속: 데스크톱 hover 규칙이 :active보다 뒤라 눌림 면이 hover 값(.75)으로 보이던 문제 — :active를 마지막에 둔다 */
+.hdr-icon-btn:active::before {
+  opacity: 1;
 }

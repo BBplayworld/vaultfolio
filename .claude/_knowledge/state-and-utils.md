@@ -139,6 +139,12 @@ X-Ray 페이지 초기 축 지정. `initialAxis: XrayAxis | null` · `setInitial
 
 ## 유틸 함수
 
+### navigation-context `navKind` (5.238 #517)
+- `useAssetNavigation().navKind`: "push"(앞으로 이동)·"back"(`back()` 실행 중 navigate·popstate)·"none"(첫 로드·같은 화면 재진입). 메모리 상태, 저장 0. `resolveNavKind(from,to,isBack)` 순수 함수. asset-page-tabs가 push일 때만 `ENTER_VIEW`.
+
+### price-asof-line.tsx `homePriceAsOf` (`views/price-asof-line.tsx`, 5.238 #516)
+- 홈 순자산 카드용 거르기 — `usePriceAsOfLine` 결과에서 시세 받기 실패 꼬리가 있을 때만 `{main:"", failedText}`, 아니면 null(홈 `price-asof` DOM 0). 상세·주식 요약은 그대로(기준 시각 정본).
+
 ### finance/fx-guard.ts (`src/lib/finance/fx-guard.ts`, #476) — 환율 값·응답 검증
 - `isValidFxRate(v)`: 유한 양수만 true. `isValidExchangeResponse(ok, data)`: res.ok·error 없음·USD 유효. `updateExchangeRate`·`syncTodayExchangeRate`가 사용 · 환율 이력 `mergeExchangeHistory`(통화별 유효 항목만 기록)·`getRatesForDate`(통화별 무효 값은 fallback 대체)도 사용(5.229 #483) — 환율 쓰기·이력 읽기 전 반드시 통과
 
@@ -866,6 +872,7 @@ readCompleteProfitCache(tickers, period, basis?) → ProfitRefResponse | null
 ---
 
 ## config/theme.ts
+- **5.238 #515**: `SHARE_SAFE_PALETTE` 인덱스 [0,3,1,5,4,8,9]. `SEGMENT_TRACK_DARK`·`SEGMENT_ON_FILL_DARK`·`SEGMENT_ON_DARK`·`SEGMENT_TABS_ON_DARK`(세그먼트 다크 규약)·`HEADER_GHOST_DARK`(상단 고스트 ring 40%)·`LAYER_GHOST_DARK`는 앱 전체 고스트(Button secondary 다크)로 의미 확장. 대비 테스트 `config/__tests__/segment-unify-515`·`ghost-button-515`.
 
 ```typescript
 ASSET_THEME = { important, importantText, primary: {text, badgeText, bg, bgLight}, text: {default, muted}, categoryBox, todayBox, liability, profit, loss, ... }

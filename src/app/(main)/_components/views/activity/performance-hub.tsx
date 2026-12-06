@@ -95,7 +95,7 @@ export function PerformanceHub() {
   const { isLoading: divLoading, failedCount: divFailed, annualActual, annualEstimated, annualTotal } = useDividendAnnualTotals();
 
   return (
-    <div aria-busy={divLoading && annualTotal === 0 ? true : undefined} className={`flex flex-col gap-3 sm:gap-4 ${ASSET_THEME.contentPad} motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-500`}>
+    <div aria-busy={divLoading && annualTotal === 0 ? true : undefined} className={`flex flex-col gap-3 sm:gap-4 ${ASSET_THEME.contentPad}`}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h2 className={PAGE_TITLE}>성과</h2>

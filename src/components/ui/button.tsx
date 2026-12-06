@@ -3,9 +3,10 @@ import { Slot as SlotPrimitive } from "radix-ui"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { LAYER_GHOST_DARK } from "@/config/theme"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-[color,box-shadow,transform] duration-150 ease-out disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
   {
     variants: {
       variant: {
@@ -15,7 +16,7 @@ const buttonVariants = cva(
         outline:
           "border bg-background hover:bg-accent hover:text-accent-foreground dark:shadow-xs dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          `bg-secondary text-secondary-foreground hover:bg-secondary/80 ${LAYER_GHOST_DARK}`,
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
@@ -54,13 +55,17 @@ function Button({
   }) {
   const Comp = asChild ? SlotPrimitive.Slot : "button"
 
-  // 누름 피드백: link 변형·static 제외하고 active 시 0.96 축소
-  const tapScale = !isStatic && variant !== "link" ? "active:not-disabled:scale-[0.96]" : ""
+  // 누름 피드백(5.238 #517): link 변형·static 제외. 아이콘 버튼 G1 .88, 그 외 G2 .94(globals.css .tap, 복귀 300ms 스프링).
+  // 예전 `transition-[…transform]`은 Tailwind v4 `scale` 속성을 전환 대상에 넣지 못해 눌림·복귀가 스냅이었다 — .tap이 scale을 전환한다.
+  const tap = !isStatic && variant !== "link"
+  const tapClass = tap
+    ? `tap ${typeof size === "string" && size.startsWith("icon") ? "tap-icon" : "tap-btn"}`
+    : "transition-[color,box-shadow] duration-150 ease-out"
 
   return (
     <Comp
       data-slot="button"
-      className={cn(buttonVariants({ variant, size }), tapScale, className)}
+      className={cn(buttonVariants({ variant, size }), tapClass, className)}
       {...props}
     />
   )

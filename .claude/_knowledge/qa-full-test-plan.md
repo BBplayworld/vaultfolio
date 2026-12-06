@@ -32,6 +32,9 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 > 신규 기능은 [`.claude/specs/`](../specs/) 명세 §6이 지정한 `F-*` 항목을 여기에 추가한 뒤 완료 처리한다.
 
 
+### F-MOTION. 인터랙션 모션 (5.238 #517, 규칙 `interaction.md`)
+- 👤 Button·Select 트리거 `:active` scale .92(아이콘 .88)·복귀 300ms 스프링, 체크박스 .86+체크 스프링, 스위치 thumb 스프링·누름 scaleX 1.18, 카드 .975, 행 scale 없음·눌림 면, 아코디언 chevron 회전·내용 fade(높이 즉시). 금액 숫자 요소 transform 없음. 앞으로 이동만 fade+6px 280ms(뒤로·재진입·첫 로드 0), 홈 카드 2~6번째 stagger 세션 1회, 시트 360/240·대화상자 .94. reduced-motion이면 전부 0·상태 즉시. 진입 애니메이션 fill-mode backwards(맨 위로 가기 위치 불변). 자동: `fill-mode-517`·`tap-grades-517`·`stagger-517`·`interaction-doc-517`·`config/__tests__/tap-517.test.ts`·`tap-codemod-517.test.ts`·`view-motion-517.test.ts`
+
 ### F-ASSET. 자산 CRUD (주식·암호화폐·부동산·현금·대출·년도별 순자산)
 - ⚙ add/update/delete가 `saveData` 단일 저장 경로 사용, 삭제 후 합계 재계산 ([asset-data-context](../../src/contexts/asset-data-context.tsx) `getAssetSummary`)
 - 👤 **접근성·320(5.215)**: 현금·대출·부동산·코인 카드 `getByRole("button",{name:"{이름} 수정|삭제"})` 통과·수정/삭제 boundingBox ≥40×40·서로 교차 0·카드 높이 main과 0px 차이, 절세 시뮬 `{종목명} 1주 줄이기/늘리기` 라벨, 현금 `통화별 노출` ≤360px 2줄(361+ 한 줄)·문자 중간 꺾임 0, 성적표 `내 종목` 행별 막대 시작 x ±1px·`+100.0%` 잘림 0, 폭 스캔 320~440 가로 넘침 0
@@ -525,7 +528,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - 👤 종목 현재가·환율(USD/JPY) 자동 갱신, 갱신 완료 토스트(5.155 #309 문구: 받을 것 없음 `시세가 이미 최신이에요` / 전부 성공 `주식 시세를 새로 받았어요` / 일부·배치 실패 `N종목은 시세를 못 받아 이전 값으로 보여요`(루프 끝 1번, '새로 받았어요' 0) / 서킷 `지금은 주식 시세를 받을 수 없어 이전 값으로 보여요`(세션 1회) / 환율 실패 `환율을 못 받아 이전 환율로 보여요`. 정보 토스트·같은 id 대체, `[`·`]`·`API`·`습니다` 0)
 - 👤 **기기 동기화 pull 후 시세 갱신** — 다른 기기 변경 반영(pull) 직후 위 시세 토스트가 뜨고 현재가·환율이 갱신되는지(양쪽 기기 모두 자산 보유 상태에서)
 - 👤 **화면 복귀 재조회(5.155 #309)** — 트리거는 `visibilitychange→visible`·`pageshow(persisted)`만(타이머·잠금 해제·online 0). 칸이 같으면 10회 복귀해도 `/api/finance`·`/api/finance/crypto`·`/api/finance/profit` 요청 0·`dataResetVersion` 불변·토스트 0. 장중 정시를 넘긴 뒤 복귀: 주식 요청 1회(티커/3 배치), 토스트 0, 홈 줄 갱신. visible·pageshow 겹침 1회, 잠금·체험·오프라인 0, 앱 열기·pull 사슬 진행 중 0, 같은 칸에서 빠진 종목·서킷은 다음 칸까지 재시도 0. 복귀 중 pull → epoch 취소로 응답 미반영·코인·스냅샷 단계 생략(C44 최신본 병합). 자동: `lib/finance/__tests__/price-freshness-resync.test.ts`·`lib/pwa/__tests__/page-resume.test.ts`
-- 👤 **'언제 시세' 줄(5.155 #309, `price-asof`)** — 홈 순자산 카드 맨 아래(`주식 14시 시세`·`주식 11/25 14시 시세`·`주식 11/21 종가`·`주식 미국 11/25 종가`)·상세 주식 요약 박스 맨 아래(접두어 없음, 분류 탭 종목 기준, 전체 = 홈). 대표값 = 이번 세션 실패 티커를 뺀 대상(티커·비상장 아님·상장폐지 아님) 중 가장 오래된 실제 시각, 실패 있으면 ` · N종목 이전 시세`(전부 실패면 꼬리만). 대상 0·baseDate 없음+실패 0·체험·캡처·웰컴·인증카드 DOM 0, 마스킹에도 보임. 자동: `price-freshness-asof.test.ts`(국내 10시 어제 날짜 칸 함정·16/20시·해외 DST/표준·휴장·혼재)·`price-freshness-failed.test.ts`·`views/home/__tests__/price-asof-309.test.tsx`
+- 👤 **'언제 시세' 줄(5.155 #309, `price-asof`)** — **홈(5.238 #516부터)은 평소 줄 없음, 시세 받기 실패 `N종목 이전 시세`만 순자산 카드 맨 아래 1줄(`homePriceAsOf`, `price-asof-main` 0)**. 기준 시각 정본은 상세 주식 요약 박스 맨 아래(`주식 14시 시세`·`11/25 14시 시세`·`11/21 종가`·`미국 11/25 종가`, 접두어 없음, 분류 탭 종목 기준). 대표값 = 이번 세션 실패 티커를 뺀 대상(티커·비상장 아님·상장폐지 아님) 중 가장 오래된 실제 시각, 실패 있으면 ` · N종목 이전 시세`(전부 실패면 꼬리만). 대상 0·baseDate 없음+실패 0·체험·캡처·웰컴·인증카드 DOM 0, 마스킹에도 보임. 자동: `views/home/__tests__/price-asof-home-516.test.ts`(홈 거르기)·`price-freshness-asof.test.ts`(국내 10시 어제 날짜 칸 함정·16/20시·해외 DST/표준·휴장·혼재)·`price-freshness-failed.test.ts`·`views/home/__tests__/price-asof-309.test.tsx`
 - ⚙ `getStockCacheSlot` 장중 1시간/장외 날짜 슬롯, outdated 판정, 3개씩 배치+1초 간격
 - ⚙ **국내주식 실시간가**(`fetchStocksFromKorea`, `inquire-price`/`FHKST01010100`): 과거엔 `search-stock-info`의 `thdt_clpr`(당일 종가)를 썼으나 실시간성이 부족해 실시간 현재가 필드(`stck_prpr`)로 전환. 종목명·시장구분("코스피"/"코스닥"/"국내ETF")은 `kr-master.ts`(로컬 정적 마스터, API 호출 없음)로 대체 — `inquire-price` 응답엔 해당 필드 없음
 - ⚙ **국내주식 분류(KOSPI200 등) 90일 캐시 분리**: 가격(1시간 슬롯)과 별도로 `fetchDomesticClassifications`(`search-stock-info`)를 90일 분류 캐시(`storage.getStockClassification`)가 없는 티커에만 호출 — 최초 등록 시에만 가격+분류 2회, 이후 매시간은 가격만 1회
@@ -686,6 +689,10 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 
 - 👤 **이어서 맞추기(#110)** — 보유 현황 목록: 보유 자산군 → 미보유(`추가`) → 과거 순자산 순, 오늘 맞춘 자산군 `✓ 오늘 맞춤`(순서 불변). 창(직접 입력·스크린샷·잔액 맞추기·보유 현황 맞추기)에서 저장 성공 시 탭 0회로 같은 시트가 holdings로 복귀(상단 `{자산군} 맞췄어요`, 보유 4종 전부 맞춤+부동산·실물 미보유면 `보유한 자산을 모두 맞췄어요`, 하단 [완료]). 취소·상세 탭 편집·마법사·거래 스크린샷 저장은 복귀 없음. 홈 최신화 팁·결산 '다음 달 준비' 진입도 복귀. 보유 현황 맞추기는 결과 화면을 닫을 때만 복귀. GA `feature_use`/`resync_continue`→`이어서 맞추기`는 복귀 목록에서 다른 최신화 행 선택 시 1회. 알려진 한계: 되돌리기는 ✓를 되돌리지 않음. ⚙ 새 저장 키·스키마 0, 대기는 FAB 메모리 ref
 - 회귀(이어서 맞추기): `lib/asset/__tests__/resync-return.test.ts` 신호·KST·정렬·GA 조건·정적 검사
+- 👤 **(5.238 #509 1단계) 창 셸·FAB 거래 블록** — 입력 10종·스크린샷 가져오기 6종: 스크롤 0에서 `저장`·`취소` 완전 노출(≥40px), 본문 끝까지 스크롤해도 제목·닫기 X(≥40×40) 유지, 창 높이 ≤ 화면 −48px, 가로 넘침 0, 입력칸 Enter 제출·`type=submit` 유지, 375×377 키보드에서 포커스 칸·저장 동시 노출. FAB 시트: 보유 직행 목록 위 `asset-update-trade-block` 스크롤 0 노출·칩 4개 ≥40×40 1탭에 거래 입력(주식·코인은 방법 선택), 하단 거래 푸터 0개, 모바일 닫기 X 스크롤 중 유지, 마지막 행 가림 0(`--sa-bottom` 0/34/47). 허브·목록 행·연필·문구 diff 0. 회귀: `components/ui/__tests__/modal-shell-5238.test.ts`·`lib/__tests__/fab-trade-block-5238.test.ts`
+- 👤 **(5.238 2단계 #511) 자산 업데이트 첫 화면** — 제목 `자산 업데이트`, 블록 순서 ①거래(칩 4개 항상) → ②`지금 잔고로 맞추기`(보유분만·고정 순서 주식·코인·현금·대출·부동산·실물, `오늘 맞춤`/`N일 전 맞춤`/`맞춘 기록 없음`, 30일 이상·기록 없음 `오래됨`) → ③`새로 추가` → ④환율 1줄. 허브·연필·`잔고 그대로…` 캡션 0. 부동산·실물 1건 = 수정 창, 2건+ = 상세 탭. 거래 저장 5경로 = 대상 자산군 1개만 `오늘 맞춤`(자동 차감·삭제 변화 0, 시트 재열림 0). 데이터 안전: 메타 diff = 대상 키 1개, `brokers`·`nudgeShownOn` 보존, 되돌리기 compare-and-restore. GA `자산 업데이트 열기` 1회. 회귀: `lib/asset/__tests__/update-sheet-5238.test.ts`·`refresh-trade-mark-5238.test.ts`·`lib/__tests__/fab-home-5238.test.ts`
+- 👤 **(5.238 #512 확장) 인증카드 팔레트** — 주식 현황·포트폴리오 조각이 홈 계열 7색(인디고·황금·청록·황토·초록·하늘·빨강, 빨강은 7번째만), 핑크·보라·라임 0, 압정 빨강 `#c0625a`, '그 외' 회색 불변. 라이트·다크 저장 PNG에서 7조각 인접 구분. 회귀: `config/__tests__/share-palette-5238.test.ts`
+- 👤 **(5.238 #512) 팔레트 단색 A안(다크)** — Hero 상단 2px 막대(파랑·하늘·노랑), 잠금 링·PIN 점. 라이트 diff 0, 홈 도넛·비중바 조각 색 불변. 회귀: `config/__tests__/accent-palette-5238.test.ts`
 
 ### F-WHATS-NEW. 새 소식 (#4.82, 이슈 #159 — 구 F-NOTICE 대체) ([whats-new.ts](../../src/config/whats-new.ts) · [lib/whats-new.ts](../../src/lib/whats-new.ts) · [whats-new-sheet.tsx](../../src/app/(main)/_components/views/home/whats-new-sheet.tsx))
 - ⚙ `notice.tsx`·공지 다이얼로그·`NOTICE_ID`·`markCurrentNoticeSeen`·`isNoticeUnseen`·`NOTICE_SHOWN_SESSION_KEY` 삭제. 읽음 기록은 기존 단일 키 `secretasset_notice_seen`(`{id, seenAt, expiresAt}`)의 의미만 바뀜(id = 마지막으로 읽은 새 소식 id, seenAt = 7일 시계, 만료 = 쓰는 시점+90일). 동기화 payload 제외·가져오기 보존. `cleanExpiredNoticeKeys()`는 init에서 만료 정리만.
@@ -1150,3 +1157,14 @@ _최종 갱신: 2026-10-18 · **공개 API 방어(F-API-SECURITY)·GA4 행동 �
 - ⚙ **투자 탭 R2(#267, 5.139)** — 겹쳐 보기 4항목(미국)·한국 1항목, 물가·실업률 계단선(점 해마다 1개, 2024에서 끝, 켜기 전후 ⓒ층·문서 높이 0), 연도별 표 1280 열 2개·모바일 `row-bls`, `same-year` 1줄(현재 지수 제외), 해별 이슈 93행(빈 해 1963·1983·1988·2006), 가이드 2·3편 표(2편 두 행 해 수 합=전체 해 수, 3편 침체 중 오른 해 표기), `clip-mark` 개수+`clip-label`=클립 막대 수.
 
 - ⚙ **데이터 안전 회귀(#306, 5.154)** — vitest `lib/__tests__/data-safety-5154.test.ts`: 구버전 백업(래퍼 없음·중간 버전) 복원 왕복(누락 기본값·금액·거래 수 불변·미지 필드 strip 고정), 구·신 저장 키 공존(신 키 우선·구 키 잔존·getAssetData는 구 키 미조회). fetchProfitRef dedup abort는 `finance/__tests__/profit-ref-dedup.test.ts`(#141).
+- ⚙ **다크 레이어 면 통일(5.238 #513)** — 다크 `--popover`=`--card` rgb(25,28,34), Sheet·Dialog·AlertDialog·Popover·Select·ModalShell 푸터·토스트·검색 드롭다운·차트 툴팁 면 일치, 내부 그룹 면 = 면+white 4%(hover 7%), 칩·취소 고스트(ring white/12%), FAB 행 아이콘 타일 자산군 고정색, 라이트 모드 및 비레이어 다크 화면(홈·투자·활동·카드·사이드바·상세 subCard) 변경 0, Dialog 위 Dialog·토스트 경계 식별
+
+### F-PWA-NAV-PILL (5.238 #514) 설치 앱 하단 플로팅 알약
+- 설치 앱 390×844: 알약 폭 358·높이 64·좌우 16·하단 ≥12(홈 인디케이터 위). 다크 면 rgb(25,28,34) 불투명(뒤 비침 0)·backdrop-filter 없음, 라이트 blur 12. 활성 칸만 인디고 아이콘+칩·`aria-current="page"`. 칸 히트영역 ≥40, 체험 3칸 균등
+- 맨 아래 스크롤 시 마지막 카드가 알약 위 ≥12px. 토스트·scroll-to-top 알약과 간격 ≥12. 입력 창 푸터가 있으면 토스트는 푸터 위. 브라우저·PC 설치 앱 상단 내비 변경 0
+
+### F-UI-UNIFY (5.238 #515) 인증카드 팔레트·세그먼트·고스트 버튼 통일
+- 인증카드 항목 3개 = 인디고·황금·빨강(홈 도넛 일치), 4~7번째 청록·초록·황토·하늘. 3~6항목에서 하늘-인디고 이웃 없음, 8개 이상 '그 외' #8E8E93, 빨강 조각 안 수익률 글자 0.
+- 다크 세그먼트(InlineSelector 기본·fullWidth·설정 thumb·report-tabs·prompt 탭·GrowKindTabs·tabs): 트랙 foreground 4%+ring, 선택 brand 12%+brand ring, 레이어 안·밖 computed 동일, `foreground/15` 회색 선택 칸 0, globals.css `[role=radiogroup]`·`button.bg-secondary` 규칙 0. 라이트 diff 0.
+- Button secondary 다크 = 투명+ring 12%(레이어 안·밖 동일), 직접 bg-secondary 버튼 6곳(배당 칩·투자 스텝퍼·더 보기 2·기간/3지수 미선택 칩) 고스트, 면·배지는 유지.
+- 홈 상단: 인증카드 brand, 더보기·설치 고스트(다크 ring 대 배경 ≥3:1, 아이콘 ≥3:1, aria-label·359px 이하 숨김 불변). 선택 ring·고스트 대비 vitest `segment-unify-515`·`ghost-button-515`.

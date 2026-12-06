@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { MAIN_PALETTE } from "@/config/theme";
+import { MAIN_PALETTE, SEGMENT_TRACK_DARK, SEGMENT_ON_DARK, SEGMENT_UL_DARK, SEGMENT_PRESS } from "@/config/theme";
 
 export interface PromptTab {
   id: string;
@@ -83,16 +83,16 @@ export function PromptPreviewDialog({
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         {tabs.length > 1 && (
-          <div className="flex gap-1 p-1 bg-muted rounded-lg">
+          <div className={`flex gap-1 p-1 bg-muted ${SEGMENT_TRACK_DARK} rounded-lg`}>
             {tabs.map((t, i) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setSelectedIdx(i)}
-                className={`flex-1 flex flex-col items-center gap-0.5 px-2 py-1.5 rounded text-sm transition-colors ${
+                className={`relative flex-1 flex flex-col items-center gap-0.5 px-2 py-1.5 rounded text-sm ${SEGMENT_PRESS} ${
                   i === selectedIdx
-                    // 다크 선택 칸 = InlineSelector 규약(면 foreground/15 + ring, 글자 foreground로 대비 ≥4.5) — 라이트는 기존 그대로(#383)
-                    ? "bg-background dark:bg-foreground/15 dark:ring-1 dark:ring-inset dark:ring-foreground/50 shadow-sm font-medium text-brand dark:text-foreground"
+                    // 다크 선택 칸 = SEGMENT_ON_DARK 공용 규약(글자 foreground로 대비 ≥4.5) — 라이트는 기존 그대로(#383)
+                    ? `bg-background ${SEGMENT_ON_DARK} shadow-sm font-medium text-brand dark:text-foreground`
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -100,6 +100,7 @@ export function PromptPreviewDialog({
                 {t.sublabel && (
                   <span className="text-sm opacity-80 hidden sm:block leading-tight text-center">{t.sublabel}</span>
                 )}
+                {i === selectedIdx && <span aria-hidden className={SEGMENT_UL_DARK} />}
               </button>
             ))}
           </div>

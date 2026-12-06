@@ -76,7 +76,7 @@ export function BrokerRow({ row, scale, onResync, countText, cashText, synced, s
       data-testid="broker-row-resync"
       aria-label={`${row.name} 맞추기`}
       onClick={() => onResync(row.unassigned ? undefined : row.name)}
-      className={`h-10 min-w-10 shrink-0 px-2 text-sm text-muted-foreground active:scale-[0.96] ${grid ? "col-start-3 row-start-1 max-[360px]:col-span-full max-[360px]:row-start-3 max-[360px]:justify-self-end" : "max-[360px]:ml-auto max-[360px]:basis-full max-[360px]:justify-end"}`}
+      className={`h-10 min-w-10 shrink-0 px-2 text-sm text-muted-foreground tap tap-btn ${grid ? "col-start-3 row-start-1 max-[360px]:col-span-full max-[360px]:row-start-3 max-[360px]:justify-self-end" : "max-[360px]:ml-auto max-[360px]:basis-full max-[360px]:justify-end"}`}
     >
       맞추기
     </Button>
@@ -131,7 +131,7 @@ export function BrokerTotalsBlock({ stocks, exchangeRates, displayCurrency, cash
         aria-expanded={open}
         aria-controls={panelId}
         onClick={toggle}
-        className="flex min-h-10 w-full items-center gap-1.5 px-4 py-2.5 text-left motion-safe:transition-transform duration-150 active:scale-[0.99]"
+        className="flex min-h-10 w-full items-center gap-1.5 px-4 py-2.5 text-left duration-150 tap-row"
       >
         <span className="text-sm font-semibold">증권사별</span>
         <span className="text-sm text-muted-foreground">· {rows.length}곳</span>

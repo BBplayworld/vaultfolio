@@ -209,7 +209,7 @@ export function HomeTipBox({ marketLine = "off" }: { marketLine?: MarketLineStat
           activate();
         }
       }}
-      className="rounded-xl bg-card dark:border-0 shadow-xs p-4 space-y-3 cursor-pointer motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300"
+      className="rounded-xl bg-card dark:border-0 shadow-xs p-4 space-y-3 cursor-pointer tap tap-card motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300"
     >
       <div className="flex items-start gap-2">
         <Icon className={`size-4 mt-0.5 shrink-0 ${ASSET_THEME.important}`} />
@@ -227,7 +227,7 @@ export function HomeTipBox({ marketLine = "off" }: { marketLine?: MarketLineStat
           onClick={close}
           aria-label="닫기"
           data-testid="home-tip-close"
-          className="shrink-0 -m-3 p-3 text-muted-foreground hover:text-foreground transition-colors"
+          className="tap tap-icon rounded-full shrink-0 -m-3 p-3 text-muted-foreground hover:text-foreground transition-colors"
         >
           <X className="size-4" />
         </button>

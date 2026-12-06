@@ -188,7 +188,7 @@ describe("D·E. 정적 배선", () => {
   it("D: FAB 시트만 onCloseAutoFocus, 방법 선택 플래그는 복귀 생략", () => {
     const fab = read("app/(main)/_components/layout/floating/floating-add-button.tsx");
     expect(fab).toContain("onCloseAutoFocus={restoreSheetFocus}");
-    expect(fab.match(/handoffRef\.current = true/g)).toHaveLength(3);
+    expect(fab.match(/handoffRef\.current = true/g)).toHaveLength(4); // 5.238: 행·방법 선택·거래 칩·부동산·실물 수정
     expect(fab).toContain("restoreFocusAfterDialog(openerRef.current, { skipIfOtherDialog: true })");
     expect(read("lib/restore-focus.ts").indexOf("findVisibleFab()")).toBeLessThan(read("lib/restore-focus.ts").indexOf("connected"));
   });

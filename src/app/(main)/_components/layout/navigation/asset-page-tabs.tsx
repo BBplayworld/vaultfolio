@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { ASSET_THEME, PAGE_TITLE } from "@/config/theme";
+import { ASSET_THEME, ENTER_VIEW, PAGE_TITLE } from "@/config/theme";
 import { Dashboard } from "../../views/home/dashboard";
 import { StockTab } from "../../views/detail/tabs/stock-tab";
 import { StockXrayView } from "../../views/detail/xray/stock-xray-view";
@@ -76,7 +76,7 @@ function ActivityView({ tab, init }: { tab: ActivityTab; init?: ChangeInit }) {
 }
 
 export function AssetPageTabs() {
-  const { view, navigate, slideDir } = useAssetNavigation();
+  const { view, navigate, slideDir, navKind } = useAssetNavigation();
 
   // 기존 코드와의 호환: navigate-to-tab CustomEvent 수신해 detail로 진입
   useEffect(() => {
@@ -106,9 +106,8 @@ export function AssetPageTabs() {
       {/* 1차 메뉴 좌우 이동 시 방향에 맞춘 슬라이드, 그 외엔 기본 하단 슬라이드 */}
       <div
         key={view.type === "home" || view.type === "more" || view.type === "settings" || view.type === "tax" ? view.type : `${view.type}/${view.tab}`}
-        className={`animate-in fade-in duration-200 ${
-          slideDir === "right" ? "slide-in-from-right-4" : slideDir === "left" ? "slide-in-from-left-4" : "slide-in-from-bottom-1"
-        }`}
+        // 좌우 1차 메뉴 이동은 기존 슬라이드 유지, 그 밖에는 앞으로 이동(push)일 때만 fade + 6px(뒤로·재진입·첫 로드 0, #517)
+        className={slideDir ? `animate-in fade-in duration-200 ${slideDir === "right" ? "slide-in-from-right-4" : "slide-in-from-left-4"}` : navKind === "push" ? ENTER_VIEW : undefined}
       >
         {view.type === "home" && <HomeView />}
         {view.type === "more" && <ToolMenuPage />}

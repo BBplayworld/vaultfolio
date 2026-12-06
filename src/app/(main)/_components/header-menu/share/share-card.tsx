@@ -13,7 +13,7 @@ import {
 } from "@/app/(main)/_components/views/detail/tabs/stock-tab";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { stockCategories } from "@/config/asset-options";
-import { SHARE_SAFE_PALETTE, SHARE_ETC_COLOR, PORTFOLIO_PALETTE, ASSET_THEME_SHOT, ASSET_THEME_SHOT_BIG, SHOT_BIG_SCALE, pickDonutLabelColor } from "@/config/theme";
+import { SHARE_SAFE_PALETTE, SHARE_ETC_COLOR, SHARE_PIN_COLOR, ASSET_THEME_SHOT, ASSET_THEME_SHOT_BIG, SHOT_BIG_SCALE, pickDonutLabelColor } from "@/config/theme";
 import { computeBreakdown } from "@/lib/xray/stock-xray";
 import { getEtfBrand } from "@/lib/finance/logo-source";
 import { resolveInvestorType, splitLongDescriptionLine, type AccountKey, type RegionKey, type KrUsBalance } from "@/lib/xray/investor-type";
@@ -45,7 +45,7 @@ const segFill = (i: number) => SHARE_SAFE_PALETTE[i % SHARE_SAFE_PALETTE.length]
 // (캡처 PNG가 리렌더마다 달라지면 안 됨).
 const TAG_ROTATE = [-6, 5, -4, 7, -5, 4, -3];
 const TAG_OFFSET_Y = [2, -3, 4, -2, 3, -4, 2];
-const TAG_PIN_COLOR = PORTFOLIO_PALETTE[9]; // 코랄레드 — 실제 압정과 같은 채도 높은 빨강(사본 대신 팔레트 참조)
+const TAG_PIN_COLOR = SHARE_PIN_COLOR; // 홈 도넛 빨강 MAIN_PALETTE[1](사본 대신 팔레트 참조)
 
 // investorType.description 안에서 highlightTerms와 정확히 일치하는 부분만 강조.
 // 특수문자 이스케이프 + 긴 용어부터 매칭(짧은 용어가 긴 용어 일부를 잘못 가로채지 않게).

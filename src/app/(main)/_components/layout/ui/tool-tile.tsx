@@ -18,7 +18,7 @@ export function ToolTile({ icon: Icon, name, testId, onClick, className = "", ch
       type="button"
       data-testid={testId}
       onClick={onClick}
-      className={`flex min-h-16 min-w-0 flex-col items-start gap-1.5 rounded-lg bg-muted/50 px-3 py-3 text-left outline-none hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-safe:transition-[background-color,transform] motion-safe:duration-150 dark:rounded-xl dark:bg-card dark:shadow-sm dark:hover:bg-muted/30 ${className}`}
+      className={`flex min-h-16 min-w-0 flex-col items-start gap-1.5 rounded-lg bg-muted/50 px-3 py-3 text-left outline-none hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-card motion-safe:duration-150 dark:rounded-xl dark:bg-card dark:shadow-sm dark:hover:bg-muted/30 ${className}`}
     >
       <span className="flex w-full items-center gap-1.5">
         <Icon aria-hidden className="size-4 shrink-0 text-primary max-[360px]:hidden" />

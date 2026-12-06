@@ -54,7 +54,7 @@ export const ASSET_THEME = {
   cardSectionMeta: "bg-muted/20 dark:bg-transparent dark:pb-3", // 메타 strip(보유·매수일)
   cardExpandBox: "divide-y divide-border dark:divide-border/30 border-t border-border dark:border-t-0 dark:bg-transparent", // 확장부 래퍼: 라이트=헤어라인, 다크=listBox card 면 위(상단선 없음, 행 사이 헤어라인 border/30)
   subItemsWell: "bg-muted/20 dark:bg-transparent dark:px-3 dark:pb-3 dark:pt-1 dark:space-y-2 dark:divide-y-0", // 증권사별 항목 컨테이너(라이트 회색 well)
-  subCard: "rounded-lg overflow-hidden bg-card dark:bg-popover dark:rounded-lg", // 서브카드 외피
+  subCard: "rounded-lg overflow-hidden bg-card dark:bg-[oklch(0.275_0.014_265)] dark:rounded-lg", // 서브카드 외피
   dividerAccent: "border-t border-amber-400/25", // 논리 그룹·섹션 경계 강조 구분선(별점 text-amber-400 톤 통일). 중립 헤어라인과 구별해 '큰 단락' 분리에만.
   subCardHeader: "bg-muted/30 hover:bg-muted/40 dark:bg-transparent dark:hover:bg-muted/30", // 서브카드 헤더(라이트=중립 회색, 다크=슬레이트)
   // 다크 리스트 box(#4.44): 항목 배경 없이 리스트 전체를 card 면 1장+둥근 모서리로 감싸고 항목은 헤어라인으로만 구분. 라이트 불변
@@ -233,32 +233,15 @@ export const MAIN_PALETTE = [
 ] as const;
 
 /**
- * 인증카드 "포트폴리오" 타입 전용 **고채도 팔레트**.
- *
- * 레퍼런스 인포그래픽(국민연금 포트폴리오 등) 수준의 선명한 색감을 위해 만든 세트.
- * hue를 고르게 벌려 인접 조각이 확실히 구분되게 했고, 라이트/다크 배경 모두에서
- * 조각 fill 과 라벨 % 텍스트로 함께 쓸 수 있는 명도대로 맞췄다.
- * `[0]`은 브랜드 인디고(`--brand`)의 고채도 버전 — "최대 비율 = 브랜드색" 규약 유지.
- *
- * 2026-09-05(#4.24)부터 이 10색이 그대로 `MAIN_PALETTE[0~9]`로 승격돼 앱 전역 기본
- * 팔레트가 됐다(`MAIN_PALETTE` 상단 주석 참고). 이 상수는 여전히 독립 export로 유지 —
- * 포트폴리오 도넛·분야 막대바는 계속 이 이름(`SHARE_SAFE_PALETTE`)으로 참조한다.
+ * 인증카드(주식 현황 비중바·포트폴리오 도넛·분야 막대·해시태그 쪽지) 팔레트 — 홈과 같은 계열(5.238 #512).
+ * `MAIN_PALETTE` 인덱스 [0,3,1,5,4,8,9] 참조 7색(신규 hex 0). [3]은 8자리 hex라 6자리로 정규화한다.
+ * 순서 = 앞 3색이 홈 도넛 3색(인디고·황금·빨강), 하늘은 7번째(원형 이웃 인디고 회피). 핑크·보라·형광 계열은 쓰지 않는다.
+ * 구 `PORTFOLIO_PALETTE`(고채도 10색)는 폐기 — 색 조정은 이 인덱스 목록만 손본다.
  */
-export const PORTFOLIO_PALETTE = [
-  "#5B7CFA", // 인디고 블루 — 브랜드/1위 고정
-  "#FF4D8D", // 핑크
-  "#00C795", // 에메랄드
-  "#A855F7", // 퍼플
-  "#FF7A2F", // 오렌지
-  "#12B5E5", // 시안
-  "#84CC16", // 라임그린
-  "#F5A623", // 앰버
-  "#D946EF", // 마젠타
-  "#FF5A5A", // 코랄레드
-] as const;
+export const SHARE_SAFE_PALETTE: readonly string[] = ([0, 3, 1, 5, 4, 8, 9] as const).map((i) => MAIN_PALETTE[i].slice(0, 7));
 
-/** 인증카드 포트폴리오 도넛·분야 막대바 공용 — 색 조정은 PORTFOLIO_PALETTE만 손보면 된다 */
-export const SHARE_SAFE_PALETTE = PORTFOLIO_PALETTE;
+/** 해시태그 쪽지 압정 색 — 홈 도넛 빨강 [1] */
+export const SHARE_PIN_COLOR: string = MAIN_PALETTE[1].slice(0, 7);
 
 /**
  * 배경색 위에 얹을 글자색(흰/검정)을 상대휘도로 고른다 — 조각색 위 브랜드 텍스트 배지용.
@@ -294,7 +277,7 @@ export const SHARE_ETC_COLOR = "#8E8E93";
 /**
  * hex 색상을 검정 쪽으로 `factor`만큼 혼합해 어둡게 — 인증카드 ETF 배지 원형처럼 "원래 색과
  * 같은 색조를 유지하되 흰/검정 고정 2톤보다 다양하고, 항상 밝은 텍스트와 대비되는 어두운 배경"이
- * 필요할 때 재사용. 기본 0.55는 `SHARE_SAFE_PALETTE`(채도 높은 중간~밝은 톤) 전체를 어떤 값이든
+ * 필요할 때 재사용. 기본 0.55는 `SHARE_SAFE_PALETTE` 7색 전체를 어떤 값이든
  * 상대휘도 0.45 미만(=밝은 텍스트로 충분히 대비)까지 낮추도록 실측 검증된 값.
  */
 export function darkenColor(hex: string, factor = 0.55): string {
@@ -312,5 +295,47 @@ export function cn(...classes: (string | undefined | false)[]): string {
   return classes.filter(Boolean).join(' ');
 }
 
-/** 레이어(팝업·시트·muted 카드) 안 조작 면 다크 인지성(5.204 #427) — `--foreground` 알파 면. 정보 박스는 `dark:bg-muted` 유지, 일반 배경 위 secondary 대체 금지 */
-export const LAYER_ACTION_DARK = "dark:bg-foreground/10 dark:hover:bg-foreground/15";
+/**
+ * 레이어(팝업·시트·대화상자) 안 내부 그룹 면 — 5.238 #513 전 레이어 통일. 면(#191c22) 위 `--foreground` 4% + 헤어라인·상단 하이라이트 inset, hover 7%.
+ * 그룹 안 보조 글자(.text-muted-foreground)는 foreground/70(hover 면 위는 /80)으로 올려 그룹 위 ≥7:1(전역 --muted-foreground 불변). 3단(면 → 그룹 → hover)을 넘겨 중첩 금지(그룹 안 그룹은 면 없이 구분선만). 알파 4%가 상한(Safari P3 밝게 보임). 레이어 내부 `dark:bg-muted`·`dark:bg-foreground/10|15` 직접 사용 금지
+ */
+export const LAYER_ACTION_DARK =
+  "dark:bg-foreground/[0.04] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.06),inset_0_1px_0_rgb(255_255_255/.05)] dark:hover:bg-foreground/[0.07] dark:[&_.text-muted-foreground]:text-foreground/70 dark:hover:[&_.text-muted-foreground]:text-foreground/80";
+/**
+ * 세그먼트 컨트롤 다크 단일 규약(5.238 #515 → #516 C안) — InlineSelector(기본·fullWidth)·report-tabs·prompt 탭·GrowKindTabs·tabs.tsx 공용. 라이트는 각 사용처 현행 유지(다크 접두만).
+ * 트랙 = foreground 4% + ring 10%, 선택 칸 = 중립 면 foreground 10%(ring 없음) + 글자 semibold + brand 2×16 언더라인(트랙 대비 페이지 3.85·시트 3.27 ≥3:1, segment-c-516 테스트가 계산).
+ */
+export const SEGMENT_TRACK_DARK = "dark:bg-foreground/[0.04] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.10)]";
+export const SEGMENT_ON_FILL_DARK = "dark:bg-foreground/10";
+export const SEGMENT_ON_DARK = `${SEGMENT_ON_FILL_DARK} dark:shadow-none`;
+/** Radix Tabs(components/ui/tabs.tsx)용 — data-state 변형 */
+export const SEGMENT_TABS_ON_DARK = "dark:data-[state=active]:bg-foreground/10 dark:data-[state=active]:shadow-none";
+/** 선택 칸 하단 언더라인(16×2, 칸 하단 5px 위 가운데, 라이트·다크 공통 — 라이트는 면 유지 + 언더라인 추가, #516 qa) — 칸 안 정적 `<span aria-hidden className={SEGMENT_UL_DARK}/>`(칸은 relative). InlineSelector는 이동 막대(SegmentUnderline)가 같은 모양 */
+export const SEGMENT_UL_DARK = "pointer-events-none absolute bottom-[5px] left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-sm bg-brand";
+/** Radix Tabs 활성 칸 언더라인(::after) */
+export const SEGMENT_TABS_UL_DARK = "relative data-[state=active]:after:pointer-events-none data-[state=active]:after:absolute data-[state=active]:after:bottom-[5px] data-[state=active]:after:left-1/2 data-[state=active]:after:h-0.5 data-[state=active]:after:w-4 data-[state=active]:after:-translate-x-1/2 data-[state=active]:after:rounded-sm data-[state=active]:after:bg-brand data-[state=active]:after:content-['']";
+/** 세그먼트 칸 누름(.92, 90ms → 해제 280ms 스프링) — globals.css `.seg-press`, motion-safe(reduced-motion이면 색 전환만) */
+export const SEGMENT_PRESS = "seg-press";
+/** 다크 고스트(앱 전체, 5.238 #515: Button secondary 다크·직접 bg-secondary 버튼 공용) — 투명 + inset ring white/12%, 누름 white/8% (색 없음) */
+export const LAYER_GHOST_DARK =
+  "dark:bg-transparent dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/.12)] dark:hover:bg-white/8 dark:active:bg-white/8";
+/**
+ * 레이어 안 아이콘 타일(5.238 #513) — 자산군별 고정 색(순환 아님, 화면 간 일관). MAIN_PALETTE 4색만: 주식·과거=파랑[0], 현금·실물=하늘[9], 코인·부동산=노랑[3], 대출·매수매도=빨강[1].
+ * 빨강은 타일에만 쓴다(버튼 채움·글자 금지). 사용: style={{ "--tile": ASSET_TILE_COLOR.stock }} + className={LAYER_TILE_DARK}. 라이트는 기존 아이콘 단색 유지(다크 한정)
+ */
+export const ASSET_TILE_COLOR = {
+  stock: MAIN_PALETTE[0],
+  yearly: MAIN_PALETTE[0],
+  cash: MAIN_PALETTE[9],
+  physical: MAIN_PALETTE[9],
+  crypto: MAIN_PALETTE[3].slice(0, 7),
+  realEstate: MAIN_PALETTE[3].slice(0, 7),
+  loan: MAIN_PALETTE[1],
+  trade: MAIN_PALETTE[1],
+} as const;
+/** 32px 타일·동심 radius 10·색 12% 틴트·아이콘은 색+white 20%(대비 ≥4:1). `--tile` 변수 필요 */
+export const LAYER_TILE_DARK =
+  "dark:flex dark:size-8 dark:items-center dark:justify-center dark:rounded-[10px] dark:bg-[color-mix(in_srgb,var(--tile)_12%,transparent)] dark:text-[color-mix(in_srgb,var(--tile)_80%,white)]";
+
+/** 화면·본문 진입(5.238 #517) — fade + 6px, 280ms(globals.css .view-enter, motion은 no-preference 안). 옛 `slide-in-from-bottom-*` duration-300/500 값을 이 하나로 통일 */
+export const ENTER_VIEW = "view-enter";

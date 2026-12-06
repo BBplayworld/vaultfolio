@@ -26,6 +26,7 @@ alwaysApply: true
 - **모든 UI/디자인 작업은 [`.claude/_knowledge/design-system.md`](.claude/_knowledge/design-system.md)를 단일 출처(source of truth)로 준수한다.** 색 토큰(블랙 배경/화이트 전경·순자산=주황 `important`/액션=brand 인디고·손익 빨강/파랑)·간격(4px 그리드, 섹션 gap-5·카드 gap-3)·동심 radius·테두리보다 그림자 우선·컴포넌트 규약·모션 폴리시·접근성을 모두 이 문서에 맞춘다. 신규 색·간격·컴포넌트 패턴을 만들기 전에 design-system.md에 흡수 가능한지 먼저 확인하고, 문서에 없는 새 규약이 생기면 design-system.md에 반영한다.
 - **[`.claude/specs/README.md`](.claude/specs/README.md)의 판정 체크리스트(스키마·저장 키·공유 토큰·동기화·마이그레이션·새 자산 타입·새 API·2개 이상 화면의 새 기능)에 하나라도 해당하면 구현 전 `/spec`으로 명세를 먼저 작성한다. 해당 없으면 명세 없이 진행한다. 판정 축은 "새 데이터·기능이 생기는가"이며 **변경 파일 수는 기준이 아니다**(리팩토링·규칙 통일은 규모와 무관하게 제외).**
 - **UI 디테일 폴리시 체크리스트(design-system.md §6)를 기본 적용한다.** 동심 radius·광학 정렬·shadow 우선·인터럽터블 전환·split/stagger 진입·subtle exit·tabular-nums·text-balance/pretty·이미지 outline·press scale(0.96)·`transition: all` 금지·`will-change` 절제·최소 히트영역 40×40px. (framer-motion 미사용 → CSS 전환 + `tw-animate-css`, `motion-safe`로 reduced-motion 대응)
+- **인터랙션 모션은 `.claude/_knowledge/interaction.md`를 단일 출처로 준수(신규 상호작용 요소는 등급 지정 필수).**
 
 # KB (.claude/\_knowledge/)
 
@@ -34,8 +35,8 @@ alwaysApply: true
 | 작업 유형     | KB 파일                                          |
 | ------------- | ------------------------------------------------ |
 | 공통 (필수)   | `architecture.md`                                |
-| UI 컴포넌트   | + `components.md` + `design-system.md` |
-| 페이지·화면 UI | + `design-system.md` |
+| UI 컴포넌트   | + `components.md` + `design-system.md` + `interaction.md` |
+| 페이지·화면 UI | + `design-system.md` + `interaction.md` |
 | 타입·스키마   | + `types-and-schemas.md`                         |
 | API·캐시·공유 | + `api-reference.md`                             |
 | 스크린샷      | + `api-reference.md` + `components.md`           |

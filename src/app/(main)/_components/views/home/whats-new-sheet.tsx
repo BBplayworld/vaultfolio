@@ -161,7 +161,7 @@ export function WhatsNewHost() {
                         data-testid="whats-new-go"
                         aria-label={`${entry.title} 바로 가기`}
                         onClick={() => go(entry)}
-                        className="relative inline-flex items-center text-sm font-semibold text-primary active:scale-[0.96] transition-[color,scale] focus-visible:outline-2 focus-visible:outline-ring after:absolute after:-inset-y-2.5 after:-inset-x-2"
+                        className="relative inline-flex items-center text-sm font-semibold text-primary tap tap-btn focus-visible:outline-2 focus-visible:outline-ring after:absolute after:-inset-y-2.5 after:-inset-x-2"
                       >
                         바로 가기
                         <ChevronRight className="size-4" />

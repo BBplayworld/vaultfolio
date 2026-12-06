@@ -13,6 +13,7 @@ import { GROW_VIEWS, type GrowView } from "@/lib/asset/grow-kinds";
 import type { BoardRow } from "@/lib/asset/grow-board";
 import { formatPriceByMode } from "@/lib/number-utils";
 import { InfoHint } from "../../layout/ui/info-hint";
+import { SEGMENT_ON_FILL_DARK, SEGMENT_UL_DARK, SEGMENT_PRESS } from "@/config/theme";
 
 const DUE_TEXT = "font-semibold text-indigo-600 dark:text-indigo-200";
 
@@ -56,10 +57,11 @@ export function GrowKindTabs({ views, value, due, onChange }: {
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(k.value)}
             onKeyDown={(e) => onKey(e, k.value)}
-            className={`relative inline-flex min-h-8 min-w-min flex-[0_1_auto] flex-wrap items-center justify-center gap-x-1 rounded-2xl px-2 py-0.5 outline-none after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.96] motion-safe:transition-[transform,background-color] motion-safe:duration-150 sm:px-3 ${on ? "bg-muted font-semibold text-foreground" : "text-muted-foreground"}`}
+            className={`relative inline-flex min-h-8 min-w-min flex-[0_1_auto] flex-wrap items-center justify-center gap-x-1 rounded-2xl px-2 py-0.5 outline-none after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-2 focus-visible:ring-ring/50 ${SEGMENT_PRESS} sm:px-3 ${on ? `bg-muted ${SEGMENT_ON_FILL_DARK} font-semibold text-foreground` : "text-muted-foreground"}`}
           >
             <span className="whitespace-nowrap text-sm">{k.label}</span>
             {due[k.value] && !on && <span className={`whitespace-nowrap text-2xs ${DUE_TEXT}`}>점검 차례</span>}
+            {on && <span aria-hidden className={SEGMENT_UL_DARK} />}
           </button>
         );
       })}
@@ -98,7 +100,7 @@ export function PickLine({ pick, open, panelId, onToggle }: { pick: PickResult; 
         aria-controls={panelId}
         aria-label={`내 선택, ${pickTextOf(parts)}, ${open ? "접기" : "펼치기"}`}
         onClick={onToggle}
-        className="relative flex w-full items-start justify-between gap-2 text-left text-sm outline-none after:absolute after:-inset-y-2.5 after:-left-[4.75rem] after:-right-2 focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="tap-row relative flex w-full rounded-md items-start justify-between gap-2 text-left text-sm outline-none after:absolute after:-inset-y-2.5 after:-left-[4.75rem] after:-right-2 focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <span className="min-w-0 text-balance break-keep"><Parts parts={parts} /></span>
         <ChevronDown aria-hidden className={`mt-0.5 size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />
@@ -165,7 +167,7 @@ export function PickPanel({ pick, filter, onFilter }: { pick: PickResult; filter
         aria-pressed={filter === r.kind}
         aria-label={`${r.label} ${r.tally.n}번, ${pickTextOf(right)}, ${FILTER_HINT}`}
         onClick={() => onFilter(r.kind)}
-        className={`${ROW_COLS} ${ROW_BTN} min-h-10 ${filter === r.kind ? "bg-foreground/9" : "hover:bg-muted/40"}`}
+        className={`tap-row ${ROW_COLS} ${ROW_BTN} min-h-10 ${filter === r.kind ? "bg-foreground/9" : "hover:bg-muted/40"}`}
       >
         <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap">
           <span className="text-sm font-semibold">{r.label}</span>
@@ -209,7 +211,7 @@ export function PickPanel({ pick, filter, onFilter }: { pick: PickResult; filter
                   aria-pressed={filter === "hit"}
                   aria-label={`위 두 가지 중 내 조건에 닿아 점검 ${hit.n}번, ${pickTextOf(pickUpText(hit, "번", true))}, ${FILTER_HINT}`}
                   onClick={() => onFilter("hit")}
-                  className={`relative flex w-full flex-wrap gap-x-1 rounded-md py-1.5 text-left text-xs text-muted-foreground tabular-nums outline-none after:absolute after:inset-x-0 after:-inset-y-1.5 focus-visible:ring-2 focus-visible:ring-ring/50 ${filter === "hit" ? "bg-foreground/9" : ""}`}
+                  className={`tap-row relative flex w-full flex-wrap gap-x-1 rounded-md py-1.5 text-left text-xs text-muted-foreground tabular-nums outline-none after:absolute after:inset-x-0 after:-inset-y-1.5 focus-visible:ring-2 focus-visible:ring-ring/50 ${filter === "hit" ? "bg-foreground/9" : ""}`}
                 >
                   {/* 가운뎃점 뒤에서만 줄이 바뀐다 */}
                   <span className="whitespace-nowrap">위 두 가지 중 내 조건에 닿아 점검 <b className="font-semibold text-foreground">{hit.n}번</b> <span aria-hidden>·</span></span>
@@ -234,7 +236,7 @@ export function PickPanel({ pick, filter, onFilter }: { pick: PickResult; filter
             aria-pressed={filter === "buy"}
             aria-label={`이 앱에 기록한 매수 ${pick.buys.n}건, ${pickTextOf(buyRight)}, 누르면 아래 종목을 매수 기록이 있는 종목으로 걸러요`}
             onClick={() => onFilter("buy")}
-            className={`${ROW_COLS} ${ROW_BTN} min-h-12 ${filter === "buy" ? "bg-foreground/9" : "hover:bg-muted/40"}`}
+            className={`tap-row ${ROW_COLS} ${ROW_BTN} min-h-12 ${filter === "buy" ? "bg-foreground/9" : "hover:bg-muted/40"}`}
           >
             <span className="min-w-0 whitespace-nowrap">
               <span className="block text-xs text-muted-foreground">이 앱에 기록한</span>
@@ -300,7 +302,7 @@ export function OwnValueBox({ row, onEdit }: { row: BoardRow; onEdit: (row: Boar
           data-testid="grow-value-edit"
           aria-label={`${row.name} ${word} 고치기`}
           onClick={(e) => { focusBackAfterDialog(e.currentTarget); onEdit(row); }}
-          className="ml-auto inline-flex min-h-10 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg bg-muted pr-2.5 pl-3 text-sm font-semibold outline-none hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.96] motion-safe:transition-[transform,background-color] motion-safe:duration-150"
+          className="ml-auto inline-flex min-h-10 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg bg-muted pr-2.5 pl-3 text-sm font-semibold outline-none hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-btn motion-safe:duration-150"
         >
           {word} 고치기 <ChevronRight aria-hidden className="size-3.5 text-muted-foreground" />
         </button>

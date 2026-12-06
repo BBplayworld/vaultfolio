@@ -25,6 +25,7 @@ function CollapsibleContent({
   return (
     <CollapsiblePrimitive.CollapsibleContent
       data-slot="collapsible-content"
+      // 열림 시 fade + 6px(globals.css tap-enter, 높이는 즉시) — reduced-motion이면 즉시
       {...props}
     />
   )

@@ -13,7 +13,7 @@ import { realEstateTypes } from "@/config/asset-options";
 import { PieChart, Pie, Cell, ResponsiveContainer, Sector } from "recharts";
 import { DailyAssetSnapshot, SnapshotGrade } from "@/types/asset";
 import { AttributionRecordList } from "../attribution-records";
-import { PriceAsOfLine, usePriceAsOfLine } from "../price-asof-line";
+import { PriceAsOfLine, homePriceAsOf, usePriceAsOfLine } from "../price-asof-line";
 import type { PriceAsOfLineValue } from "@/lib/finance/price-freshness";
 import { InlineSelector } from "../../layout/ui/inline-selector";
 import { useNickname } from "@/hooks/use-nickname";
@@ -120,7 +120,7 @@ export function DonutLabel({ cx, cy, midAngle, innerRadius, outerRadius, name, p
   );
 }
 
-export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, screenshotMode = false, showLegend = false, maskFn }: {
+export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, screenshotMode = false, showLegend = false, maskFn, stagger }: {
   items: TreemapItem[];
   netAsset: number;
   activeTab?: string;
@@ -129,6 +129,8 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
   /** screenshotMode 범례 3줄 표시(웰컴 미리보기 전용, 5.197 R1) — 켜면 조각 라벨은 DONUT_LABEL_MIN_PCT 기준. 기본 false = 기존 그대로 */
   showLegend?: boolean;
   maskFn?: (v: number) => string;
+  /** 홈 stagger 순서(#517) — 없으면 클래스·스타일 추가 0 */
+  stagger?: number;
 }) {
   const fmt = maskFn ?? formatShortCurrency;
   if (items.length === 0) return null;
@@ -138,7 +140,7 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
   const widths = displayShareWidths(items.map((it) => it.value), { minPct: MIN_DONUT_PCT });
   const shownItems = items.map((it, i) => ({ ...it, shown: widths[i] })).filter((it) => it.shown > 0);
   return (
-    <div className="space-y-3" data-testid={screenshotMode ? undefined : "home-donut"}>
+    <div className={stagger ? "space-y-3 stagger-in" : "space-y-3"} style={stagger ? ({ "--i": stagger } as React.CSSProperties) : undefined} data-testid={screenshotMode ? undefined : "home-donut"}>
       <ResponsiveContainer width="100%" height={screenshotMode ? 220 : 260} className={`[&_*]:outline-none [&_path]:outline-none ${screenshotMode ? "" : "sm:!h-[360px]"}`} style={screenshotMode ? { pointerEvents: "none" } : undefined}>
         <PieChart style={{ outline: "none" }}>
           <Pie
@@ -268,7 +270,7 @@ function MyStockLine({ value, underFold }: { value: MyStockLineValue; underFold:
           data-testid="home-my-stock"
           aria-label={on ? myStockAriaLabel(pick) : undefined}
           onClick={on ? onOpen : undefined}
-          className="flex h-10 w-full items-center gap-1.5 whitespace-nowrap rounded-b-lg px-4 pt-1 pb-4 text-left text-sm text-muted-foreground hover:text-foreground active:text-foreground motion-safe:transition-colors motion-safe:duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+          className="tap-row flex h-10 w-full items-center gap-1.5 whitespace-nowrap rounded-b-lg px-4 pt-1 pb-4 text-left text-sm text-muted-foreground hover:text-foreground active:text-foreground motion-safe:transition-colors motion-safe:duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
         >
           {on ? (
             <>
@@ -322,7 +324,7 @@ export function netWorthComposeKind(
   return null;
 }
 
-const COMPOSE_BTN = "relative rounded-sm px-0.5 text-sm leading-5 font-medium whitespace-nowrap text-brand dark:text-indigo-300 hover:text-brand/80 dark:hover:text-indigo-200 active:scale-[0.96] motion-safe:transition-[color,scale] motion-safe:duration-150 after:absolute after:content-[''] after:-inset-x-2 after:-top-1.5 after:-bottom-3.5";
+const COMPOSE_BTN = "relative rounded-sm px-0.5 text-sm leading-5 font-medium whitespace-nowrap text-brand dark:text-indigo-300 hover:text-brand/80 dark:hover:text-indigo-200 tap tap-btn motion-safe:duration-150 after:absolute after:content-[''] after:-inset-x-2 after:-top-1.5 after:-bottom-3.5";
 
 /** 홈 필터 자리 블록(#250) — 순자산이 금융 1종만 더한 값이라는 사실 + 허브와 같은 추가 시트 진입 */
 export function HomeCompose({ kind }: { kind: "stocks" | "crypto" }) {
@@ -362,6 +364,7 @@ export function NetAssetSummaryBox({
   onMarketOpen,
   myStock,
   priceAsOf,
+  staggerIn,
   composeSlot,
   nudgeSlot,
   showLegend = false,
@@ -393,6 +396,8 @@ export function NetAssetSummaryBox({
   myStock?: MyStockLineValue;
   /** '언제 시세' 각주 줄(#309) — 홈 Dashboard만 넘긴다. 인증카드·웰컴 미리보기는 넘기지 않아 DOM 0 */
   priceAsOf?: PriceAsOfLineValue | null;
+  /** 홈 첫 진입 stagger(#517) — 분포 블록(세그먼트·도넛·범례)만 순차 진입, 히어로는 즉시. 웰컴·인증카드는 넘기지 않아 diff 0 */
+  staggerIn?: boolean;
 }) {
   // Hero·총액은 전액 표기(formatPriceByMode) — 도넛 라벨·범례·막대는 폭 제약상 축약 유지
   const hasRightSide = totalAsset !== undefined && totalLiability !== undefined;
@@ -426,6 +431,12 @@ export function NetAssetSummaryBox({
   return (
     <div className="space-y-4">
       <div className={`relative flex flex-col rounded-lg ${ASSET_THEME.primary.bgLight} px-4 py-4`}>
+        {/* 상단 좌측 2px 단색 막대(다크 한정, 장식) — 파랑 60·하늘 25·노랑 15. 금액 줄과 분리된 면, 빨강 없음 */}
+        <div data-testid="hero-accent-bar" aria-hidden="true" className="pointer-events-none absolute top-0 left-4 hidden h-0.5 w-10 overflow-hidden rounded-full dark:flex">
+          <span className="h-full w-[60%] bg-[var(--accent-blue)]" />
+          <span className="h-full w-[25%] bg-[var(--accent-sky)]" />
+          <span className="h-full w-[15%] bg-[var(--accent-yellow)]" />
+        </div>
         {/* 자산 성적표 미니 배지 — 성적표 화면이 기록해둔 최신 등급(재계산 없음)을 트로피+점수로
             압축 노출. hasRightSide(총자산/총부채 컬럼)와 자리가 겹치므로 그때는 생략(방어). */}
         {grade && !hasRightSide && onGradeClick && (
@@ -433,7 +444,7 @@ export function NetAssetSummaryBox({
             type="button"
             onClick={onGradeClick}
             aria-label={`자산 성적표 보기 — ${tierLabel(grade.tier)} ${grade.overall}점`}
-            className="absolute top-2 right-2 p-2 inline-flex items-center gap-1 sm:gap-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+            className="tap tap-ctl absolute top-2 right-2 p-2 inline-flex items-center gap-1 sm:gap-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           >
             <Trophy className={`size-4 sm:size-5 lg:size-6 ${TIER_STYLE[grade.tier].color} ${TIER_STYLE[grade.tier].shadow}`} strokeWidth={2} />
             <span className="text-sm md:text-base font-bold tabular-nums text-foreground">{grade.overall}</span>
@@ -475,7 +486,7 @@ export function NetAssetSummaryBox({
                       onClick={toggleCause}
                       aria-expanded={causeOpen}
                       aria-label="변동 원인 보기"
-                      className="ml-1 -my-2 p-2 text-muted-foreground hover:text-foreground"
+                      className="tap tap-icon ml-1 -my-2 p-2 text-muted-foreground hover:text-foreground"
                     >
                       <ChevronDown className={`size-3.5 transition-transform duration-200 ${causeOpen ? "rotate-180" : ""}`} />
                     </button>
@@ -520,7 +531,7 @@ export function NetAssetSummaryBox({
                         aria-controls="home-cause-panel"
                         aria-label={`변동 원인 펼치기, ${top.label} ${topText}${change.causes.length > 1 ? ` 외 ${change.causes.length - 1}개` : ""}${inlineMarket?.ready && inlineMarket.values[0] ? `, ${causeMarketText(inlineMarket.values[0])}` : ""}`}
                         onClick={() => { focusTo.current = "panel"; toggleCause(); }}
-                        className="@container relative flex min-h-5 w-full items-center gap-1.5 whitespace-nowrap py-2.5 text-left text-sm after:absolute after:-inset-x-4 after:inset-y-0 after:content-[''] active:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                        className="tap-row @container relative flex min-h-5 w-full items-center gap-1.5 whitespace-nowrap py-2.5 text-left text-sm after:absolute after:-inset-x-4 after:inset-y-0 after:content-[''] active:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
                       >
                         <span className="min-w-0 truncate text-sm text-foreground">{top.label}</span>
                         <span className={`shrink-0 text-sm font-semibold tabular-nums ${getProfitLossColor(top.amount)}`}>{topText}</span>
@@ -582,7 +593,7 @@ export function NetAssetSummaryBox({
                             focusTo.current = panelRef.current?.contains(document.activeElement) ? "line" : null;
                             toggleCause();
                           }}
-                          className="flex min-h-10 w-full items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                          className="tap-row flex min-h-10 w-full items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
                         >
                           접기
                           <ChevronUp aria-hidden className="size-4" />
@@ -609,7 +620,7 @@ export function NetAssetSummaryBox({
       </div>
 
       {visibleTabs.length > 1 && onSegmentClick && (
-        <div className="flex justify-center">
+        <div {...(staggerIn ? staggerAt(true, 1) : {})} className={staggerIn ? "flex justify-center stagger-in" : "flex justify-center"}>
           <InlineSelector
             value={activeTab}
             onChange={onSegmentClick}
@@ -627,6 +638,7 @@ export function NetAssetSummaryBox({
         onSegmentClick={onSegmentClick}
         screenshotMode={screenshotMode}
         showLegend={showLegend}
+        stagger={staggerIn ? 2 : undefined}
       />
     </div>
   );
@@ -804,7 +816,7 @@ export function WeekTrendCard({ snapshots }: { snapshots: DailyAssetSnapshot[] }
   return (
     <Root
       {...rootProps}
-      className={`block w-full rounded-lg bg-brand/[0.03] px-4 py-3 text-left space-y-2.5 ${clickable ? "transition-[background-color,scale] hover:bg-brand/[0.06] active:scale-[0.98]" : ""}`}
+      className={`block w-full rounded-lg bg-brand/[0.03] px-4 py-3 text-left space-y-2.5 ${clickable ? "hover:bg-brand/[0.06] tap tap-card" : ""}`}
     >
       <div className="flex w-full items-center gap-1.5">
         <p data-testid="home-week-title" className="text-sm font-semibold text-muted-foreground">{weekTrendTitle(snapshots)}</p>
@@ -852,7 +864,7 @@ function DrillDownRow({ children, onClick }: { children: ReactNode; onClick: () 
     <button
       type="button"
       onClick={onClick}
-      className="w-full flex items-center justify-between gap-2 text-left text-muted-foreground text-sm py-2.5 rounded-lg hover:text-foreground transition-colors active:scale-[0.99]"
+      className="w-full flex items-center justify-between gap-2 text-left text-muted-foreground text-sm py-2.5 rounded-lg hover:text-foreground transition-colors tap-row"
     >
       <span className="min-w-0 text-pretty">{children}</span>
       <ChevronRight className="size-4 shrink-0" />
@@ -894,8 +906,8 @@ export function DrillDownLinks({ links, onNavigate }: { links: DrillLink[]; onNa
           onClick={() => onNavigate(l.tab)}
           className={
             single
-              ? "w-full flex items-center justify-between gap-2 text-left text-muted-foreground text-sm py-2.5 rounded-md hover:text-foreground transition-[color,scale] active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring/50 outline-none"
-              : "inline-flex items-center gap-0.5 py-2.5 pr-2 last:pr-0 text-sm text-muted-foreground rounded-md hover:text-foreground transition-[color,scale] active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring/50 outline-none"
+              ? "w-full flex items-center justify-between gap-2 text-left text-muted-foreground text-sm py-2.5 rounded-md hover:text-foreground tap tap-btn focus-visible:ring-2 focus-visible:ring-ring/50 outline-none"
+              : "inline-flex items-center gap-0.5 py-2.5 pr-2 last:pr-0 text-sm text-muted-foreground rounded-md hover:text-foreground tap tap-btn focus-visible:ring-2 focus-visible:ring-ring/50 outline-none"
           }
         >
           <span className="min-w-0 text-pretty">
@@ -930,7 +942,15 @@ export function useDashboardTabs(activeDetailTab: string): { visibleTabs: Dashbo
   return { visibleTabs: TAB_META, resolvedTab };
 }
 
+// 5.238 #517 — 홈 카드 순차 진입(2~6번째 fade + 6px, 40ms 간격)은 앱 시작 후 첫 홈 1회만. 히어로(첫 카드)는 모션 없이 즉시(LCP 보호).
+// 모듈 변수라 탭 복귀·뒤로가기·재마운트에서는 재생하지 않고 새로고침하면 다시 1회(저장 0)
+let homeEntered = false;
+const staggerAt = (play: boolean, order: number): { className?: string; style?: React.CSSProperties } =>
+  play ? { className: "stagger-in", style: { "--i": Math.min(order, 5) } as React.CSSProperties } : {};
+
 export function Dashboard() {
+  const [staggerPlay] = useState(() => !homeEntered);
+  useEffect(() => { homeEntered = true; }, []);
   const [activeDetailTab, setActiveDetailTab] = useState("");
   const [nickname] = useNickname();
   const { assetData, getAssetSummary } = useAssetData();
@@ -944,7 +964,8 @@ export function Dashboard() {
   const market = useMarketEntryValue("daily", true, headerChange !== null);
   const marketLine = marketLineState({ hasHeaderChange: headerChange !== null, hasTickerStock: market.hasTickerStock, markets: market.markets });
   // 내 종목 오늘 줄(#246) — 누르면 상세·주식 목록(정렬 그대로)
-  const priceAsOf = usePriceAsOfLine(assetData.stocks, "주식 ");
+  // 홈은 평소 줄 없음, 시세 받기 실패 때만 `N종목 이전 시세`(#516) — 기준 시각 정본은 상세·주식 요약
+  const priceAsOf = homePriceAsOf(usePriceAsOfLine(assetData.stocks, "주식 "));
   const myStock = useMyStockToday(headerChange !== null, () => {
     track("feature_use", { category: "home_my_stock" });
     navigate({ type: "detail", tab: "stocks" });
@@ -997,7 +1018,7 @@ export function Dashboard() {
   const resolvedTab = composeKind ? "all" : tabs.resolvedTab;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-500">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {/* ── 자산 분포 카드 (통합) ── */}
       <Card className={`lg:col-span-2 gap-2 ${ASSET_THEME.contentCard}`}>
         <CardContent className={`pb-2 overflow-hidden ${ASSET_THEME.contentPad}`}>
@@ -1029,10 +1050,11 @@ export function Dashboard() {
                   }}
                   myStock={myStock}
                   priceAsOf={priceAsOf}
+                  staggerIn={staggerPlay}
                 />
 
                 {/* col-2: 세부 분포 탭 콘텐츠 */}
-                <div>
+                <div {...staggerAt(staggerPlay, 3)}>
                   <TabsContent value="all" className="mt-0 space-y-5 lg:pt-0 pt-2">
                     <DailyNetAssetTrend />
                   </TabsContent>
@@ -1089,7 +1111,7 @@ export function Dashboard() {
           1개만 노출. 전부 조건 미충족이면 스스로 null을 반환한다.
           첫 저장 당일(headerChange null — 지수 종가 줄 억제와 같은 판정)은 박스를 마운트하지 않는다(5.202 #420: 첫 홈은 내 홈만) ── */}
       {headerChange !== null && (
-        <div className="lg:col-span-2 empty:hidden">
+        <div {...(staggerPlay ? staggerAt(staggerPlay, 4) : {})} className={`lg:col-span-2 empty:hidden${staggerPlay ? " stagger-in" : ""}`}>
           <HomeTipBox marketLine={marketLine} />
         </div>
       )}

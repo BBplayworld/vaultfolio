@@ -1,5 +1,6 @@
 "use client";
 
+import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ResyncTxWarning } from "../resync-tx-warning";
 import { lastRefreshedAt } from "@/lib/asset/asset-refresh-status";
 import { shouldWarnTxAfterResync } from "@/lib/asset/balance-edits";
@@ -13,7 +14,8 @@ import { z } from "zod";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
@@ -35,6 +37,7 @@ import { dividendQueryOptions } from "@/lib/finance/dividend-client";
 import { latestPaidPayout, payoutMonthDay } from "@/lib/finance/dividend-calc";
 import { dividendDateQueryArgs } from "../../../views/activity/use-dividend-data";
 import { brokerCashDefault, nextAutoCash } from "@/lib/asset/broker-totals";
+import { LAYER_ACTION_DARK } from "@/config/theme";
 
 const cashTxFormSchema = z.object({
   cashId: z.string().min(1, "계좌를 선택해주세요"),
@@ -50,7 +53,7 @@ type CashTxFormValues = z.infer<typeof cashTxFormSchema>;
 
 // 종목 칸의 '선택 안 함' 값(Radix Select는 빈 문자열 값을 받지 않는다)
 const NO_STOCK = "none";
-const KIND_BOX = "flex flex-row items-center gap-2 rounded-lg bg-muted/40 dark:bg-muted/20 p-3";
+const KIND_BOX = `flex flex-row items-center gap-2 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`;
 const KIND_LABEL = "flex min-h-10 min-w-0 flex-1 cursor-pointer flex-col justify-center leading-none";
 const KIND_HELP = "mt-0.5 block text-sm leading-snug text-muted-foreground break-keep text-pretty";
 // 정기 상자 도움말 2종 — 배당을 켜면 OFF 문구로 바뀐다(보이지 않는 쪽은 자리만 잡는다)
@@ -249,6 +252,7 @@ export function CashTxInput() {
       : addCashTransaction(tx, tag);
     if (ok) {
       track("transaction_save", { asset_type: "cash", method: "manual", result: tx.reflected ? "reflected" : "unreflected" });
+      markCategoryRefreshed("cash", { notify: false });
       // 지표(#329): 배당 입금 기록 — category만(금액·종목·계좌 미전송)
       if (tag) track("feature_use", { category: "cash_dividend" });
       toast.success(tag ? "배당 입금을 기록했어요" : tx.type === "deposit" ? "입금을 기록했어요" : "출금을 기록했어요");
@@ -260,8 +264,9 @@ export function CashTxInput() {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) resetAndClose(); }}>
-      <DialogContent
-        className="sm:max-w-md max-h-[90vh] overflow-y-auto touch-pan-y"
+      <ModalShell
+        title="입출금 기록"
+        className="sm:max-w-md"
         onCloseAutoFocus={(e) => {
           const opener = openerRef.current;
           openerRef.current = null;
@@ -270,9 +275,6 @@ export function CashTxInput() {
           opener.focus({ preventScroll: true });
         }}
       >
-        <DialogHeader>
-          <DialogTitle>입출금 기록</DialogTitle>
-        </DialogHeader>
 
         {!dupPending && (
           <Form {...form}>
@@ -301,7 +303,7 @@ export function CashTxInput() {
                   <div className="min-h-0 overflow-hidden">
                     <div className={lockedCash ? "pt-0" : "pt-4"}>
                       {selectedCash && (
-                        <div data-testid="cash-tx-account-summary" className="flex items-center gap-2 rounded-lg bg-muted/50 dark:bg-muted/40 px-3 py-2 text-sm">
+                        <div data-testid="cash-tx-account-summary" className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} px-3 py-2 text-sm`}>
                           <span className="font-medium truncate">{selectedCash.name}</span>
                           <span className="ml-auto text-muted-foreground shrink-0">잔액 {formatCurrencyDisplay(selectedCash.balance, selectedCash.currency)}</span>
                         </div>
@@ -368,7 +370,7 @@ export function CashTxInput() {
                       </span>
                     </label>
                   </div>
-                  <div className="rounded-lg bg-muted/40 dark:bg-muted/20 p-3">
+                  <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`}>
                     <div className="flex flex-row items-center gap-2">
                       <Checkbox
                         id="cash-tx-dividend"
@@ -477,7 +479,7 @@ export function CashTxInput() {
                 control={form.control}
                 name="reflected"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 dark:bg-muted/20 p-3">
+                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`}>
                     <FormControl><Checkbox checked={field.value} onCheckedChange={(v) => { setAnswered(true); field.onChange(v); }} aria-describedby={warnResync ? "cash-tx-resync-warning-text" : undefined} /></FormControl>
                     <div className="leading-none">
                       <FormLabel className="text-sm font-medium cursor-pointer">현재 잔액에 즉시 반영</FormLabel>
@@ -496,7 +498,7 @@ export function CashTxInput() {
               />
 
               {reflected && selectedCash && form.watch("amount") > 0 && (
-                <div className="rounded-lg bg-muted/40 dark:bg-muted/25 p-3 text-sm">
+                <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 text-sm`}>
                   <p className="text-muted-foreground">반영 후 예상 잔액</p>
                   <p className="tabular-nums mt-0.5">
                     <span className="text-muted-foreground">{formatCurrencyDisplay(selectedCash.balance, selectedCash.currency)}</span>
@@ -506,10 +508,10 @@ export function CashTxInput() {
                 </div>
               )}
 
-              <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <ModalFooter>
                 <Button type="submit" variant="brand">{txType === "deposit" ? "입금 기록" : "출금 기록"}</Button>
                 <Button type="button" variant="secondary" onClick={resetAndClose}>취소</Button>
-              </DialogFooter>
+              </ModalFooter>
             </form>
           </Form>
         )}
@@ -527,14 +529,14 @@ export function CashTxInput() {
                 <span className="whitespace-nowrap"><DotLead />{formatCurrencyDisplay(dupPending.tx.amount, dupPending.tx.currency)}</span>
               </p>
             </div>
-            <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <ModalFooter>
               <Button type="button" variant="brand" onClick={() => { setDupPending(null); toast.success("기존 기록을 그대로 뒀어요"); resetAndClose(); }}>기존 유지</Button>
               <Button type="button" variant="secondary" onClick={() => { if (dupPending) commit(dupPending.tx, dupPending.cash, dupPending.tag); }}>새로 추가</Button>
               <Button type="button" variant="secondary" onClick={() => setDupPending(null)}>취소</Button>
-            </DialogFooter>
+            </ModalFooter>
           </div>
         )}
-      </DialogContent>
+      </ModalShell>
     </Dialog>
   );
 }

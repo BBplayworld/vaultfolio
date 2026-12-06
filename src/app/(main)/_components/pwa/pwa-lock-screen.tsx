@@ -62,6 +62,9 @@ function KeypadKey({
  * 오버레이 스크롤 컨테이너화로 오히려 고정 회귀를 만든 이력이 있다.
  * 자체 숫자패드는 원인이 무엇이든 그 경합 자체가 성립하지 않게 한다. 물리 키보드는 window keydown으로 받는다.
  */
+// 입력된 PIN 점 색(다크 한정 장식) — 파랑·노랑·빨강·하늘, 값은 globals.css --accent-*
+const PIN_DOT_COLORS = ["dark:bg-[var(--accent-blue)]", "dark:bg-[var(--accent-yellow)]", "dark:bg-[var(--accent-red)]", "dark:bg-[var(--accent-sky)]"];
+
 export function PwaLockScreen() {
   const { unlockAndLoad } = useAssetData();
   const [locked, setLocked] = useState(false);
@@ -147,7 +150,15 @@ export function PwaLockScreen() {
       {/* my-auto: 여유가 있으면 세로 중앙, 넘치면 위쪽이 잘리지 않고 아래로 스크롤(safe center) */}
       <div data-testid="lock-content" className="my-auto flex shrink-0 flex-col items-center gap-8 pt-6 pb-8 [@media(max-height:620px)]:gap-4 [@media(max-height:620px)]:pb-6">
       <div className="flex flex-col items-center gap-3">
-        <Lock data-testid="lock-icon" aria-hidden className="size-8 text-foreground" strokeWidth={1.75} />
+        {/* 다크: 44px 그릇에 단색 링(파랑·노랑·빨강 각 1/3, 장식). 라이트는 현행 그대로(32px 아이콘만) */}
+        <span data-testid="lock-ring" aria-hidden className="relative grid size-8 place-items-center dark:size-11">
+          <svg viewBox="0 0 44 44" className="absolute inset-0 hidden -rotate-90 dark:block" fill="none" strokeWidth={2}>
+            <circle cx="22" cy="22" r="21" strokeDasharray="43.98 87.96" strokeDashoffset="0" stroke="var(--accent-blue)" />
+            <circle cx="22" cy="22" r="21" strokeDasharray="43.98 87.96" strokeDashoffset="-43.98" stroke="var(--accent-yellow)" />
+            <circle cx="22" cy="22" r="21" strokeDasharray="43.98 87.96" strokeDashoffset="-87.96" stroke="var(--accent-red)" />
+          </svg>
+          <Lock data-testid="lock-icon" className="size-8 text-foreground" strokeWidth={1.75} />
+        </span>
         <h1 className="text-lg font-bold">시크릿에셋</h1>
         <p className="text-sm text-muted-foreground">PIN을 입력해주세요</p>
       </div>
@@ -160,7 +171,7 @@ export function PwaLockScreen() {
             className={cn(
               // 전환 없음 — 누르는 즉시 채워져야 반응이 빠르게 읽힌다
               "size-3.5 rounded-full",
-              i < pin.length ? "bg-foreground" : "bg-muted-foreground/30",
+              i < pin.length ? cn("bg-foreground", PIN_DOT_COLORS[i]) : "bg-muted-foreground/30",
             )}
           />
         ))}

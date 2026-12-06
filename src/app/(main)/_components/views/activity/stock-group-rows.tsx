@@ -67,7 +67,7 @@ export function StockGroupRows<T extends OrderableRow>({ items, renderRow, activ
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((v) => !v)}
-          className={`flex min-h-10 w-full items-center gap-2 px-4 text-left text-sm outline-none hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150${open ? " border-t" : ""}`}
+          className={`tap-row flex min-h-10 w-full items-center gap-2 px-4 text-left text-sm outline-none hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150${open ? " border-t" : ""}`}
         >
           <span className="min-w-0 flex-1 text-muted-foreground">{open ? "접기" : `외 ${rest.length}개`}</span>
           {!open && restHasRef && (

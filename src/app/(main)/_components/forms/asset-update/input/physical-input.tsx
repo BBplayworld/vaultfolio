@@ -13,7 +13,8 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { countAssets, trackAssetSave } from "@/lib/analytics/ga";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
@@ -178,12 +179,12 @@ function PhysicalForm({ editData, onClose }: { editData?: PhysicalAsset; onClose
           )}
         />
 
-        <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <ModalFooter>
           <Button type="submit" variant="brand" disabled={isSubmitting} data-testid="physical-submit">
             {isSubmitting ? <Loader2 className="size-4 animate-spin" /> : editData ? "수정" : "저장"}
           </Button>
           <Button type="button" variant="outline" onClick={onClose}>취소</Button>
-        </DialogFooter>
+        </ModalFooter>
       </form>
     </Form>
   );
@@ -216,13 +217,9 @@ export function PhysicalInput() {
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={(o) => { setIsDialogOpen(o); if (!o) setEditingItem(undefined); }}>
-      <DialogContent onCloseAutoFocus={returnFocus} className="max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 focus-visible:ring-0">
-        <DialogHeader>
-          <DialogTitle>{editingItem ? "실물 자산 수정" : "실물 자산 추가"}</DialogTitle>
-          <DialogDescription>금, 은, 귀금속처럼 직접 보관하는 자산을 평가액으로 기록해요.</DialogDescription>
-        </DialogHeader>
+      <ModalShell title={editingItem ? "실물 자산 수정" : "실물 자산 추가"} description="금, 은, 귀금속처럼 직접 보관하는 자산을 평가액으로 기록해요." onCloseAutoFocus={returnFocus} className="outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 focus-visible:ring-0">
         <PhysicalForm key={editingItem?.id ?? "new"} editData={editingItem} onClose={handleDialogClose} />
-      </DialogContent>
+      </ModalShell>
     </Dialog>
   );
 }

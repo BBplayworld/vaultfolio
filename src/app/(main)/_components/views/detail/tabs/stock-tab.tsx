@@ -147,7 +147,7 @@ function CurrencyGainHint({ value, formatter }: { value: number; formatter: (v: 
           aria-label="환차손익 보기"
           onPointerEnter={(e) => { if (e.pointerType === "mouse") setOpen(true); }}
           onPointerLeave={(e) => { if (e.pointerType === "mouse") setOpen(false); }}
-          className="text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 transition-colors outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+          className="tap tap-icon text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 transition-colors outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
         >
           <Globe className="size-3.5" />
         </button>
@@ -732,7 +732,7 @@ function SubStockCard({ stock, idx, onDelete, exchangeRates, totalValue, onViewT
       <div data-testid="detail-sub-tile" className={ASSET_THEME.subCard}>
         <div className={`flex items-center gap-1 sm:gap-2 px-1.5 sm:px-3 py-2 ${ASSET_THEME.subCardHeader}`}>
           <CollapsibleTrigger asChild>
-            <button className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 text-left">
+            <button className="tap-row flex items-center gap-2 sm:gap-3 flex-1 min-w-0 text-left">
               <ChevronDown className={`size-3.5 sm:size-4 text-muted-foreground flex-shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
               <div className={`${ASSET_THEME.cardInfoLeft} min-w-0`}>
                 <div className={ASSET_THEME.cardInfoTitle}>

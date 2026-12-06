@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Home, PieChart, TrendingUp, PlusCircle } from "lucide-react";
+import { Home, PieChart, TrendingUp, PlusCircle, type LucideIcon } from "lucide-react";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
 import { useAssetNavigation } from "../layout/navigation/navigation-context";
 import { useAssetData } from "@/contexts/asset-data-context";
@@ -22,6 +22,41 @@ const NAV_ITEMS: NavItem[] = [
   { id: "activity", label: "성과", icon: TrendingUp },
 ];
 
+// 5.238 #516 — 모바일 알약 활성 칸 채움(lucide는 filled 세트가 없다): outline 위에 같은 모양 brand 채움 레이어를 겹치고,
+// 정적 clipPath(아이콘 안쪽 모양) 안에서 색 사각형이 아래→위로 차오른다(globals.css .nav-rise, transform만). 홈 문은 evenodd 구멍.
+const FILL_CLIP_PATHS = {
+  home: ["M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 21v-8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v8z"],
+  detail: ["M21.21 15.89A10 10 0 1 1 8 2.83L12 12z", "M22 12A10 10 0 0 0 12 2v10z"],
+  activity: ["M2 17L8.5 10.5L13.5 15.5L22 7V20H2z"],
+} as const;
+
+function NavFillClipDefs() {
+  return (
+    <svg width="0" height="0" className="absolute" aria-hidden focusable="false">
+      <defs>
+        {(Object.keys(FILL_CLIP_PATHS) as (keyof typeof FILL_CLIP_PATHS)[]).map((k) => (
+          <clipPath key={k} id={`nav-clip-${k}`}>
+            {FILL_CLIP_PATHS[k].map((d) => <path key={d} d={d} clipRule="evenodd" />)}
+          </clipPath>
+        ))}
+      </defs>
+    </svg>
+  );
+}
+
+function NavFillIcon({ id, Icon }: { id: keyof typeof FILL_CLIP_PATHS; Icon: LucideIcon }) {
+  return (
+    <>
+      <Icon className="col-start-1 row-start-1 size-6" strokeWidth={2} />
+      <svg viewBox="0 0 24 24" aria-hidden className="pointer-events-none col-start-1 row-start-1 size-6 overflow-visible">
+        <g clipPath={`url(#nav-clip-${id})`}>
+          <rect className="nav-rise fill-brand" x={-1} y={-1} width={26} height={26} />
+        </g>
+      </svg>
+    </>
+  );
+}
+
 // 현재 1차 영역 — PC 브라우저 1280+ 머리 1차 내비(primary-area-nav.tsx, #406)도 같은 판정을 쓴다
 export function getActiveId(viewType: string): "home" | "detail" | "activity" | null {
   if (viewType === "home") return "home";
@@ -35,6 +70,10 @@ export function BottomNav() {
   const { view, navigate } = useAssetNavigation();
   const { assetData, isSharePending } = useAssetData();
   const [mounted, setMounted] = useState(false);
+  // 5.238 #514: 알약 스타일은 모바일(비 PC)만 — PC 상단 내비는 b56cf87 클래스·렌더 그대로
+  const [isPc, setIsPc] = useState(false);
+  // 5.238 #516: 탭으로 활성이 바뀐 칸만 bounce 1회(첫 렌더·같은 칸 재탭·뒤로가기 전환 제외) — animationend로 해제
+  const [popId, setPopId] = useState<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -42,6 +81,7 @@ export function BottomNav() {
       const userAgent = window.navigator.userAgent.toLowerCase();
       const isMobile = /iphone|ipad|ipod|android|webos|blackberry|iemobile|opera mini/i.test(userAgent);
       document.documentElement.setAttribute("data-device", isMobile ? "mobile" : "pc");
+      setIsPc(!isMobile);
     }
   }, []);
 
@@ -61,6 +101,7 @@ export function BottomNav() {
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
       navigator.vibrate(8);
     }
+    if (id !== "update" && id !== activeId) setPopId(id);
     switch (id) {
       case "home":
         navigate({ type: "home" });
@@ -79,7 +120,8 @@ export function BottomNav() {
 
   return (
     <nav data-testid="bottom-nav" className="pwa-nav-container fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-md border-t border-border" style={{ zIndex: Z_LAYER.nav }}>
-        <div className={`grid items-center ${isTrialMode() ? "grid-cols-3" : "grid-cols-4"} px-2 pt-2 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))]`}>
+        {!isPc && <NavFillClipDefs />}
+        <div className={`grid items-center ${isTrialMode() ? "grid-cols-3" : "grid-cols-4"} px-2${isPc ? " pt-2 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))]" : ""}`}>
           {/* 체험 모드(#59): 업데이트(등록) 숨김 — 홈·상세·성과 3칸 */}
           {(isTrialMode() ? NAV_ITEMS.filter(({ id }) => id !== "update") : NAV_ITEMS).map(({ id, label, icon: Icon }) => {
             const isActive = id === activeId;
@@ -91,7 +133,9 @@ export function BottomNav() {
                 key={id}
                 type="button"
                 onClick={() => handleTap(id)}
-                className="flex flex-col items-center justify-center gap-0.5 w-full min-h-[44px] py-1.5 select-none transition-transform duration-100 active:scale-95 [-webkit-tap-highlight-color:transparent]"
+                className={isPc
+                  ? "flex flex-col items-center justify-center gap-0.5 w-full min-h-[44px] py-1.5 select-none transition-transform duration-100 active:scale-95 [-webkit-tap-highlight-color:transparent]"
+                  : `flex flex-col items-center justify-center gap-0.5 w-full h-full min-h-[44px] rounded-[26px] select-none nav-press motion-reduce:transition-none [-webkit-tap-highlight-color:transparent] ${isActive && !isAction ? "bg-foreground/[0.06] ring-1 ring-inset ring-foreground/[0.06]" : ""}`}
                 style={{ touchAction: "manipulation" }}
                 aria-label={label}
                 aria-current={isActive ? "page" : undefined}
@@ -99,27 +143,37 @@ export function BottomNav() {
               >
                 {isCenter ? (
                   <div
-                    className="flex items-center justify-center size-8 -mt-1 rounded-lg text-white"
+                    className={isPc ? "flex items-center justify-center size-8 -mt-1 rounded-lg text-white" : "flex items-center justify-center size-8 rounded-[10px] text-white"}
                     style={{ backgroundColor: MAIN_PALETTE[0] }}
                   >
-                    <Icon className="size-5" />
+                    <Icon className={isPc ? "size-5" : "size-6"} />
                   </div>
                 ) : (
-                  <span className="flex h-7 w-12 items-center justify-center">
-                    <Icon
-                      className="size-5 transition-colors"
+                  isPc ? (
+                    <span className="flex h-7 w-12 items-center justify-center">
+                      <Icon
+                        className="size-5 transition-colors"
+                        style={isActive ? { color: MAIN_PALETTE[0] } : undefined}
+                        strokeWidth={isActive ? 2.5 : 2}
+                      />
+                    </span>
+                  ) : (
+                    <span
+                      className={`grid size-8 place-items-center motion-safe:transition-[color] ${popId === id ? "nav-pop" : ""} ${isActive ? "" : "text-muted-foreground"}`}
                       style={isActive ? { color: MAIN_PALETTE[0] } : undefined}
-                      strokeWidth={isActive ? 2.5 : 2}
-                    />
-                  </span>
+                      onAnimationEnd={() => setPopId(null)}
+                    >
+                      <NavFillIcon id={id as keyof typeof FILL_CLIP_PATHS} Icon={Icon} />
+                    </span>
+                  )
                 )}
                 <span
                   className={`text-2xs leading-tight ${
                     isActive && !isAction
-                      ? "font-semibold"
+                      ? isPc ? "font-semibold" : "font-semibold text-foreground"
                       : "font-medium text-muted-foreground"
                   }`}
-                  style={isActive && !isAction ? { color: MAIN_PALETTE[0] } : undefined}
+                  style={isActive && !isAction && isPc ? { color: MAIN_PALETTE[0] } : undefined}
                 >
                   {label}
                 </span>

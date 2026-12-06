@@ -178,12 +178,20 @@ export function getBackLabel(view: AssetView, stockPageOrigin?: "stocks" | "mark
   return view.type === "detail" ? "상세" : "성과";
 }
 
+// 5.238 #517 — 화면 전환 종류(메모리 상태, 저장 0). push = 버튼·탭으로 앞으로 이동 → fade + 6px 진입, back = 뒤로(back()·popstate), none = 첫 로드·같은 화면 재진입 → 모션 0
+export type NavKind = "push" | "back" | "none";
+export function resolveNavKind(from: AssetView, to: AssetView, isBack: boolean): NavKind {
+  if (isBack) return "back";
+  return toHash(from) === toHash(to) ? "none" : "push";
+}
+
 type NavCtx = {
   view: AssetView;
   // 두 번째 인자(이동 출처)는 호출부 호환용 — GA 전송에는 쓰지 않는다(4.41)
   navigate: (v: AssetView, navSource?: "tap" | "swipe" | "back") => void;
   back: () => void;
   slideDir: SlideDir;
+  navKind?: NavKind; // 화면 전환 종류(#517) — 목(mock) 호환을 위해 선택값
 };
 
 const NavigationContext = createContext<NavCtx | null>(null);
@@ -242,6 +250,8 @@ function shouldIgnoreSwipe(element: HTMLElement | null): boolean {
 export function NavigationProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<AssetView>({ type: "home" });
   const [slideDir, setSlideDir] = useState<SlideDir>(null);
+  const [navKind, setNavKind] = useState<NavKind>("none");
+  const backingRef = useRef(false); // back() 실행 중 호출된 navigate는 뒤로로 취급(#517)
 
   const viewRef = useRef<AssetView>(view); // navigate에서 stale 없이 직전 view 참조
   const startXRef = useRef(0);
@@ -291,6 +301,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
         window.history.replaceState(null, "", toHash(next));
       }
       setSlideDir(computeSlideDir(viewRef.current, next));
+      setNavKind("back");
       viewRef.current = next;
       setView(next);
       scrollPastHeader();
@@ -300,7 +311,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const navigate = useCallback((v: AssetView) => {
+  const navigate = useCallback((v: AssetView, navSource?: "tap" | "swipe" | "back") => {
     const hash = toHash(v);
     if (v.type === "activity" && v.tab === "change-market") marketCompareEnteredInApp = true;
     reportEnteredFromDetail = reportEntryFromDetail(viewRef.current, v, reportEnteredFromDetail);
@@ -313,6 +324,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
       navigator.vibrate(8);
     }
     setSlideDir(computeSlideDir(viewRef.current, v));
+    setNavKind(resolveNavKind(viewRef.current, v, backingRef.current || navSource === "back"));
     viewRef.current = v;
     setView(v);
     // 페이지 이동 시 항상 최상단
@@ -396,7 +408,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
 
   // 뒤로가기: drill-down 1단계만 복귀.
   // 성과/상세 하위 영역 → 해당 허브, 허브 → 홈
-  const back = useCallback(() => {
+  const backImpl = useCallback(() => {
     if (view.type === "settings" || view.type === "tax") {
       // settings·tax는 pushState로 진입하므로 pop으로 복귀 (tax는 홈·더보기 양쪽에서 진입 가능)
       if (typeof window !== "undefined" && window.history.length > 1) {
@@ -485,9 +497,14 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     }
     navigate({ type: "home" });
   }, [navigate, view]);
+  // 뒤로 실행 중 navigate는 navKind "back"(뒤로가기는 진입 모션 0, #517)
+  const back = useCallback(() => {
+    backingRef.current = true;
+    try { backImpl(); } finally { backingRef.current = false; }
+  }, [backImpl]);
 
   return (
-    <NavigationContext.Provider value={{ view, navigate, back, slideDir }}>
+    <NavigationContext.Provider value={{ view, navigate, back, slideDir, navKind }}>
       {children}
     </NavigationContext.Provider>
   );

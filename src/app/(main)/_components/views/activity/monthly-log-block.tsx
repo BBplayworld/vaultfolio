@@ -96,7 +96,7 @@ function KindsRow({ row, prev, change, columns }: { row: RecordedRow; prev?: Rec
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className="-mx-2 flex min-h-10 w-[calc(100%+1rem)] items-center justify-between gap-2 rounded-lg px-2 text-left text-sm text-muted-foreground outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150"
+        className="tap-row -mx-2 flex min-h-10 w-[calc(100%+1rem)] items-center justify-between gap-2 rounded-lg px-2 text-left text-sm text-muted-foreground outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150"
       >
         종류별 보기
         <ChevronDown aria-hidden className={`size-4 motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />

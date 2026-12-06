@@ -10,14 +10,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import {
   Form,
   FormControl,
@@ -324,7 +318,7 @@ function CryptoForm({ editData, onClose }: CryptoFormProps) {
           )}
         />
 
-        <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <ModalFooter>
           <Button type="submit"
             variant="brand"
             disabled={isSubmitting}>
@@ -333,7 +327,7 @@ function CryptoForm({ editData, onClose }: CryptoFormProps) {
           <Button type="button" variant="secondary" onClick={onClose}>
             취소
           </Button>
-        </DialogFooter>
+        </ModalFooter>
       </form>
     </Form>
   );
@@ -390,15 +384,9 @@ export function CryptoInput() {
         <CryptoScreenshotImport open={isScreenshotOpen} onOpenChange={setIsScreenshotOpen} />
       )}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent onCloseAutoFocus={returnFocus} className="max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y">
-          <DialogHeader>
-            <DialogTitle>{editingItem ? "암호화폐 수정" : "암호화폐 추가"}</DialogTitle>
-            <DialogDescription>
-              {editingItem ? "암호화폐 정보를 수정합니다." : "새로운 암호화폐 자산을 추가합니다."}
-            </DialogDescription>
-          </DialogHeader>
+        <ModalShell title={editingItem ? "암호화폐 수정" : "암호화폐 추가"} description={editingItem ? "암호화폐 정보를 수정합니다." : "새로운 암호화폐 자산을 추가합니다."} onCloseAutoFocus={returnFocus} >
           <CryptoForm editData={editingItem} onClose={handleDialogClose} />
-        </DialogContent>
+        </ModalShell>
       </Dialog>
     </>
   );

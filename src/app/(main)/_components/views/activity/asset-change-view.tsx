@@ -81,7 +81,7 @@ export function AssetChangeView({ init }: { init?: ChangeInit }) {
   );
 
   return (
-    <div className={`flex flex-col gap-3 sm:gap-4 ${ASSET_THEME.contentPad} motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-500`}>
+    <div className={`flex flex-col gap-3 sm:gap-4 ${ASSET_THEME.contentPad}`}>
       <div className="flex h-11 items-center justify-between gap-3">
         <h2 className={PAGE_TITLE}>자산 변화</h2>
         <InlineSelector fullWidth value={scope} onChange={changeScope} options={SCOPES} ariaLabel="범위 선택" className="w-[164px] md:w-[176px] xl:w-[188px] shrink-0" />

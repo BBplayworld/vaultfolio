@@ -3,10 +3,10 @@
 import { IdCard, ChevronLeft, MoreHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BrandLockup } from "@/components/brand-lockup";
-import { MAIN_PALETTE } from "@/config/theme";
 import { cn } from "@/lib/utils";
 import { useAssetData } from "@/contexts/asset-data-context";
-import { HEADER_ENTRY_BTN_BRAND, HEADER_ICON_BTN } from "./menu-styles";
+import { ShareCardIcon } from "./share-card-icon";
+import { HEADER_ENTRY_BTN_BRAND, HEADER_ENTRY_BTN_GHOST, HEADER_ICON_BTN } from "./menu-styles";
 import { ShareScreenshotDialog } from "./share/share-menu";
 import { recordVisit } from "@/lib/feature-usage";
 import { useAssetNavigation, getBackLabel, isReportEnteredFromDetail } from "../layout/navigation/navigation-context";
@@ -71,7 +71,7 @@ function ShareScreenshotButton() {
         data-tutorial="tutorial-screenshot-btn"
         data-testid="top-bar-share-card"
       >
-        <IdCard className="size-5 sm:size-6" />
+        <ShareCardIcon />
       </button>
       <ShareScreenshotDialog open={open} onOpenChange={setOpen} initialVariant={initialVariant} />
     </>
@@ -84,13 +84,12 @@ function MoreButton() {
     <button
       type="button"
       onClick={() => navigate({ type: "more" })}
-      className={`${ICON_BTN} border-none text-white`}
-      style={{ backgroundColor: MAIN_PALETTE[11] }}
+      className={`${ICON_BTN} ${HEADER_ENTRY_BTN_GHOST}`}
       aria-label="더보기"
       title="더보기"
       id="tool-menu-trigger"
     >
-      <MoreHorizontal className="size-5 sm:size-6" />
+      <MoreHorizontal className="size-6" />
     </button>
   );
 }
@@ -158,7 +157,7 @@ export function TopBar() {
             onClick={back}
             aria-label="뒤로가기"
             data-testid="top-bar-back"
-            className={`inline-flex items-center gap-1.5 sm:gap-2 -ml-1 sm:-ml-2 px-1.5 sm:px-2 py-1 rounded-md hover:bg-muted transition-colors min-w-0 min-h-10${hideBack ? " pwa-only-action" : ""}`}
+            className={`tap tap-btn inline-flex items-center gap-1.5 sm:gap-2 -ml-1 sm:-ml-2 px-1.5 sm:px-2 py-1 rounded-md hover:bg-muted transition-colors min-w-0 min-h-10${hideBack ? " pwa-only-action" : ""}`}
           >
             <ChevronLeft className="size-6 sm:size-7 shrink-0" />
             <span className="text-base font-semibold truncate">{title}</span>

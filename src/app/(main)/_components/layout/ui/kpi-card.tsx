@@ -45,7 +45,7 @@ export function KpiCard({ icon: Icon, title, description, primary, secondary, on
       <Card
         onClick={onClick}
         data-tutorial={dataTutorial}
-        className="cursor-pointer p-4 sm:p-5 hover:bg-accent/50 active:scale-[0.98] transition-[color,background-color,box-shadow,transform] duration-150 ease-out dark:shadow-xs dark:border-0"
+        className="cursor-pointer p-4 sm:p-5 hover:bg-accent/50 tap tap-card duration-150 ease-out dark:shadow-xs dark:border-0"
       >
         {head}
       </Card>

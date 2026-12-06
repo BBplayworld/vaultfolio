@@ -4,6 +4,34 @@
 
 ---
 
+## 2026-12-06 (5.238)
+### 앱 전체 인터랙션 (#517, 규칙 단일 출처 `interaction.md`)
+- 누름 등급 `.tap`(G1 .88/.90/.86·G2 .92·G3 .975·G4 눌림 면) + 복귀 300ms 스프링. `Button`은 `transition-[…transform]`이 `scale`을 전환 대상에 넣지 못해 눌림·복귀가 스냅이었음을 확인하고 공용 수정(238+아이콘 28 자동). Checkbox 체크 스프링·Switch thumb 스프링·scaleX 1.18·아코디언 chevron/fade·Select 트리거
+- G2 버튼 누름 .94→.92(대표 결정, `--tap` 값만)
+- 대화상자 .94 280ms·시트 360/240ms·Popover 180ms. 직접 `active:scale-[.96/.98/.99]` 31파일 치환(잔존 0), 카드 G3, 행·raw `<button>` 96곳 G4. `transition-all` 소스 0
+- 화면 영역: `navKind`(push/back/none, 저장 0)로 앞으로 이동만 fade+6px 280ms(`ENTER_VIEW`), 홈 카드 2~6번째 stagger 40ms 세션 1회. 금액 숫자 불가침(카운트업 없음)
+- #517 후속(qa 1회차): 진입 애니메이션 fill-mode both→backwards(fixed 기준 박스 회귀), 소형 버튼 tap-icon·둥근 눌림 면, 레거시 active:scale 잔존 0, raw button 36곳 G1~G3 상향, 홈 stagger에 분포 블록 추가(순서 1~4)
+- #516 qa 수정: 라이트 세그먼트 언더라인 추가, 소형(<32px) 언더라인 간격, 하단 4칸 아이콘 래퍼 32px, 상단 눌림 면 :active 우선, 선택 pop 글자 span 한정
+### 폴리시 라운드 (#516, 다크 세그먼트 C안·상단 I-1·하단 알약 모션·홈 종가 줄)
+- 세그먼트: 선택 칸 다크 = foreground 10% 면 + brand 2×16 언더라인(#515 brand ring 대체, 트랙 대비 ≥3:1 vitest). `InlineSelector` 이동 언더라인·누름 .92·글자 pop. 라이트도 언더라인 추가(면 유지, #516 qa)
+- 상단: 더보기·설치·인증카드 박스 제거, 아이콘 24px만(인증카드 brand·나머지 foreground 70%), 누름 때 원형 면·scale .88·인증카드 채움. `HEADER_GHOST_DARK` 폐지
+- 하단 알약(모바일 설치 앱): 칸 누름 .87·활성 bounce 1.22·outline→filled 차오름·아이콘 24px. PC 상단 내비 diff 0
+- 홈: `주식 12/4 종가` 줄 평소 제거, 시세 받기 실패 `N종목 이전 시세`만 남김(`homePriceAsOf`). 저장·서버 변경 0
+### 하단 메뉴 플로팅 알약 (#514, 설치 앱 한정)
+- 모바일 설치 앱 하단 4칸을 플로팅 알약으로(칸·순서·라벨 불변). 본문 하단 여백 6.75→7.5rem, scroll-to-top 7→8rem+safe, 토스트 오프셋 알약 상단+12px. 브라우저 FAB 바·PC 상단 내비 diff 0
+### 자산 업데이트 1단계 — 매수·매도 상단 이동·입력/가져오기 창 공용 셸 (issue-5.238, #509, risk:medium)
+- 공용 셸 `ModalShell`·`ModalFooter`(`components/ui/modal-shell.tsx`) 추가. 입력 10종 + 스크린샷 가져오기 6종을 머리 고정(제목·닫기 X 40×40)·본문만 스크롤·푸터 sticky(버튼 40px, 저장 `type=submit` 유지)·높이 `calc(100dvh-48px)` 이하로 통일. 하단 인셋 `var(--sa-bottom, env(safe-area-inset-bottom))`. `dialog.tsx` 기본값 diff 0
+- FAB 시트: 하단 sticky 거래 푸터 삭제, 보유 직행 목록 위에 `매수·매도 기록` 블록(칩 `주식·코인·현금·대출` 40px, 기존 거래 단계 행과 같은 dispatch를 `startTrade`로 공유). 시트 머리 고정·모바일 닫기 X·본문만 스크롤(`fab-sheet-body`)
+- (ui 검수 수정) ModalShell 푸터 하단=창 하단(본문 하단 padding 0·`-mb` 제거), 푸터 위 h-7 스크롤 페이드(`data-more`), 모바일(<640) 바닥 시트 `rounded-t-2xl`(데스크톱 중앙 다이얼로그 유지, `dialog.tsx` diff 0), `SheetContent closeLabel`(FAB PC 닫기 `닫기`)
+- **2단계(#511)**: FAB 첫 화면 단일 `home`(허브·`directList`·행 연필·`잔고 그대로…` 캡션·거래 단계 삭제). 제목 `자산 업데이트`, 블록 ①`매수·매도 기록`(항상) ②`지금 잔고로 맞추기`(보유분, 주식·코인·현금·대출·부동산·실물 고정 순서, `asset-row-*`, 맞춘 날·30일 이상/기록 없음 `stale-tag` `오래됨`, `이 기기에서 맞춘 날 기준`) ③`새로 추가`(미보유+과거 순자산) ④환율 1줄. 계산은 `lib/asset/update-sheet.ts`. 부동산·실물 행 = 기존 `trigger-edit-*`(1건 바로, 2건 이상 상세 탭). 맞춘 날: 거래 저장 5경로(주식 거래 입력·스크린샷·코인 거래 입력·현금 입출금·대출 상환/추가)가 `markCategoryRefreshed(cat,{notify:false})`(기존 키·필드, 연결 계좌 자동 차감·삭제는 미기록). GA `feature_use` `asset_update_open` → `자산 업데이트 열기`(열림 1회, 파라미터 0)
+- **#512 팔레트 3색 단색 A안**: `--accent-blue/sky/yellow/red`(MAIN_PALETTE [0][9][3][1]과 같은 값, 동기화 vitest). 다크 한정: 순자산 Hero 상단 2px×40px 단색 막대(파랑60·하늘25·노랑15), 잠금 자물쇠 44px 단색 링(파랑·노랑·빨강 1/3)·PIN 점(파랑·노랑·빨강·하늘). 그라데이션·blur 0, 신규 hex 0, 라이트 diff 0
+- **#512 확장(인증카드)**: `SHARE_SAFE_PALETTE`를 `MAIN_PALETTE` [0,3,5,8,4,9,1] 참조 7색으로(구 `PORTFOLIO_PALETTE` 10색 폐기, 신규 hex 0), 압정 `SHARE_PIN_COLOR`=`MAIN_PALETTE[1]`, 빨강은 7번째만. 주식 현황 비중바·포트폴리오 도넛·분야 막대·쪽지가 홈과 같은 계열로(공유 이미지 색 변경). 동기화·라벨 4.5:1 vitest
+- 거래 스크린샷 2종 `다시 촬영` 버튼 outline → secondary(테두리 버튼 0 규약). 저장 스키마·키·동기화·서버 전송 diff 0. 허브·행 순서·문구는 2단계
+- **#513 다크 고급화 A안 + 전 레이어 통일(다크 한정, 라이트 diff 0)**: 다크 `--popover` = `--card`(#191c22)로 전 레이어 면 통일, `LAYER_ACTION_DARK` 값 교체(4% + 헤어라인), 레이어 내부 하드코딩 `dark:bg-muted`·`foreground/10` 약 20파일을 상수 참조로 치환, Dialog·AlertDialog·Sheet·Popover·Select·토스트·검색 드롭다운·차트 툴팁 경계(ring/shadow), ModalShell 구분선 white/7%·취소 고스트, 칩 고스트(`LAYER_GHOST_DARK`), FAB 행 아이콘 타일(`ASSET_TILE_COLOR` 자산군 고정 4색 12% 틴트), 입력 칸 white 3% + ring 12%. `subCard`는 구 popover 값 고정(비레이어 diff 0). 신규 hex 0, 저장·동기화·서버 전송 0
+- **#513 수정(qa·ui)**: 그룹 안 보조 글자 foreground/70(≥7:1 측정 테스트), 레이어 안 `button.bg-secondary`·세그먼트 고스트/brand 선택(globals 레이어 한정 규칙, 포커스 ring 보존), 금액 빠른 칩 히트영역 40px, SelectItem focus white 7%, 스크린샷 선택 행 brand 40% ring, prompt 미리보기 탭 brand 선택
+- **#513 재수정**: 레이어 행 hover 면(rgb 53,56,61) 위 보조 글자 foreground/80(7.46:1, 70%는 6.18). design-system에 '레이어 한정 CSS 오버라이드' 등재
+- **#515 인증카드 팔레트·세그먼트·버튼 통일**: `SHARE_SAFE_PALETTE` = `MAIN_PALETTE[0,3,1,5,4,8,9]`(빨강 3번째·앞 3색=홈 3색, 하늘 7번째). 세그먼트 `SEGMENT_*` 토큰 단일 출처(InlineSelector·report-tabs·prompt 탭·GrowKindTabs·tabs.tsx), #513 레이어 한정 CSS(radiogroup·button.bg-secondary) 삭제. Button secondary 다크 전역 고스트, 직접 `bg-secondary` 버튼 6곳 고스트, 상단 더보기·설치 고스트(`HEADER_GHOST_DARK` ring 40%). 라이트·저장·서버 전송 변경 0.
+
 ## 2026-12-06 (5.237)
 ### 결산 가이드 주 버튼 도착지 (issue-5.237, #507, risk:low)
 - `/guide/year-end` 주 버튼을 `예시로 올해 결산 보기`로, 이동을 `/?trial=1#activity/netasset`(체험의 자산 변화 연 탭)으로. `guide-actions`는 이동 대상을 `cta.href`로 읽어 다른 가이드 10편·웰컴은 주소 동일(diff 0). 저장·서버·동기화 0, 클래스 diff 0

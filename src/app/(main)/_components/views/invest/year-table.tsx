@@ -8,7 +8,7 @@ import type { IndexView } from "@/lib/invest/calc";
 import { BLS_GAP_NOTE, DIR_LABEL, GLOSS, fmtLevel, fmtPct, fmtPct1Plain, fmtPctPlain, fmtSpread } from "@/lib/invest/text";
 import { ChevronRight } from "lucide-react";
 import { NOWRAP_PCT, NoBreak, EventName, SameYear } from "./nowrap";
-import { getProfitLossColor } from "@/config/theme";
+import { getProfitLossColor, LAYER_GHOST_DARK } from "@/config/theme";
 
 const US_NOTE = "금리차는 그해 마지막 거래일의 10년물에서 2년물·3개월물을 뺀 값이에요. 2년물은 1976년 6월, 3개월물은 1981년 9월부터 자료가 있어요. 경기침체는 NBER 기준으로 그해에 침체였던 달 수예요. 물가는 소비자물가(CPI-U) 연평균의 전년 대비, 실업률은 연평균이에요(월 12개 평균, 미 노동통계국 · FRED 경유). " + BLS_GAP_NOTE;
 const KR_NOTE = "국고채는 그해 마지막 거래일 값이에요. 한국 기준금리는 2008년 3월 전에는 콜금리 목표예요.";
@@ -29,7 +29,7 @@ export function YearTable({ view, onOpen }: { view: IndexView; onOpen?: () => vo
     <div data-testid="invest-table" className="mt-4 border-t border-border/60 px-0 pt-1 xl:mt-0 xl:border-t-0">
       <button
         type="button" id="yearly-table-button" aria-expanded={open} aria-controls="yearly-table-panel" onClick={toggle}
-        className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-transform active:scale-[0.99]"
+        className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap-row"
       >
         <span><b className="block text-base font-semibold">연도별 표</b><small className="block text-xs font-normal leading-snug text-muted-foreground"><span className="md:hidden">해를 누르면 나머지 값이 나와요</span><span className="hidden md:inline">{TABLE_HINT}</span></small></span>
         <ChevronDown aria-hidden className={`size-5 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />
@@ -54,7 +54,7 @@ export function YearTable({ view, onOpen }: { view: IndexView; onOpen?: () => vo
                   const open = rowOpen === r.y;
                   return (
                     <div key={r.y} className={`rounded-xl ${open ? "bg-secondary" : ""}`}>
-                      <button type="button" aria-expanded={open} onClick={() => setRowOpen(open ? null : r.y)} className="grid min-h-10 w-full grid-cols-[3rem_minmax(0,1fr)_auto_1rem] items-center gap-1.5 rounded-xl px-2 text-left text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+                      <button type="button" aria-expanded={open} onClick={() => setRowOpen(open ? null : r.y)} className="tap-row grid min-h-10 w-full grid-cols-[3rem_minmax(0,1fr)_auto_1rem] items-center gap-1.5 rounded-xl px-2 text-left text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
                         <span className="font-semibold">{r.y}</span><span className="text-right">{fmtLevel(r.close)}</span>
                         <span className="whitespace-nowrap text-muted-foreground">{r.dir === "none" ? "—" : DIR_LABEL[r.dir]}</span>
                         <ChevronRight aria-hidden className={`size-4 text-muted-foreground transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
@@ -85,7 +85,7 @@ export function YearTable({ view, onOpen }: { view: IndexView; onOpen?: () => vo
                     </div>
                   );
                 })}
-                {rowsShown < view.tbl.length && <button type="button" data-testid="yearly-more" onClick={() => setRowsShown((n) => n + 10)} className="mt-1 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-secondary text-sm font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50">이전 해 10개 더 보기</button>}
+                {rowsShown < view.tbl.length && <button type="button" data-testid="yearly-more" onClick={() => setRowsShown((n) => n + 10)} className={`tap-row mt-1 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-secondary ${LAYER_GHOST_DARK} text-sm font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50`}>이전 해 10개 더 보기</button>}
               </div>
               <div tabIndex={0} role="region" aria-label={`${view.label} 연도별 표, 가로·세로로 밀어 볼 수 있어요`} data-testid="yearly-table" className="mt-2 hidden max-h-[420px] overflow-auto rounded-xl shadow-[inset_0_0_0_1px_var(--border)] outline-none focus-visible:ring-2 focus-visible:ring-ring/50 md:block">
                 <table className="w-full whitespace-nowrap border-separate border-spacing-0 text-xs tabular-nums">

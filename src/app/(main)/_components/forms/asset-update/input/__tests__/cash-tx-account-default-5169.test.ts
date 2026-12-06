@@ -48,8 +48,8 @@ describe("요약 상자 펼침(ui.md 3장)", () => {
     expect(block).toContain('grid ease-out motion-safe:transition-[grid-template-rows] motion-safe:duration-200 ${selectedCash ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}');
     expect(block).toContain('<div className="min-h-0 overflow-hidden">');
     expect(block).toContain('<div className={lockedCash ? "pt-0" : "pt-4"}>');
-    // 요약 상자 클래스는 이전 그대로
-    expect(block).toContain('data-testid="cash-tx-account-summary" className="flex items-center gap-2 rounded-lg bg-muted/50 dark:bg-muted/40 px-3 py-2 text-sm"');
+    // 요약 상자 클래스는 라이트 그대로 + 다크 면만 LAYER_ACTION_DARK(5.238 #513)
+    expect(block).toContain('data-testid="cash-tx-account-summary" className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} px-3 py-2 text-sm`}');
     expect(block).not.toMatch(/transition-all|transition:\s*all/);
   });
 });

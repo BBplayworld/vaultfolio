@@ -210,7 +210,7 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
               aria-label={ariaOf(b)}
               tabIndex={isSel ? 0 : -1}
               onClick={() => onSelect(b.id)}
-              className={`relative flex min-h-[152px] shrink-0 grow basis-13 md:basis-16 max-w-28 snap-start flex-col items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[box-shadow] motion-safe:duration-150 ${isSel ? BAR_SELECTED : ""}`}
+              className={`tap-row relative flex min-h-[152px] shrink-0 grow basis-13 md:basis-16 max-w-28 snap-start flex-col items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[box-shadow] motion-safe:duration-150 ${isSel ? BAR_SELECTED : ""}`}
             >
               {/* 위 라벨 22 + 플롯 104 — 라벨은 막대 위 6px */}
               <span className="flex h-[126px] w-full flex-col items-center justify-end">

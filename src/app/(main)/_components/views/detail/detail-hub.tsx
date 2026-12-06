@@ -66,7 +66,7 @@ export function DetailHub() {
   const addChips = hasAny ? ADD_CHIPS.filter((c) => !held[c.category]) : [];
 
   return (
-    <div className={`flex flex-col gap-3 sm:gap-4 ${ASSET_THEME.contentPad} motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-500`}>
+    <div className={`flex flex-col gap-3 sm:gap-4 ${ASSET_THEME.contentPad}`}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h2 className={PAGE_TITLE}>상세</h2>
@@ -160,7 +160,7 @@ export function DetailHub() {
                 data-testid={`hub-add-chip-${c.category}`}
                 aria-label={`${c.label} 추가`}
                 onClick={() => openAdd(c.category)}
-                className="inline-flex min-h-10 items-center gap-1 rounded-full bg-card px-3.5 text-sm font-medium text-foreground shadow-xs outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.96] motion-safe:transition-[background-color,transform] motion-safe:duration-150"
+                className="inline-flex min-h-10 items-center gap-1 rounded-full bg-card px-3.5 text-sm font-medium text-foreground shadow-xs outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-btn motion-safe:duration-150"
               >
                 <Plus aria-hidden className="size-3.5 text-muted-foreground" />
                 {c.label}
@@ -177,7 +177,7 @@ export function DetailHub() {
             if (taxTarget === "simulator") useTaxViewStore.getState().setInitialTab("simulator");
             navigate({ type: "tax" });
           }}
-          className="flex min-h-16 min-w-0 items-center gap-3 rounded-xl bg-card px-4 py-3 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-safe:transition-[background-color,transform] motion-safe:duration-150 dark:bg-card dark:shadow-sm dark:hover:bg-muted/30 lg:col-span-2"
+          className="flex min-h-16 min-w-0 items-center gap-3 rounded-xl bg-card px-4 py-3 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-card motion-safe:duration-150 dark:bg-card dark:shadow-sm dark:hover:bg-muted/30 lg:col-span-2"
         >
           <Receipt aria-hidden className="size-5 shrink-0 text-primary" />
           <span className="flex min-w-0 flex-1 flex-col">

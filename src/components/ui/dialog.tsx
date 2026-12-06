@@ -38,7 +38,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-[10001] bg-black/70 backdrop-blur-sm",
+        "motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:duration-[280ms] data-[state=closed]:duration-150 fixed inset-0 z-[10001] bg-black/70 backdrop-blur-sm",
         className
       )}
       {...props}
@@ -61,7 +61,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "bg-background dark:bg-popover data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-[10002] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-2xl border-0 p-6 shadow-lg duration-200 sm:max-w-lg",
+          "bg-background dark:bg-popover motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-[0.97] data-[state=open]:zoom-in-[0.94] data-[state=open]:duration-[280ms] data-[state=closed]:duration-150 data-[state=open]:ease-[cubic-bezier(0.34,1.3,0.64,1)] data-[state=closed]:ease-in fixed top-[50%] left-[50%] z-[10002] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-2xl border-0 p-6 shadow-lg dark:shadow-[0_0_0_1px_rgb(255_255_255/.08),0_24px_48px_-12px_rgb(0_0_0/.6)] duration-200 sm:max-w-lg",
           className
         )}
         onOpenAutoFocus={onOpenAutoFocus ?? ((e) => e.preventDefault())}

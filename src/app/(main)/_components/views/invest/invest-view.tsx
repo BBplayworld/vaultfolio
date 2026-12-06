@@ -11,7 +11,7 @@ import { buildIndexView, INDEX_KEYS, INDEX_META } from "@/lib/invest/calc";
 import type { IndexKey } from "@/lib/invest/types";
 import { BLS_INFO, FX_DATASET_HREF, FX_DATASET_LABEL, FX_INFO, FX_SOURCE, INDEX_INFO, PANEL_TERM_IDS, QUESTION_HEAD, RECOVERY_TAIL, TERMS, THREE_LABEL, headlineLines, readoutOf, recoverySummary, sourceLines, threeSourceLines, fmtPct } from "@/lib/invest/text";
 import { marketHistory } from "@/lib/invest/market-history";
-import { getProfitLossColor } from "@/config/theme";
+import { getProfitLossColor, LAYER_GHOST_DARK } from "@/config/theme";
 import { track } from "@/lib/analytics/ga";
 import { PeriodCard } from "./period-card";
 import { NOWRAP_TAIL, NOWRAP_YEAR_SUFFIX, NoBreak, ReadoutChips } from "./nowrap";
@@ -77,7 +77,7 @@ function InfoDot({ left, top, label, children }: { left: number; top: number; la
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" aria-label={label} data-testid="invest-info" style={{ left: left - 8, top: top - 8 }} className="group absolute z-[1] inline-flex size-10 items-center justify-center rounded-full text-muted-foreground outline-none">
+        <button type="button" aria-label={label} data-testid="invest-info" style={{ left: left - 8, top: top - 8 }} className="tap tap-icon group absolute z-[1] inline-flex size-10 items-center justify-center rounded-full text-muted-foreground outline-none">
           <span className="inline-flex size-6 items-center justify-center rounded-full group-focus-visible:ring-2 group-focus-visible:ring-ring/50"><Info aria-hidden className="size-3.5" /></span>
         </button>
       </PopoverTrigger>
@@ -91,7 +91,7 @@ function SourcePanel({ lines, datasetHref }: { lines: string[]; datasetHref?: st
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-1">
-      <button type="button" aria-expanded={open} aria-controls="invest-source-panel" data-testid="invest-source-button" onClick={() => setOpen((o) => !o)} className="inline-flex min-h-10 items-center gap-1 rounded-md text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+      <button type="button" aria-expanded={open} aria-controls="invest-source-panel" data-testid="invest-source-button" onClick={() => setOpen((o) => !o)} className="tap-row inline-flex min-h-10 items-center gap-1 rounded-md text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
         용어·출처 · <span className="whitespace-nowrap">CC BY-SA 4.0</span><Info aria-hidden className="size-3.5" />
         <ChevronDown aria-hidden className={`size-3.5 motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
@@ -281,7 +281,7 @@ export function InvestView({ variant = "app", defaultIndex = "spx", asof, ratioL
   const openDrop = (k: number | null) => { setSel(k); if (k != null) once("invest_drop_open"); };
   // D-1: 해 스테퍼 — 기존 pickYear만 호출한다(상태 신설 0). 선택이 없으면 어느 쪽이든 마지막 해부터
   const stepYear = (d: 1 | -1) => pickYear(yr == null ? view.last : Math.max(view.start + 1, Math.min(view.last, yr + d)));
-  const stepCls = "inline-flex size-10 items-center justify-center rounded-xl bg-secondary text-foreground outline-none motion-safe:transition-[background-color,transform] motion-safe:duration-150 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-40 disabled:active:scale-100";
+  const stepCls = `inline-flex size-10 items-center justify-center rounded-xl bg-secondary ${LAYER_GHOST_DARK} text-foreground outline-none motion-safe:duration-150 tap tap-btn focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-40`;
   const ro = yr != null ? readoutOf(view, yr, width > 0 && width < 300 ? 1 : 2) : null;
   const listW = width || 300;
 
@@ -334,9 +334,9 @@ export function InvestView({ variant = "app", defaultIndex = "spx", asof, ratioL
             <button
               ref={btnRef} type="button" aria-haspopup="listbox" aria-expanded={menu} aria-label={ovCur ? `겹쳐 보기, ${ovCur.label} 켜짐` : "겹쳐 보기"} data-testid="overlay-button"
               onClick={() => setMenu((m) => !m)}
-              style={{ top: L.cap3 - 24 }} className="group absolute right-0 flex h-10 min-w-14 items-center justify-end outline-none"
+              style={{ top: L.cap3 - 24 }} className="tap-row group absolute right-0 flex h-10 min-w-14 items-center justify-end outline-none"
             >
-              <span className={`inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full pl-2.5 pr-1.5 text-xs font-semibold transition-[background-color,color,transform] duration-150 group-active:scale-[0.96] group-focus-visible:ring-2 group-focus-visible:ring-ring/50 ${ovCur ? "bg-brand/15 text-brand dark:text-indigo-300" : "bg-secondary text-foreground"}`}>
+              <span className={`inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full pl-2.5 pr-1.5 text-xs font-semibold transition-[background-color,color,scale] duration-150 group-focus-visible:ring-2 group-focus-visible:ring-ring/50 ${ovCur ? "bg-brand/15 text-brand dark:text-indigo-300" : "bg-secondary text-foreground"}`}>
                 {ovCur ? <><i aria-hidden className="inline-block h-0 w-3 rounded-[1px] border-t-2 border-brand" />{ovCur.label}</> : "겹쳐 보기"}
                 <ChevronDown aria-hidden className={`size-3.5 ${ovCur ? "" : "text-muted-foreground"}`} />
               </span>
@@ -350,7 +350,7 @@ export function InvestView({ variant = "app", defaultIndex = "spx", asof, ratioL
                 <button
                   key={o?.key ?? "none"} type="button" role="option" aria-selected={ov === (o?.key ?? null)} data-ov={o ? o.key : "0"}
                   onClick={() => { setOv(o?.key ?? null); setMenu(false); btnRef.current?.focus(); if (o) once("invest_overlay"); }}
-                  className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${ov === (o?.key ?? null) ? "bg-secondary" : ""}`}
+                  className={`tap-row flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${ov === (o?.key ?? null) ? "bg-secondary" : ""}`}
                 >
                   <span className="whitespace-nowrap">{o ? o.full : "겹쳐 보기 안 함"}{o && <small className="mt-px block text-xs font-normal text-muted-foreground">{o.def}</small>}</span>
                   <Check aria-hidden className={`size-4 shrink-0 text-brand dark:text-indigo-300 ${ov === (o?.key ?? null) ? "" : "invisible"}`} />

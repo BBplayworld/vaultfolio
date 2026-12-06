@@ -25,6 +25,7 @@ import { PUSH_COND_TOPICS, readPushPrefs, summarizePushPrefs, type PushPrefs } f
 import type { PushCond } from "@/lib/push/types";
 import { PwaInstallFlow } from "../pwa/pwa-install-flow";
 import { MENU_DESC, MENU_ICON, MENU_LABEL, MENU_ROW, MENU_SECTION_LABEL, menuBadge } from "./menu-styles";
+import { LAYER_ACTION_DARK } from "@/config/theme";
 
 // 설정 '알림' 섹션(#179, 4.91) — 아침 시장 요약·국내 장 마감·월 결산 열림·세금 마감 알림 + 시장 알림 받는 날(매일·큰 움직임 있는 날만). 서버에는 endpoint·keys·알림 종류 ID만 저장(보유 정보 0).
 // 켜기 안내(종류를 직접 고름, 미리 체크 없음) → 권한 → 구독 → 종류 Dialog. 체험 모드·Push 미지원 기기에서는 섹션 전체를 그리지 않는다.
@@ -326,7 +327,7 @@ export function NotifySection() {
               <div>
                 <p className="px-1 pb-1 text-2xs text-muted-foreground">예시 알림</p>
                 {/* 팝업 안 박스 = 다크 bg-muted(5.186 규칙, 5.192 F3). 안의 알림 카드는 그보다 위 accent로 역전 방지 */}
-                <div className="flex flex-col gap-1.5 rounded-xl bg-background p-2 dark:bg-muted">
+                <div className={`flex flex-col gap-1.5 rounded-xl bg-background p-2 ${LAYER_ACTION_DARK}`}>
                   <NotifyPreview title="11/24 아침 시장" body="미국 11/23 종가 S&P 500 +0.8% · 나스닥 +1.1% | 환율 1,385원⁠(+0.4%)" />
                   <NotifyPreview title="11월 결산이 열렸어요" body="12월 10일까지 이번 달 자산 변화를 볼 수 있어요" />
                 </div>

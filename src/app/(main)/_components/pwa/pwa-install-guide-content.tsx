@@ -209,7 +209,7 @@ export function InstallGuideContent({
 
       {/* 브라우저 재선택 (오감지 대비, 기본 접힘) */}
       <div className="flex flex-col items-center gap-1.5">
-        <button type="button" onClick={() => setShowChips(v => !v)} className="text-sm text-muted-foreground hover:text-foreground transition-colors underline underline-offset-2">
+        <button type="button" onClick={() => setShowChips(v => !v)} className="tap-row text-sm text-muted-foreground hover:text-foreground transition-colors underline underline-offset-2">
           다른 브라우저인가요?
         </button>
         {showChips && (
@@ -219,7 +219,7 @@ export function InstallGuideContent({
                 key={b}
                 type="button"
                 onClick={() => setBrowser(b)}
-                className={`text-sm px-2.5 py-0.5 rounded-md font-semibold transition-colors ${browser === b ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                className={`tap tap-ctl text-sm px-2.5 py-0.5 rounded-md font-semibold transition-colors ${browser === b ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
               >
                 {BROWSER_LABEL[b]}
               </button>

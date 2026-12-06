@@ -7,14 +7,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Stock, AssetData } from "@/types/asset";
@@ -40,6 +34,7 @@ import {
   convertStockCategory,
   mapParsedStocks,
 } from "@/lib/asset/screenshot-stock-map";
+import { LAYER_ACTION_DARK } from "@/config/theme";
 
 const CATEGORY_OPTIONS = stockCategories.map((c) => ({ value: c.value, label: c.label }));
 
@@ -328,8 +323,8 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
         if (!open) handleClose(); else setIsOpen(true);
       }}
     >
-      <DialogContent
-        className="max-w-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden border-primary/40 outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 focus-visible:ring-0"
+      <ModalShell title="스크린샷으로 가져오기" description={<><span className="text-foreground">토스증권, 도미노 및 각종 증권 앱의 보유종목 화면을 선택하세요.</span></>}
+        className="max-w-2xl border-primary/40 outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 focus-visible:ring-0"
         onPointerDownOutside={(e) => {
           const target = e.target as Element;
           if (target.tagName === "DIV" && target.className.includes("bg-black/80")) {
@@ -339,13 +334,6 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
         {isParsing && <div className="absolute inset-0 z-10 rounded-lg cursor-wait" />}
-
-        <DialogHeader>
-          <DialogTitle>스크린샷으로 가져오기</DialogTitle>
-          <DialogDescription>
-            <span className="text-foreground">토스증권, 도미노 및 각종 증권 앱의 보유종목 화면을 선택하세요.</span>
-          </DialogDescription>
-        </DialogHeader>
 
         {/* Step 1: 업로드 */}
         {step === "upload" && (
@@ -443,7 +431,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                 <button
                   key={mode}
                   type="button"
-                  className={`w-full rounded-lg border p-4 text-left transition-colors ${conflictMode === mode ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}
+                  className={`tap tap-card w-full rounded-lg border p-4 text-left transition-colors ${conflictMode === mode ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}
                   onClick={() => setConflictMode(mode)}
                 >
                   <div className="flex items-center gap-3">
@@ -482,7 +470,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                   <button
                     key={m.v}
                     type="button"
-                    className={`flex-1 px-3 py-2 transition-colors ${
+                    className={`tap tap-ctl flex-1 px-3 py-2 transition-colors ${
                       applyMode === m.v
                         ? "bg-brand text-primary-foreground font-semibold"
                         : "text-muted-foreground hover:bg-muted/50"
@@ -543,7 +531,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                className="tap-row flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
                 onClick={toggleAll}
               >
                 {allSelected ? <CheckSquare className="size-4 text-primary" /> : <Square className="size-4" />}
@@ -574,7 +562,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                     key={stock.id}
                     className={`rounded-xl border p-4 transition-[background-color,border-color,opacity,box-shadow] duration-200 ${
                       stock.selected
-                        ? "bg-card dark:bg-muted border-primary/20 shadow-sm"
+                        ? `bg-card ${LAYER_ACTION_DARK} dark:ring-1 dark:ring-brand/40 border-primary/20 shadow-sm`
                         : "bg-muted/10 border-muted opacity-60"
                     }`}
                   >
@@ -582,7 +570,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                       {/* 선택 체크박스 */}
                       <button
                         type="button"
-                        className="mt-1 flex-shrink-0 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                        className="tap tap-box mt-1 flex-shrink-0 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
                         onClick={() => toggleSelect(stock.id)}
                       >
                         {stock.selected ? (
@@ -636,7 +624,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                         </div>
 
                         {/* 2행: 핵심 자산 정보 그리드 (2열/4열 구성으로 넓고 깔끔하게 배치) */}
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 rounded-lg bg-muted/40 dark:bg-muted/10 p-3 text-sm">
+                        <div className={`grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 text-sm`}>
                           <div className="space-y-0.5">
                             <p className="text-sm text-muted-foreground">수량</p>
                             <p className={`font-semibold text-sm ${ASSET_THEME.primary.text}`}>
@@ -700,7 +688,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
           </div>
         )}
 
-        <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <ModalFooter>
           {step === "conflict" && <Button variant="brand" onClick={() => setStep("preview")}>다음</Button>}
           {step === "preview" && (
             <Button
@@ -716,8 +704,8 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
             </Button>
           )}
           <Button variant="secondary" onClick={handleClose}>취소</Button>
-        </DialogFooter>
-      </DialogContent>
+        </ModalFooter>
+      </ModalShell>
     </Dialog>
   );
 }

@@ -175,7 +175,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
             data-testid="hero-stale-badge"
             data-screenshot-hide
             onClick={() => document.getElementById(PREP_ID)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            className={`relative ${STALE_BADGE} hover:text-foreground after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']`}
+            className={`tap-row relative ${STALE_BADGE} hover:text-foreground after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']`}
           >
             일부 이전 값
           </button>
@@ -284,7 +284,7 @@ export function SettlementAiButton({ name, onOpen, title, testId = "settlement-a
       data-testid={testId ?? undefined}
       data-screenshot-hide
       onClick={onOpen}
-      className={`${AI_ROW_SURFACE} flex w-full min-h-14 items-center gap-3 px-4 py-3 text-left hover:bg-muted/40 motion-safe:active:scale-[0.99] motion-safe:transition-[background-color,scale] motion-safe:duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${BODY_ENTER}`}
+      className={`${AI_ROW_SURFACE} flex w-full min-h-14 items-center gap-3 px-4 py-3 text-left hover:bg-muted/40 tap-row motion-safe:duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${BODY_ENTER}`}
       style={{ animationDelay: "160ms", animationFillMode: "backwards" }}
     >
       <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400">
@@ -310,7 +310,7 @@ function MonthArrow({ dir, target, onMove }: { dir: "prev" | "next"; target?: st
       title={target ? undefined : "기록이 없는 달이에요"}
       disabled={!target}
       onClick={() => target && onMove(target)}
-      className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40 motion-safe:transition-[background-color,color,transform] motion-safe:duration-150 motion-safe:active:scale-[0.96] outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40 motion-safe:duration-150 tap tap-btn outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       <Icon className="size-4" />
     </button>

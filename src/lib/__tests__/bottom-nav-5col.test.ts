@@ -49,9 +49,9 @@ describe("인증카드 상단 통일 (#125 v2)", () => {
     expect(top).toContain('source: detail?.source ?? "home_tip"');
     expect(top).toMatch(/recordVisit\("share-card"\);\s*track\("feature_use", \{ category: "share_card", method: "open", source: "top_bar" \}\)/);
   });
-  it("인증카드 버튼 2곳 = 메인 인디고(bg-brand) 공용 상수(R8), 인라인 MAIN_PALETTE·반전색 없음, 크기·aria 유지", () => {
+  it("인증카드 버튼 2곳 = 아이콘만 brand(text-brand) 공용 상수(#516 I-1, 박스 없음), 인라인 MAIN_PALETTE·반전색 없음, 크기·aria 유지", () => {
     const styles = read("app/(main)/_components/header-menu/menu-styles.ts");
-    expect(styles).toMatch(/HEADER_ENTRY_BTN_BRAND =\s*"[^"]*bg-brand text-white[^"]*motion-safe:active:scale-\[0\.96\]/);
+    expect(styles).toMatch(/HEADER_ENTRY_BTN_BRAND =\s*"[^"]*text-brand/);
     expect(styles).not.toContain("bg-foreground text-background");
     expect(top).toContain("className={`${ICON_BTN} ${HEADER_ENTRY_BTN_BRAND}`}");
     expect(hub).toContain("className={`${HEADER_ICON_BTN} ${HEADER_ENTRY_BTN_BRAND} pwa-only-action`}");

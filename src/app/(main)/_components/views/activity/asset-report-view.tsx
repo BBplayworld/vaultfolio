@@ -7,7 +7,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatPriceByMode, formatShortCurrency } from "@/lib/number-utils";
-import { ASSET_THEME, getProfitLossColor, PAGE_TITLE } from "@/config/theme";
+import { ASSET_THEME, getProfitLossColor, PAGE_TITLE, SEGMENT_TRACK_DARK, SEGMENT_ON_DARK, SEGMENT_UL_DARK, SEGMENT_PRESS } from "@/config/theme";
 import { buildAssetReport, computeFxExposure, formatAttributionDate } from "@/lib/report/asset-report";
 import { buildFxExposureLines } from "@/lib/report/composition";
 import { computeAssetGrade, tierLabel, diffGrade, toSnapshotGrade, GRADE_THRESHOLDS, type AxisKey, type GradeTier } from "@/lib/report/asset-grade";
@@ -482,7 +482,7 @@ export function AssetReportView() {
           <>
             {/* ── 세그먼트 2칸(6차) — 두 칸의 결론 값이 첫 화면 맨 위에 보인다. 주식·코인·부동산·실물이 하나도 없으면 성적표만 ── */}
             {showSegment && (
-              <div data-testid="report-tabs" role="tablist" aria-label="화면 칸" className="grid grid-cols-2 gap-1 rounded-xl bg-muted/70 dark:bg-muted/50 p-1">
+              <div data-testid="report-tabs" role="tablist" aria-label="화면 칸" className={`grid grid-cols-2 gap-1 rounded-xl bg-muted/70 ${SEGMENT_TRACK_DARK} p-1`}>
                 {([
                   { value: "grow" as const, title: "내 자산 점검", sub: growSub },
                   { value: "grade" as const, title: "자산 성적표", sub: <><span className="text-foreground">{tierLabel(grade.tier)}</span> <span className="tabular-nums">{grade.overall.toFixed(1)}점</span></> },
@@ -495,10 +495,11 @@ export function AssetReportView() {
                     data-kind={t.value === "grow" ? growStatus.kind : undefined}
                     aria-selected={shownTab === t.value}
                     onClick={() => chooseTab(t.value)}
-                    className={`flex min-h-12 flex-col items-center justify-center rounded-lg px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-safe:transition-[transform,background-color] motion-safe:duration-150 ${shownTab === t.value ? "bg-card dark:bg-foreground/15 shadow-sm text-foreground" : "text-muted-foreground hover:bg-background/50"}`}
+                    className={`relative flex min-h-12 flex-col items-center justify-center rounded-lg px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${SEGMENT_PRESS} ${shownTab === t.value ? `bg-card ${SEGMENT_ON_DARK} shadow-sm text-foreground` : "text-muted-foreground hover:bg-background/50"}`}
                   >
                     <span className="text-sm font-bold">{t.title}</span>
                     <span className="text-xs text-muted-foreground">{t.sub}</span>
+                    {shownTab === t.value && <span aria-hidden className={SEGMENT_UL_DARK} />}
                   </button>
                 ))}
               </div>
@@ -730,7 +731,7 @@ export function AssetReportView() {
                             type="button"
                             aria-label={`${l.name} 대출 수정`}
                             onClick={() => window.dispatchEvent(new CustomEvent("trigger-edit-loan", { detail: { id: l.id } }))}
-                            className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2.5 text-sm text-left hover:bg-muted/40 active:scale-[0.98] transition-[background-color,transform] duration-150"
+                            className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2.5 text-sm text-left hover:bg-muted/40 tap-row duration-150"
                           >
                             {/* 이름만 말줄임하고 이율·뱃지는 shrink-0 + wrap — 좁은 폭에서 "부동산 연결" 어포던스가 잘려 사라지던 문제 방지 */}
                             <span className="min-w-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-muted-foreground">
@@ -791,7 +792,7 @@ export function AssetReportView() {
                           if (next.has(axis.key)) next.delete(axis.key); else next.add(axis.key);
                           return next;
                         })}
-                        className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150"
+                        className="tap-row flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150"
                       >
                         <span className="flex items-center gap-2 min-w-0">
                           <Icon className="size-4 text-primary shrink-0 max-[390px]:hidden" />
@@ -846,7 +847,7 @@ export function AssetReportView() {
                                     type="button"
                                     data-testid={`axis-link-${axis.key}`}
                                     onClick={() => axisNavigate(axis.key)}
-                                    className="flex w-full min-h-10 items-center justify-between gap-2 text-left text-sm font-medium text-indigo-600 dark:text-primary hover:underline"
+                                    className="tap-row flex w-full min-h-10 items-center justify-between gap-2 text-left text-sm font-medium text-indigo-600 dark:text-primary hover:underline"
                                   >
                                     <span className="text-pretty break-keep">{AXIS_LINK_LABELS[axis.key]}</span>
                                     <ChevronRight className="size-4 shrink-0" />

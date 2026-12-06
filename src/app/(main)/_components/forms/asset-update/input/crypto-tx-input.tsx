@@ -1,5 +1,6 @@
 "use client";
 
+import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { LAYER_ACTION_DARK } from "@/config/theme";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { track } from "@/lib/analytics/ga";
@@ -10,7 +11,8 @@ import { toast } from "sonner";
 
 import { ImageUp, Plus, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
@@ -226,6 +228,7 @@ export function CryptoTxInput() {
     if (ok) {
       track("transaction_save", { asset_type: "crypto", method: "manual", result: tx.reflected ? "reflected" : "unreflected" });
       trackLinkedTrade(link);
+      markCategoryRefreshed("crypto", { notify: false });
       toast.success(link ? linkSavedToast(tx.type, link.kind) : tx.type === "buy" ? "매수 거래를 기록했어요" : "매도 거래를 기록했어요");
       resetAndClose();
     } else {
@@ -237,16 +240,13 @@ export function CryptoTxInput() {
   return (
     <>
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) resetAndClose(); }}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto touch-pan-y">
-        <DialogHeader>
-          <DialogTitle>{mode === "select" ? "매수/매도 기록" : "매수/매도 직접 입력"}</DialogTitle>
-        </DialogHeader>
+      <ModalShell title={mode === "select" ? "매수/매도 기록" : "매수/매도 직접 입력"} className="sm:max-w-md">
 
         {mode === "select" && (
           <div className="flex flex-col gap-2">
             <button
               type="button"
-              className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
+              className={`tap tap-card group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
               onClick={() => { setIsOpen(false); setScreenshotOpen(true); }}
             >
               <ImageUp className="size-5 text-primary shrink-0" />
@@ -258,7 +258,7 @@ export function CryptoTxInput() {
             </button>
             <button
               type="button"
-              className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
+              className={`tap tap-card group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
               data-testid="trade-select-manual"
               onClick={() => setMode("manual")}
             >
@@ -277,9 +277,9 @@ export function CryptoTxInput() {
             <p data-testid="crypto-tx-new-coin-note" className="text-sm leading-relaxed text-muted-foreground text-pretty break-keep">
               {NEW_COIN_NOTE}
             </p>
-            <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <ModalFooter>
               <Button type="button" variant="secondary" onClick={resetAndClose}>닫기</Button>
-            </DialogFooter>
+            </ModalFooter>
           </div>
         )}
 
@@ -307,7 +307,7 @@ export function CryptoTxInput() {
               )}
 
               {selectedCrypto && (
-                <div className="flex items-center gap-2 rounded-lg bg-muted/50 dark:bg-muted/40 px-3 py-2 text-sm">
+                <div className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} px-3 py-2 text-sm`}>
                   <span className="font-medium truncate">{selectedCrypto.name} ({selectedCrypto.symbol})</span>
                   <span className="ml-auto text-muted-foreground shrink-0">보유 {selectedCrypto.quantity.toLocaleString(undefined, { maximumFractionDigits: 10 })}개</span>
                 </div>
@@ -341,7 +341,7 @@ export function CryptoTxInput() {
                     {txType === "sell" && selectedCrypto && (
                       <p className="text-sm text-muted-foreground">
                         보유: {selectedCrypto.quantity.toLocaleString(undefined, { maximumFractionDigits: 10 })}개
-                        <button type="button" className="ml-2 text-primary underline" onClick={() => field.onChange(selectedCrypto.quantity)}>전량</button>
+                        <button type="button" className="tap-row ml-2 text-primary underline" onClick={() => field.onChange(selectedCrypto.quantity)}>전량</button>
                       </p>
                     )}
                     <FormMessage />
@@ -394,7 +394,7 @@ export function CryptoTxInput() {
                 control={form.control}
                 name="reflected"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 dark:bg-muted/20 p-3">
+                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`}>
                     <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                     <div className="leading-none">
                       <FormLabel className="text-sm font-medium cursor-pointer">보유 수량에 즉시 반영</FormLabel>
@@ -416,7 +416,7 @@ export function CryptoTxInput() {
                     보유 수량({selectedCrypto.quantity.toLocaleString(undefined, { maximumFractionDigits: 10 })}개)을 초과합니다
                   </div>
                 ) : (
-                  <div className="rounded-lg bg-muted/40 dark:bg-muted/25 p-3 space-y-2">
+                  <div className={`rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3 space-y-2`}>
                     <p className="text-sm font-medium text-muted-foreground">반영 후 예상 포지션</p>
                     <div className="grid grid-cols-2 gap-3 text-sm">
                       <div>
@@ -446,10 +446,10 @@ export function CryptoTxInput() {
                 </p>
               )}
 
-              <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <ModalFooter>
                 <Button type="submit" variant="brand" disabled={zeroQtyBlocked} aria-describedby={zeroQtyBlocked ? "crypto-zero-qty-note" : undefined}>{txType === "buy" ? "매수 기록" : "매도 기록"}</Button>
                 <Button type="button" variant="secondary" onClick={resetAndClose}>취소</Button>
-              </DialogFooter>
+              </ModalFooter>
             </form>
           </Form>
         )}
@@ -464,14 +464,14 @@ export function CryptoTxInput() {
                 {dupPending.tx.type === "buy" ? "매수" : "매도"} · {dupPending.tx.date} · {dupPending.tx.quantity.toLocaleString(undefined, { maximumFractionDigits: 10 })}개 · {formatCurrency(dupPending.tx.price)}
               </p>
             </div>
-            <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <ModalFooter>
               <Button type="button" variant="brand" onClick={() => { setDupPending(null); toast.success("기존 기록을 그대로 뒀어요"); resetAndClose(); }}>기존 유지</Button>
               <Button type="button" variant="secondary" onClick={() => { if (dupPending) commit(dupPending.tx, dupPending.coin); }}>새로 추가</Button>
               <Button type="button" variant="secondary" onClick={() => setDupPending(null)}>취소</Button>
-            </DialogFooter>
+            </ModalFooter>
           </div>
         )}
-      </DialogContent>
+      </ModalShell>
     </Dialog>
     <CryptoTradeScreenshotImport
       open={screenshotOpen}

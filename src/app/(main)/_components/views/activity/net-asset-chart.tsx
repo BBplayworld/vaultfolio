@@ -95,7 +95,7 @@ function YearlyAddLink() {
       type="button"
       data-testid="yearly-add-link"
       onClick={() => dispatchOpenYearlyNetAsset()}
-      className="inline-flex min-h-10 items-center text-sm font-medium text-brand dark:text-indigo-300 underline underline-offset-2"
+      className="tap-row inline-flex min-h-10 items-center text-sm font-medium text-brand dark:text-indigo-300 underline underline-offset-2"
     >
       작년 말 순자산 넣기
     </button>
@@ -459,7 +459,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
                   data-testid="yearly-auto-caption-fix"
                   aria-label={`${autoCaption.year}년 말 값 고치기`}
                   onClick={() => handleEdit(heroPrev as YearlyNetAsset)}
-                  className="-my-2 inline-flex min-h-10 items-center align-baseline font-medium text-brand dark:text-indigo-300 underline underline-offset-2"
+                  className="tap-row -my-2 inline-flex min-h-10 items-center align-baseline font-medium text-brand dark:text-indigo-300 underline underline-offset-2"
                 >
                   고치기
                 </button>

@@ -1079,7 +1079,7 @@ export function StepAnimationPlayer({
           type="button"
           onClick={() => setPlaying(p => !p)}
           aria-label={playing ? "애니메이션 멈춤" : "애니메이션 시작"}
-          className="pointer-events-auto relative flex size-7 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-[color,background-color,transform] hover:text-foreground active:not-disabled:scale-[0.96] after:absolute after:-inset-2"
+          className="pointer-events-auto relative flex size-7 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-[color,background-color,transform] hover:text-foreground after:absolute after:-inset-2"
         >
           {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
         </button>

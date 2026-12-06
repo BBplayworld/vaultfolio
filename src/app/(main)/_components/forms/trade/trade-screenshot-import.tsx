@@ -1,5 +1,6 @@
 "use client";
 
+import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ASSET_THEME } from "@/config/theme";
 import { useState, useRef, useMemo } from "react";
 import { track, trackParse } from "@/lib/analytics/ga";
@@ -7,13 +8,8 @@ import { ImageUp, Loader2, CheckSquare, Square } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { useGeminiUsage } from "@/hooks/use-gemini-usage";
@@ -31,6 +27,7 @@ import {
   getPositionSnapshot,
   type TradeTarget,
 } from "./stock-target-picker";
+import { LAYER_ACTION_DARK } from "@/config/theme";
 
 interface ImportTrade {
   id: string;
@@ -362,6 +359,7 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
 
     addTransactionsBatch(txs, patches, newStocks);
     track("transaction_save", { asset_type: "stock", method: "screenshot" });
+    markCategoryRefreshed("stock", { notify: false });
     toast.success(
       `${txs.length}건의 거래가 등록되었습니다.` +
       (overwriteSkipCount > 0 ? ` (중복 ${overwriteSkipCount}건은 기존 유지)` : "")
@@ -372,13 +370,8 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
-      <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto touch-pan-y">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ImageUp className="size-5 text-primary" />
-            거래 스크린샷 가져오기
-          </DialogTitle>
-        </DialogHeader>
+      <ModalShell title={<><ImageUp className="size-5 text-primary" />
+            거래 스크린샷 가져오기</>} titleClassName="flex items-center gap-2" className="sm:max-w-lg">
 
         {step === "upload" && (
           <div
@@ -458,13 +451,13 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
                   <div
                     key={t.id}
                     className={`space-y-2 rounded-lg border p-3 transition-colors ${excluded ? "bg-muted/20 opacity-50 cursor-not-allowed"
-                        : active ? "bg-card dark:bg-muted cursor-pointer" : "bg-muted/30 opacity-60 cursor-pointer"
+                        : active ? `bg-card ${LAYER_ACTION_DARK} dark:ring-1 dark:ring-brand/40 cursor-pointer` : "bg-muted/30 opacity-60 cursor-pointer"
                       }`}
                     onClick={() => toggleSelect(t.id)}
                   >
                     {/* 헤더: 체크박스 + 거래 정보 */}
                     <div className="flex items-start gap-2">
-                      <button type="button" className="mt-0.5 shrink-0" disabled={excluded}>
+                      <button type="button" className="tap tap-box mt-0.5 shrink-0" disabled={excluded}>
                         {active
                           ? <CheckSquare className="size-4 text-primary" />
                           : <Square className="size-4 text-muted-foreground" />}
@@ -523,7 +516,7 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
                                   <button
                                     key={act}
                                     type="button"
-                                    className={`px-2 py-1 transition-colors ${dupActionOf(t.id) === act ? "bg-brand text-primary-foreground font-semibold" : "text-muted-foreground hover:bg-muted/50"}`}
+                                    className={`tap tap-ctl px-2 py-1 transition-colors ${dupActionOf(t.id) === act ? "bg-brand text-primary-foreground font-semibold" : "text-muted-foreground hover:bg-muted/50"}`}
                                     onClick={() => setDupActions((prev) => ({ ...prev, [t.id]: act }))}
                                   >
                                     {act === "overwrite" ? "덮어쓰기(기존 유지)" : "새로 추가"}
@@ -552,23 +545,23 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
               })}
             </div>
 
-            <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <ModalFooter>
               <Button
                 onClick={handleRegister}
                 variant="brand"
                 disabled={isRegistering || registerList.length === 0 || unresolvedCount > 0 || oversellCount > 0}
-                className="flex-1 sm:flex-initial"
+               
               >
                 {isRegistering ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
                 {addList.length}건 등록{overwriteSkipCount > 0 ? ` (유지 ${overwriteSkipCount})` : ""}
               </Button>
-              <Button variant="outline" onClick={() => { reset(); }} className="flex-1 sm:flex-initial">
+              <Button variant="secondary" onClick={() => { reset(); }}>
                 다시 촬영
               </Button>
-            </DialogFooter>
+            </ModalFooter>
           </div>
         )}
-      </DialogContent>
+      </ModalShell>
     </Dialog>
   );
 }

@@ -14,7 +14,7 @@ export function BenchmarkMore({ children }: { children: ReactNode }) {
         aria-expanded={open}
         aria-controls="benchmark-more-panel"
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex min-h-10 w-full items-center justify-center gap-1 rounded-md text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.96] motion-safe:transition-transform"
+        className="inline-flex min-h-10 w-full items-center justify-center gap-1 rounded-md text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap tap-btn "
       >
         {open ? "접기" : "자세히"}
         <ChevronDown aria-hidden className={`size-4 motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-180" : ""}`} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { LAYER_ACTION_DARK } from "@/config/theme";
 import { ASSET_THEME } from "@/config/theme";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -11,13 +12,8 @@ import { toast } from "sonner";
 
 import { ImageUp, Plus, ChevronRight, Search, Info, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import {
   Form,
   FormControl,
@@ -491,6 +487,7 @@ export function TradeInput() {
       if (addTransactionsBatch([finalTx], [], [newStock], link)) {
         track("transaction_save", { asset_type: "stock", method: "manual", result: "reflected" });
         trackLinkedTrade(link);
+        markCategoryRefreshed("stock", { notify: false }); // 맞춘 날(5.238) — 거래 저장도 그 자산군을 맞춘 것으로 센다
         if (pickedNew) trackTradeNewStock(link);
         toast.success(link ? linkSavedToast("buy", link.kind) : "매수 거래를 기록했어요");
         resetAndClose();
@@ -546,6 +543,7 @@ export function TradeInput() {
     if (ok) {
       track("transaction_save", { asset_type: "stock", method: "manual", result: finalTx.reflected ? "reflected" : "unreflected" });
       trackLinkedTrade(link);
+      markCategoryRefreshed("stock", { notify: false });
       toast.success(link ? linkSavedToast(finalTx.type, link.kind) : finalTx.type === "buy" ? "매수 거래를 기록했어요" : "매도 거래를 기록했어요");
       resetAndClose();
     }
@@ -554,16 +552,13 @@ export function TradeInput() {
   return (
     <>
       <Dialog open={isOpen} onOpenChange={(open) => { if (!open) resetAndClose(); }}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto touch-pan-y">
-          <DialogHeader>
-            <DialogTitle>{mode === "select" ? "거래 입력" : "거래 직접 입력"}</DialogTitle>
-          </DialogHeader>
+        <ModalShell title={mode === "select" ? "거래 입력" : "거래 직접 입력"} className="sm:max-w-md">
 
           {mode === "select" && (
             <div className="flex flex-col gap-2">
               <button
                 type="button"
-                className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
+                className={`tap tap-card group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
                 data-testid="trade-select-screenshot"
                 onClick={() => { setIsOpen(false); setScreenshotOpen(true); }}
               >
@@ -576,7 +571,7 @@ export function TradeInput() {
               </button>
               <button
                 type="button"
-                className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
+                className={`tap tap-card group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
                 data-testid="trade-select-manual"
                 onClick={() => setMode("manual")}
               >
@@ -628,7 +623,7 @@ export function TradeInput() {
                   <CollapseSlot open={!!pickedNew} testId="trade-new-stock-slot">
                   {shownPicked && (
                     <>
-                      <div data-testid="trade-new-stock-summary" className="flex items-center gap-2 rounded-lg bg-muted/50 dark:bg-muted/40 py-2 pl-3 pr-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 duration-200">
+                      <div data-testid="trade-new-stock-summary" className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} py-2 pl-3 pr-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 duration-200`}>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold" title={shownPicked.name}>{shownPicked.name}</p>
                           <p className="truncate text-xs tabular-nums text-muted-foreground">{shownPicked.ticker} · {shownPicked.exchange || (shownPicked.market === "us" ? "해외" : "국내")}</p>
@@ -686,7 +681,7 @@ export function TradeInput() {
 
                   {/* 검색 패널 — 보유 0개면 박스 없이 처음부터 열림 */}
                   <CollapseSlot open={showSearchPanel} testId="trade-stock-search">
-                      <div className={stocks.length > 0 ? "space-y-3 rounded-lg bg-muted/40 p-3 dark:bg-muted/25" : "space-y-3"}>
+                      <div className={stocks.length > 0 ? `space-y-3 rounded-lg bg-muted/40 p-3 ${LAYER_ACTION_DARK}` : "space-y-3"}>
                         <div data-testid="trade-stock-search-market" data-value={searchMarket}>
                           <InlineSelector
                             value={searchMarket}
@@ -750,7 +745,7 @@ export function TradeInput() {
 
               {/* 선택 종목 보유 정보 (사용자 확인용) */}
               {lockedStock && selectedStock && (
-                <div className="flex items-center gap-2 rounded-lg bg-muted/50 dark:bg-muted/40 px-3 py-2 text-xs">
+                <div className={`flex items-center gap-2 rounded-lg bg-muted/50 ${LAYER_ACTION_DARK} px-3 py-2 text-xs`}>
                   <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
                     {categoryLabel(selectedStock.category)}
                   </span>
@@ -775,7 +770,7 @@ export function TradeInput() {
                       <Button
                         type="button"
                         variant={field.value === "buy" ? "default" : "secondary"}
-                        className={field.value === "buy" ? "flex-1 bg-red-500 hover:bg-red-600 text-white" : `flex-1 ${LAYER_ACTION_DARK}`}
+                        className={field.value === "buy" ? "flex-1 bg-red-500 hover:bg-red-600 text-white" : "flex-1"}
                         onClick={() => field.onChange("buy")}
                       >
                         매수
@@ -783,7 +778,7 @@ export function TradeInput() {
                       <Button
                         type="button"
                         variant={field.value === "sell" ? "default" : "secondary"}
-                        className={field.value === "sell" ? "flex-1 bg-blue-500 hover:bg-blue-600 text-white" : `flex-1 ${LAYER_ACTION_DARK}`}
+                        className={field.value === "sell" ? "flex-1 bg-blue-500 hover:bg-blue-600 text-white" : "flex-1"}
                         onClick={() => field.onChange("sell")}
                       >
                         매도
@@ -819,7 +814,7 @@ export function TradeInput() {
                         보유: {selectedStock.quantity}주
                         <button
                           type="button"
-                          className="ml-2 text-primary underline"
+                          className="tap-row ml-2 text-primary underline"
                           onClick={() => field.onChange(selectedStock.quantity)}
                         >
                           전량
@@ -868,7 +863,7 @@ export function TradeInput() {
                           type="button"
                           data-testid="fill-current-price"
                           aria-label="현재가를 단가에 넣기"
-                          className="-mx-1 -my-2 inline-flex min-h-10 items-center px-1 text-primary underline motion-safe:transition-transform active:scale-[0.96]"
+                          className="-mx-1 -my-2 inline-flex min-h-10 items-center px-1 text-primary underline tap tap-btn"
                           onClick={() => field.onChange(fillPrice)}
                         >
                           현재가 넣기
@@ -974,7 +969,7 @@ export function TradeInput() {
                 control={form.control}
                 name="reflected"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 dark:bg-muted/20 p-3">
+                  <FormItem className={`flex flex-row items-center gap-2 space-y-0 rounded-lg bg-muted/40 ${LAYER_ACTION_DARK} p-3`}>
                     <FormControl>
                       <Checkbox
                         checked={field.value || isNewSelected}
@@ -1016,14 +1011,14 @@ export function TradeInput() {
                 )
               )}
 
-              <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <ModalFooter>
                 <Button type="submit" variant="brand" disabled={quoteLoading} aria-busy={quoteLoading}>
                   {tradeType === "buy" ? "매수 기록" : "매도 기록"}
                 </Button>
                 <Button type="button" variant="secondary" onClick={resetAndClose}>
                   취소
                 </Button>
-              </DialogFooter>
+              </ModalFooter>
             </form>
           </Form>
           )}
@@ -1041,7 +1036,7 @@ export function TradeInput() {
                   {dupPending.tx.date} · {dupPending.tx.quantity}주 · {formatPriceByCurrency(dupPending.tx.price, dupPending.tx.currency)}
                 </p>
               </div>
-              <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <ModalFooter>
                 <Button type="button" variant="brand" onClick={() => { setDupPending(null); toast.success("기존 거래를 그대로 뒀어요"); resetAndClose(); }}>
                   덮어쓰기 (기존 유지)
                 </Button>
@@ -1051,10 +1046,10 @@ export function TradeInput() {
                 <Button type="button" variant="secondary" onClick={() => setDupPending(null)}>
                   취소
                 </Button>
-              </DialogFooter>
+              </ModalFooter>
             </div>
           )}
-        </DialogContent>
+        </ModalShell>
       </Dialog>
 
       {/* 거래 스크린샷 가져오기 */}

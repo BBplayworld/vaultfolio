@@ -9,14 +9,8 @@ import { FUTURE_DATE_MESSAGE, isBeyondEntryMax, isExistingFutureDate, kstTodaySt
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import {
   Form,
   FormControl,
@@ -394,7 +388,7 @@ function LoanForm({ editData, onClose }: LoanFormProps) {
           />
         )}
 
-        <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <ModalFooter>
           <Button type="submit"
             variant="brand"
             disabled={isSubmitting}>
@@ -403,7 +397,7 @@ function LoanForm({ editData, onClose }: LoanFormProps) {
           <Button type="button" variant="secondary" onClick={onClose}>
             취소
           </Button>
-        </DialogFooter>
+        </ModalFooter>
       </form>
     </Form>
   );
@@ -451,13 +445,9 @@ export function LoanInput() {
       <LoanScreenshotImport open={isScreenshotOpen} onOpenChange={setIsScreenshotOpen} />
       <BalanceResyncDialog category="loan" />
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent onCloseAutoFocus={returnFocus} className="max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y">
-          <DialogHeader>
-            <DialogTitle>{editingItem ? "대출 수정" : "대출 추가"}</DialogTitle>
-            <DialogDescription>대출 정보를 입력하세요.</DialogDescription>
-          </DialogHeader>
+        <ModalShell title={editingItem ? "대출 수정" : "대출 추가"} description="대출 정보를 입력하세요." onCloseAutoFocus={returnFocus} >
           <LoanForm editData={editingItem} onClose={handleDialogClose} />
-        </DialogContent>
+        </ModalShell>
       </Dialog>
     </>
   );
