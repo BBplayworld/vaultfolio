@@ -333,5 +333,9 @@ export const ASSET_TILE_COLOR = {
 export const LAYER_TILE_DARK =
   "dark:flex dark:size-8 dark:items-center dark:justify-center dark:rounded-[10px] dark:bg-[color-mix(in_srgb,var(--tile)_12%,transparent)] dark:text-[color-mix(in_srgb,var(--tile)_80%,white)]";
 
+/** 라이트 타일(5.240 #521) — 같은 `--tile` 색 12% 틴트 면 + 아이콘 = 타일색 60%+검정 40%(대비 ≥4.5:1). 다크는 LAYER_TILE_DARK가 덮어쓴다 */
+export const LAYER_TILE_LIGHT =
+  "flex size-8 items-center justify-center rounded-[10px] bg-[color-mix(in_srgb,var(--tile)_12%,transparent)] text-[color-mix(in_srgb,var(--tile)_60%,black)]";
+
 /** 화면·본문 진입(5.238 #517) — fade + 6px, 280ms(globals.css .view-enter, motion은 no-preference 안). 옛 `slide-in-from-bottom-*` duration-300/500 값을 이 하나로 통일 */
 export const ENTER_VIEW = "view-enter";

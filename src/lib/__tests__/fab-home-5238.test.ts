@@ -17,19 +17,18 @@ describe("첫 화면 구조", () => {
     expect(fab).not.toContain("fab-holdings-caption");
     expect(fab).not.toContain("handleActionEdit");
   });
-  it("제목 '자산 업데이트', 블록 순서 ①거래 → ②맞추기 → ③새로 추가 → ④환율", () => {
-    expect(fab).toContain('if (step === "home") return "자산 업데이트"');
-    const order = ['data-testid="asset-update-trade-block"', 'aria-label="지금 잔고로 맞추기"', 'data-testid="asset-update-list"', ">이 기기에서 맞춘 날 기준<", 'aria-label="새로 추가"', 'data-testid="asset-update-add"', 'data-testid="asset-update-fx"'].map((k) => fab.indexOf(k));
+  it("제목 '자산 업데이트', 2depth 순서 알림 → 보유 목록 → 자산 추가 접힘(5.240 #521)", () => {
+    expect(fab).toContain('if (step !== "select-method") return "자산 업데이트"');
+    const order = ['data-testid="fab-resync-notice"', 'data-testid="asset-update-list"', 'data-testid="asset-update-add-toggle"', 'data-testid="fab-resync-done"'].map((k) => fab.indexOf(k));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
-  it("행 testid·고정 순서 모듈·오래됨 태그·상태 보조줄", () => {
+  it("행 testid·고정 순서 모듈·오래됨 속성·상태 메타", () => {
     expect(fab).toMatch(/asset-row-\$\{/);
-    expect(fab).toContain('data-testid="stale-tag"');
+    expect(fab).toContain("data-stale=");
     expect(fab).toContain("buildUpdateRows(");
     expect(fab).toContain("missingAddTypes(");
-    expect(fab).toContain("fxLine(");
-    for (const c of ["bg-orange-600/10", "text-orange-700", "dark:bg-orange-400/15", "dark:text-orange-400"]) expect(fab).toContain(c);
+    for (const c of ["font-bold text-orange-700", "dark:text-orange-400"]) expect(fab).toContain(c);
   });
   it("부동산·실물 행: 1건이면 기존 trigger-edit 이벤트, 2건 이상이면 상세 탭 이동", () => {
     expect(fab).toContain("trigger-edit-real-estate");

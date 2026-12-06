@@ -52,9 +52,15 @@ export function missingAddTypes(counts: UpdateCounts): UpdateRowType[] {
   return UPDATE_ROW_ORDER.filter((t) => counts[t] === 0);
 }
 
-/** 적용 환율 1줄 — 기준일은 MM/DD */
-export function fxLine(rates: { USD: number; JPY: number }, date?: string): string {
-  const m = date ? /^\d{4}-(\d{2})-(\d{2})/.exec(date) : null;
-  const base = `적용 환율 · USD ${rates.USD.toLocaleString()}원 · JPY(100¥) ${rates.JPY.toLocaleString()}원`;
-  return date ? `${base} · ${m ? `${m[1]}/${m[2]}` : date} 기준` : base;
+/** 행 우측 메타 — '맞춤' 접미를 뗀 짧은 글자(오늘·N일 전). 부동산·실물은 null */
+export function rowMetaText(row: UpdateRow): string | null {
+  return row.status ? row.status.label.replace(" 맞춤", "") : null;
+}
+
+/** 재진입 메모리(5.240 #521 D안) — 마지막 2depth를 모듈 변수로만 기억(저장 키 0, 앱을 다시 띄우면 1depth부터) */
+export type SheetDepth = "home" | "update" | "trade";
+let lastDepth: "update" | "trade" | null = null;
+export const getLastDepth = () => lastDepth;
+export function rememberDepth(d: SheetDepth) {
+  lastDepth = d === "home" ? null : d;
 }
