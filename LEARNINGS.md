@@ -120,3 +120,4 @@
 - 2026-12-06 C203 후보(5.240 #520 qa FAIL F1): 히트 영역 확장 의사요소(::before/::after)는 부모가 아니라 누르는 요소 자체에 둔다. 확장 후 elementFromPoint로 각 칸 중심이 버튼인지 실측해야 한다(CSS 문자열 테스트로는 히트 가로채기를 못 잡음).
 - 2026-12-06 qa 보고 시점에 qa-report 파일이 실제로 없었던 사례(Bash exit 144 중단). 오케스트레이터는 판정 수용 전 보고서 파일 존재를 ls로 확인한다.
 - 2026-12-06 대표 실기기 제보: #520 알약 축소가 iPhone PWA에서 미동작(에뮬 PASS). 스크롤·뷰포트 이벤트 기반 기능은 iOS WebKit 에뮬(webkit 엔진)로도 확인해야 하며, chromium 에뮬 PASS만으로 iOS 동작을 추정하지 않는다.
+- 2026-12-06 대표 지적: 확인 요청에 preview 주소 누락. 대표 확인·승인 요청 메시지에는 preview URL(https://secretasset-git-issue-<버전점제거>-bbplayworlds-projects.vercel.app/)을 반드시 포함.
