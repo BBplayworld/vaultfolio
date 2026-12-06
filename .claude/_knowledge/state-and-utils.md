@@ -866,6 +866,7 @@ readCompleteProfitCache(tickers, period, basis?) → ProfitRefResponse | null
 ---
 
 ## config/theme.ts
+- **5.238 #515**: `SHARE_SAFE_PALETTE` 인덱스 [0,3,1,5,4,8,9]. `SEGMENT_TRACK_DARK`·`SEGMENT_ON_FILL_DARK`·`SEGMENT_ON_DARK`·`SEGMENT_TABS_ON_DARK`(세그먼트 다크 규약)·`HEADER_GHOST_DARK`(상단 고스트 ring 40%)·`LAYER_GHOST_DARK`는 앱 전체 고스트(Button secondary 다크)로 의미 확장. 대비 테스트 `config/__tests__/segment-unify-515`·`ghost-button-515`.
 
 ```typescript
 ASSET_THEME = { important, importantText, primary: {text, badgeText, bg, bgLight}, text: {default, muted}, categoryBox, todayBox, liability, profit, loss, ... }

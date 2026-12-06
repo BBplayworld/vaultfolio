@@ -1159,3 +1159,9 @@ _최종 갱신: 2026-10-18 · **공개 API 방어(F-API-SECURITY)·GA4 행동 �
 ### F-PWA-NAV-PILL (5.238 #514) 설치 앱 하단 플로팅 알약
 - 설치 앱 390×844: 알약 폭 358·높이 64·좌우 16·하단 ≥12(홈 인디케이터 위). 다크 면 rgb(25,28,34) 불투명(뒤 비침 0)·backdrop-filter 없음, 라이트 blur 12. 활성 칸만 인디고 아이콘+칩·`aria-current="page"`. 칸 히트영역 ≥40, 체험 3칸 균등
 - 맨 아래 스크롤 시 마지막 카드가 알약 위 ≥12px. 토스트·scroll-to-top 알약과 간격 ≥12. 입력 창 푸터가 있으면 토스트는 푸터 위. 브라우저·PC 설치 앱 상단 내비 변경 0
+
+### F-UI-UNIFY (5.238 #515) 인증카드 팔레트·세그먼트·고스트 버튼 통일
+- 인증카드 항목 3개 = 인디고·황금·빨강(홈 도넛 일치), 4~7번째 청록·초록·황토·하늘. 3~6항목에서 하늘-인디고 이웃 없음, 8개 이상 '그 외' #8E8E93, 빨강 조각 안 수익률 글자 0.
+- 다크 세그먼트(InlineSelector 기본·fullWidth·설정 thumb·report-tabs·prompt 탭·GrowKindTabs·tabs): 트랙 foreground 4%+ring, 선택 brand 12%+brand ring, 레이어 안·밖 computed 동일, `foreground/15` 회색 선택 칸 0, globals.css `[role=radiogroup]`·`button.bg-secondary` 규칙 0. 라이트 diff 0.
+- Button secondary 다크 = 투명+ring 12%(레이어 안·밖 동일), 직접 bg-secondary 버튼 6곳(배당 칩·투자 스텝퍼·더 보기 2·기간/3지수 미선택 칩) 고스트, 면·배지는 유지.
+- 홈 상단: 인증카드 brand, 더보기·설치 고스트(다크 ring 대 배경 ≥3:1, 아이콘 ≥3:1, aria-label·359px 이하 숨김 불변). 선택 ring·고스트 대비 vitest `segment-unify-515`·`ghost-button-515`.

@@ -18,6 +18,7 @@
 - **#513 다크 고급화 A안 + 전 레이어 통일(다크 한정, 라이트 diff 0)**: 다크 `--popover` = `--card`(#191c22)로 전 레이어 면 통일, `LAYER_ACTION_DARK` 값 교체(4% + 헤어라인), 레이어 내부 하드코딩 `dark:bg-muted`·`foreground/10` 약 20파일을 상수 참조로 치환, Dialog·AlertDialog·Sheet·Popover·Select·토스트·검색 드롭다운·차트 툴팁 경계(ring/shadow), ModalShell 구분선 white/7%·취소 고스트, 칩 고스트(`LAYER_GHOST_DARK`), FAB 행 아이콘 타일(`ASSET_TILE_COLOR` 자산군 고정 4색 12% 틴트), 입력 칸 white 3% + ring 12%. `subCard`는 구 popover 값 고정(비레이어 diff 0). 신규 hex 0, 저장·동기화·서버 전송 0
 - **#513 수정(qa·ui)**: 그룹 안 보조 글자 foreground/70(≥7:1 측정 테스트), 레이어 안 `button.bg-secondary`·세그먼트 고스트/brand 선택(globals 레이어 한정 규칙, 포커스 ring 보존), 금액 빠른 칩 히트영역 40px, SelectItem focus white 7%, 스크린샷 선택 행 brand 40% ring, prompt 미리보기 탭 brand 선택
 - **#513 재수정**: 레이어 행 hover 면(rgb 53,56,61) 위 보조 글자 foreground/80(7.46:1, 70%는 6.18). design-system에 '레이어 한정 CSS 오버라이드' 등재
+- **#515 인증카드 팔레트·세그먼트·버튼 통일**: `SHARE_SAFE_PALETTE` = `MAIN_PALETTE[0,3,1,5,4,8,9]`(빨강 3번째·앞 3색=홈 3색, 하늘 7번째). 세그먼트 `SEGMENT_*` 토큰 단일 출처(InlineSelector·report-tabs·prompt 탭·GrowKindTabs·tabs.tsx), #513 레이어 한정 CSS(radiogroup·button.bg-secondary) 삭제. Button secondary 다크 전역 고스트, 직접 `bg-secondary` 버튼 6곳 고스트, 상단 더보기·설치 고스트(`HEADER_GHOST_DARK` ring 40%). 라이트·저장·서버 전송 변경 0.
 
 ## 2026-12-06 (5.237)
 ### 결산 가이드 주 버튼 도착지 (issue-5.237, #507, risk:low)
