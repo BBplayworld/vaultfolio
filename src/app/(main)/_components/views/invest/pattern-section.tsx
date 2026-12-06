@@ -75,7 +75,7 @@ export function PatternSection({ pattern, last, onOpen, go = 0, onThree }: { pat
             <ul className="mt-1.5 flex flex-col md:hidden" data-testid="pattern-predrop-cards">
               {pattern.preDrop.map((r) => (
                 <li key={r.py} className="border-b border-border last:border-b-0">
-                  <button type="button" aria-expanded={epOpen === r.py} onClick={() => setEpOpen(epOpen === r.py ? null : r.py)} className="flex min-h-10 w-full items-center justify-between gap-2 text-left text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+                  <button type="button" aria-expanded={epOpen === r.py} onClick={() => setEpOpen(epOpen === r.py ? null : r.py)} className="tap-row flex min-h-10 w-full items-center justify-between gap-2 text-left text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
                     <span className="break-keep">{r.name} <span className="font-normal tabular-nums text-muted-foreground">{r.py}년</span></span>
                     <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground transition-transform duration-200 ${epOpen === r.py ? "rotate-180" : ""}`} />
                   </button>

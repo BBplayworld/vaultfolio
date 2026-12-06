@@ -162,7 +162,7 @@ export function StockPageDividendRow({ stocks }: { stocks: readonly Stock[] }) {
         type="button"
         data-testid="stock-page-dividend-link"
         onClick={open}
-        className="flex min-h-12 w-full items-center justify-between gap-2 py-2.5 text-left outline-none transition-[background-color] active:bg-muted/40 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-brand/40"
+        className="tap-row flex min-h-12 w-full items-center justify-between gap-2 py-2.5 text-left outline-none transition-[background-color] active:bg-muted/40 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-brand/40"
       >
         <div className="min-w-0">
           <p className={`flex flex-wrap gap-x-1 gap-y-0.5 text-sm tabular-nums ${DOT_WRAP_ROW}`}>
@@ -422,7 +422,7 @@ export function StockPageBody({ target, labelStore }: { target: NonNullable<Retu
                   data-testid="stock-page-outside"
                   data-clickable="true"
                   onClick={() => changeRange("5y")}
-                  className="min-h-10 w-full text-left text-sm"
+                  className="tap-row min-h-10 w-full text-left text-sm"
                 >
                   1년보다 전 {tradeNoun} {outsideCount}건 · <span className="font-medium text-brand dark:text-indigo-300">5년에서 보기</span>
                 </button>
@@ -454,7 +454,7 @@ export function StockPageBody({ target, labelStore }: { target: NonNullable<Retu
             type="button"
             data-testid="stock-page-trades-link"
             onClick={openTrades}
-            className="flex min-h-12 w-full items-center justify-between text-sm font-medium active:bg-muted/40 transition-[background-color]"
+            className="tap-row flex min-h-12 w-full items-center justify-between text-sm font-medium active:bg-muted/40 transition-[background-color]"
           >
             <span className="tabular-nums">최근 {TRANSACTION_RETENTION_YEARS}년 거래 {tradeCount.toLocaleString()}건</span>
             <ChevronRight className="size-4 text-muted-foreground" />

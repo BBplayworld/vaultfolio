@@ -54,7 +54,7 @@ export function YearTable({ view, onOpen }: { view: IndexView; onOpen?: () => vo
                   const open = rowOpen === r.y;
                   return (
                     <div key={r.y} className={`rounded-xl ${open ? "bg-secondary" : ""}`}>
-                      <button type="button" aria-expanded={open} onClick={() => setRowOpen(open ? null : r.y)} className="grid min-h-10 w-full grid-cols-[3rem_minmax(0,1fr)_auto_1rem] items-center gap-1.5 rounded-xl px-2 text-left text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+                      <button type="button" aria-expanded={open} onClick={() => setRowOpen(open ? null : r.y)} className="tap-row grid min-h-10 w-full grid-cols-[3rem_minmax(0,1fr)_auto_1rem] items-center gap-1.5 rounded-xl px-2 text-left text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
                         <span className="font-semibold">{r.y}</span><span className="text-right">{fmtLevel(r.close)}</span>
                         <span className="whitespace-nowrap text-muted-foreground">{r.dir === "none" ? "—" : DIR_LABEL[r.dir]}</span>
                         <ChevronRight aria-hidden className={`size-4 text-muted-foreground transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
@@ -85,7 +85,7 @@ export function YearTable({ view, onOpen }: { view: IndexView; onOpen?: () => vo
                     </div>
                   );
                 })}
-                {rowsShown < view.tbl.length && <button type="button" data-testid="yearly-more" onClick={() => setRowsShown((n) => n + 10)} className={`mt-1 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-secondary ${LAYER_GHOST_DARK} text-sm font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50`}>이전 해 10개 더 보기</button>}
+                {rowsShown < view.tbl.length && <button type="button" data-testid="yearly-more" onClick={() => setRowsShown((n) => n + 10)} className={`tap-row mt-1 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-secondary ${LAYER_GHOST_DARK} text-sm font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50`}>이전 해 10개 더 보기</button>}
               </div>
               <div tabIndex={0} role="region" aria-label={`${view.label} 연도별 표, 가로·세로로 밀어 볼 수 있어요`} data-testid="yearly-table" className="mt-2 hidden max-h-[420px] overflow-auto rounded-xl shadow-[inset_0_0_0_1px_var(--border)] outline-none focus-visible:ring-2 focus-visible:ring-ring/50 md:block">
                 <table className="w-full whitespace-nowrap border-separate border-spacing-0 text-xs tabular-nums">

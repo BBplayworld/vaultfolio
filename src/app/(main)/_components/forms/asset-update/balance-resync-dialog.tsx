@@ -224,7 +224,7 @@ export function BalanceResyncDialog({ category }: { category: BalanceCategory })
             data-testid="balance-resync-add-link"
             disabled={changedCount > 0}
             onClick={goAdd}
-            className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brand dark:text-indigo-300 disabled:pointer-events-none disabled:opacity-40"
+            className="tap-row mt-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brand dark:text-indigo-300 disabled:pointer-events-none disabled:opacity-40"
           >
             <Plus className="size-4" aria-hidden />
             {copy.addLabel}

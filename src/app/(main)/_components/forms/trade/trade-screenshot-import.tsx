@@ -457,7 +457,7 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
                   >
                     {/* 헤더: 체크박스 + 거래 정보 */}
                     <div className="flex items-start gap-2">
-                      <button type="button" className="mt-0.5 shrink-0" disabled={excluded}>
+                      <button type="button" className="tap-row mt-0.5 shrink-0" disabled={excluded}>
                         {active
                           ? <CheckSquare className="size-4 text-primary" />
                           : <Square className="size-4 text-muted-foreground" />}
@@ -516,7 +516,7 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
                                   <button
                                     key={act}
                                     type="button"
-                                    className={`px-2 py-1 transition-colors ${dupActionOf(t.id) === act ? "bg-brand text-primary-foreground font-semibold" : "text-muted-foreground hover:bg-muted/50"}`}
+                                    className={`tap-row px-2 py-1 transition-colors ${dupActionOf(t.id) === act ? "bg-brand text-primary-foreground font-semibold" : "text-muted-foreground hover:bg-muted/50"}`}
                                     onClick={() => setDupActions((prev) => ({ ...prev, [t.id]: act }))}
                                   >
                                     {act === "overwrite" ? "덮어쓰기(기존 유지)" : "새로 추가"}

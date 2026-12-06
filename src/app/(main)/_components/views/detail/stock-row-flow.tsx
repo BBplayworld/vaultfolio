@@ -115,7 +115,7 @@ export function StockPageEntry({ stock, groupItems, displayCurrency, exchangeRat
       data-testid="stock-page-entry"
       aria-label={ariaLabel}
       onClick={onOpen}
-      className={`flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 text-left outline-none hover:bg-muted/60 active:bg-muted/70 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 ${ASSET_THEME.cardSection}`}
+      className={`tap-row flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 text-left outline-none hover:bg-muted/60 active:bg-muted/70 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 ${ASSET_THEME.cardSection}`}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">

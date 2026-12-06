@@ -312,7 +312,7 @@ export function CashScreenshotImport({ open: externalOpen, onOpenChange, onSaved
                 <button
                   key={mode}
                   type="button"
-                  className={`w-full rounded-lg border p-4 text-left transition-colors ${conflictMode === mode ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}
+                  className={`tap-row w-full rounded-lg border p-4 text-left transition-colors ${conflictMode === mode ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}
                   onClick={() => setConflictMode(mode)}
                 >
                   <div className="flex items-center gap-3">
@@ -340,7 +340,7 @@ export function CashScreenshotImport({ open: externalOpen, onOpenChange, onSaved
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                className="tap-row flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
                 onClick={toggleAll}
               >
                 {allSelected ? <CheckSquare className="size-4 text-primary" /> : <Square className="size-4" />}
@@ -358,7 +358,7 @@ export function CashScreenshotImport({ open: externalOpen, onOpenChange, onSaved
                   className={`rounded-lg border p-3 transition-colors ${item.selected ? `bg-card ${LAYER_ACTION_DARK} dark:ring-1 dark:ring-brand/40 border-border` : "bg-muted/30 border-muted opacity-60"}`}
                 >
                   <div className="flex items-start gap-3">
-                    <button type="button" className="mt-0.5 flex-shrink-0" onClick={() => toggleSelect(item.id)}>
+                    <button type="button" className="tap-row mt-0.5 flex-shrink-0" onClick={() => toggleSelect(item.id)}>
                       {item.selected ? <CheckSquare className="size-4 text-primary" /> : <Square className="size-4 text-muted-foreground" />}
                     </button>
 

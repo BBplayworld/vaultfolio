@@ -132,7 +132,7 @@ export function AxisPanel({ axis, groups, total, scale, filterKey, onGroup }: {
                 aria-pressed={on}
                 aria-label={`${g.label} ${g.count}종목 ${pctText(g.rate)}, 누르면 아래 종목을 이 묶음으로 걸러요`}
                 onClick={() => onGroup(g)}
-                className={`${cols} -mx-2 min-h-13 w-[calc(100%+1rem)] items-center rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 ${on ? "bg-foreground/8" : "hover:bg-muted/40"}`}
+                className={`tap-row ${cols} -mx-2 min-h-13 w-[calc(100%+1rem)] items-center rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 ${on ? "bg-foreground/8" : "hover:bg-muted/40"}`}
               >
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-foreground text-pretty break-keep">{g.label}</span>
@@ -148,7 +148,7 @@ export function AxisPanel({ axis, groups, total, scale, filterKey, onGroup }: {
         })}
       </ul>
       {hidden > 0 && (
-        <button type="button" data-testid="grow-groups-more" onClick={() => setMoreGroups(true)} className="flex min-h-10 w-full items-center justify-center gap-1 border-t border-border text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 dark:border-border/40">
+        <button type="button" data-testid="grow-groups-more" onClick={() => setMoreGroups(true)} className="tap-row flex min-h-10 w-full items-center justify-center gap-1 border-t border-border text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 dark:border-border/40">
           그 밖 {hidden}개 <ChevronDown aria-hidden className="size-4" />
         </button>
       )}
@@ -260,7 +260,7 @@ function PlanEditor({ row, plan, cycleMonths, open, onOpen, onSave, pct = true, 
   }
   return (
     <div data-testid="grow-plan-form" className="flex flex-col gap-2">
-      <button type="button" aria-expanded onClick={() => onOpen(false)} className="flex min-h-10 items-center justify-between text-left text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+      <button type="button" aria-expanded onClick={() => onOpen(false)} className="tap-row flex min-h-10 items-center justify-between text-left text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
         다시 볼 조건
         <span className="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground">내가 정해요<ChevronDown aria-hidden className="size-3.5 rotate-180" /></span>
       </button>
@@ -433,7 +433,7 @@ export function ReviewSheet({ row, labels, nowMs, planOpen, onPlanOpen, onChoose
           최근 3개월 거래 {row.tradeCount}건
           <span data-screenshot-hide className="inline-flex"><InfoHint summary="이 앱에 기록한 거래만 세요" /></span>
         </span>
-        <button type="button" data-testid="grow-row-open" onClick={() => onOpenPage(row)} className="inline-flex min-h-10 items-center gap-0.5 whitespace-nowrap text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+        <button type="button" data-testid="grow-row-open" onClick={() => onOpenPage(row)} className="tap-row inline-flex min-h-10 items-center gap-0.5 whitespace-nowrap text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
           {/* 낱말 = 도착 화면 제목. 코인은 보유 건이 하나면 그 코인의 매수/매도 내역, 여럿이면 상세 › 암호화폐 */}
           {row.kind === "crypto" ? (row.groupStockIds.length === 1 ? "매수/매도 내역" : "암호화폐") : "종목 페이지"} <ChevronRight aria-hidden className="size-4" />
         </button>
@@ -482,7 +482,7 @@ function BoardRowItem({ row, scale, rateW, open, onToggle, children }: {
         aria-label={`${row.name}, 보유 ${row.holdText}, ${own ? "매입가 대비" : "평단 대비 수익률"} ${row.rate === null ? "없음" : pctText(row.rate)}${row.due ? ", 점검 차례" : ""}`}
         onClick={onToggle}
         style={{ "--rate-w": rateW } as React.CSSProperties}
-        className={`-mx-2 grid w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_4.5rem_var(--rate-w)_0.875rem] items-center gap-x-2 gap-y-0.5 px-2 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 max-[360px]:grid-cols-[minmax(0,1fr)_3rem_var(--rate-w)_0.875rem] ${open ? "rounded-t-lg bg-foreground/6" : "rounded-lg hover:bg-muted/40"}`}
+        className={`tap-row -mx-2 grid w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_4.5rem_var(--rate-w)_0.875rem] items-center gap-x-2 gap-y-0.5 px-2 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 max-[360px]:grid-cols-[minmax(0,1fr)_3rem_var(--rate-w)_0.875rem] ${open ? "rounded-t-lg bg-foreground/6" : "rounded-lg hover:bg-muted/40"}`}
       >
         <span className={`min-w-0 text-sm font-semibold text-foreground text-pretty break-keep ${own ? "col-span-2" : ""}`}>{row.name}</span>
         {own ? null : row.rate === null ? <span /> : <ZeroBar value={row.rate} scale={scale} className="h-2" />}
@@ -883,7 +883,7 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
             aria-expanded={cycleOpen}
             aria-controls="grow-cycle-panel"
             onClick={() => setCycleOpen(!cycleOpen)}
-            className="flex min-h-11 w-full items-center justify-between text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="tap-row flex min-h-11 w-full items-center justify-between text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <span>점검 주기</span>
             <span className="inline-flex items-center gap-0.5 text-muted-foreground">

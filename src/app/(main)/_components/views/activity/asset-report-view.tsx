@@ -792,7 +792,7 @@ export function AssetReportView() {
                           if (next.has(axis.key)) next.delete(axis.key); else next.add(axis.key);
                           return next;
                         })}
-                        className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150"
+                        className="tap-row flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150"
                       >
                         <span className="flex items-center gap-2 min-w-0">
                           <Icon className="size-4 text-primary shrink-0 max-[390px]:hidden" />
@@ -847,7 +847,7 @@ export function AssetReportView() {
                                     type="button"
                                     data-testid={`axis-link-${axis.key}`}
                                     onClick={() => axisNavigate(axis.key)}
-                                    className="flex w-full min-h-10 items-center justify-between gap-2 text-left text-sm font-medium text-indigo-600 dark:text-primary hover:underline"
+                                    className="tap-row flex w-full min-h-10 items-center justify-between gap-2 text-left text-sm font-medium text-indigo-600 dark:text-primary hover:underline"
                                   >
                                     <span className="text-pretty break-keep">{AXIS_LINK_LABELS[axis.key]}</span>
                                     <ChevronRight className="size-4 shrink-0" />

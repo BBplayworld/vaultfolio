@@ -517,7 +517,7 @@ export function CauseBarRows({ rows, total, groupEstimated, estimatedLabel }: {
             aria-expanded={open}
             aria-controls={panelId}
             onClick={() => setOpen((v) => !v)}
-            className={`-mx-2 w-[calc(100%+1rem)] rounded-lg px-2 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 ${CAUSE_GRID} min-h-10`}
+            className={`tap-row -mx-2 w-[calc(100%+1rem)] rounded-lg px-2 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 ${CAUSE_GRID} min-h-10`}
           >
             <span className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-sm text-muted-foreground">
               <span className="whitespace-nowrap">{open ? "접기" : `외 ${rest.length}개`}</span>

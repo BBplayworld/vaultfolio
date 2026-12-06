@@ -502,7 +502,7 @@ export function FloatingAddButton() {
             <div className="flex flex-col gap-2 px-3">
               <button
                 type="button"
-                className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
+                className={`tap-row group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
                 onClick={() => handleMethodSelect("screenshot")}
               >
                 <ImageUp className="size-5 text-primary shrink-0" />
@@ -514,7 +514,7 @@ export function FloatingAddButton() {
               </button>
               <button
                 type="button"
-                className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
+                className={`tap-row group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-card shadow-xs hover:bg-accent ${LAYER_ACTION_DARK} transition-colors text-left`}
                 onClick={() => handleMethodSelect("manual")}
               >
                 <Plus className="size-5 text-primary shrink-0" />
@@ -530,7 +530,7 @@ export function FloatingAddButton() {
               </button>
               <button
                 type="button"
-                className={`group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted ${LAYER_GHOST_DARK} transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
+                className={`tap-row group flex items-center gap-2 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted ${LAYER_GHOST_DARK} transition-colors text-sm text-muted-foreground dark:hover:text-foreground`}
                 onClick={() => setStep("home")}
               >
                 <ChevronLeft className="size-4" />

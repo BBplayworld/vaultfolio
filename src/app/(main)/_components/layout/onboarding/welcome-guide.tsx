@@ -237,7 +237,7 @@ export function WelcomeTrialButton({ inApp = false, again = false }: { inApp?: b
         onClick={handleClick}
         disabled={busy}
         aria-busy={busy || undefined}
-        className="inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60 motion-safe:transition-[color,scale] motion-safe:duration-150 motion-safe:active:not-disabled:scale-[0.96]"
+        className="tap-row inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60 motion-safe:transition-[color,scale] motion-safe:duration-150 motion-safe:active:not-disabled:scale-[0.96]"
       >
         다시 둘러보기
         {busy ? <Loader2 aria-hidden className="size-3.5 motion-safe:animate-spin" /> : <ArrowRight aria-hidden className="size-3.5" />}
@@ -435,7 +435,7 @@ export function WelcomeAssetCta({ primary = false, focusOnMount = false, pick = 
         <button
           type="button"
           data-testid="welcome-import"
-          className={`${ROW_CLASS} py-2 disabled:opacity-50 disabled:cursor-not-allowed`}
+          className={`tap-row ${ROW_CLASS} py-2 disabled:opacity-50 disabled:cursor-not-allowed`}
           onClick={() => { track("onboarding_action", { method: WELCOME_CTA_METHODS.import }); close(); openFilePicker(); }}
           disabled={isImporting}
         >
@@ -448,7 +448,7 @@ export function WelcomeAssetCta({ primary = false, focusOnMount = false, pick = 
         <button
           type="button"
           data-testid="welcome-sync-connect"
-          className={`${ROW_CLASS} py-2`}
+          className={`tap-row ${ROW_CLASS} py-2`}
           onClick={() => { track("onboarding_action", { method: WELCOME_CTA_METHODS.syncConnect }); close(); cs.setShowConnectDialog(true); }}
         >
           <Link2 aria-hidden className="size-4 text-muted-foreground shrink-0" />

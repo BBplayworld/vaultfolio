@@ -46,7 +46,7 @@ type Phase = "intro" | WizardCategory | "complete";
 function WizardHeader({ onClose }: { onClose: () => void }) {
   return (
     <div className="flex items-center justify-end px-4 pt-3">
-      <button type="button" onClick={onClose} aria-label="닫기" className="-m-2 p-2 text-muted-foreground hover:text-foreground">
+      <button type="button" onClick={onClose} aria-label="닫기" className="tap-row -m-2 p-2 text-muted-foreground hover:text-foreground">
         <X className="size-5" />
       </button>
     </div>
@@ -226,7 +226,7 @@ export function OnboardingWizardFlow() {
         <div className="text-center pb-6">
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+            className="tap-row inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
             onClick={() => dispatchAddRealEstate()}
           >
             <Building2 className="size-4" /> 부동산은 직접 입력할게요

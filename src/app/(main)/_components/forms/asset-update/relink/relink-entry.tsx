@@ -24,7 +24,7 @@ export function RelinkEntry() {
       data-testid="relink-entry"
       data-screenshot-hide
       onClick={dispatchOpenRelink}
-      className="flex min-h-10 w-full items-center gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-left transition-colors hover:bg-muted/60"
+      className="tap-row flex min-h-10 w-full items-center gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-left transition-colors hover:bg-muted/60"
     >
       <Info className="size-4 shrink-0 text-sky-600 dark:text-sky-400/70" aria-hidden />
       <span className="min-w-0 flex-1 text-sm text-muted-foreground text-pretty break-keep">

@@ -240,7 +240,7 @@ export function MarketCompareView({ init }: { init?: ChangeInit } = {}) {
               type="button"
               data-testid="market-to-change"
               onClick={() => navigate({ type: "activity", tab: "change", init: { scope: "stock", period: TO_CHANGE_PERIOD[listPeriod] } })}
-              className={`-mb-2 flex w-full min-h-10 items-center justify-between border-t ${HAIRLINE} pt-1 text-left text-sm text-muted-foreground rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50`}
+              className={`tap-row -mb-2 flex w-full min-h-10 items-center justify-between border-t ${HAIRLINE} pt-1 text-left text-sm text-muted-foreground rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50`}
             >
               <span className="break-keep">금액은 <span className="font-medium text-foreground">자산 변화 › 주식</span>에서</span>
               <ChevronRight aria-hidden className="size-4 shrink-0" />
@@ -256,7 +256,7 @@ export function MarketCompareView({ init }: { init?: ChangeInit } = {}) {
           aria-expanded={basisOpen}
           aria-controls="market-basis-detail"
           onClick={() => setBasisOpen((o) => !o)}
-          className="inline-flex min-h-10 items-center gap-1 rounded-sm text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="tap-row inline-flex min-h-10 items-center gap-1 rounded-sm text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <ChevronDown aria-hidden className={`size-4 motion-safe:transition-transform motion-safe:duration-200 ${basisOpen ? "rotate-180" : ""}`} />
           비교 기준 자세히
@@ -469,7 +469,7 @@ export function MarketList({ blocks, classified, period, stockRefs, stockLink }:
                     <button
                       type="button"
                       onClick={() => stockLink!.open(linkTicker)}
-                      className="flex min-h-11 w-full items-center justify-between gap-3 py-2.5 text-left active:bg-muted/40 transition-[background-color]"
+                      className="tap-row flex min-h-11 w-full items-center justify-between gap-3 py-2.5 text-left active:bg-muted/40 transition-[background-color]"
                     >
                       <span className="min-w-0 truncate text-sm font-semibold text-foreground">{row.name}</span>
                       <span className="flex shrink-0 items-center gap-1">

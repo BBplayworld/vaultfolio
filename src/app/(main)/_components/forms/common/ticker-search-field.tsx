@@ -196,7 +196,7 @@ export function TickerSearchField({
                 type="button"
                 onMouseDown={(e) => { e.preventDefault(); select(r); }}
                 onMouseEnter={() => setActiveIndex(i)}
-                className={`flex w-full items-center justify-between gap-2 rounded-sm px-2 py-2 text-left text-sm ${i === activeIndex ? "bg-muted" : "hover:bg-muted/60"}`}
+                className={`tap-row flex w-full items-center justify-between gap-2 rounded-sm px-2 py-2 text-left text-sm ${i === activeIndex ? "bg-muted" : "hover:bg-muted/60"}`}
               >
                 <span className="truncate text-foreground">{r.name}</span>
                 <span className="flex items-center gap-1.5 shrink-0">

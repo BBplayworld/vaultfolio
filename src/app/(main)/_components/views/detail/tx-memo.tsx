@@ -29,7 +29,7 @@ export function TxMemo({ memo }: { memo: string }) {
       data-testid="tx-memo"
       aria-expanded={open}
       aria-label={open ? "메모 접기" : "메모 전체 보기"}
-      className="block w-full text-left py-1 -my-1 min-h-10"
+      className="tap-row block w-full text-left py-1 -my-1 min-h-10"
       onClick={() => setOpen((v) => !v)}
     >
       {text}

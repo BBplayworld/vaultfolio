@@ -159,7 +159,7 @@ function FxBreakdown({ priceGain, fxGain, fxApplied }: { priceGain: number; fxGa
           aria-label="환차손익 보기"
           onPointerEnter={(e) => { if (e.pointerType === "mouse") setOpen(true); }}
           onPointerLeave={(e) => { if (e.pointerType === "mouse") setOpen(false); }}
-          className="text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 transition-colors"
+          className="tap-row text-sky-600 dark:text-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 transition-colors"
         >
           <Globe className="size-3.5" />
         </button>
@@ -601,7 +601,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                             {/* 기준 종가 비교: 단일 진입점. 펼치면 날짜 맞춤 값(글자) + 종가 비교 표 */}
                             <Collapsible open={closeTableOpen} onOpenChange={setCloseTableOpen}>
                               <CollapsibleTrigger asChild>
-                                <button type="button" data-testid="profit-close-trigger" className="flex items-center gap-0 -ml-1 px-1 min-h-10 text-sm font-medium text-foreground transition-colors">
+                                <button type="button" data-testid="profit-close-trigger" className="tap-row flex items-center gap-0 -ml-1 px-1 min-h-10 text-sm font-medium text-foreground transition-colors">
                                   <ChevronDown className={`size-4 transition-transform ${closeTableOpen ? "rotate-180" : ""}`} />
                                   기준 종가 비교
                                 </button>

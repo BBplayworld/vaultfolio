@@ -175,7 +175,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
             data-testid="hero-stale-badge"
             data-screenshot-hide
             onClick={() => document.getElementById(PREP_ID)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            className={`relative ${STALE_BADGE} hover:text-foreground after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']`}
+            className={`tap-row relative ${STALE_BADGE} hover:text-foreground after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']`}
           >
             일부 이전 값
           </button>

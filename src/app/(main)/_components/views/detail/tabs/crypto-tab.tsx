@@ -45,7 +45,7 @@ function SubCryptoCard({ coin, idx, onDelete }: { coin: Crypto; idx: number; onD
       <div data-testid="detail-sub-tile" className={ASSET_THEME.subCard}>
         <div className={`flex items-center gap-1 sm:gap-2 px-1.5 sm:px-3 py-2 ${ASSET_THEME.subCardHeader}`}>
           <CollapsibleTrigger asChild>
-            <button className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 text-left">
+            <button className="tap-row flex items-center gap-2 sm:gap-3 flex-1 min-w-0 text-left">
               <ChevronDown className={`size-3.5 sm:size-4 text-muted-foreground flex-shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
               {/* 5.180 #369 — 수량·금액 열이 shrink-0이라 좁은 폭에서 금액이 카드 밖으로 잘리고 거래소명이 폭 0이 됐다.
                   640 미만은 거래소명 위·수량 아래 2줄(카드 행의 이름/수량과 같은 구조). 수량은 자르지 않음 — 이 행이 거래소별 수량의 유일한 자리.

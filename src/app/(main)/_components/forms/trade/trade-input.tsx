@@ -558,7 +558,7 @@ export function TradeInput() {
             <div className="flex flex-col gap-2">
               <button
                 type="button"
-                className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
+                className={`tap-row group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
                 data-testid="trade-select-screenshot"
                 onClick={() => { setIsOpen(false); setScreenshotOpen(true); }}
               >
@@ -571,7 +571,7 @@ export function TradeInput() {
               </button>
               <button
                 type="button"
-                className={`group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
+                className={`tap-row group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-muted/60 hover:bg-muted/90 ${LAYER_ACTION_DARK} transition-colors text-left w-full`}
                 data-testid="trade-select-manual"
                 onClick={() => setMode("manual")}
               >
@@ -814,7 +814,7 @@ export function TradeInput() {
                         보유: {selectedStock.quantity}주
                         <button
                           type="button"
-                          className="ml-2 text-primary underline"
+                          className="tap-row ml-2 text-primary underline"
                           onClick={() => field.onChange(selectedStock.quantity)}
                         >
                           전량

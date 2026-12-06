@@ -268,7 +268,7 @@ function MyStockLine({ value, underFold }: { value: MyStockLineValue; underFold:
           data-testid="home-my-stock"
           aria-label={on ? myStockAriaLabel(pick) : undefined}
           onClick={on ? onOpen : undefined}
-          className="flex h-10 w-full items-center gap-1.5 whitespace-nowrap rounded-b-lg px-4 pt-1 pb-4 text-left text-sm text-muted-foreground hover:text-foreground active:text-foreground motion-safe:transition-colors motion-safe:duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+          className="tap-row flex h-10 w-full items-center gap-1.5 whitespace-nowrap rounded-b-lg px-4 pt-1 pb-4 text-left text-sm text-muted-foreground hover:text-foreground active:text-foreground motion-safe:transition-colors motion-safe:duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
         >
           {on ? (
             <>
@@ -439,7 +439,7 @@ export function NetAssetSummaryBox({
             type="button"
             onClick={onGradeClick}
             aria-label={`자산 성적표 보기 — ${tierLabel(grade.tier)} ${grade.overall}점`}
-            className="absolute top-2 right-2 p-2 inline-flex items-center gap-1 sm:gap-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+            className="tap-row absolute top-2 right-2 p-2 inline-flex items-center gap-1 sm:gap-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           >
             <Trophy className={`size-4 sm:size-5 lg:size-6 ${TIER_STYLE[grade.tier].color} ${TIER_STYLE[grade.tier].shadow}`} strokeWidth={2} />
             <span className="text-sm md:text-base font-bold tabular-nums text-foreground">{grade.overall}</span>
@@ -481,7 +481,7 @@ export function NetAssetSummaryBox({
                       onClick={toggleCause}
                       aria-expanded={causeOpen}
                       aria-label="변동 원인 보기"
-                      className="ml-1 -my-2 p-2 text-muted-foreground hover:text-foreground"
+                      className="tap-row ml-1 -my-2 p-2 text-muted-foreground hover:text-foreground"
                     >
                       <ChevronDown className={`size-3.5 transition-transform duration-200 ${causeOpen ? "rotate-180" : ""}`} />
                     </button>
@@ -526,7 +526,7 @@ export function NetAssetSummaryBox({
                         aria-controls="home-cause-panel"
                         aria-label={`변동 원인 펼치기, ${top.label} ${topText}${change.causes.length > 1 ? ` 외 ${change.causes.length - 1}개` : ""}${inlineMarket?.ready && inlineMarket.values[0] ? `, ${causeMarketText(inlineMarket.values[0])}` : ""}`}
                         onClick={() => { focusTo.current = "panel"; toggleCause(); }}
-                        className="@container relative flex min-h-5 w-full items-center gap-1.5 whitespace-nowrap py-2.5 text-left text-sm after:absolute after:-inset-x-4 after:inset-y-0 after:content-[''] active:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                        className="tap-row @container relative flex min-h-5 w-full items-center gap-1.5 whitespace-nowrap py-2.5 text-left text-sm after:absolute after:-inset-x-4 after:inset-y-0 after:content-[''] active:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
                       >
                         <span className="min-w-0 truncate text-sm text-foreground">{top.label}</span>
                         <span className={`shrink-0 text-sm font-semibold tabular-nums ${getProfitLossColor(top.amount)}`}>{topText}</span>
@@ -588,7 +588,7 @@ export function NetAssetSummaryBox({
                             focusTo.current = panelRef.current?.contains(document.activeElement) ? "line" : null;
                             toggleCause();
                           }}
-                          className="flex min-h-10 w-full items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                          className="tap-row flex min-h-10 w-full items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
                         >
                           접기
                           <ChevronUp aria-hidden className="size-4" />
