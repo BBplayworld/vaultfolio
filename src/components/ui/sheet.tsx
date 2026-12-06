@@ -49,11 +49,13 @@ function SheetContent({
   children,
   side = "right",
   hideClose = false,
+  closeLabel = "Close",
   onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
   hideClose?: boolean
+  closeLabel?: string
 }) {
   return (
     <SheetPortal>
@@ -79,7 +81,7 @@ function SheetContent({
         {!hideClose && (
           <SheetPrimitive.Close className="ring-offset-background focus-visible:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 after:absolute after:-inset-2.5 after:content-[''] sm:after:-inset-2 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none">
             <XIcon className="size-5 sm:size-6" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{closeLabel}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>

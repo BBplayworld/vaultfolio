@@ -331,6 +331,7 @@ export function FloatingAddButton() {
           onCloseAutoFocus={restoreSheetFocus}
           side={isMobile ? "bottom" : "right"}
           hideClose={isMobile}
+          closeLabel="닫기"
           className={isMobile
             ? "rounded-t-2xl gap-0 overflow-hidden max-h-[calc(100dvh-48px)]"
             : "rounded-t-2xl gap-0 overflow-hidden"}
