@@ -120,7 +120,7 @@ export function DonutLabel({ cx, cy, midAngle, innerRadius, outerRadius, name, p
   );
 }
 
-export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, screenshotMode = false, showLegend = false, maskFn }: {
+export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, screenshotMode = false, showLegend = false, maskFn, stagger }: {
   items: TreemapItem[];
   netAsset: number;
   activeTab?: string;
@@ -129,6 +129,8 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
   /** screenshotMode 범례 3줄 표시(웰컴 미리보기 전용, 5.197 R1) — 켜면 조각 라벨은 DONUT_LABEL_MIN_PCT 기준. 기본 false = 기존 그대로 */
   showLegend?: boolean;
   maskFn?: (v: number) => string;
+  /** 홈 stagger 순서(#517) — 없으면 클래스·스타일 추가 0 */
+  stagger?: number;
 }) {
   const fmt = maskFn ?? formatShortCurrency;
   if (items.length === 0) return null;
@@ -138,7 +140,7 @@ export function AssetDonutChart({ items, netAsset, activeTab, onSegmentClick, sc
   const widths = displayShareWidths(items.map((it) => it.value), { minPct: MIN_DONUT_PCT });
   const shownItems = items.map((it, i) => ({ ...it, shown: widths[i] })).filter((it) => it.shown > 0);
   return (
-    <div className="space-y-3" data-testid={screenshotMode ? undefined : "home-donut"}>
+    <div className={stagger ? "space-y-3 stagger-in" : "space-y-3"} style={stagger ? ({ "--i": stagger } as React.CSSProperties) : undefined} data-testid={screenshotMode ? undefined : "home-donut"}>
       <ResponsiveContainer width="100%" height={screenshotMode ? 220 : 260} className={`[&_*]:outline-none [&_path]:outline-none ${screenshotMode ? "" : "sm:!h-[360px]"}`} style={screenshotMode ? { pointerEvents: "none" } : undefined}>
         <PieChart style={{ outline: "none" }}>
           <Pie
@@ -362,6 +364,7 @@ export function NetAssetSummaryBox({
   onMarketOpen,
   myStock,
   priceAsOf,
+  staggerIn,
   composeSlot,
   nudgeSlot,
   showLegend = false,
@@ -393,6 +396,8 @@ export function NetAssetSummaryBox({
   myStock?: MyStockLineValue;
   /** '언제 시세' 각주 줄(#309) — 홈 Dashboard만 넘긴다. 인증카드·웰컴 미리보기는 넘기지 않아 DOM 0 */
   priceAsOf?: PriceAsOfLineValue | null;
+  /** 홈 첫 진입 stagger(#517) — 분포 블록(세그먼트·도넛·범례)만 순차 진입, 히어로는 즉시. 웰컴·인증카드는 넘기지 않아 diff 0 */
+  staggerIn?: boolean;
 }) {
   // Hero·총액은 전액 표기(formatPriceByMode) — 도넛 라벨·범례·막대는 폭 제약상 축약 유지
   const hasRightSide = totalAsset !== undefined && totalLiability !== undefined;
@@ -615,7 +620,7 @@ export function NetAssetSummaryBox({
       </div>
 
       {visibleTabs.length > 1 && onSegmentClick && (
-        <div className="flex justify-center">
+        <div {...(staggerIn ? staggerAt(true, 1) : {})} className={staggerIn ? "flex justify-center stagger-in" : "flex justify-center"}>
           <InlineSelector
             value={activeTab}
             onChange={onSegmentClick}
@@ -633,6 +638,7 @@ export function NetAssetSummaryBox({
         onSegmentClick={onSegmentClick}
         screenshotMode={screenshotMode}
         showLegend={showLegend}
+        stagger={staggerIn ? 2 : undefined}
       />
     </div>
   );
@@ -1044,10 +1050,11 @@ export function Dashboard() {
                   }}
                   myStock={myStock}
                   priceAsOf={priceAsOf}
+                  staggerIn={staggerPlay}
                 />
 
                 {/* col-2: 세부 분포 탭 콘텐츠 */}
-                <div {...staggerAt(staggerPlay, 1)}>
+                <div {...staggerAt(staggerPlay, 3)}>
                   <TabsContent value="all" className="mt-0 space-y-5 lg:pt-0 pt-2">
                     <DailyNetAssetTrend />
                   </TabsContent>
@@ -1104,7 +1111,7 @@ export function Dashboard() {
           1개만 노출. 전부 조건 미충족이면 스스로 null을 반환한다.
           첫 저장 당일(headerChange null — 지수 종가 줄 억제와 같은 판정)은 박스를 마운트하지 않는다(5.202 #420: 첫 홈은 내 홈만) ── */}
       {headerChange !== null && (
-        <div {...(staggerPlay ? staggerAt(staggerPlay, 2) : {})} className={`lg:col-span-2 empty:hidden${staggerPlay ? " stagger-in" : ""}`}>
+        <div {...(staggerPlay ? staggerAt(staggerPlay, 4) : {})} className={`lg:col-span-2 empty:hidden${staggerPlay ? " stagger-in" : ""}`}>
           <HomeTipBox marketLine={marketLine} />
         </div>
       )}
