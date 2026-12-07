@@ -138,3 +138,65 @@ describe("R5 고아 거래 정리 마이그레이션은 보류 원문을 지우�
     expect(ids).toEqual(["ptx", "ktx"]);
   });
 });
+
+describe("F6 파생·사용자 기록 키(스냅샷·아카이브·이름표·분류 표시)도 교체 전에 보관된다", () => {
+  const seedRecords = () => {
+    saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1)] });
+    localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify([{ date: "2026-12-06", netAsset: 1, financialAsset: 1 }]));
+    localStorage.setItem(STORAGE_KEYS.monthlySnapshots, JSON.stringify([{ month: "2026-11", netAsset: 1, financialAsset: 1 }]));
+    localStorage.setItem(STORAGE_KEYS.dailyArchive, JSON.stringify({ "2026-10": [] }));
+    localStorage.setItem(STORAGE_KEYS.stockLabels, JSON.stringify({ v: 1 }));
+    localStorage.setItem(STORAGE_KEYS.cashTxTags, JSON.stringify({ v: 1 }));
+    localStorage.setItem(STORAGE_KEYS.profitBasis, "sameBusinessDay");
+  };
+  const RECORD_KEYS = [STORAGE_KEYS.dailySnapshots, STORAGE_KEYS.monthlySnapshots, STORAGE_KEYS.dailyArchive, STORAGE_KEYS.stockLabels, STORAGE_KEYS.cashTxTags, STORAGE_KEYS.profitBasis];
+
+  it("스냅샷을 가진 기기의 가져오기: 교체 뒤에도 보관본에 원문이 있다", () => {
+    seedRecords();
+    const before = Object.fromEntries(RECORD_KEYS.map((k) => [k, localStorage.getItem(k)]));
+    applyImportedPayload({ assetData: { ...emptyData(), cash: [cashItem("n1", 1)] }, snapshots: { daily: [{ date: "2026-12-07", netAsset: 9, financialAsset: 9 }], monthly: [] } });
+    const [latest] = readArchivedRaw();
+    for (const k of RECORD_KEYS) expect(latest.extras?.[k]).toBe(before[k]);
+  });
+
+  it("공유 반영 경로(applySharedData)는 교체 전에 같은 보관을 호출한다", async () => {
+    seedRecords();
+    expect(preserveLocalRawBeforeReplace()).toBe(true);
+    expect(readArchivedRaw()[0].extras?.[STORAGE_KEYS.cashTxTags]).toBe('{"v":1}');
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../../contexts/asset-data-context.tsx", import.meta.url), "utf8");
+    const body = src.slice(src.indexOf("const applySharedData = useCallback("));
+    expect(body.indexOf("preserveLocalRawBeforeReplace()")).toBeGreaterThan(0);
+    expect(body.indexOf("preserveLocalRawBeforeReplace()")).toBeLessThan(body.indexOf("clearCashTxTags()"));
+  });
+
+  it("clearAssetData가 지우는 secretasset_ 키 중 재생성 불가 사용자 기록은 모두 보관 대상이다(누락 단정)", async () => {
+    const { clearAssetData } = await import("../asset/asset-storage");
+    // 재생성 가능한 캐시·UI 상태(보관 대상 아님) — dev-notes '보관 대상 키 표'
+    const REGENERABLE = new Set<string>([
+      STORAGE_KEYS.exchangeRate, STORAGE_KEYS.exchangeSyncDate, STORAGE_KEYS.stockMarkets, STORAGE_KEYS.exchangeHistory,
+      STORAGE_KEYS.lastVisitDate, STORAGE_KEYS.stockDisplayCurrency, STORAGE_KEYS.onboardingWizardStatus,
+    ]);
+    const all = Object.values(STORAGE_KEYS).filter((k) => k.startsWith("secretasset_"));
+    for (const k of all) localStorage.setItem(k, "x");
+    clearAssetData();
+    const removed = all.filter((k) => localStorage.getItem(k) === null && k !== MAIN);
+    const archived = new Set<string>([STORAGE_KEYS.dailySnapshots, STORAGE_KEYS.monthlySnapshots, STORAGE_KEYS.dailyArchive, STORAGE_KEYS.profitBasis, STORAGE_KEYS.nickname, STORAGE_KEYS.shareOwnerId]);
+    expect(removed.filter((k) => !REGENERABLE.has(k) && !archived.has(k))).toEqual([]);
+  });
+
+  it("보관 최신 1건조차 쓰지 못하면(Quota) 내려받기 전 교체 0 — 기록 파일 포함, 내려받으면 가능", () => {
+    seedRecords();
+    const real = g.localStorage!;
+    g.localStorage = new Proxy(real, {
+      get: (t, p) => (p === "setItem" ? (k: string, v: string) => { if (k === STORAGE_KEYS.assetDataArchive) throw new DOMException("full", "QuotaExceededError"); t.setItem(k, v); } : Reflect.get(t, p)),
+    });
+    const files: string[] = [];
+    (globalThis as unknown as { document: unknown }).document = { createElement: () => { const a = { download: "", click: () => files.push(a.download) }; return a; } };
+    expect(() => applyImportedPayload({ assetData: { ...emptyData(), cash: [cashItem("n1", 1)] } })).toThrow(PreserveRequiredError);
+    expect(real.getItem(STORAGE_KEYS.dailySnapshots)).not.toBeNull();
+    expect(downloadLocalRaw()).toBe(true);
+    expect(files.some((f) => f.includes("records"))).toBe(true);
+    expect(() => applyImportedPayload({ assetData: { ...emptyData(), cash: [cashItem("n1", 1)] } })).not.toThrow();
+  });
+});

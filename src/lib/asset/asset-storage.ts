@@ -482,10 +482,28 @@ export class PreserveRequiredError extends Error {
 //  - 본 키만 읽기 실패·보류 상태면 기존 보관본 키(assetDataUnreadable, 본 키 원문)에도 복사한다(최선 노력)
 const ARCHIVE_MAX = 3;
 const ARCHIVE_MAX_CHARS = 1_500_000;
-interface ArchiveEntry { at: string; main: string | null; physical: string | null }
+// 본 키·실물 외에, 교체·삭제 경로(clearAssetData 접두 삭제·스냅샷 덮어쓰기·이름표/분류 표시 교체)로 사라지는 **사용자 기록 키**의 원문(키 이름 → 원문)
+// 재생성 가능한 캐시·UI 상태(환율·시세 캐시·마지막 방문일·표시 통화·온보딩 상태 등)는 대상이 아니다 — dev-notes '보관 대상 키 표'
+const ARCHIVED_EXTRA_KEYS: readonly string[] = [
+  STORAGE_KEYS.dailySnapshots, STORAGE_KEYS.monthlySnapshots, STORAGE_KEYS.dailyArchive,
+  STORAGE_KEYS.stockLabels, STORAGE_KEYS.cashTxTags,
+  STORAGE_KEYS.profitBasis, STORAGE_KEYS.nickname, STORAGE_KEYS.shareOwnerId,
+];
+interface ArchiveEntry { at: string; main: string | null; physical: string | null; extras?: Record<string, string> }
+interface LocalRaw { main: string | null; physical: string | null; extras: Record<string, string> }
+
+function collectLocalRaw(): LocalRaw {
+  const extras: Record<string, string> = {};
+  for (const k of ARCHIVED_EXTRA_KEYS) {
+    const v = localStorage.getItem(k);
+    if (v) extras[k] = v;
+  }
+  return { main: localStorage.getItem(STORAGE_KEYS.assetData) || null, physical: localStorage.getItem(STORAGE_KEYS.physicalAssets) || null, extras };
+}
+const hasAnyRaw = (r: LocalRaw) => !!r.main || !!r.physical || Object.keys(r.extras).length > 0;
 
 let rawDownloadedFor: string | null = null; // 사용자가 파일로 내려받은 원문 지문(본 키+실물) — 보관이 안 될 때의 유일한 대안
-const rawFingerprint = (main: string | null, physical: string | null) => `${main ?? ""}\u0000${physical ?? ""}`;
+const rawFingerprint = (r: LocalRaw) => `${r.main ?? ""}\u0000${r.physical ?? ""}\u0000${JSON.stringify(Object.entries(r.extras).sort())}`;
 
 function readArchive(): ArchiveEntry[] {
   try {
@@ -499,12 +517,14 @@ function readArchive(): ArchiveEntry[] {
 }
 
 /** 롤링 보관 키에 현재 원문을 더한다. 쓰지 못하면 false */
-function pushArchive(main: string | null, physical: string | null): boolean {
+function pushArchive(r: LocalRaw): boolean {
   const entries = readArchive();
   const last = entries[entries.length - 1];
-  if (last && last.main === main && last.physical === physical) return true; // 이미 같은 내용이 최신
-  let next: ArchiveEntry[] = [...entries, { at: new Date().toISOString(), main, physical }].slice(-ARCHIVE_MAX);
-  const size = (list: ArchiveEntry[]) => list.reduce((n, e) => n + (e.main?.length ?? 0) + (e.physical?.length ?? 0), 0);
+  const sameExtras = (e: ArchiveEntry) => JSON.stringify(Object.entries(e.extras ?? {}).sort()) === JSON.stringify(Object.entries(r.extras).sort());
+  if (last && last.main === r.main && last.physical === r.physical && sameExtras(last)) return true; // 이미 같은 내용이 최신
+  let next: ArchiveEntry[] = [...entries, { at: new Date().toISOString(), main: r.main, physical: r.physical, ...(Object.keys(r.extras).length > 0 ? { extras: r.extras } : {}) }].slice(-ARCHIVE_MAX);
+  const size = (list: ArchiveEntry[]) => list.reduce((n, e) => n + (e.main?.length ?? 0) + (e.physical?.length ?? 0) + Object.values(e.extras ?? {}).reduce((m, v) => m + v.length, 0), 0);
+  // 용량: 합계가 상한을 넘으면 오래된 것부터 버린다. 최신 1건은 항상 유지하고, 그 1건조차 못 쓰면 false(→ G5 내려받기 전 교체 0)
   while (next.length > 1 && size(next) > ARCHIVE_MAX_CHARS) next = next.slice(1);
   for (;;) {
     try {
@@ -528,16 +548,16 @@ export function readArchivedRaw(): ArchiveEntry[] {
  */
 export function preserveLocalRawBeforeReplace(): boolean {
   try {
-    const main = localStorage.getItem(STORAGE_KEYS.assetData) || null;
-    const physical = localStorage.getItem(STORAGE_KEYS.physicalAssets) || null;
-    if (!main && !physical) return true;
+    const raw = collectLocalRaw();
+    if (!hasAnyRaw(raw)) return true;
+    const main = raw.main;
     if (main && localNeedsPreserve()) {
       try {
         if (localStorage.getItem(STORAGE_KEYS.assetDataUnreadable) !== main) localStorage.setItem(STORAGE_KEYS.assetDataUnreadable, main);
       } catch { /* 최선 노력 — 롤링 보관 또는 내려받기가 정본 */ }
     }
-    if (pushArchive(main, physical)) return true;
-    return rawDownloadedFor === rawFingerprint(main, physical);
+    if (pushArchive(raw)) return true;
+    return rawDownloadedFor === rawFingerprint(raw);
   } catch {
     return false;
   }
@@ -549,12 +569,11 @@ export function localNeedsPreserve(): boolean {
   return r.status === "unreadable" || (r.status === "ok" && r.pendingCount > 0);
 }
 
-/** 원문 파일 내려받기 — 본 키 원문(손상 JSON이어도 그대로)과, 있으면 실물 원문을 각각 파일로. 성공하면 이 원문의 교체를 허용한다 */
+/** 원문 파일 내려받기 — 본 키 원문(손상 JSON이어도 그대로), 있으면 실물 원문, 있으면 나머지 사용자 기록 키(키 이름 → 원문 JSON 1파일). 성공하면 이 원문의 교체를 허용한다 */
 export function downloadLocalRaw(): boolean {
   try {
-    const main = localStorage.getItem(STORAGE_KEYS.assetData) || null;
-    const physical = localStorage.getItem(STORAGE_KEYS.physicalAssets) || null;
-    if (!main && !physical) return true;
+    const raw = collectLocalRaw();
+    if (!hasAnyRaw(raw)) return true;
     const save = (text: string, name: string) => {
       const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
       const a = document.createElement("a");
@@ -564,9 +583,10 @@ export function downloadLocalRaw(): boolean {
       URL.revokeObjectURL(url);
     };
     const day = kstTodayString();
-    if (main) save(main, `secretasset-raw-${day}.json`);
-    if (physical) save(physical, `secretasset-raw-physical-${day}.json`);
-    rawDownloadedFor = rawFingerprint(main, physical);
+    if (raw.main) save(raw.main, `secretasset-raw-${day}.json`);
+    if (raw.physical) save(raw.physical, `secretasset-raw-physical-${day}.json`);
+    if (Object.keys(raw.extras).length > 0) save(JSON.stringify(raw.extras), `secretasset-raw-records-${day}.json`);
+    rawDownloadedFor = rawFingerprint(raw);
     return true;
   } catch {
     return false;

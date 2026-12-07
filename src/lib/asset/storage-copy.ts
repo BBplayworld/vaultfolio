@@ -16,7 +16,7 @@ export const S2_BODY = "지금은 화면에 불러오지 못했어요. 새로고
 export const S2_ACTION = "새로고침";
 export const S2_SECONDARY = "백업 파일에서 불러오기";
 // R4(5.247 qa) — S2 화면의 원문 내려받기 입구 버튼 라벨(S2 확정 문구 범위 밖 신규 라벨, 확인 필요)
-export const S2_DOWNLOAD = "보관 중인 원문 내려받기";
+export const S2_DOWNLOAD = "보관 중인 데이터 내려받기";
 export const S2_FOOT = "새로고침으로 해결되지 않으면 '데이터 가져오기'로 백업 파일을 불러올 수 있어요. 지금 보관 중인 자산은 지우지 않아요.";
 
 // S3 — 기기 간 동기화를 쉬는 중일 때(동기화 메뉴 상태 + 띠)
