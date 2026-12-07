@@ -51,6 +51,8 @@ import { DUE_TEXT, GrowDueEntry } from "../../activity/grow-due-entry";
 import { BrokerTotalsBlock } from "./broker-totals-block";
 import { CategoryScrollRow } from "./category-scroll-row";
 import { PriceAsOfLine, usePriceAsOfLine } from "../../price-asof-line";
+import { NumberInputHint, useGuardHints } from "@/components/ui/number-input";
+import { KRW_PRICE_MAX, QTY_MAX, USD_PRICE_MAX } from "@/lib/number-input-guard";
 import type { PriceAsOfLineValue } from "@/lib/finance/price-freshness";
 
 export const CATEGORY_TABS = [
@@ -514,6 +516,7 @@ function SplitStockDialog({ stock, groupItems, open, onClose }: { stock: Stock; 
     return !isNaN(v) && v > 0;
   }) && Math.abs(remaining) < 1e-9 && !hasDupBroker;
 
+  const editHints = useGuardHints(); // 수량·평단 입력 거부 안내(5.246 #533)
   const updateItem = (idx: number, field: keyof SplitItem, val: string | boolean) => {
     setItems((prev) => prev.map((it, i) => i === idx ? { ...it, [field]: val } : it));
   };
@@ -581,14 +584,18 @@ function SplitStockDialog({ stock, groupItems, open, onClose }: { stock: Stock; 
                       className="h-8 text-sm tabular-nums"
                       placeholder="0"
                       value={it.quantity}
+                      aria-invalid={editHints.hints[`${idx}-q`] ? true : undefined}
+                      aria-describedby={editHints.hints[`${idx}-q`] ? `stock-edit-hint-${idx}-q` : undefined}
                       onChange={(e) => {
-                        const raw = e.target.value;
-                        const filtered = isForeign ? raw.replace(/[^0-9.]/g, "") : raw.replace(/[^0-9]/g, "");
-                        updateItem(idx, "quantity", filtered);
+                        // 소수점·부호는 조용히 지우지 않고 거부 + 안내(5.246 #533). 국내는 정수, 해외는 소수 허용
+                        const next = editHints.guard(`${idx}-q`, e.target.value, String(it.quantity ?? ""), { allowDecimals: isForeign, maxDecimals: isForeign ? 6 : 0, max: QTY_MAX }, "주");
+                        if (next !== null) updateItem(idx, "quantity", next);
                       }}
+                      onBlur={() => editHints.clear(`${idx}-q`)}
                     />
                     <span className="text-sm text-muted-foreground shrink-0">주</span>
                   </div>
+                  <NumberInputHint id={`stock-edit-hint-${idx}-q`} message={editHints.hints[`${idx}-q`] ?? null} />
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm text-muted-foreground">
@@ -598,14 +605,16 @@ function SplitStockDialog({ stock, groupItems, open, onClose }: { stock: Stock; 
                     className="h-8 text-sm tabular-nums"
                     placeholder={getAvgPlaceholder(it)}
                     value={it.averagePrice}
+                    aria-invalid={editHints.hints[`${idx}-p`] ? true : undefined}
+                    aria-describedby={editHints.hints[`${idx}-p`] ? `stock-edit-hint-${idx}-p` : undefined}
                     onChange={(e) => {
-                      const raw = e.target.value;
-                      const filtered = (isForeign && !it.avgPriceInKrw)
-                        ? raw.replace(/[^0-9.]/g, "").replace(/^(\d*\.\d{0,3}).*$/, "$1")
-                        : raw.replace(/[^0-9]/g, "");
-                      updateItem(idx, "averagePrice", filtered);
+                      const usd = isForeign && !it.avgPriceInKrw;
+                      const next = editHints.guard(`${idx}-p`, e.target.value, String(it.averagePrice ?? ""), { allowDecimals: usd, maxDecimals: usd ? 3 : 0, max: usd ? USD_PRICE_MAX : KRW_PRICE_MAX }, usd ? "달러" : "원");
+                      if (next !== null) updateItem(idx, "averagePrice", next);
                     }}
+                    onBlur={() => editHints.clear(`${idx}-p`)}
                   />
+                  <NumberInputHint id={`stock-edit-hint-${idx}-p`} message={editHints.hints[`${idx}-p`] ?? null} />
                 </div>
               </div>
               <div className="space-y-1">

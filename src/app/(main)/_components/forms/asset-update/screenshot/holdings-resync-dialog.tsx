@@ -16,6 +16,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumberInputHint, useGuardHints } from "@/components/ui/number-input";
+import { QTY_MAX } from "@/lib/number-input-guard";
 import { NewDateRow } from "./new-date-row";
 import { defaultNewPurchaseDate, isValidNewPurchaseDate } from "@/lib/asset/import-inherit";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -1024,6 +1026,7 @@ interface PreviewProps {
 function PreviewStep({ diff, sel, existing, transfers, transactions, setTransferOn, counts, freshAdds, include, setInclude, setRemoveOv, setPick, setQty, setTickers, fxText, setFxText, fxRows, setFxRows, openFx, setOpenFx, usdRate, jpyRate, newDate, setNewDate }: PreviewProps) {
   const T = useT();
   const kind = useKind();
+  const fxHints = useGuardHints(); // 환율 입력 거부 안내(5.246 #533)
   const groupTitle = (broker: string, category: Stock["category"]) => (kind === "crypto" ? broker : `${broker} · ${categoryShort(category)}`);
   const [openKept, setOpenKept] = useState(false);
   const [openSame, setOpenSame] = useState(false);
@@ -1241,10 +1244,14 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
                 className="h-10 w-24 shrink-0 text-right tabular-nums"
                 placeholder={String(Math.round(usdRate))}
                 value={fxText}
-                onChange={(e) => setFxText(e.target.value.replace(/[^0-9.]/g, ""))}
+                aria-invalid={fxHints.hints.fx ? true : undefined}
+                aria-describedby={fxHints.hints.fx ? "resync-fx-hint" : undefined}
+                onChange={(e) => { const next = fxHints.guard("fx", e.target.value, fxText, { allowDecimals: true, maxDecimals: 2, max: 99_999 }, "원"); if (next !== null) setFxText(next); }}
+                onBlur={() => fxHints.clear("fx")}
               />
             </div>
           )}
+          <NumberInputHint id="resync-fx-hint" message={fxHints.hints.fx ?? null} />
           <Collapsible open={openFx} onOpenChange={setOpenFx}>
             <CollapsibleTrigger data-testid="resync-fx-toggle" className="flex min-h-10 w-full items-center justify-between gap-2 text-left text-sm font-medium">
               <span>종목별 환율 {fxRowsList.length}개</span>
@@ -1280,14 +1287,16 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
                         placeholder={String(Math.round(f.cur ?? f.today))}
                         value={text}
                         onChange={(e) => {
-                          const t = e.target.value.replace(/[^0-9.]/g, "");
-                          setFxRows((p) => ({ ...p, [f.rowId]: t }));
+                          const t = fxHints.guard(`fx-${f.rowId}`, e.target.value, text ?? "", { allowDecimals: true, maxDecimals: 2, max: 99_999 }, "원");
+                          if (t !== null) setFxRows((p) => ({ ...p, [f.rowId]: t }));
                         }}
+                        onBlur={() => fxHints.clear(`fx-${f.rowId}`)}
                       />
                     </li>
                   );
                 })}
               </ul>
+              <NumberInputHint id="resync-fx-rows-hint" message={Object.entries(fxHints.hints).find(([k, v]) => k.startsWith("fx-") && v)?.[1] ?? null} />
             </CollapsibleContent>
           </Collapsible>
         </div>
@@ -1422,6 +1431,8 @@ interface NeedsRowProps {
 
 function NeedsRow({ row, sel, included, onInclude, onPick, onQty, onTicker }: NeedsRowProps) {
   const T = useT();
+  const kindN = useKind();
+  const qtyHints = useGuardHints(); // 수량 입력 거부 안내(5.246 #533) — 국내 주식은 정수, 해외·코인은 소수 허용
   const item = row.item!;
   const cand = item.quantityCandidates;
   const blocked = row.reasons.includes("brokerUnconfirmed");
@@ -1484,8 +1495,20 @@ function NeedsRow({ row, sel, included, onInclude, onPick, onQty, onTicker }: Ne
           aria-label={row.reasons.includes("quantityMissing") ? "수량을 직접 알려 주세요" : "맞는 수량을 입력해 주세요"}
           className="h-10 w-28 tabular-nums"
           placeholder={row.reasons.includes("quantityMissing") ? "수량" : String(item.quantity)}
-          onChange={(e) => { const n = Number(e.target.value.replace(/[^0-9.]/g, "")) || 0; onQty(n); if (n > 0) onInclude(true); }}
+          aria-invalid={qtyHints.hints.q ? true : undefined}
+          aria-describedby={qtyHints.hints.q ? `resync-qty-hint-${row.rowId}` : undefined}
+          onChange={(e) => {
+            // 비제어 입력 — 거부하면 직전 값(data-prev)으로 되돌린다
+            const el = e.target;
+            const domestic = kindN === "stock" && (row.stock?.category ?? item.category) === "domestic";
+            const next = qtyHints.guard("q", el.value, el.dataset.prev ?? "", { allowDecimals: !domestic, maxDecimals: domestic ? 0 : 6, max: QTY_MAX }, kindN === "crypto" ? "개" : "주");
+            if (next === null) { el.value = el.dataset.prev ?? ""; return; }
+            el.value = next; el.dataset.prev = next;
+            const n = Number(next) || 0; onQty(n); if (n > 0) onInclude(true);
+          }}
+          onBlur={() => qtyHints.clear("q")}
         />
+        <NumberInputHint id={`resync-qty-hint-${row.rowId}`} message={qtyHints.hints.q ?? null} />
         </label>
       )}
       {row.reasons.includes("tickerMissing") && (

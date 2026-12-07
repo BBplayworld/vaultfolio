@@ -547,6 +547,7 @@ InputOTP, InputOTPGroup, InputOTPSlot
 ```
 
 **NumberInput** (`number-input.tsx`): `value`, `onChange`, `quickButtons[]`, `allowDecimals`, `maxDecimals` — 천 단위 콤마 자동 포맷
+- **5.246 #533**: 소수점·부호·소수 자리 초과·상한 초과는 **조용히 지우지 않고 변경 전체 거부 + 직전 값 유지 + 안내**(`lib/number-input-guard.ts guardNumberInput`). 신규 props `max`·`unit`, 안내 접힘 행 `NumberInputHint`(`aria-invalid`·`aria-describedby` 합성), 개별 입력칸용 `useGuardHints()`(잔액 맞추기·상세 주식 일괄 편집·보유 현황 맞추기). 상한은 표 4절 위치에만(`WON_MAX`·`QTY_MAX`·`KRW_PRICE_MAX`·`USD_PRICE_MAX`), 합계는 `tradeTotalTooLarge` 제출 검증. `allowNegative`는 소수 모드에도 적용. 저장 스키마는 엄격화하지 않는다(C217).
 - 5.233: opt-in `allowNegative`(음수 `-` 허용, 기본 off) — 사용처는 연도별 순자산 폼 1곳(`net-asset-chart.tsx`), 다른 NumberInput DOM·동작 불변. 연도 칸 아래 안내는 `FormDescription`(`text-pretty break-keep`), 날짜 칸 오류·안내도 같은 클래스. 자산 입력 5폼(주식·코인·부동산·실물·대출)은 `<form noValidate>`라 브라우저 기본 말풍선 대신 스키마·`setError` 한국어 `FormMessage`가 노출된다.
 
 **Button** (`button.tsx`): 기본 누름 피드백 `active:not-disabled:scale-[0.96]` 내장. `link` 변형·`static` prop(`<Button static>`) 전달 시 scale 비활성. 전환은 `transition-[color,box-shadow,transform] duration-150 ease-out`(transition-all 금지). 의미색은 `variant="brand"`(확인·제출) 등 CLAUDE.md 규칙 준수.

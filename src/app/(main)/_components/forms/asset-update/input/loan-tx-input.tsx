@@ -28,6 +28,7 @@ import { todayKst } from "@/lib/tax-utils";
 import { findDuplicateLoanTx, isLoanRepaymentValid } from "@/lib/trade/loan-tx-utils";
 import { formatCurrency } from "@/lib/number-utils";
 import { ASSET_THEME } from "@/config/theme";
+import { WON_MAX } from "@/lib/number-input-guard";
 
 const loanTxFormSchema = z.object({
   loanId: z.string().min(1, "대출을 선택해주세요"),
@@ -198,7 +199,7 @@ export function LoanTxInput() {
                   <FormItem>
                     <FormLabel>금액 (원)</FormLabel>
                     <FormControl>
-                      <NumberInput value={field.value} onChange={field.onChange} quickButtons={[]} />
+                      <NumberInput value={field.value} onChange={field.onChange} max={WON_MAX} unit="원" quickButtons={[]} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
