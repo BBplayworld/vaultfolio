@@ -14,7 +14,8 @@ import { requestImport } from "@/stores/import-confirm-store";
 import { useRestoreFlowStore, type RestoreSource } from "@/stores/restore-flow-store";
 import { useAssetNavigation } from "@/app/(main)/_components/layout/navigation/navigation-context";
 
-export const RESTORE_TOAST_ID = "restore-done";
+import { RESTORE_TOAST_ID } from "@/lib/toast-ids";
+export { RESTORE_TOAST_ID };
 const UNDO_TOAST_MS = 6000;
 
 /**

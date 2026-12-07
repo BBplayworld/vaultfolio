@@ -426,7 +426,7 @@ describe("정적 규칙 (C11·C16·C26)", () => {
   });
   it("UI 검수 반영: 전체 토스트 닫기에서 덮임 토스트 제외·되돌렸어요 토스트는 이전 옵션 병합 방지·제목 span 묶음·확인 단계 목록 축소·포커스", () => {
     const ctx = read("../contexts/asset-data-context.tsx");
-    expect(ctx).toContain('!== "sync-overwrite"');
+    expect(ctx).toContain("STALE_EXEMPT_TOAST_IDS.has(id)");
     expect(ctx).not.toMatch(/toast\.dismiss\(\);/);
     const dlg = read("../app/(main)/_components/functions/cloud-sync/sync-overwrite-dialog.tsx");
     expect(dlg.indexOf('toast.dismiss("sync-overwrite")')).toBeLessThan(dlg.indexOf('toast.success("되돌렸어요"'));

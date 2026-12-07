@@ -125,7 +125,7 @@ describe("문구·배선 가드(소스)", () => {
     expect(h).toContain('label: "되돌리기"');
     expect(h).not.toMatch(/toast\.info/); // 파일 불러오기 때 추가 토스트(스냅샷·실물 안내) 금지
     const e = read(H + "restore-entry-host.tsx");
-    expect(e).toContain('"archive-saved"');
+    expect(e).toContain("ARCHIVE_SAVED_TOAST_ID");
     expect(e).toContain("duration: 8000");
     expect(e).toContain('label: "보기"');
   });

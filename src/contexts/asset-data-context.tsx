@@ -1,5 +1,6 @@
 "use client";
 
+import { SHARE_UNDO_TOAST_ID, STALE_EXEMPT_TOAST_IDS } from "@/lib/toast-ids";
 import { isValidFxRate, isValidExchangeResponse } from "@/lib/finance/fx-guard";
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { AssetData, RealEstate, PhysicalAsset, Stock, Crypto, Cash, Loan, YearlyNetAsset, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot, AssetSnapshots, SnapshotGrade, Transaction, CashTransaction, LoanTransaction, CryptoTransaction } from "@/types/asset";
@@ -168,9 +169,10 @@ const TOAST_STALE_MS = 4_000;
 const dismissStaleToasts = () => {
   const now = Date.now();
   if (lastToastAt > 0 && now - lastToastAt > TOAST_STALE_MS) {
-    // 동기화 덮임 토스트(#84)는 12초 유지가 사양 — 전체 닫기에서 제외
+    // 동기화 덮임 토스트(#84)·복원/공유 되돌리기·보관 알림은 노출 시간이 사양 — 전체 닫기에서 제외
     for (const t of toast.getToasts()) {
-      if ((t as { id?: string | number }).id !== "sync-overwrite") toast.dismiss((t as { id?: string | number }).id);
+      const id = (t as { id?: string | number }).id;
+      if (id === undefined || !STALE_EXEMPT_TOAST_IDS.has(id)) toast.dismiss(id);
     }
   }
   lastToastAt = now;
@@ -326,7 +328,7 @@ const EXCHANGE_TOAST_ID = "price-sync-exchange";
 
 // 중요 이벤트: toast + console 동시 출력
 const notify = {
-  success: (msg: string, opts?: { action?: { label: string; onClick: () => void }; duration?: number }) => { dismissStaleToasts(); toast.success(msg, opts); console.log(`[SUCCESS] ${msg}`); },
+  success: (msg: string, opts?: { action?: { label: string; onClick: () => void }; duration?: number; id?: string }) => { dismissStaleToasts(); toast.success(msg, opts); console.log(`[SUCCESS] ${msg}`); },
   error: (msg: string) => { dismissStaleToasts(); toast.error(msg); console.error(`[ERROR] ${msg}`); },
   info: (msg: string, id?: string) => { dismissStaleToasts(); toast.info(msg, id ? { id } : undefined); console.log(`[INFO] ${msg}`); },
 };
@@ -1168,7 +1170,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     if (profitBasis) useProfitBasisStore.getState().setBasis(profitBasis);
     // 완료 토스트 1개에 [되돌리기](5.249) — 방금 만든 '공유 링크 반영 전' 보관본의 미리보기를 연다(바로 바꾸지 않음). 같은 내용이라 쌓지 않았으면 없음
     const undoAt = readArchivedRaw().find((e) => e.reason === "share" && e.at >= startedAt)?.at;
-    notify.success(MSG.SHARED_DATA_LOADED, undoAt ? { duration: 6000, action: { label: "되돌리기", onClick: () => { window.dispatchEvent(new CustomEvent("open-restore-preview", { detail: { at: undoAt } })); } } } : undefined);
+    notify.success(MSG.SHARED_DATA_LOADED, undoAt ? { id: SHARE_UNDO_TOAST_ID, duration: 6000, action: { label: "되돌리기", onClick: () => { window.dispatchEvent(new CustomEvent("open-restore-preview", { detail: { at: undoAt } })); } } } : undefined);
     notifyAssetUserEdit(); // 공유 데이터 반영은 사용자 행동 — 동기화 push 트리거
     setSnapshotVersion(v => v + 1);
     skipAllTutorialSteps();

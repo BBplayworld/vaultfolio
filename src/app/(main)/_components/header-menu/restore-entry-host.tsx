@@ -10,7 +10,8 @@ import { onArchiveSaved, readArchivedRaw } from "@/lib/asset/asset-storage";
 import { useRestoreFlowStore } from "@/stores/restore-flow-store";
 import { useAssetNavigation } from "../layout/navigation/navigation-context";
 
-export const ARCHIVE_SAVED_TOAST_ID = "archive-saved";
+import { ARCHIVE_SAVED_TOAST_ID } from "@/lib/toast-ids";
+export { ARCHIVE_SAVED_TOAST_ID };
 
 // 브라우저·하드웨어 뒤로가기 동기화(#525 하위 화면 패턴) — 1단계·2단계 진입 때 history를 push해 popstate로 한 단계씩 되돌린다.
 // 같은 URL(#more)을 push하므로 화면(view)은 그대로고 흐름 상태만 바뀐다. 저장 0.
