@@ -1,6 +1,6 @@
 "use client";
 
-import { SHARE_UNDO_TOAST_ID, STALE_EXEMPT_TOAST_IDS } from "@/lib/toast-ids";
+import { SHARE_UNDO_TOAST_ID, STALE_EXEMPT_TOAST_IDS, hasActionToast } from "@/lib/toast-ids";
 import { isValidFxRate, isValidExchangeResponse } from "@/lib/finance/fx-guard";
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { AssetData, RealEstate, PhysicalAsset, Stock, Crypto, Cash, Loan, YearlyNetAsset, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot, AssetSnapshots, SnapshotGrade, Transaction, CashTransaction, LoanTransaction, CryptoTransaction } from "@/types/asset";
@@ -1358,11 +1358,12 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     const hasLocalAssets =
       hasAnyAssets(localData);
 
+    // 5.251(#548): 업그레이드 첫 실행의 보관 토스트 [보기]가 떠 있으면 뒤따르는 시세 결과 토스트가 덮지 않게 silent(#546 패턴)
     const entryAction = decideShareEntry({ source: "entry", hasToken: !!shareTokenRaw, standalone: isStandaloneDisplay(), hasLocalAssets });
     if (entryAction === "ignore") {
       track("share_restore", { result: "ignored" });
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
-      await initAndSync(localData);
+      await initAndSync(localData, { silent: hasActionToast() });
       return;
     }
     if (entryAction === "confirm" && shareTokenRaw) {
@@ -1373,7 +1374,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
           track("share_restore", { result: "declined" });
           window.history.replaceState(null, "", window.location.pathname + window.location.search);
           setIsSharePending(false);
-          void initAndSync(localData);
+          void initAndSync(localData, { silent: hasActionToast() });
         },
       });
       return;
@@ -1381,7 +1382,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
 
     if (!shareTokenRaw) {
       // 케이스 1: 공유 토큰 없음 (일반 진입)
-      await initAndSync(localData);
+      await initAndSync(localData, { silent: hasActionToast() });
       return;
     }
     // 케이스 2~5: 공유 토큰 처리

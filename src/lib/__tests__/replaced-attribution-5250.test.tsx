@@ -35,9 +35,12 @@ afterEach(() => { __resetStorageGuardsForTest(); delete g.window; delete g.local
 
 describe("replacedAfter — 구간 시작일 뒤의 복원·불러오기 보관 항목", () => {
   const e = (at: string, reason?: string) => ({ at, reason });
-  it("restore·import만, 시작일(KST) 뒤일 때만 true", () => {
+  it("restore·import·share만, 시작일(KST) 뒤일 때만 true", () => {
     expect(replacedAfter([e("2026-12-07T03:00:00.000Z", "restore")], "2026-12-06")).toBe(true);
     expect(replacedAfter([e("2026-12-07T03:00:00.000Z", "import")], "2026-12-06")).toBe(true);
+    // 5.251(#548): 공유 받기도 통째 교체
+    expect(replacedAfter([e("2026-12-07T03:00:00.000Z", "share")], "2026-12-06")).toBe(true);
+    expect(replacedAfter([e("2026-12-07T03:00:00.000Z", "share")], "2026-12-07")).toBe(false);
     // 시작일 당일·그 전에 바꾼 것은 시작 기록에 이미 반영 → 평소대로
     expect(replacedAfter([e("2026-12-07T03:00:00.000Z", "restore")], "2026-12-07")).toBe(false);
     expect(replacedAfter([e("2026-12-01T03:00:00.000Z", "import")], "2026-12-06")).toBe(false);
@@ -47,7 +50,7 @@ describe("replacedAfter — 구간 시작일 뒤의 복원·불러오기 보관 
     expect(replacedAfter([e("2026-12-06T14:59:59.000Z", "restore")], "2026-12-06")).toBe(false);
   });
   it("동기화·마이그레이션 등 다른 이유, reason 없는 구 항목, 깨진 시각은 false", () => {
-    for (const r of ["sync-remove", "sync-routine", "connect", "share", "tab-merge", "migration", undefined])
+    for (const r of ["sync-remove", "sync-routine", "connect", "tab-merge", "migration", undefined])
       expect(replacedAfter([e("2026-12-07T03:00:00.000Z", r)], "2026-12-06")).toBe(false);
     expect(replacedAfter([e("x", "restore")], "2026-12-06")).toBe(false);
     expect(replacedAfter([], "2026-12-06")).toBe(false);

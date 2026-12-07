@@ -173,8 +173,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body className="min-h-screen antialiased">
         <PreferencesStoreProvider themeMode={themeMode}>
-          {children}
+          {/* 5.251(#548): Toaster를 children 앞에 둔다 — 첫 로드에서 (main) 트리 effect가 띄운 토스트(마이그레이션 보관 [보기])를 구독 전이라 놓치지 않게. 고정 위치라 화면 불변 */}
           <Toaster />
+          {children}
           <script
             dangerouslySetInnerHTML={{
               __html: `

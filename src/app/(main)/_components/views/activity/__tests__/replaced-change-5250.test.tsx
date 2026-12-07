@@ -80,7 +80,9 @@ describe("replacedWithin — 구간 (from, to] 판정", () => {
     setCash([["a", 100]]);
     expect(restoreArchivedEntry(at).ok).toBe(true);
     expect(getReplaceDates()).toEqual([kstTodayString()]);
-    expect(replaceDatesOf([{ at: "2026-12-06T15:00:00.000Z", reason: "import" }, { at: "x", reason: "restore" }, { at: "2026-12-06T03:00:00.000Z", reason: "share" }])).toEqual(["2026-12-07"]);
+    expect(replaceDatesOf([{ at: "2026-12-06T15:00:00.000Z", reason: "import" }, { at: "x", reason: "restore" }, { at: "2026-12-06T03:00:00.000Z", reason: "connect" }])).toEqual(["2026-12-07"]);
+    // 5.251(#548): 공유 받기(share)는 통째 교체라 날짜에 포함
+    expect(replaceDatesOf([{ at: "2026-12-06T03:00:00.000Z", reason: "share" }, { at: "2026-12-06T03:00:00.000Z", reason: "sync-remove" }])).toEqual(["2026-12-06"]);
   });
 });
 
