@@ -1186,3 +1186,8 @@
 - 토스트 상단 이동안 CEO 반려(큰 방향 변경·기존 5.238 오프셋 규칙 뒤집음·실물 재현 없음) → 하단 유지 + `globals.css` `body:has()` 오프셋 규칙 확장(R1 잔액 완료 130, R2 holdings `max(145px, calc(50dvh - 188px))`, R4 브라우저 FAB, R4는 `:where()`로 특이도 낮춤). `sonner.tsx` 무변경. C215.
 - 배지: `badgeText` 다크 indigo-300, 라이트 `text-primary` on `bg-primary/N` 4곳 indigo-700.
 - 후속 1순위: FAB 시트 맞추기 저장 시 토스트 생략(인라인 알림과 중복·'자산 추가' 행 가림). 후속: 라벨 PLAN_DROP 본문 가림, 다크 배지 톤 통일.
+
+## 2026-12-07 09:39 KST — 5.245(#531) v5.243 머지 (CEO 승인, 대표 위임)
+- PR #532 head 66e98dd → squash e190643 `[#5.243]`. risk:low. 저장·동기화 변경 0.
+- FAB 시트 복귀 저장(9경로 13곳)은 인라인 알림만, 성공 토스트 생략. `consumeSheetResumed()`(읽고 즉시 리셋, mark 바로 다음 줄만), 애매하면 토스트(알림 0 금지). 오류·되돌리기·거래 토스트·상세 경로 유지. live 컨테이너 상시 마운트.
+- 후속: 라이트 2depth 경과일 '40일 전' orange-700 → warningText 여부, e2e 표시 판정은 innerText.
