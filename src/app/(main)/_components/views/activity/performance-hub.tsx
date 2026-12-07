@@ -18,6 +18,7 @@ import { useStockLabels } from "@/hooks/use-stock-labels";
 import { buildGrowBoards, growStatus } from "@/lib/asset/grow-kinds";
 import { useLatestAssetGrade } from "@/hooks/use-latest-asset-grade";
 import { tierLabel } from "@/lib/report/asset-grade";
+import { hasHeldItems } from "@/lib/asset/asset-storage";
 import { formatHeroPct } from "@/lib/report/hero-cause-display";
 import { resetReportTab } from "./report-tab";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
@@ -84,7 +85,7 @@ export function PerformanceHub() {
     const w = resolveSettlementWindow(monthly, today.slice(0, 7), today, firstRecord);
     return w.kind === "first_month" ? null : { window: w, inWindow: false };
   }, [hasAssets, snapshotVersion, today, assetData]);
-  const change = changeCard ? settlementDelta(changeCard.window, summary.netAsset) : null;
+  const change = changeCard && !hasHeldItems() ? settlementDelta(changeCard.window, summary.netAsset) : null;
   // 허브 행 2 `N개월` — 월 탭 월별 기록 카드와 같은 노출 조건(4.83). 자산 0이면 행 목록 전체가 없다
   const monthlyCount = useMemo(
     () => (hasAssets && snapshotVersion >= 0 ? monthlyLogEntryCount(readMonthlySnapshots(), today, summary.netAsset) : null),

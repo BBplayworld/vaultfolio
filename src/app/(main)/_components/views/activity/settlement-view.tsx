@@ -3,6 +3,7 @@
 // 자산 변화 · 전체 · 월 탭 = N월 결산(#32 r2). Hero(이름·증감·시작→끝·월 화살표, 기간 선택은 상위 고정) → 변화 원인 → 다음 달 준비.
 // 계산은 전부 기기 안(로컬 스냅샷 + 엔진 래퍼). 서버로 보내는 값 없음 — GA는 source·result 열거형만.
 
+import { hasHeldItems } from "@/lib/asset/asset-storage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Sparkles, CalendarRange } from "lucide-react";
 import { useAssetData } from "@/contexts/asset-data-context";
@@ -154,6 +155,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
   const firstMonth = w.kind === "first_month";
   // 처음 맞는 결산(4.94)은 Hero·원인까지만 — 구성·월별 기록·AI는 숨김
   const limited = firstMonth || !!w.firstRecord;
+  const aiHidden = limited || hasHeldItems(); // 보류 중: 증감·원인이 든 AI 질문 숨김(#534 M2)
   const { name: windowName, inProgress } = settlementWindowName(w, today);
 
   return (
@@ -224,7 +226,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
         {!limited && (
           <CompositionBlock key={`composition-${month}`} w={w} liveBreakdown={live.breakdown} itemClass={EXTRA_ITEM} rowClass={EXTRA_ROW} />
         )}
-        {!limited && (
+        {!aiHidden && (
           <div className={EXTRA_ITEM}>
             <button type="button" data-testid="ai-ask-row" onClick={() => setAiOpen(true)} className={EXTRA_ROW}>
               <Sparkles aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -243,7 +245,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
         </div>
       </section>
 
-      {!limited && (() => {
+      {!aiHidden && (() => {
         // AI 질문(#54) — 화면에 보이는 결산 값만 담아 복사. 서버 전송 없음(클립보드만)
         const name = settlementName(w.month, today, false);
         return (

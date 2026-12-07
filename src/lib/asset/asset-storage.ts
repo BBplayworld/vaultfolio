@@ -196,6 +196,14 @@ export function getAssetData(): AssetData {
 }
 
 /** 읽기 상태 — 정상 / 보류 N건 / 전체 읽기 실패(읽기 전용). 안내(S1·S2)와 저장·동기화 차단의 단일 출처 */
+/**
+ * 보류 항목(이 버전이 읽지 못한 자산)이 있으면 true — 기간 증감·원인 분해·기록 대비 증감은 유효 항목만의 값이라
+ * 과거 전체 기록과 비교하면 오귀속이 된다(#534 M2, C209/C210). 증감을 그리는 모든 화면이 이 한 함수로 판정한다.
+ */
+export function hasHeldItems(): boolean {
+  return getAssetReadStatus().pendingCount > 0;
+}
+
 export function getAssetReadStatus(): { status: "ok" | "unreadable"; pendingCount: number } {
   const r = readMain();
   return r.status === "unreadable" ? { status: "unreadable", pendingCount: 0 } : { status: "ok", pendingCount: r.pendingCount };

@@ -8,6 +8,7 @@ import { track } from "@/lib/analytics/ga";
 import { useAssetNavigation } from "../../layout/navigation/navigation-context";
 import { NewChip, useNewSpot } from "../../layout/ui/new-chip";
 import type { NewSpot } from "@/config/new-spots";
+import { hasHeldItems } from "@/lib/asset/asset-storage";
 import { formatWeekDelta, useWeekHero } from "./use-week-hero";
 
 // 행 폭 = 구분선·카드 머리 쉐브론과 같은 폭(4px 어긋남 해소, 4.85) — 좌우 히트영역은 after로만 넓힌다
@@ -23,7 +24,9 @@ export function HubChangeRows({ monthlyCount }: { monthlyCount: number | null })
   const visible: NewSpot[] = ["hub-week", ...(showMonthly ? ["hub-monthly" as const] : [])];
   const newSpot = useNewSpot(visible);
 
-  const weekValue = delta !== null
+  const held = hasHeldItems(); // 보류 중: 값 칸 비움(행·이동은 유지, 새 문구 0)
+  const weekValue = held ? <span data-testid="hub-row-week-value" />
+    : delta !== null
     ? <span data-testid="hub-row-week-value" data-value={Math.round(delta)} className={`font-semibold ${getProfitLossColor(delta)}`}>{formatWeekDelta(delta)}</span>
     : <span data-testid="hub-row-week-value">{hero.kind === "empty" ? "기록 쌓는 중" : "기록 부족"}</span>;
 

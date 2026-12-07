@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { ChartColumn } from "lucide-react";
+import { hasHeldItems } from "@/lib/asset/asset-storage";
 import { ASSET_THEME, getProfitLossColor } from "@/config/theme";
 import { formatNarrowKRW, formatPriceByMode } from "@/lib/number-utils";
 import { InfoHint } from "../../layout/ui/info-hint";
@@ -72,8 +73,9 @@ export function periodBarLabel(diff: number): string {
   return formatNarrowKRW(diff, { signed: true, unit: "man" });
 }
 
-function ariaOf(b: PeriodBar): string {
+function ariaOf(b: PeriodBar, held = false): string {
   const net = `순자산 ${Math.round(b.net).toLocaleString("ko-KR")}원`;
+  if (held) return `${b.ariaName}, ${net}`;
   if (b.diff === null) return `${b.ariaName}, ${net}, ${b.prevUnknown ? "이전 기록 없음" : "첫 기록"}`;
   const d = Math.round(b.diff);
   if (d === 0) return `${b.ariaName}, ${net}, 앞 기록과 같음`;
@@ -102,6 +104,8 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
   id?: string;
   sectionRef?: Ref<HTMLElement>;
 }) {
+  // 보류 중: 막대 높이(순자산)만 남기고 앞 기록 대비 숫자·상세 증감은 숨긴다(#534 M2) — 호출처별 판정 없이 여기서 한 번
+  const held = hasHeldItems();
   const nets = bars.map((b) => b.net);
   const floor = periodBarsFloor(nets);
   const max = nets.length ? Math.max(...nets) : 0;
@@ -178,8 +182,8 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
       </div>
       <p data-testid="period-bars-legend" className="text-2xs text-muted-foreground tabular-nums break-keep text-pretty">
         {/* 줄 머리 `·` 0(C152): 점을 앞 조각 끝에 붙이고 조각마다 nowrap — 줄은 조각 사이에서만 바뀐다 */}
-        <span className="whitespace-nowrap">높이 = 순자산{cut && <>(<span className="font-semibold text-foreground">{formatAxisFloor(floor)}</span>부터)</>} ·</span>{" "}
-        <span className="whitespace-nowrap">숫자 = 앞 기록 대비(만원){legendTail ? " ·" : ""}</span>
+        <span className="whitespace-nowrap">높이 = 순자산{cut && <>(<span className="font-semibold text-foreground">{formatAxisFloor(floor)}</span>부터)</>}{held && !legendTail ? "" : " ·"}</span>{" "}
+        {!held && <span className="whitespace-nowrap">숫자 = 앞 기록 대비(만원){legendTail ? " ·" : ""}</span>}
         {legendTail ? <>{" "}<span className="whitespace-nowrap">{legendTail}</span></> : null}
       </p>
 
@@ -202,24 +206,24 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
               data-bar-id={b.id}
               data-testid={`period-bar-${b.id}`}
               data-net={Math.round(b.net)}
-              data-diff={b.diff === null ? undefined : Math.round(b.diff)}
+              data-diff={held || b.diff === null ? undefined : Math.round(b.diff)}
               data-current={b.current ? "" : undefined}
               data-selected={isSel ? "" : undefined}
-              data-first={b.diff === null && !b.prevUnknown ? "" : undefined}
+              data-first={!held && b.diff === null && !b.prevUnknown ? "" : undefined}
               aria-pressed={isSel}
-              aria-label={ariaOf(b)}
+              aria-label={ariaOf(b, held)}
               tabIndex={isSel ? 0 : -1}
               onClick={() => onSelect(b.id)}
               className={`tap-row relative flex min-h-[152px] shrink-0 grow basis-13 md:basis-16 max-w-28 snap-start flex-col items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[box-shadow] motion-safe:duration-150 ${isSel ? BAR_SELECTED : ""}`}
             >
               {/* 위 라벨 22 + 플롯 104 — 라벨은 막대 위 6px */}
               <span className="flex h-[126px] w-full flex-col items-center justify-end">
-                <span
+                {!held && <span
                   data-testid={`period-bar-label-${b.id}`}
                   className={`mb-1.5 whitespace-nowrap text-xs font-semibold tabular-nums leading-4 ${b.diff === null ? "font-normal text-muted-foreground" : zero ? "text-muted-foreground" : getProfitLossColor(b.diff)}`}
                 >
                   {b.diff === null ? (b.prevUnknown ? "—" : "첫 기록") : periodBarLabel(b.diff)}
-                </span>
+                </span>}
                 <span
                   aria-hidden
                   className={`relative block w-6.5 overflow-hidden rounded-t-[4px] motion-safe:transition-[height] motion-safe:duration-300 motion-safe:ease-out ${b.current ? BAR_CURRENT : BAR_FILL}`}
@@ -239,14 +243,14 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
         })}
       </div>
 
-      <PeriodDetail bar={selected} extra={detail?.(selected)} />
+      <PeriodDetail bar={selected} extra={detail?.(selected)} held={held} />
     </section>
   );
 }
 
 // 상세 패널 — 항상 마운트, 글자만 바뀐다. 라이트 = 면 없이 위 헤어라인, 다크 = muted 면(5.191 색 점검 C2: 라이트 손익색 대비 4.5 확보)
 export const DETAIL_SURFACE = "border-t border-border pt-2 dark:border-t-0 dark:rounded-lg dark:bg-muted/50 dark:px-3 dark:py-2";
-export function PeriodDetail({ bar, extra }: { bar: PeriodBar; extra?: ReactNode }) {
+export function PeriodDetail({ bar, extra, held = false }: { bar: PeriodBar; extra?: ReactNode; held?: boolean }) {
   return (
     <div data-testid="period-detail" data-id={bar.id} aria-live="polite" className={`${DETAIL_SURFACE} tabular-nums`}>
       <div className="flex items-baseline justify-between gap-3">
@@ -255,7 +259,7 @@ export function PeriodDetail({ bar, extra }: { bar: PeriodBar; extra?: ReactNode
           {formatPriceByMode(Math.round(bar.net))}
         </span>
       </div>
-      <div className="mt-0.5 flex items-baseline justify-between gap-3">
+      {!held && <div className="mt-0.5 flex items-baseline justify-between gap-3">
         <span className="min-w-0 text-sm text-muted-foreground break-keep">{bar.diff === null ? (bar.prevUnknown ? "이전 기록 없음" : "첫 기록") : bar.vsLabel}</span>
         {bar.diff !== null && (
           <span
@@ -266,7 +270,7 @@ export function PeriodDetail({ bar, extra }: { bar: PeriodBar; extra?: ReactNode
             {signed(Math.round(bar.diff))}
           </span>
         )}
-      </div>
+      </div>}
       {extra}
     </div>
   );

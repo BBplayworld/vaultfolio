@@ -4,6 +4,7 @@
 // 칸 선택 = 결산 선택 달(Hero ‹ ›와 같은 상태). 선택 칸 상세 패널의 `종류별 보기`는 자산군별 금액·순자산 기여 변화(현행 패널 재사용).
 // 줄 조립 buildMonthlyLog, 변화 buildMonthlyLogChanges(lib/report/monthly-log.ts). 읽기 전용 — 저장·서버 전송 없음.
 
+import { hasHeldItems } from "@/lib/asset/asset-storage";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { getProfitLossColor } from "@/config/theme";
@@ -122,7 +123,7 @@ export function MonthlyLogBlock({ log, today, month, onSelect, monthly, firstRec
   monthly: MonthlyAssetSnapshot[]; firstRecord?: MonthlyAssetSnapshot | null; // 결산 Hero 창과 같은 입력(상세 패널 이름)
 }) {
   const { rows, columns } = log;
-  const changes = useMemo(() => buildMonthlyLogChanges(rows), [rows]);
+  const changes = useMemo(() => (hasHeldItems() ? new Map<string, MonthlyLogChange>() : buildMonthlyLogChanges(rows)), [rows]); // 보류 중: 종류별 변화 숨김(#534 M2)
   const bars = useMemo(() => buildMonthlyBars(log, today, monthly, firstRecord), [log, today, monthly, firstRecord]);
   const byMonth = useMemo(() => new Map(rows.filter((r): r is RecordedRow => r.kind !== "gap").map((r) => [r.month, r])), [rows]);
   // 월별 기록 방문(4.83) — 카드가 50% 이상 처음 보일 때 화면 진입당 1회(홈 팁·`새` 표시가 읽는 visitKey `monthly-log`)

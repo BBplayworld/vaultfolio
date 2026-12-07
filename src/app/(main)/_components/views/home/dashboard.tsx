@@ -27,6 +27,7 @@ import { computeAttributionView, weekToday } from "../activity/week-attribution"
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import type { ReactNode } from "react";
 import { displayShareWidths, MIN_DONUT_PCT } from "@/lib/report/min-share";
+import { hasHeldItems } from "@/lib/asset/asset-storage";
 import { pickTopCause, weekTrendDisplay, weekTrendTitle } from "@/lib/report/home-today";
 import { formatHeroDelta, formatHeroPct, heroCauseTexts, heroPct } from "@/lib/report/hero-cause-display";
 import { marketLineState, type MarketLineState } from "@/lib/finance/market-compare";
@@ -373,7 +374,7 @@ export function NetAssetSummaryBox({
   totalAsset,
   totalLiability,
   nickname,
-  change,
+  change: changeProp,
   treemapData,
   activeTab = "all",
   onSegmentClick,
@@ -424,6 +425,7 @@ export function NetAssetSummaryBox({
 }) {
   // Hero·총액은 전액 표기(formatPriceByMode) — 도넛 라벨·범례·막대는 폭 제약상 축약 유지
   const hasRightSide = totalAsset !== undefined && totalLiability !== undefined;
+  const change = hasHeldItems() ? null : changeProp; // 보류 중: 순자산만 남기고 증감·원인 줄 숨김(#534 M2)
   const [causeOpen, setCauseOpen] = useState(false);
   const hasCause = !!change && !change.negligible && (!!change.sentence || change.estimated);
   // 가장 큰 원인 1줄(4.90 B) — 원인이 있으면 쉐브론 대신 이 줄이 펼침 입구. 원인 0개(예측만)는 현행 쉐브론 유지

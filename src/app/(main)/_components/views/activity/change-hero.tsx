@@ -16,7 +16,7 @@ import { estimateLoanInterest, isCashTrackedForTrades, mapSettlementCauses, SETT
 import { linkedTradeIdOf } from "@/lib/trade/linked-record";
 import { InfoHint } from "../../layout/ui/info-hint";
 import { SECTION, SectionHeader, SpecRow } from "../../layout/ui/report-section";
-import { getAssetReadStatus } from "@/lib/asset/asset-storage";
+import { hasHeldItems } from "@/lib/asset/asset-storage";
 
 // 본문 진입 — Hero 숫자는 자리 고정(fade만), Hero 아래 본문만 살짝 올라온다
 export const BODY_ENTER = ENTER_VIEW;
@@ -81,9 +81,6 @@ export function ChangeHeroFrame({ period, children }: { period: ReactNode; child
     </HeroSlotContext.Provider>
   );
 }
-
-/** 보류 항목(이 버전이 읽지 못한 자산)이 있으면 true — 기간 증감·원인은 유효 항목만의 값이라 과거 전체 기록과 비교하면 오해를 만든다(#534 M2) */
-const hasHeldItems = () => getAssetReadStatus().pendingCount > 0;
 
 export function ChangeHero({ title, titleTestId, range, rangeTestId, badge, actions, delta = null, pct = null, start, end, loading, message, aside, note, contentKey, period }: ChangeHeroProps) {
   const slot = useContext(HeroSlotContext);

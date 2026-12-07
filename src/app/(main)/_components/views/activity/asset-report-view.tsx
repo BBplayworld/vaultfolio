@@ -1,5 +1,6 @@
 "use client";
 
+import { hasHeldItems } from "@/lib/asset/asset-storage";
 import { kstWindowStartMonth } from "@/lib/asset/kst-period";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Trophy, Sprout, Star, TrendingUp, Sparkles, Banknote, PieChart, Globe2, Repeat, ChevronRight, ChevronDown, Wallet, Link2, type LucideIcon } from "lucide-react";
@@ -321,6 +322,7 @@ export function AssetReportView() {
 
   // 성적표 변화 — 기록이 있는 가장 최근 과거 daily(전일 등), 없으면 이전 달 monthly 대비
   const gradeDelta = useMemo(() => {
+    if (hasHeldItems()) return null; // 보류 중: 기록 대비 점수 변화 숨김(#534 M2)
     if (!gradeSettled) return null;
     const prevDaily = dailySnapshots
       .filter((s) => s.grade && s.date < todayStr)
