@@ -12,6 +12,7 @@ import { useAssetData, notifyAssetUserEdit } from "@/contexts/asset-data-context
 import { useCloudSync } from "@/lib/cloud-sync/cloud-sync-provider";
 import { requestImport } from "@/stores/import-confirm-store";
 import { useRestoreFlowStore, type RestoreSource } from "@/stores/restore-flow-store";
+import { resetRestoreHistory } from "@/app/(main)/_components/header-menu/restore-entry-host";
 import { useAssetNavigation } from "@/app/(main)/_components/layout/navigation/navigation-context";
 
 import { RESTORE_TOAST_ID } from "@/lib/toast-ids";
@@ -35,6 +36,7 @@ export function useRestoreApply() {
     bumpSnapshotVersion();
     skipAllTutorialSteps();
     tutorialStore.getState().initTutorial();
+    resetRestoreHistory(); // 완료로 빠져나갈 때 host의 history.go(-n)이 홈에서 #more로 되돌리지 않게 카운터 선비움
     useRestoreFlowStore.getState().close();
     navigate({ type: "home" });
     toast.success(doneMsg, {

@@ -262,7 +262,7 @@ export function RestorePreviewScreen() {
 
   return (
     <div data-testid="restore-step2" className={`${MENU_COLUMN} ${ENTER_VIEW}`}>
-      <ScreenTitle title="복원 미리보기" />
+      <ScreenTitle title={isArchive ? "복원 미리보기" : "미리보기"} />
       <div data-testid="restore-source" className="rounded-xl bg-card p-4">
         <p className="text-2xs text-muted-foreground">{isArchive ? "이 상태로 바꾸면" : "이 파일로 바꾸면"}</p>
         <p className="mt-0.5 truncate text-base font-semibold tabular-nums">{sourceLine}</p>
