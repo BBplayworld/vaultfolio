@@ -16,6 +16,7 @@ import { estimateLoanInterest, isCashTrackedForTrades, mapSettlementCauses, SETT
 import { linkedTradeIdOf } from "@/lib/trade/linked-record";
 import { InfoHint } from "../../layout/ui/info-hint";
 import { SECTION, SectionHeader, SpecRow } from "../../layout/ui/report-section";
+import { getAssetReadStatus } from "@/lib/asset/asset-storage";
 
 // 본문 진입 — Hero 숫자는 자리 고정(fade만), Hero 아래 본문만 살짝 올라온다
 export const BODY_ENTER = ENTER_VIEW;
@@ -81,8 +82,12 @@ export function ChangeHeroFrame({ period, children }: { period: ReactNode; child
   );
 }
 
+/** 보류 항목(이 버전이 읽지 못한 자산)이 있으면 true — 기간 증감·원인은 유효 항목만의 값이라 과거 전체 기록과 비교하면 오해를 만든다(#534 M2) */
+const hasHeldItems = () => getAssetReadStatus().pendingCount > 0;
+
 export function ChangeHero({ title, titleTestId, range, rangeTestId, badge, actions, delta = null, pct = null, start, end, loading, message, aside, note, contentKey, period }: ChangeHeroProps) {
   const slot = useContext(HeroSlotContext);
+  const hold = hasHeldItems(); // 보류 중: 순자산 숫자만 남기고 증감 줄 숨김(새 문구 0)
   const content = (
     <>
         {/* 이름 줄(5.191) — [이름 굵게] [상태 배지] [구간 muted], 월만 오른쪽 ‹ › */}
@@ -109,6 +114,12 @@ export function ChangeHero({ title, titleTestId, range, rangeTestId, badge, acti
             </div>
           ) : delta === null ? (
             message && <div className="mt-1 text-sm text-muted-foreground text-pretty break-keep">{message}</div>
+          ) : hold ? (
+            end !== undefined && (
+              <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+                <span data-testid="change-hero-end" data-value={Math.round(end)} className={`font-semibold ${ASSET_THEME.importantText}`}>{formatPriceByMode(end)}</span>
+              </p>
+            )
           ) : (
             <>
               <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
@@ -555,6 +566,7 @@ export function CauseBars({ period, rows, total, estimatedLabel, groupBadge, cap
   footer?: ReactNode;
   attrs?: Record<`data-${string}`, string>; // 기간별 qa 속성(연 data-state·data-split)
 }) {
+  if (hasHeldItems()) return null; // 보류 중에는 원인 줄도 숨긴다(#534 M2)
   return (
     <section data-testid="cause-bars" data-period={period} {...attrs} className={`${SECTION} ${BODY_ENTER}`}>
       <SectionHeader

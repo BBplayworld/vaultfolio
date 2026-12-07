@@ -4,7 +4,7 @@ import { isValidFxRate, isValidExchangeResponse } from "@/lib/finance/fx-guard";
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { AssetData, RealEstate, PhysicalAsset, Stock, Crypto, Cash, Loan, YearlyNetAsset, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot, AssetSnapshots, SnapshotGrade, Transaction, CashTransaction, LoanTransaction, CryptoTransaction } from "@/types/asset";
 import { archiveDailySnapshots } from "@/lib/asset/snapshot-archive";
-import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, allowEmptyPush, collectAssetIds, shouldSkipSnapshotWrites, preserveLocalRawBeforeReplace, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
+import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, allowEmptyPush, collectAssetIds, shouldSkipSnapshotWrites, preserveLocalRawBeforeReplace, setItemRelievingArchive, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
 import { clearCashTxTags, putDividendTag, removeCashTxTags, type CashTxDividendInput } from "@/lib/asset/cash-tx-tags";
 import { skipAllTutorialSteps } from "@/lib/local-storage";
 import { pinMismatchGoesInvalid } from "@/lib/share-pin-retry";
@@ -129,7 +129,7 @@ export function refreshTodayDailyRow(
     const { netAsset, financialAsset, enrich } = computeSnapshotRow(data, rates, refMap);
     const row: DailyAssetSnapshot = { date: todayStr, netAsset, financialAsset, ...enrich, ...(prev.grade ? { grade: prev.grade } : {}) };
     const next = all.map((s, i) => (i === idx ? row : s));
-    localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(next));
+    setItemRelievingArchive(STORAGE_KEYS.dailySnapshots, JSON.stringify(next));
     return true;
   } catch (e) {
     console.error("[Snapshot] 오늘 행 재계산 실패", e);
@@ -883,7 +883,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
           ...enrich,
           ...(prevToday?.grade ? { grade: prevToday.grade } : {}),
         });
-        localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(filteredDaily));
+        setItemRelievingArchive(STORAGE_KEYS.dailySnapshots, JSON.stringify(filteredDaily));
         // 환율 이력은 별도 storage로 관리 (스냅샷과 분리)
         recordTodayExchangeRate(latestRates);
       } else {
@@ -902,7 +902,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
           ...enrich,
           ...(prevSaturday?.grade ? { grade: prevSaturday.grade } : {}),
         });
-        localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(filteredDaily));
+        setItemRelievingArchive(STORAGE_KEYS.dailySnapshots, JSON.stringify(filteredDaily));
         // 환율 이력은 별도 storage로 관리 (스냅샷과 분리)
         recordTodayExchangeRate(latestRates);
       }
@@ -922,7 +922,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
         ...(prevMonth?.grade ? { grade: prevMonth.grade } : {}),
       });
       filteredMonthly.sort((a, b) => a.month.localeCompare(b.month));
-      localStorage.setItem(STORAGE_KEYS.monthlySnapshots, JSON.stringify(filteredMonthly));
+      setItemRelievingArchive(STORAGE_KEYS.monthlySnapshots, JSON.stringify(filteredMonthly));
 
       // ── 년도별: 올해 항목 종가 기준 업서트 ──
       const currentYearNum = parseInt(currentYear);
@@ -978,7 +978,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       const dailyTarget = allDaily.find(s => s.date === targetDate);
       if (dailyTarget && JSON.stringify(dailyTarget.grade) !== JSON.stringify(grade)) {
         dailyTarget.grade = grade;
-        localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(allDaily));
+        setItemRelievingArchive(STORAGE_KEYS.dailySnapshots, JSON.stringify(allDaily));
         changed = true;
       }
 
@@ -988,7 +988,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       const monthlyTarget = allMonthly.find(s => s.month === currentMonth);
       if (monthlyTarget && JSON.stringify(monthlyTarget.grade) !== JSON.stringify(grade)) {
         monthlyTarget.grade = grade;
-        localStorage.setItem(STORAGE_KEYS.monthlySnapshots, JSON.stringify(allMonthly));
+        setItemRelievingArchive(STORAGE_KEYS.monthlySnapshots, JSON.stringify(allMonthly));
         changed = true;
       }
 
@@ -1326,7 +1326,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
           const monthly: MonthlyAssetSnapshot[] = Array.from(monthMap.entries()).map(([month, snap]) => ({
             month, netAsset: snap.netAsset, financialAsset: snap.financialAsset,
           }));
-          localStorage.setItem(STORAGE_KEYS.monthlySnapshots, JSON.stringify(monthly));
+          setItemRelievingArchive(STORAGE_KEYS.monthlySnapshots, JSON.stringify(monthly));
         }
       } catch { /* 마이그레이션 실패 무시 */ }
     }

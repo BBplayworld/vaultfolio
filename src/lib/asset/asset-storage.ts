@@ -99,7 +99,7 @@ function writePhysicalAssets(arr: PhysicalAsset[] | undefined): void {
   const out = unknownTypes.size === 0
     ? next
     : next.map((p) => (p.type === "other" && unknownTypes.has(p.id) ? ({ ...p, type: unknownTypes.get(p.id) } as PhysicalAsset) : p));
-  localStorage.setItem(STORAGE_KEYS.physicalAssets, JSON.stringify(out));
+  setItemRelievingArchive(STORAGE_KEYS.physicalAssets, JSON.stringify(out));
 }
 
 /** 분리 키 원문에서 '이 버전이 모르는 type 문자열'을 가진 항목의 id → type */
@@ -132,7 +132,7 @@ function splitPhysical<T extends { physicalAssets?: unknown }>(data: T): { rest:
 
 /** 본 키에 원문 문자열을 쓴다 — getAssetData 안의 하위 호환 이관 전용(원문 전체 재기록이라 보류 항목도 그대로). 읽기 전용 상태에서는 부르지 않는다 */
 function setMainKeyRaw(json: string): void {
-  localStorage.setItem(STORAGE_KEYS.assetData, json);
+  setItemRelievingArchive(STORAGE_KEYS.assetData, json);
 }
 
 /**
@@ -467,7 +467,8 @@ export function mergeDailySnapshots(local: unknown[], incoming: unknown[], nowMs
 
 /** 원격 payload를 적용하면 이 기기 자산이 전부 사라지는 pull — 자동 반영하지 않고 사용자가 확인한다(조건 P, S5) */
 export class PullWipeConfirmError extends Error {
-  constructor() { super("다른 기기에서 자산이 모두 지워진 상태로 왔어요"); this.name = "PullWipeConfirmError"; }
+  /** empty = 원격이 비어 있어 이 기기 자산이 하나도 안 남음(S5) / replaced = 원격에 새 항목이 있지만 이 기기의 동기화 항목이 하나도 안 남음(S5b) */
+  constructor(readonly kind: "empty" | "replaced" = "empty") { super("다른 기기에서 자산이 모두 지워진 상태로 왔어요"); this.name = "PullWipeConfirmError"; }
 }
 /** 교체 전에 이 기기 원문을 보관하지 못했다(G5) — 원문 파일을 내려받은 뒤에만 교체할 수 있다(S6) */
 export class PreserveRequiredError extends Error {
@@ -534,6 +535,33 @@ function pushArchive(r: LocalRaw): boolean {
       if (next.length <= 1) return false;
       next = next.slice(1);
     }
+  }
+}
+
+/**
+ * 일반 저장(편집·시세·스냅샷)용 setItem — 용량 부족(QuotaExceeded)이면 롤링 보관 키를 오래된 것부터 줄여(마지막엔 비워) 다시 시도한다(#534 의심3).
+ * 보관 키 때문에 정상 저장이 실패하지 않게 하려는 것이다. '교체 직전 보관'의 G5 보장은 preserveLocalRawBeforeReplace 시점에만 지킨다
+ * (그 보장이 필요한 교체는 보관 성공 또는 내려받기 뒤에만 진행되므로, 이후 일반 저장이 보관을 줄여도 교체 전 원문 유실은 아니다).
+ */
+export function setItemRelievingArchive(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+    return;
+  } catch (error) {
+    if (key === STORAGE_KEYS.assetDataArchive) throw error;
+    const entries = readArchive();
+    if (entries.length === 0) throw error;
+    for (let keep = entries.length - 1; keep >= 0; keep--) {
+      try {
+        if (keep === 0) localStorage.removeItem(STORAGE_KEYS.assetDataArchive);
+        else localStorage.setItem(STORAGE_KEYS.assetDataArchive, JSON.stringify({ v: 1, entries: entries.slice(-keep) }));
+      } catch { /* 줄이기 실패 — 다음 단계로 */ }
+      try {
+        localStorage.setItem(key, value);
+        return;
+      } catch { /* 더 줄인다 */ }
+    }
+    throw error;
   }
 }
 
@@ -664,12 +692,16 @@ export function applyImportedPayload(
       pendingToKeep = mergedPending.pending;
       if (mergedPending.kept > 0) mergedAdditions = true;
     }
-    // 조건 P(C7): 이 기기 자산이 병합 뒤 한 건도 안 남으면(원격이 전부 지워진 상태로 옴) 자동 반영하지 않고 확인을 받는다
+    // 조건 P(C7·M1): 이 기기의 동기화 항목(기준점에 있던 항목)이 병합 뒤 하나도 안 남으면 자동 반영하지 않고 확인을 받는다.
+    // 원격에 새 항목이 있어도, 실물이 그대로 남아도(원격 payload에 실물 키가 없어 로컬 유지) 판정은 같다.
     if (!confirmWipe && syncedIds.size > 0) {
-      const localHad = collectAssetIds(getAssetData(), getHeldIds()).length > 0 || (localMain.status === "ok" && pendingTotal(localMain.pending) > 0) || localMain.status === "unreadable";
       const physicalAfter = validated.physicalAssets ?? readPhysicalAssets() ?? [];
       const remaining = collectAssetIds({ ...validated, physicalAssets: physicalAfter }).length + pendingTotal(pendingToKeep);
-      if (localHad && remaining === 0) throw new PullWipeConfirmError();
+      const localHad = collectAssetIds(getAssetData(), getHeldIds()).length > 0 || (localMain.status === "ok" && pendingTotal(localMain.pending) > 0) || localMain.status === "unreadable";
+      if (localHad && remaining === 0) throw new PullWipeConfirmError("empty");
+      const afterKeys = new Set([...collectAssetIds({ ...validated, physicalAssets: undefined }), ...pendingKeys(pendingToKeep)]);
+      const syncedLocal = [...collectAssetIds({ ...getAssetData(), physicalAssets: undefined }, getHeldIds())].filter((k) => syncedIds.has(k));
+      if (syncedLocal.length > 0 && syncedLocal.every((k) => !afterKeys.has(k))) throw new PullWipeConfirmError("replaced");
     }
   }
   // 교체 전 보관(C9·G5·R1): 가져오기·공유 같은 교체, 비움 확인을 받은 pull, 그리고 pull이 이 기기 항목을 1건이라도 제거하는 경우

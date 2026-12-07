@@ -7,21 +7,21 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
-import { S5_APPLY, S5_BODY, S5_KEEP, S5_TITLE } from "@/lib/asset/storage-copy";
+import { S5B_APPLY, S5B_TITLE, S5_APPLY, S5_BODY, S5_KEEP, S5_TITLE } from "@/lib/asset/storage-copy";
 
-export function WipeConfirmDialog({ open, onKeep, onApply }: { open: boolean; onKeep: () => void; onApply: () => void }) {
+export function WipeConfirmDialog({ open, kind = "empty", onKeep, onApply }: { open: boolean; kind?: "empty" | "replaced"; onKeep: () => void; onApply: () => void }) {
   return (
     <AlertDialog open={open} onOpenChange={() => { /* 바깥 탭·ESC로 닫지 않는다 — 두 버튼 중 하나로만 */ }}>
       <AlertDialogContent data-testid="wipe-confirm" onEscapeKeyDown={(e) => e.preventDefault()}>
         <AlertDialogHeader>
-          <AlertDialogTitle>{S5_TITLE}</AlertDialogTitle>
+          <AlertDialogTitle>{kind === "replaced" ? S5B_TITLE : S5_TITLE}</AlertDialogTitle>
           <AlertDialogDescription className="text-balance break-keep">{S5_BODY}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogAction autoFocus onClick={onKeep} data-testid="wipe-confirm-keep" className={buttonVariants({ variant: "brand", size: "lg" })}>
             {S5_KEEP}
           </AlertDialogAction>
-          <AlertDialogCancel onClick={onApply} data-testid="wipe-confirm-apply" className="h-10 px-6">{S5_APPLY}</AlertDialogCancel>
+          <AlertDialogCancel onClick={onApply} data-testid="wipe-confirm-apply" className="h-10 px-6">{kind === "replaced" ? S5B_APPLY : S5_APPLY}</AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

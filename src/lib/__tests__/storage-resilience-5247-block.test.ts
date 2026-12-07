@@ -187,7 +187,7 @@ describe("G1 본 키 쓰기 호출처 전수", () => {
     return out;
   };
   it("본 키 setItem은 asset-storage(공통 헬퍼 1곳)와 one-time-migrations(원문 전체 재기록 1곳) 밖에 없다", () => {
-    const re = /setItem\(\s*(STORAGE_KEYS\.assetData|LEGACY_KEYS\.assetData|["']secretasset_asset_data["'])(?![A-Za-z])/g;
+    const re = /(?:setItem|setItemRelievingArchive)\(\s*(STORAGE_KEYS\.assetData|LEGACY_KEYS\.assetData|["']secretasset_asset_data["'])(?![A-Za-z])/g;
     const found: Record<string, number> = {};
     for (const f of walk(join(process.cwd(), "src"))) {
       const n = (readFileSync(f, "utf8").match(re) ?? []).length;

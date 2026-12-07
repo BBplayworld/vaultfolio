@@ -93,18 +93,34 @@ describe("F1 실물 원문도 교체 전에 보관된다", () => {
 });
 
 describe("R1 pull이 로컬 항목을 조용히 제거해도 원문이 남는다", () => {
-  it("구버전 A가 c9만 push → B의 c1~c3은 반영되지만 보관본에 남는다", async () => {
+  it("구버전 A가 c9만 push → 확인창, 맞추면 B의 c1~c3은 반영되지만 보관본에 남는다", async () => {
     on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1), cashItem("c2", 2), cashItem("c3", 3)] });
     await push("A"); await pull("B");
     on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c9", 9)] }); // 읽기 실패 후 c9만 가진 구버전 기기 시뮬
     expect((await push("A")).status).toBe("ok");
     on("B");
     const before = localStorage.getItem(MAIN);
-    expect((await pull("B")).status).toBe("ok"); // 확인창 없는 조용한 반영
+    // M1: 기준점 항목(c1~c3)이 하나도 안 남으면 원격 새 항목(c9)이 있어도 확인창(replaced)
+    const r = await pull("B");
+    expect(r.status).toBe("confirm-wipe");
+    expect(localStorage.getItem(MAIN)).toBe(before); // [이 기기 자산 유지]면 본 키 불변
+    expect(readArchivedRaw()).toHaveLength(0);
+    expect((await pull("B", { confirmWipe: true })).status).toBe("ok");
     expect(getAssetData().cash.map((c) => c.id)).toEqual(["c9"]);
     const [latest] = readArchivedRaw();
     expect(latest.main).toBe(before);
     expect(JSON.parse(latest.main!).cash.map((c: { id: string }) => c.id)).toEqual(["c1", "c2", "c3"]);
+  });
+
+  it("일부만 제거하는 pull(c1 삭제, c2 유지)은 확인창 없이 반영되고 보관만 남는다", async () => {
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1), cashItem("c2", 2)] });
+    await push("A"); await pull("B");
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c2", 2), cashItem("c5", 5)] });
+    await push("A");
+    on("B"); const before = localStorage.getItem(MAIN);
+    expect((await pull("B")).status).toBe("ok");
+    expect(getAssetData().cash.map((c) => c.id)).toEqual(["c2", "c5"]);
+    expect(readArchivedRaw()[0].main).toBe(before);
   });
 
   it("제거가 없는 평범한 pull(값만 바뀜·항목 추가)은 보관을 쌓지 않는다", async () => {

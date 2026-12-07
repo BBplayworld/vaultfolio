@@ -31,6 +31,9 @@ export const s4Body = (n: number) => `이 앱에서 볼 수 없는 자산 ${n}�
 // S5 — 다른 기기에서 자산이 모두 비어 왔을 때(pull 확인창)
 export const S5_TITLE = "다른 기기의 자산이 비어 있어요";
 export const S5_BODY = "이 기기의 자산은 아직 바꾸지 않았어요. 정말 그렇게 맞춰도 되는지 확인해 주세요. 맞추기 전에 지금 자산은 따로 보관해 둘게요.";
+// S5b — 원격에 새 항목이 있지만 이 기기의 동기화 항목이 하나도 안 남을 때(본문은 S5와 같다). 대표 확정본 밖 신규 문구
+export const S5B_TITLE = "다른 기기의 자산이 모두 바뀌어 있어요";
+export const S5B_APPLY = "다른 기기와 맞추기";
 export const S5_KEEP = "이 기기 자산 유지";
 export const S5_APPLY = "비운 상태로 맞추기";
 
@@ -41,4 +44,4 @@ export const S6_ACTION = "지금 데이터 내려받기";
 export const S6_CLOSE = "닫기";
 
 // S6 내려받기 실패 토스트(ui-review 3)
-export const S6_DOWNLOAD_FAIL = "데이터를 내려받지 못했어요.";
+export const S6_DOWNLOAD_FAIL = "내려받지 못했어요. 자산은 그대로 두었어요.";

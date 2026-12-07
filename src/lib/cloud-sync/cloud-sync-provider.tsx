@@ -125,6 +125,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
   // 기록 보호 일시 중지(#534 C6) / 다른 기기가 전부 비운 pull 확인(조건 P, S5)
   const [pausedReason, setPausedReason] = useState<"unreadable" | "empty" | null>(null);
   const [wipePrompt, setWipePrompt] = useState(false);
+  const [wipeKind, setWipeKind] = useState<"empty" | "replaced">("empty");
   const declinedWipeVersionRef = useRef<number | null>(null); // 이번 실행에서 '이 기기 자산 유지'를 고른 원격 버전 — 같은 버전으로 확인창을 반복하지 않는다(판정은 매번 한다)
   const wipeVersionRef = useRef<number | null>(null);
   // 사용자 편집 신호마다 증가 → 자동 push 효과 재실행 (닉네임은 assetData state를 바꾸지 않으므로 tick 필수)
@@ -306,7 +307,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     if (r.status === "blocked") { setPausedReason("unreadable"); return r; } // 이 기기 본 키를 읽지 못해 자동 반영을 막았다(C5)
     if (r.status === "confirm-wipe") {
       // 조건 P(C7): 원격이 이 기기 자산을 전부 지우는 상태 — 적용하지 않고 확인을 받는다(S5). 이미 유지를 고른 버전이면 묻지 않는다
-      if (declinedWipeVersionRef.current !== r.version) { wipeVersionRef.current = r.version; setWipePrompt(true); }
+      if (declinedWipeVersionRef.current !== r.version) { wipeVersionRef.current = r.version; setWipeKind(r.kind); setWipePrompt(true); }
       return r;
     }
     if (r.status === "preserve-failed") { usePreserveFailedStore.getState().show(); return r; }
@@ -427,6 +428,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     if (r.status === "confirm-wipe") {
       // 같은 금고에 다시 잠금 해제했는데 원격이 비어 있다 — 적용은 하지 않고 무장만 한다. 확인창(S5)에서 사용자가 정한다
       wipeVersionRef.current = r.version;
+      setWipeKind(r.kind);
       setWipePrompt(true);
     }
     await arm(aid, keys, remember);
@@ -519,6 +521,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       {/* S5(조건 P) — 다른 기기에서 자산이 모두 비어 왔을 때 확인. 유지가 안전한 기본값 */}
       <WipeConfirmDialog
         open={wipePrompt}
+        kind={wipeKind}
         onKeep={() => { declinedWipeVersionRef.current = wipeVersionRef.current; setWipePrompt(false); }}
         onApply={() => {
           setWipePrompt(false);

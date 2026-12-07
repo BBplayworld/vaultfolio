@@ -44,7 +44,7 @@ export type PullResult =
   | { status: "ok"; version: number; mergedAdditions: boolean }
   | { status: "empty" }
   // 다른 기기에서 자산이 모두 지워진 상태로 왔다(조건 P, S5) — 적용하지 않았다. 사용자가 확인하면 confirmWipe로 다시 부른다
-  | { status: "confirm-wipe"; version: number }
+  | { status: "confirm-wipe"; version: number; kind: "empty" | "replaced" }
   // 교체 전 이 기기 원문 보관본을 만들지 못했다(G5, S6) — 원문 파일을 내려받은 뒤 다시 시도
   | { status: "preserve-failed" }
   // 이 기기 저장 데이터를 읽지 못해(읽기 전용) 자동 반영을 막았다
@@ -127,7 +127,7 @@ export async function pullAsset(assetId: string, keys: AssetKeys, { merge = true
     try {
       applied = applyImportedPayload(payload, { keepLocalSnapshots: true, syncedIds, mergeStockLabels: true, confirmWipe });
     } catch (e) {
-      if (e instanceof PullWipeConfirmError) return { status: "confirm-wipe", version: data.asset.version };
+      if (e instanceof PullWipeConfirmError) return { status: "confirm-wipe", version: data.asset.version, kind: e.kind };
       if (e instanceof PreserveRequiredError) return { status: "preserve-failed" };
       throw e;
     }
