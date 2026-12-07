@@ -16,6 +16,8 @@ import { isTrialMode } from "@/lib/trial/trial-mode";
 import { track } from "@/lib/analytics/ga";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
 import { useStockPageStore } from "@/stores/stock-page-store";
+import { useRestoreFlowStore } from "@/stores/restore-flow-store";
+import { restoreGoBack } from "./restore-entry-host";
 import { PrimaryAreaNav, backGoesToPrimaryHub, usePrimaryNavWide } from "./primary-area-nav";
 
 type HomeTop = "detail" | "activity";
@@ -98,11 +100,17 @@ export function TopBar() {
   const { view, navigate, back } = useAssetNavigation();
   const { assetData, isSharePending } = useAssetData();
   const stockPageOrigin = useStockPageStore((s) => s.target?.origin);
-  const title = getBackLabel(view, stockPageOrigin, isReportEnteredFromDetail());
+  // 5.249: 더보기 안 복원 흐름 — 1단계 뒤로 = 더보기, 2단계 뒤로 = 1단계(바로 진입이면 더보기)
+  const restoreStep = useRestoreFlowStore((s) => s.step);
+  const restoreFrom = useRestoreFlowStore((s) => s.from);
+  const inRestore = view.type === "more" && restoreStep !== null;
+  const title = inRestore
+    ? (restoreStep === "preview" && restoreFrom === "source" ? "불러오기·복원하기" : "더보기")
+    : getBackLabel(view, stockPageOrigin, isReportEnteredFromDetail());
   const isSubView = view.type !== "home";
   // 1280+ 1차 내비가 보이고 뒤로 목적지가 같은 1차 허브면 뒤로를 숨긴다(C124, #406 qa D-1).
   // `pwa-only-action` = 브라우저 숨김·설치 앱 표시(설치 앱은 1차 내비가 숨으므로 뒤로 유지). 1280 미만은 클래스 그대로
-  const hideBack = usePrimaryNavWide() && backGoesToPrimaryHub(view, isReportEnteredFromDetail());
+  const hideBack = usePrimaryNavWide() && !inRestore && backGoesToPrimaryHub(view, isReportEnteredFromDetail());
 
   // 웰컴가이드(자산 없음·공유 대기) 시 상단 상세/성과·더보기 영역 숨김
   const isWelcomeGuide =
@@ -154,7 +162,7 @@ export function TopBar() {
           {/* PC 브라우저 1280+ 1차 내비(#406) — 1280 미만은 null이라 DOM 변화 0 */}
           <PrimaryAreaNav view={view} onNavigate={navigate} showDivider={!hideBack} />
           <button
-            onClick={back}
+            onClick={inRestore ? restoreGoBack : back}
             aria-label="뒤로가기"
             data-testid="top-bar-back"
             className={`tap tap-btn inline-flex items-center gap-1.5 sm:gap-2 -ml-1 sm:-ml-2 px-1.5 sm:px-2 py-1 rounded-md hover:bg-muted transition-colors min-w-0 min-h-10${hideBack ? " pwa-only-action" : ""}`}

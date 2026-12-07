@@ -139,6 +139,12 @@ X-Ray 페이지 초기 축 지정. `initialAxis: XrayAxis | null` · `setInitial
 
 ## 유틸 함수
 
+### 보관본 복원(5.249 #538) — `asset-storage.ts` · `asset/archive-preview.ts` · `stores/restore-flow-store.ts`
+- `ArchiveEntry.reason?: string`(`ArchiveReason` 10종: sync-remove·sync-confirm·sync-edit·sync-routine·connect·import·share·tab-merge·migration·restore). `preserveLocalRawBeforeReplace(kind, reason)`·`applyImportedPayload({reason?})`(가져오기만 `"import"` 명시, pull은 함수 안에서 파생). 알 수 없는 reason은 `archiveReasonLabel`이 kind 기준 라벨로 대체. 새 보관 항목 `at`은 `nextArchiveAt`으로 항상 유일·단조 증가
+- `restoreArchivedEntry(at): RestoreResult` — 교환(고른 보관본 제거 + 지금 상태 risk `restore` 추가, 단일 `writeArchive`) → 실물 → 본 키(`setMainKeyRaw`) → extras(share_owner_id 제외, 보관본에 없으면 삭제) → 스냅샷 3종 병합. `getArchiveEvictionAt(removeAt?)`(밀림 판정 = 확인창 조건), `isArchiveEntryReadable`, `downloadArchivedRaw(at)`, `readImportFile(file)`(파싱만), `onArchiveSaved(fn)`(알림 구독, 등록 전 발생분은 큐 → 등록 시 방출, 같은 reason 1회)
+- `archive-preview.ts`(순수): `previewSideFrom{Archive,Payload,Current}`·`buildRestorePreview(now, then, {rates, netOf})`·`inputAmount`·`archiveReasonLabel`·`format{ArchiveTime,ArchiveDay,RelativeTime}`. '값이 달라요'는 `overwrite-guard`의 `same`·`diffFields`(자동 갱신 필드 제외)를 재사용
+- 보관 키는 백업 파일·동기화 payload·공유 토큰에 싣지 않는다(`archive-restore-5249.test.ts`가 고정)
+
 ### navigation-context `navKind` (5.238 #517)
 - `useAssetNavigation().navKind`: "push"(앞으로 이동)·"back"(`back()` 실행 중 navigate·popstate)·"none"(첫 로드·같은 화면 재진입). 메모리 상태, 저장 0. `resolveNavKind(from,to,isBack)` 순수 함수. asset-page-tabs가 push일 때만 `ENTER_VIEW`.
 
@@ -1174,6 +1180,7 @@ TRADE_DELETE_FAIL_TOAST                                                 // 반�
 COIN_DELETE_ZERO_FAIL_TOAST                                             // 코인 삭제 결과 0개(preview.quantity <= 0) 실패 "삭제하지 못했어요. 코인은 0개로 남길 수 없어요."
 // 토스트 규약: 거래 저장·삭제 실패 토스트는 모두 toast.error(<상수>, { className: "break-keep text-balance" }) — 320~344 어절 중간 끊김·끝 조각 홀로 남김 0
 ```
+- **5.249 #538 `lib/toast-ids.ts`**: 고정 토스트 id 단일 출처 — `RESTORE_TOAST_ID`·`ARCHIVE_SAVED_TOAST_ID`·`SHARE_UNDO_TOAST_ID`·`SYNC_OVERWRITE_TOAST_ID`, `STALE_EXEMPT_TOAST_IDS`(asset-data-context `dismissStaleToasts`가 닫지 않는 id 집합). [되돌리기]·[보기] 등 사용자 행동이 걸린 토스트를 새로 만들면 여기 id를 추가하고 제외 목록 포함 여부를 정한다(하드코딩 금지). `notify.success(msg, {id?})`로 고정 id 지정.
 - `computeNewPosition`·`rollbackTransaction`(성적표·세금 replay·relink·코인 공용)은 불변 — 0 기준 환율 희석(예: 1,400 → 700)은 replay 통제군으로 그대로 남는다. 기존 저장값 일괄 보정 없음(사용자가 그 종목의 다른 거래를 삭제할 때만 재계산 결과가 바뀐다).
 
 ### 주식 그룹 합산 (`views/detail/asset-detail-tabs.tsx`, #5.173 #348)

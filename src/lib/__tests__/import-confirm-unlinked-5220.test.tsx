@@ -13,7 +13,7 @@ vi.mock("@/components/ui/alert-dialog", () => {
   };
 });
 
-import { ImportConfirmHost, IMPORT_CONFIRM_BODY, IMPORT_CONFIRM_BODY_LOCAL } from "@/app/(main)/_components/header-menu/import-confirm-host";
+import { ImportConfirmHost, IMPORT_CONFIRM_BODY, IMPORT_CONFIRM_ARMED_LINE } from "@/app/(main)/_components/header-menu/import-confirm-host";
 import { requestImport, useImportConfirmStore } from "@/stores/import-confirm-store";
 
 beforeEach(() => {
@@ -61,32 +61,34 @@ describe("requestImport 미연결", () => {
   });
 });
 
-describe("확인창 문구 분기(C26 대조)", () => {
-  it("연결 기기: '동기화된 모든 기기' + 되돌릴 수 없음 + 백업 권유(5.219 원문 불변)", () => {
-    expect(IMPORT_CONFIRM_BODY).toBe("이 기기와 동기화된 모든 기기의 현재 자산·기록이 이 파일 내용으로 바뀌어요. 되돌릴 수 없으니 필요하면 먼저 '데이터 백업'을 해 두세요.");
+describe("확인창 문구 분기(C26 대조, 5.249 보관 문장으로 교체)", () => {
+  it("연결 기기: 기본 문장 + '연결된 다른 기기' 1줄, '되돌릴 수 없으니' 문장 없음", () => {
+    expect(IMPORT_CONFIRM_BODY).not.toContain("되돌릴 수 없으니");
+    expect(IMPORT_CONFIRM_BODY).toContain("이 기기에 보관해 두어 '불러오기·복원하기'에서 되돌릴 수 있어요");
     const html = showHost(true);
-    expect(html).toContain("동기화된 모든 기기");
-    expect(html).not.toContain(IMPORT_CONFIRM_BODY_LOCAL);
+    expect(html).toContain(IMPORT_CONFIRM_ARMED_LINE);
+    expect(html).toContain("import-confirm-armed");
   });
-  it("미연결 기기: 동기화·모든 기기 언급 0(구현보다 넓게 읽히지 않게), 되돌릴 수 없음·백업 권유", () => {
-    expect(IMPORT_CONFIRM_BODY_LOCAL).not.toMatch(/동기화|모든 기기|클라우드/);
-    expect(IMPORT_CONFIRM_BODY_LOCAL).toContain("되돌릴 수 없");
-    expect(IMPORT_CONFIRM_BODY_LOCAL).toContain("데이터 백업");
+  it("미연결 기기: 동기화·모든 기기 언급 0(구현보다 넓게 읽히지 않게)", () => {
+    expect(IMPORT_CONFIRM_BODY).not.toMatch(/동기화|모든 기기|클라우드/);
     const html = showHost(false);
     expect(html).toContain("이 기기의 현재 자산·기록이");
-    expect(html).not.toContain("동기화된 모든 기기");
+    expect(html).not.toContain(IMPORT_CONFIRM_ARMED_LINE);
   });
-  it("버튼 순서 [바꾸기, 취소]·destructive·취소 autoFocus", () => {
+  it("버튼 순서 [바꾸기, 취소]·brand(확인·제출 색)·취소 autoFocus", () => {
     const html = showHost(false);
     expect(html.indexOf("바꾸기")).toBeLessThan(html.indexOf("취소"));
     expect(html).toContain("import-confirm-ok");
+    expect(html).toContain("bg-brand");
+    expect(html).not.toContain("bg-destructive-fill");
   });
 });
 
 describe("호출부 배선(소스 가드)", () => {
   const read = (p: string) => readFileSync(p, "utf8");
-  it("더보기(tool-menu)만 opt-in, 웰컴은 무변경(인자 없음)", () => {
-    expect(read("src/app/(main)/_components/header-menu/tool-menu.tsx")).toContain("useAssetImport({ confirmUnlinked: true })");
+  it("더보기(tool-menu)는 5.249부터 복원 흐름(useRestoreApply)으로 가고, 웰컴은 무변경(인자 없음)", () => {
+    expect(read("src/app/(main)/_components/header-menu/tool-menu.tsx")).not.toContain("useAssetImport");
+    expect(read("src/app/(main)/_components/header-menu/restore-screens.tsx")).toContain("useRestoreApply()");
     expect(read("src/app/(main)/_components/layout/onboarding/welcome-guide.tsx")).toContain("useAssetImport();");
   });
   it("자산이 있을 때만 미연결 확인 — 빈 기기는 덮어쓸 것이 없다", () => {

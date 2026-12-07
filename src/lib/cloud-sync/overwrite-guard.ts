@@ -88,8 +88,14 @@ function stable(v: unknown, coll?: OverwriteColl): string {
   }
   return JSON.stringify(v);
 }
-const same = (a: Rec | null | undefined, b: Rec | null | undefined, coll?: OverwriteColl) =>
+export const same = (a: Rec | null | undefined, b: Rec | null | undefined, coll?: OverwriteColl) =>
   !a || !b ? a === b : stable(a, coll) === stable(b, coll);
+
+/** 두 항목에서 값이 다른 사용자 입력 필드 이름들(자동 갱신 필드 제외 — 5.249 복원 미리보기 '값이 달라요' 판정이 같은 규칙을 쓴다) */
+export function diffFields(a: Rec, b: Rec, coll?: OverwriteColl): string[] {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].filter((k) => !isDerived(coll, k) && stable(a[k]) !== stable(b[k]) && !(a[k] === undefined && b[k] === undefined));
+}
 
 const TYPE_LABEL: Record<string, string> = { buy: "매수", sell: "매도", deposit: "입금", withdrawal: "출금", repay: "상환", borrow: "추가 대출" };
 

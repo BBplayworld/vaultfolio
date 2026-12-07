@@ -59,7 +59,7 @@ export const PARAM_VALUES = {
     // 동기화
     "enable", "connect", "push", "pull",
     // 데이터 관리
-    "export", "clear_all", "clear_cache",
+    "export", "clear_all", "clear_cache", "restore",
     // 앱 잠금
     "disable", "unlock",
     // PWA

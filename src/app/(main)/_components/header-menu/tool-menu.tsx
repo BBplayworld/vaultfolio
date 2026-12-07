@@ -33,7 +33,8 @@ import { getProfitBasis } from "@/lib/finance/profit-utils";
 import type { AssetSnapshots } from "@/types/asset";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { useAssetNavigation } from "../layout/navigation/navigation-context";
-import { useAssetImport } from "@/hooks/use-asset-import";
+import { useRestoreFlowStore } from "@/stores/restore-flow-store";
+import { RestoreSourceScreen, RestorePreviewScreen } from "./restore-screens";
 import { computeStorageStats, formatBytes } from "@/lib/asset/storage-stats";
 import { MENU_COLUMN, MENU_ROW, MENU_SECTION_LABEL, MENU_ICON, MENU_LABEL, MENU_DESC } from "./menu-styles";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
@@ -68,7 +69,9 @@ export function ToolMenuPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const backupStale = useMemo(() => isBackupStale(), [exportTick]);
 
-  const { fileInputRef, isImporting, openFilePicker, handleFileChange } = useAssetImport({ confirmUnlinked: true });
+  // 5.249: [불러오기·복원하기]는 출처 고르기(1단계)·미리보기(2단계) 하위 화면으로 — 파일 선택은 1단계에서 한다
+  const restoreStep = useRestoreFlowStore((s) => s.step);
+  const openRestore = useRestoreFlowStore((s) => s.openSource);
   // 저장 현황 — 전체 키 순회 동기 작업이라 진입·백업/가져오기 직후에만 계산
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const stats = useMemo(() => computeStorageStats(), [exportTick]);
@@ -195,6 +198,9 @@ export function ToolMenuPage() {
 
   if (!mounted) return null;
 
+  if (restoreStep === "source") return <RestoreSourceScreen />;
+  if (restoreStep === "preview") return <RestorePreviewScreen />;
+
   return (
     <>
       <div className={MENU_COLUMN}>
@@ -230,18 +236,19 @@ export function ToolMenuPage() {
             <button type="button" data-testid="more-row-backup" className={MENU_ROW} onClick={exportNow} disabled={!hasAssets}>
               <Upload className={MENU_ICON} />
               <div className="flex-1 min-w-0">
-                <span className={MENU_LABEL}>데이터 백업</span>
+                <span className={MENU_LABEL}>백업 저장하기</span>
                 <p className={`text-sm mt-0.5 ${backupStale ? `${ASSET_THEME.warningText} font-medium` : "text-muted-foreground"}`}>
                   {lastBackup ? `마지막 백업: ${lastBackup}` : "아직 백업하지 않았습니다"}
                 </p>
               </div>
             </button>
-            <button type="button" data-testid="more-row-import" className={MENU_ROW} onClick={openFilePicker} disabled={isImporting}>
+            <button type="button" data-testid="more-row-import" className={MENU_ROW} onClick={openRestore}>
               <Download className={MENU_ICON} />
               <div className="flex-1 min-w-0">
-                <span className={MENU_LABEL}>{isImporting ? "데이터 가져오는 중..." : "데이터 가져오기"}</span>
-                <p className={MENU_DESC}>JSON 백업 파일로부터 자산 복원</p>
+                <span className={MENU_LABEL}>불러오기·복원하기</span>
+                <p className={MENU_DESC}>백업 파일 또는 이 기기에 보관된 이전 상태</p>
               </div>
+              <ChevronRight className="size-4 text-muted-foreground ml-auto shrink-0" />
             </button>
             {/* 저장 현황 — 내 데이터가 얼마나 쌓였는지 (읽기 전용) */}
             {stats.itemCount > 0 && (
@@ -342,9 +349,6 @@ export function ToolMenuPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* 가져오기용 숨은 file input — 조건부 블록 밖에 항상 렌더(자산 0에서도 동작) */}
-      <input ref={fileInputRef} type="file" accept="application/json" onChange={handleFileChange} className="hidden" />
 
       <CloudSyncMenuEntry open={showCloudSync} onOpenChange={setShowCloudSync} />
 

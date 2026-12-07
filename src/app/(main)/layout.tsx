@@ -24,6 +24,7 @@ import { RelinkHost } from "./_components/forms/asset-update/relink/relink-dialo
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
 import { ImportConfirmHost } from "./_components/header-menu/import-confirm-host";
 import { PreserveFailedHost } from "./_components/header-menu/preserve-failed-host";
+import { RestoreEntryHost } from "./_components/header-menu/restore-entry-host";
 import { PushHost } from "./_components/pwa/push-host";
 import { PersistHost } from "./_components/pwa/persist-host";
 import { TrialGate } from "./_components/trial/trial-gate";
@@ -65,6 +66,7 @@ export default async function Layout({ children }: Readonly<{ children: ReactNod
                 <WhatsNewHost />
                 <ImportConfirmHost />
                 <PreserveFailedHost />
+                <RestoreEntryHost />
                 <PushHost />
                 <PersistHost />
               </SidebarInset>
