@@ -12,7 +12,7 @@ import { useAssetData, notifyAssetUserEdit } from "@/contexts/asset-data-context
 import { useCloudSync } from "@/lib/cloud-sync/cloud-sync-provider";
 import { requestImport } from "@/stores/import-confirm-store";
 import { useRestoreFlowStore, type RestoreSource } from "@/stores/restore-flow-store";
-import { resetRestoreHistory } from "@/app/(main)/_components/header-menu/restore-entry-host";
+import { rewindRestoreHistory } from "@/app/(main)/_components/header-menu/restore-entry-host";
 import { useAssetNavigation } from "@/app/(main)/_components/layout/navigation/navigation-context";
 
 import { RESTORE_TOAST_ID } from "@/lib/toast-ids";
@@ -36,14 +36,16 @@ export function useRestoreApply() {
     bumpSnapshotVersion();
     skipAllTutorialSteps();
     tutorialStore.getState().initTutorial();
-    resetRestoreHistory(); // 완료로 빠져나갈 때 host의 history.go(-n)이 홈에서 #more로 되돌리지 않게 카운터 선비움
-    useRestoreFlowStore.getState().close();
-    navigate({ type: "home" });
-    toast.success(doneMsg, {
-      id: RESTORE_TOAST_ID,
-      duration: UNDO_TOAST_MS,
-      ...(undoAt ? { action: { label: "되돌리기", onClick: () => { window.dispatchEvent(new CustomEvent("open-restore-preview", { detail: { at: undoAt } })); } } } : {}),
+    // 5.250(#541): 흐름이 쌓은 #more 기록을 먼저 되감고(카운터 선비움 → host가 go를 또 부르지 않음) popstate 뒤에 홈으로 이동
+    rewindRestoreHistory(() => {
+      navigate({ type: "home" });
+      toast.success(doneMsg, {
+        id: RESTORE_TOAST_ID,
+        duration: UNDO_TOAST_MS,
+        ...(undoAt ? { action: { label: "되돌리기", onClick: () => { window.dispatchEvent(new CustomEvent("open-restore-preview", { detail: { at: undoAt } })); } } } : {}),
+      });
     });
+    useRestoreFlowStore.getState().close();
     void initAndSync(getAssetData()); // 주식 현재가 갱신은 백그라운드 처리
   }, [bumpSnapshotVersion, initAndSync, navigate]);
 

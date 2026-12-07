@@ -206,6 +206,23 @@ export function hasHeldItems(): boolean {
   return getAssetReadStatus().pendingCount > 0;
 }
 
+/**
+ * 구간 시작일(KST YYYY-MM-DD) 뒤에 보관본 복원·백업 파일 불러오기로 저장 상태를 통째로 바꿨는가(5.250, #542, C220).
+ * 그 구간의 증감은 '바꾸기 전 기록 → 바꾼 뒤 상태'의 차이라 매수·매도 같은 사용자 행동으로 귀속하면 틀린다 — 홈이 증감·원인 줄을 숨긴다.
+ * 판정은 바꾸기 직전에 쌓는 보관 항목(reason restore·import)의 시각만 본다. 새 저장 0. 다음 날부터는 바꾼 뒤 기록이 시작점이라 평소대로.
+ */
+const REPLACE_REASONS: readonly string[] = ["restore", "import"];
+export function replacedAfter(entries: readonly Pick<ArchiveEntry, "at" | "reason">[], fromDate: string): boolean {
+  return entries.some((e) => {
+    if (!e.reason || !REPLACE_REASONS.includes(e.reason)) return false;
+    const ms = Date.parse(String(e.at));
+    return !Number.isNaN(ms) && kstTodayString(ms) > fromDate;
+  });
+}
+export function hasReplacedSince(fromDate: string): boolean {
+  return typeof window !== "undefined" && replacedAfter(readArchive(), fromDate);
+}
+
 export function getAssetReadStatus(): { status: "ok" | "unreadable"; pendingCount: number } {
   const r = readMain();
   return r.status === "unreadable" ? { status: "unreadable", pendingCount: 0 } : { status: "ok", pendingCount: r.pendingCount };
