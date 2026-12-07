@@ -1180,6 +1180,7 @@ TRADE_DELETE_FAIL_TOAST                                                 // 반�
 COIN_DELETE_ZERO_FAIL_TOAST                                             // 코인 삭제 결과 0개(preview.quantity <= 0) 실패 "삭제하지 못했어요. 코인은 0개로 남길 수 없어요."
 // 토스트 규약: 거래 저장·삭제 실패 토스트는 모두 toast.error(<상수>, { className: "break-keep text-balance" }) — 320~344 어절 중간 끊김·끝 조각 홀로 남김 0
 ```
+- **5.249 #538 `lib/toast-ids.ts`**: 고정 토스트 id 단일 출처 — `RESTORE_TOAST_ID`·`ARCHIVE_SAVED_TOAST_ID`·`SHARE_UNDO_TOAST_ID`·`SYNC_OVERWRITE_TOAST_ID`, `STALE_EXEMPT_TOAST_IDS`(asset-data-context `dismissStaleToasts`가 닫지 않는 id 집합). [되돌리기]·[보기] 등 사용자 행동이 걸린 토스트를 새로 만들면 여기 id를 추가하고 제외 목록 포함 여부를 정한다(하드코딩 금지). `notify.success(msg, {id?})`로 고정 id 지정.
 - `computeNewPosition`·`rollbackTransaction`(성적표·세금 replay·relink·코인 공용)은 불변 — 0 기준 환율 희석(예: 1,400 → 700)은 replay 통제군으로 그대로 남는다. 기존 저장값 일괄 보정 없음(사용자가 그 종목의 다른 거래를 삭제할 때만 재계산 결과가 바뀐다).
 
 ### 주식 그룹 합산 (`views/detail/asset-detail-tabs.tsx`, #5.173 #348)
