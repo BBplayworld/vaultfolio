@@ -48,6 +48,14 @@ function writeMeta(patch: Partial<AssetRefreshMeta>): void {
 /** 저장 완료 신호 — FAB가 "이어서 맞추기" 복귀에 쓴다(#110). 로컬 window 이벤트라 서버·저장과 무관 */
 export const CATEGORY_REFRESHED_EVENT = "asset-category-refreshed";
 
+// FAB가 이 저장 신호로 시트를 다시 열었는가(5.245 #531) — 입력 창이 성공 토스트를 생략하는 데 쓴다. 메모리 플래그만(저장·동기화 무관).
+// 1회 소비: consumeSheetResumed()는 읽자마자 false로 되돌린다. 애매하면 false(=토스트 유지, 알림 0 금지).
+let sheetResumed = false;
+/** FAB 핸들러가 시트 재열기 분기 안에서만 호출 */
+export function markSheetResumed(): void { sheetResumed = true; }
+/** markCategoryRefreshed 바로 다음 줄에서만 호출(사이에 await·콜백 금지) — 읽고 즉시 리셋 */
+export function consumeSheetResumed(): boolean { const v = sheetResumed; sheetResumed = false; return v; }
+
 export function notifyCategoryRefreshed(category: RefreshCategory): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent?.(new CustomEvent(CATEGORY_REFRESHED_EVENT, { detail: { category } }));
@@ -58,6 +66,7 @@ export function notifyCategoryRefreshed(category: RefreshCategory): void {
  * 저장 후 창이 바로 닫히지 않거나(보유 현황 맞추기 결과 화면) 맞추기와 무관한 경로(거래 스크린샷)는 notify:false.
  */
 export function markCategoryRefreshed(category: RefreshCategory, opts?: { notify?: boolean }): string {
+  sheetResumed = false; // 이전 저장의 값이 남지 않게 매번 초기화 — 핸들러가 동기 dispatch 중에만 true로 바꾼다
   const meta = readMeta();
   const at = new Date().toISOString();
   writeMeta({ categories: { ...meta.categories, [category]: at } });

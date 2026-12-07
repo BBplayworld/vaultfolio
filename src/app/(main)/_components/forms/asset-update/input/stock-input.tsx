@@ -2,7 +2,7 @@
 
 import { resolveQuotedName } from "@/lib/trade/new-stock";
 import { useReturnFocusOnClose } from "@/lib/restore-focus";
-import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
+import { consumeSheetResumed, markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { useState, useEffect } from "react";
 import { countAssets, trackAssetSave } from "@/lib/analytics/ga";
 import { useForm } from "react-hook-form";
@@ -131,8 +131,9 @@ function StockForm({ editData, onClose }: StockFormProps) {
         const success = updateStock(editData.id, data);
         if (success) {
           markCategoryRefreshed("stock");
+          const resumed = consumeSheetResumed(); // FAB가 시트로 복귀시키면 인라인 알림이 대신하므로 성공 토스트 생략(5.245)
           trackAssetSave({ asset_type: "stock", method: "manual", result: "update" }, countAssets(assetData));
-          toast.success("주식 정보가 수정되었습니다.");
+          if (!resumed) toast.success("주식 정보가 수정되었습니다.");
           onClose();
         } else {
           toast.error("저장에 실패했습니다.");
@@ -145,8 +146,9 @@ function StockForm({ editData, onClose }: StockFormProps) {
         const success = addStock(newData);
         if (success) {
           markCategoryRefreshed("stock");
+          const resumed = consumeSheetResumed(); // FAB가 시트로 복귀시키면 인라인 알림이 대신하므로 성공 토스트 생략(5.245)
           trackAssetSave({ asset_type: "stock", method: "manual", result: "create" }, countAssets(assetData));
-          toast.success("주식이 추가되었습니다.");
+          if (!resumed) toast.success("주식이 추가되었습니다.");
           onClose();
         } else {
           toast.error("저장에 실패했습니다.");

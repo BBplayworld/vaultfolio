@@ -54,7 +54,7 @@ describe("안내·pill·경고 박스 제거(의미색 텍스트 유지)", () =>
 describe("저장 후 복귀 알림 줄(fab-resync-notice) — 박스 0, ✓ brand + 텍스트", () => {
   const fab = r("layout/floating/floating-add-button.tsx");
   const i = fab.indexOf('data-testid="fab-resync-notice"');
-  const blk = fab.slice(i - 200, i + 400);
+  const blk = fab.slice(i - 200, i + 700);
   it("bg-muted 박스·rounded 없음, role=status 유지, text-sm font-medium", () => {
     expect(blk).toContain('role="status"');
     expect(blk).not.toMatch(/bg-muted|rounded-lg/);

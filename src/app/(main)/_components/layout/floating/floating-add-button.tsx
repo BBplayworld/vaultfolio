@@ -9,7 +9,7 @@ import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/comp
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
 import { useAssetNavigation, type DetailTab } from "../navigation/navigation-context";
-import { CATEGORY_REFRESHED_EVENT, heldRefreshCategories, lastRefreshedAt, type RefreshCategory } from "@/lib/asset/asset-refresh-status";
+import { CATEGORY_REFRESHED_EVENT, heldRefreshCategories, lastRefreshedAt, markSheetResumed, type RefreshCategory } from "@/lib/asset/asset-refresh-status";
 import { buildUpdateRows, getLastDepth, missingAddTypes, rememberDepth, rowMetaText, type UpdateCounts, type UpdateRowType } from "@/lib/asset/update-sheet";
 import { consumeResyncSignal, isRefreshCategory, nextDialogWatch, resyncNoticeText, shouldTrackResyncContinue } from "@/lib/asset/resync-return";
 import { Button } from "@/components/ui/button";
@@ -128,6 +128,7 @@ export function FloatingAddButton() {
       const r = consumeResyncSignal(armedRef.current, category);
       armedRef.current = r.armed;
       if (!r.resume) return;
+      markSheetResumed(); // 시트를 다시 여는 분기 안에서만 — 입력 창이 성공 토스트를 생략(5.245)
       rememberDepth("update");
       setStep("update");
       setResumeNotice(category);
@@ -201,6 +202,15 @@ export function FloatingAddButton() {
       : null;
     return { rows, add: missingAddTypes(counts), firstTodo, notice };
   }, [isOpen, step, resumeNotice]);
+
+  // 인라인 알림 문구는 시트가 열린 뒤 다음 프레임에 채운다 — live 컨테이너가 먼저 마운트돼 있어야 스크린리더가 변경을 읽는다(5.245)
+  const [shownNotice, setShownNotice] = useState<string | null>(null);
+  const noticeText = homeView?.notice ?? null;
+  useEffect(() => {
+    if (!noticeText) { setShownNotice(null); return; }
+    const id = requestAnimationFrame(() => setShownNotice(noticeText));
+    return () => cancelAnimationFrame(id);
+  }, [noticeText]);
 
   // 복귀 시 포커스 — 첫 미맞춤 보유 행(없으면 [완료])
   useEffect(() => {
@@ -457,17 +467,19 @@ export function FloatingAddButton() {
 
           {step === "update" && homeView && (
             <div className="flex flex-col gap-3">
-              {homeView.notice && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  data-testid="fab-resync-notice"
-                  className="mx-4 flex items-center gap-2 border-b border-border/40 pb-3 text-sm font-medium text-foreground text-balance break-keep motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
-                >
-                  <Check className="size-4 text-brand shrink-0" aria-hidden="true" />
-                  {homeView.notice}
-                </div>
-              )}
+              <div
+                role="status"
+                aria-live="polite"
+                data-testid="fab-resync-notice"
+                className={shownNotice ? "mx-4 flex items-center gap-2 border-b border-border/40 pb-3 text-sm font-medium text-foreground text-balance break-keep motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300" : "-mb-3 h-0"}
+              >
+                {shownNotice && (
+                  <>
+                    <Check className="size-4 text-brand shrink-0" aria-hidden="true" />
+                    {shownNotice}
+                  </>
+                )}
+              </div>
 
               <div data-testid="asset-update-list" className="flex flex-col">
                 {homeView.rows.map((row, i) => {

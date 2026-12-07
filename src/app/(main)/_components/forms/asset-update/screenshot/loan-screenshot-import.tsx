@@ -17,7 +17,7 @@ import { loanTypes } from "@/config/asset-options";
 import { formatCurrency } from "@/lib/number-utils";
 import { useGeminiUsage } from "@/hooks/use-gemini-usage";
 import { keyOfLoan, countConflicts, resolveKept, type ConflictMode } from "@/lib/asset/holdings-conflict";
-import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
+import { consumeSheetResumed, markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ScreenshotFailNotice } from "./screenshot-fail-notice";
 import { emptyFailTitle, mapParseErrorTitle, makeScreenshotFail, SCREENSHOT_FAIL_NETWORK, type ScreenshotFail } from "@/lib/asset/screenshot-fail";
 import { SCREENSHOT_UPLOAD_NOTICE } from "@/config/security-copy";
@@ -176,8 +176,9 @@ export function LoanScreenshotImport({ open: externalOpen, onOpenChange, onSaved
     setIsRegistering(false);
 
     if (success) {
-      toast.success(`${selected.length}개 대출이 등록되었습니다.`);
       markCategoryRefreshed("loan");
+      const resumed = consumeSheetResumed(); // FAB 복귀 시 인라인 알림이 대신(5.245)
+      if (!resumed) toast.success(`${selected.length}개 대출이 등록되었습니다.`);
       trackAssetSave({ asset_type: "loan", method: "screenshot", result: "create" }, countAssets(assetData));
       onSaved?.(selected.length);
       handleClose();

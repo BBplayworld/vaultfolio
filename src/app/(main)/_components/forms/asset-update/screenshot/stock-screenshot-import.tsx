@@ -23,7 +23,7 @@ import { useGeminiUsage } from "@/hooks/use-gemini-usage";
 import { keyOfStock, countConflicts, type ConflictMode } from "@/lib/asset/holdings-conflict";
 import { defaultNewPurchaseDate, freshImportCount, isValidNewPurchaseDate, kstTodayString, pairStockImport, planStockImport } from "@/lib/asset/import-inherit";
 import { NewDateRow } from "./new-date-row";
-import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
+import { consumeSheetResumed, markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ScreenshotFailNotice } from "./screenshot-fail-notice";
 import { emptyFailTitle, mapParseErrorTitle, makeScreenshotFail, SCREENSHOT_FAIL_NETWORK, type ScreenshotFail } from "@/lib/asset/screenshot-fail";
 import { SCREENSHOT_UPLOAD_NOTICE } from "@/config/security-copy";
@@ -298,8 +298,9 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
     setIsRegistering(false);
 
     if (success) {
-      toast.success(`${selected.length}개 종목이 등록되었습니다.`);
       markCategoryRefreshed("stock");
+      const resumed = consumeSheetResumed(); // FAB 복귀 시 인라인 알림이 대신(5.245)
+      if (!resumed) toast.success(`${selected.length}개 종목이 등록되었습니다.`);
       trackAssetSave({ asset_type: "stock", method: "screenshot", result: "create" }, countAssets(assetData));
       onSaved?.(selected.length);
       handleClose();

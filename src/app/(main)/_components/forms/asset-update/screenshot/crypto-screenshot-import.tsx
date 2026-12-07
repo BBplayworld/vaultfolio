@@ -20,7 +20,7 @@ import { useGeminiUsage } from "@/hooks/use-gemini-usage";
 import { keyOfCrypto, countConflicts, type ConflictMode } from "@/lib/asset/holdings-conflict";
 import { defaultNewPurchaseDate, freshImportCount, isValidNewPurchaseDate, kstTodayString, pairCryptoImport, planCryptoImport } from "@/lib/asset/import-inherit";
 import { NewDateRow } from "./new-date-row";
-import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
+import { consumeSheetResumed, markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ScreenshotFailNotice } from "./screenshot-fail-notice";
 import { emptyFailTitle, mapParseErrorTitle, makeScreenshotFail, SCREENSHOT_FAIL_NETWORK, type ScreenshotFail } from "@/lib/asset/screenshot-fail";
 import { SCREENSHOT_UPLOAD_NOTICE } from "@/config/security-copy";
@@ -215,8 +215,9 @@ export function CryptoScreenshotImport({ open: externalOpen, onOpenChange, onSav
     setIsRegistering(false);
 
     if (success) {
-      toast.success(`${selected.length}개 코인이 ${conflictMode === "reset" ? "등록" : "반영"}되었습니다.`);
       markCategoryRefreshed("crypto");
+      const resumed = consumeSheetResumed(); // FAB 복귀 시 인라인 알림이 대신(5.245)
+      if (!resumed) toast.success(`${selected.length}개 코인이 ${conflictMode === "reset" ? "등록" : "반영"}되었습니다.`);
       trackAssetSave({ asset_type: "crypto", method: "screenshot", result: "create" }, countAssets(assetData));
       onSaved?.(selected.length);
       handleClose();
