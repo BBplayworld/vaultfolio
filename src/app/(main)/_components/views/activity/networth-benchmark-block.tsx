@@ -3,6 +3,7 @@
 // 통계 상수가 비어 있거나 검증에 실패하면 null(원문 확보 전에는 화면에 나오지 않는다).
 
 import { ChartNoAxesColumn, ChevronDown } from "lucide-react";
+import { hasHeldItems } from "@/lib/asset/asset-storage";
 import { BenchmarkMore } from "./benchmark-more";
 import { HOUSEHOLD_NETWORTH_STATS, type HouseholdNetworthStats } from "@/config/household-networth-stats";
 import { buildNetworthBenchmark, type MyAssetBasis } from "@/lib/report/networth-benchmark";
@@ -46,7 +47,7 @@ export function NetworthBenchmarkBlock({ netAsset, realEstateCount, stats = HOUS
   netAsset: number; realEstateCount: number; stats?: HouseholdNetworthStats; mine?: MyAssetBasis;
 }) {
   const v = buildNetworthBenchmark({ netAsset, realEstateCount, stats, mine });
-  if (!v) return null;
+  if (!v || hasHeldItems()) return null; // 보류 중: 읽지 못한 부동산·자산이 빠진 값으로 내 구간·구성을 비교하면 틀린 안내가 된다(#534 M2)
   const c = v.counts;
   const comp = v.composition;
   const mineRow = v.mineIndex === null ? null : v.rows[v.mineIndex];

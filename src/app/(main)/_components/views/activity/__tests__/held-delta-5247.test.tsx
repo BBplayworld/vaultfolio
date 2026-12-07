@@ -16,6 +16,7 @@ vi.mock("../../../layout/ui/new-chip", () => ({ NewChip: () => null, useNewSpot:
 
 import { PeriodBars, type PeriodBar } from "../period-bars";
 import { HubChangeRows } from "../hub-change-rows";
+import { NetworthBenchmarkBlock } from "../networth-benchmark-block";
 import { CompositionBlock } from "../composition-block";
 import { MonthlyLogBlock } from "../monthly-log-block";
 import { NetAssetSummaryBox } from "../../home/dashboard";
@@ -121,5 +122,14 @@ describe("월 탭 자산 구성(%p 비교)", () => {
     expect(comp()).toContain("composition-block");
     hold();
     expect(comp()).toBe("");
+  });
+});
+
+describe("순자산 벤치마크·또래 비교", () => {
+  it("보류 0이면 표시, 보류 ≥1이면 내 구간·구성·틀린 안내 모두 없음", () => {
+    clean();
+    expect(renderToStaticMarkup(<NetworthBenchmarkBlock netAsset={300_000_000} realEstateCount={1} />)).toContain("benchmark-row-");
+    hold();
+    expect(renderToStaticMarkup(<NetworthBenchmarkBlock netAsset={300_000_000} realEstateCount={0} />)).toBe("");
   });
 });
