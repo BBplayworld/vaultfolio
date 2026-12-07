@@ -4,7 +4,7 @@ import { isValidFxRate, isValidExchangeResponse } from "@/lib/finance/fx-guard";
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { AssetData, RealEstate, PhysicalAsset, Stock, Crypto, Cash, Loan, YearlyNetAsset, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot, AssetSnapshots, SnapshotGrade, Transaction, CashTransaction, LoanTransaction, CryptoTransaction } from "@/types/asset";
 import { archiveDailySnapshots } from "@/lib/asset/snapshot-archive";
-import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
+import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, allowEmptyPush, collectAssetIds, shouldSkipSnapshotWrites, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
 import { clearCashTxTags, putDividendTag, removeCashTxTags, type CashTxDividendInput } from "@/lib/asset/cash-tx-tags";
 import { skipAllTutorialSteps } from "@/lib/local-storage";
 import { pinMismatchGoesInvalid } from "@/lib/share-pin-retry";
@@ -17,7 +17,7 @@ import { EMPTY_PRICE_ATTEMPTS, currentPriceSlots, failedPriceTickers, hasResyncW
 import { usePriceSyncStatusStore } from "@/stores/price-sync-status-store";
 import { createSingleFlight, onPageResume } from "@/lib/pwa/page-resume";
 import { todayKst } from "@/lib/tax-utils";
-import { buildLink, cryptoLinkTrade, findLinkedRecord, removeLink, stockLinkTrade, type LinkChoice } from "@/lib/trade/linked-record";
+import { buildLink, cryptoLinkTrade, findLinkedRecord, isLinkedRecordHeld, removeLink, stockLinkTrade, type LinkChoice } from "@/lib/trade/linked-record";
 import { pruneTransactions } from "@/lib/trade/trade-utils";
 import { pruneCashTransactions } from "@/lib/trade/cash-tx-utils";
 import { pruneLoanTransactions } from "@/lib/trade/loan-tx-utils";
@@ -116,6 +116,7 @@ export function refreshTodayDailyRow(
   todayStr: string,
 ): boolean {
   try {
+    if (shouldSkipSnapshotWrites()) return false; // 보류·읽기 전용 상태에서는 부분 합계를 기록하지 않는다(#534 G3)
     if (new Date(`${todayStr}T00:00:00Z`).getUTCDay() === 0) return false;
     const raw = localStorage.getItem(STORAGE_KEYS.dailySnapshots);
     if (!raw) return false;
@@ -390,7 +391,8 @@ export function computeNetAsset(
 const EMPTY_AFTER_DELETE: Partial<AssetData> = { realEstate: [], stocks: [], crypto: [], cash: [], loans: [], physicalAssets: [] };
 function keepClosedMonthLinked(data: AssetData, txId: string, txDate: string, today: string): boolean {
   const link = findLinkedRecord(data, txId);
-  if (!link) return false;
+  // 짝 기록이 보류(이 버전이 읽지 못해 원문으로 보관 중)이면 날짜를 알 수 없으므로 '있음'으로 보고 거래를 남긴다 — 닫힌 달의 짝 상쇄를 깨지 않는다(#534 G2)
+  if (!link) return isLinkedRecordHeld(txId);
   const monthStart = `${today.slice(0, 7)}-01`;
   return txDate < monthStart || link.record.date < monthStart;
 }
@@ -813,6 +815,9 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   const saveSnapshots = useCallback(async (latestData: AssetData, latestRates: { USD: number; JPY: number }, { silent = false }: { silent?: boolean } = {}) => {
     // refreshData 후 새 sync가 시작되기 전까지는 진입 자체 차단
     if (saveSnapshotsBlockedRef.current) return;
+    // 보류 항목이 있거나 전체 읽기 실패이면 일별·월별·올해 자동 기록을 쓰지 않는다 — 유효 항목만의 합계가 과거 기록에 남는 것을 막는다(#534 G3).
+    // 화면의 오늘 실시간 값은 유효 항목 기준으로 그대로 표시된다
+    if (shouldSkipSnapshotWrites()) return;
 
     const now = new Date(Date.now() + 9 * 60 * 60 * 1000);
     const todayStr = now.toISOString().split("T")[0];
@@ -1404,8 +1409,11 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
 
   // 저장
   const saveData = useCallback((data: AssetData) => {
+    // 사용자가 마지막 항목까지 직접 지운 편집 — 비어 있는 payload의 push를 이번 실행에서 허용한다(push 차단 (b)의 예외, #534)
+    const emptied = collectAssetIds(data).length === 0 && collectAssetIds(getAssetData()).length > 0;
     const success = saveAssetData(data);
     if (success) {
+      if (emptied) allowEmptyPush();
       setAssetData({ ...data, lastUpdated: new Date().toISOString() });
       // 사용자 명시 편집 신호 — 클라우드 동기화 push 트리거
       notifyAssetUserEdit();
