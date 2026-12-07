@@ -297,7 +297,7 @@ function screensAt(today: string): { day: ScreenCauses | null; week: ScreenCause
     const { mapped } = computeSettlementCauses({ start: w.start, end: w.end, live, deltaNet: delta, startDate: w.startDate, endDate: w.endDate, liveCash: n.cashValue, exchangeHistory: {}, assetData: data, rates: SCREEN_RATES });
     months.push({ month, delta: Math.round(delta), causes: mapped.causes, valuation: mapped.causes.find((c) => c.key === "valuation")?.amount ?? 0 });
   }
-  const yd = { ...data, yearlyNetAssets: withDisplayCurrentYear(data.yearlyNetAssets, Number(today.slice(0, 4)), n.netAsset) };
+  const yd = { ...data, yearlyNetAssets: withDisplayCurrentYear(data.yearlyNetAssets, Number(today.slice(0, 4)), n.netAsset, { append: true }) };
   const ym = buildYearSettlementModel({ assetData: yd, monthly, daily, rates: SCREEN_RATES, exchangeHistory: {}, summary, today });
   const year: ScreenYear | null = ym ? {
     title: ym.title, total: ym.total, period: ym.period?.amount ?? null, conclusion: ym.conclusion,
