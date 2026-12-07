@@ -1230,3 +1230,5 @@
 - 2026-12-07 23:46 KST v5.248 운영 스모크 PASS @09a1e39. 참고: 공유 받기로 바뀐 경우 홈 증감은 종전 표시(#542 범위 restore·import 한정) — 후속 후보.
 - 2026-12-08 02:18 KST D 선정: #547(1월 지난해 결산 끝값 기록일, p1, risk:low, 목표 머지 ≤12/20·컷 12/30) + 동승 #548(p2, 컷 1순위). runPull try/finally는 예외 경로 없음으로 탈락(CEO, 개발 판단 채택).
 - 2026-12-08 08:01 KST 5.251 = #547·#548 (issue-5.251). design-review 완료: tech-review(#547 1줄, 원인 13개월 정리 확정 / #548 connect 제외, B2는 운영 조건 실측 선행 — Toaster 순서 문제 시 1줄 이동 CEO 확인) + ui.md UI 승인.
+
+- 2026-12-08 08:4x KST CEO: 5.251(#547·#548) 반영 승인 risk:low, layout.tsx Toaster를 children 앞으로 이동(범위 밖) 수용 — 이관 [보기] 알림 운영 미표시·hasActionToast 고착 해소. squash `[#5.249]` de5ec93, 운영 스모크 PASS. 판독 경계: 2026-12-08 08:4x KST부터 공유 받기 당일 증감 숨김.
