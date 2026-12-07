@@ -8,6 +8,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { useImportConfirmStore } from "@/stores/import-confirm-store";
+import { getAssetReadStatus } from "@/lib/asset/asset-storage";
+import { s4Body } from "@/lib/asset/storage-copy";
 
 export const IMPORT_CONFIRM_TITLE = "이 파일로 바꿀까요?";
 export const IMPORT_CONFIRM_BODY_LOCAL = "이 기기의 현재 자산·기록이 이 파일 내용으로 바뀌어요. 되돌릴 수 없으니 필요하면 먼저 '데이터 백업'을 해 두세요.";
@@ -23,12 +25,17 @@ export function ImportConfirmHost() {
   const kind = useImportConfirmStore((s) => s.kind);
   const confirm = useImportConfirmStore((s) => s.confirm);
   const cancel = useImportConfirmStore((s) => s.cancel);
+  // S4'(#534): 이 앱에서 읽지 못하는 자산이 있으면 보관 안내 1문단을 더한다(교체 전 원문 보관본을 만든다) — 확인창이 열려 있을 때만 읽는다
+  const heldCount = open ? getAssetReadStatus().pendingCount : 0;
   return (
     <AlertDialog open={open} onOpenChange={(o) => { if (!o) cancel(); }}>
       <AlertDialogContent data-testid="import-confirm">
         <AlertDialogHeader>
           <AlertDialogTitle>{kind === "share" ? SHARE_CONFIRM_TITLE : IMPORT_CONFIRM_TITLE}</AlertDialogTitle>
           <AlertDialogDescription>{kind === "share" ? SHARE_CONFIRM_BODY : armed ? IMPORT_CONFIRM_BODY : IMPORT_CONFIRM_BODY_LOCAL}</AlertDialogDescription>
+          {heldCount > 0 && (
+            <p data-testid="import-confirm-held" className="text-sm text-muted-foreground text-pretty break-keep">{s4Body(heldCount)}</p>
+          )}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogAction onClick={confirm} data-testid="import-confirm-ok" className={buttonVariants({ variant: "destructive", size: "lg" })}>

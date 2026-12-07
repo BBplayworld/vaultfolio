@@ -16,6 +16,7 @@
  */
 
 import { STORAGE_KEYS } from "@/lib/local-storage";
+import { getHeldIds } from "@/lib/asset/asset-pending";
 
 export interface CashTxTag {
   /** 분류 — 이 버전이 쓰는 값은 "dividend" 하나 */
@@ -141,7 +142,8 @@ const idSet = (live: LiveIds): ReadonlySet<string> => (live instanceof Set ? liv
 
 /** 살아 있는 현금 거래 id와 조인 — 거래가 없는 항목(고아)을 뺀 사본. 저장소는 바꾸지 않는다 */
 export function joinCashTxTags(tags: CashTxTags, live: LiveIds): CashTxTags {
-  const ids = idSet(live);
+  // 보류 거래(이 버전이 읽지 못해 원문으로 보관 중인 현금 거래)도 '살아 있음'으로 본다 — 분류 표시가 고아로 버려지지 않게(#534 G2)
+  const ids = new Set([...idSet(live), ...getHeldIds("cashTransactions")]);
   const items: Record<string, CashTxTag> = {};
   for (const [id, item] of Object.entries(tags.items)) if (ids.has(id)) items[id] = item;
   return { items, extras: tags.extras };

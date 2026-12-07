@@ -4,6 +4,7 @@ import { todayKst } from "@/lib/tax-utils";
 import { tradeKrwRate } from "@/lib/report/asset-report";
 import { cashBalanceFloor, isCashWithdrawalValid, pruneCashTransactions } from "./cash-tx-utils";
 import { isLoanRepaymentValid, pruneLoanTransactions } from "./loan-tx-utils";
+import { getHeldIds } from "@/lib/asset/asset-pending";
 
 // 거래 ↔ 현금·대출 '연결 계좌'(#103, 4.56) — 짝 기록 id 규칙 정본.
 // 연결 = 거래 id에서 파생한 id를 가진 현금 입출금/대출 상환 기록. 새 필드·스키마·저장 키 0
@@ -98,6 +99,11 @@ export function linkAccountCurrency(data: Pick<AssetData, "cash" | "loans">, lin
   if (link.kind === "loan") return (data.loans || []).some((l) => l.id === link.loanId) ? "KRW" : null;
   const c = (data.cash || []).find((x) => x.id === link.cashId);
   return c ? c.currency || "KRW" : null;
+}
+
+/** 짝 기록이 보류(이 버전이 읽지 못해 원문으로 보관 중인 현금·대출 거래)로 존재하는가 — 유효 목록에는 없지만 '있는 것'으로 보는 판정(#534 G2) */
+export function isLinkedRecordHeld(txId: string): boolean {
+  return getHeldIds("cashTransactions").has(cashLinkId(txId)) || getHeldIds("loanTransactions").has(loanLinkId(txId));
 }
 
 /** 후보 계좌: 같은 통화 현금 → (외화 거래만) 원화 현금 → 대출. 잔액 0 대출은 매도(상환) 후보에서 제외 */

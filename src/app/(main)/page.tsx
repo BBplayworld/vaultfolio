@@ -14,10 +14,12 @@ import { CopyrightFooter } from "./_components/layout/copyright-footer";
 import { FloatingAddButton } from "./_components/layout/floating/floating-add-button";
 import { AssetPageTabs } from "./_components/layout/navigation/asset-page-tabs";
 import { TrialBanner } from "./_components/views/home/trial-banner";
+import { StorageNoticeBand } from "./_components/views/home/storage-notice-band";
+import { UnreadableScreen } from "./_components/views/home/unreadable-screen";
 import { DemoSnapshotRebase } from "./_components/preview/demo-snapshot-rebase";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
 import { useAssetData } from "@/contexts/asset-data-context";
-import { hasAnyAssets } from "@/lib/asset/asset-storage";
+import { getAssetReadStatus, hasAnyAssets } from "@/lib/asset/asset-storage";
 import { isTrialMode } from "@/lib/trial/trial-mode";
 import { viewToKey } from "@/lib/feature-usage";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -62,6 +64,9 @@ export default function Page() {
 
   // 로드 전: 정적 사전 조각(서버·클라이언트 첫 렌더 동일). 보유자는 html[data-has-assets] CSS로 숨김(#113)
   if (!isDataLoaded) return <RootFirstPaint />;
+
+  // 저장된 자산을 전부 읽지 못할 때(#534 S2) — 0건 빈 화면·웰컴(자산 등록 유도) 대신 안내 화면. 저장·동기화는 잠겨 있다
+  if (getAssetReadStatus().status === "unreadable") return <UnreadableScreen />;
 
   if (isWizardOpen) {
     return (
@@ -114,6 +119,7 @@ export default function Page() {
       {isTrialMode() && <TrialBanner viewKey={viewToKey(view)} />}
       {/* 체험·미리보기 데모 스냅샷을 실시간 시세 수준으로(4.94) — 데모 id가 아니면 무동작 */}
       {(isTrialMode() || isPreviewEnv()) && <DemoSnapshotRebase />}
+      <StorageNoticeBand />
       <AssetPageTabs />
       {/* 체험 모드(#59): FAB(스크린샷 AI 인식·등록) 숨김 */}
       {!isTrialMode() && <FloatingAddButton />}

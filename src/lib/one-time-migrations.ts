@@ -1,3 +1,7 @@
+import { splitAssetObject } from "@/lib/asset/asset-pending";
+// local-storage ↔ asset-storage 순환을 피하려고 보관 함수는 asset-storage가 로드될 때 등록한다(미등록이면 보관 불가로 보고 본 키를 바꾸지 않는다)
+let preserveBeforeWrite: (() => boolean) | null = null;
+export function registerMigrationPreserve(fn: () => boolean): void { preserveBeforeWrite = fn; }
 /**
  * 1회성 마이그레이션 모음
  *
@@ -137,6 +141,18 @@ const MIGRATIONS: Migration[] = [
       if (!raw) return;
       let data: Record<string, unknown>;
       try { data = JSON.parse(raw); } catch { return; }
+      // #534(5.247): 본 키를 읽을 수 없는 모양(객체 아님·배열 필드가 배열 아님)이면 건드리지 않는다 — 그 상태에서 '존재하는 id'를 비어 있다고 보고
+      // 거래를 걸러 쓰면 원문이 손실된다. 완료 표시도 남기지 않아 읽을 수 있게 된 뒤 다시 돈다. id는 원문 기준이라 보류(읽지 못한) 자산도 '존재'로 본다(G2)
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("본 키를 읽을 수 없어 건너뜀");
+      for (const k of ["cash", "stocks", "loans", "cashTransactions", "transactions", "loanTransactions"]) {
+        if (data[k] !== undefined && !Array.isArray(data[k])) throw new Error("본 키를 읽을 수 없어 건너뜀");
+      }
+
+      // 이 버전이 읽지 못하는 항목(보류)은 판단 대상이 아니다 — 원문 그대로 둔다(#534 R5)
+      const split = splitAssetObject(data);
+      if (!split) throw new Error("본 키를 읽을 수 없어 건너뜀");
+      const pendingObjs = new Set<unknown>();
+      for (const col of Object.keys(split.pending)) for (const it of split.pending[col as keyof typeof split.pending] ?? []) pendingObjs.add(it);
 
       const idsOf = (key: string): Set<string> =>
         new Set((Array.isArray(data[key]) ? data[key] as { id: string }[] : []).map((item) => item.id));
@@ -148,14 +164,18 @@ const MIGRATIONS: Migration[] = [
       const prune = (key: string, refField: string, validIds: Set<string>) => {
         const list = data[key];
         if (!Array.isArray(list)) return;
-        const filtered = list.filter((t: Record<string, unknown>) => validIds.has(t[refField] as string));
+        const filtered = list.filter((t: Record<string, unknown>) => pendingObjs.has(t) || validIds.has(t[refField] as string));
         if (filtered.length !== list.length) { data[key] = filtered; changed = true; }
       };
       prune("cashTransactions", "cashId", cashIds);
       prune("transactions", "stockId", stockIds);
       prune("loanTransactions", "loanId", loanIds);
 
-      if (changed) localStorage.setItem("secretasset_asset_data", JSON.stringify(data));
+      if (changed) {
+        // 로컬 데이터를 바꾸는 마이그레이션 쓰기도 직전 원문을 보관한다 — 보관하지 못하면 건너뛰고 완료 표시도 남기지 않는다(다음 진입에 재시도)
+        if (!preserveBeforeWrite || !preserveBeforeWrite()) throw new Error("보관본을 만들지 못해 건너뜀");
+        localStorage.setItem("secretasset_asset_data", JSON.stringify(data));
+      }
     },
   },
 ];

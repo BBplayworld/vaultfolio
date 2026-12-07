@@ -4,7 +4,7 @@ import { isValidFxRate, isValidExchangeResponse } from "@/lib/finance/fx-guard";
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { AssetData, RealEstate, PhysicalAsset, Stock, Crypto, Cash, Loan, YearlyNetAsset, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot, AssetSnapshots, SnapshotGrade, Transaction, CashTransaction, LoanTransaction, CryptoTransaction } from "@/types/asset";
 import { archiveDailySnapshots } from "@/lib/asset/snapshot-archive";
-import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
+import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, allowEmptyPush, collectAssetIds, shouldSkipSnapshotWrites, preserveLocalRawBeforeReplace, setItemRelievingArchive, markMainSeen, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
 import { clearCashTxTags, putDividendTag, removeCashTxTags, type CashTxDividendInput } from "@/lib/asset/cash-tx-tags";
 import { skipAllTutorialSteps } from "@/lib/local-storage";
 import { pinMismatchGoesInvalid } from "@/lib/share-pin-retry";
@@ -17,7 +17,7 @@ import { EMPTY_PRICE_ATTEMPTS, currentPriceSlots, failedPriceTickers, hasResyncW
 import { usePriceSyncStatusStore } from "@/stores/price-sync-status-store";
 import { createSingleFlight, onPageResume } from "@/lib/pwa/page-resume";
 import { todayKst } from "@/lib/tax-utils";
-import { buildLink, cryptoLinkTrade, findLinkedRecord, removeLink, stockLinkTrade, type LinkChoice } from "@/lib/trade/linked-record";
+import { buildLink, cryptoLinkTrade, findLinkedRecord, isLinkedRecordHeld, removeLink, stockLinkTrade, type LinkChoice } from "@/lib/trade/linked-record";
 import { pruneTransactions } from "@/lib/trade/trade-utils";
 import { pruneCashTransactions } from "@/lib/trade/cash-tx-utils";
 import { pruneLoanTransactions } from "@/lib/trade/loan-tx-utils";
@@ -35,6 +35,7 @@ import { useProfitBasisStore } from "@/stores/profit-basis-store";
 import type { ProfitRefResponse } from "@/app/api/finance/profit/route";
 import { toast } from "sonner";
 import { saveAssetDataNotify } from "@/lib/asset/save-failure";
+import { usePreserveFailedStore } from "@/stores/preserve-failed-store";
 import { applyPricePatches, buildCryptoPricePatches, buildStockPricePatches, cryptoKeyOf, stockKeyOf, type StockQuote } from "@/lib/asset/price-patch";
 import { persistThemeModeCookie, updateThemeMode } from "@/lib/theme-utils";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
@@ -116,6 +117,7 @@ export function refreshTodayDailyRow(
   todayStr: string,
 ): boolean {
   try {
+    if (shouldSkipSnapshotWrites()) return false; // 보류·읽기 전용 상태에서는 부분 합계를 기록하지 않는다(#534 G3)
     if (new Date(`${todayStr}T00:00:00Z`).getUTCDay() === 0) return false;
     const raw = localStorage.getItem(STORAGE_KEYS.dailySnapshots);
     if (!raw) return false;
@@ -127,7 +129,7 @@ export function refreshTodayDailyRow(
     const { netAsset, financialAsset, enrich } = computeSnapshotRow(data, rates, refMap);
     const row: DailyAssetSnapshot = { date: todayStr, netAsset, financialAsset, ...enrich, ...(prev.grade ? { grade: prev.grade } : {}) };
     const next = all.map((s, i) => (i === idx ? row : s));
-    localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(next));
+    setItemRelievingArchive(STORAGE_KEYS.dailySnapshots, JSON.stringify(next));
     return true;
   } catch (e) {
     console.error("[Snapshot] 오늘 행 재계산 실패", e);
@@ -390,7 +392,8 @@ export function computeNetAsset(
 const EMPTY_AFTER_DELETE: Partial<AssetData> = { realEstate: [], stocks: [], crypto: [], cash: [], loans: [], physicalAssets: [] };
 function keepClosedMonthLinked(data: AssetData, txId: string, txDate: string, today: string): boolean {
   const link = findLinkedRecord(data, txId);
-  if (!link) return false;
+  // 짝 기록이 보류(이 버전이 읽지 못해 원문으로 보관 중)이면 날짜를 알 수 없으므로 '있음'으로 보고 거래를 남긴다 — 닫힌 달의 짝 상쇄를 깨지 않는다(#534 G2)
+  if (!link) return isLinkedRecordHeld(txId);
   const monthStart = `${today.slice(0, 7)}-01`;
   return txDate < monthStart || link.record.date < monthStart;
 }
@@ -813,6 +816,9 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   const saveSnapshots = useCallback(async (latestData: AssetData, latestRates: { USD: number; JPY: number }, { silent = false }: { silent?: boolean } = {}) => {
     // refreshData 후 새 sync가 시작되기 전까지는 진입 자체 차단
     if (saveSnapshotsBlockedRef.current) return;
+    // 보류 항목이 있거나 전체 읽기 실패이면 일별·월별·올해 자동 기록을 쓰지 않는다 — 유효 항목만의 합계가 과거 기록에 남는 것을 막는다(#534 G3).
+    // 화면의 오늘 실시간 값은 유효 항목 기준으로 그대로 표시된다
+    if (shouldSkipSnapshotWrites()) return;
 
     const now = new Date(Date.now() + 9 * 60 * 60 * 1000);
     const todayStr = now.toISOString().split("T")[0];
@@ -877,7 +883,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
           ...enrich,
           ...(prevToday?.grade ? { grade: prevToday.grade } : {}),
         });
-        localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(filteredDaily));
+        setItemRelievingArchive(STORAGE_KEYS.dailySnapshots, JSON.stringify(filteredDaily));
         // 환율 이력은 별도 storage로 관리 (스냅샷과 분리)
         recordTodayExchangeRate(latestRates);
       } else {
@@ -896,7 +902,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
           ...enrich,
           ...(prevSaturday?.grade ? { grade: prevSaturday.grade } : {}),
         });
-        localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(filteredDaily));
+        setItemRelievingArchive(STORAGE_KEYS.dailySnapshots, JSON.stringify(filteredDaily));
         // 환율 이력은 별도 storage로 관리 (스냅샷과 분리)
         recordTodayExchangeRate(latestRates);
       }
@@ -916,7 +922,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
         ...(prevMonth?.grade ? { grade: prevMonth.grade } : {}),
       });
       filteredMonthly.sort((a, b) => a.month.localeCompare(b.month));
-      localStorage.setItem(STORAGE_KEYS.monthlySnapshots, JSON.stringify(filteredMonthly));
+      setItemRelievingArchive(STORAGE_KEYS.monthlySnapshots, JSON.stringify(filteredMonthly));
 
       // ── 년도별: 올해 항목 종가 기준 업서트 ──
       const currentYearNum = parseInt(currentYear);
@@ -972,7 +978,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       const dailyTarget = allDaily.find(s => s.date === targetDate);
       if (dailyTarget && JSON.stringify(dailyTarget.grade) !== JSON.stringify(grade)) {
         dailyTarget.grade = grade;
-        localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(allDaily));
+        setItemRelievingArchive(STORAGE_KEYS.dailySnapshots, JSON.stringify(allDaily));
         changed = true;
       }
 
@@ -982,7 +988,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       const monthlyTarget = allMonthly.find(s => s.month === currentMonth);
       if (monthlyTarget && JSON.stringify(monthlyTarget.grade) !== JSON.stringify(grade)) {
         monthlyTarget.grade = grade;
-        localStorage.setItem(STORAGE_KEYS.monthlySnapshots, JSON.stringify(allMonthly));
+        setItemRelievingArchive(STORAGE_KEYS.monthlySnapshots, JSON.stringify(allMonthly));
         changed = true;
       }
 
@@ -1139,13 +1145,18 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   // 공유 데이터 반영 공통 헬퍼
   // - 저장 → 즉시 toast → initAndSync 백그라운드 (주식 현재가 toast는 syncTodayStockPrices가 별도 표시)
   const applySharedData = useCallback((data: AssetData, snapshots?: AssetSnapshots, profitBasis?: ProfitBasis, nickname?: string) => {
+    // 공유 반영은 교체 — 이 기기에 읽지 못하는 자산(보류)이나 읽기 전용 원문이 있으면 교체 전에 원문을 보관본에 복사한다(#534 C9). 못 하면 S6(내려받은 뒤 다시 시도)
+    if (!preserveLocalRawBeforeReplace()) {
+      usePreserveFailedStore.getState().show(() => applySharedData(data, snapshots, profitBasis, nickname));
+      return;
+    }
     if (typeof nickname === "string") {
       data.nickname = nickname;
       persistNickname(nickname);
     }
     clearPhysicalAssets(); // 공유 반영은 교체 의미 — 공유 토큰에는 실물이 없으므로 로컬 실물을 비운다(#58)
     clearCashTxTags(); // 공유 토큰은 현금 거래 id를 새로 만든다 → 기존 분류 표시(#329)는 전부 고아라 키를 비운다
-    saveAssetDataNotify(data);
+    saveAssetDataNotify(data, { replace: true }); // 교체 의미 — 보관본을 만든 뒤라 현재 보류를 붙이지 않고, 읽기 전용 원문도 교체한다
     if (snapshots) {
       try {
         localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(snapshots.daily));
@@ -1225,6 +1236,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   // 잠금 중에는 주입하지 않는다 — assetData가 채워지면 부동산 갱신 등 파생 effect가 연쇄 발화한다
   const handleStorageChange = useCallback(() => {
     if (isPwaLocked()) return;
+    markMainSeen(); // 다른 탭의 변경을 이 탭 상태로 가져오는 지점 — 이후 저장은 낡은 탭 병합 대상이 아니다
     setAssetData(getAssetData());
   }, []);
 
@@ -1315,7 +1327,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
           const monthly: MonthlyAssetSnapshot[] = Array.from(monthMap.entries()).map(([month, snap]) => ({
             month, netAsset: snap.netAsset, financialAsset: snap.financialAsset,
           }));
-          localStorage.setItem(STORAGE_KEYS.monthlySnapshots, JSON.stringify(monthly));
+          setItemRelievingArchive(STORAGE_KEYS.monthlySnapshots, JSON.stringify(monthly));
         }
       } catch { /* 마이그레이션 실패 무시 */ }
     }
@@ -1404,8 +1416,11 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
 
   // 저장
   const saveData = useCallback((data: AssetData) => {
+    // 사용자가 마지막 항목까지 직접 지운 편집 — 비어 있는 payload의 push를 이번 실행에서 허용한다(push 차단 (b)의 예외, #534)
+    const emptied = collectAssetIds(data).length === 0 && collectAssetIds(getAssetData()).length > 0;
     const success = saveAssetData(data);
     if (success) {
+      if (emptied) allowEmptyPush();
       setAssetData({ ...data, lastUpdated: new Date().toISOString() });
       // 사용자 명시 편집 신호 — 클라우드 동기화 push 트리거
       notifyAssetUserEdit();
@@ -1425,6 +1440,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     saveSnapshotsBlockedRef.current = true;
     lastSnapshotRef.current = null; // 복원·리셋 직후엔 재계산 금지(새 동기화의 saveSnapshots 성공 전까지)
     setDataResetVersion(v => v + 1);
+    markMainSeen();
     setAssetData(getAssetData());
   }, []);
 

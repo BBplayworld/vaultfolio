@@ -6,6 +6,7 @@ import type { AssetData, Crypto, Stock } from "@/types/asset";
 import type { CryptoTransaction, Transaction } from "@/types/transaction";
 import { reverseTransaction, type PositionLike } from "@/lib/trade/trade-utils";
 import { tickerKey } from "./match";
+import { getHeldIds } from "@/lib/asset/asset-pending";
 
 export type RelinkKind = "stock" | "crypto";
 
@@ -154,8 +155,9 @@ function detectForItem(s: NItem, created: string, importMs: number, orphans: NTx
   };
 }
 
-function detectKind(kind: RelinkKind, items: NItem[], txs: NTx[]): RelinkRow[] {
-  const ids = new Set(items.map((i) => i.id));
+function detectKind(kind: RelinkKind, items: NItem[], txs: NTx[], heldIds: ReadonlySet<string> = new Set()): RelinkRow[] {
+  // 보류 항목(이 버전이 읽지 못해 원문으로 보관 중인 자산)의 id도 '존재'로 본다 — 그 자산을 가리키는 거래가 고아로 오판돼 다른 자산에 다시 이어지지 않게(#534 G2)
+  const ids = new Set([...items.map((i) => i.id), ...heldIds]);
   const orphans = txs.filter((t) => !ids.has(t.oldId));
   if (orphans.length === 0) return [];
   const found: { s: NItem; target: RelinkTarget }[] = [];
@@ -181,8 +183,8 @@ function detectKind(kind: RelinkKind, items: NItem[], txs: NTx[]): RelinkRow[] {
 /** 끊긴 거래를 다시 이을 수 있는 종목 행(주식·코인). 후보 0이면 빈 배열 */
 export function detectRelink(data: Pick<AssetData, "stocks" | "crypto" | "transactions" | "cryptoTransactions">): RelinkRow[] {
   return [
-    ...detectKind("stock", (data.stocks ?? []).filter((s) => s.category !== "unlisted").map(stockItem), (data.transactions ?? []).map(stockTx)),
-    ...detectKind("crypto", (data.crypto ?? []).map(cryptoItem), (data.cryptoTransactions ?? []).map(cryptoTx)),
+    ...detectKind("stock", (data.stocks ?? []).filter((s) => s.category !== "unlisted").map(stockItem), (data.transactions ?? []).map(stockTx), getHeldIds("stocks")),
+    ...detectKind("crypto", (data.crypto ?? []).map(cryptoItem), (data.cryptoTransactions ?? []).map(cryptoTx), getHeldIds("crypto")),
   ];
 }
 

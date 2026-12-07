@@ -459,3 +459,40 @@ describe("정적 규칙 (C11·C16·C26)", () => {
     }
   });
 });
+
+describe("#534 기준 확보(ensureBaseline) — 오프라인 시작·첫 pull 실패 뒤에도 덮임 감지", () => {
+  it("기준이 없으면 지금 상태로 확보하고, 이미 있으면 바꾸지 않는다", async () => {
+    const { ensureBaseline, getBaseline, resetOverwriteGuard, setBaseline, captureSnapshot } = await import("../cloud-sync/overwrite-guard");
+    resetOverwriteGuard();
+    expect(getBaseline()).toBeNull();
+    ensureBaseline({ ...emptyDataForGuard(), nickname: "첫값" } as never);
+    expect(getBaseline()?.nickname).toBe("첫값");
+    ensureBaseline({ ...emptyDataForGuard(), nickname: "둘째" } as never);
+    expect(getBaseline()?.nickname).toBe("첫값");
+    setBaseline(captureSnapshot({ ...emptyDataForGuard(), nickname: "x" } as never));
+    resetOverwriteGuard();
+  });
+});
+function emptyDataForGuard() {
+  return { realEstate: [], stocks: [], crypto: [], cash: [], loans: [], transactions: [], cashTransactions: [], loanTransactions: [], cryptoTransactions: [], yearlyNetAssets: [], physicalAssets: [], lastUpdated: "", nickname: "" };
+}
+
+describe("#534 1-b: 편집 전 기준 확보 → 편집 → pull → 덮임 알림 1건", () => {
+  it("기준이 없던 실행(오프라인 시작·첫 pull 실패)도 pull 직전 ensureBaseline이 편집 전 상태를 잡아 이후 덮임을 감지한다", async () => {
+    const g = await import("../cloud-sync/overwrite-guard");
+    g.resetOverwriteGuard();
+    const cashOf = (balance: number) => ({ id: "c1", name: "예금", balance, currency: "KRW", type: "bank" });
+    const mk = (balance: number) => ({ ...emptyDataForGuard(), cash: [cashOf(balance)] }) as never;
+    // 무장 시점(provider l.162 arm / 시작 pull 뒤 l.193): 편집 전 상태로 기준 확보
+    g.ensureBaseline(mk(100));
+    // 사용자가 편집(100 → 777) 후 push 전에 pull이 온다 — runPull이 pull 직전에 ensureBaseline(이미 있음 → 유지) + beginPull
+    g.ensureBaseline(mk(777));
+    const before = g.beginPull(mk(777), true);
+    expect(before).not.toBeNull();
+    // 원격 값(100 → 5)이 내 편집을 덮었다
+    const r = g.commitPull(before, mk(5));
+    expect(r.added).toBe(1);
+    expect(g.getEntries()).toHaveLength(1);
+    g.resetOverwriteGuard();
+  });
+});
