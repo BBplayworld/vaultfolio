@@ -39,6 +39,7 @@ import { latestPaidPayout, payoutMonthDay } from "@/lib/finance/dividend-calc";
 import { dividendDateQueryArgs } from "../../../views/activity/use-dividend-data";
 import { brokerCashDefault, nextAutoCash } from "@/lib/asset/broker-totals";
 import { ASSET_THEME } from "@/config/theme";
+import { WON_MAX } from "@/lib/number-input-guard";
 
 const cashTxFormSchema = z.object({
   cashId: z.string().min(1, "계좌를 선택해주세요"),
@@ -340,7 +341,7 @@ export function CashTxInput() {
                   <FormItem>
                     <FormLabel>금액 {isForeign ? `(${selectedCash?.currency})` : "(원)"}</FormLabel>
                     <FormControl>
-                      <NumberInput value={field.value} onChange={field.onChange} allowDecimals={isForeign} maxDecimals={isForeign ? 2 : 0} quickButtons={[]} />
+                      <NumberInput value={field.value} onChange={field.onChange} allowDecimals={isForeign} maxDecimals={isForeign ? 2 : 0} max={WON_MAX} unit={isForeign ? selectedCash?.currency ?? "" : "원"} quickButtons={[]} />
                     </FormControl>
                     <FormMessage className="break-keep text-pretty" />
                   </FormItem>

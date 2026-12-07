@@ -7,6 +7,7 @@ import { taxEntryImminentLine, taxEntryLine, taxEntryTarget } from "@/lib/tax-ut
 import { useTaxViewStore } from "@/stores/tax-view-store";
 import { ASSET_THEME, PAGE_TITLE } from "@/config/theme";
 import { profitTone } from "./detail-summary-header";
+import { computeStockTotals } from "./asset-detail-tabs";
 import { useAssetNavigation, type DetailTab } from "../../layout/navigation/navigation-context";
 import { KpiCard } from "../../layout/ui/kpi-card";
 import { HubShareButton } from "../../layout/ui/hub-share-button";
@@ -23,8 +24,10 @@ const ADD_CHIPS: ReadonlyArray<{ category: AddCategory; label: string }> = [
 ];
 
 export function DetailHub() {
-  const { assetData, getAssetSummary } = useAssetData();
+  const { assetData, exchangeRates, getAssetSummary } = useAssetData();
   const s = getAssetSummary();
+  // 주식 줄 손익 = 상세 주식 헤더와 같은 계산(해외는 매입환율 원가, 환차 포함) — getAssetSummary.stockProfit(환차 제외)은 그대로(5.246 #533)
+  const stockTotals = computeStockTotals(assetData.stocks, exchangeRates);
   const { navigate } = useAssetNavigation();
 
   const taxTarget = taxEntryTarget(assetData);
@@ -82,7 +85,7 @@ export function DetailHub() {
             primary={formatPriceByMode(s.stockValue)}
             primaryClassName={ASSET_THEME.text.default}
             secondary={s.stockCount > 0
-              ? profitLine(s.stockProfit, s.stockCost > 0 ? (s.stockProfit / s.stockCost) * 100 : null)
+              ? profitLine(stockTotals.totalProfit, stockTotals.totalCost > 0 ? stockTotals.totalProfitRate : null)
               : countLine(0, "개")}
             onClick={() => s.stockCount > 0 ? go("stocks") : openAdd("stock")}
           />

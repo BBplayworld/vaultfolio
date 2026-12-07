@@ -51,6 +51,7 @@ import { TradeScreenshotImport } from "./trade-screenshot-import";
 import { groupStocksByTicker } from "../../views/detail/asset-detail-tabs";
 import { stockCategories } from "@/config/asset-options";
 import { formatPriceByCurrency } from "@/lib/number-utils";
+import { KRW_PRICE_MAX, QTY_MAX, tradeTotalTooLarge, USD_PRICE_MAX } from "@/lib/number-input-guard";
 import {
   StockTargetPicker,
   PositionChangePreview,
@@ -468,6 +469,11 @@ export function TradeInput() {
     if (!stock) return;
 
     const tx = buildTransaction(data);
+    // 합계 가드(5.246 #533): 수량×단가(원화 환산)가 금액 상한을 넘으면 저장 차단 — 표시 깨짐·부동소수 정밀도 방지
+    if (tradeTotalTooLarge(tx.quantity, tx.price, tx.exchangeRate ?? 1)) {
+      form.setError("quantity", { message: "거래 금액이 너무 커요. 수량·단가를 확인해 주세요" });
+      return;
+    }
 
     // 신규 자산: 참조할 보유가 없어 항상 반영 — 새 Stock 생성과 거래를 한 번에 저장(중복 검사 대상 없음)
     if (stock.id === NEW_STOCK_ID) {
@@ -800,6 +806,8 @@ export function TradeInput() {
                         onChange={field.onChange}
                         allowDecimals={isForeign}
                         maxDecimals={isForeign ? 6 : 0}
+                        max={QTY_MAX}
+                        unit="주"
                         quickButtons={[
                           { label: "1", value: 1 },
                           { label: "5", value: 5 },
@@ -852,6 +860,8 @@ export function TradeInput() {
                         onChange={field.onChange}
                         allowDecimals={isForeign && !(isUsd && priceInKrw)}
                         maxDecimals={isUsd && priceInKrw ? 0 : isUsd ? 3 : isForeign ? 4 : 0}
+                        max={isUsd && !priceInKrw ? USD_PRICE_MAX : KRW_PRICE_MAX}
+                        unit={isUsd && !priceInKrw ? "달러" : "원"}
                         quickButtons={[]}
                       />
                     </FormControl>

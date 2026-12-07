@@ -15,6 +15,9 @@ import { useCryptoTxViewStore } from "@/stores/crypto-tx-view-store";
 import { dispatchAddCryptoTx } from "../../../layout/navigation/asset-dispatch";
 import { formatCurrency } from "@/lib/number-utils";
 import { rollbackTransaction, type PositionLike } from "@/lib/trade/trade-utils";
+import { applyRollbackAvgInput, needsRollbackAvgInput } from "@/lib/trade/trade-form";
+import { NumberInput } from "@/components/ui/number-input";
+import { WON_MAX } from "@/lib/number-input-guard";
 import { RelinkEntry } from "../../../forms/asset-update/relink/relink-entry";
 import { planRemoveLink } from "@/lib/trade/linked-record";
 import { revertNoteText, revertToastSuffix } from "@/lib/trade/link-text";
@@ -82,6 +85,7 @@ export function CryptoTxView() {
     return { buyQty, buyAmt, sellQty, sellAmt };
   }, [list]);
 
+  const [avgInput, setAvgInput] = useState(0); // 롤백 결과 평단 미상일 때 입력받는 평단(5.246 #533)
   const [recordOnlyTarget, setRecordOnlyTarget] = useState<CryptoTransaction | null>(null);
 
   const confirmDelete = (tx: CryptoTransaction) => {
@@ -93,12 +97,15 @@ export function CryptoTxView() {
     const pos = getCryptoPosition(coin);
     const allTx = (assetData.cryptoTransactions || []).filter((t) => t.cryptoId === coin.id);
     const rolledBack = rollbackTransaction(pos, allTx, tx.id);
+    setAvgInput(0);
     setDeleteTarget({ tx, preview: { quantity: rolledBack.quantity, avgPrice: rolledBack.avgPrice } });
   };
 
   const runReflectedDelete = () => {
     if (!deleteTarget || !coin) return;
-    const { tx, preview } = deleteTarget;
+    const { tx } = deleteTarget;
+    const preview = applyRollbackAvgInput(deleteTarget.preview, needsRollbackAvgInput(deleteTarget.preview) ? avgInput : undefined);
+    if (!preview) return; // 평단 미상인데 입력 전 — 저장 차단
     const linkPlan = planRemoveLink(assetData, tx.id);
     if (deleteCryptoTransactionWithPosition(tx.id, coin.id, {
       quantity: preview.quantity,
@@ -218,9 +225,27 @@ export function CryptoTxView() {
               <p>
                 {formatCurrency(coin.averagePrice)}
                 <span className="text-muted-foreground/60"> → </span>
-                <span className="font-semibold">{formatCurrency(deleteTarget.preview.avgPrice)}</span>
+                <span className="font-semibold">{needsRollbackAvgInput(deleteTarget.preview) && !(avgInput > 0) ? "?" : formatCurrency(needsRollbackAvgInput(deleteTarget.preview) ? avgInput : deleteTarget.preview.avgPrice)}</span>
               </p>
             </div>
+            {needsRollbackAvgInput(deleteTarget.preview) && (
+              <div className="space-y-2">
+                <label id="rollback-avg-unknown-label" htmlFor="rollback-avg-input" data-testid="rollback-avg-unknown" className="block text-sm font-medium text-foreground break-keep">
+                  평단을 알 수 없어요
+                </label>
+                <NumberInput
+                  id="rollback-avg-input"
+                  data-testid="rollback-avg-input"
+                  placeholder="평단가 입력 (원)"
+                  className="tabular-nums"
+                  value={avgInput}
+                  onChange={setAvgInput}
+                  max={WON_MAX}
+                  unit="원"
+                  quickButtons={[]}
+                />
+              </div>
+            )}
             {(() => {
               const p = planRemoveLink(assetData, deleteTarget.tx.id);
               return p ? (
@@ -228,7 +253,7 @@ export function CryptoTxView() {
               ) : null;
             })()}
             <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-              <Button data-testid="tx-reflected-delete-ok" size="lg" variant="destructive" onClick={runReflectedDelete} className="flex-1 min-h-10 sm:flex-initial">삭제</Button>
+              <Button data-testid="tx-reflected-delete-ok" size="lg" variant="destructive" onClick={runReflectedDelete} disabled={needsRollbackAvgInput(deleteTarget.preview) && !(avgInput > 0)} aria-describedby={needsRollbackAvgInput(deleteTarget.preview) ? "rollback-avg-unknown-label" : undefined} className="flex-1 min-h-10 sm:flex-initial">삭제</Button>
               <Button data-testid="tx-reflected-delete-cancel" size="lg" variant="secondary" autoFocus onClick={() => setDeleteTarget(null)} className="flex-1 min-h-10 sm:flex-initial">취소</Button>
             </DialogFooter>
           </DialogContent>

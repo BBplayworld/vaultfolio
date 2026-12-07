@@ -29,6 +29,7 @@ import { trackLinkedTrade } from "@/lib/trade/link-track";
 import { evaluateLink, LINK_NONE, linkSavedToast, type LinkEval } from "@/lib/trade/link-text";
 import { CryptoTradeScreenshotImport } from "../../trade/crypto-trade-screenshot-import";
 import { ASSET_THEME } from "@/config/theme";
+import { QTY_MAX, WON_MAX } from "@/lib/number-input-guard";
 
 const cryptoTxFormSchema = z.object({
   cryptoId: z.string().min(1, "코인을 선택해주세요"),
@@ -336,7 +337,7 @@ export function CryptoTxInput() {
                   <FormItem>
                     <FormLabel>수량</FormLabel>
                     <FormControl>
-                      <NumberInput value={field.value} onChange={field.onChange} allowDecimals maxDecimals={10} quickButtons={[]} />
+                      <NumberInput value={field.value} onChange={field.onChange} allowDecimals maxDecimals={10} max={QTY_MAX} unit="개" quickButtons={[]} />
                     </FormControl>
                     {txType === "sell" && selectedCrypto && (
                       <p className="text-sm text-muted-foreground">
@@ -357,7 +358,7 @@ export function CryptoTxInput() {
                   <FormItem>
                     <FormLabel>체결 단가 (원)</FormLabel>
                     <FormControl>
-                      <NumberInput value={field.value} onChange={field.onChange} quickButtons={[]} />
+                      <NumberInput value={field.value} onChange={field.onChange} max={WON_MAX} unit="원" quickButtons={[]} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

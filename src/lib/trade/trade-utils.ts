@@ -167,6 +167,18 @@ export function deriveBaseSnapshot<P extends PositionLike>(
   currentPosition: P,
   transactions: TxLike[],
 ): P {
+  return deriveBaseSnapshotChecked(currentPosition, transactions).base;
+}
+
+/**
+ * deriveBaseSnapshot + 역산 불가 여부(5.246 #533). 전량 매도는 평단을 0으로 지우므로 그 이전 매수를 역산하면
+ * 평단·환율이 음수가 된다(기준 보유분을 알 수 없음) — broken이면 base는 믿을 수 없다.
+ */
+export function deriveBaseSnapshotChecked<P extends PositionLike>(
+  currentPosition: P,
+  transactions: TxLike[],
+): { base: P; broken: boolean } {
+  let broken = false;
   const sorted = [...transactions]
     .filter((t) => t.reflected)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
@@ -174,6 +186,7 @@ export function deriveBaseSnapshot<P extends PositionLike>(
   let current: P = { ...currentPosition };
   for (let i = sorted.length - 1; i >= 0; i--) {
     const prev = reverseTransaction(current, sorted[i]);
+    if (prev.quantity > 0 && (prev.avgPrice < 0 || prev.avgExchangeRate < 0)) broken = true;
     current = {
       ...current,
       quantity: prev.quantity,
@@ -181,7 +194,7 @@ export function deriveBaseSnapshot<P extends PositionLike>(
       avgExchangeRate: prev.avgExchangeRate,
     };
   }
-  return current;
+  return { base: current, broken };
 }
 
 /**
@@ -194,7 +207,19 @@ export function rollbackTransaction<P extends PositionLike, T extends TxLike & {
   allTransactions: T[],
   removeTxId: string,
 ): P {
-  const base = deriveBaseSnapshot(currentPosition, allTransactions);
+  const { base, broken } = deriveBaseSnapshotChecked(currentPosition, allTransactions);
   const remaining = allTransactions.filter((t) => t.id !== removeTxId);
-  return recomputeFromLog(base, remaining);
+  return finishRollback(base, broken, remaining);
+}
+
+/**
+ * 재계산 결과 + 평단 미상 판정(5.246 #533). 역산이 막힌(broken) 기준 보유분의 평단이 결과에 실제로 영향을 줄 때만
+ * 평단을 0(미상)으로 돌려 확인창에서 입력받는다. 남는 거래의 전량 매도가 평단을 지우면(앞선 구간 삭제) 결과는 확정이라 그대로.
+ */
+export function finishRollback<P extends PositionLike>(base: P, broken: boolean, remaining: TxLike[]): P {
+  const result = recomputeFromLog(base, remaining);
+  if (!broken || !(result.quantity > 0)) return result;
+  const lo = recomputeFromLog({ ...base, avgPrice: 0 }, remaining);
+  const hi = recomputeFromLog({ ...base, avgPrice: 1e9 }, remaining);
+  return Math.abs(lo.avgPrice - hi.avgPrice) > 1e-6 ? { ...result, avgPrice: 0 } : result;
 }

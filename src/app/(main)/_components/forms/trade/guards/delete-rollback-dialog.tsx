@@ -16,6 +16,7 @@ import { formatPriceByCurrency } from "@/lib/number-utils";
 import { applyRollbackAvgInput, needsRollbackAvgInput } from "@/lib/trade/trade-form";
 import type { Stock } from "@/types/asset";
 import type { Transaction, PositionPreview } from "@/types/transaction";
+import { KRW_PRICE_MAX, USD_PRICE_MAX } from "@/lib/number-input-guard";
 
 interface DeleteRollbackDialogProps {
   open: boolean;
@@ -119,6 +120,8 @@ export function DeleteRollbackDialog({
                   onChange={setAvgInput}
                   allowDecimals={currency !== "KRW"}
                   maxDecimals={currency === "USD" ? 3 : currency === "KRW" ? 0 : 4}
+                  max={currency === "KRW" ? KRW_PRICE_MAX : USD_PRICE_MAX}
+                  unit={currency === "KRW" ? "원" : "달러"}
                   quickButtons={[]}
                 />
               </div>

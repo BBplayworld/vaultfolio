@@ -19,6 +19,8 @@ import {
   type BalanceCategory, type BalanceCurrency,
 } from "@/lib/asset/balance-edits";
 import { getMultiplier } from "../../views/detail/asset-detail-tabs";
+import { NumberInputHint, useGuardHints } from "@/components/ui/number-input";
+import { WON_MAX } from "@/lib/number-input-guard";
 
 interface Row {
   id: string;
@@ -43,6 +45,7 @@ export function BalanceResyncDialog({ category }: { category: BalanceCategory })
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [texts, setTexts] = useState<Record<string, string>>({});
+  const guardHints = useGuardHints(); // 입력 거부 안내(5.246 #533)
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [flashCancel, setFlashCancel] = useState(false);
@@ -195,14 +198,20 @@ export function BalanceResyncDialog({ category }: { category: BalanceCategory })
                       autoComplete="off"
                       placeholder="새 잔액"
                       aria-label={`${row.name} 새 잔액`}
-                      aria-invalid={isError || undefined}
-                      aria-describedby={issue ? errorId : undefined}
+                      aria-invalid={isError || guardHints.hints[row.id] ? true : undefined}
+                      aria-describedby={[issue ? errorId : null, guardHints.hints[row.id] ? `${errorId}-guard` : null].filter(Boolean).join(" ") || undefined}
                       value={formatBalanceText(text)}
-                      onChange={(e) => setTexts((prev) => ({ ...prev, [row.id]: sanitizeBalanceText(e.target.value, decimals) }))}
+                      onChange={(e) => {
+                        // 소수점·부호는 조용히 지우지 않고 거부 + 안내(5.246 #533) — 같은 guardNumberInput
+                        const next = guardHints.guard(row.id, e.target.value, text, { allowDecimals: decimals > 0, maxDecimals: decimals, max: WON_MAX }, foreign ? row.currency : "원");
+                        if (next !== null) setTexts((prev) => ({ ...prev, [row.id]: sanitizeBalanceText(next, decimals) }));
+                      }}
+                      onBlur={() => guardHints.clear(row.id)}
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); focusNext(i); } }}
                       className={`h-10 text-right text-sm tabular-nums ${foreign ? "pl-12" : ""} ${changed ? "ring-1 ring-brand" : ""}`}
                     />
                   </div>
+                  <NumberInputHint id={`${errorId}-guard`} message={guardHints.hints[row.id] ?? null} />
                   <div className={`grid motion-safe:transition-[grid-template-rows] motion-safe:duration-200 ${issue ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                     <div className="overflow-hidden" aria-live="polite">
                       {issue && (
