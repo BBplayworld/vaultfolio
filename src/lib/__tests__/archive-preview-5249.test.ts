@@ -140,4 +140,19 @@ describe("문구·배선 가드(소스)", () => {
     expect(rs.indexOf("restore-networth-now")).toBeLessThan(rs.indexOf("restore-networth-then"));
     expect(rs.indexOf('<th scope="col" className="py-1 text-right font-medium">지금')).toBeLessThan(rs.indexOf(">그 상태</th>"));
   });
+  it("ui-review: 상단바 뒤로 1개(화면 내 ‹ 제거)·history push 동기화·토스트 히트 40px·2단계 탭 숨김·확인창 여백", () => {
+    const rs = read(H + "restore-screens.tsx");
+    expect(rs).not.toContain("ChevronLeft");
+    expect(rs).not.toContain("restore-back");
+    const tb = read(H + "top-bar.tsx");
+    expect(tb).toContain("restoreGoBack");
+    expect(tb).toContain('"더보기"');
+    const host = read(H + "restore-entry-host.tsx");
+    expect(host).toContain("window.history.pushState");
+    expect(host).toContain('addEventListener("popstate"');
+    const css = read("src/app/globals.css");
+    expect(css).toContain('[data-sonner-toast] [data-button]::after');
+    expect(css).toContain('restore-step2');
+    expect(read(H + "import-confirm-host.tsx")).toContain("mt-3 text-sm");
+  });
 });

@@ -47,7 +47,7 @@ export function ImportConfirmHost() {
             <p data-testid="import-confirm-armed" className="text-sm text-foreground text-pretty break-keep">{IMPORT_CONFIRM_ARMED_LINE}</p>
           )}
           {evictAt && (
-            <p data-testid="import-confirm-evict" className={`text-sm ${ASSET_THEME.warningText} text-pretty break-keep`}>{evictLine(evictAt)}</p>
+            <p data-testid="import-confirm-evict" className={`mt-3 text-sm ${ASSET_THEME.warningText} text-pretty break-keep`}>{evictLine(evictAt)}</p>
           )}
           {heldCount > 0 && (
             <p data-testid="import-confirm-held" className="text-sm text-muted-foreground text-pretty break-keep">{s4Body(heldCount)}</p>

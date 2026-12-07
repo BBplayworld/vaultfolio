@@ -412,3 +412,14 @@ describe("보관 데이터 누출 없음 — 서버 미전송(C219)", () => {
     expect(localStorage.getItem(ARCH)).toBeNull();
   });
 });
+
+describe("readArchivedRaw 표시 정렬(ui-review)", () => {
+  it("저장 순서와 무관하게 at 최신순, 저장 값은 불변", () => {
+    on("A");
+    const mk = (at: string) => ({ at, main: "{}", physical: null });
+    const stored = [mk("2026-12-02T00:00:00.000Z"), mk("2026-12-05T00:00:00.000Z"), mk("2026-12-01T00:00:00.000Z")];
+    dev.A.setItem(ARCH, JSON.stringify({ entries: stored }));
+    expect(readArchivedRaw().map((e) => e.at.slice(0, 10))).toEqual(["2026-12-05", "2026-12-02", "2026-12-01"]);
+    expect(JSON.parse(dev.A.getItem(ARCH)!).entries.map((e: { at: string }) => e.at.slice(0, 10))).toEqual(["2026-12-02", "2026-12-05", "2026-12-01"]);
+  });
+});

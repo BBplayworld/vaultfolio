@@ -765,7 +765,8 @@ export function setItemRelievingArchive(key: string, value: string): void {
 
 /** 보관된 원문(최근 → 과거 순) — 복원 화면·테스트용 */
 export function readArchivedRaw(): ArchiveEntry[] {
-  return readArchive().slice().reverse();
+  // 표시용 — at(ISO) 최신순으로 정렬(저장 순서는 불변)
+  return readArchive().reverse().sort((a, b) => { const x = String(a.at), y = String(b.at); return x < y ? 1 : x > y ? -1 : 0; });
 }
 
 // ─── 보관 알림(5.249, #538 §8) ──────────────────────────────────────────────

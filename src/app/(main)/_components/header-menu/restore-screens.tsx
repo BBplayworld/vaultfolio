@@ -3,7 +3,7 @@
 // 5.249(#538) [불러오기·복원하기] 하위 화면 2개 — 1단계 '어디서 불러올까요?'(출처 고르기), 2단계 미리보기(파일·보관본 공용).
 // 비교·합계 계산은 lib/asset/archive-preview(순수 함수), 쓰기는 asset-storage.restoreArchivedEntry·applyImportedPayload — 이 파일은 표시와 배선만 한다.
 import { useMemo, useRef } from "react";
-import { ChevronLeft, ChevronRight, FileUp, Loader2 } from "lucide-react";
+import { ChevronRight, FileUp, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FoldPanel } from "@/components/ui/fold-panel";
@@ -36,20 +36,14 @@ function useRestoreContext() {
   }, [exchangeRates]);
 }
 
-function BackHeader({ title, onBack }: { title: string; onBack: () => void }) {
-  return (
-    <div className="flex items-center gap-1">
-      <button type="button" onClick={onBack} aria-label="뒤로" data-testid="restore-back" className="tap-row -ml-2 inline-flex size-10 items-center justify-center rounded-full text-foreground/80 hover:text-foreground">
-        <ChevronLeft className="size-6" aria-hidden />
-      </button>
-      <h2 className="text-lg font-bold">{title}</h2>
-    </div>
-  );
+// 뒤로는 상단바 1개로 통일(5.249 ui-review) — 화면 안에는 제목만
+function ScreenTitle({ title }: { title: string }) {
+  return <h2 className="text-lg font-bold">{title}</h2>;
 }
 
 // ─── 1단계 ─────────────────────────────────────────────────────────────────
 export function RestoreSourceScreen() {
-  const { openPreview, close } = useRestoreFlowStore();
+  const { openPreview } = useRestoreFlowStore();
   const { now, ctx } = useRestoreContext();
   const fileRef = useRef<HTMLInputElement>(null);
   const entries = useMemo(() => readArchivedRaw(), []); // 최근 → 과거
@@ -74,7 +68,7 @@ export function RestoreSourceScreen() {
 
   return (
     <div data-testid="restore-step1" className={`${MENU_COLUMN} ${ENTER_VIEW}`}>
-      <BackHeader title="어디서 불러올까요?" onBack={close} />
+      <ScreenTitle title="어디서 불러올까요?" />
       <section>
         <button type="button" data-testid="restore-pick-file" className={MENU_ROW} onClick={() => fileRef.current?.click()}>
           <FileUp className={MENU_ICON} />
@@ -248,7 +242,7 @@ function PreviewBody({ preview }: { preview: RestorePreview }) {
 }
 
 export function RestorePreviewScreen() {
-  const { source, back } = useRestoreFlowStore();
+  const { source } = useRestoreFlowStore();
   const { now, ctx } = useRestoreContext();
   const { apply, busy } = useRestoreApply();
 
@@ -268,7 +262,7 @@ export function RestorePreviewScreen() {
 
   return (
     <div data-testid="restore-step2" className={`${MENU_COLUMN} ${ENTER_VIEW}`}>
-      <BackHeader title="복원 미리보기" onBack={back} />
+      <ScreenTitle title="복원 미리보기" />
       <div data-testid="restore-source" className="rounded-xl bg-card p-4">
         <p className="text-2xs text-muted-foreground">{isArchive ? "이 상태로 바꾸면" : "이 파일로 바꾸면"}</p>
         <p className="mt-0.5 truncate text-base font-semibold tabular-nums">{sourceLine}</p>

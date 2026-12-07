@@ -614,6 +614,23 @@ html:has([data-trial-bar]) {
     display: none !important;
   }
 }
+/* 5.249 ui-review: 토스트 액션([되돌리기]·[보기]) 히트영역 ≥40px — 보이는 알약은 그대로, 의사 요소로 히트만 확장 */
+[data-sonner-toast] [data-button] {
+  position: relative;
+}
+[data-sonner-toast] [data-button]::after {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+}
+
+/* 5.249 ui-review: 설치 앱에서 복원 2단계(하단 고정 바)는 하단 탭을 숨겨 겹침·오터치를 막는다 */
+@media (display-mode: standalone) {
+  html:not([data-device="pc"]) body:has([data-testid="restore-step2"]) nav.pwa-nav-container {
+    display: none !important;
+  }
+}
+
 /* 5.238 #514: 모바일 설치 앱 토스트는 플로팅 알약 위로 — 오프셋 = 알약 상단(64 + max(12, 인셋)) + 12px. 아래 모달 푸터 규칙이 뒤에서 이긴다 */
 @media (display-mode: standalone) and (max-width: 600px) {
   html:not([data-device="pc"]) [data-sonner-toaster] {
