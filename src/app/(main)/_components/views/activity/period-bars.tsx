@@ -27,6 +27,7 @@ export interface PeriodBar {
   name: string;          // 상세 패널 1줄 이름(`11월 · 진행 중`)
   vsLabel?: string;      // 상세 패널 2줄 라벨(`10/28 기록 대비`·`2025년 말 대비`)
   ariaName: string;      // 스크린 리더 이름(`10월`)
+  replaced?: boolean;    // 앞 기록과 이 칸 사이에 복원·불러오기로 상태를 통째로 바꿨다 — 숫자 라벨 muted `—`, 패널 증감 줄 숨김(#545, 새 문구 0)
 }
 
 // 막대 색 상수 — 한 곳에서만 바꾼다. 막대 = 순자산 수준이라 순자산 색 important(주황, 대표 결정 2026-11-30 '상세·성과 전반 순자산은 주황', 색 점검 C5).
@@ -75,7 +76,7 @@ export function periodBarLabel(diff: number): string {
 
 function ariaOf(b: PeriodBar, held = false): string {
   const net = `순자산 ${Math.round(b.net).toLocaleString("ko-KR")}원`;
-  if (held) return `${b.ariaName}, ${net}`;
+  if (held || b.replaced) return `${b.ariaName}, ${net}`;
   if (b.diff === null) return `${b.ariaName}, ${net}, ${b.prevUnknown ? "이전 기록 없음" : "첫 기록"}`;
   const d = Math.round(b.diff);
   if (d === 0) return `${b.ariaName}, ${net}, 앞 기록과 같음`;
@@ -206,10 +207,11 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
               data-bar-id={b.id}
               data-testid={`period-bar-${b.id}`}
               data-net={Math.round(b.net)}
-              data-diff={held || b.diff === null ? undefined : Math.round(b.diff)}
+              data-diff={held || b.replaced || b.diff === null ? undefined : Math.round(b.diff)}
+              data-replaced={b.replaced ? "" : undefined}
               data-current={b.current ? "" : undefined}
               data-selected={isSel ? "" : undefined}
-              data-first={!held && b.diff === null && !b.prevUnknown ? "" : undefined}
+              data-first={!held && !b.replaced && b.diff === null && !b.prevUnknown ? "" : undefined}
               aria-pressed={isSel}
               aria-label={ariaOf(b, held)}
               tabIndex={isSel ? 0 : -1}
@@ -220,9 +222,9 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
               <span className="flex h-[126px] w-full flex-col items-center justify-end">
                 {!held && <span
                   data-testid={`period-bar-label-${b.id}`}
-                  className={`mb-1.5 whitespace-nowrap text-xs font-semibold tabular-nums leading-4 ${b.diff === null ? "font-normal text-muted-foreground" : zero ? "text-muted-foreground" : getProfitLossColor(b.diff)}`}
+                  className={`mb-1.5 whitespace-nowrap text-xs font-semibold tabular-nums leading-4 ${b.replaced || b.diff === null ? "font-normal text-muted-foreground" : zero ? "text-muted-foreground" : getProfitLossColor(b.diff)}`}
                 >
-                  {b.diff === null ? (b.prevUnknown ? "—" : "첫 기록") : periodBarLabel(b.diff)}
+                  {b.replaced ? "—" : b.diff === null ? (b.prevUnknown ? "—" : "첫 기록") : periodBarLabel(b.diff)}
                 </span>}
                 <span
                   aria-hidden
@@ -243,7 +245,7 @@ export function PeriodBars({ period, title, hint, headRight, legendTail, bars, s
         })}
       </div>
 
-      <PeriodDetail bar={selected} extra={detail?.(selected)} held={held} />
+      <PeriodDetail bar={selected} extra={detail?.(selected)} held={held || !!selected.replaced} />
     </section>
   );
 }

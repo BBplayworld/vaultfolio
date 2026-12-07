@@ -46,7 +46,8 @@ export function useRestoreApply() {
       });
     });
     useRestoreFlowStore.getState().close();
-    void initAndSync(getAssetData()); // 주식 현재가 갱신은 백그라운드 처리
+    // 5.250(#544): 시세 결과 토스트('시세가 이미 최신이에요' 등)가 완료 토스트 위에 쌓여 [되돌리기]를 가리지 않게 silent로 갱신
+    void initAndSync(getAssetData(), { silent: true }); // 주식 현재가 갱신은 백그라운드 처리
   }, [bumpSnapshotVersion, initAndSync, navigate]);
 
   const run = useCallback((source: RestoreSource) => {

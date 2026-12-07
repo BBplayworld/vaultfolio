@@ -1,6 +1,7 @@
 "use client";
 
-import { hasHeldItems } from "@/lib/asset/asset-storage";
+import { hasHeldItems, replacedWithin } from "@/lib/asset/asset-storage";
+import { useReplaceDates } from "@/hooks/use-replace-dates";
 import { kstWindowStartMonth } from "@/lib/asset/kst-period";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Trophy, Sprout, Star, TrendingUp, Sparkles, Banknote, PieChart, Globe2, Repeat, ChevronRight, ChevronDown, Wallet, Link2, type LucideIcon } from "lucide-react";
@@ -321,22 +322,25 @@ export function AssetReportView() {
   }, [gradeSettled, grade, recordGradeSnapshot]);
 
   // 성적표 변화 — 기록이 있는 가장 최근 과거 daily(전일 등), 없으면 이전 달 monthly 대비
+  const replaceDates = useReplaceDates();
   const gradeDelta = useMemo(() => {
     if (hasHeldItems()) return null; // 보류 중: 기록 대비 점수 변화 숨김(#534 M2)
     if (!gradeSettled) return null;
+    // 비교 기록 뒤에 복원·불러오기로 상태를 통째로 바꿨으면 점수 차이는 변화가 아니다(#545)
+    const keep = (d: ReturnType<typeof diffGrade>) => (replacedWithin(replaceDates, d.baseDate) ? null : d);
     const prevDaily = dailySnapshots
       .filter((s) => s.grade && s.date < todayStr)
       .sort((a, b) => a.date.localeCompare(b.date))
       .pop();
-    if (prevDaily?.grade) return diffGrade(prevDaily.grade, grade, prevDaily.date);
+    if (prevDaily?.grade) return keep(diffGrade(prevDaily.grade, grade, prevDaily.date));
     const currentMonth = todayStr.substring(0, 7);
     const prevMonthly = monthlySnapshots
       .filter((s) => s.grade && s.month < currentMonth)
       .sort((a, b) => a.month.localeCompare(b.month))
       .pop();
-    if (prevMonthly?.grade) return diffGrade(prevMonthly.grade, grade, prevMonthly.month);
+    if (prevMonthly?.grade) return keep(diffGrade(prevMonthly.grade, grade, prevMonthly.month));
     return null;
-  }, [gradeSettled, dailySnapshots, monthlySnapshots, grade, todayStr]);
+  }, [gradeSettled, dailySnapshots, monthlySnapshots, grade, todayStr, replaceDates]);
 
   const getPromptContext = (): AssetPromptContext => ({
     data: assetData,

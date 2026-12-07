@@ -236,7 +236,7 @@ interface AssetDataContextType {
   importSharedByCode: (code: string) => Promise<void>;
   // 데이터 삭제/불러오기 시 증가. 진행 중인 /api/finance/profit 호출 abort 트리거로 사용
   dataResetVersion: number;
-  initAndSync: (data: AssetData) => Promise<void>;
+  initAndSync: (data: AssetData, opts?: { skipSnapshots?: boolean; silent?: boolean }) => Promise<void>;
   saveData: (data: AssetData) => boolean;
   addRealEstate: (realEstate: RealEstate) => boolean;
   updateRealEstate: (id: string, realEstate: Partial<RealEstate>) => boolean;
@@ -1000,7 +1000,8 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
 
   // 모든 진입 경로 공통 헬퍼
   // 순서: initAssetData → INITIAL_SYNC_DELAY_MS 대기 → 환율 → 주식 현재가 → 스냅샷
-  const initAndSync = useCallback(async (data: AssetData, { skipSnapshots = false }: { skipSnapshots?: boolean } = {}) => {
+  // silent(복원·파일 바꾸기 직후, #544): 환율·시세 결과 토스트 0 — 완료 토스트의 [되돌리기]를 6초 동안 덮지 않는다. 갱신 자체는 그대로
+  const initAndSync = useCallback(async (data: AssetData, { skipSnapshots = false, silent = false }: { skipSnapshots?: boolean; silent?: boolean } = {}) => {
     const hasAssets =
       hasAnyAssets(data);
     prevHasAssetsRef.current = hasAssets;
@@ -1014,7 +1015,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     priceChainBusyRef.current++;
     try {
       await new Promise<void>(r => setTimeout(r, INITIAL_SYNC_DELAY_MS));
-      await syncTodayExchangeRate();
+      await syncTodayExchangeRate({ silent });
 
       // 하위호환 마이그레이션: foreign + KRW → USD 자동 변환
       const usdRateForMigration = exchangeRatesRef.current.USD;
@@ -1040,10 +1041,10 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       }
 
       if (!skipSnapshots) {
-        const stockSynced = await syncTodayStockPrices(data);
+        const stockSynced = await syncTodayStockPrices(data, { silent });
         // 코인은 주식 배치(KIS rate limit)가 끝난 뒤 순차 실행
         const finalData = await syncTodayCryptoPrices(stockSynced);
-        await saveSnapshots(finalData, exchangeRatesRef.current);
+        await saveSnapshots(finalData, exchangeRatesRef.current, { silent });
       }
     } finally {
       priceChainBusyRef.current--;

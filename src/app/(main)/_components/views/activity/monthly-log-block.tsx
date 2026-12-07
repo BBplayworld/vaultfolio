@@ -4,7 +4,7 @@
 // 칸 선택 = 결산 선택 달(Hero ‹ ›와 같은 상태). 선택 칸 상세 패널의 `종류별 보기`는 자산군별 금액·순자산 기여 변화(현행 패널 재사용).
 // 줄 조립 buildMonthlyLog, 변화 buildMonthlyLogChanges(lib/report/monthly-log.ts). 읽기 전용 — 저장·서버 전송 없음.
 
-import { hasHeldItems } from "@/lib/asset/asset-storage";
+import { hasHeldItems, replacedWithin } from "@/lib/asset/asset-storage";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { getProfitLossColor } from "@/config/theme";
@@ -66,7 +66,7 @@ function GroupPanel({ row, prev, change, columns }: {
  * 상세 패널 이름 = 그 달 결산 Hero 이름(settlementWindowName 단일 출처, 5.193 #398 p2①) — 지난 달 `N월 결산`, 진행 중이면 `· 진행 중`, 첫 달 `N월`.
  * monthly·firstRecord는 결산 화면이 Hero 창을 만들 때 넘기는 값과 같다
  */
-export function buildMonthlyBars(log: MonthlyLog, today: string, monthly: MonthlyAssetSnapshot[], firstRecord?: MonthlyAssetSnapshot | null): PeriodBar[] {
+export function buildMonthlyBars(log: MonthlyLog, today: string, monthly: MonthlyAssetSnapshot[], firstRecord?: MonthlyAssetSnapshot | null, replaceDates: readonly string[] = []): PeriodBar[] {
   const changes = buildMonthlyLogChanges(log.rows);
   const recorded = log.rows.filter((r): r is RecordedRow => r.kind !== "gap").reverse();
   const byMonth = new Map(recorded.map((r) => [r.month, r]));
@@ -77,6 +77,7 @@ export function buildMonthlyBars(log: MonthlyLog, today: string, monthly: Monthl
     const crossYear = r.month.endsWith("-01") && i > 0;
     const vs = prev ? (prev.recordLabel.endsWith("기록") ? `${prev.recordLabel} 대비` : `${prev.recordLabel} 기록 대비`) : undefined;
     return {
+      ...(change && replacedWithin(replaceDates, change.vsMonth, r.month) ? { replaced: true } : {}), // 앞 달 기록 뒤 ~ 이 달 안에 복원·불러오기(#545)
       id: r.month, label: `${Number(r.month.slice(5, 7))}월`, subLabel: crossYear ? r.month.slice(0, 4) : undefined,
       net: r.netAsset, diff: change ? change.net : null, current: r.current,
       name: inProgress ? `${name} · 진행 중` : name, vsLabel: vs, ariaName: name,
@@ -118,13 +119,19 @@ function KindsRow({ row, prev, change, columns }: { row: RecordedRow; prev?: Rec
   );
 }
 
-export function MonthlyLogBlock({ log, today, month, onSelect, monthly, firstRecord }: {
+export function MonthlyLogBlock({ log, today, month, onSelect, monthly, firstRecord, replaceDates }: {
   log: MonthlyLog; today: string; month: string; onSelect: (month: string) => void;
   monthly: MonthlyAssetSnapshot[]; firstRecord?: MonthlyAssetSnapshot | null; // 결산 Hero 창과 같은 입력(상세 패널 이름)
+  replaceDates?: readonly string[]; // 복원·불러오기 날짜 — 그 구간 달은 증감·종류별 변화 숨김(#545)
 }) {
   const { rows, columns } = log;
-  const changes = useMemo(() => (hasHeldItems() ? new Map<string, MonthlyLogChange>() : buildMonthlyLogChanges(rows)), [rows]); // 보류 중: 종류별 변화 숨김(#534 M2)
-  const bars = useMemo(() => buildMonthlyBars(log, today, monthly, firstRecord), [log, today, monthly, firstRecord]);
+  const changes = useMemo(() => {
+    if (hasHeldItems()) return new Map<string, MonthlyLogChange>(); // 보류 중: 종류별 변화 숨김(#534 M2)
+    const all = buildMonthlyLogChanges(rows);
+    for (const [m, c] of all) if (replaceDates && replacedWithin(replaceDates, c.vsMonth, m)) all.delete(m); // 바꾼 구간 달(#545)
+    return all;
+  }, [rows, replaceDates]);
+  const bars = useMemo(() => buildMonthlyBars(log, today, monthly, firstRecord, replaceDates), [log, today, monthly, firstRecord, replaceDates]);
   const byMonth = useMemo(() => new Map(rows.filter((r): r is RecordedRow => r.kind !== "gap").map((r) => [r.month, r])), [rows]);
   // 월별 기록 방문(4.83) — 카드가 50% 이상 처음 보일 때 화면 진입당 1회(홈 팁·`새` 표시가 읽는 visitKey `monthly-log`)
   const sectionRef = useRef<HTMLElement>(null);

@@ -36,6 +36,8 @@ import { trackAssetSave } from "@/lib/analytics/ga";
 import { BODY_ENTER, CauseBlock, ChangeHero, PROGRESS_BADGE } from "./change-hero";
 import { mdOf } from "@/lib/report/year-settlement";
 import { heroPct } from "@/lib/report/hero-cause-display";
+import { useReplaceDates } from "@/hooks/use-replace-dates";
+import { replacedWithin } from "@/lib/asset/asset-storage";
 import { buildYearSettlementModel, YearSettlementBlock } from "./year-settlement-block";
 import { DAY_EMPTY_MESSAGE, useDayHero } from "./use-day-hero";
 import { PeriodBars, type PeriodBar } from "./period-bars";
@@ -75,11 +77,12 @@ const YEARLY_ADD_MESSAGE = "작년 말 순자산을 넣으면 올해와 비교�
  * 연도별 막대 칸(5.191) — 연도 항목마다 1칸, 증감 = 바로 앞 항목 대비. 올해 칸은 늘 진행 중(점선·`· 진행 중`) — 1/1~1/10에도(qa D-1).
  * closedYear(1/1~1/10 지난 해 결산)의 이름은 `N년 결산`
  */
-export function buildYearBars(items: readonly YearlyNetAsset[], currentYear: number, closedYear: number | null): PeriodBar[] {
+export function buildYearBars(items: readonly YearlyNetAsset[], currentYear: number, closedYear: number | null, replaceDates: readonly string[] = []): PeriodBar[] {
   return items.map((y, i) => {
     const prev = i > 0 ? items[i - 1] : null;
     const current = y.year === currentYear;
     return {
+      ...(prev && replacedWithin(replaceDates, String(prev.year), String(y.year)) ? { replaced: true } : {}), // 그 해 안에 복원·불러오기(#545)
       id: String(y.year), label: String(y.year), net: y.netAsset, diff: prev ? y.netAsset - prev.netAsset : null, current,
       name: `${y.year}년${current ? " · 진행 중" : closedYear === y.year ? " 결산" : ""}`,
       vsLabel: prev ? `${prev.year}년 말 대비` : undefined, ariaName: `${y.year}년`,
@@ -285,6 +288,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
 
   const { all: allDailySnapshots } = useDailySnapshots(snapshotVersion);
   const dayHero = useDayHero(activeView === "daily");
+  const replaceDates = useReplaceDates(); // 바꾼 구간은 증감·원인 숨김(#545)
   const recordStats = useRecordStats(snapshotVersion);
 
   const handleDelete = (year: number) => {
@@ -407,22 +411,32 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
     const olderYear = !!recs[0] && (assetData.yearlyNetAssets ?? []).some((y) => y.year < Number(recs[0].date.slice(0, 4)));
     const bars: PeriodBar[] = recs.map((r, i) => {
       const prev = i > 0 ? { netAsset: recs[i - 1].netAsset, label: `${mdOf(recs[i - 1].date)} 기록` } : before;
+      const prevDate = i > 0 ? recs[i - 1].date : before?.date;
       return {
+        ...(prevDate && replacedWithin(replaceDates, prevDate, r.date) ? { replaced: true } : {}),
         id: r.date, label: mdOf(r.date), net: r.netAsset, diff: prev ? r.netAsset - prev.netAsset : null, prevUnknown: !prev && olderYear,
         name: `${mdOf(r.date)} 기록`, vsLabel: prev ? `${prev.label} 대비` : undefined, ariaName: `${mdOf(r.date)} 기록`,
       };
     });
     if (live) {
       bars.push({
+        ...(live.replaced ? { replaced: true } : {}),
         id: "today", label: "오늘", net: live.end, diff: live.delta, current: true,
         name: "오늘 · 지금", vsLabel: `${mdOf(live.startDate)} 기록 대비`, ariaName: "오늘 지금",
       });
     }
     return bars;
-  }, [activeView, allDailySnapshots, dayHero, todayKst, assetData.yearlyNetAssets, snapshotVersion]);
+  }, [activeView, allDailySnapshots, dayHero, todayKst, assetData.yearlyNetAssets, snapshotVersion, replaceDates]);
 
   // 연도별 막대 — 연도 항목마다 1칸(buildYearBars). 1/1~1/10은 지난 해 결산 칸을 먼저 고른다
-  const yearBars = buildYearBars(allYearlyData, kstYear(), closedModel?.target.year ?? null);
+  const yearBars = buildYearBars(allYearlyData, kstYear(), closedModel?.target.year ?? null, replaceDates);
+  // 연 Hero·원인 구간 = Hero와 같은 시작(직전 해 말 또는 첫 해 시작일) → 끝(닫힌 결산은 그 해 말, 진행 중은 지금)
+  const yearFrom = closedModel
+    ? (closedModel.target.start ? String(closedModel.target.start.year) : closedModel.firstStart)
+    : firstYear ? firstYear.firstStart : heroPrevYear !== null ? String(heroPrevYear) : null;
+  const heroReplaced = activeView === "daily"
+    ? dayHero.kind === "ok" && !!dayHero.replaced
+    : !!yearFrom && replacedWithin(replaceDates, yearFrom, closedModel ? String(closedModel.target.year) : undefined);
   const yearDefaultId = closedModel && yearBars.some((b) => b.id === String(closedModel.target.year))
     ? String(closedModel.target.year)
     : yearBars.at(-1)?.id ?? "";
@@ -441,6 +455,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
           pct={diffPct}
           start={heroStart}
           end={heroEnd}
+          replaced={heroReplaced}
           message={activeView === "daily"
             ? <span data-testid="day-empty" className="text-pretty break-keep">{DAY_EMPTY_MESSAGE}</span>
             : yearlyNoCurrent && yearlyLatestYear !== null
@@ -476,8 +491,8 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
       )}
       {yearSettle?.error
         ? <YearSettlementBlock key="year" status="error" />
-        : yearModel && <YearSettlementBlock key="year" model={yearModel} />}
-      {activeView === "daily" && dayHero.kind === "ok" && <CauseBlock key="day" scope="week" period="day" mapped={dayHero.mapped} estimatedLabel="추정" />}
+        : yearModel && !heroReplaced && <YearSettlementBlock key="year" model={yearModel} />}
+      {activeView === "daily" && dayHero.kind === "ok" && !heroReplaced && <CauseBlock key="day" scope="week" period="day" mapped={dayHero.mapped} estimatedLabel="추정" />}
       {/* 기간 기록 막대(5.191) — 일 = 기록한 날마다 1칸 + 오늘(지금, 점선), 연 = 연도별. 높이 = 순자산, 숫자 = 앞 기록 대비 */}
       {activeView === "daily" ? (
         dayBars.length > 0 && (

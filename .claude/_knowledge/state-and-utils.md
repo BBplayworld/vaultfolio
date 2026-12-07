@@ -145,6 +145,8 @@ X-Ray 페이지 초기 축 지정. `initialAxis: XrayAxis | null` · `setInitial
 - `archive-preview.ts`(순수): `previewSideFrom{Archive,Payload,Current}`·`buildRestorePreview(now, then, {rates, netOf})`·`inputAmount`·`archiveReasonLabel`·`format{ArchiveTime,ArchiveDay,RelativeTime}`. '값이 달라요'는 `overwrite-guard`의 `same`·`diffFields`(자동 갱신 필드 제외)를 재사용
 - 보관 키는 백업 파일·동기화 payload·공유 토큰에 싣지 않는다(`archive-restore-5249.test.ts`가 고정)
 - (5.250 #542) `hasReplacedSince(fromDate)` / 순수 `replacedAfter(entries, fromDate)` — 구간 시작일(KST) 뒤에 reason `restore`·`import` 보관 항목이 있는가(복원·불러오기로 통째로 바꿈). 참이면 그 구간 증감·원인을 사용자 행동으로 귀속하지 않는다(C220, `hasHeldItems`와 같은 숨김 패턴). 현재 사용처: 홈 `useHeaderNetChange` → `HeaderChange.replaced` → `NetAssetSummaryBox`. 새 저장 0
+- (5.250 #545) `replacedWithin(dates, from, to?)`(순수, 구간 (from, to] — `YYYY-MM-DD`·`YYYY-MM`·`YYYY` 길이만큼 비교) / `replaceDatesOf(entries)` / `getReplaceDates()` + 훅 `hooks/use-replace-dates.ts` `useReplaceDates()`(snapshotVersion이 바뀔 때만 보관본을 다시 읽음). 증감을 그리는 화면은 구간별로 이 판정을 쓴다 — 결산 창은 `change-hero.tsx` `settlementReplaced(dates, window)`(결산 Hero·원인·구성·AI 행·허브 카드 공용), 주·일은 `useWeekHero().replaced`·`useDayHero().replaced`. `hasReplacedSince`·`replacedAfter`는 이 함수들의 얇은 래퍼
+- (5.250 #544) `initAndSync(data, { skipSnapshots?, silent? })` — `silent: true`면 환율·시세·스냅샷 결과 토스트 0(갱신은 그대로). 완료 토스트에 [되돌리기] 같은 액션이 있는 진입에서 쓴다. 현재 사용처: `use-restore-apply` 완료
 
 ### navigation-context `navKind` (5.238 #517)
 - `useAssetNavigation().navKind`: "push"(앞으로 이동)·"back"(`back()` 실행 중 navigate·popstate)·"none"(첫 로드·같은 화면 재진입). 메모리 상태, 저장 0. `resolveNavKind(from,to,isBack)` 순수 함수. asset-page-tabs가 push일 때만 `ENTER_VIEW`.
