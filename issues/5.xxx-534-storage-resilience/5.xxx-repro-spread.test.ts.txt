@@ -1,0 +1,32 @@
+// 확산 재현(tech-review 확인됨, origin/main e1906434). src/lib/__tests__/ 에 .test.ts로 두고 실행. 실제 pushAsset/pullAsset + 실제 암호화, 서버만 메모리 fetch.
+import { it, expect } from "vitest";
+import { deriveKeys } from "@/lib/cloud-sync/crypto";
+import { pushAsset, pullAsset } from "@/lib/cloud-sync/sync-client";
+import { getAssetData, saveAssetData } from "@/lib/asset/asset-storage";
+import { setAssetId } from "@/lib/cloud-sync/sync-state";
+function mkStore(){const s:Record<string,string>={};return {s,api:{getItem:(k:string)=>k in s?s[k]:null,setItem:(k:string,v:string)=>{s[k]=v},removeItem:(k:string)=>{delete s[k]},key:(i:number)=>Object.keys(s)[i]??null,get length(){return Object.keys(s).length}} as any};}
+const A=mkStore(), B=mkStore();
+const use=(d:any)=>{(globalThis as any).localStorage=d.api;};
+(globalThis as any).window=globalThis;
+let server:any=null;
+(globalThis as any).fetch=async(u:string,init:any)=>{
+  const j=(o:any,status=200)=>({ok:status<400,status,json:async()=>o});
+  if(init.method==="PUT"){const b=JSON.parse(init.body); const cur=server?server.version:0; if(b.baseVersion!==cur) return j({error:"conflict",asset:{version:cur}},409); server={iv:b.iv,ciphertext:b.ciphertext,version:cur+1}; return j({version:server.version});}
+  if(!server) return j({},404); if(String(u).includes("meta")) return j({version:server.version}); return j({asset:server});
+};
+const cash=(i:number)=>({id:"c"+i,name:"통장"+i,type:"bank",balance:1000*i,currency:"KRW"});
+const base=(c:any[])=>({realEstate:[],stocks:[],crypto:[],cash:c,loans:[],yearlyNetAssets:[],transactions:[],cashTransactions:[],loanTransactions:[],cryptoTransactions:[],lastUpdated:"",nickname:""});
+it("확산",async()=>{
+  const keys=await deriveKeys("pass","aid12345678");
+  use(A); setAssetId("aid12345678"); saveAssetData(base([cash(1),cash(2),cash(3)]) as any);
+  expect((await pushAsset("aid12345678",keys)).status).toBe("ok");
+  use(B); setAssetId("aid12345678"); await pullAsset("aid12345678",keys);          // B: 현금 3건
+  use(A); const raw=JSON.parse(A.s["secretasset_asset_data"]);
+  raw.realEstate=[{id:"r1",type:"hotel",name:"x",purchasePrice:1,currentValue:1,purchaseDate:"2020-01-01"}];
+  A.s["secretasset_asset_data"]=JSON.stringify(raw);                                // A: revert 시뮬(미지 enum 1건)
+  const d=getAssetData();                                                           // → 0건(읽기 실패)
+  saveAssetData({...d,cash:[...d.cash,cash(9)]} as any);                            // 편집 1번
+  expect((await pushAsset("aid12345678",keys)).status).toBe("ok");                  // push 통과(baseVersion 일치)
+  use(B); await pullAsset("aid12345678",keys);
+  console.log(getAssetData().cash.map(c=>c.id));                                    // 실제 결과: ['c9']  (c1~c3 소실)
+});
