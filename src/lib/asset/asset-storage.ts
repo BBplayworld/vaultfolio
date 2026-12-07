@@ -9,6 +9,7 @@ import { markBackedUp } from "@/lib/asset/backup-status";
 import { transactionSchema } from "@/types/transaction";
 import LZString from "lz-string";
 import { STORAGE_KEYS, STORAGE_KEY_PREFIXES } from "@/lib/local-storage";
+import { registerMigrationPreserve } from "@/lib/one-time-migrations";
 import { getProfitBasis, setProfitBasis, type ProfitBasis } from "@/lib/finance/profit-utils";
 import { persistNickname } from "@/hooks/use-nickname";
 import { cryptoExchanges } from "@/config/asset-options";
@@ -498,7 +499,9 @@ const ARCHIVED_EXTRA_KEYS: readonly string[] = [
   STORAGE_KEYS.stockLabels, STORAGE_KEYS.cashTxTags,
   STORAGE_KEYS.profitBasis, STORAGE_KEYS.nickname, STORAGE_KEYS.shareOwnerId,
 ];
-interface ArchiveEntry { at: string; main: string | null; physical: string | null; extras?: Record<string, string> }
+/** 보관 종류 — risk = 확인창·제거·보류·가져오기·공유·마이그레이션처럼 의미 있는 교체(고정 슬롯 최대 ARCHIVE_MAX건), routine = 값만 바뀌는 일상 pull(슬롯 1건, 새 일상 보관이 이전 일상 보관을 대체). kind 없는 구 항목은 risk */
+type ArchiveKind = "risk" | "routine";
+interface ArchiveEntry { at: string; kind?: ArchiveKind; main: string | null; physical: string | null; extras?: Record<string, string> }
 interface LocalRaw { main: string | null; physical: string | null; extras: Record<string, string> }
 
 function collectLocalRaw(): LocalRaw {
@@ -525,23 +528,63 @@ function readArchive(): ArchiveEntry[] {
   }
 }
 
+const kindOf = (e: ArchiveEntry): ArchiveKind => (e.kind === "routine" ? "routine" : "risk");
+const archiveSize = (list: ArchiveEntry[]) => list.reduce((n, e) => n + (e.main?.length ?? 0) + (e.physical?.length ?? 0) + Object.values(e.extras ?? {}).reduce((m, v) => m + v.length, 0), 0);
+
+/**
+ * 용량·쓰기 실패 때 한 칸 줄인다(보존 정책). 우선순위: ① 이전 일상 보관 ② 가장 오래된 risk(가장 최근 risk 1건은 어떤 경우에도 남긴다).
+ * 새로 쓰는 항목(마지막 원소)은 줄이기 대상이 아니다. 더 줄일 수 없으면 null.
+ */
+function shrinkArchive(list: ArchiveEntry[]): ArchiveEntry[] | null {
+  const lastIdx = list.length - 1;
+  const oldRoutine = list.findIndex((e, i) => i !== lastIdx && kindOf(e) === "routine");
+  if (oldRoutine >= 0) return list.filter((_, i) => i !== oldRoutine);
+  const risks = list.map((e, i) => (kindOf(e) === "risk" ? i : -1)).filter((i) => i >= 0);
+  if (risks.length > 1) {
+    const drop = risks[0] === lastIdx ? risks[1] : risks[0];
+    return list.filter((_, i) => i !== drop);
+  }
+  return null;
+}
+
 /** 롤링 보관 키에 현재 원문을 더한다. 쓰지 못하면 false */
-function pushArchive(r: LocalRaw): boolean {
-  const entries = readArchive();
-  const last = entries[entries.length - 1];
+function pushArchive(r: LocalRaw, kind: ArchiveKind = "risk"): boolean {
+  let entries = readArchive();
   const sameExtras = (e: ArchiveEntry) => JSON.stringify(Object.entries(e.extras ?? {}).sort()) === JSON.stringify(Object.entries(r.extras).sort());
-  if (last && last.main === r.main && last.physical === r.physical && sameExtras(last)) return true; // 이미 같은 내용이 최신
-  let next: ArchiveEntry[] = [...entries, { at: new Date().toISOString(), main: r.main, physical: r.physical, ...(Object.keys(r.extras).length > 0 ? { extras: r.extras } : {}) }].slice(-ARCHIVE_MAX);
-  const size = (list: ArchiveEntry[]) => list.reduce((n, e) => n + (e.main?.length ?? 0) + (e.physical?.length ?? 0) + Object.values(e.extras ?? {}).reduce((m, v) => m + v.length, 0), 0);
-  // 용량: 합계가 상한을 넘으면 오래된 것부터 버린다. 최신 1건은 항상 유지하고, 그 1건조차 못 쓰면 false(→ G5 내려받기 전 교체 0)
-  while (next.length > 1 && size(next) > ARCHIVE_MAX_CHARS) next = next.slice(1);
+  const last = entries[entries.length - 1];
+  if (last && last.main === r.main && last.physical === r.physical && sameExtras(last)) {
+    if (kind === "risk" && kindOf(last) === "routine") entries = [...entries.slice(0, -1), { ...last, kind: "risk" }]; // 같은 내용이 이제 의미 있는 교체의 보관본 — 고정 슬롯으로 승격
+    else return true; // 이미 같은 내용이 최신
+    return writeArchive(entries);
+  }
+  const added: ArchiveEntry = { at: new Date().toISOString(), kind, main: r.main, physical: r.physical, ...(Object.keys(r.extras).length > 0 ? { extras: r.extras } : {}) };
+  let next: ArchiveEntry[] = [...entries.filter((e) => kind !== "routine" || kindOf(e) !== "routine"), added]; // 새 일상 보관이 이전 일상 보관을 대체
+  // risk는 최대 ARCHIVE_MAX건 — 일상 보관은 risk 슬롯을 차지하지도 밀어내지도 않는다
+  let riskCount = next.filter((e) => kindOf(e) === "risk").length;
+  while (riskCount > ARCHIVE_MAX) {
+    const idx = next.findIndex((e, i) => kindOf(e) === "risk" && i !== next.length - 1);
+    next = next.filter((_, i) => i !== idx);
+    riskCount--;
+  }
+  // 용량: 합계가 상한을 넘으면 줄인다. 새 항목과 가장 최근 risk 1건은 항상 유지 — 그래도 못 쓰면 false(→ G5 내려받기 전 교체 0)
+  while (archiveSize(next) > ARCHIVE_MAX_CHARS) {
+    const shrunk = shrinkArchive(next);
+    if (!shrunk) break;
+    next = shrunk;
+  }
+  return writeArchive(next);
+}
+
+function writeArchive(list: ArchiveEntry[]): boolean {
+  let next = list;
   for (;;) {
     try {
       localStorage.setItem(STORAGE_KEYS.assetDataArchive, JSON.stringify({ v: 1, entries: next }));
       return true;
     } catch {
-      if (next.length <= 1) return false;
-      next = next.slice(1);
+      const shrunk = shrinkArchive(next);
+      if (!shrunk) return false;
+      next = shrunk;
     }
   }
 }
@@ -582,7 +625,7 @@ export function readArchivedRaw(): ArchiveEntry[] {
  * 교체(가져오기·공유 반영·pull 비움 확인·pull 제거) 직전에 본 키·실물 원문을 보관한다. 둘 다 없으면 보관할 것이 없어 true.
  * 보관에 실패하면(QuotaExceeded 등) 사용자가 같은 원문을 파일로 내려받았을 때만 true — 보존본 없이 교체하는 경로는 0이다.
  */
-export function preserveLocalRawBeforeReplace(): boolean {
+export function preserveLocalRawBeforeReplace(kind: ArchiveKind = "risk"): boolean {
   try {
     const raw = collectLocalRaw();
     if (!hasAnyRaw(raw)) return true;
@@ -592,12 +635,14 @@ export function preserveLocalRawBeforeReplace(): boolean {
         if (localStorage.getItem(STORAGE_KEYS.assetDataUnreadable) !== main) localStorage.setItem(STORAGE_KEYS.assetDataUnreadable, main);
       } catch { /* 최선 노력 — 롤링 보관 또는 내려받기가 정본 */ }
     }
-    if (pushArchive(raw)) return true;
+    if (pushArchive(raw, kind)) return true;
     return rawDownloadedFor === rawFingerprint(raw);
   } catch {
     return false;
   }
 }
+
+registerMigrationPreserve(() => preserveLocalRawBeforeReplace("risk"));
 
 /** 교체 전에 보관이 필요한 상태인가 — 전체 읽기 실패이거나 보류 항목이 있을 때 */
 export function localNeedsPreserve(): boolean {
@@ -722,9 +767,9 @@ export function applyImportedPayload(
     ]);
     willRemove = collectAssetIds(getAssetData(), getHeldIds()).some((k) => !finalKeys.has(k));
   }
-  if (!syncedIds || confirmWipe || willRemove) {
-    if (!preserveLocalRawBeforeReplace()) throw new PreserveRequiredError();
-  }
+  // 로컬 데이터를 바꾸는 **모든** 외부 덮어쓰기는 직전 원문을 보관한다(대표 지시 2026-12-07). 값만 바뀌는 일상 pull도 포함 — 일상 보관은 별도 1칸이라 위험 이벤트 보관본을 밀어내지 않는다
+  const riskyReplace = !syncedIds || confirmWipe || willRemove || localNeedsPreserve();
+  if (!preserveLocalRawBeforeReplace(riskyReplace ? "risk" : "routine")) throw new PreserveRequiredError();
 
   // 2단계: snapshots도 메모리에서 추출
   let dailySnapshot: unknown[] | null = null;
@@ -745,10 +790,19 @@ export function applyImportedPayload(
   const localMonthly = keepLocalSnapshots ? localStorage.getItem(STORAGE_KEYS.monthlySnapshots) : null;
 
   // 3단계: 모든 검증 통과 → 기존 데이터 전체 삭제 (동기 완료)
+  const rawBeforeClear = collectLocalRaw();
   clearAssetData();
 
   // 4단계: 새 데이터 저장 — 수신 보류 원문(+pull이면 병합된 로컬 보류)을 clear 전에 들고 있다가 저장 때 다시 붙인다
-  saveAssetData(validated, { pending: pendingToKeep });
+  // 저장이 실패하면(용량 등) 지운 로컬 원문을 되돌려 놓고 중단한다 — clear 뒤 저장 실패로 로컬이 비는 경로 0(동기화 중단·부분 쓰기 진단 ②)
+  if (!saveAssetData(validated, { pending: pendingToKeep })) {
+    try {
+      if (rawBeforeClear.main) setMainKeyRaw(rawBeforeClear.main);
+      if (rawBeforeClear.physical) localStorage.setItem(STORAGE_KEYS.physicalAssets, rawBeforeClear.physical);
+      for (const [k, v] of Object.entries(rawBeforeClear.extras)) localStorage.setItem(k, v);
+    } catch { /* 되돌리기도 실패하면 보관본(롤링 보관 키)이 남아 있다 */ }
+    throw new Error("저장 공간이 부족해 반영하지 못했어요");
+  }
   // 종가 기준 옵션 복원 (clearAssetData 이후이므로 여기서 기록)
   if (p.profitBasis === "kstAccessDay" || p.profitBasis === "sameBusinessDay") {
     setProfitBasis(p.profitBasis as ProfitBasis);

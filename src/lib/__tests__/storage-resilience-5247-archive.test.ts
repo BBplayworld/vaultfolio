@@ -123,13 +123,57 @@ describe("R1 pull이 로컬 항목을 조용히 제거해도 원문이 남는다
     expect(readArchivedRaw()[0].main).toBe(before);
   });
 
-  it("제거가 없는 평범한 pull(값만 바뀜·항목 추가)은 보관을 쌓지 않는다", async () => {
+  it("제거가 없는 평범한 pull(값만 바뀜·항목 추가)도 직전 원문을 일상 보관 1칸에 남긴다", async () => {
     on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1)] });
     await push("A"); await pull("B");
     on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 5), cashItem("c2", 2)] });
     await push("A");
     expect((await pull("B")).status).toBe("ok");
-    expect(readArchivedRaw()).toHaveLength(0);
+    const arch = readArchivedRaw();
+    expect(arch).toHaveLength(1);
+    expect(arch[0].kind).toBe("routine");
+    expect(JSON.parse(arch[0].main!).cash).toHaveLength(1);
+  });
+
+  it("일상 pull을 여러 번 해도 일상 보관은 1칸이고, 위험 이벤트(제거) 보관본을 밀어내지 않는다", async () => {
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1), cashItem("c2", 2)] });
+    await push("A"); await pull("B");
+    // A가 c2를 지움 → B pull = 제거(위험 보관)
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1)] }); await push("A");
+    expect((await pull("B")).status).toBe("ok");
+    expect(readArchivedRaw().filter((e) => e.kind !== "routine")).toHaveLength(1);
+    for (const n of [3, 4, 5, 6]) {
+      on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", n)] }); await push("A");
+      expect((await pull("B")).status).toBe("ok");
+    }
+    const arch = readArchivedRaw();
+    expect(arch.filter((e) => e.kind === "routine")).toHaveLength(1);
+    const risk = arch.filter((e) => e.kind !== "routine");
+    expect(risk).toHaveLength(1);
+    expect(JSON.parse(risk[0].main!).cash.map((c: { id: string }) => c.id)).toEqual(["c1", "c2"]); // 제거 직전 원문 유지
+  });
+
+  it("clear 뒤 저장이 실패하면 로컬 원문을 되돌리고 중단한다(동기화 중단·부분 쓰기 진단 ②)", async () => {
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1)] });
+    await push("A"); await pull("B");
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 9)] }); await push("A");
+    on("B");
+    const before = localStorage.getItem(MAIN);
+    const real = dev.B;
+    // 새 값의 본 키 쓰기만 계속 실패시키는 저장소(되돌리기=원래 원문 쓰기는 통과)
+    const armed = true;
+    dev.B = new Proxy(real, {
+      get: (t, p) => {
+        if (p !== "setItem") return Reflect.get(t, p);
+        return (k: string, v: string) => {
+          if (armed && k === MAIN && v !== before) { throw new DOMException("full", "QuotaExceededError"); }
+          t.setItem(k, v);
+        };
+      },
+    });
+    const r = await pull("B");
+    expect(r.status).toBe("error");
+    expect(localStorage.getItem(MAIN)).toBe(before);
   });
 
   it("롤링: 최근 3건만 남고, 같은 내용은 중복으로 쌓지 않는다", () => {
@@ -214,5 +258,47 @@ describe("F6 파생·사용자 기록 키(스냅샷·아카이브·이름표·�
     expect(downloadLocalRaw()).toBe(true);
     expect(files.some((f) => f.includes("records"))).toBe(true);
     expect(() => applyImportedPayload({ assetData: { ...emptyData(), cash: [cashItem("n1", 1)] } })).not.toThrow();
+  });
+});
+
+// 동기화 비정상 타이밍 진단(대표 지시 2026-12-07) — 근거 표는 dev-notes '동기화 비정상 타이밍 진단'
+describe("동기화 비정상 타이밍: 확인 없이 잃는 경로는 보관본이 막는다", () => {
+  const ids = (k: string) => (JSON.parse(localStorage.getItem(MAIN)!).cash as { id: string }[]).map((c) => c.id).sort().join(",") + `@${k}`;
+
+  it("① 두 기기 동시 편집: 나중 push는 409로 거절되고(서버 덮어쓰기 0), pull 뒤 B의 편집 전 원문은 보관본에 남으며 B의 새 항목은 살아남는다", async () => {
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1)] });
+    await push("A"); await pull("B");
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 100)] });
+    expect((await push("A")).status).toBe("ok");
+    const afterA = server.version;
+    on("B"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 7), cashItem("c3", 3)] }); // pull 전 편집(값 변경 + 새 항목)
+    const stale = await push("B");
+    expect(stale.status).toBe("conflict");
+    expect(server.version).toBe(afterA); // 앞선 편집은 서버에서 덮이지 않았다
+    const bRaw = localStorage.getItem(MAIN);
+    expect((await pull("B")).status).toBe("ok");
+    expect(ids("B")).toContain("c1,c3"); // B의 새 항목 유지(추가 전용 병합)
+    expect(readArchivedRaw().some((e) => e.main === bRaw)).toBe(true); // B가 고친 값(c1=7)의 원문 보관
+  });
+
+  it("② push 응답이 유실돼(서버는 반영·기기는 버전 미갱신) 다시 push해도 기록 손실 0 — 409 → pull로 수렴", async () => {
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1)] });
+    await push("A");
+    saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1), cashItem("c2", 2)] });
+    const realFetch = g.fetch as (...a: unknown[]) => Promise<unknown>;
+    let first = true;
+    g.fetch = vi.fn(async (...a: unknown[]) => { const r = await realFetch(...a); if (first) { first = false; throw new Error("network"); } return r; });
+    expect((await push("A")).status).toBe("error"); // 서버엔 들어갔지만 응답을 못 받음
+    g.fetch = realFetch;
+    expect((await push("A")).status).toBe("conflict"); // 같은 기준 버전 재시도 → 거절(이중 반영 0)
+    expect((await pull("A")).status).toBe("ok");
+    expect(ids("A")).toContain("c1,c2");
+  });
+
+  it("마이그레이션 쓰기(고아 거래 정리)도 직전 원문을 보관한다", () => {
+    localStorage.setItem(MAIN, JSON.stringify({ ...emptyData(), cash: [cashItem("c1", 1)], cashTransactions: [{ id: "t1", cashId: "gone", type: "deposit", amount: 5, date: "2026-12-01", reflected: false, createdAt: "2026-12-01T00:00:00Z" }] }));
+    const before = localStorage.getItem(MAIN);
+    runOneTimeMigrations();
+    expect(readArchivedRaw().some((e) => e.main === before)).toBe(true);
   });
 });

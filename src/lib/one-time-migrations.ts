@@ -1,4 +1,7 @@
 import { splitAssetObject } from "@/lib/asset/asset-pending";
+// local-storage ↔ asset-storage 순환을 피하려고 보관 함수는 asset-storage가 로드될 때 등록한다(미등록이면 보관 불가로 보고 본 키를 바꾸지 않는다)
+let preserveBeforeWrite: (() => boolean) | null = null;
+export function registerMigrationPreserve(fn: () => boolean): void { preserveBeforeWrite = fn; }
 /**
  * 1회성 마이그레이션 모음
  *
@@ -168,7 +171,11 @@ const MIGRATIONS: Migration[] = [
       prune("transactions", "stockId", stockIds);
       prune("loanTransactions", "loanId", loanIds);
 
-      if (changed) localStorage.setItem("secretasset_asset_data", JSON.stringify(data));
+      if (changed) {
+        // 로컬 데이터를 바꾸는 마이그레이션 쓰기도 직전 원문을 보관한다 — 보관하지 못하면 건너뛰고 완료 표시도 남기지 않는다(다음 진입에 재시도)
+        if (!preserveBeforeWrite || !preserveBeforeWrite()) throw new Error("보관본을 만들지 못해 건너뜀");
+        localStorage.setItem("secretasset_asset_data", JSON.stringify(data));
+      }
     },
   },
 ];
