@@ -61,6 +61,10 @@ describe("formatHoldingPeriod 기존 출력 diff 0", () => {
     let n = 0;
     for (let t = start; t < start + 2200 * 86_400_000; t += 86_400_000) {
       const s = new Date(t).toISOString().slice(0, 10);
+      // 5.246 #533: 시작일이 빌려 온 달(오늘의 직전 달) 말일보다 큰 월말 경계는 의도적으로 보정됨 — 그 밖은 diff 0
+      const p = new Date(s), td = new Date();
+      const borrowed = new Date(td.getFullYear(), td.getMonth(), 0).getDate();
+      if (td.getDate() < p.getDate() && p.getDate() > borrowed) { n++; continue; }
       expect(formatHoldingPeriod(s), s).toBe(referenceHoldingPeriod(s));
       n++;
     }

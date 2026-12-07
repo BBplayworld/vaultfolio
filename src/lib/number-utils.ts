@@ -123,7 +123,10 @@ export function formatPeriodBetween(from: Date, to: Date): string {
   let days = to.getDate() - from.getDate();
   if (days < 0) {
     months -= 1;
-    days += new Date(to.getFullYear(), to.getMonth(), 0).getDate();
+    // 월말 경계(1/31 → 3/1): 일수가 음수·0으로 사라지던 결함(5.246). 빌려 온 달 = to의 직전 달
+    const borrowed = new Date(to.getFullYear(), to.getMonth(), 0).getDate();
+    // 시작일이 그 달 말일보다 크면(31일 시작 → 30일까지인 달) 말일로 당긴다. 그 밖의 출력은 기존 그대로
+    days = to.getDate() + borrowed - Math.min(from.getDate(), borrowed);
   }
   if (months < 0) {
     years -= 1;
