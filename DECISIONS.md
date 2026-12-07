@@ -1206,3 +1206,5 @@
 
 - 2026-12-07 v5.244 = 5.246 #533 (PR #536 head 8e03618 → main c7f532d) CEO 승인 머지(risk:medium, 대표 위임). 비차단 권고 2건(합계 초과 shouldFocus·평단 미상 문구 사유) 후속. C216 유지(#534 머지·스모크 후 해제). #535 spec 작성 완료(연 탭 Hero·막대·결산 합계 실시간 순자산 일치, 스키마 변경 0).
 - 2026-12-07 13:55 #535 CEO challenge 조건부 통과(risk:medium): 결산 합계 실시간 확정, ui.md 생략(JSX·className·문구 diff 0 조건), demo-rebase.test.ts:300 {append:true} 필수, #534 머지/종료 후 다음 번호로 개발(5일 정체 시 재판정).
+
+- 2026-12-07 #534(5.247) CEO 최종 승인 권고 @23880e9 → 대표 승인 요청(risk:high). 결정 대상: 반영·롤백 하한·신규 문구 4건(S5b 제목·버튼, S2_DOWNLOAD, S6_DOWNLOAD_FAIL)·C216 해제(운영 스모크 PASS 후).
