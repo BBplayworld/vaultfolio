@@ -1,4 +1,6 @@
 // 5.246 #533 P1-b — 전량 매도 후 재매수 종목의 거래 삭제(롤백)가 평단을 조용히 틀리게 만들던 결함
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { applyRollbackAvgInput, needsRollbackAvgInput, rollbackStockTrade } from "../trade/trade-form";
 import { recomputeFromLog, rollbackTransaction, type PositionLike } from "../trade/trade-utils";
@@ -30,7 +32,28 @@ describe("전량 매도 후 재매수 종목의 거래 삭제", () => {
     expect(r.avgPrice).toBeCloseTo(150, 6);
     expect(needsRollbackAvgInput(r)).toBe(false);
   });
-  it("코인 롤백(rollbackTransaction)은 변경 없음", () => {
-    expect(rollbackTransaction(current, log, "s1").avgPrice).toBeCloseTo(60, 6);
+  it("코인 롤백도 같은 판정 — 전량 매도 삭제는 평단 미상(A)", () => {
+    const r = rollbackTransaction(current, log, "s1");
+    expect(r.quantity).toBe(25);
+    expect(needsRollbackAvgInput(r)).toBe(true);
+  });
+  it("전량 매도 이전의 앞선 매수 삭제는 평단이 확정이라 입력 요구 없음(C)", () => {
+    const r = rollbackStockTrade(current, log, "b1");
+    expect(r.avgPrice).toBe(300);
+    expect(needsRollbackAvgInput(r)).toBe(false);
+    const c = rollbackTransaction(current, log, "b1");
+    expect(c.avgPrice).toBe(300);
+    expect(needsRollbackAvgInput(c)).toBe(false);
+  });
+  it("마지막 매수 삭제도 정상(평단 입력 없음)", () => {
+    const r = rollbackStockTrade(current, log, "b2");
+    expect(r.quantity).toBe(0); // 남는 거래가 전량 매도로 끝나 보유 0 — 평단 입력 불필요
+    expect(needsRollbackAvgInput(r)).toBe(false);
+  });
+  it("코인 삭제 화면이 평단 입력 확인창을 쓴다", () => {
+    const v = readFileSync(path.join(process.cwd(), "src/app/(main)/_components/views/detail/crypto-tx/crypto-tx-view.tsx"), "utf8");
+    expect(v).toContain("needsRollbackAvgInput(deleteTarget.preview)");
+    expect(v).toContain("applyRollbackAvgInput(");
+    expect(v).toContain('data-testid="rollback-avg-input"');
   });
 });

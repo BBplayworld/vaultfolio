@@ -33,6 +33,23 @@ describe("정수 칸(원화·국내 수량)", () => {
   });
 });
 
+describe("기존 소수 값 줄이기(C217 — 삭제 방향은 통과)", () => {
+  it("직전 값에 이미 소수점이 있으면 Backspace로 줄일 수 있다", () => {
+    expect(ok("12.", "12.5")).toBe("12.");
+    expect(ok("12", "12.")).toBe("12");
+    expect(ok("1,234.", "1,234.5")).toBe("1,234.");
+  });
+  it("위반을 새로 늘리는 입력은 여전히 거부", () => {
+    expect(bad("12.55", "12.5")?.reason).toBe("decimal");
+    expect(bad("1.5", "12")?.reason).toBe("decimal");
+    expect(bad("-12", "12")?.reason).toBe("negative");
+  });
+  it("음수·소수 자리 초과 기존 값도 같은 규칙", () => {
+    expect(ok("-5", "-55")).toBe("-5");
+    expect(ok("1.234", "1.2345", { allowDecimals: true, maxDecimals: 2 })).toBe("1.234");
+  });
+});
+
 describe("소수 칸", () => {
   const D2 = { allowDecimals: true, maxDecimals: 2, allowNegative: false } as const;
   it("정상", () => {

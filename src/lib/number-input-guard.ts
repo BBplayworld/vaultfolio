@@ -23,8 +23,27 @@ const toNumber = (t: string): number => {
  * raw: 입력창에 방금 들어온 전체 문자열(타이핑·붙여넣기 결과), prevText: 직전 표시 문자열.
  * 숫자·콤마·점·`-` 외 글자(문자·공백·원)는 값을 바꾸지 않는 서식으로 보고 조용히 무시한다.
  */
+/** 규칙 위반 종류(상한 제외) — 삭제 방향 입력 판정에 쓴다 */
+function violations(text: string, opts: GuardOptions): Set<GuardReason> {
+  const v = new Set<GuardReason>();
+  const minus = (text.match(/-/g) ?? []).length;
+  if (minus > 0 && !(opts.allowNegative && minus === 1 && text[0] === "-")) v.add("negative");
+  const dots = (text.match(/\./g) ?? []).length;
+  if (dots > 0 && !opts.allowDecimals) v.add("decimal");
+  if (dots > 1) v.add("multiDot");
+  if (dots === 1 && opts.maxDecimals !== undefined && text.length - text.indexOf(".") - 1 > opts.maxDecimals) v.add("decimals");
+  return v;
+}
+
 export function guardNumberInput(raw: string, prevText: string, opts: GuardOptions): GuardResult {
   const text = raw.replace(/[^\d,.-]/g, "");
+  // 이미 저장된 소수 등 위반 값은 줄이는 방향(더 짧고 새 위반 없음)이면 통과 — 기존 데이터를 지우개로 고칠 수 있어야 한다(C217)
+  const prevClean = prevText.replace(/[^\d,.-]/g, "");
+  const prevV = violations(prevClean, opts);
+  if (prevV.size > 0 && text.length < prevClean.length) {
+    const nv = violations(text, opts);
+    if ([...nv].every((r) => prevV.has(r))) return { ok: true, text };
+  }
   const minus = (text.match(/-/g) ?? []).length;
   if (minus > 0 && !(opts.allowNegative && minus === 1 && text[0] === "-")) return { ok: false, reason: "negative" };
   const dots = (text.match(/\./g) ?? []).length;
