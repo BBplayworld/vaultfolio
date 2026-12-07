@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const h = vi.hoisted(() => ({ target: "schedule" as "schedule" | "simulator", line: null as null | { dueLabel: string; title: string; imminent: boolean }, due: null as null | { dueLabel: string; title: string }, navigate: vi.fn() }));
 vi.mock("@/contexts/asset-data-context", () => ({
-  useAssetData: () => ({ assetData: { loans: [] }, getAssetSummary: () => ({}) }),
+  useAssetData: () => ({ assetData: { loans: [], stocks: [] }, exchangeRates: { USD: 1300, JPY: 900 }, getAssetSummary: () => ({}) }),
 }));
 vi.mock("@/lib/tax-utils", () => ({ taxEntryLine: () => h.line, taxEntryImminentLine: () => h.due, taxEntryTarget: () => h.target }));
 vi.mock("../../../layout/navigation/navigation-context", () => ({ useAssetNavigation: () => ({ navigate: h.navigate }) }));
