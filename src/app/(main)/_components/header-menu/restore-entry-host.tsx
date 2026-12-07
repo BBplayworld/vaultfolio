@@ -27,6 +27,53 @@ export function restoreGoBack() {
 /** 더보기를 벗어났을 때 — 쌓인 history는 그대로 두고 카운터만 비운다 */
 export function resetRestoreHistory() { pushed = 0; }
 
+const REWIND_FALLBACK_MS = 500;
+/**
+ * 바꾸기 완료(5.250, #541) — 흐름이 쌓은 #more 기록(1~2칸)을 먼저 되감은 뒤 done을 부른다(쌓인 게 없으면 바로).
+ * history.go는 비동기라, popstate를 모든 리스너가 처리한 다음(setTimeout 0)에 done을 불러야 이어지는 navigate(home)의
+ * pushState가 되감긴 자리(더보기) 위에 쌓인다 → 뒤로 1회 = 더보기, 2회 = 더보기 진입 전 화면.
+ * 카운터를 먼저 비워 깊이 맞추기(syncRestoreHistory)가 go를 또 부르지 않는다(5.249 U-1: 홈 도착 후 더보기로 되돌아가지 않음).
+ */
+export function rewindRestoreHistory(done: () => void) {
+  const n = pushed;
+  pushed = 0;
+  if (n === 0 || typeof window === "undefined") { done(); return; }
+  let settled = false;
+  const settle = () => {
+    if (settled) return;
+    settled = true;
+    window.removeEventListener("popstate", onRewound);
+    clearTimeout(fallback);
+    done();
+  };
+  const onRewound = () => { setTimeout(settle, 0); };
+  // popstate가 오지 않는 환경(되감을 기록이 없음) 대비 — 무시 카운터를 되돌리고 그대로 진행
+  const fallback = setTimeout(() => { if (!settled) ignorePop = Math.max(0, ignorePop - 1); settle(); }, REWIND_FALLBACK_MS);
+  window.addEventListener("popstate", onRewound);
+  ignorePop += 1; // 이 되감기의 popstate는 흐름 뒤로가기가 아니다
+  window.history.go(-n);
+}
+
+/** 흐름 상태 → history 깊이 맞추기(진입 시 push, 앱 안 뒤로 시 go(-n)) */
+export function syncRestoreHistory(step: "source" | "preview" | null, from: "source" | "direct") {
+  const want = depthOf(step, from);
+  if (want > pushed) {
+    for (; pushed < want; pushed++) window.history.pushState(null, "", window.location.href);
+  } else if (want < pushed) {
+    const diff = pushed - want;
+    pushed = want;
+    ignorePop += 1;
+    window.history.go(-diff);
+  }
+}
+/** popstate — 브라우저·하드웨어 뒤로면 흐름을 한 단계 되돌린다(앱이 부른 go의 popstate는 건너뜀) */
+export function onRestorePop() {
+  if (ignorePop > 0) { ignorePop -= 1; return; }
+  if (pushed === 0) return;
+  pushed -= 1; // 브라우저·하드웨어 뒤로 = history 한 칸 이미 이동
+  useRestoreFlowStore.getState().back();
+}
+
 export function RestoreEntryHost() {
   const { view, navigate } = useAssetNavigation();
 
@@ -55,26 +102,10 @@ export function RestoreEntryHost() {
   // 흐름 상태 → history 깊이 맞추기(진입 시 push, 앱 안 뒤로 시 go(-n))
   const step = useRestoreFlowStore((s) => s.step);
   const from = useRestoreFlowStore((s) => s.from);
+  useEffect(() => { syncRestoreHistory(step, from); }, [step, from]);
   useEffect(() => {
-    const want = depthOf(step, from);
-    if (want > pushed) {
-      for (; pushed < want; pushed++) window.history.pushState(null, "", window.location.href);
-    } else if (want < pushed) {
-      const diff = pushed - want;
-      pushed = want;
-      ignorePop += 1;
-      window.history.go(-diff);
-    }
-  }, [step, from]);
-  useEffect(() => {
-    const onPop = () => {
-      if (ignorePop > 0) { ignorePop -= 1; return; }
-      if (pushed === 0) return;
-      pushed -= 1; // 브라우저·하드웨어 뒤로 = history 한 칸 이미 이동
-      useRestoreFlowStore.getState().back();
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    window.addEventListener("popstate", onRestorePop);
+    return () => window.removeEventListener("popstate", onRestorePop);
   }, []);
 
   const type = view.type;

@@ -7,6 +7,8 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { readExchangeHistory } from "@/lib/finance/profit-utils";
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
+import { useReplaceDates } from "@/hooks/use-replace-dates";
+import { replacedWithin } from "@/lib/asset/asset-storage";
 import { heroPct } from "@/lib/report/hero-cause-display";
 import type { SettlementCauses } from "@/lib/report/settlement";
 import { computeAttributionView, mapWeekCauses, weekStartDate, weekToday, type AttributionView } from "./week-attribution";
@@ -15,7 +17,7 @@ export const DAY_EMPTY_MESSAGE = "하루 더 쌓이면 날짜별 변화를 비�
 
 export type DayHero =
   | { kind: "empty" }
-  | { kind: "ok"; title: string; range: string; startDate: string; delta: number; pct: number | null; start: number; end: number; mapped: SettlementCauses };
+  | { kind: "ok"; title: string; range: string; startDate: string; delta: number; pct: number | null; start: number; end: number; mapped: SettlementCauses; replaced?: boolean }; // replaced: 비교 시작 기록 뒤에 복원·불러오기(#545)
 
 /** today(KST YYYY-MM-DD) − 1일 */
 export function dayYesterday(today: string): string {
@@ -48,6 +50,7 @@ export function useDayHero(enabled: boolean): DayHero {
   const today = weekToday();
   const summary = getAssetSummary();
   const dividendIds = useDividendTxIds(); // 배당 입금 줄(5.190)
+  const replaceDates = useReplaceDates();
   return useMemo(
     () => {
       if (!enabled) return { kind: "empty" } as DayHero;
@@ -56,10 +59,11 @@ export function useDayHero(enabled: boolean): DayHero {
         assetData, rates: exchangeRates, summary, daily: readDailySnapshots(), monthly: readMonthlySnapshots(),
         exchangeHistory: readExchangeHistory(), sinceDate: yesterday, dividendIds,
       });
-      return resolveDayHero(view, yesterday, summary.netAsset);
+      const hero = resolveDayHero(view, yesterday, summary.netAsset);
+      return hero.kind === "ok" && replacedWithin(replaceDates, hero.startDate) ? { ...hero, replaced: true } : hero;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [enabled, assetData, exchangeRates, snapshotVersion, today, dividendIds],
+    [enabled, assetData, exchangeRates, snapshotVersion, today, dividendIds, replaceDates],
   );
 }
 

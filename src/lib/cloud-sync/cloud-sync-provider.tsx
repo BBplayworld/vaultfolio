@@ -13,6 +13,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from "react";
 import { toast } from "sonner";
+import { hasActionToast } from "@/lib/toast-ids";
 
 import { useAssetData, ASSET_USER_EDIT_EVENT } from "@/contexts/asset-data-context";
 import { isPwaLocked, PWA_UNLOCKED_EVENT } from "@/lib/pwa/app-lock";
@@ -316,7 +317,6 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     if (r.status === "ok") {
       usePreserveFailedStore.getState().resetSyncShown();
       runPushAfterRestoreFix();
-      void initAndSync(getAssetData());
       // pull이 로컬을 덮어썼으므로 대기 중이던 사용자 편집도 더는 존재하지 않는다(즉시 되-push 방지)
       userEditRef.current = false;
       setLastSyncedAt(getLastSyncedAt());
@@ -328,6 +328,8 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       } else if (auto) {
         toast.info("다른 기기의 변경을 반영했습니다.");
       }
+      // 덮임 [확인하기]·보관 [보기] 토스트가 떠 있으면 시세 결과 토스트로 덮지 않는다(#546). 없으면 종전대로 표시
+      void initAndSync(getAssetData(), { silent: hasActionToast() });
       // 원격에 없던 로컬 항목을 되살렸으면 그 병합 결과를 서버에도 즉시 올린다 — 올리지 않으면
       // 이 기기에만 남아 다음 pull 때 또 사라진다(추가 전용 병합의 반쪽만 적용되는 상태 방지).
       // busyRef가 이미 해제된 뒤라 재진입 가능하고, baseVersion도 방금 pull로 최신이라 통과한다.
@@ -440,7 +442,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     // 외부 데이터로 연동된 기기는 튜토리얼 전체 스킵 (공유 경로 applySharedData와 동일)
     skipAllTutorialSteps();
     tutorialStore.getState().initTutorial();
-    void initAndSync(getAssetData());
+    void initAndSync(getAssetData(), { silent: hasActionToast() }); // 연결 보관 [보기] 토스트가 떠 있으면 시세 결과 토스트로 덮지 않는다(#546)
     return { ok: true };
   }, [arm, initAndSync]);
 

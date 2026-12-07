@@ -17,14 +17,14 @@ const VALUE = "ml-auto min-w-0 text-right text-sm text-muted-foreground tabular-
 
 export function HubChangeRows({ monthlyCount }: { monthlyCount: number | null }) {
   const { navigate } = useAssetNavigation();
-  const { hero, delta } = useWeekHero();
+  const { hero, delta, replaced } = useWeekHero();
   const showMonthly = monthlyCount !== null;
 
   // 한 화면 1개 — 보이는 행만 후보(우선순위 최근 7일 > 월별 기록)
   const visible: NewSpot[] = ["hub-week", ...(showMonthly ? ["hub-monthly" as const] : [])];
   const newSpot = useNewSpot(visible);
 
-  const held = hasHeldItems(); // 보류 중: 값 칸은 기존 `—`(행·이동 유지, 새 문구 0)
+  const held = hasHeldItems() || replaced; // 보류 중·바꾼 구간(#545): 값 칸은 기존 `—`(행·이동 유지, 새 문구 0)
   const weekValue = held ? <span data-testid="hub-row-week-value">—</span>
     : delta !== null
     ? <span data-testid="hub-row-week-value" data-value={Math.round(delta)} className={`font-semibold ${getProfitLossColor(delta)}`}>{formatWeekDelta(delta)}</span>

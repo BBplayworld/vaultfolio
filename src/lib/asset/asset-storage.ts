@@ -206,6 +206,40 @@ export function hasHeldItems(): boolean {
   return getAssetReadStatus().pendingCount > 0;
 }
 
+/**
+ * 구간 시작일(KST YYYY-MM-DD) 뒤에 보관본 복원·백업 파일 불러오기로 저장 상태를 통째로 바꿨는가(5.250, #542, C220).
+ * 그 구간의 증감은 '바꾸기 전 기록 → 바꾼 뒤 상태'의 차이라 매수·매도 같은 사용자 행동으로 귀속하면 틀린다 — 홈이 증감·원인 줄을 숨긴다.
+ * 판정은 바꾸기 직전에 쌓는 보관 항목(reason restore·import)의 시각만 본다. 새 저장 0. 다음 날부터는 바꾼 뒤 기록이 시작점이라 평소대로.
+ */
+const REPLACE_REASONS: readonly string[] = ["restore", "import"];
+/** 복원·불러오기 보관 항목의 KST 날짜(YYYY-MM-DD) 목록 — 순수 */
+export function replaceDatesOf(entries: readonly Pick<ArchiveEntry, "at" | "reason">[]): string[] {
+  const out: string[] = [];
+  for (const e of entries) {
+    if (!e.reason || !REPLACE_REASONS.includes(e.reason)) continue;
+    const ms = Date.parse(String(e.at));
+    if (!Number.isNaN(ms)) out.push(kstTodayString(ms));
+  }
+  return out;
+}
+/**
+ * 바꾼 날짜가 구간 (from, to] 안에 있는가(5.250, #545) — 순수. from·to는 `YYYY-MM-DD`·`YYYY-MM`·`YYYY` 어느 단위든 되고 그 길이만큼만 비교한다
+ * (월 막대 `2026-11`→`2026-12`, 연 막대 `2025`→`2026`). to 없음 = 지금까지. from 당일(같은 달·해)에 바꾼 것은 시작 기록에 이미 반영돼 제외.
+ */
+export function replacedWithin(dates: readonly string[], from: string, to?: string): boolean {
+  return dates.some((d) => d.slice(0, from.length) > from && (to === undefined || d.slice(0, to.length) <= to));
+}
+export function replacedAfter(entries: readonly Pick<ArchiveEntry, "at" | "reason">[], fromDate: string): boolean {
+  return replacedWithin(replaceDatesOf(entries), fromDate);
+}
+/** 이 기기 보관본에 남아 있는 복원·불러오기 날짜 — 화면은 useReplaceDates로 읽는다(기록이 바뀔 때만 다시 읽음) */
+export function getReplaceDates(): string[] {
+  return typeof window === "undefined" ? [] : replaceDatesOf(readArchive());
+}
+export function hasReplacedSince(fromDate: string): boolean {
+  return replacedWithin(getReplaceDates(), fromDate);
+}
+
 export function getAssetReadStatus(): { status: "ok" | "unreadable"; pendingCount: number } {
   const r = readMain();
   return r.status === "unreadable" ? { status: "unreadable", pendingCount: 0 } : { status: "ok", pendingCount: r.pendingCount };

@@ -7,8 +7,10 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { readExchangeHistory } from "@/lib/finance/profit-utils";
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
+import { useReplaceDates } from "@/hooks/use-replace-dates";
+import { replacedWithin } from "@/lib/asset/asset-storage";
 import { signed } from "./change-hero";
-import { computeAttributionView, resolveWeekHero, weekFallbackSince, weekSinceDate, weekToday, type AttributionView, type WeekHero } from "./week-attribution";
+import { computeAttributionView, resolveWeekHero, weekFallbackSince, weekSinceDate, weekStartDate, weekToday, type AttributionView, type WeekHero } from "./week-attribution";
 
 export interface WeekHeroValue {
   today: string;
@@ -17,6 +19,7 @@ export interface WeekHeroValue {
   decomposed: AttributionView | null; // 원인 분해가 가능한 Hero(recent·since)일 때만
   delta: number | null; // Hero 증감(원)
   end: number; // 홈 Hero와 같은 끝(실시간 순자산)
+  replaced: boolean; // 비교 시작 기록 뒤에 복원·불러오기로 상태를 통째로 바꿨다 — 주 탭·허브 행이 증감·원인을 숨긴다(#545)
 }
 
 // Hero(ChangeHero)·허브 행이 같은 문자열로 그린다 — change-hero의 signed 그대로(부호 + formatPriceByMode)
@@ -42,5 +45,7 @@ export function useWeekHero(): WeekHeroValue {
   );
   const hero = resolveWeekHero(view, today);
   const decomposed = view && (hero.kind === "recent" || hero.kind === "since") ? view : null;
-  return { today, view, hero, decomposed, delta: decomposed ? decomposed.attr.deltaNet : null, end: summary.netAsset };
+  const replaceDates = useReplaceDates();
+  const replaced = !!decomposed && replacedWithin(replaceDates, weekStartDate(decomposed));
+  return { today, view, hero, decomposed, delta: decomposed ? decomposed.attr.deltaNet : null, end: summary.netAsset, replaced };
 }

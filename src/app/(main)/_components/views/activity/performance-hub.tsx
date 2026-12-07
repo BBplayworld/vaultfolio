@@ -25,7 +25,8 @@ import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-s
 import { monthlyLogEntryCount } from "@/lib/report/monthly-log";
 import type { SettlementWindow } from "@/lib/report/settlement";
 import { pickFirstRecordStart, pickSettlementCard, resolveSettlementWindow, settlementRangeLabel, settlementWindowName } from "@/lib/report/settlement";
-import { settlementDelta } from "./change-hero";
+import { settlementDelta, settlementReplaced } from "./change-hero";
+import { useReplaceDates } from "@/hooks/use-replace-dates";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
 import { HubChangeRows } from "./hub-change-rows";
 import { GUIDES } from "@/app/guide/guide-copy";
@@ -85,7 +86,9 @@ export function PerformanceHub() {
     const w = resolveSettlementWindow(monthly, today.slice(0, 7), today, firstRecord);
     return w.kind === "first_month" ? null : { window: w, inWindow: false };
   }, [hasAssets, snapshotVersion, today, assetData]);
-  const change = changeCard && !hasHeldItems() ? settlementDelta(changeCard.window, summary.netAsset) : null;
+  const replaceDates = useReplaceDates();
+  // 보류 중·카드 구간 안에 복원·불러오기(#545)면 증감 없이 이름만(결산 Hero와 같은 판정)
+  const change = changeCard && !hasHeldItems() && !settlementReplaced(replaceDates, changeCard.window) ? settlementDelta(changeCard.window, summary.netAsset) : null;
   // 허브 행 2 `N개월` — 월 탭 월별 기록 카드와 같은 노출 조건(4.83). 자산 0이면 행 목록 전체가 없다
   const monthlyCount = useMemo(
     () => (hasAssets && snapshotVersion >= 0 ? monthlyLogEntryCount(readMonthlySnapshots(), today, summary.netAsset) : null),

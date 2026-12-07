@@ -20,7 +20,8 @@ import { daysSinceRefresh, getStaleCategories, type RefreshCategory } from "@/li
 import { track } from "@/lib/analytics/ga";
 import { SECTION } from "../../layout/ui/report-section";
 import { CATEGORY_LABEL } from "../home/home-tip-box";
-import { BODY_ENTER, CauseBlock, ChangeHero, computeSettlementCauses, PROGRESS_BADGE, settlementDelta, settlementName, STALE_BADGE } from "./change-hero";
+import { BODY_ENTER, CauseBlock, ChangeHero, computeSettlementCauses, PROGRESS_BADGE, settlementDelta, settlementName, settlementReplaced, STALE_BADGE } from "./change-hero";
+import { useReplaceDates } from "@/hooks/use-replace-dates";
 import { CompositionBlock } from "./composition-block";
 import { MonthlyLogBlock } from "./monthly-log-block";
 import { buildMonthlyLog } from "@/lib/report/monthly-log";
@@ -59,6 +60,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
   const [month, setMonth] = useState(() => initialMonth ?? pickSettlementMonth(readMonthlySnapshots(), kstToday()));
   const [aiOpen, setAiOpen] = useState(false);
   const dividendIds = useDividendTxIds(); // 배당 입금 줄(5.190)
+  const replaceDates = useReplaceDates(); // 바꾼 구간은 증감·원인·구성·AI 숨김(#545)
 
   const computed = useMemo((): { ok: true; value: SettlementResult } | { ok: false; error: unknown } => {
     try {
@@ -155,7 +157,9 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
   const firstMonth = w.kind === "first_month";
   // 처음 맞는 결산(4.94)은 Hero·원인까지만 — 구성·월별 기록·AI는 숨김
   const limited = firstMonth || !!w.firstRecord;
-  const aiHidden = limited || hasHeldItems(); // 보류 중: 증감·원인이 든 AI 질문 숨김(#534 M2)
+  // 선택 달 구간(시작 기록 → 끝 기록·지금) 안에 복원·불러오기가 있으면 그 차이는 변화가 아니다 — 보류와 같은 자리에서 숨긴다(#545)
+  const replaced = !firstMonth && settlementReplaced(replaceDates, w);
+  const aiHidden = limited || hasHeldItems() || replaced; // 보류 중·바꾼 구간: 증감·원인이 든 AI 질문 숨김(#534 M2)
   const { name: windowName, inProgress } = settlementWindowName(w, today);
 
   return (
@@ -171,6 +175,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
         pct={pct}
         start={prevValue}
         end={currValue}
+        replaced={replaced}
         message={<span data-testid="settlement-first-month">다음 달부터 결산이 열려요</span>}
         aside={stale && !firstMonth ? (
           <button
@@ -187,10 +192,10 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
         contentKey={month}
       />
 
-      {!firstMonth && <CauseBlock key={month} scope="month" mapped={mapped} estimatedLabel={estimatedLabel} cashTracked={cashTracked} />}
+      {!firstMonth && !replaced && <CauseBlock key={month} scope="month" mapped={mapped} estimatedLabel={estimatedLabel} cashTracked={cashTracked} />}
 
       {/* 월별 막대(5.191) — 기록된 달마다 1칸, 칸 선택 = 선택 달(Hero ‹ ›와 같은 상태). key 없음(월 이동에 리마운트하지 않음) */}
-      {logShown && <MonthlyLogBlock log={log} today={today} month={month} onSelect={setMonth} monthly={monthly} firstRecord={firstRecord} />}
+      {logShown && <MonthlyLogBlock log={log} today={today} month={month} onSelect={setMonth} monthly={monthly} firstRecord={firstRecord} replaceDates={replaceDates} />}
 
       {/* 월 하단 통합 카드(5.191) — 오래된 값·자산 구성·AI 질문·캘린더 행 1장. ①④는 지금 기준, ②③은 선택 달. 개인 조작 요소라 공유 캡처에서 숨김 */}
       <section id={PREP_ID} data-testid="settlement-prep" data-screenshot-hide className="rounded-xl bg-card px-4 py-1 dark:shadow-sm scroll-mt-20">
@@ -223,7 +228,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
             </button>
           </div>
         ))}
-        {!limited && (
+        {!limited && !replaced && (
           <CompositionBlock key={`composition-${month}`} w={w} liveBreakdown={live.breakdown} itemClass={EXTRA_ITEM} rowClass={EXTRA_ROW} />
         )}
         {!aiHidden && (

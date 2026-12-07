@@ -23,6 +23,8 @@ import { ProfitCard } from "./profit-chart";
 import { MarketTile, hasComparableStock } from "./market-entry-line";
 import { SettlementView } from "./settlement-view";
 import { heroPct } from "@/lib/report/hero-cause-display";
+import { useReplaceDates } from "@/hooks/use-replace-dates";
+import { replacedWithin } from "@/lib/asset/asset-storage";
 
 const SCOPES: { value: ChangeScope; label: string; testId: string }[] = [
   { value: "all", label: "전체 자산", testId: "change-scope-all" },
@@ -119,7 +121,8 @@ export function WeekList() {
   const { assetData, snapshotVersion } = useAssetData();
   const { navigate } = useAssetNavigation();
   // Hero 값은 성과 허브 `최근 7일` 행과 같은 훅(useWeekHero) — 같은 함수·같은 입력(C65)
-  const { today, view, hero, decomposed, delta, end } = useWeekHero();
+  const { today, view, hero, decomposed, delta, end, replaced } = useWeekHero();
+  const replaceDates = useReplaceDates(); // 바꾼 구간의 칸은 증감 숨김(#545)
   const mapped = useMemo(() => (decomposed ? mapWeekCauses(decomposed) : null), [decomposed]);
 
   // 홈 Hero와 같은 끝(실시간 순자산)·같은 % 식(deltaNet ÷ (끝 − deltaNet))
@@ -142,7 +145,9 @@ export function WeekList() {
     const olderYear = !!first && (assetData.yearlyNetAssets ?? []).some((y) => y.year < Number(first.date.slice(0, 4)));
     const bars: PeriodBar[] = points.map((p, i) => {
       const prev = i > 0 ? { netAsset: points[i - 1].netAsset, label: `${md(points[i - 1].date)} 기록` } : before;
+      const prevDate = i > 0 ? points[i - 1].date : before?.date;
       return {
+        ...(prevDate && replacedWithin(replaceDates, prevDate, p.date) ? { replaced: true } : {}),
         id: p.date, label: `~${md(p.date)}`, net: p.netAsset, diff: prev ? p.netAsset - prev.netAsset : null, prevUnknown: !prev && olderYear,
         name: `${md(p.date)} 기록`, vsLabel: prev ? `${prev.label} 대비` : undefined, ariaName: `${md(p.date)}까지 7일`,
       };
@@ -150,12 +155,13 @@ export function WeekList() {
     const last = points.at(-1);
     if (last) {
       bars.push({
+        ...((delta !== null ? replaced : replacedWithin(replaceDates, last.date)) ? { replaced: true } : {}),
         id: "today", label: "오늘", net: end, diff: delta ?? end - last.netAsset, current: true,
         name: hero.kind === "recent" ? `${hero.title} · ${hero.range}` : "오늘 · 지금", vsLabel: `${md(last.date)} 기록 대비`, ariaName: "오늘까지 7일",
       });
     }
     return bars;
-  }, [snapshotVersion, today, startDate, start, end, delta, hero, assetData.yearlyNetAssets]);
+  }, [snapshotVersion, today, startDate, start, end, delta, hero, assetData.yearlyNetAssets, replaceDates, replaced]);
   const pct = delta !== null && start !== undefined ? heroPct(delta, start) : null;
   const records = decomposed?.records ?? [];
 
@@ -170,13 +176,14 @@ export function WeekList() {
         pct={pct}
         start={start}
         end={delta !== null ? end : undefined}
+        replaced={replaced}
         message={hero.kind === "insufficient"
           ? <span data-testid="week-insufficient">최근 7일 기록이 부족해요</span>
           : hero.kind === "empty" ? <span data-testid="week-empty">기록이 쌓이면 더 보여드려요</span> : undefined}
         note={hero.kind === "insufficient" ? "기록이 쌓이면 원인을 나눠 보여드려요" : undefined}
         contentKey="week"
       />
-      {mapped && (
+      {mapped && !replaced && (
         <CauseBlock
           scope="week"
           mapped={mapped}

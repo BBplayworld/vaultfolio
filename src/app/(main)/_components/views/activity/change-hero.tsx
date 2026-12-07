@@ -16,7 +16,7 @@ import { estimateLoanInterest, isCashTrackedForTrades, mapSettlementCauses, SETT
 import { linkedTradeIdOf } from "@/lib/trade/linked-record";
 import { InfoHint } from "../../layout/ui/info-hint";
 import { SECTION, SectionHeader, SpecRow } from "../../layout/ui/report-section";
-import { hasHeldItems } from "@/lib/asset/asset-storage";
+import { hasHeldItems, replacedWithin } from "@/lib/asset/asset-storage";
 
 // 본문 진입 — Hero 숫자는 자리 고정(fade만), Hero 아래 본문만 살짝 올라온다
 export const BODY_ENTER = ENTER_VIEW;
@@ -36,6 +36,12 @@ export function settlementDelta(w: SettlementWindow, liveNet: number): { prevVal
   const delta = Math.round(currValue) - Math.round(prevValue);
   const pct = w.start ? heroPct(delta, prevValue) : null;
   return { prevValue, currValue, delta, pct };
+}
+
+/** 결산 구간(시작 기록 → 끝 기록·지금) 안에 복원·불러오기로 상태를 통째로 바꿨는가(#545) — 결산 Hero·원인·구성·AI 행과 허브 카드가 같은 판정을 쓴다 */
+export function settlementReplaced(replaceDates: readonly string[], w: Pick<SettlementWindow, "start" | "end" | "startDate" | "endDate">): boolean {
+  const from = w.startDate ?? w.start?.month;
+  return !!from && replacedWithin(replaceDates, from, w.end === null ? undefined : w.endDate);
 }
 
 // 결산 이름 — "10월 결산"(진행 중·첫 달은 "11월"), 올해가 아니면 "25년 10월 결산"
@@ -58,6 +64,7 @@ export interface ChangeHeroProps {
   loading?: ReactNode;       // 증감 자리 스켈레톤 + 문구
   message?: ReactNode;       // 오류·빈·첫 달·기록 부족
   aside?: ReactNode;         // 시작→끝 줄 오른쪽(일부 이전 값 배지)
+  replaced?: boolean;        // 이 구간 안에 복원·불러오기로 상태를 통째로 바꿨다 — 보류와 같이 순자산 숫자만 남기고 증감 줄 숨김(#545)
   note?: ReactNode;          // Hero 아래 보조 문구(간격 안내)
   contentKey?: string;       // 바뀌면 숫자 영역만 fade-in(위치 고정)
   period?: ReactNode;        // 기간 선택 — ChangeHeroFrame 밖에서 단독으로 쓸 때만
@@ -82,9 +89,9 @@ export function ChangeHeroFrame({ period, children }: { period: ReactNode; child
   );
 }
 
-export function ChangeHero({ title, titleTestId, range, rangeTestId, badge, actions, delta = null, pct = null, start, end, loading, message, aside, note, contentKey, period }: ChangeHeroProps) {
+export function ChangeHero({ title, titleTestId, range, rangeTestId, badge, actions, delta = null, pct = null, start, end, loading, message, aside, replaced, note, contentKey, period }: ChangeHeroProps) {
   const slot = useContext(HeroSlotContext);
-  const hold = hasHeldItems(); // 보류 중: 순자산 숫자만 남기고 증감 줄 숨김(새 문구 0)
+  const hold = hasHeldItems() || !!replaced; // 보류 중·바꾼 구간(#545): 순자산 숫자만 남기고 증감 줄 숨김(새 문구 0)
   const content = (
     <>
         {/* 이름 줄(5.191) — [이름 굵게] [상태 배지] [구간 muted], 월만 오른쪽 ‹ › */}

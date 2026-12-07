@@ -27,7 +27,7 @@ import { computeAttributionView, weekToday } from "../activity/week-attribution"
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import type { ReactNode } from "react";
 import { displayShareWidths, MIN_DONUT_PCT } from "@/lib/report/min-share";
-import { hasHeldItems } from "@/lib/asset/asset-storage";
+import { hasHeldItems, hasReplacedSince } from "@/lib/asset/asset-storage";
 import { pickTopCause, weekTrendDisplay, weekTrendTitle } from "@/lib/report/home-today";
 import { formatHeroDelta, formatHeroPct, heroCauseTexts, heroPct } from "@/lib/report/hero-cause-display";
 import { marketLineState, type MarketLineState } from "@/lib/finance/market-compare";
@@ -425,7 +425,8 @@ export function NetAssetSummaryBox({
 }) {
   // Hero·총액은 전액 표기(formatPriceByMode) — 도넛 라벨·범례·막대는 폭 제약상 축약 유지
   const hasRightSide = totalAsset !== undefined && totalLiability !== undefined;
-  const change = hasHeldItems() ? null : changeProp; // 보류 중: 순자산만 남기고 증감·원인 줄 숨김(#534 M2)
+  // 보류 중(#534 M2)·구간 안에 복원/불러오기로 통째로 바꿈(#542): 순자산만 남기고 증감·원인 줄 숨김(C220)
+  const change = hasHeldItems() || changeProp?.replaced ? null : changeProp;
   const [causeOpen, setCauseOpen] = useState(false);
   const hasCause = !!change && !change.negligible && (!!change.sentence || change.estimated);
   // 가장 큰 원인 1줄(4.90 B) — 원인이 있으면 쉐브론 대신 이 줄이 펼침 입구. 원인 0개(예측만)는 현행 쉐브론 유지
@@ -736,6 +737,7 @@ interface HeaderChange {
   rangeLabel?: string;              // 비교 구간 "M/D → M/D"(S-4.33)
   records?: AttributionRecord[];    // 구간 내 반영 기록(입출금·매매·대출) 시간순(S-4.33)
   offsetTotal?: number;             // 내부 이동 상쇄 합(원) — 1만 이상이면 캡션(#103)
+  replaced?: boolean;               // 비교 시작 뒤에 복원·불러오기로 통째로 바꿈 → 증감·원인 줄 숨김(5.250 #542)
 }
 
 // 헤더 통합 등락: 끝점을 실시간 현재값(buildLiveAttributionCurr)으로 잡아 Hero 순자산과 기준 일치.
@@ -779,6 +781,7 @@ function useHeaderNetChange(): HeaderChange | null {
       offsetTotal: view.offsetTotal,
       rangeLabel: view.rangeLabel,
       records: view.records,
+      ...(hasReplacedSince(attr.windowFrom ?? attr.fromDate) ? { replaced: true } : {}),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previousVisitDate, todayStr, assetData, exchangeRates, snapshotVersion, dividendIds]);
