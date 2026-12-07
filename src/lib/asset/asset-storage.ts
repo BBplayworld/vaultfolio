@@ -248,41 +248,97 @@ function commitMainKey(
 // ① 현재 원문을 위험 보관에 남기고 ② 항목 단위 3자 병합(기준=이 탭이 본 원문, 내 것=저장하려는 값, 상대=현재 원문)으로 다른 탭의 변경을 살려 쓴다 —
 // 병합 없이 덮으면 다른 기기 변경을 되돌린 상태가 공유 버전 키로 이어진 push를 통과해 서버에 퍼질 수 있다. 확인창은 두지 않는다.
 let lastSeenMain: string | null = null;
+let lastSeenPhysical: string | null = null; // 실물 분리 키 원문도 같이 기억한다(saveAssetData가 함께 쓰는 키는 본 키·실물 키 둘뿐)
 let lastSeenStore: Storage | null = null; // 저장소 객체가 바뀌면(테스트의 가짜 저장소 교체) 기억을 버린다
-const seenMain = (): string | null => { try { if (lastSeenStore !== localStorage) { lastSeenStore = localStorage; lastSeenMain = null; } } catch { return null; } return lastSeenMain; };
-/** 이 탭이 지금 본 키 원문을 '본 것'으로 기록(상태를 저장소에서 다시 읽는 지점에서 호출) */
+const seenMain = (): string | null => { try { if (lastSeenStore !== localStorage) { lastSeenStore = localStorage; lastSeenMain = null; lastSeenPhysical = null; } } catch { return null; } return lastSeenMain; };
+/** 이 탭이 지금 본 키·실물 키 원문을 '본 것'으로 기록(상태를 저장소에서 다시 읽는 지점에서 호출) */
 export function markMainSeen(): void {
-  try { seenMain(); lastSeenMain = localStorage.getItem(STORAGE_KEYS.assetData); } catch { /* ignore */ }
+  try { seenMain(); lastSeenMain = localStorage.getItem(STORAGE_KEYS.assetData); lastSeenPhysical = localStorage.getItem(STORAGE_KEYS.physicalAssets); } catch { /* ignore */ }
 }
 
-/** 항목 id(연도별은 year)로 3자 병합 — 이 탭이 건드리지 않은 항목은 현재(다른 탭) 값을 따르고, 이 탭의 편집·신규·삭제는 유지, 다른 탭이 더한 항목은 살린다 */
-export function mergeOtherTabChanges(incoming: Record<string, unknown>, baseRaw: string, currentRaw: string): Record<string, unknown> {
-  let baseS: ReturnType<typeof splitAssetObject>, curS: ReturnType<typeof splitAssetObject>;
-  try { baseS = splitAssetObject(JSON.parse(baseRaw)); curS = splitAssetObject(JSON.parse(currentRaw)); } catch { return incoming; }
-  if (!baseS || !curS) return incoming;
-  const out: Record<string, unknown> = { ...incoming };
-  for (const col of COLLECTIONS) {
-    const inc = incoming[col];
-    if (!Array.isArray(inc)) continue;
-    const map = (list: unknown[]) => { const m = new Map<string, unknown>(); for (const it of list) { const k = pendingItemKey(col, it); if (k) m.set(k, it); } return m; };
-    const base = map(baseS.valid[col] as unknown[]);
-    const cur = map(curS.valid[col] as unknown[]);
-    const seen = new Set<string>();
-    const result: unknown[] = [];
-    for (const it of inc) {
-      const k = pendingItemKey(col, it);
-      if (!k) { result.push(it); continue; }
-      seen.add(k);
-      const b = base.get(k);
-      if (b !== undefined && JSON.stringify(b) === JSON.stringify(it)) {
-        const c = cur.get(k); // 이 탭이 건드리지 않음 → 다른 탭의 값(다른 탭이 지웠으면 지운 채로)
-        if (c !== undefined) result.push(c);
-      } else result.push(it);
-    }
-    for (const [k, c] of cur) if (!seen.has(k) && !base.has(k)) result.push(c); // 다른 탭이 새로 더한 항목
-    out[col] = result;
+/** 부모-자식 관계(저장 스키마의 참조 필드). 병합 결과에서 부모가 없어진 자식은 부모를 되살린다(고아 0) */
+const PARENT_LINKS: { child: (typeof COLLECTIONS)[number]; field: string; parent: (typeof COLLECTIONS)[number] }[] = [
+  { child: "transactions", field: "stockId", parent: "stocks" },
+  { child: "cashTransactions", field: "cashId", parent: "cash" },
+  { child: "loanTransactions", field: "loanId", parent: "loans" },
+  { child: "cryptoTransactions", field: "cryptoId", parent: "crypto" },
+  { child: "loans", field: "linkedRealEstateId", parent: "realEstate" },
+  { child: "loans", field: "linkedCashId", parent: "cash" },
+  { child: "loans", field: "linkedStockId", parent: "stocks" },
+];
+
+/** 한 목록의 3자 병합 — 이 탭이 건드리지 않은 항목은 현재(다른 탭) 값, 이 탭의 편집·신규·삭제는 유지, 다른 탭이 더한 항목은 살린다 */
+function mergeList(inc: unknown[], base: Map<string, unknown>, cur: Map<string, unknown>, keyOf: (it: unknown) => string | null): unknown[] {
+  const seen = new Set<string>();
+  const result: unknown[] = [];
+  for (const it of inc) {
+    const k = keyOf(it);
+    if (!k) { result.push(it); continue; }
+    seen.add(k);
+    const b = base.get(k);
+    if (b !== undefined && JSON.stringify(b) === JSON.stringify(it)) {
+      const c = cur.get(k); // 이 탭이 건드리지 않음 → 다른 탭의 값(다른 탭이 지웠으면 지운 채로)
+      if (c !== undefined) result.push(c);
+    } else result.push(it);
   }
-  return out;
+  for (const [k, c] of cur) if (!seen.has(k) && !base.has(k)) result.push(c); // 다른 탭이 새로 더한 항목
+  return result;
+}
+
+/**
+ * 낡은 탭 저장 병합 — 본 키(10개 컬렉션 + 닉네임)와 실물 분리 키를 항목 id 기준 3자 병합한다.
+ *  - 컬렉션·실물: mergeList. 닉네임: 이 탭이 안 바꿨으면 다른 탭 값.
+ *  - 고아 0(데이터 보존 우선): 병합 뒤 부모가 없어진 자식(거래·대출 연결)은 부모 항목을 되살린다(이 탭 값 → 현재 값 → 기준 값 순). 삭제 충돌에서는 삭제보다 보존을 택한다 — 의도한 삭제가 되살아날 수 있어도 직전 원문은 위험 보관에 이미 남아 있다.
+ *  - 보류(읽지 못한 항목)는 저장 때 현재 저장소 것이 다시 붙으므로 병합 대상이 아니다(부모 존재 판정에는 포함).
+ */
+export function mergeOtherTabChanges(
+  incoming: Record<string, unknown>, baseRaw: string | null, currentRaw: string | null,
+  physical?: { incoming: unknown[] | undefined; baseRaw: string | null; currentRaw: string | null },
+): { data: Record<string, unknown>; physical: unknown[] | undefined } {
+  const physIn = physical?.incoming;
+  let baseS: ReturnType<typeof splitAssetObject> = null, curS: ReturnType<typeof splitAssetObject> = null;
+  try { if (baseRaw && currentRaw) { baseS = splitAssetObject(JSON.parse(baseRaw)); curS = splitAssetObject(JSON.parse(currentRaw)); } } catch { /* 병합 불가 — 아래에서 원본 유지 */ }
+  const out: Record<string, unknown> = { ...incoming };
+  if (baseS && curS) {
+    const mapOf = (col: (typeof COLLECTIONS)[number], list: unknown[]) => { const m = new Map<string, unknown>(); for (const it of list) { const k = pendingItemKey(col, it); if (k) m.set(k, it); } return m; };
+    const baseMaps = {} as Record<string, Map<string, unknown>>, curMaps = {} as Record<string, Map<string, unknown>>;
+    for (const col of COLLECTIONS) {
+      baseMaps[col] = mapOf(col, baseS.valid[col] as unknown[]);
+      curMaps[col] = mapOf(col, curS.valid[col] as unknown[]);
+      const inc = incoming[col];
+      if (Array.isArray(inc)) out[col] = mergeList(inc, baseMaps[col], curMaps[col], (it) => pendingItemKey(col, it));
+    }
+    // 닉네임 — 이 탭이 안 바꿨으면 다른 탭 값
+    if (incoming.nickname === baseS.top.nickname && typeof curS.top.nickname === "string") out.nickname = curS.top.nickname;
+    // 고아 0 — 부모 되살리기
+    const heldKeys = new Set<string>();
+    for (const col of COLLECTIONS) for (const it of curS.pending[col] ?? []) { const k = pendingItemKey(col, it); if (k) heldKeys.add(`${col}:${k}`); }
+    for (const { child, field, parent } of PARENT_LINKS) {
+      const kids = out[child];
+      const parents = out[parent];
+      if (!Array.isArray(kids) || !Array.isArray(parents)) continue;
+      const have = new Set((parents as { id?: unknown }[]).map((p) => String(p.id)));
+      for (const kid of kids as Record<string, unknown>[]) {
+        const pid = kid[field];
+        if (typeof pid !== "string" || !pid || have.has(pid) || heldKeys.has(`${parent}:${pid}`)) continue;
+        const found = (mapOf(parent, incoming[parent] as unknown[]).get(pid)) ?? curMaps[parent].get(pid) ?? baseMaps[parent].get(pid);
+        if (found !== undefined) { (parents as unknown[]).push(found); have.add(pid); }
+      }
+    }
+  }
+  // 실물 분리 키
+  let physOut = physIn;
+  if (physIn && physical) {
+    try {
+      const parse = (raw: string | null) => (raw ? (JSON.parse(raw) as unknown) : null);
+      const b = parse(physical.baseRaw), c = parse(physical.currentRaw);
+      if (Array.isArray(b) && Array.isArray(c)) {
+        const m = (list: unknown[]) => { const mm = new Map<string, unknown>(); for (const it of list) { const id = (it as { id?: unknown } | null)?.id; if (typeof id === "string") mm.set(id, it); } return mm; };
+        physOut = mergeList(physIn, m(normalizePhysical(b)), m(normalizePhysical(c)), (it) => { const id = (it as { id?: unknown } | null)?.id; return typeof id === "string" ? id : null; });
+      }
+    } catch { /* 병합 불가 — 이 탭 값 유지(직전 원문은 위험 보관에 있다) */ }
+  }
+  return { data: out, physical: physOut };
 }
 
 export function saveAssetData(data: AssetData, opts: SaveOptions = {}): boolean {
@@ -292,14 +348,18 @@ export function saveAssetData(data: AssetData, opts: SaveOptions = {}): boolean 
     let validated = assetDataSchemaLoose.parse(rest);
     validated.lastUpdated = new Date().toISOString();
     const seen = seenMain();
+    let physicalToWrite = physical;
     if (!opts.pending && !opts.replace && seen !== null) {
       const current = localStorage.getItem(STORAGE_KEYS.assetData);
-      if (current && current !== seen) {
+      const currentPhys = localStorage.getItem(STORAGE_KEYS.physicalAssets);
+      if ((current && current !== seen) || currentPhys !== lastSeenPhysical) {
         preserveLocalRawBeforeReplace("risk"); // 실패해도 아래 병합이 다른 탭 변경을 살린다
-        validated = mergeOtherTabChanges(validated as unknown as Record<string, unknown>, seen, current) as unknown as typeof validated;
+        const merged = mergeOtherTabChanges(validated as unknown as Record<string, unknown>, seen, current, { incoming: physical, baseRaw: lastSeenPhysical, currentRaw: currentPhys });
+        validated = merged.data as unknown as typeof validated;
+        physicalToWrite = merged.physical as PhysicalAsset[] | undefined;
       }
     }
-    commitMainKey(() => validated, physical, opts);
+    commitMainKey(() => validated, physicalToWrite, opts);
     markMainSeen();
     return true;
   } catch (error) {
@@ -606,8 +666,11 @@ function pushArchive(r: LocalRaw, kind: ArchiveKind = "risk"): boolean {
   const sameExtras = (e: ArchiveEntry) => JSON.stringify(Object.entries(e.extras ?? {}).sort()) === JSON.stringify(Object.entries(r.extras).sort());
   const last = entries[entries.length - 1];
   if (last && last.main === r.main && last.physical === r.physical && sameExtras(last)) {
-    if (kind === "risk" && kindOf(last) === "routine") entries = [...entries.slice(0, -1), { ...last, kind: "risk" }]; // 같은 내용이 이제 의미 있는 교체의 보관본 — 고정 슬롯으로 승격
-    else return true; // 이미 같은 내용이 최신
+    if (kind === "risk" && kindOf(last) === "routine") {
+      entries = [...entries.slice(0, -1), { ...last, kind: "risk" }]; // 같은 내용이 이제 의미 있는 교체의 보관본 — 고정 슬롯으로 승격
+      let risks = entries.filter((e) => kindOf(e) === "risk").length;
+      while (risks > ARCHIVE_MAX) { const idx = entries.findIndex((e) => kindOf(e) === "risk"); entries = entries.filter((_, i) => i !== idx); risks--; } // 승격해도 risk 슬롯 상한 유지
+    } else return true; // 이미 같은 내용이 최신
     return writeArchive(entries);
   }
   const added: ArchiveEntry = { at: new Date().toISOString(), kind, main: r.main, physical: r.physical, ...(Object.keys(r.extras).length > 0 ? { extras: r.extras } : {}) };

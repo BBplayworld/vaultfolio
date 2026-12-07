@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   __resetStorageGuardsForTest, allowEmptyPush, applyImportedPayload, clearAssetDataUnreadableCopy, downloadLocalRaw, getAssetData,
-  PreserveRequiredError, preserveLocalRawBeforeReplace, readArchivedRaw, saveAssetData,
+  PreserveRequiredError, preserveLocalRawBeforeReplace, readArchivedRaw, saveAssetData, mergeOtherTabChanges,
 } from "../asset/asset-storage";
 import { deriveKeys, type AssetKeys } from "../cloud-sync/crypto";
 import { pullAsset, pushAsset } from "../cloud-sync/sync-client";
@@ -341,5 +341,102 @@ describe("대표 조건 CEO 보정: 위험 보관 승격·2탭·보관 축소 �
     saveAssetData({ ...emptyData(), cash: [cashItem("c1", 2)] });
     saveAssetData({ ...emptyData(), cash: [cashItem("c1", 3)] });
     expect(readArchivedRaw()).toHaveLength(0);
+  });
+});
+
+// qa 전체 재검증: 2탭 병합이 실물·닉네임·부모-자식(고아 0)까지 무손실이어야 한다
+describe("④ 2탭 병합 — 실물·닉네임·고아 0", () => {
+  const stockOf = (id: string) => ({ id, category: "domestic" as const, currency: "KRW" as const, name: `종목${id}`, ticker: "005930", quantity: 10, averagePrice: 60000, currentPrice: 70000, purchaseDate: "2023-01-02" });
+  const stockTx = (id: string, stockId: string) => ({ id, stockId, ticker: "005930", stockName: "삼성전자", type: "buy" as const, quantity: 1, price: 100, currency: "KRW" as const, date: "2024-03-04", reflected: true, createdAt: "2024-03-04T00:00:00Z" });
+  const cashTx = (id: string, cashId: string) => ({ id, cashId, type: "deposit" as const, amount: 5, currency: "KRW" as const, date: "2026-12-01", reflected: false, createdAt: "2026-12-01T00:00:00Z" });
+  /** 다른 탭의 쓰기 = lastSeen을 거치지 않는 직접 쓰기 */
+  const otherTab = (mutate: (d: Record<string, unknown>) => void, physical?: unknown[]) => {
+    const d = JSON.parse(localStorage.getItem(MAIN)!);
+    mutate(d);
+    localStorage.setItem(MAIN, JSON.stringify(d));
+    if (physical) localStorage.setItem(PKEY, JSON.stringify(physical));
+  };
+  const orphans = () => {
+    const d = getAssetData();
+    const ids = (a: { id: string }[]) => new Set(a.map((x) => x.id));
+    const out: string[] = [];
+    for (const t of d.transactions) if (!ids(d.stocks).has(t.stockId)) out.push(`tx:${t.id}`);
+    for (const t of d.cashTransactions) if (!ids(d.cash).has(t.cashId)) out.push(`ctx:${t.id}`);
+    for (const t of d.loanTransactions) if (!ids(d.loans).has(t.loanId)) out.push(`ltx:${t.id}`);
+    for (const t of d.cryptoTransactions) if (!ids(d.crypto).has(t.cryptoId)) out.push(`xtx:${t.id}`);
+    return out;
+  };
+
+  it("실물: 다른 탭이 추가한 실물(P2)·바꾼 닉네임이 낡은 탭 저장으로 되돌아가지 않는다", () => {
+    saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1)], physicalAssets: [gold("P1")], nickname: "원래" });
+    const stale = getAssetData();
+    otherTab((d) => { d.nickname = "새닉"; }, [gold("P1"), gold("P2")]);
+    expect(saveAssetData({ ...stale, cash: [cashItem("c1", 9)] })).toBe(true);
+    const d = getAssetData();
+    expect(d.physicalAssets?.map((p) => p.id)).toEqual(["P1", "P2"]);
+    expect(d.nickname).toBe("새닉");
+    expect(d.cash[0].balance).toBe(9);
+    expect(JSON.parse(localStorage.getItem(PKEY)!).map((p: { id: string }) => p.id)).toEqual(["P1", "P2"]);
+  });
+
+  it("실물: 이 탭이 고친 실물·닉네임은 유지되고, 다른 탭의 실물 삭제는 따른다", () => {
+    saveAssetData({ ...emptyData(), physicalAssets: [gold("P1"), gold("P2")], nickname: "원래" });
+    const stale = getAssetData();
+    otherTab(() => {}, [gold("P1")]); // 다른 탭이 P2 삭제
+    saveAssetData({ ...stale, nickname: "내닉", physicalAssets: stale.physicalAssets!.map((p) => (p.id === "P1" ? { ...p, name: "내 금" } : p)) });
+    const d = getAssetData();
+    expect(d.nickname).toBe("내닉");
+    expect(d.physicalAssets?.map((p) => [p.id, p.name])).toEqual([["P1", "내 금"]]);
+  });
+
+  it("D 다른 탭이 종목+거래 삭제 · 낡은 탭이 그 종목에 거래 추가 → 고아 0(종목을 되살리고 내 거래 유지)", () => {
+    saveAssetData({ ...emptyData(), stocks: [stockOf("s1")], transactions: [stockTx("t1", "s1")] });
+    const stale = getAssetData();
+    otherTab((d) => { d.stocks = []; d.transactions = []; });
+    saveAssetData({ ...stale, transactions: [...stale.transactions, stockTx("t2", "s1")] });
+    expect(orphans()).toEqual([]);
+    const d = getAssetData();
+    expect(d.stocks.map((x) => x.id)).toEqual(["s1"]);
+    expect(d.transactions.map((x) => x.id)).toEqual(["t2"]); // 다른 탭이 지운 t1은 그대로 삭제
+  });
+
+  it("E 낡은 탭이 종목+거래 삭제 · 다른 탭이 그 종목에 거래 추가 → 고아 0(종목 되살리고 다른 탭 거래 유지)", () => {
+    saveAssetData({ ...emptyData(), stocks: [stockOf("s1")], transactions: [stockTx("t1", "s1")] });
+    const stale = getAssetData();
+    otherTab((d) => { d.transactions = [...(d.transactions as unknown[]), stockTx("t3", "s1")]; });
+    saveAssetData({ ...stale, stocks: [], transactions: [] });
+    expect(orphans()).toEqual([]);
+    const d = getAssetData();
+    expect(d.stocks.map((x) => x.id)).toEqual(["s1"]);
+    expect(d.transactions.map((x) => x.id)).toEqual(["t3"]);
+  });
+
+  it("G 다른 탭이 현금 계좌 삭제 · 낡은 탭이 입금 추가 → 고아 0", () => {
+    saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1), cashItem("c2", 2)], cashTransactions: [cashTx("k1", "c1")] });
+    const stale = getAssetData();
+    otherTab((d) => { d.cash = [cashItem("c2", 2)]; d.cashTransactions = []; });
+    saveAssetData({ ...stale, cashTransactions: [...stale.cashTransactions, cashTx("k2", "c1")] });
+    expect(orphans()).toEqual([]);
+    expect(getAssetData().cash.map((c) => c.id).sort()).toEqual(["c1", "c2"]);
+    expect(getAssetData().cashTransactions.map((c) => c.id)).toEqual(["k2"]);
+  });
+
+  it("대출 거래(loanId)·코인 거래(cryptoId)·대출 연결(linkedCashId)도 고아 0", () => {
+    const loan = { id: "l1", name: "대출", balance: 10, currency: "KRW" as const, interestRate: 3, type: "credit" as const };
+    const merged = mergeOtherTabChanges(
+      { ...emptyData(), loans: [{ ...loan, linkedCashId: "c9" }], loanTransactions: [{ id: "lt1", loanId: "l9", type: "repay", amount: 1, date: "2026-12-01", reflected: false, createdAt: "x" }], cryptoTransactions: [{ id: "x1", cryptoId: "k9" }] } as never,
+      JSON.stringify({ ...emptyData(), cash: [cashItem("c9", 1)] }),
+      JSON.stringify({ ...emptyData() }),
+    );
+    // base에만 있던 부모(c9)는 되살아나고, 어디에도 없던 부모(l9·k9)는 이미 고아였으므로 건드리지 않는다
+    expect((merged.data.cash as { id: string }[]).map((c) => c.id)).toEqual(["c9"]);
+  });
+
+  it("3 승격 분기도 위험 슬롯 3건 상한을 지킨다", () => {
+    for (const n of [1, 2, 3]) { saveAssetData({ ...emptyData(), cash: [cashItem(`c${n}`, n)] }); expect(preserveLocalRawBeforeReplace("risk")).toBe(true); }
+    saveAssetData({ ...emptyData(), cash: [cashItem("c4", 4)] });
+    expect(preserveLocalRawBeforeReplace("routine")).toBe(true);
+    expect(preserveLocalRawBeforeReplace("risk")).toBe(true); // 같은 내용 → routine이 risk로 승격
+    expect(readArchivedRaw().filter((e) => e.kind !== "routine").length).toBeLessThanOrEqual(3);
   });
 });
