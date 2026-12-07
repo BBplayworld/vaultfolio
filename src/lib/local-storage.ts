@@ -52,6 +52,9 @@ export const STORAGE_KEYS = {
   // 현금 거래 분류 표시(#329 받은 배당 기록) — 이름표와 같은 이유로 점 구분. 값 { v:1, [현금 거래 id]: { kind, ticker?, stockName? } }.
   // 금액·날짜는 넣지 않는다(정본은 현금 거래). 읽기·쓰기는 lib/asset/cash-tx-tags.ts
   cashTxTags: "secretasset.cash_tx_tags",
+  // 본 키를 전체 읽지 못할 때(#534 5.247) 원문 보관본 — 점 구분이라 clearAssetData의 `secretasset_` 접두 삭제에 걸리지 않고
+  // 구버전 롤백에도 남는다. 값은 본 키 원문 그대로(손상 JSON 포함). 읽기·쓰기는 lib/asset/asset-pending.ts·asset-storage.ts. "모든 데이터 삭제"에서만 지운다
+  assetDataUnreadable: "secretasset.asset_data_unreadable",
 } as const;
 
 export const LEGACY_KEYS = {

@@ -3,7 +3,7 @@
 import { encryptShare, decryptShare } from "@/lib/asset/share-crypto";
 import { z } from "zod";
 import { kstTodayString } from "@/lib/asset/import-inherit";
-import { AssetData, assetDataSchema, physicalAssetSchema, type PhysicalAsset, AssetSnapshots, DailyArchive, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
+import { AssetData, assetDataSchema, physicalAssetSchema, PHYSICAL_ASSET_TYPES, type PhysicalAsset, AssetSnapshots, DailyArchive, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
 import { readDailyArchive, writeDailyArchive, mergeDailyArchives, archiveDailySnapshots } from "@/lib/asset/snapshot-archive";
 import { markBackedUp } from "@/lib/asset/backup-status";
 import { transactionSchema } from "@/types/transaction";
@@ -15,6 +15,10 @@ import { cryptoExchanges } from "@/config/asset-options";
 import { pruneMonthlySnapshots } from "@/lib/report/settlement";
 import { applyIncomingStockLabels, readStockLabelsForExport } from "@/lib/asset/stock-labels";
 import { applyIncomingCashTxTags, readCashTxTagsForExport } from "@/lib/asset/cash-tx-tags";
+import {
+  attachPending, getHeldCount, getHeldIds, mergePending, pendingKeys, pendingTotal, readMain,
+  splitAssetObject, stockSchemaLoose, yearKey, type PendingItems,
+} from "@/lib/asset/asset-pending";
 
 // 구버전 스크린샷 임포트가 저장한 영문 거래소 값("upbit") → 한글 라벨("업비트") 매핑
 // (수동 입력·신규 임포트는 한글 라벨을 저장하므로, 옛 영문 값만 정규화하여 통일)
@@ -23,28 +27,6 @@ const CRYPTO_EXCHANGE_VALUE_TO_LABEL: Record<string, string> = Object.fromEntrie
 );
 export { STORAGE_KEYS, migrateStorageKeys } from "@/lib/local-storage";
 export const DEFAULT_EXCHANGE_RATE = 1380;
-
-// 읽기 전용 완화 스키마 — superRefine 없이 ticker 빈 값 허용 (스크린샷 가져오기 경로 대응)
-const stockSchemaLoose = z.object({
-  id: z.string(),
-  category: z.enum(["domestic", "foreign", "irp", "isa", "pension", "unlisted"]),
-  name: z.string(),
-  ticker: z.string().optional().default(""),
-  quantity: z.number(),
-  averagePrice: z.number(),
-  currentPrice: z.number(),
-  currency: z.enum(["KRW", "USD", "JPY"]).default("KRW"),
-  purchaseDate: z.string(),
-  description: z.string().optional().default(""),
-  baseDate: z.string().optional(),
-  purchaseExchangeRate: z.number().optional(),
-  broker: z.string().optional(),
-  inactiveStatus: z.enum(["delisted", "halted"]).optional(),
-  inactiveReason: z.string().optional(),
-  inactiveCheckedAt: z.string().optional(),
-  positionSource: z.enum(["manual", "computed"]).optional(),
-  positionEffectiveDate: z.string().optional(),
-});
 
 const assetDataSchemaLoose = assetDataSchema.omit({ stocks: true }).extend({
   stocks: z.array(stockSchemaLoose).default([]),
@@ -68,8 +50,12 @@ const EMPTY_ASSET_DATA: AssetData = {
 };
 
 /** 6개 카테고리(부동산·주식·코인·현금·대출·실물) 중 1건이라도 있으면 true. 배열 존재 전제(실물은 undefined 허용) — 원본 JSON은 정규화 후 호출 */
-export function hasAnyAssets(d: Pick<AssetData, "realEstate" | "stocks" | "crypto" | "cash" | "loans"> & { physicalAssets?: unknown[] }): boolean {
-  return d.realEstate.length + d.stocks.length + d.crypto.length + d.cash.length + d.loans.length + (d.physicalAssets?.length ?? 0) > 0;
+export function hasAnyAssets(
+  d: Pick<AssetData, "realEstate" | "stocks" | "crypto" | "cash" | "loans"> & { physicalAssets?: unknown[] },
+  heldCount: number = getHeldCount(),
+): boolean {
+  // 보류 항목(읽지 못해 원문으로 보관 중인 항목)·전체 읽기 실패도 '자산 있음'으로 본다(G2) — 빈 화면·웰컴·첫 사용자 흐름으로 빠지지 않게
+  return d.realEstate.length + d.stocks.length + d.crypto.length + d.cash.length + d.loans.length + (d.physicalAssets?.length ?? 0) + heldCount > 0;
 }
 
 // ─── 실물 자산 분리 키(#58) ─────────────────────────────────────────────────
@@ -106,7 +92,30 @@ export function readPhysicalAssets(): PhysicalAsset[] | undefined {
 /** 분리 키 쓰기(undefined면 무변경). 실패 시 throw — 호출한 저장 함수가 false로 처리 */
 function writePhysicalAssets(arr: PhysicalAsset[] | undefined): void {
   if (arr === undefined) return;
-  localStorage.setItem(STORAGE_KEYS.physicalAssets, JSON.stringify(normalizePhysical(arr)));
+  const next = normalizePhysical(arr);
+  // C10(#534): 읽기는 모르는 type을 other(기타)로 보여 주되, 쓸 때는 저장소의 원래 type 문자열을 지킨다 —
+  // 사용자가 type을 바꾸지 않은 항목(메모리 값이 other)이 신버전이 쓴 type을 잃지 않게 한다. 표시는 현행 그대로.
+  const unknownTypes = readUnknownPhysicalTypes();
+  const out = unknownTypes.size === 0
+    ? next
+    : next.map((p) => (p.type === "other" && unknownTypes.has(p.id) ? ({ ...p, type: unknownTypes.get(p.id) } as PhysicalAsset) : p));
+  localStorage.setItem(STORAGE_KEYS.physicalAssets, JSON.stringify(out));
+}
+
+/** 분리 키 원문에서 '이 버전이 모르는 type 문자열'을 가진 항목의 id → type */
+function readUnknownPhysicalTypes(): Map<string, string> {
+  const out = new Map<string, string>();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.physicalAssets);
+    if (!raw) return out;
+    const v = JSON.parse(raw);
+    if (!Array.isArray(v)) return out;
+    for (const item of v) {
+      const o = item as { id?: unknown; type?: unknown } | null;
+      if (o && typeof o.id === "string" && typeof o.type === "string" && !(PHYSICAL_ASSET_TYPES as readonly string[]).includes(o.type)) out.set(o.id, o.type);
+    }
+  } catch { /* 읽을 수 없으면 보존 대상 없음 */ }
+  return out;
 }
 
 /** 분리 키 명시 삭제 — 모든 데이터 삭제·공유 반영·데모 주입 등 "교체" 의미의 경로 전용 */
@@ -121,49 +130,63 @@ function splitPhysical<T extends { physicalAssets?: unknown }>(data: T): { rest:
   return { rest, physical: physicalAssets as PhysicalAsset[] | undefined };
 }
 
+/** 본 키에 원문 문자열을 쓴다 — getAssetData 안의 하위 호환 이관 전용(원문 전체 재기록이라 보류 항목도 그대로). 읽기 전용 상태에서는 부르지 않는다 */
+function setMainKeyRaw(json: string): void {
+  localStorage.setItem(STORAGE_KEYS.assetData, json);
+}
+
+/**
+ * 본 키 읽기(#534) — 항목 단위로 나눠 통과한 항목만 돌려준다. 읽지 못한 항목(보류)은 저장소에 원문으로 남고
+ * saveAssetData가 쓸 때마다 다시 붙는다. 전체를 읽을 수 없으면(unreadable) 빈 데이터를 돌려주되 저장·동기화는 막힌다(getAssetReadStatus).
+ * 반환 타입은 그대로라 호출처는 그대로다.
+ */
 export function getAssetData(): AssetData {
   if (typeof window === "undefined") return EMPTY_ASSET_DATA;
   try {
-    const data = localStorage.getItem(STORAGE_KEYS.assetData);
-    let parsed: any;
-    if (!data) {
-      parsed = { ...EMPTY_ASSET_DATA };
-    } else {
-      parsed = JSON.parse(data);
+    const main = readMain();
+    if (main.status === "unreadable") {
+      console.error("Failed to load asset data: 읽기 전용(원문 보관 중)", main.reason);
+      return EMPTY_ASSET_DATA;
     }
+    const valid = main.valid;
+    let nickname = main.top.nickname;
 
-    // 하위 호환 마이그레이션: 기존 secretasset_nickname 단독 키가 존재하고, parsed.nickname이 없거나 비어있는 경우
+    // 하위 호환 마이그레이션: 기존 secretasset_nickname 단독 키가 존재하고, nickname이 없거나 비어있는 경우
     const legacyNickname = localStorage.getItem(STORAGE_KEYS.nickname);
-    if (legacyNickname && !parsed.nickname) {
-      parsed.nickname = legacyNickname;
+    const needNickname = !!legacyNickname && !nickname;
+
+    // 하위 호환 마이그레이션: 구버전 스크린샷 임포트가 저장한 영문 거래소 값 → 한글 라벨 정규화
+    const fixExchange = (c: unknown): boolean => {
+      const o = c as { exchange?: unknown } | null;
+      if (!o || typeof o.exchange !== "string" || !o.exchange) return false;
+      const label = CRYPTO_EXCHANGE_VALUE_TO_LABEL[o.exchange];
+      return !!label && label !== o.exchange;
+    };
+    const needExchange = [...(valid.crypto as unknown[]), ...(main.pending.crypto ?? [])].some(fixExchange);
+
+    if (needNickname || needExchange) {
+      // 원문 전체를 고쳐 다시 쓴다(보류 항목 포함, 무손실). 키가 없으면(empty) 빈 데이터 골격에 닉네임만 얹는다(종전 동작)
+      const parsed: any = main.status === "ok" ? JSON.parse(main.raw) : { ...EMPTY_ASSET_DATA };
+      if (needNickname) {
+        parsed.nickname = legacyNickname;
+        nickname = legacyNickname as string;
+      }
+      if (needExchange && Array.isArray(parsed.crypto)) {
+        for (const c of parsed.crypto) {
+          if (fixExchange(c)) c.exchange = CRYPTO_EXCHANGE_VALUE_TO_LABEL[c.exchange];
+        }
+        for (const c of valid.crypto as { exchange?: string }[]) {
+          if (fixExchange(c)) c.exchange = CRYPTO_EXCHANGE_VALUE_TO_LABEL[c.exchange as string];
+        }
+      }
       try {
-        localStorage.setItem(STORAGE_KEYS.assetData, JSON.stringify(parsed));
-        localStorage.removeItem(STORAGE_KEYS.nickname);
+        setMainKeyRaw(JSON.stringify(parsed));
+        if (needNickname) localStorage.removeItem(STORAGE_KEYS.nickname);
       } catch { /* ignore */ }
     }
 
-    // 하위 호환 마이그레이션: 구버전 스크린샷 임포트가 저장한 영문 거래소 값 → 한글 라벨 정규화
-    if (Array.isArray(parsed.crypto)) {
-      let changed = false;
-      for (const c of parsed.crypto) {
-        if (c && typeof c.exchange === "string" && c.exchange) {
-          const label = CRYPTO_EXCHANGE_VALUE_TO_LABEL[c.exchange];
-          if (label && label !== c.exchange) {
-            c.exchange = label;
-            changed = true;
-          }
-        }
-      }
-      if (changed) {
-        try {
-          localStorage.setItem(STORAGE_KEYS.assetData, JSON.stringify(parsed));
-        } catch { /* ignore */ }
-      }
-    }
-
     // 본 키에 (구버전·오염으로) physicalAssets가 있어도 분리 키가 정본 — 본 키 값은 무시
-    const { rest } = splitPhysical(parsed);
-    const base = assetDataSchemaLoose.parse(rest) as AssetData;
+    const base = { ...valid, lastUpdated: main.top.lastUpdated, nickname } as unknown as AssetData;
     const physical = readPhysicalAssets();
     return physical === undefined ? base : { ...base, physicalAssets: physical };
   } catch (error) {
@@ -172,14 +195,50 @@ export function getAssetData(): AssetData {
   }
 }
 
-export function saveAssetData(data: AssetData): boolean {
+/** 읽기 상태 — 정상 / 보류 N건 / 전체 읽기 실패(읽기 전용). 안내(S1·S2)와 저장·동기화 차단의 단일 출처 */
+export function getAssetReadStatus(): { status: "ok" | "unreadable"; pendingCount: number } {
+  const r = readMain();
+  return r.status === "unreadable" ? { status: "unreadable", pendingCount: 0 } : { status: "ok", pendingCount: r.pendingCount };
+}
+
+/** 지금 보류 중인 항목 원문(컬렉션별). 전체 읽기 실패·보류 없음이면 빈 객체 */
+export function readPendingItems(): PendingItems {
+  const r = readMain();
+  return r.status === "ok" ? r.pending : {};
+}
+
+export { getHeldIds, getHeldCount, isAssetDataUnreadable, getPendingCount } from "@/lib/asset/asset-pending";
+
+// ─── 본 키 쓰기 정본(G1) — 본 키(secretasset_asset_data)의 쓰기는 이 헬퍼 한 곳을 거친다 ──────────
+// (getAssetData의 이관 2곳은 원문 전체 재기록, one-time-migrations의 고아 거래 정리는 원문 전체 재기록으로 무손실 — grep 테스트가 호출처 목록을 단정한다)
+interface SaveOptions {
+  /** pull·가져오기가 들고 온 보류 원문 — 주면 저장소의 현재 보류 대신 이것을 붙인다(clearAssetData가 본 키까지 지운 뒤 저장하므로) */
+  pending?: PendingItems;
+  /** 교체 의미(공유 반영·가져오기) — 읽기 전용 상태에서도 쓰되 현재 보류를 붙이지 않는다. **보관본 복사(preserveLocalRawBeforeReplace)가 끝난 뒤에만** 쓴다 */
+  replace?: boolean;
+}
+
+function commitMainKey(
+  build: (pending: PendingItems) => Record<string, unknown>,
+  physical: PhysicalAsset[] | undefined,
+  { pending, replace }: SaveOptions = {},
+): void {
+  const main = readMain();
+  // 전체 읽기 실패 = 읽기 전용: 본 키 원문을 지키려고 쓰기를 거부한다(교체 의미일 때만 예외)
+  if (main.status === "unreadable" && !replace) throw new Error("읽기 전용 상태(원문 보관 중)라 저장하지 않았어요");
+  const held: PendingItems = pending ?? (replace || main.status !== "ok" ? {} : main.pending);
+  const payload = build(held);
+  writePhysicalAssets(physical); // 분리 키 먼저 → 본 키 (실패하면 본 키는 그대로)
+  setMainKeyRaw(JSON.stringify(pendingTotal(held) > 0 ? attachPending(payload, held) : payload));
+}
+
+export function saveAssetData(data: AssetData, opts: SaveOptions = {}): boolean {
   if (typeof window === "undefined") return false;
   try {
     const { rest, physical } = splitPhysical(data);
     const validated = assetDataSchemaLoose.parse(rest);
     validated.lastUpdated = new Date().toISOString();
-    writePhysicalAssets(physical); // 분리 키 먼저 → 본 키 (실패하면 본 키는 그대로)
-    localStorage.setItem(STORAGE_KEYS.assetData, JSON.stringify(validated));
+    commitMainKey(() => validated, physical, opts);
     return true;
   } catch (error) {
     console.error("Failed to save asset data:", error);
@@ -207,7 +266,8 @@ export function collectSnapshotsFromStorage(): AssetSnapshots {
 
 // 내보내기·클라우드 동기화 공용 페이로드 빌더 (assetData + 스냅샷 + 옵션 + 닉네임)
 export function buildExportPayload(): Record<string, unknown> {
-  const assetData = getAssetData();
+  // 보류 항목(읽지 못한 항목)의 원문도 함께 싣는다(C3) — 다른 기기·백업 파일에서 최신 버전이 다시 읽을 수 있게 한다
+  const assetData = attachPending(getAssetData(), readPendingItems());
   const snapshots = collectSnapshotsFromStorage();
   const hasSnapshots = snapshots.daily.length > 0 || snapshots.monthly.length > 0;
   const profitBasis = getProfitBasis();
@@ -237,6 +297,7 @@ export function isExportDataStale(currentData: AssetData): boolean {
 // currentData(화면 state)를 넘기면 저장소와 어긋날 때 내보내기를 **중단**하고 false를 반환한다.
 // 넘기지 않으면 검사 없이 기존 동작 그대로.
 export function exportAssetData(currentData?: AssetData): boolean {
+  if (readMain().status === "unreadable") return false; // 읽기 전용 — 빈 데이터로 백업 파일이 만들어지면 좋은 백업을 덮어쓴 것처럼 보인다(원문은 downloadLocalRaw)
   if (currentData && isExportDataStale(currentData)) return false;
   const payload = buildExportPayload();
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -254,11 +315,12 @@ export function exportAssetData(currentData?: AssetData): boolean {
 
 // 동기화 병합 기준점의 항목 키 — `yearlyNetAssets`만 id가 없어 year를 키로 쓴다.
 // collectAssetIds와 mergeById가 **같은 규칙**을 써야 판별이 성립하므로 여기 단일 출처로 둔다.
-const yearKey = (year: number) => `year:${year}`;
 
 // 병합 기준점용 전체 항목 키 수집 — push/pull 성공 시 "지금 서버와 맞춰진 항목"으로 기록된다.
-export function collectAssetIds(data: AssetData): string[] {
+export function collectAssetIds(data: AssetData, extraKeys: Iterable<string> = []): string[] {
+  // extraKeys: 보류 항목의 키(getHeldIds) — payload에 실리는 항목은 기준점에도 들어가야 원격 삭제를 구분할 수 있다
   return [
+    ...extraKeys,
     ...data.realEstate.map((i) => i.id),
     ...data.stocks.map((i) => i.id),
     ...data.crypto.map((i) => i.id),
@@ -403,22 +465,146 @@ export function mergeDailySnapshots(local: unknown[], incoming: unknown[], nowMs
   return { merged: all.filter((s) => s.date >= cutoff), expired: all.filter((s) => s.date < cutoff) };
 }
 
+/** 원격 payload를 적용하면 이 기기 자산이 전부 사라지는 pull — 자동 반영하지 않고 사용자가 확인한다(조건 P, S5) */
+export class PullWipeConfirmError extends Error {
+  constructor() { super("다른 기기에서 자산이 모두 지워진 상태로 왔어요"); this.name = "PullWipeConfirmError"; }
+}
+/** 교체 전에 이 기기 원문을 보관하지 못했다(G5) — 원문 파일을 내려받은 뒤에만 교체할 수 있다(S6) */
+export class PreserveRequiredError extends Error {
+  constructor() { super("보관본을 만들지 못했어요"); this.name = "PreserveRequiredError"; }
+}
+
+// ─── 교체 전 원문 보관(C5·C9·G5) ────────────────────────────────────────────
+let rawDownloadedFor: string | null = null; // 사용자가 파일로 내려받은 본 키 원문 — 보관본 복사가 안 될 때의 유일한 대안
+
+/**
+ * 교체(가져오기·공유 반영·pull 비움 확인) 직전에 본 키 원문을 보관본 키에 복사한다. 본 키가 없으면 보관할 것이 없어 true.
+ * 복사에 실패하면(QuotaExceeded 등) 사용자가 같은 원문을 파일로 내려받았을 때만 true — 보존본 없이 교체하는 경로는 0이다.
+ */
+export function preserveLocalRawBeforeReplace(): boolean {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.assetData);
+    if (!raw) return true;
+    if (localStorage.getItem(STORAGE_KEYS.assetDataUnreadable) === raw) return true;
+    try {
+      localStorage.setItem(STORAGE_KEYS.assetDataUnreadable, raw);
+      return true;
+    } catch {
+      return rawDownloadedFor === raw;
+    }
+  } catch {
+    return false;
+  }
+}
+
+/** 교체 전에 보관이 필요한 상태인가 — 전체 읽기 실패이거나 보류 항목이 있을 때 */
+export function localNeedsPreserve(): boolean {
+  const r = readMain();
+  return r.status === "unreadable" || (r.status === "ok" && r.pendingCount > 0);
+}
+
+/** S6 — 본 키 원문을 그대로 파일로 내려받는다(손상 JSON이어도 원문 그대로). 성공하면 이 원문의 교체를 허용한다 */
+export function downloadLocalRaw(): boolean {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.assetData);
+    if (!raw) return true;
+    const blob = new Blob([raw], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `secretasset-raw-${kstTodayString()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    rawDownloadedFor = raw;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 스냅샷·올해 자동 기록 쓰기 보호(C8, G3) — 보류가 1건 이상이거나 전체 읽기 실패이면 true.
+ * 보류 항목은 계산에서 빠지므로 그 상태의 순자산을 일별·월별·연도별 기록에 새기면 부분 합계가 과거에 남고 동기화로 퍼진다.
+ */
+export function shouldSkipSnapshotWrites(): boolean {
+  const r = readMain();
+  return r.status === "unreadable" || (r.status === "ok" && r.pendingCount > 0);
+}
+
+/** "모든 데이터 삭제"·자산을 모두 직접 지운 편집 — 이번 실행에서는 비어 있는 payload의 push를 허용한다(차단 (b)의 예외) */
+let emptyPushAllowed = false;
+export function allowEmptyPush(): void { emptyPushAllowed = true; }
+/** 테스트 전용 */
+export function __resetStorageGuardsForTest(): void { emptyPushAllowed = false; rawDownloadedFor = null; }
+
+/** "모든 데이터 삭제"에서 보관본 키를 함께 지운다(이 키는 clearAssetData의 접두 삭제 밖) */
+export function clearAssetDataUnreadableCopy(): void {
+  try { localStorage.removeItem(STORAGE_KEYS.assetDataUnreadable); } catch { /* ignore */ }
+  rawDownloadedFor = null;
+}
+
+/**
+ * push 차단 판정(C6, 런타임 가드 — 서버 무변경). 차단 사유 또는 null.
+ *  (a) 전체 읽기 실패  (b) 유효+보류 키가 0인데 기준점(syncedIds)이 비어 있지 않고 이번 실행에 의도된 비움이 없음
+ */
+export function pushBlockReason(syncedIds: ReadonlySet<string> | null): "unreadable" | "empty" | null {
+  const main = readMain();
+  if (main.status === "unreadable") return "unreadable";
+  if (emptyPushAllowed) return null;
+  if (syncedIds && syncedIds.size > 0) {
+    const ids = collectAssetIds(getAssetData(), pendingKeys(main.status === "ok" ? main.pending : {}));
+    const idLessPending = main.status === "ok" ? pendingTotal(main.pending) : 0;
+    if (ids.length === 0 && idLessPending === 0) return "empty";
+  }
+  return null;
+}
+
 export function applyImportedPayload(
   parsed: unknown,
-  { keepLocalSnapshots = false, syncedIds, mergeStockLabels = false }: { keepLocalSnapshots?: boolean; syncedIds?: Set<string> | null; mergeStockLabels?: boolean } = {},
+  { keepLocalSnapshots = false, syncedIds, mergeStockLabels = false, confirmWipe = false }: { keepLocalSnapshots?: boolean; syncedIds?: Set<string> | null; mergeStockLabels?: boolean; confirmWipe?: boolean } = {},
 ): { assetData: AssetData; snapshotRestored: boolean; mergedAdditions: boolean; remoteIds: string[]; physicalKept: boolean; stockLabelsRepush: boolean; cashTxTagsRepush: boolean } {
   const p = (parsed ?? {}) as Record<string, unknown>;
   // 1단계: 메모리에서 파싱·검증 완료 (실패 시 기존 데이터 유지)
+  // 항목 단위로 나눈다(C1) — 이 버전이 읽지 못하는 항목은 거부하지 않고 원문(보류)으로 들고 간다. 객체가 아니거나 배열 필드가 배열이 아니면 거부(throw)
   const rawAsset = (p.assetData ?? p) as unknown;
-  let validated = assetDataSchema.parse(rawAsset);
-  const remoteIds = collectAssetIds(validated); // 병합 전에 캡처 — 기준점 갱신용
+  const split = splitAssetObject(rawAsset);
+  if (!split) throw new Error("자산 데이터 형식이 올바르지 않아요");
+  const incomingPhysical = (rawAsset as { physicalAssets?: unknown }).physicalAssets;
+  if (incomingPhysical !== undefined && !Array.isArray(incomingPhysical)) throw new Error("자산 데이터 형식이 올바르지 않아요");
+  let validated: AssetData = {
+    ...(split.valid as unknown as Omit<AssetData, "lastUpdated" | "nickname" | "physicalAssets">),
+    ...(incomingPhysical !== undefined ? { physicalAssets: normalizePhysical(incomingPhysical) } : {}),
+    lastUpdated: split.top.lastUpdated,
+    nickname: split.top.nickname,
+  };
+  let pendingToKeep: PendingItems = split.pending;
+  const remoteIds = collectAssetIds(validated, pendingKeys(split.pending)); // 병합 전에 캡처 — 기준점 갱신용
   let mergedAdditions = false;
+  const localMain = readMain(); // clearAssetData 전에 이 기기의 보류 원문을 확보한다
   if (syncedIds) {
     // clearAssetData 직전(아래)까지 다른 await가 없어, 이 읽기와 실제 덮어쓰기 사이의 창이
     // 최소화된다 — 그 사이 사용자가 저장한 편집만 여전히 놓칠 수 있다(범위 밖, 드문 경합).
     const reconciled = reconcileAdditiveMerge(getAssetData(), validated, syncedIds);
     validated = reconciled.data;
     mergedAdditions = reconciled.changed;
+    if (localMain.status === "ok" && localMain.pendingCount > 0) {
+      const remoteValidKeys = new Set(collectAssetIds({ ...validated, physicalAssets: undefined }));
+      const mergedPending = mergePending(localMain.pending, split.pending, remoteValidKeys, syncedIds);
+      pendingToKeep = mergedPending.pending;
+      if (mergedPending.kept > 0) mergedAdditions = true;
+    }
+    // 조건 P(C7): 이 기기 자산이 병합 뒤 한 건도 안 남으면(원격이 전부 지워진 상태로 옴) 자동 반영하지 않고 확인을 받는다
+    if (!confirmWipe && syncedIds.size > 0) {
+      const localHad = collectAssetIds(getAssetData(), getHeldIds()).length > 0 || (localMain.status === "ok" && pendingTotal(localMain.pending) > 0) || localMain.status === "unreadable";
+      const physicalAfter = validated.physicalAssets ?? readPhysicalAssets() ?? [];
+      const remaining = collectAssetIds({ ...validated, physicalAssets: physicalAfter }).length + pendingTotal(pendingToKeep);
+      if (localHad && remaining === 0) throw new PullWipeConfirmError();
+    }
+  }
+  // 교체 전 보관(C9·G5): 가져오기·공유 같은 교체이거나 비움 확인을 받은 pull은, 이 기기 본 키 원문을 보관본에 복사한 뒤에만 진행한다.
+  // (병합 pull은 보류 항목이 병합으로 유지되므로 불필요)
+  if (!syncedIds ? localNeedsPreserve() : confirmWipe) {
+    if (!preserveLocalRawBeforeReplace()) throw new PreserveRequiredError();
   }
 
   // 2단계: snapshots도 메모리에서 추출
@@ -442,8 +628,8 @@ export function applyImportedPayload(
   // 3단계: 모든 검증 통과 → 기존 데이터 전체 삭제 (동기 완료)
   clearAssetData();
 
-  // 4단계: 새 데이터 저장
-  saveAssetData(validated);
+  // 4단계: 새 데이터 저장 — 수신 보류 원문(+pull이면 병합된 로컬 보류)을 clear 전에 들고 있다가 저장 때 다시 붙인다
+  saveAssetData(validated, { pending: pendingToKeep });
   // 종가 기준 옵션 복원 (clearAssetData 이후이므로 여기서 기록)
   if (p.profitBasis === "kstAccessDay" || p.profitBasis === "sameBusinessDay") {
     setProfitBasis(p.profitBasis as ProfitBasis);
@@ -533,8 +719,7 @@ export function saveAssetDataRaw(data: AssetData): boolean {
   try {
     const { rest, physical } = splitPhysical(data);
     const payload = { ...rest, lastUpdated: new Date().toISOString() };
-    writePhysicalAssets(physical);
-    localStorage.setItem(STORAGE_KEYS.assetData, JSON.stringify(payload));
+    commitMainKey(() => payload, physical); // 보류 재부착은 saveAssetData와 같은 헬퍼(누락 시 보류 소실)
     return true;
   } catch {
     return false;

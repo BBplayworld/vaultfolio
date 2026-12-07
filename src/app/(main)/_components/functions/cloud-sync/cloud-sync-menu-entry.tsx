@@ -26,6 +26,7 @@ import { SyncQr } from "./sync-qr";
 import { ForgetConfirmDialog } from "./forget-confirm-dialog";
 import { SyncSetupAnimation } from "../../pwa/pwa-guide-illustrations";
 import { SYNC_MENU_SECURITY_DESC } from "@/config/security-copy";
+import { S3_BODY, S3_MENU_STATUS, S3_TITLE } from "@/lib/asset/storage-copy";
 
 function validatePassphrase(passphrase: string): { ok: boolean; message?: string } {
   if (!passphrase) {
@@ -111,7 +112,9 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
     track("sync_action", { method: "pull", result: r.status === "ok" ? "success" : r.status === "empty" ? "empty" : "error" });
     if (r.status === "ok") toast.success("클라우드에서 불러왔습니다.");
     else if (r.status === "empty") toast.info("클라우드에 저장된 금고가 없습니다.");
-    else toast.error(r.message);
+    else if (r.status === "blocked") toast.info(S3_TITLE); // 읽기 전용 — 자세한 안내는 S3·S2
+    else if (r.status === "error") toast.error(r.message);
+    // confirm-wipe(S5)·preserve-failed(S6)는 각 확인창이 안내한다
   };
 
   const doForget = () => {
@@ -248,10 +251,15 @@ export function CloudSyncMenuEntry({ open, onOpenChange }: Props) {
             <div className="rounded-md bg-primary/5 px-3 py-2 text-sm flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-foreground font-medium">
                 <RefreshCw className={`size-3.5 text-primary ${cs.syncing ? "animate-spin" : ""}`} />
-                자동 동기화 켜짐{cs.syncing ? " · 동기화 중…" : ""}
+                {cs.pausedReason ? S3_MENU_STATUS : `자동 동기화 켜짐${cs.syncing ? " · 동기화 중…" : ""}`}
               </span>
               <span className="text-muted-foreground tabular-nums whitespace-nowrap shrink-0 ml-2">{formatSyncedAt(cs.lastSyncedAt)}</span>
             </div>
+
+            {/* 기록 보호로 멈춘 이유(#534 S3) — 일시 중지일 때만 */}
+            {cs.pausedReason && (
+              <p data-testid="sync-paused-note" className="text-sm text-muted-foreground break-keep text-pretty">{S3_BODY}</p>
+            )}
 
             {/* 덮임 안내(#84) — 덮인 내 변경이 1건 이상일 때만. 라이브 영역은 항상 마운트 */}
             <div aria-live="polite">

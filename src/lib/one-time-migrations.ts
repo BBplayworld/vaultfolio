@@ -137,6 +137,12 @@ const MIGRATIONS: Migration[] = [
       if (!raw) return;
       let data: Record<string, unknown>;
       try { data = JSON.parse(raw); } catch { return; }
+      // #534(5.247): 본 키를 읽을 수 없는 모양(객체 아님·배열 필드가 배열 아님)이면 건드리지 않는다 — 그 상태에서 '존재하는 id'를 비어 있다고 보고
+      // 거래를 걸러 쓰면 원문이 손실된다. 완료 표시도 남기지 않아 읽을 수 있게 된 뒤 다시 돈다. id는 원문 기준이라 보류(읽지 못한) 자산도 '존재'로 본다(G2)
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("본 키를 읽을 수 없어 건너뜀");
+      for (const k of ["cash", "stocks", "loans", "cashTransactions", "transactions", "loanTransactions"]) {
+        if (data[k] !== undefined && !Array.isArray(data[k])) throw new Error("본 키를 읽을 수 없어 건너뜀");
+      }
 
       const idsOf = (key: string): Set<string> =>
         new Set((Array.isArray(data[key]) ? data[key] as { id: string }[] : []).map((item) => item.id));

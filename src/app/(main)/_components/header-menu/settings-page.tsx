@@ -29,7 +29,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { clearAssetData, clearPhysicalAssets, clearUserCaches, STORAGE_KEYS } from "@/lib/asset/asset-storage";
+import { allowEmptyPush, clearAssetData, clearAssetDataUnreadableCopy, clearPhysicalAssets, clearUserCaches, STORAGE_KEYS } from "@/lib/asset/asset-storage";
 import { clearStockLabels } from "@/lib/asset/stock-labels";
 import { clearCashTxTags } from "@/lib/asset/cash-tx-tags";
 import { clearBackupStatus, readLastBackupAt } from "@/lib/asset/backup-status";
@@ -147,7 +147,9 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
     // 동기화 연결을 먼저 해제(forget) → 빈 자산이 클라우드로 자동 push되어 백업이
     // 덮어써지는 것을 차단한다. 클라우드 금고 자체는 보존(다른 기기·재연결로 복구 가능).
     cs.forget();
+    allowEmptyPush(); // 사용자의 명시적 전체 삭제 — 이번 실행의 비어 있는 payload는 push 차단 대상이 아니다(#534)
     const success = clearAssetData();
+    clearAssetDataUnreadableCopy(); // 읽기 실패 원문 보관본(#534)은 접두 삭제 밖이라 전체 삭제에서만 함께 지운다
     clearPhysicalAssets(); // 분리 키(secretasset. 접두)는 clearAssetData에 걸리지 않으므로 명시 삭제
     clearStockLabels(); // 주식 이름표(#239)도 분리 키 — 전체 삭제에서만 함께 지운다
     clearCashTxTags(); // 현금 거래 분류 표시(#329)도 분리 키 — 전체 삭제에서 함께 지운다

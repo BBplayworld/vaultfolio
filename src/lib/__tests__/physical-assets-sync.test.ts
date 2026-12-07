@@ -1,6 +1,6 @@
 // #58 실물 자산 — A(신)/B(구, 4.53 로직 사본) 동기화 순환 하네스: push → pull → 저장 → push (spec 10절 4, 13절 24-①)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getAssetData, saveAssetData } from "../asset/asset-storage";
+import { __resetStorageGuardsForTest, allowEmptyPush, getAssetData, saveAssetData } from "../asset/asset-storage";
 import { decryptPayload, deriveKeys, encryptPayload, type AssetKeys } from "../cloud-sync/crypto";
 import { pullAsset, pushAsset } from "../cloud-sync/sync-client";
 import { getVersion, markSynced } from "../cloud-sync/sync-state";
@@ -56,6 +56,7 @@ beforeEach(async () => {
   keys = await deriveKeys("test-pass-123!", AID);
 });
 afterEach(() => {
+  __resetStorageGuardsForTest();
   vi.useRealTimers();
   delete g.window; delete g.localStorage; delete g.fetch;
 });
@@ -150,8 +151,12 @@ describe("A(신) / B(구) 순환", () => {
     await push("A");
     await pull("C");
     delPhys("A", "P1");
+    allowEmptyPush(); // 앱에서는 마지막 항목을 직접 지운 편집(saveData)이 이 예외를 연다(#534 push 차단 (b))
     await push("A");
-    await pull("C");
+    // #534 조건 P: 원격이 이 기기 자산을 전부 지우는 상태로 오면 자동 반영하지 않고 확인을 받는다 — 확인 뒤 [] 가 전파된다
+    expect((await pull("C")).status).toBe("confirm-wipe");
+    on("C");
+    expect((await pullAsset(AID, keys, { confirmWipe: true })).status).toBe("ok");
     expect(phys("C")).toEqual([]);
     // 키 없는 payload(구버전 B가 push) → 신버전 기기는 [] 그대로, 새 항목을 만들지 않음
     await oldPull();

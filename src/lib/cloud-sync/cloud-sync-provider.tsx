@@ -17,9 +17,11 @@ import { toast } from "sonner";
 import { useAssetData, ASSET_USER_EDIT_EVENT } from "@/contexts/asset-data-context";
 import { isPwaLocked, PWA_UNLOCKED_EVENT } from "@/lib/pwa/app-lock";
 import { NICKNAME_EVENT } from "@/hooks/use-nickname";
-import { getAssetData } from "@/lib/asset/asset-storage";
+import { getAssetData, isAssetDataUnreadable } from "@/lib/asset/asset-storage";
 import { persistNickname } from "@/hooks/use-nickname";
 import { track } from "@/lib/analytics/ga";
+import { usePreserveFailedStore } from "@/stores/preserve-failed-store";
+import { WipeConfirmDialog } from "@/app/(main)/_components/functions/cloud-sync/wipe-confirm-dialog";
 import {
   applyRevert, beginPull, beginPush, captureSnapshot, commitPull, commitPush, getBaseline, getEntries,
   refreshEntries, resetOverwriteGuard, setBaseline, setEntries, type OverwriteEntry,
@@ -56,6 +58,8 @@ interface CloudSyncContextValue {
   assetId: string | null;
   syncLink: string | null;
   syncing: boolean;
+  /** 기록 보호로 동기화를 잠시 멈춘 이유(#534 C6) — null이면 정상. 동기화 메뉴 '일시 중지'·S3 띠 기준 */
+  pausedReason: "unreadable" | "empty" | null;
   lastSyncedAt: string | null;
   pendingConnectAssetId: string | null;
   showConnectDialog: boolean;
@@ -118,6 +122,11 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [pendingConnectAssetId, setPendingConnectAssetId] = useState<string | null>(null);
   const [showConnectDialog, setShowConnectDialog] = useState(false);
+  // 기록 보호 일시 중지(#534 C6) / 다른 기기가 전부 비운 pull 확인(조건 P, S5)
+  const [pausedReason, setPausedReason] = useState<"unreadable" | "empty" | null>(null);
+  const [wipePrompt, setWipePrompt] = useState(false);
+  const declinedWipeVersionRef = useRef<number | null>(null); // 이번 실행에서 '이 기기 자산 유지'를 고른 원격 버전 — 같은 버전으로 확인창을 반복하지 않는다(판정은 매번 한다)
+  const wipeVersionRef = useRef<number | null>(null);
   // 사용자 편집 신호마다 증가 → 자동 push 효과 재실행 (닉네임은 assetData state를 바꾸지 않으므로 tick 필수)
   const [changeTick, setChangeTick] = useState(0);
   // 덮임 알림(#84) — 목록 정본은 overwrite-guard(메모리), 여기는 렌더용 미러
@@ -231,7 +240,13 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     const pushedSnap = beginPush(getAssetData()); // pushAsset이 payload를 만드는 시점과 같은 동기 구간의 사본
     const r = await pushAsset(aid, keys);
     busyRef.current = false; setSyncing(false);
+    if (r.status === "blocked") {
+      // 기록 보호(C6) — 서버 요청 없이 멈췄다. 동기화는 '일시 중지'로 두고 S3 띠가 안내한다(토스트 중복 없음)
+      setPausedReason(r.reason);
+      return r;
+    }
     if (r.status === "ok") {
+      setPausedReason(null);
       commitPush(pushedSnap);
       userEditRef.current = false;
       setLastSyncedAt(getLastSyncedAt());
@@ -288,6 +303,13 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     const beforeSnap = beginPull(getAssetData(), auto); // 기준이 없으면 null → 감지 안 함
     const r = await pullAsset(aid, keys);
     busyRef.current = false; setSyncing(false);
+    if (r.status === "blocked") { setPausedReason("unreadable"); return r; } // 이 기기 본 키를 읽지 못해 자동 반영을 막았다(C5)
+    if (r.status === "confirm-wipe") {
+      // 조건 P(C7): 원격이 이 기기 자산을 전부 지우는 상태 — 적용하지 않고 확인을 받는다(S5). 이미 유지를 고른 버전이면 묻지 않는다
+      if (declinedWipeVersionRef.current !== r.version) { wipeVersionRef.current = r.version; setWipePrompt(true); }
+      return r;
+    }
+    if (r.status === "preserve-failed") { usePreserveFailedStore.getState().show(); return r; }
     if (r.status === "ok") {
       runPushAfterRestoreFix();
       void initAndSync(getAssetData());
@@ -326,6 +348,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
   const autoPullIfNewer = useCallback(async ({ force = false } = {}): Promise<PullResult | null> => {
     const keys = keysRef.current, aid = assetIdRef.current;
     if (!keys || !aid || busyRef.current) return null;
+    if (isAssetDataUnreadable()) { setPausedReason("unreadable"); return null; } // 읽기 전용(#534 C5) — 자동 pull 금지
     if (isPwaLocked()) return null; // 앱잠금 해제 전에는 pull 금지(clearAssetData가 잠금 인증 삭제·잠금화면 우회 방지)
     // 디바운스 대기 중인 사용자 편집이 있으면 pull을 보류한다 — pull은 로컬을 통째로 덮어쓰면서
     // userEditRef까지 지우므로, 방금 한 편집이 push되지도 복구되지도 않고 소실된다.
@@ -378,7 +401,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     const keys = await deriveKeys(passphrase, aid);
     keysRef.current = keys;
     const r = await pushAsset(aid, keys); // 신규 금고 생성(TOFU)
-    if (r.status !== "ok") return { ok: false, message: r.status === "error" ? r.message : "생성 실패" };
+    if (r.status !== "ok") return { ok: false, message: r.status === "error" ? r.message : r.status === "blocked" ? "저장된 자산을 읽지 못해 동기화를 시작하지 않았어요. 앱을 새로고침해 주세요." : "생성 실패" };
     await arm(aid, keys, remember);
     return { ok: true, link: buildLink(aid) };
   }, [arm]);
@@ -395,8 +418,20 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     const r = await pullAsset(aid, keys, { merge });
     if (r.status === "error") { keysRef.current = null; return { ok: false, message: r.message }; }
     if (r.status === "empty") { keysRef.current = null; return { ok: false, message: "클라우드에 금고가 없습니다." }; }
+    if (r.status === "blocked") { keysRef.current = null; return { ok: false, message: "저장된 자산을 읽지 못해 동기화를 시작하지 않았어요. 앱을 새로고침해 주세요." }; }
+    if (r.status === "preserve-failed") {
+      keysRef.current = null;
+      usePreserveFailedStore.getState().show();
+      return { ok: false, message: "이 기기 자산의 보관본을 만들지 못했어요. 데이터를 내려받은 뒤 다시 시도해 주세요." };
+    }
+    if (r.status === "confirm-wipe") {
+      // 같은 금고에 다시 잠금 해제했는데 원격이 비어 있다 — 적용은 하지 않고 무장만 한다. 확인창(S5)에서 사용자가 정한다
+      wipeVersionRef.current = r.version;
+      setWipePrompt(true);
+    }
     await arm(aid, keys, remember);
     setBaseline(captureSnapshot(getAssetData())); // 방금 pull한 상태가 새 기준(이전 기준이 남아 있으면 오탐)
+    if (r.status !== "ok") return { ok: true }; // confirm-wipe — 적용 없이 무장만(초기 동기화·튜토리얼 건너뛰기 없음)
     // 외부 데이터로 연동된 기기는 튜토리얼 전체 스킵 (공유 경로 applySharedData와 동일)
     skipAllTutorialSteps();
     tutorialStore.getState().initTutorial();
@@ -474,13 +509,38 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     <CloudSyncContext.Provider
       value={{
         enabled, status, assetId: assetIdState, syncLink: assetIdState ? buildLink(assetIdState) : null,
-        syncing, lastSyncedAt, pendingConnectAssetId,
+        syncing, pausedReason, lastSyncedAt, pendingConnectAssetId,
         showConnectDialog, setShowConnectDialog,
         enableSync, unlock, connect, clearPendingConnect, pushNow, pullNow, forget,
         overwriteEntries, showOverwriteList, setShowOverwriteList, refreshOverwrites, revertOverwrites, dismissOverwrites,
       }}
     >
       {children}
+      {/* S5(조건 P) — 다른 기기에서 자산이 모두 비어 왔을 때 확인. 유지가 안전한 기본값 */}
+      <WipeConfirmDialog
+        open={wipePrompt}
+        onKeep={() => { declinedWipeVersionRef.current = wipeVersionRef.current; setWipePrompt(false); }}
+        onApply={() => {
+          setWipePrompt(false);
+          void (async () => {
+            // 보관본 복사는 pullAsset→applyImportedPayload가 교체 직전에 한다. 실패하면 preserve-failed → S6
+            const keys = keysRef.current, aid = assetIdRef.current;
+            if (!keys || !aid || busyRef.current) return;
+            busyRef.current = true; setSyncing(true);
+            const r = await pullAsset(aid, keys, { confirmWipe: true });
+            busyRef.current = false; setSyncing(false);
+            if (r.status === "ok") {
+              runPushAfterRestoreFix();
+              void initAndSync(getAssetData());
+              userEditRef.current = false;
+              setLastSyncedAt(getLastSyncedAt());
+              toast.info("다른 기기의 변경을 반영했습니다.");
+            } else if (r.status === "preserve-failed") {
+              usePreserveFailedStore.getState().show(() => setWipePrompt(true));
+            }
+          })();
+        }}
+      />
     </CloudSyncContext.Provider>
   );
 }
