@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { downloadLocalRaw } from "@/lib/asset/asset-storage";
-import { S6_ACTION, S6_BODY, S6_CLOSE, S6_TITLE } from "@/lib/asset/storage-copy";
+import { S6_ACTION, S6_BODY, S6_DOWNLOAD_FAIL, S6_CLOSE, S6_TITLE } from "@/lib/asset/storage-copy";
 import { usePreserveFailedStore } from "@/stores/preserve-failed-store";
 
 export function PreserveFailedHost() {
@@ -30,7 +30,7 @@ export function PreserveFailedHost() {
             className={buttonVariants({ variant: "brand", size: "lg" })}
             onClick={() => {
               const retry = usePreserveFailedStore.getState().retry;
-              if (!downloadLocalRaw()) { toast.error("데이터를 내려받지 못했어요."); return; }
+              if (!downloadLocalRaw()) { toast.error(S6_DOWNLOAD_FAIL); return; }
               close();
               retry?.();
             }}

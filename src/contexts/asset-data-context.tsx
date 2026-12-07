@@ -4,7 +4,7 @@ import { isValidFxRate, isValidExchangeResponse } from "@/lib/finance/fx-guard";
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { AssetData, RealEstate, PhysicalAsset, Stock, Crypto, Cash, Loan, YearlyNetAsset, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot, AssetSnapshots, SnapshotGrade, Transaction, CashTransaction, LoanTransaction, CryptoTransaction } from "@/types/asset";
 import { archiveDailySnapshots } from "@/lib/asset/snapshot-archive";
-import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, allowEmptyPush, collectAssetIds, shouldSkipSnapshotWrites, localNeedsPreserve, preserveLocalRawBeforeReplace, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
+import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, allowEmptyPush, collectAssetIds, shouldSkipSnapshotWrites, preserveLocalRawBeforeReplace, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
 import { clearCashTxTags, putDividendTag, removeCashTxTags, type CashTxDividendInput } from "@/lib/asset/cash-tx-tags";
 import { skipAllTutorialSteps } from "@/lib/local-storage";
 import { pinMismatchGoesInvalid } from "@/lib/share-pin-retry";
@@ -1146,7 +1146,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   // - 저장 → 즉시 toast → initAndSync 백그라운드 (주식 현재가 toast는 syncTodayStockPrices가 별도 표시)
   const applySharedData = useCallback((data: AssetData, snapshots?: AssetSnapshots, profitBasis?: ProfitBasis, nickname?: string) => {
     // 공유 반영은 교체 — 이 기기에 읽지 못하는 자산(보류)이나 읽기 전용 원문이 있으면 교체 전에 원문을 보관본에 복사한다(#534 C9). 못 하면 S6(내려받은 뒤 다시 시도)
-    if (localNeedsPreserve() && !preserveLocalRawBeforeReplace()) {
+    if (!preserveLocalRawBeforeReplace()) {
       usePreserveFailedStore.getState().show(() => applySharedData(data, snapshots, profitBasis, nickname));
       return;
     }

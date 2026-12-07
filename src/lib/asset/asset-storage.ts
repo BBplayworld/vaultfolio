@@ -474,24 +474,70 @@ export class PreserveRequiredError extends Error {
   constructor() { super("보관본을 만들지 못했어요"); this.name = "PreserveRequiredError"; }
 }
 
-// ─── 교체 전 원문 보관(C5·C9·G5) ────────────────────────────────────────────
-let rawDownloadedFor: string | null = null; // 사용자가 파일로 내려받은 본 키 원문 — 보관본 복사가 안 될 때의 유일한 대안
+// ─── 교체 전 원문 보관(C5·C9·G5, 5.247 qa F1·R1) ───────────────────────────
+// 보관 대상 = 본 키 원문 + 실물 분리 키(secretasset.physical_assets) 원문. 둘 다 보관본 없이 사라지는 경로는 0이다.
+//  - 롤링 보관 키 `secretasset.asset_data_archive`(새 키): 최근 ARCHIVE_MAX건의 { at, main, physical }. 같은 내용이 연속이면 쌓지 않는다
+//  - 용량: 합계 길이가 ARCHIVE_MAX_CHARS를 넘으면 오래된 것부터 버리고(최신 1건은 유지), 쓰기가 QuotaExceeded면 오래된 것을 더 버려 재시도한다
+//  - 그래도 못 쓰면 G5: 사용자가 같은 원문을 파일로 내려받았을 때만 교체 허용(downloadLocalRaw — 본 키 파일 + 실물이 있으면 실물 파일)
+//  - 본 키만 읽기 실패·보류 상태면 기존 보관본 키(assetDataUnreadable, 본 키 원문)에도 복사한다(최선 노력)
+const ARCHIVE_MAX = 3;
+const ARCHIVE_MAX_CHARS = 1_500_000;
+interface ArchiveEntry { at: string; main: string | null; physical: string | null }
+
+let rawDownloadedFor: string | null = null; // 사용자가 파일로 내려받은 원문 지문(본 키+실물) — 보관이 안 될 때의 유일한 대안
+const rawFingerprint = (main: string | null, physical: string | null) => `${main ?? ""}\u0000${physical ?? ""}`;
+
+function readArchive(): ArchiveEntry[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.assetDataArchive);
+    if (!raw) return [];
+    const v = JSON.parse(raw) as { entries?: unknown };
+    return Array.isArray(v.entries) ? (v.entries as ArchiveEntry[]).filter((e) => e && typeof e === "object") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** 롤링 보관 키에 현재 원문을 더한다. 쓰지 못하면 false */
+function pushArchive(main: string | null, physical: string | null): boolean {
+  const entries = readArchive();
+  const last = entries[entries.length - 1];
+  if (last && last.main === main && last.physical === physical) return true; // 이미 같은 내용이 최신
+  let next: ArchiveEntry[] = [...entries, { at: new Date().toISOString(), main, physical }].slice(-ARCHIVE_MAX);
+  const size = (list: ArchiveEntry[]) => list.reduce((n, e) => n + (e.main?.length ?? 0) + (e.physical?.length ?? 0), 0);
+  while (next.length > 1 && size(next) > ARCHIVE_MAX_CHARS) next = next.slice(1);
+  for (;;) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.assetDataArchive, JSON.stringify({ v: 1, entries: next }));
+      return true;
+    } catch {
+      if (next.length <= 1) return false;
+      next = next.slice(1);
+    }
+  }
+}
+
+/** 보관된 원문(최근 → 과거 순) — 복구·테스트용 */
+export function readArchivedRaw(): ArchiveEntry[] {
+  return readArchive().slice().reverse();
+}
 
 /**
- * 교체(가져오기·공유 반영·pull 비움 확인) 직전에 본 키 원문을 보관본 키에 복사한다. 본 키가 없으면 보관할 것이 없어 true.
- * 복사에 실패하면(QuotaExceeded 등) 사용자가 같은 원문을 파일로 내려받았을 때만 true — 보존본 없이 교체하는 경로는 0이다.
+ * 교체(가져오기·공유 반영·pull 비움 확인·pull 제거) 직전에 본 키·실물 원문을 보관한다. 둘 다 없으면 보관할 것이 없어 true.
+ * 보관에 실패하면(QuotaExceeded 등) 사용자가 같은 원문을 파일로 내려받았을 때만 true — 보존본 없이 교체하는 경로는 0이다.
  */
 export function preserveLocalRawBeforeReplace(): boolean {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.assetData);
-    if (!raw) return true;
-    if (localStorage.getItem(STORAGE_KEYS.assetDataUnreadable) === raw) return true;
-    try {
-      localStorage.setItem(STORAGE_KEYS.assetDataUnreadable, raw);
-      return true;
-    } catch {
-      return rawDownloadedFor === raw;
+    const main = localStorage.getItem(STORAGE_KEYS.assetData) || null;
+    const physical = localStorage.getItem(STORAGE_KEYS.physicalAssets) || null;
+    if (!main && !physical) return true;
+    if (main && localNeedsPreserve()) {
+      try {
+        if (localStorage.getItem(STORAGE_KEYS.assetDataUnreadable) !== main) localStorage.setItem(STORAGE_KEYS.assetDataUnreadable, main);
+      } catch { /* 최선 노력 — 롤링 보관 또는 내려받기가 정본 */ }
     }
+    if (pushArchive(main, physical)) return true;
+    return rawDownloadedFor === rawFingerprint(main, physical);
   } catch {
     return false;
   }
@@ -503,19 +549,24 @@ export function localNeedsPreserve(): boolean {
   return r.status === "unreadable" || (r.status === "ok" && r.pendingCount > 0);
 }
 
-/** S6 — 본 키 원문을 그대로 파일로 내려받는다(손상 JSON이어도 원문 그대로). 성공하면 이 원문의 교체를 허용한다 */
+/** 원문 파일 내려받기 — 본 키 원문(손상 JSON이어도 그대로)과, 있으면 실물 원문을 각각 파일로. 성공하면 이 원문의 교체를 허용한다 */
 export function downloadLocalRaw(): boolean {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.assetData);
-    if (!raw) return true;
-    const blob = new Blob([raw], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `secretasset-raw-${kstTodayString()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    rawDownloadedFor = raw;
+    const main = localStorage.getItem(STORAGE_KEYS.assetData) || null;
+    const physical = localStorage.getItem(STORAGE_KEYS.physicalAssets) || null;
+    if (!main && !physical) return true;
+    const save = (text: string, name: string) => {
+      const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+    const day = kstTodayString();
+    if (main) save(main, `secretasset-raw-${day}.json`);
+    if (physical) save(physical, `secretasset-raw-physical-${day}.json`);
+    rawDownloadedFor = rawFingerprint(main, physical);
     return true;
   } catch {
     return false;
@@ -537,9 +588,9 @@ export function allowEmptyPush(): void { emptyPushAllowed = true; }
 /** 테스트 전용 */
 export function __resetStorageGuardsForTest(): void { emptyPushAllowed = false; rawDownloadedFor = null; }
 
-/** "모든 데이터 삭제"에서 보관본 키를 함께 지운다(이 키는 clearAssetData의 접두 삭제 밖) */
+/** "모든 데이터 삭제"에서 보관본 키(본 키 복사·롤링 보관)를 함께 지운다(이 키들은 clearAssetData의 접두 삭제 밖) */
 export function clearAssetDataUnreadableCopy(): void {
-  try { localStorage.removeItem(STORAGE_KEYS.assetDataUnreadable); } catch { /* ignore */ }
+  try { localStorage.removeItem(STORAGE_KEYS.assetDataUnreadable); localStorage.removeItem(STORAGE_KEYS.assetDataArchive); } catch { /* ignore */ }
   rawDownloadedFor = null;
 }
 
@@ -601,9 +652,17 @@ export function applyImportedPayload(
       if (localHad && remaining === 0) throw new PullWipeConfirmError();
     }
   }
-  // 교체 전 보관(C9·G5): 가져오기·공유 같은 교체이거나 비움 확인을 받은 pull은, 이 기기 본 키 원문을 보관본에 복사한 뒤에만 진행한다.
-  // (병합 pull은 보류 항목이 병합으로 유지되므로 불필요)
-  if (!syncedIds ? localNeedsPreserve() : confirmWipe) {
+  // 교체 전 보관(C9·G5·R1): 가져오기·공유 같은 교체, 비움 확인을 받은 pull, 그리고 pull이 이 기기 항목을 1건이라도 제거하는 경우
+  // (조용한 반영이어도) 본 키·실물 원문을 롤링 보관본에 남긴 뒤에만 진행한다. 보관·내려받기 모두 안 되면 교체하지 않는다.
+  let willRemove = false;
+  if (syncedIds && !confirmWipe) {
+    const finalKeys = new Set([
+      ...collectAssetIds({ ...validated, physicalAssets: validated.physicalAssets ?? readPhysicalAssets() ?? [] }),
+      ...pendingKeys(pendingToKeep),
+    ]);
+    willRemove = collectAssetIds(getAssetData(), getHeldIds()).some((k) => !finalKeys.has(k));
+  }
+  if (!syncedIds || confirmWipe || willRemove) {
     if (!preserveLocalRawBeforeReplace()) throw new PreserveRequiredError();
   }
 

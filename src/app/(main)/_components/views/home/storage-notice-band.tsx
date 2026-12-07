@@ -18,25 +18,28 @@ import { useCloudSync } from "@/lib/cloud-sync/cloud-sync-provider";
 const reload = () => window.location.reload();
 
 function Band({ testId, title, body, closable, onClose }: { testId: string; title: string; body: string; closable?: boolean; onClose?: () => void }) {
+  // 375px: 아이콘+본문 줄 아래에 버튼 줄(본문 폭 확보), sm 이상은 한 줄. X는 우상단 고정
   return (
     <section
       data-testid={testId}
       data-screenshot-hide
       role="status"
-      className="flex items-start gap-2 rounded-xl bg-card p-2.5 pl-3 dark:shadow-xs motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200"
+      className={`relative flex flex-col gap-2 rounded-xl bg-card p-2.5 pl-3 shadow-xs motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 sm:flex-row sm:items-center ${closable ? "pr-12" : ""}`}
     >
-      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand">
-        <ShieldCheck aria-hidden className="size-4" />
-      </span>
-      <div className="min-w-0 flex-1 break-keep text-pretty">
-        <p className="text-sm font-semibold text-foreground">{title}</p>
-        <p className="text-sm text-muted-foreground">{body}</p>
+      <div className="flex min-w-0 flex-1 items-start gap-2">
+        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand">
+          <ShieldCheck aria-hidden className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1 break-keep text-pretty">
+          <p className="text-sm font-semibold text-foreground">{title}</p>
+          <p className="text-sm text-muted-foreground">{body}</p>
+        </div>
       </div>
-      <Button variant="brand" size="sm" data-testid={`${testId}-reload`} className="h-10 shrink-0 whitespace-nowrap" onClick={reload}>
+      <Button variant="brand" size="sm" data-testid={`${testId}-reload`} className="h-10 shrink-0 self-start whitespace-nowrap max-sm:ml-9 sm:self-center" onClick={reload}>
         {testId === "storage-notice-s3" ? S3_ACTION : S1_ACTION}
       </Button>
       {closable && (
-        <Button variant="ghost" size="icon" data-testid={`${testId}-close`} aria-label={S1_CLOSE_LABEL} className="size-10 shrink-0" onClick={onClose}>
+        <Button variant="ghost" size="icon" data-testid={`${testId}-close`} aria-label={S1_CLOSE_LABEL} className="absolute right-1 top-1 size-10" onClick={onClose}>
           <X aria-hidden className="size-4" />
         </Button>
       )}

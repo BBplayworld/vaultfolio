@@ -1,3 +1,4 @@
+import { splitAssetObject } from "@/lib/asset/asset-pending";
 /**
  * 1회성 마이그레이션 모음
  *
@@ -144,6 +145,12 @@ const MIGRATIONS: Migration[] = [
         if (data[k] !== undefined && !Array.isArray(data[k])) throw new Error("본 키를 읽을 수 없어 건너뜀");
       }
 
+      // 이 버전이 읽지 못하는 항목(보류)은 판단 대상이 아니다 — 원문 그대로 둔다(#534 R5)
+      const split = splitAssetObject(data);
+      if (!split) throw new Error("본 키를 읽을 수 없어 건너뜀");
+      const pendingObjs = new Set<unknown>();
+      for (const col of Object.keys(split.pending)) for (const it of split.pending[col as keyof typeof split.pending] ?? []) pendingObjs.add(it);
+
       const idsOf = (key: string): Set<string> =>
         new Set((Array.isArray(data[key]) ? data[key] as { id: string }[] : []).map((item) => item.id));
       const cashIds = idsOf("cash");
@@ -154,7 +161,7 @@ const MIGRATIONS: Migration[] = [
       const prune = (key: string, refField: string, validIds: Set<string>) => {
         const list = data[key];
         if (!Array.isArray(list)) return;
-        const filtered = list.filter((t: Record<string, unknown>) => validIds.has(t[refField] as string));
+        const filtered = list.filter((t: Record<string, unknown>) => pendingObjs.has(t) || validIds.has(t[refField] as string));
         if (filtered.length !== list.length) { data[key] = filtered; changed = true; }
       };
       prune("cashTransactions", "cashId", cashIds);

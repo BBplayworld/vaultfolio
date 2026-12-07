@@ -55,6 +55,8 @@ export const STORAGE_KEYS = {
   // 본 키를 전체 읽지 못할 때(#534 5.247) 원문 보관본 — 점 구분이라 clearAssetData의 `secretasset_` 접두 삭제에 걸리지 않고
   // 구버전 롤백에도 남는다. 값은 본 키 원문 그대로(손상 JSON 포함). 읽기·쓰기는 lib/asset/asset-pending.ts·asset-storage.ts. "모든 데이터 삭제"에서만 지운다
   assetDataUnreadable: "secretasset.asset_data_unreadable",
+  // 교체·제거 직전 원문 롤링 보관(5.247 qa F1·R1) — { v:1, entries:[{ at, main, physical }] } 최근 3건. 본 키+실물 분리 키 원문. 점 구분(접두 삭제 밖), "모든 데이터 삭제"에서만 지운다
+  assetDataArchive: "secretasset.asset_data_archive",
 } as const;
 
 export const LEGACY_KEYS = {

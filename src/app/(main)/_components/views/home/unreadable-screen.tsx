@@ -10,7 +10,9 @@ import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useAssetImport } from "@/hooks/use-asset-import";
-import { S2_ACTION, S2_BODY, S2_FOOT, S2_SECONDARY, S2_TITLE } from "@/lib/asset/storage-copy";
+import { toast } from "sonner";
+import { downloadLocalRaw } from "@/lib/asset/asset-storage";
+import { S2_ACTION, S2_BODY, S2_DOWNLOAD, S2_FOOT, S2_SECONDARY, S2_TITLE, S6_DOWNLOAD_FAIL } from "@/lib/asset/storage-copy";
 
 export function UnreadableScreen() {
   const { fileInputRef, isImporting, openFilePicker, handleFileChange } = useAssetImport();
@@ -25,6 +27,12 @@ export function UnreadableScreen() {
         <Button variant="secondary" size="lg" className="h-11 w-full" data-testid="unreadable-import" onClick={openFilePicker} disabled={isImporting}>
           {isImporting ? <Loader2 aria-hidden className="mr-2 size-4 motion-safe:animate-spin" /> : null}
           {S2_SECONDARY}
+        </Button>
+        <Button
+          variant="ghost" size="lg" className="h-11 w-full" data-testid="unreadable-download"
+          onClick={() => { if (!downloadLocalRaw()) toast.error(S6_DOWNLOAD_FAIL); }}
+        >
+          {S2_DOWNLOAD}
         </Button>
       </div>
       <p className="text-sm text-muted-foreground text-pretty break-keep">{S2_FOOT}</p>

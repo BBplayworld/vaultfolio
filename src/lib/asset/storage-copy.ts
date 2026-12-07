@@ -15,6 +15,8 @@ export const S2_TITLE = "자산은 안전하게 보관하고 있어요";
 export const S2_BODY = "지금은 화면에 불러오지 못했어요. 새로고침하면 대부분 바로 해결돼요.";
 export const S2_ACTION = "새로고침";
 export const S2_SECONDARY = "백업 파일에서 불러오기";
+// R4(5.247 qa) — S2 화면의 원문 내려받기 입구 버튼 라벨(S2 확정 문구 범위 밖 신규 라벨, 확인 필요)
+export const S2_DOWNLOAD = "보관 중인 원문 내려받기";
 export const S2_FOOT = "새로고침으로 해결되지 않으면 '데이터 가져오기'로 백업 파일을 불러올 수 있어요. 지금 보관 중인 자산은 지우지 않아요.";
 
 // S3 — 기기 간 동기화를 쉬는 중일 때(동기화 메뉴 상태 + 띠)
@@ -37,3 +39,6 @@ export const S6_TITLE = "보관본을 만들지 못했어요";
 export const S6_BODY = "자산은 그대로 두었어요. 먼저 지금 데이터를 파일로 내려받아 두면 안전하게 이어갈 수 있어요.";
 export const S6_ACTION = "지금 데이터 내려받기";
 export const S6_CLOSE = "닫기";
+
+// S6 내려받기 실패 토스트(ui-review 3)
+export const S6_DOWNLOAD_FAIL = "데이터를 내려받지 못했어요.";

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   __resetStorageGuardsForTest, allowEmptyPush, applyImportedPayload, clearAssetData, clearAssetDataUnreadableCopy, downloadLocalRaw,
-  exportAssetData, getAssetData, getAssetReadStatus, hasAnyAssets, PreserveRequiredError, saveAssetData, saveAssetDataRaw,
+  exportAssetData, getAssetData, readArchivedRaw, getAssetReadStatus, hasAnyAssets, PreserveRequiredError, saveAssetData, saveAssetDataRaw,
 } from "../asset/asset-storage";
 import { deriveKeys, type AssetKeys } from "../cloud-sync/crypto";
 import { pullAsset, pushAsset } from "../cloud-sync/sync-client";
@@ -121,7 +121,7 @@ describe("T5 전체 읽기 실패 = 읽기 전용", () => {
     // [비운 상태로 맞추기] → 보관본 복사 후 교체
     const r2 = await pullAsset(AID, keys, { confirmWipe: true });
     expect(r2.status).toBe("ok");
-    expect(localStorage.getItem(COPY)).toBe(before);
+    expect(readArchivedRaw()[0].main).toBe(before); // 롤링 보관본(본 키+실물, 5.247 qa F1·R1)
     expect(getAssetData().cash).toEqual([]);
   });
 
@@ -153,7 +153,7 @@ describe("T6 보관본(C5·G5)", () => {
     // 보관본 키 쓰기만 용량 초과로 실패하는 저장소
     const quota = new Proxy(real, {
       get: (t, prop) => (prop === "setItem"
-        ? (k: string, v: string) => { if (k === COPY) throw new DOMException("full", "QuotaExceededError"); t.setItem(k, v); }
+        ? (k: string, v: string) => { if (k === COPY || k === STORAGE_KEYS.assetDataArchive) throw new DOMException("full", "QuotaExceededError"); t.setItem(k, v); }
         : Reflect.get(t, prop)),
     });
     g.localStorage = quota;

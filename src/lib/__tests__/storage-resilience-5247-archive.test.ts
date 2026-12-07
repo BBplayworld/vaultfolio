@@ -1,0 +1,140 @@
+// #534(5.247) qa 재제출 — F1(실물 보관)·R1(pull 제거 전 롤링 보관)·R5(고아 정리 마이그레이션이 보류 원문 보존)·보관 용량·전체 삭제.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  __resetStorageGuardsForTest, allowEmptyPush, applyImportedPayload, clearAssetDataUnreadableCopy, downloadLocalRaw, getAssetData,
+  PreserveRequiredError, preserveLocalRawBeforeReplace, readArchivedRaw, saveAssetData,
+} from "../asset/asset-storage";
+import { deriveKeys, type AssetKeys } from "../cloud-sync/crypto";
+import { pullAsset, pushAsset } from "../cloud-sync/sync-client";
+import { runOneTimeMigrations } from "../one-time-migrations";
+import { STORAGE_KEYS } from "../local-storage";
+import { cashItem, emptyData, g, gold, memoryStorage } from "./physical-fixtures";
+
+const AID = "test-asset-id-1234567890";
+const MAIN = STORAGE_KEYS.assetData;
+const PKEY = STORAGE_KEYS.physicalAssets;
+let server: { version: number; iv?: string; ciphertext?: string };
+let keys: AssetKeys;
+const dev = { A: memoryStorage(), B: memoryStorage() };
+type Name = keyof typeof dev;
+const on = (n: Name) => { g.localStorage = dev[n]; };
+const push = async (n: Name) => { on(n); return pushAsset(AID, keys); };
+const pull = async (n: Name, o?: { confirmWipe?: boolean }) => { on(n); return pullAsset(AID, keys, o); };
+
+beforeEach(async () => {
+  g.window = Object.assign(globalThis, { dispatchEvent: () => true }) as never;
+  dev.A = memoryStorage(); dev.B = memoryStorage(); g.localStorage = dev.A;
+  server = { version: 0 };
+  g.fetch = vi.fn(async (_u: string, init?: { method?: string; body?: string }) => {
+    const json = (status: number, body: unknown) => ({ ok: status < 400, status, json: async () => body });
+    if (init?.method === "PUT") {
+      const b = JSON.parse(init.body as string) as { baseVersion: number; iv: string; ciphertext: string };
+      if (b.baseVersion !== server.version) return json(409, { asset: { version: server.version } });
+      server = { version: server.version + 1, iv: b.iv, ciphertext: b.ciphertext };
+      return json(200, { version: server.version });
+    }
+    if (!server.iv) return json(404, {});
+    return json(200, { asset: { iv: server.iv, ciphertext: server.ciphertext, version: server.version } });
+  });
+  keys = await deriveKeys("test-pass-123!", AID);
+});
+afterEach(() => {
+  __resetStorageGuardsForTest();
+  delete g.window; delete g.localStorage; delete g.fetch;
+  delete (globalThis as unknown as { document?: unknown }).document;
+});
+
+describe("F1 실물 원문도 교체 전에 보관된다", () => {
+  it("S5 [비운 상태로 맞추기]: 본 키(c1)와 실물(P1) 원문이 보관본에 남는다(qa 재현)", async () => {
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1000)], physicalAssets: [gold("P1")] });
+    expect((await push("A")).status).toBe("ok");
+    expect((await pull("B")).status).toBe("ok");
+    on("A"); saveAssetData({ ...emptyData(), physicalAssets: [] }); allowEmptyPush();
+    expect((await push("A")).status).toBe("ok");
+    expect((await pull("B")).status).toBe("confirm-wipe");
+    on("B");
+    const beforeMain = localStorage.getItem(MAIN), beforePhys = localStorage.getItem(PKEY);
+    expect((await pull("B", { confirmWipe: true })).status).toBe("ok");
+    expect(JSON.parse(localStorage.getItem(PKEY)!)).toEqual([]);
+    const [latest] = readArchivedRaw();
+    expect(latest.main).toBe(beforeMain);
+    expect(latest.physical).toBe(beforePhys);
+    expect(JSON.parse(latest.physical!)[0].id).toBe("P1");
+  });
+
+  it("가져오기(physicalAssets:[]): 실물 원문이 보관된다", () => {
+    saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1)], physicalAssets: [gold("P1")] });
+    applyImportedPayload({ assetData: { ...emptyData(), cash: [cashItem("n1", 1)], physicalAssets: [] } });
+    expect(JSON.parse(readArchivedRaw()[0].physical!)[0].id).toBe("P1");
+  });
+
+  it("복사(보관) 실패: 실물까지 내려받기 전에는 교체 불가, 내려받으면 가능, 파일은 본 키·실물 2개", () => {
+    saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1)], physicalAssets: [gold("P1")] });
+    const real = g.localStorage!;
+    g.localStorage = new Proxy(real, {
+      get: (t, p) => (p === "setItem" ? (k: string, v: string) => { if (k === STORAGE_KEYS.assetDataArchive) throw new DOMException("full", "QuotaExceededError"); t.setItem(k, v); } : Reflect.get(t, p)),
+    });
+    const files: string[] = [];
+    (globalThis as unknown as { document: unknown }).document = { createElement: () => { const a = { download: "", click: () => files.push(a.download) }; return a; } };
+    expect(() => applyImportedPayload({ assetData: { ...emptyData(), physicalAssets: [] } })).toThrow(PreserveRequiredError);
+    expect(JSON.parse(real.getItem(PKEY)!)).toHaveLength(1); // 교체되지 않았다
+    expect(downloadLocalRaw()).toBe(true);
+    expect(files).toHaveLength(2);
+    expect(() => applyImportedPayload({ assetData: { ...emptyData(), physicalAssets: [] } })).not.toThrow();
+  });
+
+  it("'모든 데이터 삭제'(clearAssetDataUnreadableCopy)에서 롤링 보관도 함께 지운다", () => {
+    saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1)] });
+    expect(preserveLocalRawBeforeReplace()).toBe(true);
+    expect(localStorage.getItem(STORAGE_KEYS.assetDataArchive)).not.toBeNull();
+    clearAssetDataUnreadableCopy();
+    expect(localStorage.getItem(STORAGE_KEYS.assetDataArchive)).toBeNull();
+  });
+});
+
+describe("R1 pull이 로컬 항목을 조용히 제거해도 원문이 남는다", () => {
+  it("구버전 A가 c9만 push → B의 c1~c3은 반영되지만 보관본에 남는다", async () => {
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1), cashItem("c2", 2), cashItem("c3", 3)] });
+    await push("A"); await pull("B");
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c9", 9)] }); // 읽기 실패 후 c9만 가진 구버전 기기 시뮬
+    expect((await push("A")).status).toBe("ok");
+    on("B");
+    const before = localStorage.getItem(MAIN);
+    expect((await pull("B")).status).toBe("ok"); // 확인창 없는 조용한 반영
+    expect(getAssetData().cash.map((c) => c.id)).toEqual(["c9"]);
+    const [latest] = readArchivedRaw();
+    expect(latest.main).toBe(before);
+    expect(JSON.parse(latest.main!).cash.map((c: { id: string }) => c.id)).toEqual(["c1", "c2", "c3"]);
+  });
+
+  it("제거가 없는 평범한 pull(값만 바뀜·항목 추가)은 보관을 쌓지 않는다", async () => {
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1)] });
+    await push("A"); await pull("B");
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 5), cashItem("c2", 2)] });
+    await push("A");
+    expect((await pull("B")).status).toBe("ok");
+    expect(readArchivedRaw()).toHaveLength(0);
+  });
+
+  it("롤링: 최근 3건만 남고, 같은 내용은 중복으로 쌓지 않는다", () => {
+    for (const n of [1, 2, 3, 4]) {
+      saveAssetData({ ...emptyData(), cash: [cashItem(`c${n}`, n)] });
+      expect(preserveLocalRawBeforeReplace()).toBe(true);
+    }
+    expect(preserveLocalRawBeforeReplace()).toBe(true); // 같은 내용 반복
+    const ids = readArchivedRaw().map((e) => JSON.parse(e.main!).cash[0].id);
+    expect(ids).toEqual(["c4", "c3", "c2"]);
+  });
+});
+
+describe("R5 고아 거래 정리 마이그레이션은 보류 원문을 지우지 않는다", () => {
+  it("읽지 못하는 거래(보류)는 참조 id가 없어도 남고, 읽을 수 있는 고아 거래만 정리된다", () => {
+    const pendingTx = { id: "ptx", cashId: "gone", type: "future-kind", amount: "?" };
+    const orphan = { id: "otx", cashId: "gone", type: "deposit", amount: 5, date: "2026-12-01", reflected: false, createdAt: "2026-12-01T00:00:00Z" };
+    const keep = { ...orphan, id: "ktx", cashId: "c1" };
+    localStorage.setItem(MAIN, JSON.stringify({ ...emptyData(), cash: [cashItem("c1", 1)], cashTransactions: [pendingTx, orphan, keep] }));
+    runOneTimeMigrations();
+    const ids = JSON.parse(localStorage.getItem(MAIN)!).cashTransactions.map((t: { id: string }) => t.id);
+    expect(ids).toEqual(["ptx", "ktx"]);
+  });
+});
