@@ -98,7 +98,7 @@ describe("Provider — initAndSync의 silent가 환율·시세·스냅샷 세 �
     expect(ctx.match(/if \(!silent\) notify\.info\(MSG\.STOCK_UP_TO_DATE, STOCK_TOAST_ID\)/g)?.length).toBe(2);
     expect(ctx).not.toMatch(/^\s*notify\.info\(MSG\.STOCK_UP_TO_DATE/m);
   });
-  it("다른 진입(열기·공유·동기화 pull·구 가져오기)은 silent를 넘기지 않는다", () => {
+  it("구 가져오기·동기화는 무조건 silent로 부르지 않는다(공유 받기는 #546에서 silent, 동기화는 액션 토스트가 떠 있을 때만)", () => {
     const other = readFileSync(join(process.cwd(), "src/hooks/use-asset-import.ts"), "utf8") + readFileSync(join(process.cwd(), "src/lib/cloud-sync/cloud-sync-provider.tsx"), "utf8");
     expect(other).not.toContain("silent: true");
   });

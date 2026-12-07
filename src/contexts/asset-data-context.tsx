@@ -1000,7 +1000,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
 
   // 모든 진입 경로 공통 헬퍼
   // 순서: initAssetData → INITIAL_SYNC_DELAY_MS 대기 → 환율 → 주식 현재가 → 스냅샷
-  // silent(복원·파일 바꾸기 직후, #544): 환율·시세 결과 토스트 0 — 완료 토스트의 [되돌리기]를 6초 동안 덮지 않는다. 갱신 자체는 그대로
+  // silent(복원·파일 바꾸기 직후 #544, 공유 받기 직후 #546): 환율·시세 결과 토스트 0 — 완료 토스트의 [되돌리기]를 6초 동안 덮지 않는다. 갱신 자체는 그대로
   const initAndSync = useCallback(async (data: AssetData, { skipSnapshots = false, silent = false }: { skipSnapshots?: boolean; silent?: boolean } = {}) => {
     const hasAssets =
       hasAnyAssets(data);
@@ -1146,7 +1146,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   }, [setThemeMode]);
 
   // 공유 데이터 반영 공통 헬퍼
-  // - 저장 → 즉시 toast → initAndSync 백그라운드 (주식 현재가 toast는 syncTodayStockPrices가 별도 표시)
+  // - 저장 → 즉시 toast → initAndSync 백그라운드(silent — 시세 결과 토스트 없음, #546)
   const applySharedData = useCallback((data: AssetData, snapshots?: AssetSnapshots, profitBasis?: ProfitBasis, nickname?: string) => {
     // 공유 반영은 교체 — 이 기기에 읽지 못하는 자산(보류)이나 읽기 전용 원문이 있으면 교체 전에 원문을 보관본에 복사한다(#534 C9). 못 하면 S6(내려받은 뒤 다시 시도)
     const startedAt = new Date().toISOString();
@@ -1177,7 +1177,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     skipAllTutorialSteps();
     tutorialStore.getState().initTutorial();
     checkAndApplyThemeMode();
-    void initAndSync(data);
+    void initAndSync(data, { silent: true }); // 시세 결과 토스트가 위 완료 토스트의 [되돌리기]를 덮지 않게(#546, 갱신은 그대로)
   }, [initAndSync, checkAndApplyThemeMode]);
 
   // ─── [이벤트 핸들러] ────────────────────────────────────────────────────────
