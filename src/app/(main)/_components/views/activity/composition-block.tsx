@@ -3,6 +3,7 @@
 // 월 탭 자산 구성(#83, 4.51 → 5.191 통합 카드 접힘 줄) — 결산 구간 시작→끝 자산군 비중(총자산 기준). 계산은 computeMonthComposition.
 // 금액·리본·범례 없음. 숨김이면 null.
 
+import { hasHeldItems } from "@/lib/asset/asset-storage";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChartColumn, ChevronDown } from "lucide-react";
 import { MAIN_PALETTE, pickOnColor } from "@/config/theme";
@@ -83,7 +84,7 @@ export function CompositionBlock({ w, liveBreakdown, itemClass = "", rowClass = 
     sent.current = true;
     trackScreen("activity:change:composition");
   }, [open]);
-  if (!c) return null;
+  if (!c || hasHeldItems()) return null; // 보류 중: 유효 항목만의 비중 비교는 오귀속(%p) → 블록 숨김(#534 M2)
 
   return (
     <div data-testid="composition-block" className={itemClass}>

@@ -16,6 +16,7 @@ vi.mock("../../../layout/ui/new-chip", () => ({ NewChip: () => null, useNewSpot:
 
 import { PeriodBars, type PeriodBar } from "../period-bars";
 import { HubChangeRows } from "../hub-change-rows";
+import { CompositionBlock } from "../composition-block";
 import { MonthlyLogBlock } from "../monthly-log-block";
 import { NetAssetSummaryBox } from "../../home/dashboard";
 import { buildMonthlyLog } from "@/lib/report/monthly-log";
@@ -57,12 +58,13 @@ describe("period-bars(일·주·월·연 공용)", () => {
 });
 
 describe("성과 허브 `최근 7일` 행", () => {
-  it("보류 0: 증감 값, 보류 ≥1: 값 비움(행 이름은 유지)", () => {
+  it("보류 0: 증감 값, 보류 ≥1: 값 `—`(행 이름 유지, data-value 없음)", () => {
     clean();
     expect(renderToStaticMarkup(<HubChangeRows monthlyCount={4} />)).toContain("data-value=\"5000000\"");
     hold();
     const h = renderToStaticMarkup(<HubChangeRows monthlyCount={4} />);
     expect(h).not.toContain("5000000");
+    expect(h).toMatch(/data-testid="hub-row-week-value">—</);
     expect(h).toContain("hub-row-week-name");
   });
 });
@@ -103,5 +105,21 @@ describe("홈 Hero", () => {
     expect(h).not.toContain("전일 대비");
     expect(h).not.toContain("home-cause");
     expect(h).toContain("100,000,000원");
+  });
+});
+
+describe("월 탭 자산 구성(%p 비교)", () => {
+  const w = {
+    kind: "settled", month: "2026-10", start: { month: "2026-09", netAsset: 1, financialAsset: 1, breakdown: { realEstate: 600_000_000, stocks: 40_000_000, crypto: 0, cash: 0, loans: 0, tenantDeposit: 0 } },
+    end: { month: "2026-10", netAsset: 1, financialAsset: 1, breakdown: { realEstate: 600_000_000, stocks: 40_000_000, crypto: 0, cash: 0, loans: 0, tenantDeposit: 0 } },
+    startDate: "2026-09-30", endDate: "2026-10-31", longGap: false, gapDays: 0,
+  } as never;
+  const br = { realEstate: 0, stocks: 40_000_000, crypto: 0, cash: 0, loans: 0, tenantDeposit: 0, physical: 0 };
+  const comp = () => renderToStaticMarkup(<CompositionBlock w={w} liveBreakdown={br} />);
+  it("보류 0이면 표시, 보류 ≥1이면 블록 없음", () => {
+    clean();
+    expect(comp()).toContain("composition-block");
+    hold();
+    expect(comp()).toBe("");
   });
 });

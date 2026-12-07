@@ -24,8 +24,8 @@ export function HubChangeRows({ monthlyCount }: { monthlyCount: number | null })
   const visible: NewSpot[] = ["hub-week", ...(showMonthly ? ["hub-monthly" as const] : [])];
   const newSpot = useNewSpot(visible);
 
-  const held = hasHeldItems(); // 보류 중: 값 칸 비움(행·이동은 유지, 새 문구 0)
-  const weekValue = held ? <span data-testid="hub-row-week-value" />
+  const held = hasHeldItems(); // 보류 중: 값 칸은 기존 `—`(행·이동 유지, 새 문구 0)
+  const weekValue = held ? <span data-testid="hub-row-week-value">—</span>
     : delta !== null
     ? <span data-testid="hub-row-week-value" data-value={Math.round(delta)} className={`font-semibold ${getProfitLossColor(delta)}`}>{formatWeekDelta(delta)}</span>
     : <span data-testid="hub-row-week-value">{hero.kind === "empty" ? "기록 쌓는 중" : "기록 부족"}</span>;
