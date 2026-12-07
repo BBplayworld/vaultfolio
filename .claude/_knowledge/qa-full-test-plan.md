@@ -481,7 +481,11 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - ⚙ **내보내기 정합 가드(2026-08-06)** — 백업은 **localStorage**(`buildExportPayload`→`getAssetData`)를 뜨는데 화면은 **React state**를 렌더한다. 둘은 CRUD마다 `setAssetData`+`saveAssetData` 쌍으로 수동 정합되고, 같은 탭 pull은 `storage` 이벤트를 발화시키지 않아(브라우저 표준: 다른 탭만) 잠시 갈라질 수 있다. 그 순간 백업하면 **최신 기록이 빠진 파일**이 만들어지고 나중에 그걸로 복원하면 그대로 유실된다(실사례: 08-05 매수 2건이 빠진 백업, 25분 뒤 재백업은 정상). `exportAssetData(currentData?)`가 `isExportDataStale`(자산 5종+거래 4종 **건수** 비교, 파생필드 제외로 오탐 방지)로 감지되면 다운로드를 중단하고 `false` 반환 → 호출처 2곳(`use-data-export`·`home-tip-box.tsx`, 구 `backup-nudge.tsx`)이 `EXPORT_STALE_MSG` 토스트. **인자를 빼면 검사가 꺼진다** — 새 호출처는 반드시 화면 state를 넘길 것
 - 회귀: 가져오기 후 `dataResetVersion`++로 진행 중 fetch abort
 
+- (5.247, #534, risk:high) 저장 읽기 내성 — 가져오기: 로컬에 읽지 못하는 자산(보류)이 있으면 확인창에 S4' 한 문단, 교체 전 본 키 원문을 `secretasset.asset_data_unreadable`에 복사(실패 시 S6 `preserve-failed`: 내려받기 전 교체 불가). 백업 파일의 읽지 못하는 항목은 거부 없이 보류로 들어온다. 이상 형식(객체 아님·배열 필드 이상)만 거부. 고정 `__tests__/storage-resilience-5247-*.test.ts`
+- (5.247) 읽기 전용(S2): 본 키 전체를 읽지 못하면 홈 대신 `unreadable-screen`(새로고침·백업 파일에서 불러오기), 저장 거부·동기화 PUT 0·백업 내보내기 중단. 일부 보류(S1 `storage-notice-s1`): 홈 정상·유효 합계만 표시·오늘 스냅샷·월별·올해 자동 기록 쓰기 0
+
 ### F-CLOUD-SYNC. E2EE 클라우드 동기화 ([cloud-sync](../../src/lib/cloud-sync) · [api/sync](../../src/app/api/sync/route.ts))
+- ⚙ **저장 읽기 내성·확산 차단(5.247 #534, risk:high)** — push 차단 (a) 전체 읽기 실패 (b) 유효+보류 0건인데 기준점(syncedIds) 있음(`PushResult.blocked`, 서버 요청 0, 동기화 메뉴 '일시 중지'+S3 띠). 예외: "모든 데이터 삭제"·마지막 항목을 직접 지운 편집(`allowEmptyPush`). 자동 pull도 읽기 전용이면 차단. **조건 P**: 원격이 이 기기 자산을 전부 지우는 상태로 오면 자동 반영 0 → S5 `wipe-confirm`(`이 기기 자산 유지` 기본, `비운 상태로 맞추기`는 보관 복사 뒤 반영). 보류 원문은 push payload·백업에 실려 다른 기기에서 보존되고 기준점에 포함(id 없는 원문 포함). 구버전 기기의 확산은 받는 쪽(이 코드)이 막는다. 자동: `storage-resilience-5247-block/pending.test.ts`(T4 = repro-spread 반전)
 
 #### 코드레벨(⚙)
 - ⚙ **preview 동기화 차단(#4.34)** — `isPreviewEnv()`(`NEXT_PUBLIC_VERCEL_ENV === "preview"`)면 `isCloudSyncEnabled()` false → provider 자동 pull·폴링·push·연결 진입점 비활성. 추가로 `sync-client`의 `pushAsset`·`pullAsset`·`fetchRemoteVersion` 입구 가드가 UI와 무관하게 fetch 0건 보장. 운영·로컬 반환값은 `NEXT_PUBLIC_CLOUD_SYNC`만으로 결정(불변). 자동: `src/lib/__tests__/preview-safety.test.ts`

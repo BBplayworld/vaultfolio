@@ -8,8 +8,8 @@ import type { AssetData } from "@/types/asset";
 let notified = false;
 
 /** saveAssetData 호출 + 실패 시 세션당 1회 토스트·계측. 저장 데이터·반환값은 그대로 */
-export function saveAssetDataNotify(data: AssetData): boolean {
-  const ok = saveAssetData(data);
+export function saveAssetDataNotify(data: AssetData, opts?: Parameters<typeof saveAssetData>[1]): boolean {
+  const ok = saveAssetData(data, opts);
   if (!ok && !notified && typeof window !== "undefined") {
     notified = true;
     toast.error("저장하지 못했어요. 백업 파일을 내려받아 두세요", { duration: 6000 });

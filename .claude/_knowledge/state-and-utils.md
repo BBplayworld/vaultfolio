@@ -752,12 +752,23 @@ writeTutorialStatus(map): void
 ### share-crypto.ts (#5.112)
 `generateShareUrlKey()`(CSPRNG base62 22자(rejection sampling), localKey 생성은 이것만 사용 — Math.random 금지)·`encryptShare/decryptShare`(v73A). `generateShareToken/parseShareToken`은 async. PBKDF2 반복수는 `cloud-sync/crypto.ts` `PBKDF2_ITERATIONS` 재사용.
 
+### asset-pending.ts · 저장 읽기 내성 (#534, 5.247, risk:high)
+
+본 키(`secretasset_asset_data`)를 **항목 단위**로 읽는다(배열 10종 safeParse). 통과 = 유효(앱 state), 실패 = **보류(pending)** — 원문 그대로 저장소에 남고 `saveAssetData`·`saveAssetDataRaw`(둘 다 공통 헬퍼 `commitMainKey`)가 쓸 때마다 배열 끝에 재부착한다(유효와 id가 겹치면 유효 우선). 값 치환(`.catch`)·zod 스키마 강화 없음.
+- `readMain()`/`classifyMainRaw(raw)`: 상태 `empty | ok(pendingCount) | unreadable`. unreadable = JSON 불량·최상위가 객체 아님·배열 필드가 배열 아님·아는 키가 하나도 없는 객체. **읽기 전용**(저장 거부·push·pull 차단), 원문을 새 키 `STORAGE_KEYS.assetDataUnreadable`(`secretasset.asset_data_unreadable`, 점 구분이라 `clearAssetData` 밖)에 1회 복사. "모든 데이터 삭제"(`clearAssetDataUnreadableCopy`)에서만 지운다
+- 보류 조회: `getPendingCount()`·`getHeldCount()`(전체 실패=1)·`getHeldIds(collection?)`·`readPendingItems()`·`getAssetReadStatus()`. **'존재' 판정은 이것을 쓴다**: `hasAnyAssets(d, heldCount = getHeldCount())`(인라인 합산 금지), `relink.ts detectKind`(고아 판정), `cash-tx-tags.joinCashTxTags`, `linked-record.isLinkedRecordHeld`. 새로 '자산 id 존재'를 보는 코드는 `getHeldIds`를 포함할 것
+- 이동: `buildExportPayload`가 보류 원문을 싣고, `applyImportedPayload`가 항목 분리(`splitAssetObject`)·`mergePending`(pull: 수신 우선, 기준점 안=원격 삭제 존중, 기준점 밖·id 없는 원문=로컬 유지)·`saveAssetData(data, { pending })`로 clear 뒤 재부착. `collectAssetIds(data, extraKeys)`에 `getHeldIds()`를 넘겨 기준점에 보류 id 포함
+- 보호: `pushBlockReason(syncedIds)`(a 전체 실패 / b 유효+보류 0건인데 기준점 있음 → `PushResult.blocked`, `allowEmptyPush()`는 "모든 데이터 삭제"·사용자가 마지막 항목까지 직접 지운 편집의 예외), 조건 P(`PullWipeConfirmError` → `PullResult.confirm-wipe`, `pullAsset(…,{confirmWipe:true})`로 확정, 확정 전 보관 복사), 교체 전 복사 `preserveLocalRawBeforeReplace()`/`localNeedsPreserve()`/`downloadLocalRaw()`(G5: 복사 실패 시 내려받기 전에는 `PreserveRequiredError`), 스냅샷·올해 자동 기록 가드 `shouldSkipSnapshotWrites()`(`saveSnapshots`·`refreshTodayDailyRow`)
+- 실물 C10: `writePhysicalAssets`가 읽기 때 기타로 바뀐 미지 type을 저장소 원래 문자열로 되돌려 쓴다(표시는 기타 그대로)
+- 문구 S1~S6 정본 `lib/asset/storage-copy.ts`(대표 확정본, 글자 변경 금지), UI: `views/home/storage-notice-band.tsx`(S1·S3)·`unreadable-screen.tsx`(S2)·`import-confirm-host.tsx`(S4')·`functions/cloud-sync/wipe-confirm-dialog.tsx`(S5)·`header-menu/preserve-failed-host.tsx`+`stores/preserve-failed-store.ts`(S6)
+- 본 키 `setItem` 호출처는 `asset-storage.ts`(공통 헬퍼 1곳)·`one-time-migrations.ts`(원문 전체 재기록) 밖에 없어야 한다 — `__tests__/storage-resilience-5247-block.test.ts` G1 grep이 단정
+
 ### asset-storage.ts
 
 ```typescript
 hasAnyAssets(d): boolean   // #4.38 5배열(부동산·주식·코인·현금·대출) 1건 이상. page.tsx·use-share-artifacts·preview-gate 공용(배열 존재 전제 — 원본 JSON은 정규화 후). top-bar·bottom-nav·asset-data-context의 같은 식은 미교체(후보)
 getAssetData(): AssetData
-saveAssetData(data): boolean
+saveAssetData(data, { pending?, replace? }?): boolean   // 읽기 전용이면 거부(replace는 보관 복사 뒤 교체 전용)
 exportAssetData(currentData?): boolean   // currentData 전달 시 저장소와 어긋나면 중단하고 false
 isExportDataStale(currentData): boolean  // 화면 state ↔ localStorage 항목 **건수** 비교 (파생필드 제외)
 importAssetData(file): Promise<{ assetData, snapshotRestored }>

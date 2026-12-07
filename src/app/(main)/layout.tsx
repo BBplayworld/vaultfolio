@@ -23,6 +23,7 @@ import { WhatsNewHost } from "./_components/views/home/whats-new-sheet";
 import { RelinkHost } from "./_components/forms/asset-update/relink/relink-dialog";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
 import { ImportConfirmHost } from "./_components/header-menu/import-confirm-host";
+import { PreserveFailedHost } from "./_components/header-menu/preserve-failed-host";
 import { PushHost } from "./_components/pwa/push-host";
 import { PersistHost } from "./_components/pwa/persist-host";
 import { TrialGate } from "./_components/trial/trial-gate";
@@ -63,6 +64,7 @@ export default async function Layout({ children }: Readonly<{ children: ReactNod
                 <RelinkHost />
                 <WhatsNewHost />
                 <ImportConfirmHost />
+                <PreserveFailedHost />
                 <PushHost />
                 <PersistHost />
               </SidebarInset>

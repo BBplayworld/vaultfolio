@@ -4,7 +4,7 @@ import { isValidFxRate, isValidExchangeResponse } from "@/lib/finance/fx-guard";
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { AssetData, RealEstate, PhysicalAsset, Stock, Crypto, Cash, Loan, YearlyNetAsset, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot, AssetSnapshots, SnapshotGrade, Transaction, CashTransaction, LoanTransaction, CryptoTransaction } from "@/types/asset";
 import { archiveDailySnapshots } from "@/lib/asset/snapshot-archive";
-import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, allowEmptyPush, collectAssetIds, shouldSkipSnapshotWrites, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
+import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, allowEmptyPush, collectAssetIds, shouldSkipSnapshotWrites, localNeedsPreserve, preserveLocalRawBeforeReplace, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
 import { clearCashTxTags, putDividendTag, removeCashTxTags, type CashTxDividendInput } from "@/lib/asset/cash-tx-tags";
 import { skipAllTutorialSteps } from "@/lib/local-storage";
 import { pinMismatchGoesInvalid } from "@/lib/share-pin-retry";
@@ -35,6 +35,7 @@ import { useProfitBasisStore } from "@/stores/profit-basis-store";
 import type { ProfitRefResponse } from "@/app/api/finance/profit/route";
 import { toast } from "sonner";
 import { saveAssetDataNotify } from "@/lib/asset/save-failure";
+import { usePreserveFailedStore } from "@/stores/preserve-failed-store";
 import { applyPricePatches, buildCryptoPricePatches, buildStockPricePatches, cryptoKeyOf, stockKeyOf, type StockQuote } from "@/lib/asset/price-patch";
 import { persistThemeModeCookie, updateThemeMode } from "@/lib/theme-utils";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
@@ -1144,13 +1145,18 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   // 공유 데이터 반영 공통 헬퍼
   // - 저장 → 즉시 toast → initAndSync 백그라운드 (주식 현재가 toast는 syncTodayStockPrices가 별도 표시)
   const applySharedData = useCallback((data: AssetData, snapshots?: AssetSnapshots, profitBasis?: ProfitBasis, nickname?: string) => {
+    // 공유 반영은 교체 — 이 기기에 읽지 못하는 자산(보류)이나 읽기 전용 원문이 있으면 교체 전에 원문을 보관본에 복사한다(#534 C9). 못 하면 S6(내려받은 뒤 다시 시도)
+    if (localNeedsPreserve() && !preserveLocalRawBeforeReplace()) {
+      usePreserveFailedStore.getState().show(() => applySharedData(data, snapshots, profitBasis, nickname));
+      return;
+    }
     if (typeof nickname === "string") {
       data.nickname = nickname;
       persistNickname(nickname);
     }
     clearPhysicalAssets(); // 공유 반영은 교체 의미 — 공유 토큰에는 실물이 없으므로 로컬 실물을 비운다(#58)
     clearCashTxTags(); // 공유 토큰은 현금 거래 id를 새로 만든다 → 기존 분류 표시(#329)는 전부 고아라 키를 비운다
-    saveAssetDataNotify(data);
+    saveAssetDataNotify(data, { replace: true }); // 교체 의미 — 보관본을 만든 뒤라 현재 보류를 붙이지 않고, 읽기 전용 원문도 교체한다
     if (snapshots) {
       try {
         localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(snapshots.daily));

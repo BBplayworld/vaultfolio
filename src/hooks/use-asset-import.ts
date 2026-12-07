@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { track } from "@/lib/analytics/ga";
 import { toast } from "sonner";
-import { importAssetData, hasAnyAssets } from "@/lib/asset/asset-storage";
+import { importAssetData, hasAnyAssets, PreserveRequiredError } from "@/lib/asset/asset-storage";
+import { usePreserveFailedStore } from "@/stores/preserve-failed-store";
 import { useProfitBasisStore } from "@/stores/profit-basis-store";
 import { skipAllTutorialSteps } from "@/lib/local-storage";
 import { tutorialStore } from "@/stores/tutorial/tutorial-store";
@@ -51,6 +52,11 @@ export function useAssetImport(opts?: { confirmUnlinked?: boolean }) {
       navigate({ type: "home" }); // 가져오기 후 항상 홈으로 (웰컴/더보기 등 어느 화면에서 들어와도)
       void initAndSync(imported); // 주식 현재가 갱신은 백그라운드 처리
     } catch (error) {
+      if (error instanceof PreserveRequiredError) {
+        // 교체 전 원문 보관본을 만들지 못했다(S6) — 자산은 그대로 두고, 파일로 내려받은 뒤 같은 가져오기를 다시 시도
+        usePreserveFailedStore.getState().show(() => { void runImport(file); });
+        return;
+      }
       console.error("[데이터 가져오기 실패]:", error);
       toast.error("데이터 가져오기에 실패했습니다. 파일 형식을 확인해주세요.");
       track("data_action", { method: "import", result: "fail" });

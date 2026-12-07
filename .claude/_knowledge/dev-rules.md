@@ -121,6 +121,12 @@ const getMultiplier = (currency?: string) =>
 
 preview 무인 점검(Playwright)용. 이슈 ui.md에 목록을 정의하고 그대로 붙인다. 해당 상태가 아니면 요소 자체를 렌더하지 않는다(숨김 금지). 합계 검사가 필요한 금액은 `data-value`에 원 단위 정수 병기. `InlineSelector` 항목은 `options[].testId`, `KpiCard`는 감싸는 `div`에 붙인다(컴포넌트 무수정).
 
+### 저장 포맷 하위호환 영구 원칙 (강제, 대표 결정 C218 · #534 5.247)
+- **구버전 코드가 새 데이터를 읽을 수 있어야 한다.** 기존 저장 키의 스키마·형태는 바꾸지 않고, 새 정보는 **새 키(점 구분 `secretasset.*`)만 추가**한다(구버전은 무시하고 `clearAssetData` 접두 삭제에도 안 걸린다). 새 필드는 읽는 쪽이 optional로 받고 쓰는 쪽이 없을 때도 구버전이 저장·읽기에 성공해야 한다
+- **zod 저장 스키마를 엄격하게 바꾸지 않는다**(`int()`·`max()`·`positive()`·enum 축소 금지, C217). 입력 검증은 폼층(`*InputSchema`·`guardNumberInput`)에서만. 엄격 위반 데이터는 `asset-pending.ts`가 보류로 보관할 뿐 지우지 않는다
+- 본 키(`secretasset_asset_data`) 읽기·쓰기·파생 기록·고아 탐지·가져오기 경로를 추가·수정하면 `asset-pending.ts`의 보류·읽기 전용을 거치고 '존재' 판정에 `getHeldIds`를 포함한다. 쓰기는 `commitMainKey` 한 곳(G1 grep 테스트). 구버전 코드↔신데이터 호환 테스트는 `__tests__/fixtures/frozen-schema-5160`의 동결 사본을 쓴다
+- 머지 뒤 revert는 #534 보호 코드(5.247) 아래로 내려가지 않는다(롤백 하한선)
+
 ### localStorage 직접 접근 패턴
 ```typescript
 import { STORAGE_KEYS } from "@/lib/local-storage";
