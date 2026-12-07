@@ -226,8 +226,8 @@ describe("F6 파생·사용자 기록 키(스냅샷·아카이브·이름표·�
     const { readFileSync } = await import("node:fs");
     const src = readFileSync(new URL("../../contexts/asset-data-context.tsx", import.meta.url), "utf8");
     const body = src.slice(src.indexOf("const applySharedData = useCallback("));
-    expect(body.indexOf("preserveLocalRawBeforeReplace()")).toBeGreaterThan(0);
-    expect(body.indexOf("preserveLocalRawBeforeReplace()")).toBeLessThan(body.indexOf("clearCashTxTags()"));
+    expect(body.indexOf('preserveLocalRawBeforeReplace("risk", "share")')).toBeGreaterThan(0);
+    expect(body.indexOf('preserveLocalRawBeforeReplace("risk", "share")')).toBeLessThan(body.indexOf("clearCashTxTags()"));
   });
 
   it("clearAssetData가 지우는 secretasset_ 키 중 재생성 불가 사용자 기록은 모두 보관 대상이다(누락 단정)", async () => {

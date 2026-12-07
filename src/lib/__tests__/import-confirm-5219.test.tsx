@@ -1,7 +1,7 @@
 // #462(5.219) 가져오기 확인창 — 연결 시 확인 대기, 취소 시 적용 0, 미연결은 현행(즉시 실행), 닫힘 DOM 0
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ImportConfirmHost, IMPORT_CONFIRM_BODY } from "@/app/(main)/_components/header-menu/import-confirm-host";
+import { ImportConfirmHost, IMPORT_CONFIRM_ARMED_LINE } from "@/app/(main)/_components/header-menu/import-confirm-host";
 import { requestImport, useImportConfirmStore } from "@/stores/import-confirm-store";
 
 beforeEach(() => useImportConfirmStore.setState({ pending: null }));
@@ -36,7 +36,7 @@ describe("ImportConfirmHost", () => {
     expect(renderToStaticMarkup(<ImportConfirmHost />)).toBe("");
   });
   it("문구 고정", () => {
-    expect(IMPORT_CONFIRM_BODY).toContain("동기화된 모든 기기");
+    expect(IMPORT_CONFIRM_ARMED_LINE).toContain("연결된 다른 기기");
   });
 });
 

@@ -419,7 +419,7 @@ describe("T6 clear 4곳은 키 제거, clearAssetData(pull·복원)는 보존", 
     const ctx = read("contexts/asset-data-context.tsx");
     const shared = ctx.slice(ctx.indexOf("const applySharedData = useCallback("));
     expect(shared.slice(0, shared.indexOf("saveAssetDataNotify(data);"))).toContain("clearCashTxTags();");
-    expect(read("lib/preview/demo-inject.ts")).toMatch(/clearCashTxTags\(\);\s+applyImportedPayload\(next\);/);
+    expect(read("lib/preview/demo-inject.ts")).toMatch(/clearCashTxTags\(\);\s+applyImportedPayload\(next, \{ reason: "import" \}\);/);
     // 그 밖의 곳에서는 키를 지우지 않는다 — 호출 파일 전수(정의 파일 제외)
     expect(ctx.match(/clearCashTxTags\(\)/g)).toHaveLength(1);
     for (const f of ["lib/asset/asset-storage.ts", "lib/cloud-sync/sync-client.ts", "lib/cloud-sync/cloud-sync-provider.tsx", "lib/one-time-migrations.ts", "lib/trade/cash-tx-utils.ts"]) {

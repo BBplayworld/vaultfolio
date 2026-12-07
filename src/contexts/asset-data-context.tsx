@@ -4,7 +4,7 @@ import { isValidFxRate, isValidExchangeResponse } from "@/lib/finance/fx-guard";
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { AssetData, RealEstate, PhysicalAsset, Stock, Crypto, Cash, Loan, YearlyNetAsset, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot, AssetSnapshots, SnapshotGrade, Transaction, CashTransaction, LoanTransaction, CryptoTransaction } from "@/types/asset";
 import { archiveDailySnapshots } from "@/lib/asset/snapshot-archive";
-import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, allowEmptyPush, collectAssetIds, shouldSkipSnapshotWrites, preserveLocalRawBeforeReplace, setItemRelievingArchive, markMainSeen, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
+import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, allowEmptyPush, collectAssetIds, shouldSkipSnapshotWrites, preserveLocalRawBeforeReplace, readArchivedRaw, setItemRelievingArchive, markMainSeen, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
 import { clearCashTxTags, putDividendTag, removeCashTxTags, type CashTxDividendInput } from "@/lib/asset/cash-tx-tags";
 import { skipAllTutorialSteps } from "@/lib/local-storage";
 import { pinMismatchGoesInvalid } from "@/lib/share-pin-retry";
@@ -326,7 +326,7 @@ const EXCHANGE_TOAST_ID = "price-sync-exchange";
 
 // 중요 이벤트: toast + console 동시 출력
 const notify = {
-  success: (msg: string) => { dismissStaleToasts(); toast.success(msg); console.log(`[SUCCESS] ${msg}`); },
+  success: (msg: string, opts?: { action?: { label: string; onClick: () => void }; duration?: number }) => { dismissStaleToasts(); toast.success(msg, opts); console.log(`[SUCCESS] ${msg}`); },
   error: (msg: string) => { dismissStaleToasts(); toast.error(msg); console.error(`[ERROR] ${msg}`); },
   info: (msg: string, id?: string) => { dismissStaleToasts(); toast.info(msg, id ? { id } : undefined); console.log(`[INFO] ${msg}`); },
 };
@@ -1146,7 +1146,8 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   // - 저장 → 즉시 toast → initAndSync 백그라운드 (주식 현재가 toast는 syncTodayStockPrices가 별도 표시)
   const applySharedData = useCallback((data: AssetData, snapshots?: AssetSnapshots, profitBasis?: ProfitBasis, nickname?: string) => {
     // 공유 반영은 교체 — 이 기기에 읽지 못하는 자산(보류)이나 읽기 전용 원문이 있으면 교체 전에 원문을 보관본에 복사한다(#534 C9). 못 하면 S6(내려받은 뒤 다시 시도)
-    if (!preserveLocalRawBeforeReplace()) {
+    const startedAt = new Date().toISOString();
+    if (!preserveLocalRawBeforeReplace("risk", "share")) {
       usePreserveFailedStore.getState().show(() => applySharedData(data, snapshots, profitBasis, nickname));
       return;
     }
@@ -1165,7 +1166,9 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     }
     // 공유자가 선택한 종가 기준 옵션 적용 (localStorage + store 동시 갱신)
     if (profitBasis) useProfitBasisStore.getState().setBasis(profitBasis);
-    notify.success(MSG.SHARED_DATA_LOADED);
+    // 완료 토스트 1개에 [되돌리기](5.249) — 방금 만든 '공유 링크 반영 전' 보관본의 미리보기를 연다(바로 바꾸지 않음). 같은 내용이라 쌓지 않았으면 없음
+    const undoAt = readArchivedRaw().find((e) => e.reason === "share" && e.at >= startedAt)?.at;
+    notify.success(MSG.SHARED_DATA_LOADED, undoAt ? { duration: 6000, action: { label: "되돌리기", onClick: () => { window.dispatchEvent(new CustomEvent("open-restore-preview", { detail: { at: undoAt } })); } } } : undefined);
     notifyAssetUserEdit(); // 공유 데이터 반영은 사용자 행동 — 동기화 push 트리거
     setSnapshotVersion(v => v + 1);
     skipAllTutorialSteps();

@@ -17,7 +17,7 @@ import { pruneMonthlySnapshots } from "@/lib/report/settlement";
 import { applyIncomingStockLabels, readStockLabelsForExport } from "@/lib/asset/stock-labels";
 import { applyIncomingCashTxTags, readCashTxTagsForExport } from "@/lib/asset/cash-tx-tags";
 import {
-  attachPending, COLLECTIONS, pendingItemKey, getHeldCount, getHeldIds, mergePending, pendingKeys, pendingTotal, readMain,
+  attachPending, classifyMainRaw, COLLECTIONS, pendingItemKey, getHeldCount, getHeldIds, mergePending, pendingKeys, pendingTotal, readMain,
   splitAssetObject, stockSchemaLoose, yearKey, type PendingItems,
 } from "@/lib/asset/asset-pending";
 
@@ -353,7 +353,7 @@ export function saveAssetData(data: AssetData, opts: SaveOptions = {}): boolean 
       const current = localStorage.getItem(STORAGE_KEYS.assetData);
       const currentPhys = localStorage.getItem(STORAGE_KEYS.physicalAssets);
       if ((current && current !== seen) || currentPhys !== lastSeenPhysical) {
-        preserveLocalRawBeforeReplace("risk"); // 실패해도 아래 병합이 다른 탭 변경을 살린다
+        preserveLocalRawBeforeReplace("risk", "tab-merge"); // 실패해도 아래 병합이 다른 탭 변경을 살린다
         const merged = mergeOtherTabChanges(validated as unknown as Record<string, unknown>, seen, current, { incoming: physical, baseRaw: lastSeenPhysical, currentRaw: currentPhys });
         validated = merged.data as unknown as typeof validated;
         physicalToWrite = merged.physical as PhysicalAsset[] | undefined;
@@ -613,11 +613,16 @@ const ARCHIVED_EXTRA_KEYS: readonly string[] = [
   STORAGE_KEYS.profitBasis, STORAGE_KEYS.nickname, STORAGE_KEYS.shareOwnerId,
 ];
 /** 보관 종류 — risk = 확인창·제거·보류·가져오기·공유·마이그레이션처럼 의미 있는 교체(고정 슬롯 최대 ARCHIVE_MAX건), routine = 값만 바뀌는 일상 pull(슬롯 1건, 새 일상 보관이 이전 일상 보관을 대체). kind 없는 구 항목은 risk */
-type ArchiveKind = "risk" | "routine";
-interface ArchiveEntry { at: string; kind?: ArchiveKind; main: string | null; physical: string | null; extras?: Record<string, string> }
-interface LocalRaw { main: string | null; physical: string | null; extras: Record<string, string> }
+export type ArchiveKind = "risk" | "routine";
+/**
+ * 보관 이유(5.249, #538) — 선택 필드라 키·v:1·kind는 그대로(C218). 5.245~5.246 코드는 항목 객체를 그대로 보존해 무해하다.
+ * 알 수 없는 값(미래 버전)·없는 값은 읽는 쪽이 kind 기준 라벨로 대체한다(archive-preview.archiveReasonLabel).
+ */
+export type ArchiveReason = "sync-remove" | "sync-confirm" | "sync-edit" | "sync-routine" | "connect" | "import" | "share" | "tab-merge" | "migration" | "restore";
+export interface ArchiveEntry { at: string; kind?: ArchiveKind; reason?: string; main: string | null; physical: string | null; extras?: Record<string, string> }
+export interface LocalRaw { main: string | null; physical: string | null; extras: Record<string, string> }
 
-function collectLocalRaw(): LocalRaw {
+export function collectLocalRaw(): LocalRaw {
   const extras: Record<string, string> = {};
   for (const k of ARCHIVED_EXTRA_KEYS) {
     const v = localStorage.getItem(k);
@@ -660,35 +665,57 @@ function shrinkArchive(list: ArchiveEntry[], protectNewest = true): ArchiveEntry
   return null;
 }
 
-/** 롤링 보관 키에 현재 원문을 더한다. 쓰지 못하면 false */
-function pushArchive(r: LocalRaw, kind: ArchiveKind = "risk"): boolean {
-  let entries = readArchive();
-  const sameExtras = (e: ArchiveEntry) => JSON.stringify(Object.entries(e.extras ?? {}).sort()) === JSON.stringify(Object.entries(r.extras).sort());
-  const last = entries[entries.length - 1];
-  if (last && last.main === r.main && last.physical === r.physical && sameExtras(last)) {
-    if (kind === "risk" && kindOf(last) === "routine") {
-      entries = [...entries.slice(0, -1), { ...last, kind: "risk" }]; // 같은 내용이 이제 의미 있는 교체의 보관본 — 고정 슬롯으로 승격
-      let risks = entries.filter((e) => kindOf(e) === "risk").length;
-      while (risks > ARCHIVE_MAX) { const idx = entries.findIndex((e) => kindOf(e) === "risk"); entries = entries.filter((_, i) => i !== idx); risks--; } // 승격해도 risk 슬롯 상한 유지
-    } else return true; // 이미 같은 내용이 최신
-    return writeArchive(entries);
-  }
-  const added: ArchiveEntry = { at: new Date().toISOString(), kind, main: r.main, physical: r.physical, ...(Object.keys(r.extras).length > 0 ? { extras: r.extras } : {}) };
-  let next: ArchiveEntry[] = [...entries.filter((e) => kind !== "routine" || kindOf(e) !== "routine"), added]; // 새 일상 보관이 이전 일상 보관을 대체
-  // risk는 최대 ARCHIVE_MAX건 — 일상 보관은 risk 슬롯을 차지하지도 밀어내지도 않는다
+/** 새 보관 항목의 at — 기존 항목보다 항상 뒤(같은 ms에 만들어도 at이 겹치지 않는다: 복원·알림이 at으로 항목을 가리킨다) */
+function nextArchiveAt(list: ArchiveEntry[]): string {
+  const latest = list.reduce((m, e) => (typeof e.at === "string" && e.at > m ? e.at : m), "");
+  const now = new Date().toISOString();
+  if (now > latest) return now;
+  const bumped = new Date(new Date(latest).getTime() + 1);
+  return Number.isNaN(bumped.getTime()) ? now : bumped.toISOString();
+}
+
+/** risk 슬롯이 ARCHIVE_MAX를 넘으면 가장 오래된 risk부터 뺀다(마지막 원소 보호 옵션) */
+function trimRiskSlots(list: ArchiveEntry[], protectLast: boolean): ArchiveEntry[] {
+  let next = list;
   let riskCount = next.filter((e) => kindOf(e) === "risk").length;
   while (riskCount > ARCHIVE_MAX) {
-    const idx = next.findIndex((e, i) => kindOf(e) === "risk" && i !== next.length - 1);
+    const idx = next.findIndex((e, i) => kindOf(e) === "risk" && !(protectLast && i === next.length - 1));
+    if (idx < 0) break;
     next = next.filter((_, i) => i !== idx);
     riskCount--;
   }
-  // 용량: 합계가 상한을 넘으면 줄인다. 새 항목과 가장 최근 risk 1건은 항상 유지 — 그래도 못 쓰면 false(→ G5 내려받기 전 교체 0)
+  return next;
+}
+
+/** 용량: 합계가 상한을 넘으면 줄인다. 새 항목(마지막)과 가장 최근 risk 1건은 항상 유지 */
+function fitArchiveSize(list: ArchiveEntry[]): ArchiveEntry[] {
+  let next = list;
   while (archiveSize(next) > ARCHIVE_MAX_CHARS) {
     const shrunk = shrinkArchive(next);
     if (!shrunk) break;
     next = shrunk;
   }
-  return writeArchive(next);
+  return next;
+}
+
+/** 롤링 보관 키에 현재 원문을 더한다. 쓰지 못하면 false, 새로 쌓았으면 "added", 같은 내용이 이미 최신이면 "same" */
+function pushArchive(r: LocalRaw, kind: ArchiveKind = "risk", reason?: ArchiveReason): false | "added" | "same" {
+  let entries = readArchive();
+  const sameExtras = (e: ArchiveEntry) => JSON.stringify(Object.entries(e.extras ?? {}).sort()) === JSON.stringify(Object.entries(r.extras).sort());
+  const last = entries[entries.length - 1];
+  if (last && last.main === r.main && last.physical === r.physical && sameExtras(last)) {
+    if (kind === "risk" && kindOf(last) === "routine") {
+      entries = [...entries.slice(0, -1), { ...last, kind: "risk", ...(reason ? { reason } : {}) }]; // 같은 내용이 이제 의미 있는 교체의 보관본 — 고정 슬롯으로 승격(이유는 승격 때만 갱신)
+      entries = trimRiskSlots(entries, false); // 승격해도 risk 슬롯 상한 유지
+    } else return "same"; // 이미 같은 내용이 최신(이유도 유지)
+    return writeArchive(entries) ? "same" : false;
+  }
+  const added: ArchiveEntry = { at: nextArchiveAt(entries), kind, ...(reason ? { reason } : {}), main: r.main, physical: r.physical, ...(Object.keys(r.extras).length > 0 ? { extras: r.extras } : {}) };
+  let next: ArchiveEntry[] = [...entries.filter((e) => kind !== "routine" || kindOf(e) !== "routine"), added]; // 새 일상 보관이 이전 일상 보관을 대체
+  // risk는 최대 ARCHIVE_MAX건 — 일상 보관은 risk 슬롯을 차지하지도 밀어내지도 않는다
+  next = trimRiskSlots(next, true);
+  next = fitArchiveSize(next); // 그래도 못 쓰면 false(→ G5 내려받기 전 교체 0)
+  return writeArchive(next) ? "added" : false;
 }
 
 function writeArchive(list: ArchiveEntry[]): boolean {
@@ -736,16 +763,174 @@ export function setItemRelievingArchive(key: string, value: string): void {
   }
 }
 
-/** 보관된 원문(최근 → 과거 순) — 복구·테스트용 */
+/** 보관된 원문(최근 → 과거 순) — 복원 화면·테스트용 */
 export function readArchivedRaw(): ArchiveEntry[] {
   return readArchive().slice().reverse();
+}
+
+// ─── 보관 알림(5.249, #538 §8) ──────────────────────────────────────────────
+// 조용히 보관된 순간(pull 제거·다른 창 병합·마이그레이션·연결)에만 알린다 — 일상 pull·S5 확정·#84 토스트 경로는 제외.
+// 같은 실행에서 같은 reason은 1회. 리스너가 등록되기 전(앱 시작 직후 마이그레이션)에 생긴 알림은 큐에 담았다가 등록 시 방출한다.
+const NOTIFY_REASONS: readonly ArchiveReason[] = ["sync-remove", "tab-merge", "migration", "connect"];
+export interface ArchiveSavedEvent { reason: ArchiveReason }
+let archiveListener: ((e: ArchiveSavedEvent) => void) | null = null;
+let archiveEventQueue: ArchiveSavedEvent[] = [];
+const archiveNotified = new Set<ArchiveReason>();
+
+function emitArchiveSaved(reason: ArchiveReason): void {
+  if (!NOTIFY_REASONS.includes(reason) || archiveNotified.has(reason)) return;
+  archiveNotified.add(reason);
+  const e: ArchiveSavedEvent = { reason };
+  if (archiveListener) archiveListener(e);
+  else archiveEventQueue.push(e);
+}
+
+/** 보관 알림 구독(단일 구독자) — 등록 전에 쌓인 알림을 즉시 방출하고, 해제 함수를 돌려준다 */
+export function onArchiveSaved(fn: (e: ArchiveSavedEvent) => void): () => void {
+  archiveListener = fn;
+  const queued = archiveEventQueue;
+  archiveEventQueue = [];
+  for (const e of queued) fn(e);
+  return () => { if (archiveListener === fn) archiveListener = null; };
+}
+
+/**
+ * 이번 교체로 가장 오래된 risk 보관본이 밀려나는가 — 밀리면 그 보관 시각(at), 아니면 null(5.249 교환 규칙, 확인창 조건).
+ * removeAt: 복원으로 목록에서 빠질 보관본의 at(없으면 가져오기 — 현재 상태가 risk 1칸을 더 쓴다). 현재 저장 상태가 비어 있으면 더할 것이 없어 null.
+ */
+export function getArchiveEvictionAt(removeAt?: string): string | null {
+  try {
+    if (!hasAnyRaw(collectLocalRaw())) return null;
+    const list = readArchive().filter((e) => e.at !== removeAt);
+    const risks = list.filter((e) => kindOf(e) === "risk");
+    return risks.length + 1 > ARCHIVE_MAX ? risks[0].at : null;
+  } catch {
+    return null;
+  }
+}
+
+export type RestoreFailure = "not-found" | "unreadable" | "preserve-failed" | "write-failed";
+export type RestoreResult = { ok: true; backupAt: string | null } | { ok: false; reason: RestoreFailure };
+
+/** 보관본 원문이 읽히는가 — 복원 가능 여부(본 키가 JSON 객체이고 알 수 있는 모양) */
+export function isArchiveEntryReadable(e: ArchiveEntry): boolean {
+  if (e.main === null) return false;
+  const r = classifyMainRaw(e.main);
+  return r.status === "ok";
+}
+
+/**
+ * 보관본(at)으로 바꾼다(5.249, #538). 본 키는 setMainKeyRaw 한 곳으로 원문 그대로 쓴다.
+ * 순서: ① 교환 — 고른 보관본을 목록에서 빼고 지금 상태(reason restore, risk)를 더해 **한 번의 writeArchive**로 쓴다.
+ * 못 쓰면(내려받기도 안 했으면) 아무 키도 건드리지 않고 preserve-failed(S6). ② 실물 ③ 본 키 ④ 이름표·분류 표시·종가 기준·닉네임(보관본에 없으면 삭제, share_owner_id 제외)
+ * ⑤ 스냅샷 3종은 병합(같은 날짜는 보관본, 보관본 이후 날짜는 현재 유지).
+ * 쓰기 중 실패하면 지금 상태 원문을 되돌려 놓고 보관 목록도 원래대로 되돌린다(최선 노력).
+ */
+export function restoreArchivedEntry(at: string): RestoreResult {
+  if (typeof window === "undefined") return { ok: false, reason: "not-found" };
+  const list = readArchive();
+  const entry = list.find((e) => e.at === at);
+  if (!entry) return { ok: false, reason: "not-found" };
+  if (!isArchiveEntryReadable(entry)) return { ok: false, reason: "unreadable" };
+
+  const raw = collectLocalRaw();
+  const hasCurrent = hasAnyRaw(raw);
+  const backup: ArchiveEntry | null = hasCurrent
+    ? { at: nextArchiveAt(list), kind: "risk", reason: "restore", main: raw.main, physical: raw.physical, ...(Object.keys(raw.extras).length > 0 ? { extras: raw.extras } : {}) }
+    : null;
+  let next = list.filter((e) => e !== entry);
+  if (backup) next = trimRiskSlots(fitArchiveSize([...next, backup]), true);
+  if (!writeArchive(next)) {
+    if (rawDownloadedFor !== rawFingerprint(raw)) return { ok: false, reason: "preserve-failed" };
+  }
+
+  try {
+    // 실물: 분리 키 먼저 → 본 키(실패하면 본 키는 그대로인 순서 유지)
+    if (entry.physical) setItemRelievingArchive(STORAGE_KEYS.physicalAssets, entry.physical);
+    else localStorage.removeItem(STORAGE_KEYS.physicalAssets);
+    setMainKeyRaw(entry.main as string);
+    const extras = entry.extras ?? {};
+    const snapshotKeys = new Set<string>([STORAGE_KEYS.dailySnapshots, STORAGE_KEYS.monthlySnapshots, STORAGE_KEYS.dailyArchive]);
+    for (const k of ARCHIVED_EXTRA_KEYS) {
+      if (k === STORAGE_KEYS.shareOwnerId || snapshotKeys.has(k)) continue; // share_owner_id는 현재 값 유지(이미 공유한 링크의 소유 판정 보호)
+      if (extras[k] !== undefined) setItemRelievingArchive(k, extras[k]);
+      else localStorage.removeItem(k);
+    }
+    restoreSnapshots(raw, extras);
+    markMainSeen();
+    return { ok: true, backupAt: backup?.at ?? null };
+  } catch {
+    try {
+      if (raw.physical) localStorage.setItem(STORAGE_KEYS.physicalAssets, raw.physical); else localStorage.removeItem(STORAGE_KEYS.physicalAssets);
+      if (raw.main) setMainKeyRaw(raw.main);
+      for (const k of ARCHIVED_EXTRA_KEYS) { if (raw.extras[k] !== undefined) localStorage.setItem(k, raw.extras[k]); else if (k !== STORAGE_KEYS.shareOwnerId) localStorage.removeItem(k); }
+    } catch { /* 되돌리기도 실패하면 보관 목록에 지금 상태가 남아 있다 */ }
+    try { writeArchive(list); } catch { /* 최선 노력 */ }
+    return { ok: false, reason: "write-failed" };
+  }
+}
+
+/** 스냅샷 3종 병합 복원 — 같은 날짜·달은 보관본 값, 보관본에 없는 날짜·달은 현재 값을 유지한다(손실 행 0) */
+function restoreSnapshots(current: LocalRaw, archived: Record<string, string>): void {
+  const parseArr = (v: string | null | undefined): unknown[] => {
+    if (!v) return [];
+    try { const p = JSON.parse(v); return Array.isArray(p) ? p : []; } catch { return []; }
+  };
+  if (archived[STORAGE_KEYS.dailySnapshots]) {
+    const { merged, expired } = mergeDailySnapshots(parseArr(current.extras[STORAGE_KEYS.dailySnapshots]), parseArr(archived[STORAGE_KEYS.dailySnapshots]));
+    localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(merged));
+    if (expired.length > 0) archiveDailySnapshots(expired);
+  }
+  if (archived[STORAGE_KEYS.monthlySnapshots]) {
+    const currentMonth = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 7);
+    localStorage.setItem(STORAGE_KEYS.monthlySnapshots, JSON.stringify(mergeMonthlySnapshots(parseArr(current.extras[STORAGE_KEYS.monthlySnapshots]), parseArr(archived[STORAGE_KEYS.monthlySnapshots]), currentMonth)));
+  }
+  if (archived[STORAGE_KEYS.dailyArchive]) {
+    let base: DailyArchive = {};
+    let cur: DailyArchive = {};
+    try { const p = JSON.parse(archived[STORAGE_KEYS.dailyArchive]); if (p && typeof p === "object") base = p; } catch { /* 손상분 무시 */ }
+    try { const p = current.extras[STORAGE_KEYS.dailyArchive] ? JSON.parse(current.extras[STORAGE_KEYS.dailyArchive]) : {}; if (p && typeof p === "object") cur = p; } catch { /* 손상분 무시 */ }
+    const merged = mergeDailyArchives(base, cur); // base(보관본) 우선
+    if (Object.keys(merged).length > 0) writeDailyArchive(merged);
+  }
+}
+
+/** 보관본 원문 내려받기 — downloadLocalRaw와 같은 3종 형식(본 키·실물·나머지 기록 키), 파일명에 보관 시각(KST). 저장 상태는 바꾸지 않는다 */
+export function downloadArchivedRaw(at: string): boolean {
+  try {
+    const e = readArchive().find((x) => x.at === at);
+    if (!e) return false;
+    const save = (text: string, name: string) => {
+      const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+    const stamp = kstDateTimeStamp(e.at);
+    if (e.main) save(e.main, `secretasset-archive-${stamp}.json`);
+    if (e.physical) save(e.physical, `secretasset-archive-physical-${stamp}.json`);
+    if (e.extras && Object.keys(e.extras).length > 0) save(JSON.stringify(e.extras), `secretasset-archive-records-${stamp}.json`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** ISO 시각 → KST `YYYY-MM-DD-HHmm` (파일명용) */
+function kstDateTimeStamp(iso: string): string {
+  const t = new Date(new Date(iso).getTime() + 9 * 60 * 60 * 1000);
+  if (Number.isNaN(t.getTime())) return "unknown";
+  const k = t.toISOString();
+  return `${k.slice(0, 10)}-${k.slice(11, 13)}${k.slice(14, 16)}`;
 }
 
 /**
  * 교체(가져오기·공유 반영·pull 비움 확인·pull 제거) 직전에 본 키·실물 원문을 보관한다. 둘 다 없으면 보관할 것이 없어 true.
  * 보관에 실패하면(QuotaExceeded 등) 사용자가 같은 원문을 파일로 내려받았을 때만 true — 보존본 없이 교체하는 경로는 0이다.
  */
-export function preserveLocalRawBeforeReplace(kind: ArchiveKind = "risk"): boolean {
+export function preserveLocalRawBeforeReplace(kind: ArchiveKind = "risk", reason?: ArchiveReason): boolean {
   try {
     const raw = collectLocalRaw();
     if (!hasAnyRaw(raw)) return true;
@@ -755,14 +940,18 @@ export function preserveLocalRawBeforeReplace(kind: ArchiveKind = "risk"): boole
         if (localStorage.getItem(STORAGE_KEYS.assetDataUnreadable) !== main) localStorage.setItem(STORAGE_KEYS.assetDataUnreadable, main);
       } catch { /* 최선 노력 — 롤링 보관 또는 내려받기가 정본 */ }
     }
-    if (pushArchive(raw, kind)) return true;
+    const pushed = pushArchive(raw, kind, reason);
+    if (pushed) {
+      if (pushed === "added" && kind === "risk" && reason) emitArchiveSaved(reason);
+      return true;
+    }
     return rawDownloadedFor === rawFingerprint(raw);
   } catch {
     return false;
   }
 }
 
-registerMigrationPreserve(() => preserveLocalRawBeforeReplace("risk"));
+registerMigrationPreserve(() => preserveLocalRawBeforeReplace("risk", "migration"));
 
 /** 교체 전에 보관이 필요한 상태인가 — 전체 읽기 실패이거나 보류 항목이 있을 때 */
 export function localNeedsPreserve(): boolean {
@@ -807,7 +996,7 @@ export function shouldSkipSnapshotWrites(): boolean {
 let emptyPushAllowed = false;
 export function allowEmptyPush(): void { emptyPushAllowed = true; }
 /** 테스트 전용 */
-export function __resetStorageGuardsForTest(): void { emptyPushAllowed = false; rawDownloadedFor = null; }
+export function __resetStorageGuardsForTest(): void { emptyPushAllowed = false; rawDownloadedFor = null; archiveNotified.clear(); archiveEventQueue = []; archiveListener = null; }
 
 /** "모든 데이터 삭제"에서 보관본 키(본 키 복사·롤링 보관)를 함께 지운다(이 키들은 clearAssetData의 접두 삭제 밖) */
 export function clearAssetDataUnreadableCopy(): void {
@@ -833,7 +1022,7 @@ export function pushBlockReason(syncedIds: ReadonlySet<string> | null): "unreada
 
 export function applyImportedPayload(
   parsed: unknown,
-  { keepLocalSnapshots = false, syncedIds, mergeStockLabels = false, confirmWipe = false, riskArchive = false }: { keepLocalSnapshots?: boolean; syncedIds?: Set<string> | null; mergeStockLabels?: boolean; confirmWipe?: boolean; riskArchive?: boolean } = {},
+  { keepLocalSnapshots = false, syncedIds, mergeStockLabels = false, confirmWipe = false, riskArchive = false, reason }: { keepLocalSnapshots?: boolean; syncedIds?: Set<string> | null; mergeStockLabels?: boolean; confirmWipe?: boolean; riskArchive?: boolean; reason?: ArchiveReason } = {},
 ): { assetData: AssetData; snapshotRestored: boolean; mergedAdditions: boolean; remoteIds: string[]; physicalKept: boolean; stockLabelsRepush: boolean; cashTxTagsRepush: boolean } {
   const p = (parsed ?? {}) as Record<string, unknown>;
   // 1단계: 메모리에서 파싱·검증 완료 (실패 시 기존 데이터 유지)
@@ -888,8 +1077,15 @@ export function applyImportedPayload(
     willRemove = collectAssetIds(getAssetData(), getHeldIds()).some((k) => !finalKeys.has(k));
   }
   // 로컬 데이터를 바꾸는 **모든** 외부 덮어쓰기는 직전 원문을 보관한다(대표 지시 2026-12-07). 값만 바뀌는 일상 pull도 포함 — 일상 보관은 별도 1칸이라 위험 이벤트 보관본을 밀어내지 않는다
-  const riskyReplace = !syncedIds || confirmWipe || willRemove || riskArchive || localNeedsPreserve();
-  if (!preserveLocalRawBeforeReplace(riskyReplace ? "risk" : "routine")) throw new PreserveRequiredError();
+  // 보관 이유(5.249): 가져오기는 호출처가 reason을 넘기고(import), 그 밖의 !syncedIds는 동기화 연결(connect), pull은 아래 우선순위로 파생한다
+  const needsPreserve = localNeedsPreserve();
+  const archiveReason: ArchiveReason = !syncedIds ? (reason ?? "connect")
+    : (confirmWipe || needsPreserve) ? "sync-confirm"
+    : willRemove ? "sync-remove"
+    : riskArchive ? "sync-edit"
+    : "sync-routine";
+  const riskyReplace = !syncedIds || confirmWipe || willRemove || riskArchive || needsPreserve;
+  if (!preserveLocalRawBeforeReplace(riskyReplace ? "risk" : "routine", archiveReason)) throw new PreserveRequiredError();
 
   // 2단계: snapshots도 메모리에서 추출
   let dailySnapshot: unknown[] | null = null;
@@ -996,10 +1192,22 @@ export function importAssetData(file: File): Promise<{ assetData: AssetData; sna
     reader.onload = (e) => {
       try {
         const parsed = JSON.parse(e.target?.result as string);
-        resolve(applyImportedPayload(parsed));
+        resolve(applyImportedPayload(parsed, { reason: "import" }));
       } catch (error) {
         reject(error);
       }
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+  });
+}
+
+/** 백업 파일을 읽어 JSON으로 파싱만 한다(5.249 미리보기용 — 저장소 쓰기 0). 형식이 틀리면 reject */
+export function readImportFile(file: File): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try { resolve(JSON.parse(e.target?.result as string)); } catch (error) { reject(error); }
     };
     reader.onerror = () => reject(reader.error);
     reader.readAsText(file);
