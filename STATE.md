@@ -11,7 +11,7 @@
 - 없음
 
 ## 진행 중
-- #547(design-review, p1, risk:low) · #548(design-review, p2, 컷 1순위) — 문서 .memory/issues/5.xxx-547-year-close-end-caption/, 5.xxx-548-share-replace-bootstrap-toast/ (direction·challenge·spec·business·repro) 판정 (2026-11-09 cto 일정 재압축 — 결산 창 해제·완료 즉시, DECISIONS 같은 날)
+- #547(design-review, p1, risk:low) · #548(design-review, p2, 컷 1순위) — 문서 .memory/issues/5.251-547-year-close-end-caption/, 5.251-548-share-replace-bootstrap-toast/ (direction·challenge·spec·business·repro) 판정 (2026-11-09 cto 일정 재압축 — 결산 창 해제·완료 즉시, DECISIONS 같은 날)
 - 머지 순서: #105(머지됨 028cffd, v4.53) → 4.52 PR #96 `[#4.54]`(대표 승인) → #99 PR #102 `[#4.55]`(위임) → 4.55 PR #101 #58+#103A `[#4.56]`(#58 대표 위임 팀 머지) → 4.56 #103 ②+③ `[#4.57]`(대표 승인). squash 제목 = main 최대+0.01(C43), 브랜치·폴더명 불변.
 - **4.55 PR #101 COO PASS·팀 머지 가(2026-11-09)**: 게이트 G1 #102 선머지 → G2 main merge(ADD_TRIGGER_EVENTS physical 키 필수) → G3 증분 qa·Vercel → G4 ui 증분(R6 문구·FAB) 후 squash `[#4.56]`, 스모크 D0·D+1 (issues/4.55-58-physical-assets/4.55-decision-brief.md)
 - 결산 창은 더 이상 제약 아님. 막는 것은 대표 승인(4.52·4.56)과 선행 머지 순서뿐. 목표 전부 11/14 이내(늦어도 11/26 전).
