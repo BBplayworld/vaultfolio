@@ -210,6 +210,11 @@ export function resetOverwriteGuard(): void {
 export const beginPush = (data: AssetData): SyncSnapshot => captureSnapshot(data);
 export const commitPush = (snap: SyncSnapshot): void => { baseline = snap; };
 
+/** 기준이 없으면 지금 상태로 확보한다(pull 직전). 이미 있으면 그대로 */
+export function ensureBaseline(data: AssetData): void {
+  if (!baseline) baseline = captureSnapshot(data);
+}
+
 /** 자동 pull 직전 호출 — 기준이 없으면 감지하지 않는다(null) */
 export function beginPull(data: AssetData, auto: boolean): SyncSnapshot | null {
   return auto && baseline ? captureSnapshot(data) : null;

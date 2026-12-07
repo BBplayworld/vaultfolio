@@ -302,3 +302,44 @@ describe("동기화 비정상 타이밍: 확인 없이 잃는 경로는 보관�
     expect(readArchivedRaw().some((e) => e.main === before)).toBe(true);
   });
 });
+
+describe("대표 조건 CEO 보정: 위험 보관 승격·2탭·보관 축소 순서", () => {
+  it("1-a 대기 중인 내 편집이 있을 때(riskArchive) 값만 바뀌는 pull도 위험 슬롯에 남는다", async () => {
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1)] });
+    await push("A"); await pull("B");
+    on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 5)] }); await push("A");
+    on("B"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", 2)] }); // B의 미전송 편집
+    const edited = localStorage.getItem(MAIN);
+    expect((await pullAsset(AID, keys, { riskArchive: true })).status).toBe("ok");
+    const arch = readArchivedRaw();
+    expect(arch[0].kind).toBe("risk");
+    expect(arch[0].main).toBe(edited);
+    // 이후 일상 pull이 여러 번 와도 편집 원문(위험 보관)은 남는다
+    for (const n of [6, 7, 8]) { on("A"); saveAssetData({ ...emptyData(), cash: [cashItem("c1", n)] }); await push("A"); await pull("B"); }
+    expect(readArchivedRaw().some((e) => e.main === edited && e.kind === "risk")).toBe(true);
+  });
+
+  it("④ 2탭: 낡은 탭의 저장이 다른 탭의 pull 결과를 되돌리지 않는다(3자 병합 + 위험 보관), 확인창 없음", () => {
+    saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1), cashItem("c2", 2), cashItem("c3", 3)] });
+    const stale = getAssetData(); // 탭2가 들고 있는 화면 상태(저장소가 바뀌기 전)
+    // 탭1이 pull·편집으로 바꾼 결과를 저장소에 쓴다(다른 탭의 쓰기 = 이 탭의 lastSeen을 거치지 않는 직접 쓰기)
+    const other = JSON.parse(localStorage.getItem(MAIN)!);
+    other.cash = [cashItem("c1", 100), cashItem("c3", 3), cashItem("c4", 4)]; // c1 값 변경, c2 삭제, c4 추가
+    localStorage.setItem(MAIN, JSON.stringify(other));
+    const otherRaw = localStorage.getItem(MAIN);
+    // 탭2가 낡은 상태에서 c3만 고쳐 저장
+    expect(saveAssetData({ ...stale, cash: stale.cash.map((c) => (c.id === "c3" ? { ...c, balance: 33 } : c)) })).toBe(true);
+    const cash = getAssetData().cash;
+    expect(cash.map((c) => c.id).sort()).toEqual(["c1", "c3", "c4"]); // 다른 탭의 삭제(c2)·추가(c4) 유지
+    expect(cash.find((c) => c.id === "c1")!.balance).toBe(100); // 다른 탭의 값 변경 유지
+    expect(cash.find((c) => c.id === "c3")!.balance).toBe(33); // 이 탭의 편집 유지
+    expect(readArchivedRaw().some((e) => e.main === otherRaw && e.kind === "risk")).toBe(true);
+  });
+
+  it("2탭이어도 같은 탭 안의 연속 저장은 병합·보관을 일으키지 않는다", () => {
+    saveAssetData({ ...emptyData(), cash: [cashItem("c1", 1)] });
+    saveAssetData({ ...emptyData(), cash: [cashItem("c1", 2)] });
+    saveAssetData({ ...emptyData(), cash: [cashItem("c1", 3)] });
+    expect(readArchivedRaw()).toHaveLength(0);
+  });
+});

@@ -76,3 +76,18 @@ describe("M2 보류 중 Hero 증감·원인 숨김", () => {
     expect(causes()).toBe("");
   });
 });
+
+describe("2-a 정상 저장이 보관을 줄이는 순서", () => {
+  it("일상 보관 → 오래된 위험 보관 순으로 줄이고 가장 최근 위험 보관은 남긴다", () => {
+    const mk = (kind: "risk" | "routine", n: number) => ({ at: `2026-12-0${n}T00:00:00Z`, kind, main: "m".repeat(400_000) + n, physical: null });
+    localStorage.setItem(STORAGE_KEYS.assetDataArchive, JSON.stringify({ v: 1, entries: [mk("risk", 1), mk("risk", 2), mk("risk", 3), mk("routine", 4)] }));
+    // 1.6M 보관 + 새 쓰기 1.4M > 2.5M → 일상(40만)만 줄여도 부족, 오래된 위험 1건까지 줄어야 한다
+    const big = "z".repeat(1_400_000);
+    expect(() => setItemRelievingArchive(STORAGE_KEYS.dailySnapshots, big)).not.toThrow();
+    const left = JSON.parse(localStorage.getItem(STORAGE_KEYS.assetDataArchive) ?? '{"entries":[]}').entries as { kind: string; main: string }[];
+    expect(left.some((e) => e.kind === "routine")).toBe(false);
+    expect(left.length).toBeGreaterThan(0);
+    expect(left[left.length - 1].main.endsWith("3")).toBe(true); // 가장 최근 위험 보관 유지
+    expect(left.some((e) => e.main.endsWith("1"))).toBe(false); // 가장 오래된 위험 보관이 먼저 사라짐
+  });
+});

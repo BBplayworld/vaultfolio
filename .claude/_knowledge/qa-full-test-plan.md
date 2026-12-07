@@ -486,6 +486,7 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 
 ### F-CLOUD-SYNC. E2EE 클라우드 동기화 ([cloud-sync](../../src/lib/cloud-sync) · [api/sync](../../src/app/api/sync/route.ts))
 - ⚙ **저장 읽기 내성·확산 차단(5.247 #534, risk:high)** — push 차단 (a) 전체 읽기 실패 (b) 유효+보류 0건인데 기준점(syncedIds) 있음(`PushResult.blocked`, 서버 요청 0, 동기화 메뉴 '일시 중지'+S3 띠). 예외: "모든 데이터 삭제"·마지막 항목을 직접 지운 편집(`allowEmptyPush`). 자동 pull도 읽기 전용이면 차단. **조건 P**: 원격이 이 기기 자산을 전부 지우는 상태로 오면 자동 반영 0 → S5 `wipe-confirm`(`이 기기 자산 유지` 기본, `비운 상태로 맞추기`는 보관 복사 뒤 반영). 보류 원문은 push payload·백업에 실려 다른 기기에서 보존되고 기준점에 포함(id 없는 원문 포함). 구버전 기기의 확산은 받는 쪽(이 코드)이 막는다. 자동: `storage-resilience-5247-block/pending.test.ts`(T4 = repro-spread 반전)
+- ⚙ **보관 정책·동기화 타이밍(5.247, 대표 조건)** — 일상 pull(값만 변경)도 직전 원문이 routine 1칸에 보관되고 위험 보관(제거·확인·가져오기·마이그레이션·대기 편집 pull)은 일상 pull에 밀리지 않음, 정상 저장 Quota 때 routine → 오래된 risk 순으로 줄고 최근 risk 유지. clear 뒤 저장 실패 시 로컬 원문 복원. 두 탭: 낡은 탭 저장이 다른 탭의 값·추가·삭제를 보존(3자 병합)하고 현재 원문이 risk로 보관(확인창 없음). 동시 편집 409 후 pull은 편집 원문을 risk로 보관. 저장 공간이 거의 찬 기기에서 자동 pull S6는 세션당 1회
 
 #### 코드레벨(⚙)
 - ⚙ **preview 동기화 차단(#4.34)** — `isPreviewEnv()`(`NEXT_PUBLIC_VERCEL_ENV === "preview"`)면 `isCloudSyncEnabled()` false → provider 자동 pull·폴링·push·연결 진입점 비활성. 추가로 `sync-client`의 `pushAsset`·`pullAsset`·`fetchRemoteVersion` 입구 가드가 UI와 무관하게 fetch 0건 보장. 운영·로컬 반환값은 `NEXT_PUBLIC_CLOUD_SYNC`만으로 결정(불변). 자동: `src/lib/__tests__/preview-safety.test.ts`

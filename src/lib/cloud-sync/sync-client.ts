@@ -95,7 +95,7 @@ export async function pushAsset(assetId: string, keys: AssetKeys): Promise<PushR
  *  `false`는 connect(다른 금고를 새로 채택) 전용 — 로컬 잔여 자산을 남의 금고에 섞으면 안 된다.
  *  기준점(syncedIds)이 없으면(구버전·첫 동기화) merge 값과 무관하게 원격이 그대로 대체한다.
  */
-export async function pullAsset(assetId: string, keys: AssetKeys, { merge = true, confirmWipe = false }: { merge?: boolean; confirmWipe?: boolean } = {}): Promise<PullResult> {
+export async function pullAsset(assetId: string, keys: AssetKeys, { merge = true, confirmWipe = false, riskArchive = false }: { merge?: boolean; confirmWipe?: boolean; riskArchive?: boolean } = {}): Promise<PullResult> {
   if (!isCloudSyncEnabled()) return { status: "error", message: DISABLED_MESSAGE };
   // 이 기기 본 키를 읽지 못하는 동안은 pull도 막는다(C5) — 교체는 보관본을 만든 사용자 선택(백업 파일 가져오기)으로만
   if (isAssetDataUnreadable()) return { status: "blocked" };
@@ -125,7 +125,7 @@ export async function pullAsset(assetId: string, keys: AssetKeys, { merge = true
     // mergeStockLabels: 주식 이름표(#239)는 티커별 병합 — 이 기기 쪽이 더 새 값이면(stockLabelsRepush) 아래에서 재-push 표시에 합친다.
     let applied: ReturnType<typeof applyImportedPayload>;
     try {
-      applied = applyImportedPayload(payload, { keepLocalSnapshots: true, syncedIds, mergeStockLabels: true, confirmWipe });
+      applied = applyImportedPayload(payload, { keepLocalSnapshots: true, syncedIds, mergeStockLabels: true, confirmWipe, riskArchive });
     } catch (e) {
       if (e instanceof PullWipeConfirmError) return { status: "confirm-wipe", version: data.asset.version, kind: e.kind };
       if (e instanceof PreserveRequiredError) return { status: "preserve-failed" };

@@ -763,6 +763,9 @@ writeTutorialStatus(map): void
 - 실물 C10: `writePhysicalAssets`가 읽기 때 기타로 바뀐 미지 type을 저장소 원래 문자열로 되돌려 쓴다(표시는 기타 그대로)
 - 문구 S1~S6 정본 `lib/asset/storage-copy.ts`(대표 확정본, 글자 변경 금지), UI: `views/home/storage-notice-band.tsx`(S1·S3)·`unreadable-screen.tsx`(S2)·`import-confirm-host.tsx`(S4')·`functions/cloud-sync/wipe-confirm-dialog.tsx`(S5)·`header-menu/preserve-failed-host.tsx`+`stores/preserve-failed-store.ts`(S6)
 - 본 키 `setItem` 호출처는 `asset-storage.ts`(공통 헬퍼 1곳)·`one-time-migrations.ts`(원문 전체 재기록) 밖에 없어야 한다 — `__tests__/storage-resilience-5247-block.test.ts` G1 grep이 단정
+- **보관 정책(대표 조건 2026-12-07)**: 로컬을 바꾸는 모든 외부 덮어쓰기(가져오기·공유·connect·S5/S5b·제거 pull·값만 바뀌는 일상 pull·본 키 마이그레이션 재기록·다른 탭이 바꾼 본 키를 낡은 탭이 덮을 때) 직전 원문을 `asset_data_archive`에 보관. `ArchiveEntry.kind` = `risk`(고정 슬롯 최대 3, kind 없는 구 항목 포함) / `routine`(1칸 대체, 일상 pull 전용). 총 150만 자, 줄이는 순서 `shrinkArchive`(이전 routine → 오래된 risk, 최근 risk 1건 유지) — 일반 저장 Quota 때 `setItemRelievingArchive`도 같은 순서(끝에 키 비움). 대기 중인 내 편집·409 후 강제 pull은 `pullAsset(..., { riskArchive:true })`로 risk. 마이그레이션은 `registerMigrationPreserve`(순환 import 회피) 보관 실패 시 건너뜀·완료 표시 없음. pull의 clear 뒤 저장 실패는 clear 전 원문으로 되돌리고 중단
+- **여러 탭**: 탭별 `lastSeenMain`(본 키 원문, `markMainSeen()` — 첫 읽기·쓰기·storage 이벤트·refreshData). `saveAssetData`가 현재 본 키 ≠ lastSeen이면 risk 보관 후 `mergeOtherTabChanges`(항목 id 3자 병합: 이 탭이 안 건드린 항목은 다른 탭 값, 다른 탭 추가·삭제 유지, 이 탭 편집 유지)로 쓴다 — 확인창 없음, 병합으로 서버 되돌림 전파 차단
+- `overwrite-guard.ensureBaseline(data)`: runPull 직전 기준 없으면 확보(#84 감지 유지). `usePreserveFailedStore.showOnceForSync()`: 자동 pull의 S6는 세션당 1회(pull 성공 시 `resetSyncShown`)
 
 ### asset-storage.ts
 

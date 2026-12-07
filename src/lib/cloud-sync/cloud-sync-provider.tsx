@@ -24,7 +24,7 @@ import { usePreserveFailedStore } from "@/stores/preserve-failed-store";
 import { WipeConfirmDialog } from "@/app/(main)/_components/functions/cloud-sync/wipe-confirm-dialog";
 import {
   applyRevert, beginPull, beginPush, captureSnapshot, commitPull, commitPush, getBaseline, getEntries,
-  refreshEntries, resetOverwriteGuard, setBaseline, setEntries, type OverwriteEntry,
+  ensureBaseline, refreshEntries, resetOverwriteGuard, setBaseline, setEntries, type OverwriteEntry,
 } from "./overwrite-guard";
 import { skipAllTutorialSteps } from "@/lib/local-storage";
 import { isInAppGateActive } from "@/lib/pwa/detect-browser";
@@ -295,14 +295,16 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const runPull = useCallback(async (auto: boolean): Promise<PullResult> => {
+  const runPull = useCallback(async (auto: boolean, forceRisk = false): Promise<PullResult> => {
     const keys = keysRef.current, aid = assetIdRef.current;
     if (!keys || !aid) return { status: "error", message: "잠금 해제가 필요합니다." };
     if (busyRef.current) return { status: "error", message: "동기화 중입니다." };
     busyRef.current = true; setSyncing(true);
     lastPullOverwroteRef.current = false;
-    const beforeSnap = beginPull(getAssetData(), auto); // 기준이 없으면 null → 감지 안 함
-    const r = await pullAsset(aid, keys);
+    ensureBaseline(getAssetData()); // 기준이 없으면 지금 상태로 확보 — 오프라인 시작·첫 pull 실패 뒤에도 #84 덮임 감지가 꺼지지 않게
+    const beforeSnap = beginPull(getAssetData(), auto);
+    // 대기 중인 내 편집이 있거나 409 뒤 강제 pull이면 일상 보관이 아니라 고정 슬롯(risk)에 남긴다 — 다음 pull에 밀려 편집 원문이 사라지지 않게
+    const r = await pullAsset(aid, keys, { riskArchive: forceRisk || userEditRef.current });
     busyRef.current = false; setSyncing(false);
     if (r.status === "blocked") { setPausedReason("unreadable"); return r; } // 이 기기 본 키를 읽지 못해 자동 반영을 막았다(C5)
     if (r.status === "confirm-wipe") {
@@ -310,8 +312,9 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       if (declinedWipeVersionRef.current !== r.version) { wipeVersionRef.current = r.version; setWipeKind(r.kind); setWipePrompt(true); }
       return r;
     }
-    if (r.status === "preserve-failed") { usePreserveFailedStore.getState().show(); return r; }
+    if (r.status === "preserve-failed") { if (auto) usePreserveFailedStore.getState().showOnceForSync(); else usePreserveFailedStore.getState().show(); return r; }
     if (r.status === "ok") {
+      usePreserveFailedStore.getState().resetSyncShown();
       runPushAfterRestoreFix();
       void initAndSync(getAssetData());
       // pull이 로컬을 덮어썼으므로 대기 중이던 사용자 편집도 더는 존재하지 않는다(즉시 되-push 방지)
@@ -358,7 +361,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     if (!force && Date.now() - userEditAtRef.current < USER_EDIT_PULL_HOLD_MS) return null;
     const remote = await fetchRemoteVersion(aid, keys);
     if (remote == null || remote <= getVersion()) return null;
-    return await runPull(true);
+    return await runPull(true, force);
   }, [runPull]);
 
   // 렌더링 시마다 최신 함수 직접 동기화 (useEffect 레이스 컨디션 차단) — Promise<PullResult|null> 반환:

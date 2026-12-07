@@ -17,7 +17,7 @@ import { pruneMonthlySnapshots } from "@/lib/report/settlement";
 import { applyIncomingStockLabels, readStockLabelsForExport } from "@/lib/asset/stock-labels";
 import { applyIncomingCashTxTags, readCashTxTagsForExport } from "@/lib/asset/cash-tx-tags";
 import {
-  attachPending, getHeldCount, getHeldIds, mergePending, pendingKeys, pendingTotal, readMain,
+  attachPending, COLLECTIONS, pendingItemKey, getHeldCount, getHeldIds, mergePending, pendingKeys, pendingTotal, readMain,
   splitAssetObject, stockSchemaLoose, yearKey, type PendingItems,
 } from "@/lib/asset/asset-pending";
 
@@ -150,6 +150,7 @@ export function getAssetData(): AssetData {
       return EMPTY_ASSET_DATA;
     }
     const valid = main.valid;
+    if (seenMain() === null) markMainSeen(); // 이 탭의 첫 읽기 — 이후 저장 때 다른 탭 변경을 알아채는 기준
     let nickname = main.top.nickname;
 
     // 하위 호환 마이그레이션: 기존 secretasset_nickname 단독 키가 존재하고, nickname이 없거나 비어있는 경우
@@ -239,15 +240,67 @@ function commitMainKey(
   const payload = build(held);
   writePhysicalAssets(physical); // 분리 키 먼저 → 본 키 (실패하면 본 키는 그대로)
   setMainKeyRaw(JSON.stringify(pendingTotal(held) > 0 ? attachPending(payload, held) : payload));
+  markMainSeen();
+}
+
+// ─── 여러 탭(대표 조건 ④) ──────────────────────────────────────────────────
+// 탭마다 '이 탭이 마지막으로 본·쓴 본 키 원문'을 기억한다. 낡은 탭이 저장할 때 현재 본 키가 그와 다르면(다른 탭이 pull·편집으로 바꿈)
+// ① 현재 원문을 위험 보관에 남기고 ② 항목 단위 3자 병합(기준=이 탭이 본 원문, 내 것=저장하려는 값, 상대=현재 원문)으로 다른 탭의 변경을 살려 쓴다 —
+// 병합 없이 덮으면 다른 기기 변경을 되돌린 상태가 공유 버전 키로 이어진 push를 통과해 서버에 퍼질 수 있다. 확인창은 두지 않는다.
+let lastSeenMain: string | null = null;
+let lastSeenStore: Storage | null = null; // 저장소 객체가 바뀌면(테스트의 가짜 저장소 교체) 기억을 버린다
+const seenMain = (): string | null => { try { if (lastSeenStore !== localStorage) { lastSeenStore = localStorage; lastSeenMain = null; } } catch { return null; } return lastSeenMain; };
+/** 이 탭이 지금 본 키 원문을 '본 것'으로 기록(상태를 저장소에서 다시 읽는 지점에서 호출) */
+export function markMainSeen(): void {
+  try { seenMain(); lastSeenMain = localStorage.getItem(STORAGE_KEYS.assetData); } catch { /* ignore */ }
+}
+
+/** 항목 id(연도별은 year)로 3자 병합 — 이 탭이 건드리지 않은 항목은 현재(다른 탭) 값을 따르고, 이 탭의 편집·신규·삭제는 유지, 다른 탭이 더한 항목은 살린다 */
+export function mergeOtherTabChanges(incoming: Record<string, unknown>, baseRaw: string, currentRaw: string): Record<string, unknown> {
+  let baseS: ReturnType<typeof splitAssetObject>, curS: ReturnType<typeof splitAssetObject>;
+  try { baseS = splitAssetObject(JSON.parse(baseRaw)); curS = splitAssetObject(JSON.parse(currentRaw)); } catch { return incoming; }
+  if (!baseS || !curS) return incoming;
+  const out: Record<string, unknown> = { ...incoming };
+  for (const col of COLLECTIONS) {
+    const inc = incoming[col];
+    if (!Array.isArray(inc)) continue;
+    const map = (list: unknown[]) => { const m = new Map<string, unknown>(); for (const it of list) { const k = pendingItemKey(col, it); if (k) m.set(k, it); } return m; };
+    const base = map(baseS.valid[col] as unknown[]);
+    const cur = map(curS.valid[col] as unknown[]);
+    const seen = new Set<string>();
+    const result: unknown[] = [];
+    for (const it of inc) {
+      const k = pendingItemKey(col, it);
+      if (!k) { result.push(it); continue; }
+      seen.add(k);
+      const b = base.get(k);
+      if (b !== undefined && JSON.stringify(b) === JSON.stringify(it)) {
+        const c = cur.get(k); // 이 탭이 건드리지 않음 → 다른 탭의 값(다른 탭이 지웠으면 지운 채로)
+        if (c !== undefined) result.push(c);
+      } else result.push(it);
+    }
+    for (const [k, c] of cur) if (!seen.has(k) && !base.has(k)) result.push(c); // 다른 탭이 새로 더한 항목
+    out[col] = result;
+  }
+  return out;
 }
 
 export function saveAssetData(data: AssetData, opts: SaveOptions = {}): boolean {
   if (typeof window === "undefined") return false;
   try {
     const { rest, physical } = splitPhysical(data);
-    const validated = assetDataSchemaLoose.parse(rest);
+    let validated = assetDataSchemaLoose.parse(rest);
     validated.lastUpdated = new Date().toISOString();
+    const seen = seenMain();
+    if (!opts.pending && !opts.replace && seen !== null) {
+      const current = localStorage.getItem(STORAGE_KEYS.assetData);
+      if (current && current !== seen) {
+        preserveLocalRawBeforeReplace("risk"); // 실패해도 아래 병합이 다른 탭 변경을 살린다
+        validated = mergeOtherTabChanges(validated as unknown as Record<string, unknown>, seen, current) as unknown as typeof validated;
+      }
+    }
     commitMainKey(() => validated, physical, opts);
+    markMainSeen();
     return true;
   } catch (error) {
     console.error("Failed to save asset data:", error);
@@ -535,8 +588,8 @@ const archiveSize = (list: ArchiveEntry[]) => list.reduce((n, e) => n + (e.main?
  * 용량·쓰기 실패 때 한 칸 줄인다(보존 정책). 우선순위: ① 이전 일상 보관 ② 가장 오래된 risk(가장 최근 risk 1건은 어떤 경우에도 남긴다).
  * 새로 쓰는 항목(마지막 원소)은 줄이기 대상이 아니다. 더 줄일 수 없으면 null.
  */
-function shrinkArchive(list: ArchiveEntry[]): ArchiveEntry[] | null {
-  const lastIdx = list.length - 1;
+function shrinkArchive(list: ArchiveEntry[], protectNewest = true): ArchiveEntry[] | null {
+  const lastIdx = protectNewest ? list.length - 1 : -1;
   const oldRoutine = list.findIndex((e, i) => i !== lastIdx && kindOf(e) === "routine");
   if (oldRoutine >= 0) return list.filter((_, i) => i !== oldRoutine);
   const risks = list.map((e, i) => (kindOf(e) === "risk" ? i : -1)).filter((i) => i >= 0);
@@ -600,17 +653,21 @@ export function setItemRelievingArchive(key: string, value: string): void {
     return;
   } catch (error) {
     if (key === STORAGE_KEYS.assetDataArchive) throw error;
-    const entries = readArchive();
+    let entries = readArchive();
     if (entries.length === 0) throw error;
-    for (let keep = entries.length - 1; keep >= 0; keep--) {
+    // 줄이는 순서는 보관 정책과 같다 — 이전 일상 보관 → 오래된 위험 보관, 가장 최근 위험 보관 1건은 마지막까지 유지. 그래도 안 되면 보관 키를 비운다(정상 저장 우선, spec)
+    for (;;) {
+      const shrunk = shrinkArchive(entries, false);
       try {
-        if (keep === 0) localStorage.removeItem(STORAGE_KEYS.assetDataArchive);
-        else localStorage.setItem(STORAGE_KEYS.assetDataArchive, JSON.stringify({ v: 1, entries: entries.slice(-keep) }));
+        if (!shrunk) localStorage.removeItem(STORAGE_KEYS.assetDataArchive);
+        else localStorage.setItem(STORAGE_KEYS.assetDataArchive, JSON.stringify({ v: 1, entries: shrunk }));
       } catch { /* 줄이기 실패 — 다음 단계로 */ }
       try {
         localStorage.setItem(key, value);
         return;
       } catch { /* 더 줄인다 */ }
+      if (!shrunk) break;
+      entries = shrunk;
     }
     throw error;
   }
@@ -713,7 +770,7 @@ export function pushBlockReason(syncedIds: ReadonlySet<string> | null): "unreada
 
 export function applyImportedPayload(
   parsed: unknown,
-  { keepLocalSnapshots = false, syncedIds, mergeStockLabels = false, confirmWipe = false }: { keepLocalSnapshots?: boolean; syncedIds?: Set<string> | null; mergeStockLabels?: boolean; confirmWipe?: boolean } = {},
+  { keepLocalSnapshots = false, syncedIds, mergeStockLabels = false, confirmWipe = false, riskArchive = false }: { keepLocalSnapshots?: boolean; syncedIds?: Set<string> | null; mergeStockLabels?: boolean; confirmWipe?: boolean; riskArchive?: boolean } = {},
 ): { assetData: AssetData; snapshotRestored: boolean; mergedAdditions: boolean; remoteIds: string[]; physicalKept: boolean; stockLabelsRepush: boolean; cashTxTagsRepush: boolean } {
   const p = (parsed ?? {}) as Record<string, unknown>;
   // 1단계: 메모리에서 파싱·검증 완료 (실패 시 기존 데이터 유지)
@@ -768,7 +825,7 @@ export function applyImportedPayload(
     willRemove = collectAssetIds(getAssetData(), getHeldIds()).some((k) => !finalKeys.has(k));
   }
   // 로컬 데이터를 바꾸는 **모든** 외부 덮어쓰기는 직전 원문을 보관한다(대표 지시 2026-12-07). 값만 바뀌는 일상 pull도 포함 — 일상 보관은 별도 1칸이라 위험 이벤트 보관본을 밀어내지 않는다
-  const riskyReplace = !syncedIds || confirmWipe || willRemove || localNeedsPreserve();
+  const riskyReplace = !syncedIds || confirmWipe || willRemove || riskArchive || localNeedsPreserve();
   if (!preserveLocalRawBeforeReplace(riskyReplace ? "risk" : "routine")) throw new PreserveRequiredError();
 
   // 2단계: snapshots도 메모리에서 추출

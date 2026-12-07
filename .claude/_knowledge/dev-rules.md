@@ -126,6 +126,7 @@ preview 무인 점검(Playwright)용. 이슈 ui.md에 목록을 정의하고 그
 - **zod 저장 스키마를 엄격하게 바꾸지 않는다**(`int()`·`max()`·`positive()`·enum 축소 금지, C217). 입력 검증은 폼층(`*InputSchema`·`guardNumberInput`)에서만. 엄격 위반 데이터는 `asset-pending.ts`가 보류로 보관할 뿐 지우지 않는다
 - 본 키(`secretasset_asset_data`) 읽기·쓰기·파생 기록·고아 탐지·가져오기 경로를 추가·수정하면 `asset-pending.ts`의 보류·읽기 전용을 거치고 '존재' 판정에 `getHeldIds`를 포함한다. 쓰기는 `commitMainKey` 한 곳(G1 grep 테스트). 구버전 코드↔신데이터 호환 테스트는 `__tests__/fixtures/frozen-schema-5160`의 동결 사본을 쓴다
 - 머지 뒤 revert는 #534 보호 코드(5.247) 아래로 내려가지 않는다(롤백 하한선)
+- **로컬 데이터를 덮어쓰는 새 경로(pull·가져오기·공유·마이그레이션·다른 탭 저장)를 추가하면** `preserveLocalRawBeforeReplace(kind)` 선행(보관 실패 시 덮어쓰지 않음), 보관 정책(risk 고정/routine 1칸)·`shrinkArchive` 순서를 따른다. 본 키를 쓰는 상태 로드 지점은 `markMainSeen()`
 
 ### localStorage 직접 접근 패턴
 ```typescript

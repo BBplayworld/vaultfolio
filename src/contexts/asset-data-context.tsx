@@ -4,7 +4,7 @@ import { isValidFxRate, isValidExchangeResponse } from "@/lib/finance/fx-guard";
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { AssetData, RealEstate, PhysicalAsset, Stock, Crypto, Cash, Loan, YearlyNetAsset, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot, AssetSnapshots, SnapshotGrade, Transaction, CashTransaction, LoanTransaction, CryptoTransaction } from "@/types/asset";
 import { archiveDailySnapshots } from "@/lib/asset/snapshot-archive";
-import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, allowEmptyPush, collectAssetIds, shouldSkipSnapshotWrites, preserveLocalRawBeforeReplace, setItemRelievingArchive, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
+import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, allowEmptyPush, collectAssetIds, shouldSkipSnapshotWrites, preserveLocalRawBeforeReplace, setItemRelievingArchive, markMainSeen, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
 import { clearCashTxTags, putDividendTag, removeCashTxTags, type CashTxDividendInput } from "@/lib/asset/cash-tx-tags";
 import { skipAllTutorialSteps } from "@/lib/local-storage";
 import { pinMismatchGoesInvalid } from "@/lib/share-pin-retry";
@@ -1236,6 +1236,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   // 잠금 중에는 주입하지 않는다 — assetData가 채워지면 부동산 갱신 등 파생 effect가 연쇄 발화한다
   const handleStorageChange = useCallback(() => {
     if (isPwaLocked()) return;
+    markMainSeen(); // 다른 탭의 변경을 이 탭 상태로 가져오는 지점 — 이후 저장은 낡은 탭 병합 대상이 아니다
     setAssetData(getAssetData());
   }, []);
 
@@ -1439,6 +1440,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     saveSnapshotsBlockedRef.current = true;
     lastSnapshotRef.current = null; // 복원·리셋 직후엔 재계산 금지(새 동기화의 saveSnapshots 성공 전까지)
     setDataResetVersion(v => v + 1);
+    markMainSeen();
     setAssetData(getAssetData());
   }, []);
 
