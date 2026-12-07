@@ -167,6 +167,18 @@ export function deriveBaseSnapshot<P extends PositionLike>(
   currentPosition: P,
   transactions: TxLike[],
 ): P {
+  return deriveBaseSnapshotChecked(currentPosition, transactions).base;
+}
+
+/**
+ * deriveBaseSnapshot + 역산 불가 여부(5.246 #533). 전량 매도는 평단을 0으로 지우므로 그 이전 매수를 역산하면
+ * 평단·환율이 음수가 된다(기준 보유분을 알 수 없음) — broken이면 base는 믿을 수 없다.
+ */
+export function deriveBaseSnapshotChecked<P extends PositionLike>(
+  currentPosition: P,
+  transactions: TxLike[],
+): { base: P; broken: boolean } {
+  let broken = false;
   const sorted = [...transactions]
     .filter((t) => t.reflected)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
@@ -174,6 +186,7 @@ export function deriveBaseSnapshot<P extends PositionLike>(
   let current: P = { ...currentPosition };
   for (let i = sorted.length - 1; i >= 0; i--) {
     const prev = reverseTransaction(current, sorted[i]);
+    if (prev.quantity > 0 && (prev.avgPrice < 0 || prev.avgExchangeRate < 0)) broken = true;
     current = {
       ...current,
       quantity: prev.quantity,
@@ -181,7 +194,7 @@ export function deriveBaseSnapshot<P extends PositionLike>(
       avgExchangeRate: prev.avgExchangeRate,
     };
   }
-  return current;
+  return { base: current, broken };
 }
 
 /**

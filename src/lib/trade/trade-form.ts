@@ -1,6 +1,6 @@
 // 직접 입력 기록 폼 공용 순수 함수(5.158 #311) — 저장값·표시 조건을 화면과 테스트가 같은 함수로 계산한다.
 // trade-utils(포지션 정·역 계산)와 분리: 그쪽은 저장된 포지션과 대칭이어야 해서 손대지 않는다.
-import { computeNewPosition, deriveBaseSnapshot, recomputeFromLog, type PositionLike, type TxLike } from "./trade-utils";
+import { computeNewPosition, deriveBaseSnapshotChecked, recomputeFromLog, type PositionLike, type TxLike } from "./trade-utils";
 import type { PositionPreview } from "@/types/transaction";
 
 /**
@@ -65,8 +65,11 @@ export function rollbackStockTrade<P extends PositionLike, T extends TxLike & { 
   const firstBuy = [...remaining]
     .filter((t) => t.reflected && t.type === "buy")
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt))[0];
-  const base = deriveBaseSnapshot(currentPosition, allTransactions);
-  return recomputeFromLog(firstBuy ? fillBaseRateForBuy(base, firstBuy) : base, remaining);
+  const { base, broken } = deriveBaseSnapshotChecked(currentPosition, allTransactions);
+  const result = recomputeFromLog(firstBuy ? fillBaseRateForBuy(base, firstBuy) : base, remaining);
+  // 전량 매도로 평단이 지워진 뒤의 거래를 지우면 기준 보유분 평단을 알 수 없다(역산이 음수) — 틀린 평단을 저장하지 않고
+  // 평단 미상(0)으로 돌려 기존 #354 확인창(needsRollbackAvgInput)에서 입력받는다(5.246 #533 P1-b)
+  return broken && result.quantity > 0 ? { ...result, avgPrice: 0 } : result;
 }
 
 // ─────────────────────────────────────────────
