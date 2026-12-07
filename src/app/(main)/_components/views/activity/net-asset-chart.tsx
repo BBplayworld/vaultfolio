@@ -397,7 +397,8 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
     heroEnd = t.end.netAsset;
     diff = closedModel.total;
     diffPct = heroPct(diff, heroStart);
-    heroPrev = t.start;
+    // 5.251(#547): 닫힌 결산의 캡션·[고치기] 대상은 끝값(그해 마지막 기록) — 시작값 캡션은 이 모드에서 내린다
+    heroPrev = t.end;
   }
   const yearModel = closedModel ?? firstYear ?? (openModel && heroPrevYear !== null && openModel.target.start?.year === heroPrevYear ? openModel : null);
 

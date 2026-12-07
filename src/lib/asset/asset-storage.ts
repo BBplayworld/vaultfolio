@@ -209,9 +209,10 @@ export function hasHeldItems(): boolean {
 /**
  * 구간 시작일(KST YYYY-MM-DD) 뒤에 보관본 복원·백업 파일 불러오기로 저장 상태를 통째로 바꿨는가(5.250, #542, C220).
  * 그 구간의 증감은 '바꾸기 전 기록 → 바꾼 뒤 상태'의 차이라 매수·매도 같은 사용자 행동으로 귀속하면 틀린다 — 홈이 증감·원인 줄을 숨긴다.
- * 판정은 바꾸기 직전에 쌓는 보관 항목(reason restore·import)의 시각만 본다. 새 저장 0. 다음 날부터는 바꾼 뒤 기록이 시작점이라 평소대로.
+ * 판정은 바꾸기 직전에 쌓는 보관 항목(reason restore·import·share)의 시각만 본다. 새 저장 0. 다음 날부터는 바꾼 뒤 기록이 시작점이라 평소대로.
+ * 5.251(#548): 공유 받기(share)도 통째 교체라 포함. connect는 스냅숏을 병합(keepLocalSnapshots)하고 같은 금고 재연결에도 붙어 제외한다.
  */
-const REPLACE_REASONS: readonly string[] = ["restore", "import"];
+const REPLACE_REASONS: readonly string[] = ["restore", "import", "share"];
 /** 복원·불러오기 보관 항목의 KST 날짜(YYYY-MM-DD) 목록 — 순수 */
 export function replaceDatesOf(entries: readonly Pick<ArchiveEntry, "at" | "reason">[]): string[] {
   const out: string[] = [];

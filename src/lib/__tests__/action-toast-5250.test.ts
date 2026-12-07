@@ -48,3 +48,23 @@ describe("동기화 pull·연결 — 액션 토스트를 띄운 뒤에 시세 �
     expect(src.match(/silent: hasActionToast\(\)/g)?.length).toBe(2);
   });
 });
+
+// 5.251(#548 B2) — 업그레이드 첫 실행: 마이그레이션 보관 토스트 [보기]가 떠 있으면 부트스트랩의 시세 갱신도 silent
+describe("부트스트랩 — 진입 시세 갱신 3곳", () => {
+  const ctx = readFileSync(join(process.cwd(), "src/contexts/asset-data-context.tsx"), "utf8");
+  it("runBootstrap의 initAndSync는 모두 { silent: hasActionToast() }", () => {
+    const body = ctx.slice(ctx.indexOf("const runBootstrap = useCallback"), ctx.indexOf("}, [processShareToken, initAndSync, checkAndApplyThemeMode]);"));
+    expect(body.indexOf("migrateStorageKeys();")).toBeGreaterThan(-1);
+    expect(body.match(/initAndSync\(/g)?.length).toBe(3);
+    expect(body.match(/initAndSync\(localData, \{ silent: hasActionToast\(\) \}\)/g)?.length).toBe(3);
+    // 마이그레이션(보관 토스트 발행) 뒤에 평가한다
+    expect(body.indexOf("silent: hasActionToast()")).toBeGreaterThan(body.indexOf("migrateStorageKeys();"));
+  });
+  it("루트 layout: Toaster가 children보다 먼저 마운트된다(첫 로드 선발행 토스트를 놓치지 않게 — 놓치면 hasActionToast가 세션 내내 true)", () => {
+    const layout = readFileSync(join(process.cwd(), "src/app/layout.tsx"), "utf8");
+    const toaster = layout.indexOf("<Toaster />");
+    expect(toaster).toBeGreaterThan(-1);
+    expect(layout.indexOf("{children}", toaster)).toBeGreaterThan(toaster);
+    expect(layout.slice(layout.indexOf("<PreferencesStoreProvider"), toaster)).not.toContain("{children}\n");
+  });
+});
