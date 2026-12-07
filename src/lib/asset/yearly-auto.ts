@@ -27,11 +27,15 @@ export function yearlyEditDefaults(editData: YearlyNetAsset, currentYear: number
 }
 
 /**
- * 체험 전용(5.189 D4) — 체험은 스냅샷 쓰기가 막혀 올해 '자동' 항목이 생기지 않아 연 Hero가 빈칸이었다.
- * 표시용으로만 올해 항목(지금 순자산, note "자동")을 더한 사본을 돌려준다. 저장 호출 없음.
- * 올해 항목이 이미 있거나 올해보다 뒤 항목이 있으면 입력 그대로(같은 배열).
+ * 연 탭 표시용 올해 끝값(5.189 D4 → 5.248 #535) — 운영·체험이 함께 쓴다. 저장 호출 없음, 입력 배열 불변.
+ * - 올해 항목이 있으면 netAsset만 지금 순자산(원 반올림)으로 바꾼 사본(year·note 유지). 저장된 종가 값 대신 홈·일 탭과 같은 값.
+ * - 올해 항목이 없으면 `append: true`일 때만 지금 순자산 '자동' 항목을 더한다(체험: 스냅샷 쓰기가 막혀 항목이 없음). 운영은 기본 꺼짐.
+ * - 올해보다 뒤 항목이 있으면(기기 시계 이상) 입력 그대로(같은 배열).
  */
-export function withDisplayCurrentYear(list: YearlyNetAsset[], year: number, netAsset: number): YearlyNetAsset[] {
-  if (list.some((y) => y.year >= year)) return list;
+export function withDisplayCurrentYear(list: YearlyNetAsset[], year: number, netAsset: number, opts?: { append?: boolean }): YearlyNetAsset[] {
+  if (list.some((y) => y.year > year)) return list;
+  const idx = list.findIndex((y) => y.year === year);
+  if (idx >= 0) return list.map((y, i) => (i === idx ? { ...y, netAsset: Math.round(netAsset) } : y));
+  if (!opts?.append) return list;
   return [...list, { year, netAsset: Math.round(netAsset), note: "자동" }];
 }

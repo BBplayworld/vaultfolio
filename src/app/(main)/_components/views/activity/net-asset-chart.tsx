@@ -261,7 +261,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   const trial = isTrialMode();
   const dividendIds = useDividendTxIds(); // 올해 결산 배당 입금(5.190)
   const yearData = useMemo(() => {
-    const list = trial ? withDisplayCurrentYear(assetData.yearlyNetAssets, kstYear(), summary.netAsset) : assetData.yearlyNetAssets;
+    const list = withDisplayCurrentYear(assetData.yearlyNetAssets, kstYear(), summary.netAsset, { append: trial });
     return list === assetData.yearlyNetAssets ? assetData : { ...assetData, yearlyNetAssets: list };
   }, [trial, assetData, summary.netAsset]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);

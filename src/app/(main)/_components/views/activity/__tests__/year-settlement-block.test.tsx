@@ -14,7 +14,8 @@ vi.mock("@/app/(main)/_components/layout/navigation/navigation-context", async (
 }));
 
 import { buildYearSettlementModel, YearSettlementBlock } from "../year-settlement-block";
-import { yearFirstHeroTitle } from "../net-asset-chart";
+import { buildYearBars, yearFirstHeroTitle } from "../net-asset-chart";
+import { withDisplayCurrentYear } from "@/lib/asset/yearly-auto";
 import { readFileSync } from "node:fs";
 import { featureTitleOf } from "@/lib/analytics/ga";
 
@@ -189,5 +190,26 @@ describe("ui-review R-1~R-3", () => {
     const e = WHATS_NEW.find((x) => x.id === "20261116-02")!;
     expect(e.title).toBe("성과 › 자산 변화 › 연에 올해 결산이 생겼어요");
     expect(e.body).toBe(`월 기록이 쌓인 기간을 넣은${NB}돈, 불어난${NB}돈, 빠져나간${NB}돈으로 나눠 보여드려요`);
+  });
+});
+
+describe("5.248 #535 — 올해 저장값 X·지금 값 Y: 합계 = 지금 − 작년 = 올해 막대", () => {
+  const prevY = now.yearlyNetAssets.find((y) => y.year === 2025)!;
+  it("표시 사본으로 모델을 만들면 total = Y − 작년 값, 올해 막대 net = Y, 저장 원본 불변", () => {
+    const Y = Math.round(summaryOf(now, R1).netAsset);
+    const X = Y + 3_500_000; // 저장된 종가 기준 값(지금과 다름)
+    const stored = now.yearlyNetAssets.map((y) => (y.year === 2026 ? { ...y, netAsset: X } : y));
+    const list = withDisplayCurrentYear(stored, 2026, Y);
+    const model = build({ data: { ...now, yearlyNetAssets: list } })!;
+    expect(model.total).toBe(Y - prevY.netAsset);
+    expect(buildYearBars(list, 2026, null).find((b) => b.id === "2026")!.net).toBe(Y);
+    expect(stored.find((y) => y.year === 2026)!.netAsset).toBe(X);
+  });
+  it("닫힌 결산(1/5)은 직전 해 저장값 그대로 — 올해 항목에만 R1 적용", () => {
+    const monthly = [sOct, sNov, sDec];
+    const before = build({ data: decEnd, monthly, today: "2027-01-05" })!;
+    const list = withDisplayCurrentYear(decEnd.yearlyNetAssets, 2027, 123_456_789);
+    expect(list.filter((y) => y.year <= 2026)).toEqual(decEnd.yearlyNetAssets.filter((y) => y.year <= 2026));
+    expect(build({ data: { ...decEnd, yearlyNetAssets: list }, monthly, today: "2027-01-05" })!.total).toBe(before.total);
   });
 });

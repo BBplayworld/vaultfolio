@@ -16,17 +16,28 @@ const RATES = { USD: 1430, JPY: 925 };
 describe("withDisplayCurrentYear", () => {
   const list: YearlyNetAsset[] = [{ year: 2025, netAsset: 505_840_000, note: "데모" }];
   it("올해 항목이 없으면 지금 순자산(원 반올림)으로 '자동' 항목을 더한 사본, 입력은 그대로", () => {
-    const out = withDisplayCurrentYear(list, 2026, 550_699_200.4);
+    const out = withDisplayCurrentYear(list, 2026, 550_699_200.4, { append: true });
     expect(out).toEqual([...list, { year: 2026, netAsset: 550_699_200, note: "자동" }]);
     expect(list).toHaveLength(1);
   });
-  it("올해(또는 그 뒤) 항목이 있으면 같은 배열(저장된 값 우선)", () => {
+  it("올해 항목이 있으면 netAsset만 지금 값(원 반올림)으로 바꾼 사본, 원본·year·note 불변(5.248)", () => {
     const has = [...list, { year: 2026, netAsset: 1, note: "자동" }];
-    expect(withDisplayCurrentYear(has, 2026, 9)).toBe(has);
-    expect(withDisplayCurrentYear([{ year: 2027, netAsset: 1 }], 2026, 9)).toEqual([{ year: 2027, netAsset: 1 }]);
+    const out = withDisplayCurrentYear(has, 2026, 9.6);
+    expect(out).toEqual([list[0], { year: 2026, netAsset: 10, note: "자동" }]);
+    expect(out).not.toBe(has);
+    expect(has[1].netAsset).toBe(1);
+    expect(withDisplayCurrentYear(has, 2026, 9, { append: true })[1].netAsset).toBe(9);
+  });
+  it("올해 없음 + append 꺼짐 → 같은 배열(운영 빈 상태 유지)", () => {
+    expect(withDisplayCurrentYear(list, 2026, 9)).toBe(list);
+  });
+  it("올해보다 뒤 항목이 있으면 같은 배열", () => {
+    const later = [{ year: 2027, netAsset: 1 }];
+    expect(withDisplayCurrentYear(later, 2026, 9)).toBe(later);
+    expect(withDisplayCurrentYear(later, 2026, 9, { append: true })).toBe(later);
   });
   it("빈 목록이면 올해 1건(비교 대상 없음 — Hero는 기존 '작년 말 순자산 넣기' 경로)", () => {
-    expect(withDisplayCurrentYear([], 2026, 5)).toEqual([{ year: 2026, netAsset: 5, note: "자동" }]);
+    expect(withDisplayCurrentYear([], 2026, 5, { append: true })).toEqual([{ year: 2026, netAsset: 5, note: "자동" }]);
   });
 });
 
@@ -41,7 +52,7 @@ describe("체험 데모 연 Hero — 2025년 말 대비 숫자와 올해 결산 
   });
 
   it("뒤: 올해 항목(지금 순자산)이 생겨 Hero = 지금 − 2025년 말, 결산 모델 증감도 같다", () => {
-    const list = withDisplayCurrentYear(p.assetData.yearlyNetAssets, 2026, n.netAsset);
+    const list = withDisplayCurrentYear(p.assetData.yearlyNetAssets, 2026, n.netAsset, { append: true });
     expect(yearlyHeroNoCurrentYear(list.at(-1)?.year, 2026)).toBe(false);
     const data = { ...p.assetData, yearlyNetAssets: list };
     vi.useFakeTimers({ toFake: ["Date"] });
