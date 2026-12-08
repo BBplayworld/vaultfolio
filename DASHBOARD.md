@@ -1,10 +1,10 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-08 15:xx KST**
+> **마지막 갱신: 2026-12-08 15:56 KST**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
-- **v5.252** (main 7fdfc33) — #558 주식 연 탭 올해 기준, 운영 스모크 진행 중
+- **v5.252** (main 7fdfc33) — #558 주식 연 탭 올해 기준, 운영 스모크 PASS(12/08)
 - 반영 승인: CEO(risk:low·medium). 대표 승인: risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시
 
 ## 🟥 대표님 할 일
