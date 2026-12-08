@@ -34,8 +34,9 @@ describe("기간 캐시 토큰 — 기준일과 함께 갱신(고착 방지)", (
     at("2026-12-28T12:00:00");
     expect(getProfitCacheKey("005930", "monthly", "sameBusinessDay")).not.toBe(k1);
     expect(readCompleteProfitCache("005930", "monthly", "sameBusinessDay")).toBeNull();
-    // 서버 기준일은 약 1개월 전(11/28 토요일 → 11/27 금요일)
+    // monthly(최근 1개월 — 시장과 비교 등) 서버 기준일은 약 1개월 전(11/28 토요일 → 11/27 금요일). 주식 월 탭은 #560부터 mtd
     expect(getPeriodRefDates("monthly", "domestic").refDate).toBe("2026-11-27");
+    expect(getPeriodRefDates("mtd", "domestic").refDate).toBe("2026-11-30");
   });
 
   it("연(성적표 등 최근 1년): 11/14 첫 계산값이 12/8에 적중하지 않는다", () => {
@@ -53,6 +54,7 @@ describe("기간 캐시 토큰 — 기준일과 함께 갱신(고착 방지)", (
     expect(getProfitCacheToken("yearly")).toBe("2026-12-08");
     expect(getProfitCacheToken("weekly")).toBe("2026-12-08");
     expect(getProfitCacheToken("ytd")).toBe("2026-12-08");
+    expect(getProfitCacheToken("mtd")).toBe("2026-12-08_2026-11-30"); // 날짜 + 해외 기준일(#560)
     expect(getProfitCacheToken("daily", "kstAccessDay")).toBe("2026-12-07_2026-12-07");
     expect(getProfitCacheToken("daily", "sameBusinessDay")).toBe("2026-12-07_2026-12-07");
     at("2026-12-08T16:30:00");

@@ -36,7 +36,7 @@ const PERIODS: { value: ChangePeriod; label: string; testId: string }[] = [
   { value: "month", label: "월", testId: "change-period-month" },
   { value: "year", label: "연", testId: "change-period-year" },
 ];
-const PROFIT_PERIOD: Record<ChangePeriod, Exclude<ProfitPeriod, "ytd">> = { day: "daily", week: "weekly", month: "monthly", year: "yearly" };
+const PROFIT_PERIOD: Record<ChangePeriod, Exclude<ProfitPeriod, "ytd" | "mtd">> = { day: "daily", week: "weekly", month: "monthly", year: "yearly" };
 // 시장과 비교 타일 기간(연 탭은 값 없이 `올해 지수와 나란히 보기`만, #150 — 주식 Hero도 올해 기준이 됐지만 타일 구성은 그대로, #558)
 const COMPARE_PERIOD = { day: "daily", week: "weekly", month: "monthly", year: "ytd" } as const;
 const WEEK_BARS_HINT = "오늘에서 7일씩 끊은 칸이에요. 막대 높이는 그 7일 끝 순자산, 위 숫자는 앞 칸보다 늘거나 줄어든 금액이에요. 오늘 칸은 지금 값이에요";

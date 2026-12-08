@@ -67,7 +67,16 @@ function refGetDates(period: ProfitPeriod, market: "domestic" | "foreign"): { re
     while (r.getUTCDay() === 0 || r.getUTCDay() === 6) r.setUTCDate(r.getUTCDate() - 1);
     return r;
   };
-  if (period === "weekly") return { refDate: refToDateStr(shiftForeign(refSubtractWeekdays(now, 5))) };
+  // #560: 주 기준일은 의도적으로 바꿨다 — 5거래일 전 → 오늘 − 7일(주말이면 금요일). 평일(KST)은 종전과 같은 날이라 종전 식 그대로 대조하고,
+  // 주말만 새 규칙으로 대조한다(전체 자산 주 탭 `최근 7일`과 같은 달력 기준)
+  if (period === "weekly") {
+    const dow = now.getUTCDay();
+    if (dow !== 0 && dow !== 6) return { refDate: refToDateStr(shiftForeign(refSubtractWeekdays(now, 5))) };
+    const d = new Date(now);
+    d.setUTCDate(d.getUTCDate() - 7);
+    while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
+    return { refDate: refToDateStr(shiftForeign(d)) };
+  }
   if (period === "monthly") return { refDate: refToDateStr(shiftForeign(refSubtractCalendarMonths(now, 1))) };
   return { refDate: refToDateStr(shiftForeign(refSubtractCalendarYears(now, 1))) };
 }

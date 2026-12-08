@@ -3,7 +3,7 @@
 // profit/route.ts의 getDates·휴장 명목일 판정을 그대로 옮긴 것이며 출력은 이전과 같다(profit-dates.test.ts 대조).
 import type { ProfitPeriod, ProfitRefEntry } from "@/app/api/finance/profit/route";
 import type { IndexCloseRow as DailyClose } from "@/lib/finance/finance-service";
-import { getDailyClosingRefDates, type ProfitBasis } from "@/lib/finance/profit-utils";
+import { getDailyClosingRefDates, getMtdRefDate, type ProfitBasis } from "@/lib/finance/profit-utils";
 import { isUsEasternDST } from "@/lib/finance/stock-cache-slot";
 import { isKrBusinessDay } from "@/lib/finance/kr-holidays";
 import { isUsBusinessDay } from "@/lib/finance/us-holidays";
@@ -28,14 +28,12 @@ function toDateStr(d: Date): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 }
 
-// 토/일만 건너뛰는 단순 rollback (N 영업일 전)
-function subtractWeekdays(from: Date, n: number): Date {
+// 달력 기준 N일 전, 토/일이면 금요일로 rollback
+function subtractCalendarDays(from: Date, days: number): Date {
   const d = new Date(from);
-  let count = 0;
-  while (count < n) {
+  d.setUTCDate(d.getUTCDate() - days);
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) {
     d.setUTCDate(d.getUTCDate() - 1);
-    const day = d.getUTCDay();
-    if (day !== 0 && day !== 6) count++;
   }
   return d;
 }
@@ -78,7 +76,10 @@ export function getPeriodRefDates(period: ProfitPeriod, market: RefMarket): Peri
   };
   // ytd = 작년 마지막 거래일 종가 — 명목일 (Y-1)-12-31(KST 올해 Y), 컷오프 shift 없음. 휴장은 이하 최근 종가 롤백이 처리(#150)
   if (period === "ytd") return { refDate: `${now.getUTCFullYear() - 1}-12-31` };
-  if (period === "weekly") return { refDate: toDateStr(shiftForeign(subtractWeekdays(now, 5))) };
+  // mtd = 지난달 마지막 거래일 종가(#560) — 명목일·해외 미확정 말일 보정은 getMtdRefDate(클라이언트 토큰·화면과 공용)
+  if (period === "mtd") return { refDate: getMtdRefDate(market) };
+  // weekly = 오늘 − 7일(전체 자산 주 탭 `최근 7일`과 같은 달력 기준, #560). 평일은 종전 5거래일 전과 같은 날이고 주말만 달라진다
+  if (period === "weekly") return { refDate: toDateStr(shiftForeign(subtractCalendarDays(now, 7))) };
   if (period === "monthly") return { refDate: toDateStr(shiftForeign(subtractCalendarMonths(now, 1))) };
   return { refDate: toDateStr(shiftForeign(subtractCalendarYears(now, 1))) };
 }
