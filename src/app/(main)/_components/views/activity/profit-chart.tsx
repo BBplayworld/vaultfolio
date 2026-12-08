@@ -9,14 +9,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { InlineSelector } from "../../layout/ui/inline-selector";
-import { InfoHint } from "../../layout/ui/info-hint";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatShortCurrency, formatPriceByMode } from "@/lib/number-utils";
 import { normalizeTicker } from "@/lib/finance/finance-service";
 import { ASSET_THEME, MAIN_PALETTE, getProfitLossColor } from "@/config/theme";
-import { PROFIT_BASIS_COPY, fetchProfitRef, getDailyClosingRefDate, getProfitCacheToken, getRatesForDate, computePeriodStockValues, indexTxsByStock, anchorProfitRefToHeldPrices, isAsofDateAllowed, asofForeignNominalDate } from "@/lib/finance/profit-utils";
+import { fetchProfitRef, getDailyClosingRefDate, getProfitCacheToken, getRatesForDate, computePeriodStockValues, indexTxsByStock, anchorProfitRefToHeldPrices, isAsofDateAllowed, asofForeignNominalDate } from "@/lib/finance/profit-utils";
 import { beginLatestFetch, createFetchSlot, resetFetchSlot, type FetchSlot } from "@/lib/finance/profit-fetch-gate";
 import { isKrHoliday } from "@/lib/finance/kr-holidays";
 import { isUsHoliday } from "@/lib/finance/us-holidays";
@@ -28,7 +27,7 @@ import { SECTION } from "../../layout/ui/report-section";
 import { BODY_ENTER, ChangeHero, PROGRESS_BADGE } from "./change-hero";
 import { StockGroupRows } from "./stock-group-rows";
 import { weekToday } from "./week-attribution";
-import { stockWindowTitle, useStockWindow, type StockPeriod, showProfitBasisRow } from "./use-stock-window";
+import { stockWindowTitle, useStockWindow, type StockPeriod } from "./use-stock-window";
 
 // 화면 기간(선택·라벨). 기간 창(시작일·끝)은 전체 자산 탭과 같은 함수로 정한다 — useStockWindow(#565)
 type ProfitPeriod = StockPeriod;
@@ -555,15 +554,9 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                         // 좌측 금액: 전체=합계, 국내/해외 탭=해당 시장만
                         const leftSum = isAll ? totalRefValue : isKr ? krRefSum : usRefSum;
                         const rightSum = isAll ? totalCurrentValue : isKr ? krCurrentSum : usCurrentSum;
-                        // `같은 거래일` 값은 표의 국내·해외 날짜가 실제로 같을 때만 보인다 — 다른 날짜 위에 같은 거래일로 읽히지 않게(5.256 R2). 설정 값은 그대로
-                        const showBasisRow = showProfitBasisRow({
-                          basis: profitBasis, bothMarkets: showKrDate && showUsDate,
-                          krStart: krRefDate, usStart: usRefDate,
-                          krEnd: closed ? krCompareDate : undefined, usEnd: closed ? usCompareDate : undefined,
-                        });
                         return (
                           <div className="space-y-1.5">
-                            {/* 기준 종가 비교: 단일 진입점. 펼치면 날짜 맞춤 값(글자) + 종가 비교 표 */}
+                            {/* 기준 종가 비교: 단일 진입점. 펼치면 종가 비교 표 */}
                             <Collapsible open={closeTableOpen} onOpenChange={setCloseTableOpen}>
                               <CollapsibleTrigger asChild>
                                 <button type="button" data-testid="profit-close-trigger" className="tap-row flex items-center gap-0 -ml-1 px-1 min-h-10 text-sm font-medium text-foreground transition-colors">
@@ -572,29 +565,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                                 </button>
                               </CollapsibleTrigger>
                               <CollapsibleContent className="text-sm mt-2 space-y-2">
-                                {/* 국내·해외 날짜 맞춤: 현재 값만 표시, 변경은 더보기 › 설정 › 표시(#288 R1) */}
-                                {showBasisRow && (
-                                <div className="flex flex-col gap-1.5 min-[440px]:flex-row min-[440px]:items-center min-[440px]:justify-between">
-                                <div className="flex items-center gap-1.5">
-                                  <span data-testid="profit-basis-label" className="text-sm font-medium whitespace-nowrap">{PROFIT_BASIS_COPY.name}</span>
-                                  <InfoHint summary={PROFIT_BASIS_COPY.summary}>
-                                    {PROFIT_BASIS_COPY.notes.map((n) => (
-                                      <p key={n.text} className={n.label ? "break-keep" : "text-muted-foreground break-keep"}>
-                                        {n.label && <span className="font-semibold text-foreground">{n.label} — </span>}
-                                        {n.text}
-                                      </p>
-                                    ))}
-                                    {period === "daily" && <p className="text-muted-foreground break-keep">일별 해외는 시작·종료에 어제·오늘 환율을 각각 적용합니다.</p>}
-                                    <p className="text-muted-foreground break-keep">더보기 › 설정 › 표시에서 바꿔요.</p>
-                                  </InfoHint>
-                                </div>
-                                {profitBasisHydrated && (
-                                  <span data-testid="profit-basis-value" className="text-sm text-muted-foreground whitespace-nowrap">
-                                    {PROFIT_BASIS_COPY.options.find((o) => o.value === profitBasis)?.label}
-                                  </span>
-                                )}
-                                </div>
-                                )}
+                                {/* 국내·해외 날짜 맞춤 행은 두지 않는다(5.256 R2) — 이 카드의 종가일은 설정이 아니라 전체 자산 탭 기록 규칙을 따른다. 설정은 더보기 › 설정 › 표시 */}
                                 {/* 헤더 */}
                                 <div className={`${CLOSE_TABLE_COLS} pb-1.5 border-b border-border dark:border-border/50 text-muted-foreground`}>
                                   <span />

@@ -16,7 +16,7 @@ import { computeWeekView } from "../use-week-hero";
 import { resolveWeekHero } from "../week-attribution";
 import { resolveYearHero, yearlyHeroNoCurrentYear } from "../use-year-hero";
 import { buildYearSettlementModel, type YearSettlementModel } from "../year-settlement-block";
-import { showProfitBasisRow, stockWindowFromDay, stockWindowFromMonth, stockWindowFromWeek, stockWindowFromYear, stockWindowTitle, type StockWindow } from "../use-stock-window";
+import { stockWindowFromDay, stockWindowFromMonth, stockWindowFromWeek, stockWindowFromYear, stockWindowTitle, type StockWindow } from "../use-stock-window";
 import { baseData, snapOf, summaryOf } from "./week-fixtures";
 
 const RATES = { USD: 1400, JPY: 900 };
@@ -348,24 +348,27 @@ describe("리팩터 회귀 — 전체 자산 탭 월·연 Hero 출력은 옮기�
   });
 });
 
-// R2 — `같은 거래일` 값이 서로 다른 국내·해외 날짜 위에 보이지 않게
-describe("기준 종가 비교의 국내·해외 날짜 맞춤 행", () => {
-  const same = { basis: "sameBusinessDay" as const, bothMarkets: true };
-  it("같은 거래일 + 국내·해외 날짜가 다르면 숨긴다(R1 뒤 일·주·월의 기본 상태)", () => {
-    expect(showProfitBasisRow({ ...same, krStart: "2026-12-07", usStart: "2026-12-04" })).toBe(false);
-    expect(showProfitBasisRow({ ...same, krStart: "2026-10-28", usStart: "2026-10-27", krEnd: "2026-11-27", usEnd: "2026-11-27" })).toBe(false);
-    expect(showProfitBasisRow({ ...same, krStart: "2026-10-27", usStart: "2026-10-27", krEnd: "2026-11-27", usEnd: "2026-11-26" })).toBe(false);
+// R2((나) 확정) — 주식 탭 `기준 종가 비교` 카드에는 `국내·해외 날짜 맞춤` 행(이름·ⓘ·값)이 없다.
+// 카드는 기간(일·주·월·연)·보기(전체·국내·해외)와 무관하게 ProfitCard 한 벌로 그려지므로, 소스에 행 관련 코드가 0이면 12보기 전부에 없다
+describe("기준 종가 비교 카드 — 국내·해외 날짜 맞춤 행 없음", () => {
+  const src = readFileSync("src/app/(main)/_components/views/activity/profit-chart.tsx", "utf8");
+  const win = readFileSync("src/app/(main)/_components/views/activity/use-stock-window.ts", "utf8");
+  it.each(["profit-basis-label", "profit-basis-value", "PROFIT_BASIS_COPY", "showProfitBasisRow", "showBasisRow", "같은 거래일"])("profit-chart.tsx에 %s 0건", (needle) => {
+    expect(src).not.toContain(needle);
   });
-  it("날짜가 같으면 보인다(연 2025-12-30 · 2025-12-30)", () => {
-    expect(showProfitBasisRow({ ...same, krStart: "2025-12-30", usStart: "2025-12-30" })).toBe(true);
-    expect(showProfitBasisRow({ ...same, krStart: "2026-10-27", usStart: "2026-10-27", krEnd: "2026-11-27", usEnd: "2026-11-27" })).toBe(true);
+  it("판정 함수도 남기지 않는다(죽은 코드 0)", () => {
+    expect(win).not.toContain("showProfitBasisRow");
   });
-  it("한 시장만 보이거나 시장별 최신이면 그대로 보인다", () => {
-    expect(showProfitBasisRow({ ...same, bothMarkets: false, krStart: "2026-12-07", usStart: "2026-12-04" })).toBe(true);
-    expect(showProfitBasisRow({ basis: "kstAccessDay", bothMarkets: true, krStart: "2026-12-07", usStart: "2026-12-04" })).toBe(true);
+  it("기준 종가 비교 표는 기간·보기 분기 없이 한 곳에서만 그린다(4기간 × 3보기 공용)", () => {
+    expect(src.match(/data-testid="profit-close-trigger"/g)).toHaveLength(1);
+    expect(src.match(/data-testid="profit-close-table"/g)).toHaveLength(1);
   });
-  it("화면이 이 판정으로 행을 감싼다", () => {
-    const src = readFileSync("src/app/(main)/_components/views/activity/profit-chart.tsx", "utf8");
-    expect(src).toMatch(/\{showBasisRow && \(\s*<div[^>]*>\s*<div[^>]*>\s*<span data-testid="profit-basis-label"/);
+  it("펼친 내용의 첫 줄은 헤더(시작 종가) — 4기간 상단 간격이 같다", () => {
+    expect(src).toMatch(/<CollapsibleContent className="text-sm mt-2 space-y-2">\s*\{\/\*[^*]*\*\/\}\s*\{\/\* 헤더 \*\/\}\s*<div className=\{`\$\{CLOSE_TABLE_COLS\} pb-1\.5 border-b/);
+  });
+  it("설정 화면의 날짜 맞춤 선택은 그대로", () => {
+    const settings = readFileSync("src/app/(main)/_components/header-menu/settings-page.tsx", "utf8");
+    expect(settings).toContain("PROFIT_BASIS_COPY.name");
+    expect(settings).toContain("PROFIT_BASIS_COPY.options");
   });
 });

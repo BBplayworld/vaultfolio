@@ -887,7 +887,6 @@ getMtdRefDate(market: "domestic" | "foreign"): string   // 5.255 — 이번 달 
 // 주식 탭 기간 창(5.256 #565) — activity/use-stock-window.ts useStockWindow(period): StockWindow
 //   { name, range?, inProgress, from, to | null(지금), nominal? }. 이름·구간·배지·시작일·끝은 전체 자산 탭 Hero와 같은 함수의 결과를 그대로 받는다(주식 전용 기간 계산 금지)
 //   nominal = 전체 탭에 창이 없을 때(기록 없음·부족·첫 달·전년 값 없음)의 명목 창 — 안내로 바꾸지 않고 어제·오늘−7일(weekSinceDate)·기준 달의 전월 말일·작년 12/31부터 지금까지, 표기는 전체 탭 기록 있음 형식
-showProfitBasisRow({basis, bothMarkets, krStart, usStart, krEnd?, usEnd?}): boolean   // 5.256 R2 — 기준 종가 비교의 `국내·해외 날짜 맞춤` 행 표시 여부. `같은 거래일`인데 함께 보이는 국내·해외 날짜가 다르면 false(use-stock-window.ts)
 //   일 stockWindowFromDay(useDayHero) · 주 stockWindowFromWeek(useWeekHero) · 월 stockWindowFromMonth(pickSettlementMonth + resolveSettlementWindow + settlementWindowName + settlementHeroRange) · 연 stockWindowFromYear(useYearHero().hero)
 //   Hero 이름 = stockWindowTitle(w) = `${name} 주식 수익`. 전체 탭 상태 문구 상수(WEEK_*_MESSAGE·SETTLEMENT_*_MESSAGE·YEARLY_ADD_MESSAGE)는 전체 탭 전용
 // 전체·주식 공용 Hero 계산(5.256 추출, 출력 불변): use-year-hero.ts resolveYearHero({ yearly, currentYear, model })·useYearHero(enabled) — 연 일반·첫 해·1/1~1/10 지난 해 결산 분기 + fromDate·toDate(구간의 달력 날짜)
