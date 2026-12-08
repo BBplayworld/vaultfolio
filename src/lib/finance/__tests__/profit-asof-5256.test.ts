@@ -148,7 +148,27 @@ describe("asof 실제 조회일 — 국내 min(요청일, 국내 확정일) · �
       ["새해 다음 날(1/2 토)", "2027-01-02T10:00:00"],
       ["새해 첫날(1/1 금) 새벽", "2027-01-01T05:00:00"],
       ["새해 첫날(1/1 금) 낮", "2027-01-01T10:00:00"],
+      // qa 재점검 결함: 일·월요일 해외 컷오프 전(KST 어제가 주말)
+      ["일요일 03:00(STD)", "2026-11-22T03:00:00"],
+      ["월요일 03:00(STD)", "2026-11-23T03:00:00"],
+      ["일요일 05:00(DST)", "2026-07-12T05:00:00"],
+      ["월요일 05:00(DST)", "2026-07-13T05:00:00"],
+      ["토요일 03:00(금요일 미국 장 진행 중)", "2026-11-21T03:00:00"],
     ];
+    // d가 토·일이고 지금이 일·월 컷오프 전: 그날 마지막 기록(금요일 종가)과 같아야 한다 — 목요일로 당겨지면 안 된다
+    it.each([
+      ["일 03:00, d=토", "2026-11-22T03:00:00", "2026-11-21", "2026-11-20"],
+      ["월 03:00, d=일", "2026-11-23T03:00:00", "2026-11-22", "2026-11-20"],
+      ["월 03:00, d=토", "2026-11-23T03:00:00", "2026-11-21", "2026-11-20"],
+      ["DST 일 05:00, d=토", "2026-07-12T05:00:00", "2026-07-11", "2026-07-10"],
+      ["DST 월 05:00, d=일", "2026-07-13T05:00:00", "2026-07-12", "2026-07-10"],
+      ["토 03:00, d=금(평일은 종전대로 목)", "2026-11-21T03:00:00", "2026-11-20", "2026-11-19"],
+    ])("%s → 해외 %s(4번째)", (_n, kst, d, us) => {
+      at(`${d}T23:59:00`);
+      expect(getDailyClosingRefDates("foreign").refDate).toBe(us); // 그날 마지막 기록
+      at(kst);
+      for (const basis of ["sameBusinessDay", "kstAccessDay"] as const) expect(getAsofRefDate(d, "foreign", basis)).toBe(us);
+    });
     it.each(cases)("%s — 그 시각에 저장되는 기록과 같다", (_n, kst) => {
       at(kst);
       const d = kst.slice(0, 10);
@@ -182,6 +202,53 @@ describe("asof 실제 조회일 — 국내 min(요청일, 국내 확정일) · �
     expect(getAsofRefDate("2026-12-08", "domestic")).toBe("2026-12-07");
     at("2026-12-08T16:00:00");
     expect(getAsofRefDate("2026-12-08", "domestic")).toBe("2026-12-08");
+  });
+});
+
+// 재발 방지 스윕(qa 재점검 방식) — 개별 시각 표에 없는 시간대까지 30분 간격으로 훑는다.
+// (a) 지금 저장되는 기록의 종가일 == d=오늘 조회일, (b) 어제 23:59 기록의 종가일 == 지금 d=어제 조회일
+describe("기록 종가일 == asof 조회일 스윕(국내·해외 × 두 basis × 30분 간격)", () => {
+  const DAYS = 50;
+  const STEP_MIN = 30;
+  const spans: [string, string][] = [
+    ["평상시 STD(11/20~, 추수감사절·주말)", "2026-11-20"],
+    ["DST(7/1~, 독립기념일·주말)", "2026-07-01"],
+    ["연말연초(12/25~, 성탄·1/1)", "2026-12-25"],
+    ["DST 전환(3/1~, 3/8 시작)", "2026-03-01"],
+    ["DST 전환(10/20~, 11/1 끝)", "2026-10-20"],
+  ];
+  const kstYmd = (ms: number) => new Date(ms + 9 * 3_600_000).toISOString().slice(0, 10);
+  it.each(spans)("%s — 불일치 0", (_n, start) => {
+    const startMs = new Date(`${start}T00:00:00+09:00`).getTime();
+    const mismatches: string[] = [];
+    let checks = 0;
+    let weekendDawn = 0;
+    for (const market of ["domestic", "foreign"] as const) {
+      for (let day = 0; day < DAYS; day++) {
+        const dayMs = startMs + day * 86_400_000;
+        const today = kstYmd(dayMs);
+        const yesterday = kstYmd(dayMs - 86_400_000);
+        vi.setSystemTime(new Date(dayMs - 60_000)); // 어제 23:59
+        const yesterdayFinal = getDailyClosingRefDates(market).refDate;
+        for (let min = 0; min < 1440; min += STEP_MIN) {
+          vi.setSystemTime(new Date(dayMs + min * 60_000));
+          const recordedNow = getDailyClosingRefDates(market).refDate;
+          const dow = new Date(`${today}T00:00:00.000Z`).getUTCDay();
+          if (market === "foreign" && (dow === 0 || dow === 1) && min < 360) weekendDawn++;
+          for (const basis of ["sameBusinessDay", "kstAccessDay"] as const) {
+            const a = getAsofRefDate(today, market, basis);
+            if (a !== recordedNow) mismatches.push(`(a) ${market} ${basis} ${today} ${min}분: 기록 ${recordedNow} 조회 ${a}`);
+            const b = getAsofRefDate(yesterday, market, basis);
+            if (b !== yesterdayFinal) mismatches.push(`(b) ${market} ${basis} ${today} ${min}분 d=${yesterday}: 기록 ${yesterdayFinal} 조회 ${b}`);
+            checks += 2;
+          }
+        }
+      }
+    }
+    expect(mismatches.slice(0, 10)).toEqual([]);
+    expect(mismatches).toHaveLength(0);
+    expect(checks).toBe(2 * DAYS * (1440 / STEP_MIN) * 2 * 2); // 19,200건
+    expect(weekendDawn).toBeGreaterThan(100); // 일·월요일 새벽(컷오프 전) 구간이 실제로 들어 있다
   });
 });
 

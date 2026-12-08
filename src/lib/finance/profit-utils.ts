@@ -397,15 +397,17 @@ export function asofForeignNominalDate(date: string): string {
 // asof 실제 조회일 — 서버(라우트)·캐시 토큰·화면이 같은 함수를 쓴다(5.256 #565). 전체 자산 탭의 d일 기록에 든 종가일과 같아야 하므로
 // 두 시장 모두 기록 규칙(saveSnapshots = getDailyClosingRefDates, kstAccessDay)을 따르고 basis(국내·해외 날짜 맞춤 설정)는 쓰지 않는다.
 // - 국내 = min(요청일(주말이면 금요일), 국내 확정 종가일)
-// - 해외 = min(요청일 전날(주말이면 금요일), 미국 확정 종가일)
+// - 해외 = 지난 날짜면 요청일 전날(주말이면 금요일) = 그날 마지막 기록의 미국 종가일. 이 날짜는 늦어도 KST 어제 아침에 확정돼 상한이 필요 없다.
+//   오늘 날짜면 지금 저장되는 기록과 같은 getDailyClosingRefDates("foreign")(컷오프 전에는 한 칸 더 과거).
+//   지난 날짜에 getDailyClosingRefDates를 상한으로 쓰면 안 된다 — 일·월요일 새벽(컷오프 전)에는 KST 어제가 주말인데도 한 칸 더 내려가
+//   금요일 종가(토 아침 확정)가 목요일로 당겨진다(qa 재점검 결함). 저장 규칙(getDailyClosingRefDates)은 건드리지 않는다
 // 요청일의 장이 아직 안 끝났으면 진행 중 종가가 기준으로 굳지 않게 확정된 날로 당긴다. 휴장은 서버가 그 이하 최근 종가로 롤백.
 // 세 번째 인자(basis)는 호출처 호환용으로만 받는다
 export function getAsofRefDate(date: string, market: "domestic" | "foreign", _basis?: ProfitBasis): string {
   void _basis;
   if (market === "foreign") {
-    const nominal = asofForeignNominalDate(date);
-    const confirmed = getDailyClosingRefDates("foreign").refDate;
-    return nominal < confirmed ? nominal : confirmed;
+    if (date >= todayKstYmd()) return getDailyClosingRefDates("foreign").refDate;
+    return asofForeignNominalDate(date);
   }
   const d = new Date(`${date}T00:00:00.000Z`);
   rollbackToWeekday(d);
