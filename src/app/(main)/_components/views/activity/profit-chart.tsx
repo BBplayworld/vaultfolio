@@ -16,7 +16,7 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { formatShortCurrency, formatPriceByMode } from "@/lib/number-utils";
 import { normalizeTicker } from "@/lib/finance/finance-service";
 import { ASSET_THEME, MAIN_PALETTE, getProfitLossColor } from "@/config/theme";
-import { PROFIT_BASIS_COPY, fetchProfitRef, getDailyClosingRefDate, getProfitCacheToken, getRatesForDate, computePeriodStockValues, indexTxsByStock, anchorProfitRefToHeldPrices, isAsofDateAllowed } from "@/lib/finance/profit-utils";
+import { PROFIT_BASIS_COPY, fetchProfitRef, getDailyClosingRefDate, getProfitCacheToken, getRatesForDate, computePeriodStockValues, indexTxsByStock, anchorProfitRefToHeldPrices, isAsofDateAllowed, asofForeignNominalDate } from "@/lib/finance/profit-utils";
 import { beginLatestFetch, createFetchSlot, resetFetchSlot, type FetchSlot } from "@/lib/finance/profit-fetch-gate";
 import { isKrHoliday } from "@/lib/finance/kr-holidays";
 import { isUsHoliday } from "@/lib/finance/us-holidays";
@@ -28,7 +28,7 @@ import { SECTION } from "../../layout/ui/report-section";
 import { BODY_ENTER, ChangeHero, PROGRESS_BADGE } from "./change-hero";
 import { StockGroupRows } from "./stock-group-rows";
 import { weekToday } from "./week-attribution";
-import { stockWindowTitle, useStockWindow, type StockPeriod } from "./use-stock-window";
+import { stockWindowTitle, useStockWindow, type StockPeriod, showProfitBasisRow } from "./use-stock-window";
 
 // 화면 기간(선택·라벨). 기간 창(시작일·끝)은 전체 자산 탭과 같은 함수로 정한다 — useStockWindow(#565)
 type ProfitPeriod = StockPeriod;
@@ -418,9 +418,9 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
       return { ...noRef, profitAmount, profitRate, currentValue: v.currentValue, refValue: v.refValue, hasRef: true, refDate: v.refDate, compareDate: v.compareDate, isForeign: isUS || isJP, fromPurchase: v.fromPurchase, withSellProceeds: v.withSellProceeds };
     }
 
-    // 일: 시작은 시작 종가일 환율, 끝은 현재 환율
-    // 해외는 ET 거래일을 그대로 환율 키로 사용 (ET 마감=KST 새벽, FX 미개장 → 전일 환율)
-    const startRate = rateFor(getRatesForDate(ref.refDate, currentRates));
+    // 일: 시작은 창 시작일(KST) 환율, 끝은 현재 환율 — 전체 탭의 시작일 기록이 그날 환율로 저장되므로 같은 날짜를 쓴다.
+    // 해외 시작 종가일은 창 시작일 전날(R1)이지만 환율은 미국 날짜가 아니라 기록한 KST 날짜 기준
+    const startRate = rateFor(getRatesForDate(from ?? ref.refDate, currentRates));
     const refValue = ref.refPrice * stock.quantity * startRate;
     const currentValue = end.refPrice * stock.quantity * currentRate;
     const profitAmount = currentValue - refValue;
@@ -458,7 +458,9 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   // 시작 종가가 휴장으로 직전 영업일에 폴백된 경우 "휴장제외" 최소 표시 — 창 시작일의 명목 종가일(주말 보정)이 그 시장 휴장일인지로 판정
   const nominalStart = from ? nominalCloseDate(from) : undefined;
   const krHolidayExcluded = !!nominalStart && isKrHoliday(nominalStart);
-  const usHolidayExcluded = !!nominalStart && isUsHoliday(nominalStart);
+  // 해외 시작 종가의 명목일 = 창 시작일 전날(전체 탭 기록 규칙, asofForeignNominalDate)
+  const usNominalStart = from ? asofForeignNominalDate(from) : undefined;
+  const usHolidayExcluded = !!usNominalStart && isUsHoliday(usNominalStart);
   // 종료 칸: 닫힌 창은 실제 끝 종가일, 진행 중 창은 날짜 대신 `현재가`
   const endCell = (date?: string) => (closed ? date : "현재가");
 
@@ -467,7 +469,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   // - 주/월/연간: 시작·종료 모두 현재환율 단일 적용 (환차 미반영과 일관)
   const usdText = (rate: number): string | undefined => (rate > 0 ? `$1=₩${Math.round(rate).toLocaleString()}` : undefined);
   // 일별은 시작·종료 환율이 달라 둘 다 표기, 비일별은 현재환율 단일이라 종료에만 1회 표기(중복 제거)
-  const usStartRateText = period === "daily" && usRefDate ? usdText(getRatesForDate(usRefDate, currentRates).USD) : undefined;
+  const usStartRateText = period === "daily" && usRefDate ? usdText(getRatesForDate(from ?? usRefDate, currentRates).USD) : undefined;
   const usEndRateText = usRefDate ? usdText(currentRates.USD) : undefined;
 
   const grouped = CATEGORY_GROUPS.map(({ key, label, color }) => {
@@ -553,6 +555,12 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                         // 좌측 금액: 전체=합계, 국내/해외 탭=해당 시장만
                         const leftSum = isAll ? totalRefValue : isKr ? krRefSum : usRefSum;
                         const rightSum = isAll ? totalCurrentValue : isKr ? krCurrentSum : usCurrentSum;
+                        // `같은 거래일` 값은 표의 국내·해외 날짜가 실제로 같을 때만 보인다 — 다른 날짜 위에 같은 거래일로 읽히지 않게(5.256 R2). 설정 값은 그대로
+                        const showBasisRow = showProfitBasisRow({
+                          basis: profitBasis, bothMarkets: showKrDate && showUsDate,
+                          krStart: krRefDate, usStart: usRefDate,
+                          krEnd: closed ? krCompareDate : undefined, usEnd: closed ? usCompareDate : undefined,
+                        });
                         return (
                           <div className="space-y-1.5">
                             {/* 기준 종가 비교: 단일 진입점. 펼치면 날짜 맞춤 값(글자) + 종가 비교 표 */}
@@ -565,6 +573,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                               </CollapsibleTrigger>
                               <CollapsibleContent className="text-sm mt-2 space-y-2">
                                 {/* 국내·해외 날짜 맞춤: 현재 값만 표시, 변경은 더보기 › 설정 › 표시(#288 R1) */}
+                                {showBasisRow && (
                                 <div className="flex flex-col gap-1.5 min-[440px]:flex-row min-[440px]:items-center min-[440px]:justify-between">
                                 <div className="flex items-center gap-1.5">
                                   <span data-testid="profit-basis-label" className="text-sm font-medium whitespace-nowrap">{PROFIT_BASIS_COPY.name}</span>
@@ -585,6 +594,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                                   </span>
                                 )}
                                 </div>
+                                )}
                                 {/* 헤더 */}
                                 <div className={`${CLOSE_TABLE_COLS} pb-1.5 border-b border-border dark:border-border/50 text-muted-foreground`}>
                                   <span />

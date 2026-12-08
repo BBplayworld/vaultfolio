@@ -73,11 +73,11 @@ describe("profit 라우트 asof — 날짜 인자 검증", () => {
 });
 
 describe("profit 라우트 asof — 그 날짜 이하 마지막 종가", () => {
-  it("창 시작일(12/1) 종가를 국내·해외 같은 날짜로 조회하고 실제 종가일을 돌려준다", async () => {
+  it("창 시작일(12/1) 종가: 국내 12/1, 해외는 전날(11/30) — 전체 탭 12/1 기록에 든 미국 종가(R1)", async () => {
     const body = await (await GET(req("?tickers=AAPL,005930&period=asof&date=2026-12-01&basis=kstAccessDay"))).json();
-    expect(body).toEqual({ AAPL: { refPrice: 190, refDate: "2026-12-01" }, "005930": { refPrice: 53000, refDate: "2026-12-01" } });
+    expect(body).toEqual({ AAPL: { refPrice: 190, refDate: "2026-11-30" }, "005930": { refPrice: 53000, refDate: "2026-12-01" } });
     expect(domHist.mock.calls[0][1]).toBe("2026-12-01");
-    expect(ovsHist.mock.calls.every((c) => c[1] === "2026-12-01")).toBe(true);
+    expect(ovsHist.mock.calls.every((c) => c[1] === "2026-11-30")).toBe(true);
     // 요청일 색인·종가는 asof 기간으로 저장(TTL 다음 자정)
     expect(setCalls).toEqual(expect.arrayContaining([{ t: "005930", d: "2026-12-01", period: "asof", adj: false }]));
     // 두 번째 요청은 서버 캐시 적중 — KIS 호출 0
@@ -86,23 +86,23 @@ describe("profit 라우트 asof — 그 날짜 이하 마지막 종가", () => {
     expect(domHist.mock.calls.length + ovsHist.mock.calls.length).toBe(calls);
   });
 
-  it("휴장·주말이면 그 이전 마지막 거래일 종가(10/31 토 → 10/30, 12/31 국내 휴장 → 12/30·해외 12/31)", async () => {
+  it("휴장·주말이면 그 이전 마지막 거래일 종가(10/31 토 → 10/30, 12/31 국내 휴장 → 12/30·해외는 전날 12/30)", async () => {
     const oct = await (await GET(req("?tickers=AAPL,005930&period=asof&date=2026-10-31&basis=kstAccessDay"))).json();
     expect(oct.AAPL.refDate).toBe("2026-10-30");
     expect(oct["005930"].refDate).toBe("2026-10-30");
     vi.setSystemTime(new Date("2027-01-05T12:00:00+09:00"));
     const dec = await (await GET(req("?tickers=AAPL,005930&period=asof&date=2026-12-31&basis=kstAccessDay"))).json();
     expect(dec["005930"].refDate).toBe("2026-12-30");
-    expect(dec.AAPL.refDate).toBe("2026-12-31");
+    expect(dec.AAPL.refDate).toBe("2026-12-30");
   });
 
   it("해외는 미수정·수정 종가를 함께 받아 분할 수준일 때만 수정주가(ytd와 같은 판정) — 연 시작 종가가 액면분할에 틀어지지 않게", async () => {
     const body = await (await GET(req("?tickers=AAPL&period=asof&date=2025-12-31&basis=kstAccessDay"))).json();
     expect(ovsHist).toHaveBeenCalledTimes(2);
-    expect(body.AAPL).toEqual({ refPrice: 95, refDate: "2025-12-31" }); // raw 190 · adj 95 → 2:1 분할로 보고 adj
+    expect(body.AAPL).toEqual({ refPrice: 95, refDate: "2025-12-30" }); // raw 190 · adj 95 → 2:1 분할로 보고 adj
   });
 
-  it("요청일의 장이 아직 안 끝났으면 확정된 최근 종가일로 당긴다: 어제(12/7) 요청, 새벽 5시 → 해외 12/4, 컷오프 뒤 12/7", async () => {
+  it("요청일의 장이 아직 안 끝났으면 확정된 최근 종가일로 당긴다: 오늘(12/8) 요청, 새벽 5시 → 해외 12/4, 컷오프 뒤 12/7. 어제(12/7) 요청은 컷오프와 무관하게 12/4", async () => {
     vi.setSystemTime(new Date("2026-12-08T05:00:00+09:00"));
     await GET(req("?tickers=AAPL,005930&period=asof&date=2026-12-07&basis=kstAccessDay"));
     expect(ovsHist.mock.calls[0][1]).toBe("2026-12-04");
@@ -113,7 +113,14 @@ describe("profit 라우트 asof — 그 날짜 이하 마지막 종가", () => {
     expect(domHist.mock.calls[0][1]).toBe("2026-12-04");
     vi.setSystemTime(new Date("2026-12-08T07:00:00+09:00"));
     await GET(req("?tickers=NVDA&period=asof&date=2026-12-07&basis=kstAccessDay"));
+    expect(ovsHist.mock.calls[0][1]).toBe("2026-12-04"); // 12/7 기록의 미국 종가 = 12/4(금)
+    ovsHist.mockClear();
+    await GET(req("?tickers=TSLA&period=asof&date=2026-12-08&basis=kstAccessDay"));
     expect(ovsHist.mock.calls[0][1]).toBe("2026-12-07");
+    vi.setSystemTime(new Date("2026-12-08T05:30:00+09:00"));
+    ovsHist.mockClear();
+    await GET(req("?tickers=MSFT&period=asof&date=2026-12-08&basis=kstAccessDay"));
+    expect(ovsHist.mock.calls[0][1]).toBe("2026-12-04");
   });
 
   it("오늘 날짜 요청: 국내 장 마감(16:00) 전에는 어제 종가", async () => {

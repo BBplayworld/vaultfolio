@@ -72,7 +72,7 @@ GET /api/finance/profit?tickers=005930,TSLA&period=asof&date=YYYY-MM-DD&basis=sa
 
 **`period=asof`(5.256 #565)** — `date` 이하 마지막 종가 1개(`refPrice`·실제 종가일 `refDate`). 자산 변화 › 주식 탭이 전체 자산 탭과 같은 창(시작일·닫힌 창 끝일)으로 조회한다.
 - `date` 검증(`isAsofDateAllowed`): `YYYY-MM-DD` 실제 날짜·KST 오늘 이하·1100일 이내. 아니면 400(외부 호출 0). 다른 기간에서는 `date`를 읽지 않는다
-- 실제 조회일(`getAsofRefDate`) = min(요청일, 그 시장의 최근 확정 종가일) — 오늘·해외 컷오프 전 요청이 진행 중 종가로 굳지 않게. `sameBusinessDay`면 국내도 해외 확정일. 휴장·주말은 KIS 롤백(그 이전 마지막 거래일)
+- 실제 조회일(`getAsofRefDate`) = 국내 min(요청일, 최근 확정 종가일)(`sameBusinessDay`면 해외 확정일), **해외 min(요청일 전날(주말이면 금요일), 미국 확정 종가일)** — 전체 자산 탭의 그날 기록에 든 미국 종가와 같은 날(basis 무관). 오늘·해외 컷오프 전 요청이 진행 중 종가로 굳지 않게. 휴장·주말은 KIS 롤백(그 이전 마지막 거래일)
 - 해외는 ytd와 같이 미수정·수정 종가를 함께 받아 `pickYtdStartPrice`로 고른다(연 시작 종가가 액면분할에 틀어지지 않게). 기준가·요청일 색인 TTL = 다음 자정
 - 받는 질의 인자는 `tickers`·`period`·`basis`·`date`뿐 — 보유 수량·금액은 보내지 않는다(날짜는 전체 자산 탭의 기록일·달력 경계라 보유 정보를 역산할 수 없다)
 - 기존 6개 기간은 구 클라이언트 하위호환으로 그대로 둔다

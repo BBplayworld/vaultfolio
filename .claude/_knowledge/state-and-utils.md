@@ -879,7 +879,7 @@ anchorProfitRefToHeldPrices(stocks, periodRef, dailyRef) → { period, daily }  
 //   mtd(5.255 #560) = `{KST 오늘}_{해외 기준일(getMtdRefDate("foreign"))}` — 1일 새벽 미국 컷오프로 기준일이 바뀌면 다시 받는다
 // asof(5.256 #565) = `{KST 오늘}_{국내 실제 조회일}_{해외 실제 조회일}`(getProfitCacheToken("asof", basis, asOf)) — 요청 날짜가 창마다 달라 정리는 토큰 일치가 아니라 `{오늘}_` 접두로 판정
 // 자산 변화 › 주식 탭(5.256)은 전체 자산 탭이 고른 창으로만 조회한다 — fetchProfitRef(tickers, "asof", { asOf: 창 시작일 | 닫힌 창 끝일 }). weekly·mtd·ytd는 서버 하위호환(구 클라이언트)·시장과 비교용으로만 남는다. 성적표는 yearly(최근 1년), 시장과 비교는 monthly(최근 1개월) 그대로
-getAsofRefDate(date, market, basis?): string   // 5.256 — asof 실제 조회일 = min(요청일, 그 시장의 최근 확정 종가일). sameBusinessDay면 국내도 해외 확정일. 서버 resolveRefDates·캐시 토큰 공용
+getAsofRefDate(date, market, basis?): string   // 5.256 — asof 실제 조회일. 국내 = min(요청일, 확정 종가일)(sameBusinessDay면 해외 확정일), 해외 = min(asofForeignNominalDate(요청일) = 전날·주말이면 금요일, 미국 확정일) — 전체 탭 d일 기록의 해외 종가일(getDailyClosingRefDates("foreign"))과 같다, basis 무관. 서버 resolveRefDates·캐시 토큰 공용
 isAsofDateAllowed(date): boolean   // 5.256 — 실제 날짜·KST 오늘 이하·ASOF_MAX_DAYS(1100일) 이내. 서버 라우트 검증·화면 조회 전 판정 공용
 computePeriodStockValues(items, ref, base, rates, txsByStock?, closedEnd = false)   // 5.256 — closedEnd: base가 지금이 아니라 닫힌 창의 끝 종가. 끝 종가일 뒤 거래는 끝 수량에서 되돌리고 매수액·매도대금에서 제외, 끝 종가일 뒤에 산 항목은 뺀다. 기본값은 종전과 같은 값
 getMtdRefDate(market: "domestic" | "foreign"): string   // 5.255 — 이번 달 명목 기준일 = KST 지난달 말일(주말이면 금요일). 해외는 min(말일, 확정된 최근 미국 종가일). 서버 profit-dates(period=mtd)·캐시 토큰 공용. 5.256부터 주식 월 탭은 쓰지 않는다(구 클라이언트용 서버 경로만)
@@ -887,6 +887,7 @@ getMtdRefDate(market: "domestic" | "foreign"): string   // 5.255 — 이번 달 
 // 주식 탭 기간 창(5.256 #565) — activity/use-stock-window.ts useStockWindow(period): StockWindow
 //   { name, range?, inProgress, from, to | null(지금), nominal? }. 이름·구간·배지·시작일·끝은 전체 자산 탭 Hero와 같은 함수의 결과를 그대로 받는다(주식 전용 기간 계산 금지)
 //   nominal = 전체 탭에 창이 없을 때(기록 없음·부족·첫 달·전년 값 없음)의 명목 창 — 안내로 바꾸지 않고 어제·오늘−7일(weekSinceDate)·기준 달의 전월 말일·작년 12/31부터 지금까지, 표기는 전체 탭 기록 있음 형식
+showProfitBasisRow({basis, bothMarkets, krStart, usStart, krEnd?, usEnd?}): boolean   // 5.256 R2 — 기준 종가 비교의 `국내·해외 날짜 맞춤` 행 표시 여부. `같은 거래일`인데 함께 보이는 국내·해외 날짜가 다르면 false(use-stock-window.ts)
 //   일 stockWindowFromDay(useDayHero) · 주 stockWindowFromWeek(useWeekHero) · 월 stockWindowFromMonth(pickSettlementMonth + resolveSettlementWindow + settlementWindowName + settlementHeroRange) · 연 stockWindowFromYear(useYearHero().hero)
 //   Hero 이름 = stockWindowTitle(w) = `${name} 주식 수익`. 전체 탭 상태 문구 상수(WEEK_*_MESSAGE·SETTLEMENT_*_MESSAGE·YEARLY_ADD_MESSAGE)는 전체 탭 전용
 // 전체·주식 공용 Hero 계산(5.256 추출, 출력 불변): use-year-hero.ts resolveYearHero({ yearly, currentYear, model })·useYearHero(enabled) — 연 일반·첫 해·1/1~1/10 지난 해 결산 분기 + fromDate·toDate(구간의 달력 날짜)

@@ -16,7 +16,7 @@ import { computeWeekView } from "../use-week-hero";
 import { resolveWeekHero } from "../week-attribution";
 import { resolveYearHero, yearlyHeroNoCurrentYear } from "../use-year-hero";
 import { buildYearSettlementModel, type YearSettlementModel } from "../year-settlement-block";
-import { stockWindowFromDay, stockWindowFromMonth, stockWindowFromWeek, stockWindowFromYear, stockWindowTitle, type StockWindow } from "../use-stock-window";
+import { showProfitBasisRow, stockWindowFromDay, stockWindowFromMonth, stockWindowFromWeek, stockWindowFromYear, stockWindowTitle, type StockWindow } from "../use-stock-window";
 import { baseData, snapOf, summaryOf } from "./week-fixtures";
 
 const RATES = { USD: 1400, JPY: 900 };
@@ -345,5 +345,27 @@ describe("리팩터 회귀 — 전체 자산 탭 월·연 Hero 출력은 옮기�
       const { fromDate: _f, toDate: _t, ...hero } = resolveYearHero({ yearly, currentYear: year, model });
       expect(hero).toEqual(legacyYearHero(yearly, year, model));
     }
+  });
+});
+
+// R2 — `같은 거래일` 값이 서로 다른 국내·해외 날짜 위에 보이지 않게
+describe("기준 종가 비교의 국내·해외 날짜 맞춤 행", () => {
+  const same = { basis: "sameBusinessDay" as const, bothMarkets: true };
+  it("같은 거래일 + 국내·해외 날짜가 다르면 숨긴다(R1 뒤 일·주·월의 기본 상태)", () => {
+    expect(showProfitBasisRow({ ...same, krStart: "2026-12-07", usStart: "2026-12-04" })).toBe(false);
+    expect(showProfitBasisRow({ ...same, krStart: "2026-10-28", usStart: "2026-10-27", krEnd: "2026-11-27", usEnd: "2026-11-27" })).toBe(false);
+    expect(showProfitBasisRow({ ...same, krStart: "2026-10-27", usStart: "2026-10-27", krEnd: "2026-11-27", usEnd: "2026-11-26" })).toBe(false);
+  });
+  it("날짜가 같으면 보인다(연 2025-12-30 · 2025-12-30)", () => {
+    expect(showProfitBasisRow({ ...same, krStart: "2025-12-30", usStart: "2025-12-30" })).toBe(true);
+    expect(showProfitBasisRow({ ...same, krStart: "2026-10-27", usStart: "2026-10-27", krEnd: "2026-11-27", usEnd: "2026-11-27" })).toBe(true);
+  });
+  it("한 시장만 보이거나 시장별 최신이면 그대로 보인다", () => {
+    expect(showProfitBasisRow({ ...same, bothMarkets: false, krStart: "2026-12-07", usStart: "2026-12-04" })).toBe(true);
+    expect(showProfitBasisRow({ basis: "kstAccessDay", bothMarkets: true, krStart: "2026-12-07", usStart: "2026-12-04" })).toBe(true);
+  });
+  it("화면이 이 판정으로 행을 감싼다", () => {
+    const src = readFileSync("src/app/(main)/_components/views/activity/profit-chart.tsx", "utf8");
+    expect(src).toMatch(/\{showBasisRow && \(\s*<div[^>]*>\s*<div[^>]*>\s*<span data-testid="profit-basis-label"/);
   });
 });

@@ -385,11 +385,26 @@ export function isAsofDateAllowed(date: string | null | undefined): date is stri
   return ms <= today && today - ms <= ASOF_MAX_DAYS * 86_400_000;
 }
 
-// asof 실제 조회일 = min(요청일, 그 시장의 최근 확정 종가일) — 서버(라우트)·캐시 토큰·화면이 같은 함수를 쓴다(5.256 #565).
-// 요청일의 장이 아직 안 끝났으면(오늘·해외 컷오프 전) 진행 중 종가가 기준으로 굳지 않게 확정된 날로 당긴다. 휴장·주말은 서버가 그 이하 최근 종가로 롤백.
-// sameBusinessDay면 국내도 해외 확정일을 쓴다(기존 기간 조회 resolveRefDates와 같은 규칙)
+// 전체 자산 탭의 KST d일 기록에 들어 있는 해외 종가의 명목일 = d 전날(주말이면 금요일) — saveSnapshots가 쓰는 getDailyClosingRefDates("foreign")의
+// "해외 = KST 어제"와 같은 규칙(KST d일이 끝날 때 미국 d일 장은 아직 열리지도 않았다). 미국 휴장이면 서버가 그 이하 최근 종가로 롤백
+export function asofForeignNominalDate(date: string): string {
+  const d = new Date(`${date}T00:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  rollbackToWeekday(d);
+  return formatYmd(d);
+}
+
+// asof 실제 조회일 — 서버(라우트)·캐시 토큰·화면이 같은 함수를 쓴다(5.256 #565).
+// - 국내 = min(요청일, 최근 확정 종가일). sameBusinessDay면 국내도 해외 확정일을 쓴다(기존 기간 조회 resolveRefDates와 같은 규칙)
+// - 해외 = min(요청일 전날, 미국 확정 종가일) — 전체 탭 d일 기록의 해외 종가일과 같다(basis와 무관, 기록은 항상 이 규칙으로 저장된다)
+// 요청일의 장이 아직 안 끝났으면 진행 중 종가가 기준으로 굳지 않게 확정된 날로 당긴다. 휴장·주말은 서버가 그 이하 최근 종가로 롤백
 export function getAsofRefDate(date: string, market: "domestic" | "foreign", basis: ProfitBasis = "kstAccessDay"): string {
-  const confirmed = getDailyClosingRefDates(basis === "sameBusinessDay" ? "foreign" : market).refDate;
+  if (market === "foreign") {
+    const nominal = asofForeignNominalDate(date);
+    const confirmed = getDailyClosingRefDates("foreign").refDate;
+    return nominal < confirmed ? nominal : confirmed;
+  }
+  const confirmed = getDailyClosingRefDates(basis === "sameBusinessDay" ? "foreign" : "domestic").refDate;
   return date < confirmed ? date : confirmed;
 }
 

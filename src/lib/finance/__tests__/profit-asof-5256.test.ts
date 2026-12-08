@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  ASOF_MAX_DAYS, computePeriodStockValues, fetchProfitRef, getAsofRefDate, getProfitCacheKey, getProfitCacheToken, indexTxsByStock,
+  ASOF_MAX_DAYS, computePeriodStockValues, fetchProfitRef, getAsofRefDate, getDailyClosingRefDates, getProfitCacheKey, getProfitCacheToken, indexTxsByStock,
   isAsofDateAllowed, readCompleteProfitCache,
 } from "../profit-utils";
 import { prunePeriodProfitCache } from "../profit-cache-cleanup";
@@ -49,13 +49,70 @@ describe("asof 날짜 검증 — 서버·화면 공용", () => {
   });
 });
 
-describe("asof 실제 조회일 — min(요청일, 그 시장의 최근 확정 종가일)", () => {
-  it("지난 날짜는 그대로(국내·해외 같은 날짜)", () => {
+describe("asof 실제 조회일 — 국내 min(요청일, 확정일) · 해외 min(요청일 전날, 미국 확정일)", () => {
+  it("지난 날짜: 국내는 그대로, 해외는 전날(주말이면 금요일) — basis와 무관", () => {
     at("2026-12-08T12:00:00");
     for (const basis of ["sameBusinessDay", "kstAccessDay"] as const) {
-      expect(resolveRefDates("asof", basis, "2026-12-01")).toEqual({ kr: { refDate: "2026-12-01", refHoliday: false }, us: { refDate: "2026-12-01", refHoliday: false } });
+      expect(resolveRefDates("asof", basis, "2026-12-01")).toEqual({ kr: { refDate: "2026-12-01", refHoliday: false }, us: { refDate: "2026-11-30", refHoliday: false } });
       expect(resolveRefDates("asof", basis, "2025-12-31").kr.refDate).toBe("2025-12-31");
+      expect(resolveRefDates("asof", basis, "2025-12-31").us.refDate).toBe("2025-12-30");
     }
+  });
+  // CEO 기대값(시계 12/8 화 10:00): 요청일 → 조회일. 국내 휴장(11/28 토·2025-12-31)은 서버가 그 이하 종가로 내린다(11/27·12/30)
+  it.each([
+    ["일", "2026-12-07", "2026-12-07", "2026-12-04"],
+    ["주", "2026-12-01", "2026-12-01", "2026-11-30"],
+    ["월 시작", "2026-10-28", "2026-10-28", "2026-10-27"],
+    ["월 끝", "2026-11-28", "2026-11-28", "2026-11-27"],
+    ["연", "2025-12-31", "2025-12-31", "2025-12-30"],
+  ])("R1 기대값 %s 창 %s → 국내 %s · 해외 %s", (_n, d, kr, us) => {
+    at("2026-12-08T10:00:00");
+    for (const basis of ["sameBusinessDay", "kstAccessDay"] as const) {
+      expect(getAsofRefDate(d, "domestic", basis)).toBe(kr);
+      expect(getAsofRefDate(d, "foreign", basis)).toBe(us);
+    }
+  });
+  it("R1 기대값 토요일(12/12 10:00) 일 창 12/11 → 국내 12/11 · 해외 12/10", () => {
+    at("2026-12-12T10:00:00");
+    expect(getAsofRefDate("2026-12-11", "domestic")).toBe("2026-12-11");
+    expect(getAsofRefDate("2026-12-11", "foreign")).toBe("2026-12-10");
+  });
+  // 전체 탭 d일 기록은 saveSnapshots가 getDailyClosingRefDates("foreign")로 저장한다 — 같은 KST 날짜에서 기록이 쓰는 해외 종가일과 asof 조회일이 같아야 한다
+  describe("기록이 쓰는 해외 종가일 == asof 해외 조회일", () => {
+    const cases: [string, string][] = [
+      ["STD 컷오프 전(화 06:59)", "2026-12-08T06:59:00"],
+      ["STD 컷오프 뒤(화 07:00)", "2026-12-08T07:00:00"],
+      ["DST 컷오프 전(화 05:59)", "2026-07-14T05:59:00"],
+      ["DST 컷오프 뒤(화 06:00)", "2026-07-14T06:00:00"],
+      ["DST 06:30(STD였다면 컷오프 전)", "2026-07-14T06:30:00"],
+      ["월요일 새벽", "2026-12-07T03:00:00"],
+      ["월요일 낮", "2026-12-07T10:00:00"],
+      ["토요일 새벽", "2026-12-12T05:00:00"],
+      ["토요일 낮", "2026-12-12T10:00:00"],
+      ["일요일 낮", "2026-12-13T10:00:00"],
+      ["추수감사절 다음 날(11/27 금)", "2026-11-27T10:00:00"],
+      ["추수감사절 당일 KST(11/26 목)", "2026-11-26T10:00:00"],
+      ["성탄절 다음 날(12/26 토)", "2026-12-26T10:00:00"],
+      ["성탄절 당일 KST(12/25 금)", "2026-12-25T23:30:00"],
+      ["새해 다음 날(1/2 토)", "2027-01-02T10:00:00"],
+      ["새해 첫날(1/1 금) 새벽", "2027-01-01T05:00:00"],
+      ["새해 첫날(1/1 금) 낮", "2027-01-01T10:00:00"],
+    ];
+    it.each(cases)("%s — 그 시각에 저장되는 기록과 같다", (_n, kst) => {
+      at(kst);
+      const d = kst.slice(0, 10);
+      const recorded = getDailyClosingRefDates("foreign").refDate;
+      for (const basis of ["sameBusinessDay", "kstAccessDay"] as const) expect(getAsofRefDate(d, "foreign", basis)).toBe(recorded);
+    });
+    it.each(cases)("%s — 그날 마지막 기록(23:59)과 며칠 뒤 조회가 같다", (_n, kst) => {
+      const d = kst.slice(0, 10);
+      at(`${d}T23:59:00`);
+      const finalRecorded = getDailyClosingRefDates("foreign").refDate;
+      for (const later of [1, 2, 7, 40]) {
+        vi.setSystemTime(new Date(new Date(`${d}T10:00:00+09:00`).getTime() + later * 86_400_000));
+        for (const basis of ["sameBusinessDay", "kstAccessDay"] as const) expect(getAsofRefDate(d, "foreign", basis)).toBe(finalRecorded);
+      }
+    });
   });
   it("어제 요청 + 해외 컷오프 전: 해외는 확정된 직전 거래일, 같은 거래일 맞춤이면 국내도", () => {
     at("2026-12-08T05:00:00"); // 화 새벽 — 미국 12/7 장 진행 중
@@ -63,7 +120,11 @@ describe("asof 실제 조회일 — min(요청일, 그 시장의 최근 확정 �
     expect(getAsofRefDate("2026-12-07", "domestic")).toBe("2026-12-07");
     expect(getAsofRefDate("2026-12-07", "domestic", "sameBusinessDay")).toBe("2026-12-04");
     at("2026-12-08T07:00:00");
-    expect(getAsofRefDate("2026-12-07", "foreign")).toBe("2026-12-07");
+    expect(getAsofRefDate("2026-12-07", "foreign")).toBe("2026-12-04"); // 12/7 기록의 미국 종가 = 12/4(금). 컷오프와 무관
+    // 오늘(12/8) 요청은 컷오프 전 12/4 → 뒤 12/7
+    expect(getAsofRefDate("2026-12-08", "foreign")).toBe("2026-12-07");
+    at("2026-12-08T06:59:00");
+    expect(getAsofRefDate("2026-12-08", "foreign")).toBe("2026-12-04");
   });
   it("오늘 요청: 국내 16:00 전 어제, 뒤 오늘", () => {
     at("2026-12-08T15:59:00");
@@ -76,15 +137,15 @@ describe("asof 실제 조회일 — min(요청일, 그 시장의 최근 확정 �
 describe("asof 캐시 — 토큰·정리·서버 TTL(#558·#560 수준)", () => {
   it("토큰 = 오늘 + 시장별 실제 조회일: 날이 바뀌거나 컷오프를 지나면 다시 받는다", () => {
     at("2026-12-08T05:00:00");
-    expect(getProfitCacheToken("asof", "kstAccessDay", "2026-12-07")).toBe("2026-12-08_2026-12-07_2026-12-04");
-    const k1 = getProfitCacheKey("AAPL", "asof", "kstAccessDay", "2026-12-07");
+    expect(getProfitCacheToken("asof", "kstAccessDay", "2026-12-08")).toBe("2026-12-08_2026-12-07_2026-12-04");
+    const k1 = getProfitCacheKey("AAPL", "asof", "kstAccessDay", "2026-12-08");
     localStorage.setItem(k1, JSON.stringify({ AAPL: { refPrice: 1, refDate: "2026-12-04" } }));
-    expect(readCompleteProfitCache("AAPL", "asof", "kstAccessDay", "2026-12-07")).not.toBeNull();
+    expect(readCompleteProfitCache("AAPL", "asof", "kstAccessDay", "2026-12-08")).not.toBeNull();
     at("2026-12-08T07:00:00");
-    expect(getProfitCacheToken("asof", "kstAccessDay", "2026-12-07")).toBe("2026-12-08_2026-12-07_2026-12-07");
-    expect(readCompleteProfitCache("AAPL", "asof", "kstAccessDay", "2026-12-07")).toBeNull();
+    expect(getProfitCacheToken("asof", "kstAccessDay", "2026-12-08")).toBe("2026-12-08_2026-12-07_2026-12-07");
+    expect(readCompleteProfitCache("AAPL", "asof", "kstAccessDay", "2026-12-08")).toBeNull();
     at("2026-12-09T09:00:00");
-    expect(getProfitCacheToken("asof", "kstAccessDay", "2026-12-01")).toBe("2026-12-09_2026-12-01_2026-12-01");
+    expect(getProfitCacheToken("asof", "kstAccessDay", "2026-12-01")).toBe("2026-12-09_2026-12-01_2026-11-30");
   });
 
   it("날짜가 다른 창은 키가 다르다(연 시작 2025-12-31 ≠ 월 시작 2026-10-31)", () => {

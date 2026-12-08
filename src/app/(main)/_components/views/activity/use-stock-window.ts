@@ -8,6 +8,7 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { formatSettlementPoint, pickFirstRecordStart, pickSettlementMonth, resolveSettlementWindow, settlementHeroRange, settlementWindowName } from "@/lib/report/settlement";
+import type { ProfitBasis } from "@/lib/finance/profit-utils";
 import type { AssetData, MonthlyAssetSnapshot } from "@/types/asset";
 import { dayYesterday, useDayHero, type DayHero } from "./use-day-hero";
 import { useWeekHero, type WeekHeroValue } from "./use-week-hero";
@@ -90,4 +91,11 @@ export function useStockWindow(period: StockPeriod): StockWindow {
   if (period === "weekly") return stockWindowFromWeek(week, today);
   if (period === "monthly") return month ?? stockWindowFromMonth({ monthly: [], hasAssets: false, today, firstRecord: null });
   return stockWindowFromYear(year.hero, Number(today.slice(0, 4)));
+}
+
+// 기준 종가 비교의 `국내·해외 날짜 맞춤` 행을 보일지(5.256 R2) — `같은 거래일` 값인데 표에 함께 보이는 국내·해외 날짜가 다르면 숨긴다.
+// 한 시장만 보이거나 `시장별 최신`이면 어긋나 보일 것이 없어 그대로 둔다. 설정 값은 건드리지 않는다
+export function showProfitBasisRow(a: { basis: ProfitBasis; bothMarkets: boolean; krStart?: string; usStart?: string; krEnd?: string; usEnd?: string }): boolean {
+  if (a.basis !== "sameBusinessDay" || !a.bothMarkets) return true;
+  return a.krStart === a.usStart && a.krEnd === a.usEnd;
 }
