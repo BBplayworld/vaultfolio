@@ -2,8 +2,7 @@
 
 import { useReturnFocusOnClose } from "@/lib/restore-focus";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { withDisplayCurrentYear, yearlyAutoCaption, yearlyAutoCaptionText, yearlyEditDefaults } from "@/lib/asset/yearly-auto";
-import { isTrialMode } from "@/lib/trial/trial-mode";
+import { yearlyAutoCaption, yearlyAutoCaptionText, yearlyEditDefaults } from "@/lib/asset/yearly-auto";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,17 +27,15 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { SECTION } from "../../layout/ui/report-section";
-import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
-import { readExchangeHistory } from "@/lib/finance/profit-utils";
-import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
+import { readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { consumeYearlyNetAssetOpenRequest, dispatchOpenYearlyNetAsset } from "../../layout/navigation/asset-dispatch";
 import { trackAssetSave } from "@/lib/analytics/ga";
 import { BODY_ENTER, CauseBlock, ChangeHero, PROGRESS_BADGE } from "./change-hero";
 import { mdOf } from "@/lib/report/year-settlement";
-import { heroPct } from "@/lib/report/hero-cause-display";
 import { useReplaceDates } from "@/hooks/use-replace-dates";
 import { replacedWithin } from "@/lib/asset/asset-storage";
-import { buildYearSettlementModel, YearSettlementBlock } from "./year-settlement-block";
+import { YearSettlementBlock } from "./year-settlement-block";
+import { kstYear, useYearHero, YEARLY_ADD_MESSAGE, yearlyHeroNoCurrentYear, yearlyNoCurrentMessage } from "./use-year-hero";
 import { DAY_EMPTY_MESSAGE, useDayHero } from "./use-day-hero";
 import { PeriodBars, type PeriodBar } from "./period-bars";
 import { prevRecordBefore } from "./week-attribution";
@@ -66,12 +63,8 @@ interface YearlyNetAssetFormProps {
 }
 
 // 연도별 순자산 입력 창 열기 인라인 링크(빈 상태·1점 Hero 공용, 새 버튼 아님)
-// 연 Hero(5.108) — 마지막 연도 항목이 올해보다 앞이면(올해 항목 없음) 비교·원인·진행 중 배지 없이 안내만
-export const kstYear = () => Number(new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 4));
-export const yearlyHeroNoCurrentYear = (latestYear: number | undefined, currentYear: number) => latestYear !== undefined && latestYear < currentYear;
-export const yearlyNoCurrentMessage = (latestYear: number) => `올해 순자산이 기록되면 ${latestYear}년 말과 비교해 드려요`;
-
-const YEARLY_ADD_MESSAGE = "작년 말 순자산을 넣으면 올해와 비교할 수 있어요";
+// 연 Hero 판정·문구는 use-year-hero.ts로 옮겼다(5.256 #565 — 주식 연 탭과 공용). 기존 가져오기 경로는 그대로 둔다
+export { kstYear, yearlyHeroNoCurrentYear, yearlyNoCurrentMessage };
 // 첫 해 Hero 제목(5.124) — 블록 제목 `M/D 이후 결산`과 같은 시작일
 /**
  * 연도별 막대 칸(5.191) — 연도 항목마다 1칸, 증감 = 바로 앞 항목 대비. 올해 칸은 늘 진행 중(점선·`· 진행 중`) — 1/1~1/10에도(qa D-1).
@@ -257,20 +250,13 @@ function useRecordStats(snapshotVersion: number): RecordStats | null {
 // view를 넘기면 바깥(자산 변화 기간 탭)이 제어한다(#32). 이때 자체 제목·"현재 순자산" Hero 대신
 // 자산 변화 공통 Hero(ChangeHero)에 기존 대비 계산값을 그린다(r2)
 export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
-  const { assetData, deleteYearlyNetAsset, snapshotVersion, getAssetSummary, exchangeRates } = useAssetData();
-  // 자산·환율이 바뀔 때만 다시 계산(연 원인 useMemo가 매 렌더 무효화되지 않게)
-  const summary = useMemo(() => getAssetSummary(), [getAssetSummary]);
-  // 체험은 스냅샷 쓰기가 막혀 올해 항목이 없다 — 표시용으로만 올해 항목(지금 순자산)을 더한다(5.189 D4, 저장 0). 운영은 저장된 값 그대로
-  const trial = isTrialMode();
-  const dividendIds = useDividendTxIds(); // 올해 결산 배당 입금(5.190)
-  const yearData = useMemo(() => {
-    const list = withDisplayCurrentYear(assetData.yearlyNetAssets, kstYear(), summary.netAsset, { append: trial });
-    return list === assetData.yearlyNetAssets ? assetData : { ...assetData, yearlyNetAssets: list };
-  }, [trial, assetData, summary.netAsset]);
+  const { assetData, deleteYearlyNetAsset, snapshotVersion } = useAssetData();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const returnFocus = useReturnFocusOnClose(isDialogOpen); // FAB 시트 경유로 열렸다면 닫힘 후 FAB로 복귀(#118)
   const [editingItem, setEditingItem] = useState<YearlyNetAsset | undefined>();
   const activeView: NetAssetView = view ?? "yearly";
+  // 연 Hero·결산 모델 — 주식 연 탭과 같은 훅(use-year-hero, #565). 모델은 바깥 제어 연 탭일 때만 계산
+  const { allYearlyData, yearSettle, hero: yearHero, todayKst } = useYearHero(!!view && activeView === "yearly");
   const openAddDialog = useCallback(() => {
     setEditingItem(undefined);
     setIsDialogOpen(true);
@@ -311,8 +297,6 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
 
   const currentYear = kstYear();
 
-  // 올해 항목은 saveSnapshots에서 종가 기준으로 자동 upsert됨
-  const allYearlyData = [...yearData.yearlyNetAssets].sort((a, b) => a.year - b.year);
   const [daySel, setDaySel] = useState<string | undefined>();
   const [yearSel, setYearSel] = useState<string | undefined>();
 
@@ -324,27 +308,21 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   let heroInProgress = false;        // 연 진행 중 점선 배지
   let heroStart: number | undefined;
   let heroEnd: number | undefined;
-  let heroPrevYear: number | null = null; // 연: Hero 직전 해(원인 시작 = 그해 12월 스냅샷)
   let heroPrev: YearlyNetAsset | null = null; // 연: Hero 비교 기준 항목(자동 기록 캡션 판정)
 
-  // 올해 항목이 아직 없으면(마지막 항목이 올해보다 앞) 마지막 항목을 '진행 중'으로 오인하지 않는다(5.108 연 Hero)
-  const yearlyNoCurrent = activeView === "yearly" && yearlyHeroNoCurrentYear(allYearlyData.at(-1)?.year, kstYear());
-  const yearlyLatestYear = allYearlyData.at(-1)?.year ?? null;
+  const yearlyNoCurrent = activeView === "yearly" && yearHero.noCurrent;
+  const yearlyLatestYear = yearHero.latestYear;
 
   if (activeView === "yearly") {
-    const lastIdx = allYearlyData.length - 1;
-    const latest = lastIdx >= 0 ? allYearlyData[lastIdx] : null;
-    const prev = lastIdx >= 1 && !yearlyNoCurrent ? allYearlyData[lastIdx - 1] : null;
-    diff = (latest && prev) ? latest.netAsset - prev.netAsset : null;
-    diffPct = diff !== null && prev ? heroPct(diff, prev.netAsset) : null;
-    // 5.191: 이름 = 그 해(`2026년`) + 진행 중 배지 + 구간 `2025년 말 → 오늘`
-    heroTitle = prev && latest ? `${latest.year}년` : "전년 대비";
-    heroRange = prev ? `${prev.year}년 말 → 오늘` : undefined;
-    heroInProgress = !!prev;
-    heroPrevYear = prev ? prev.year : null;
-    heroPrev = prev;
-    heroStart = prev?.netAsset;
-    heroEnd = latest?.netAsset;
+    // 일반·첫 해·1/1~1/10 지난 해 결산 분기는 resolveYearHero(use-year-hero.ts) — 출력은 옮기기 전과 같다
+    diff = yearHero.diff;
+    diffPct = yearHero.pct;
+    heroTitle = yearHero.title;
+    heroRange = yearHero.range;
+    heroInProgress = yearHero.inProgress;
+    heroPrev = yearHero.prev;
+    heroStart = yearHero.start;
+    heroEnd = yearHero.end;
   } else if (activeView === "daily") {
     // 홈 Hero와 같은 계산(useDayHero, 4.95) — 비교 시작 = 어제, 끝 = 실시간 순자산
     heroTitle = dayHero.kind === "ok" ? dayHero.title : "오늘";
@@ -356,51 +334,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
       heroEnd = dayHero.end;
     }
   }
-
-  // 연 탭 올해 결산(5.124) — 작년 값(또는 전년 12월 기록) → 올해 enrich 월 → 오늘 체인을 3묶음 + 월 기록 전 기간 행으로. 합계 = Hero 증감.
-  // 읽기 전용 계산(저장 0). 올해 항목이 없으면 블록 없음
-  const todayKst = kstTodayString();
-  const yearSettle = useMemo(() => {
-    if (!view || activeView !== "yearly") return null;
-    try {
-      const ver = snapshotVersion >= 0;
-      const model = buildYearSettlementModel({
-        assetData: yearData, monthly: ver ? readMonthlySnapshots() : [], daily: ver ? readDailySnapshots() : [],
-        rates: exchangeRates, exchangeHistory: readExchangeHistory(), summary, today: todayKst, dividendIds,
-      });
-      return { model, error: false };
-    } catch {
-      return { model: null, error: true };
-    }
-  }, [view, activeView, snapshotVersion, todayKst, yearData, exchangeRates, summary, dividendIds]);
-  // 첫 해(직전 해 값 없음) — 시작점 기록이 있으면 Hero 제목·증감·시작값을 블록과 같은 점으로 채운다(같은 객체 → AC-8)
-  const openModel = yearSettle?.model && !yearSettle.model.target.closed && allYearlyData.at(-1)?.year === yearSettle.model.target.year ? yearSettle.model : null;
-  const firstYear = openModel?.firstStart && heroPrevYear === null ? openModel : null;
-  if (firstYear) {
-    heroTitle = `${firstYear.target.year}년`;
-    heroRange = `${mdOf(firstYear.firstStart!)} → 오늘`;
-    heroInProgress = true;
-    heroStart = firstYear.heroStart;
-    heroEnd = firstYear.target.end.netAsset;
-    diff = heroEnd - heroStart;
-    diffPct = heroPct(diff, heroStart);
-  }
-  // 블록은 Hero와 같은 비교일 때만 그린다. 1/1~1/10은 직전 해 결산을 유지한다 — Hero(새해 기준·문구 상태)와 무관하게 뜨고 새해 원인 블록은 1/11부터
-  const closedModel = yearSettle?.model?.target.closed ? yearSettle.model : null;
-  // 1/1~1/10(5.191) — Hero도 블록과 같은 지난 해 결산(`2025년 결산`·`2024년 말 → 2025년 말`)을 보여 준다. 값은 블록 모델 그대로(계산 0)
-  if (closedModel) {
-    const t = closedModel.target;
-    heroTitle = `${t.year}년 결산`;
-    heroRange = t.start ? `${t.start.year}년 말 → ${t.year}년 말` : closedModel.firstStart ? `${mdOf(closedModel.firstStart)} → ${t.year}년 말` : undefined;
-    heroInProgress = false;
-    heroStart = closedModel.heroStart;
-    heroEnd = t.end.netAsset;
-    diff = closedModel.total;
-    diffPct = heroPct(diff, heroStart);
-    // 5.251(#547): 닫힌 결산의 캡션·[고치기] 대상은 끝값(그해 마지막 기록) — 시작값 캡션은 이 모드에서 내린다
-    heroPrev = t.end;
-  }
-  const yearModel = closedModel ?? firstYear ?? (openModel && heroPrevYear !== null && openModel.target.start?.year === heroPrevYear ? openModel : null);
+  const { firstYear, closedModel, yearModel } = activeView === "yearly" ? yearHero : { firstYear: null, closedModel: null, yearModel: null };
 
   // 일별 막대(5.191) — 30일 원본(일요일 정리 후) 기록마다 1칸, 증감 = 바로 앞 기록 대비. 오늘 칸 = Hero(지금 값·Hero 증감, 점선)
   const dayBars = useMemo((): PeriodBar[] => {
@@ -432,9 +366,7 @@ export function YearlyNetAssetChart({ view }: { view?: NetAssetView } = {}) {
   // 연도별 막대 — 연도 항목마다 1칸(buildYearBars). 1/1~1/10은 지난 해 결산 칸을 먼저 고른다
   const yearBars = buildYearBars(allYearlyData, kstYear(), closedModel?.target.year ?? null, replaceDates);
   // 연 Hero·원인 구간 = Hero와 같은 시작(직전 해 말 또는 첫 해 시작일) → 끝(닫힌 결산은 그 해 말, 진행 중은 지금)
-  const yearFrom = closedModel
-    ? (closedModel.target.start ? String(closedModel.target.start.year) : closedModel.firstStart)
-    : firstYear ? firstYear.firstStart : heroPrevYear !== null ? String(heroPrevYear) : null;
+  const yearFrom = activeView === "yearly" ? yearHero.replaceFrom : null;
   const heroReplaced = activeView === "daily"
     ? dayHero.kind === "ok" && !!dayHero.replaced
     : !!yearFrom && replacedWithin(replaceDates, yearFrom, closedModel ? String(closedModel.target.year) : undefined);

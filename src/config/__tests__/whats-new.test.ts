@@ -190,7 +190,7 @@ describe("WHATS_NEW 데이터 형식", () => {
     const e = WHATS_NEW[0];
     expect(e.id).toBe("20261208-01");
     expect(e.title).toBe("주식 수익 기간을 전체 자산과 같게 맞췄어요");
-    expect(e.body).toBe("자산 변화 주식에서 월은 이번 달, 연은 올해 기준이에요");
+    expect(e.body).toBe("자산 변화 주식의 일·주·월·연이 전체 자산 탭과 같은 기간이에요"); // 5.256 #565 정정(월 = 이번 달 표현 삭제)
     expect(e.featureId).toBe("change");
     expect(e.trialHidden).toBeUndefined();
     expect(`${e.title}${e.body ?? ""}`).not.toMatch(/\d+원|추천|유리/);

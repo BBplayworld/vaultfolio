@@ -10,16 +10,16 @@ import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-s
 import { listArchivedRecords } from "@/lib/asset/snapshot-archive";
 import { track } from "@/lib/analytics/ga";
 import { recordVisit } from "@/lib/feature-usage";
-import type { ProfitPeriod } from "@/lib/finance/profit-utils";
 import { CHANGE_WEEK_VISIT_KEY, rememberChangeInit, useAssetNavigation, type ChangeInit, type ChangePeriod, type ChangeScope } from "../../layout/navigation/navigation-context";
 import { InlineSelector } from "../../layout/ui/inline-selector";
 import { CauseBlock, ChangeHero, ChangeHeroFrame } from "./change-hero";
 import { buildWeekBarPoints, mapWeekCauses, prevRecordBefore, weekStartDate } from "./week-attribution";
 import { PeriodBars, type PeriodBar } from "./period-bars";
-import { useWeekHero } from "./use-week-hero";
+import { useWeekHero, WEEK_EMPTY_MESSAGE, WEEK_INSUFFICIENT_MESSAGE } from "./use-week-hero";
 import { AttributionRecordList } from "../attribution-records";
 import { YearlyNetAssetChart } from "./net-asset-chart";
 import { ProfitCard } from "./profit-chart";
+import type { StockPeriod } from "./use-stock-window";
 import { MarketTile, hasComparableStock } from "./market-entry-line";
 import { SettlementView } from "./settlement-view";
 import { heroPct } from "@/lib/report/hero-cause-display";
@@ -36,7 +36,7 @@ const PERIODS: { value: ChangePeriod; label: string; testId: string }[] = [
   { value: "month", label: "월", testId: "change-period-month" },
   { value: "year", label: "연", testId: "change-period-year" },
 ];
-const PROFIT_PERIOD: Record<ChangePeriod, Exclude<ProfitPeriod, "ytd" | "mtd">> = { day: "daily", week: "weekly", month: "monthly", year: "yearly" };
+const PROFIT_PERIOD: Record<ChangePeriod, StockPeriod> = { day: "daily", week: "weekly", month: "monthly", year: "yearly" };
 // 시장과 비교 타일 기간(연 탭은 값 없이 `올해 지수와 나란히 보기`만, #150 — 주식 Hero도 올해 기준이 됐지만 타일 구성은 그대로, #558)
 const COMPARE_PERIOD = { day: "daily", week: "weekly", month: "monthly", year: "ytd" } as const;
 const WEEK_BARS_HINT = "오늘에서 7일씩 끊은 칸이에요. 막대 높이는 그 7일 끝 순자산, 위 숫자는 앞 칸보다 늘거나 줄어든 금액이에요. 오늘 칸은 지금 값이에요";
@@ -178,8 +178,8 @@ export function WeekList() {
         end={delta !== null ? end : undefined}
         replaced={replaced}
         message={hero.kind === "insufficient"
-          ? <span data-testid="week-insufficient">최근 7일 기록이 부족해요</span>
-          : hero.kind === "empty" ? <span data-testid="week-empty">기록이 쌓이면 더 보여드려요</span> : undefined}
+          ? <span data-testid="week-insufficient">{WEEK_INSUFFICIENT_MESSAGE}</span>
+          : hero.kind === "empty" ? <span data-testid="week-empty">{WEEK_EMPTY_MESSAGE}</span> : undefined}
         note={hero.kind === "insufficient" ? "기록이 쌓이면 원인을 나눠 보여드려요" : undefined}
         contentKey="week"
       />

@@ -3,7 +3,7 @@
 // profit/route.ts의 getDates·휴장 명목일 판정을 그대로 옮긴 것이며 출력은 이전과 같다(profit-dates.test.ts 대조).
 import type { ProfitPeriod, ProfitRefEntry } from "@/app/api/finance/profit/route";
 import type { IndexCloseRow as DailyClose } from "@/lib/finance/finance-service";
-import { getDailyClosingRefDates, getMtdRefDate, type ProfitBasis } from "@/lib/finance/profit-utils";
+import { getAsofRefDate, getDailyClosingRefDates, getMtdRefDate, type ProfitBasis } from "@/lib/finance/profit-utils";
 import { isUsEasternDST } from "@/lib/finance/stock-cache-slot";
 import { isKrBusinessDay } from "@/lib/finance/kr-holidays";
 import { isUsBusinessDay } from "@/lib/finance/us-holidays";
@@ -87,10 +87,19 @@ export function getPeriodRefDates(period: ProfitPeriod, market: RefMarket): Peri
 // 시장별 기준일 + 휴장 명목일 여부.
 // sameBusinessDay: 국내·해외 모두 해외 영업일 계산을 사용해 같은 영업일로 정렬
 // kstAccessDay: 국내=domestic, 해외=foreign 독립 산출
+// asof(5.256 #565): asOf(검증된 YYYY-MM-DD) 이하 마지막 종가 1개 — 시장별 실제 조회일은 getAsofRefDate(클라이언트 토큰과 공용). asOf가 없으면 오늘
 export function resolveRefDates(
   period: ProfitPeriod,
   basis: ProfitBasis,
+  asOf?: string,
 ): { kr: MarketRefDates; us: MarketRefDates } {
+  if (period === "asof") {
+    const d = asOf ?? toDateStr(getKSTNow());
+    return {
+      kr: { refDate: getAsofRefDate(d, "domestic", basis), refHoliday: false },
+      us: { refDate: getAsofRefDate(d, "foreign", basis), refHoliday: false },
+    };
+  }
   const usDates = getPeriodRefDates(period, "foreign");
   const krDates = basis === "sameBusinessDay" ? usDates : getPeriodRefDates(period, "domestic");
   return {

@@ -25,13 +25,15 @@ describe("PROFIT_BASIS_COPY (#222)", () => {
     const all = JSON.stringify(PROFIT_BASIS_COPY);
     for (const w of OLD) expect(all).not.toContain(w);
   });
-  it("두 화면이 상수를 참조하고 옛 문자열·Switch가 없다", () => {
+  // 5.256 R2: 성과 `기준 종가 비교` 카드의 날짜 맞춤 행은 없앴다 — 상수 참조는 설정 화면만
+  it("설정 화면이 상수를 참조하고, 두 화면에 옛 문자열·Switch가 없다", () => {
     const files = ["src/app/(main)/_components/header-menu/settings-page.tsx", "src/app/(main)/_components/views/activity/profit-chart.tsx"];
     for (const f of files) {
       const src = read(f);
       for (const w of OLD) expect(src).not.toContain(w);
-      expect(src).toContain("PROFIT_BASIS_COPY");
     }
+    expect(read(files[0])).toContain("PROFIT_BASIS_COPY");
+    expect(read(files[1])).not.toContain("PROFIT_BASIS_COPY");
     expect(read(files[1])).not.toMatch(/\bSwitch\b/);
   });
 });

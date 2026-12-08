@@ -7,6 +7,7 @@ import {
 } from "@/lib/finance/finance-service";
 import { getKisAccessToken, recordKisFailure, recordKisSuccess } from "@/lib/finance/kis-token";
 import { resolveRefDates } from "@/lib/finance/profit-dates";
+import { isAsofDateAllowed } from "@/lib/finance/profit-utils";
 import { pickYtdStartPrice } from "@/lib/finance/ytd-start-price";
 import { getStockCacheSlot, getEffectiveDateStr } from "@/lib/finance/stock-cache-slot";
 import { isKrBusinessDay } from "@/lib/finance/kr-holidays";
@@ -18,11 +19,12 @@ import { badRequest, cdnCacheHeaders, guardRateLimit, guardRequest, isOneOf, par
 
 export const maxDuration = 20;
 
-const PERIODS = ["daily", "weekly", "monthly", "yearly", "ytd", "mtd"] as const;
+// asof = 임의 날짜 이하 마지막 종가(5.256 #565, date 인자 필수). 나머지 6종은 기존 클라이언트 하위호환으로 그대로 둔다
+const PERIODS = ["daily", "weekly", "monthly", "yearly", "ytd", "mtd", "asof"] as const;
 // 클라이언트 배치는 3개(profit-utils PROFIT_BATCH_SIZE) — 여유를 두되 fan-out 상한
 const MAX_TICKERS = 10;
 
-export type ProfitPeriod = "daily" | "weekly" | "monthly" | "yearly" | "ytd" | "mtd";
+export type ProfitPeriod = "daily" | "weekly" | "monthly" | "yearly" | "ytd" | "mtd" | "asof";
 
 export interface ProfitRefEntry {
   refPrice: number;
@@ -58,9 +60,14 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = req.nextUrl;
   const periodRaw = searchParams.get("period") ?? "daily";
-  // 임의 period가 yearly 경로로 흘러 1년 TTL 쓰레기 키를 만들던 문제 차단 — 6종만 허용
+  // 임의 period가 yearly 경로로 흘러 1년 TTL 쓰레기 키를 만들던 문제 차단 — 정해진 값만 허용
   if (!isOneOf(periodRaw, PERIODS)) return badRequest();
   const period: ProfitPeriod = periodRaw;
+  // asof만 date(YYYY-MM-DD)를 받는다 — 실제 날짜·오늘 이하·허용 범위 안이 아니면 거부(임의 날짜로 캐시 키·외부 호출이 늘지 않게).
+  // 받는 값은 종목코드·날짜·basis뿐이다(수량·금액 없음)
+  const asOfRaw = searchParams.get("date");
+  if (period === "asof" && !isAsofDateAllowed(asOfRaw)) return badRequest();
+  const asOf = period === "asof" ? asOfRaw ?? undefined : undefined;
   // 종가 기준 옵션 (기본 kstAccessDay = 현행 동작)
   const basis = searchParams.get("basis") === "sameBusinessDay" ? "sameBusinessDay" : "kstAccessDay";
 
@@ -75,7 +82,7 @@ export async function GET(req: NextRequest) {
   // 일별 종료일이 그 시장 휴장일이면 refDate를 명목 종료일로 유지(직전 영업일로 덮어쓰지 않음)
   // → refPrice는 폴백 close라 prevPrice와 같아 주가변동 0, refRate만 종료일 환율로 잡혀 환차만 반영
   // (날짜 산출은 market-index 라우트와 공용 — profit-dates.ts)
-  const { us: usDates, kr: krDates } = resolveRefDates(period, basis);
+  const { us: usDates, kr: krDates } = resolveRefDates(period, basis, asOf);
   const krRefHoliday = krDates.refHoliday;
   const usRefHoliday = usDates.refHoliday;
   const cache = getCacheStorage();
@@ -92,8 +99,9 @@ export async function GET(req: NextRequest) {
   };
 
   // 요청일 → 응답일 색인 lookup → 응답일로 가격 조회 (둘 중 하나라도 miss면 KIS 호출)
-  // 미국 ytd만 같은 날짜를 미수정(raw, 기존 키)·수정(adj, 분리 키) 둘 다 받아 pickYtdStartPrice로 고른다(#150). 국내는 원래 수정주가라 그대로
-  const isAdj = (market: "domestic" | "foreign") => period === "ytd" && market === "foreign";
+  // 미국 ytd·asof만 같은 날짜를 미수정(raw, 기존 키)·수정(adj, 분리 키) 둘 다 받아 pickYtdStartPrice로 고른다(#150). 국내는 원래 수정주가라 그대로.
+  // asof는 연 탭 시작 종가(직전 해 말)도 이 경로로 받으므로 ytd와 같은 판정을 쓴다(연중 액면분할에 시작 값이 틀어지지 않게)
+  const isAdj = (market: "domestic" | "foreign") => (period === "ytd" || period === "asof") && market === "foreign";
   const lookupCached = async (
     ticker: string,
     requestDate: string,

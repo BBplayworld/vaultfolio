@@ -12,8 +12,9 @@ import { readExchangeHistory } from "@/lib/finance/profit-utils";
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import { buildLiveAttributionCurr } from "@/lib/report/asset-report";
 import {
-  formatSettlementPoint, listSettlementMonths, SETTLEMENT_ICS_PATH, pickSettlementMonth,
-  pickFirstRecordStart, resolveSettlementWindow, settlementGaResult, settlementRangeLabel, settlementWindowName,
+  listSettlementMonths, SETTLEMENT_ICS_PATH, pickSettlementMonth,
+  pickFirstRecordStart, resolveSettlementWindow, settlementGaResult, settlementHeroRange, settlementRangeLabel, settlementWindowName,
+  SETTLEMENT_EMPTY_MESSAGE, SETTLEMENT_FIRST_MONTH_MESSAGE,
   type SettlementCauses, type SettlementWindow,
 } from "@/lib/report/settlement";
 import { daysSinceRefresh, getStaleCategories, type RefreshCategory } from "@/lib/asset/asset-refresh-status";
@@ -132,7 +133,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
     return (
       <div data-testid="settlement-root" className="flex flex-col gap-3 sm:gap-4">
         <ChangeHero
-          message={<span data-testid="settlement-empty">아직 기록된 달이 없어요. 앱을 계속 쓰면 다음 달부터 결산이 열려요</span>}
+          message={<span data-testid="settlement-empty">{SETTLEMENT_EMPTY_MESSAGE}</span>}
         />
       </div>
     );
@@ -168,7 +169,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
         title={windowName}
         titleTestId="settlement-title"
         rangeTestId="settlement-range"
-        range={firstMonth ? undefined : w.end === null || w.endDate === today ? `${formatSettlementPoint(w.startDate, w.startLegacy ? w.start?.month : undefined)} → 오늘` : settlementRangeLabel(w)}
+        range={settlementHeroRange(w, today)}
         badge={inProgress ? <span data-testid="settlement-inprogress" className={PROGRESS_BADGE}>진행 중</span> : undefined}
         actions={arrows}
         delta={firstMonth ? null : delta}
@@ -176,7 +177,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
         start={prevValue}
         end={currValue}
         replaced={replaced}
-        message={<span data-testid="settlement-first-month">다음 달부터 결산이 열려요</span>}
+        message={<span data-testid="settlement-first-month">{SETTLEMENT_FIRST_MONTH_MESSAGE}</span>}
         aside={stale && !firstMonth ? (
           <button
             type="button"

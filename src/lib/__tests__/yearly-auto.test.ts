@@ -73,7 +73,8 @@ describe("닫힌 결산 끝값 캡션 — 2027-01 정리 후 월 스냅숏", () 
     expect(t).not.toMatch(/종가/);
   });
   it("소스: 닫힌 결산 분기의 캡션 대상은 t.end, 열린 해는 prev(시작값) 그대로", () => {
-    const src = readFileSync(join(process.cwd(), "src/app/(main)/_components/views/activity/net-asset-chart.tsx"), "utf8");
+    // 5.256(#565): 연 Hero 분기는 use-year-hero.ts(resolveYearHero)로 옮겼다
+    const src = readFileSync(join(process.cwd(), "src/app/(main)/_components/views/activity/use-year-hero.ts"), "utf8");
     const closed = src.slice(src.indexOf("const t = closedModel.target;"), src.indexOf("const yearModel = closedModel ??"));
     expect(closed).toContain("heroPrev = t.end;");
     expect(src).not.toContain("heroPrev = t.start");

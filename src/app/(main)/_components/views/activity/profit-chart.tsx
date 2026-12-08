@@ -9,31 +9,28 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { InlineSelector } from "../../layout/ui/inline-selector";
-import { InfoHint } from "../../layout/ui/info-hint";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatShortCurrency, formatPriceByMode } from "@/lib/number-utils";
 import { normalizeTicker } from "@/lib/finance/finance-service";
 import { ASSET_THEME, MAIN_PALETTE, getProfitLossColor } from "@/config/theme";
-import { PROFIT_BASIS_COPY, fetchProfitRef, getDailyClosingRefDate, getMtdRefDate, getRatesForDate, computeDailyStockProfit, computePeriodStockValues, indexTxsByStock, anchorProfitRefToHeldPrices, type ProfitPeriod as AnyProfitPeriod } from "@/lib/finance/profit-utils";
-// 화면 기간(선택·라벨)에는 ytd·mtd가 없다(#150). 연·월 탭이 조회하는 기준가만 올해(ytd)·이번 달(mtd) — REF_FETCH_PERIOD(#558·#560)
-type ProfitPeriod = Exclude<AnyProfitPeriod, "ytd" | "mtd">;
-// 화면 기간 → 기준가 조회 기간. 전체 자산 탭과 같은 달력 기준: 연 = 올해(직전 해 마지막 거래일 종가부터), 월 = 이번 달(지난달 마지막 거래일 종가부터). 끝은 늘 최근 확정 종가
-export const REF_FETCH_PERIOD: Record<ProfitPeriod, AnyProfitPeriod> = { daily: "daily", weekly: "weekly", monthly: "mtd", yearly: "ytd" };
+import { fetchProfitRef, getDailyClosingRefDate, getProfitCacheToken, getRatesForDate, computePeriodStockValues, indexTxsByStock, anchorProfitRefToHeldPrices, isAsofDateAllowed, asofForeignNominalDate } from "@/lib/finance/profit-utils";
 import { beginLatestFetch, createFetchSlot, resetFetchSlot, type FetchSlot } from "@/lib/finance/profit-fetch-gate";
 import { isKrHoliday } from "@/lib/finance/kr-holidays";
 import { isUsHoliday } from "@/lib/finance/us-holidays";
 import { useProfitBasisStore } from "@/stores/profit-basis-store";
 import { isTrialMode } from "@/lib/trial/trial-mode";
-import type { ProfitRefResponse } from "@/app/api/finance/profit/route";
+import type { ProfitRefEntry, ProfitRefResponse } from "@/app/api/finance/profit/route";
 import { groupStocksByTickerCategory, mergeStockGroup } from "../detail/asset-detail-tabs";
 import { SECTION } from "../../layout/ui/report-section";
-import { BODY_ENTER, ChangeHero, settlementName } from "./change-hero";
+import { BODY_ENTER, ChangeHero, PROGRESS_BADGE } from "./change-hero";
 import { StockGroupRows } from "./stock-group-rows";
-import { formatSettlementPoint } from "@/lib/report/settlement";
-import { dayYesterday } from "./use-day-hero";
 import { weekToday } from "./week-attribution";
+import { stockWindowTitle, useStockWindow, type StockPeriod } from "./use-stock-window";
+
+// 화면 기간(선택·라벨). 기간 창(시작일·끝)은 전체 자산 탭과 같은 함수로 정한다 — useStockWindow(#565)
+type ProfitPeriod = StockPeriod;
 
 // 시세 전부 실패(429·5xx) 안내 — 원인 단정 없음(#170). 점검 문구와 별개
 const FETCH_FAILED_MESSAGE = "지금은 불러오지 못했어요, 다음에 열면 다시 불러올게요";
@@ -76,25 +73,6 @@ const MARKET_OPTIONS = (Object.keys(MARKET_LABELS) as MarketView[]).map((m) => (
 // 주·월·연 Hero 아래 기준 한 줄(5.188 D2) — 하루는 상세 오늘 칩과 같은 값이라 대상 아님
 export const PERIOD_PROFIT_NOTE = "거래 반영 · 산 값부터, 판 돈 포함";
 
-// 자산 변화 주식 Hero 이름·구간(#560) — 전체 자산 탭과 같은 이름(`최근 7일`·`12월`·`2026년`) + ` 주식 수익`, 구간은 실제 종가일로 쓴다.
-// today = KST 오늘(weekToday). 끝 값은 실시간가가 아니라 최근 확정 종가라 `지금`을 쓰지 않고 끝 종가일(to)을 그대로 보여 준다(ui-review)
-// 날짜 한 점: KST 오늘이면 `오늘`, 어제면 `어제`, 그 밖은 `M/D`(해외는 미국 날짜라 `오늘`이 나오지 않는다)
-const pointLabel = (d: string, today: string): string => d === today ? "오늘" : d === dayYesterday(today) ? "어제" : formatSettlementPoint(d);
-// 일 이름만 끝 종가일(to)에 따라: 오늘 종가가 확정됐으면 `오늘`, 아니면(to 없음 포함) `최근 거래일`
-export function stockHeroTitle(period: ProfitPeriod, today: string, to?: string): string {
-  const name = period === "daily" ? (to === today ? "오늘" : "최근 거래일")
-    : period === "weekly" ? "최근 7일"
-    : period === "monthly" ? settlementName(today.slice(0, 7), today, false)
-    : `${today.slice(0, 4)}년`;
-  return `${name} 주식 수익`;
-}
-// from·to = 시작·끝 종가일. 일·주: `12/4 → 어제`. 월: `11월 말 → 어제`. 연: `2025년 말 → 어제`(월·연 시작의 실제 종가일은 `기준 종가 비교` 표)
-export function stockHeroRange(period: ProfitPeriod, today: string, from: string, to: string): string {
-  const end = pointLabel(to, today);
-  if (period === "daily" || period === "weekly") return `${pointLabel(from, today)} → ${end}`;
-  if (period === "monthly") return `${Number(today.slice(5, 7)) === 1 ? 12 : Number(today.slice(5, 7)) - 1}월 말 → ${end}`;
-  return `${Number(today.slice(0, 4)) - 1}년 말 → ${end}`;
-}
 // 기준 종가 구간 — 같은 해면 "10/27 → 10/28", 해가 다르면 "25.10.28 → 26.10.27"(연도 없이 거꾸로 읽히지 않게)
 export function formatRefRange(from: string, to: string): string {
   const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
@@ -150,18 +128,11 @@ function MarketDateRow({
   );
 }
 
-// 시작~종료 날짜 사이에 해당 시장 휴장일(평일)이 끼어있는지 — 일별에서 직전 영업일이 휴장이라 폴백된 경우 감지
-function hasHolidayBetween(start: string | undefined, end: string | undefined, isHoliday: (d: string) => boolean): boolean {
-  if (!start || !end) return false;
-  const d = new Date(`${start}T00:00:00.000Z`);
-  const e = new Date(`${end}T00:00:00.000Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  while (d < e) {
-    const day = d.getUTCDay();
-    if (day !== 0 && day !== 6 && isHoliday(toDateStr(d))) return true;
-    d.setUTCDate(d.getUTCDate() + 1);
-  }
-  return false;
+// 창 시작일의 명목 종가일(주말이면 금요일) — 이 날이 그 시장 휴장일이면 시작 종가가 직전 영업일로 내려간 것(`휴장제외`)
+export function nominalCloseDate(from: string): string {
+  const d = new Date(`${from}T00:00:00.000Z`);
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
+  return toDateStr(d);
 }
 
 // 환차손익 분해 팝오버 — 데스크톱은 마우스 hover, 모바일은 터치(탭)로 열림(바깥 탭/Esc로 닫힘)
@@ -196,30 +167,6 @@ function toDateStr(d: Date): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 }
 
-// 주 탭 명목 기준일 = 오늘 − 7일(주말이면 금요일). 서버 weekly와 같은 날(profit-dates) — 전체 자산 주 탭 `최근 7일`과 같은 달력 기준(#560)
-function subtractCalendarDays(from: Date, days: number): Date {
-  const d = new Date(from);
-  d.setUTCDate(d.getUTCDate() - days);
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
-  return d;
-}
-
-// 연 탭 명목 기준일 = 직전 해 12/31(주말이면 금요일). 서버 ytd와 같은 날(profit-dates getPeriodRefDates) — 휴장이면 그 이하 최근 종가
-function lastYearEnd(from: Date): Date {
-  const d = new Date(Date.UTC(from.getUTCFullYear() - 1, 11, 31));
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
-  return d;
-}
-
-export function getExpectedRefDate(period: ProfitPeriod, market: "domestic" | "foreign" = "domestic"): string {
-  const now = new Date(Date.now() + 9 * 60 * 60 * 1000);
-  if (period === "daily") return getDailyClosingRefDate(market);
-  if (period === "weekly") return toDateStr(subtractCalendarDays(now, 7));
-  // 월 탭 = 이번 달(지난달 말일, 해외는 미국 말일 장이 끝나기 전이면 확정된 최근 종가일) — 서버 mtd와 같은 함수(#560)
-  if (period === "monthly") return getMtdRefDate(market);
-  return toDateStr(lastYearEnd(now));
-}
-
 // 기간은 바깥(자산 변화 기간 탭)이 정한다(#32). 제목·설명·요약 박스 대신 자산 변화 공통 Hero에 합계를 그린다(r2)
 export function ProfitCard({ isActive = true, period }: { isActive?: boolean; period: ProfitPeriod }) {
   const { assetData, exchangeRates, dataResetVersion } = useAssetData();
@@ -241,19 +188,21 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
     return () => clearInterval(id);
   }, []);
 
-  // 기준일 토큰: 컷오프 경과 시 값이 바뀌어 effect 재실행을 유발
-  // daily는 국내(16:00)·해외(06:00/07:00) 컷오프가 독립적이므로 두 시장 기준일을 모두 반영
-  // → kstAccessDay에서 해외 컷오프만 지나도 재조회됨 (캐시 키와 동일 기준)
-  const refMarket = profitBasis === "sameBusinessDay" ? "foreign" : "domestic";
-  const dailyRefToken = `${getDailyClosingRefDate("domestic")}_${getDailyClosingRefDate("foreign")}`;
-  // 월(이번 달)은 해외 기준일이 미국 컷오프에 따로 바뀔 수 있어 두 시장을 모두 반영(#560)
-  const periodRefToken = period === "daily" ? dailyRefToken
-    : period === "monthly" ? `${getExpectedRefDate(period, "domestic")}_${getExpectedRefDate(period, "foreign")}`
-    : getExpectedRefDate(period, refMarket);
-  // Hero 이름·구간의 오늘(KST) — 전체 자산 탭과 같은 값. 위 60초 tick으로 자정 뒤 다시 그린다
+  // 기간 창 — 전체 자산 탭이 고른 창 그대로(이름·구간·시작일·끝, #565). 60초 tick으로 자정·컷오프 뒤 다시 계산한다
+  const win = useStockWindow(period);
   const today = weekToday();
-  // 빈·오류 상태 이름(끝 종가일 없음 — 일은 `최근 거래일`)
-  const fallbackTitle = stockHeroTitle(period, today);
+  const heroTitle = stockWindowTitle(win);
+  const from: string | null = win.from;
+  const to = win.to; // null = 진행 중 창(끝 = 지금 현재가)
+  const closed = to !== null;
+  // 조회 허용 범위 밖(아주 오래된 시작일)이면 조회하지 않고 기준가 없음으로 보여 준다
+  const fetchable = from !== null && isAsofDateAllowed(from) && (to === null || isAsofDateAllowed(to));
+  // 조회 토큰: 컷오프를 지나 실제 조회일이 바뀌면 값이 달라져 effect가 다시 돈다(캐시 키와 같은 기준)
+  const startToken = from ? `${from}:${getProfitCacheToken("asof", profitBasis, from)}` : "";
+  const endToken = to ? `${to}:${getProfitCacheToken("asof", profitBasis, to)}` : "";
+  // 체험만 최근 확정 종가(daily)를 함께 받는다 — 데모 현재가 눈금 배율용(5.189 D5)
+  const trial = isTrialMode();
+  const dailyRefToken = `${getDailyClosingRefDate("domestic")}_${getDailyClosingRefDate("foreign")}`;
 
   // tickerList: currentPrice 무관, ticker가 있고 unlisted/상장폐지 아닌 종목 전체
   // → 첫 mount부터 풀세트로 고정 → 캐시 키 안정 (syncTodayStockPrices가 백그라운드로 currentPrice를 채워도 영향 없음)
@@ -281,7 +230,10 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   // 점진 노출: 배치 응답이 올 때마다 누적된 결과를 state에 반영
   // 각 종목은 데이터가 채워지는 순서대로 화면에 표시됨
   const [refData, setRefData] = useState<ProfitRefResponse | undefined>(undefined);
-  const [dailyData, setDailyData] = useState<ProfitRefResponse | undefined>(undefined);
+  // 닫힌 창(지난달 결산·지난해 결산)의 끝일 종가
+  const [endData, setEndData] = useState<ProfitRefResponse | undefined>(undefined);
+  // 체험 배율용 최근 확정 종가
+  const [anchorData, setAnchorData] = useState<ProfitRefResponse | undefined>(undefined);
   // KIS 외부 API 일시 오류(5회 이상 토큰 실패) — 정보없음 노출용
   const [kisUnavailable, setKisUnavailable] = useState(false);
   // 429·5xx로 받은 종목 0(전부 실패, #170) — 점검과 달리 원인 단정 없는 문구. 점검이 항상 우선
@@ -289,17 +241,19 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   // 조회 슬롯(#137): 같은 key 재실행은 진행 보존, 다른 key(기간 전환 등)면 이전 요청 abort + 늦은 응답 버림.
   // 데이터 삭제/불러오기 시에도 이 슬롯으로 abort
   const refSlotRef = useRef<FetchSlot>(createFetchSlot());
-  const dailySlotRef = useRef<FetchSlot>(createFetchSlot());
-  // 완료 알림: ref/daily 둘 다 네트워크로 완료됐을 때 한 번만 toast
+  const endSlotRef = useRef<FetchSlot>(createFetchSlot());
+  const anchorSlotRef = useRef<FetchSlot>(createFetchSlot());
+  // 완료 알림: 필요한 조회(시작 + 닫힌 창 끝 + 체험 배율)가 모두 끝났을 때 한 번만 toast
   // 캐시 hit(fromCache=true)이면 알림 생략 (사용자가 인지할 액션 없음)
   const refDoneRef = useRef(false);
-  const dailyDoneRef = useRef(false);
+  const endDoneRef = useRef(false);
+  const anchorDoneRef = useRef(false);
   const notifiedKeyRef = useRef<string | null>(null);
 
   const maybeNotifyComplete = (key: string) => {
-    const needsDaily = period !== "daily";
     if (!refDoneRef.current) return;
-    if (needsDaily && !dailyDoneRef.current) return;
+    if (closed && !endDoneRef.current) return;
+    if (trial && !anchorDoneRef.current) return;
     if (notifiedKeyRef.current === key) return;
     notifiedKeyRef.current = key;
     // 세션 내 동일 (period, tickerList)로 이미 알린 적 있으면 재진입 시 생략
@@ -315,29 +269,35 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
     if (prevResetVersionRef.current === dataResetVersion) return;
     prevResetVersionRef.current = dataResetVersion;
     resetFetchSlot(refSlotRef.current);
-    resetFetchSlot(dailySlotRef.current);
+    resetFetchSlot(endSlotRef.current);
+    resetFetchSlot(anchorSlotRef.current);
     setRefData(undefined);
-    setDailyData(undefined);
+    setEndData(undefined);
+    setAnchorData(undefined);
     setKisUnavailable(false);
     setFetchFailed(false);
   }, [dataResetVersion]);
 
-  // 현재 period 결과 점진 로드
+  const fetchKey = `${profitBasis}:${period}:${startToken}:${endToken}:${tickerList}`;
+  const ready = isActive && profitBasisHydrated && mergedStocks.length > 0 && !!tickerList && fetchable;
+
+  // 창 시작일 종가 점진 로드 — 서버로는 종목코드·날짜·basis만 나간다
   useEffect(() => {
-    if (!isActive || !profitBasisHydrated || mergedStocks.length === 0 || !tickerList) return;
-    const key = `${profitBasis}:${period}:${periodRefToken}:${tickerList}`;
-    const req = beginLatestFetch(refSlotRef.current, key); // 같은 key 진행 중이면 null(보존), 아니면 이전 기간 요청 abort
+    if (!ready || !from) return;
+    const req = beginLatestFetch(refSlotRef.current, fetchKey); // 같은 key 진행 중이면 null(보존), 아니면 이전 기간 요청 abort
     if (!req) return;
     // 새 조회 시작: 완료 플래그 리셋 (key가 바뀌면 다시 알림)
     refDoneRef.current = false;
-    dailyDoneRef.current = false;
+    endDoneRef.current = false;
+    anchorDoneRef.current = false;
     notifiedKeyRef.current = null;
     setRefData(undefined);
     setKisUnavailable(false);
     setFetchFailed(false);
-    fetchProfitRef(tickerList, REF_FETCH_PERIOD[period], {
+    fetchProfitRef(tickerList, "asof", {
+      asOf: from,
       signal: req.controller.signal,
-      caller: `profit-chart:ref(${period})`,
+      caller: `profit-chart:start(${period})`,
       basis: profitBasis,
       // 마지막으로 고른 기간의 응답만 반영(#137 — 연→주 빠른 전환 때 1년 값이 주 제목 아래 남던 문제)
       onProgress: (partial) => { if (req.isCurrent()) setRefData(partial); },
@@ -346,42 +306,61 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
       onComplete: () => {
         if (!req.isCurrent()) return;
         refDoneRef.current = true;
-        maybeNotifyComplete(key);
+        maybeNotifyComplete(fetchKey);
       },
     }).finally(req.done);
-  }, [isActive, profitBasisHydrated, mergedStocks.length, tickerList, period, profitBasis, periodRefToken, dataResetVersion]);
+  }, [ready, from, fetchKey, tickerList, period, profitBasis, dataResetVersion]);
 
-  // daily 기준 종가 (period가 daily가 아닐 때만 별도 조회)
+  // 닫힌 창의 끝일 종가(진행 중 창은 지금 현재가를 쓰므로 조회 없음)
   useEffect(() => {
-    if (!isActive || !profitBasisHydrated || mergedStocks.length === 0 || !tickerList || period === "daily") return;
-    const key = `${profitBasis}:${period}:${periodRefToken}:${tickerList}`;
-    const dailyKey = `${profitBasis}:daily:${dailyRefToken}:${tickerList}`;
-    const req = beginLatestFetch(dailySlotRef.current, dailyKey);
+    if (!ready || !to) return;
+    const req = beginLatestFetch(endSlotRef.current, `end:${fetchKey}`);
     if (!req) return;
-    setDailyData(undefined);
+    setEndData(undefined);
     setKisUnavailable(false);
     setFetchFailed(false);
-    fetchProfitRef(tickerList, "daily", {
+    fetchProfitRef(tickerList, "asof", {
+      asOf: to,
       signal: req.controller.signal,
-      caller: "profit-chart:daily(secondary)",
+      caller: `profit-chart:end(${period})`,
       basis: profitBasis,
-      onProgress: (partial) => { if (req.isCurrent()) setDailyData(partial); },
+      onProgress: (partial) => { if (req.isCurrent()) setEndData(partial); },
       onKisUnavailable: () => { if (req.isCurrent()) setKisUnavailable(true); },
       onFailed: () => { if (req.isCurrent()) setFetchFailed(true); },
       onComplete: () => {
         if (!req.isCurrent()) return;
-        dailyDoneRef.current = true;
-        maybeNotifyComplete(key);
+        endDoneRef.current = true;
+        maybeNotifyComplete(fetchKey);
       },
     }).finally(req.done);
-  }, [isActive, profitBasisHydrated, mergedStocks.length, tickerList, period, profitBasis, periodRefToken, dailyRefToken, dataResetVersion]);
+  }, [ready, to, fetchKey, tickerList, period, profitBasis, dataResetVersion]);
 
-  const baseRefData = period === "daily" ? refData : dailyData;
+  // 체험 전용: 최근 확정 종가(배율용)
+  useEffect(() => {
+    if (!ready || !trial) return;
+    const req = beginLatestFetch(anchorSlotRef.current, `anchor:${profitBasis}:${dailyRefToken}:${tickerList}`);
+    if (!req) return;
+    setAnchorData(undefined);
+    fetchProfitRef(tickerList, "daily", {
+      signal: req.controller.signal,
+      caller: "profit-chart:anchor(trial)",
+      basis: profitBasis,
+      onProgress: (partial) => { if (req.isCurrent()) setAnchorData(partial); },
+      onKisUnavailable: () => { if (req.isCurrent()) setKisUnavailable(true); },
+      onFailed: () => { if (req.isCurrent()) setFetchFailed(true); },
+      onComplete: () => {
+        if (!req.isCurrent()) return;
+        anchorDoneRef.current = true;
+        maybeNotifyComplete(fetchKey);
+      },
+    }).finally(req.done);
+  }, [ready, trial, fetchKey, tickerList, profitBasis, dailyRefToken, dataResetVersion]);
+
   // 첫 응답이 오기 전까지만 스켈레톤. 한 종목이라도 데이터가 채워지면 즉시 부분 노출
-  const isLoading = refData === undefined || (period !== "daily" && dailyData === undefined);
+  const isLoading = fetchable && (refData === undefined || (closed && endData === undefined) || (trial && anchorData === undefined));
 
   if (mergedStocks.length === 0) {
-    return <ChangeHero title={fallbackTitle} message="현재가가 등록된 주식이 없어요" contentKey={period} />;
+    return <ChangeHero title={heroTitle} message="현재가가 등록된 주식이 없어요" contentKey={period} />;
   }
 
   // KIS 외부 API 일시 오류 → 항상 통일된 배너 노출 (캐시 히트로 isLoading이 꺼져도
@@ -390,7 +369,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
     const failedOnly = !kisUnavailable;
     return (
       <ChangeHero
-        title={fallbackTitle}
+        title={heroTitle}
         message={
           failedOnly ? (
             <span className="break-keep text-balance">{FETCH_FAILED_MESSAGE}</span>
@@ -403,70 +382,51 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
     );
   }
 
-  // 종목별 수익 계산 (병합 기준) — 모든 period 종가 vs 종가
-  // - 좌측(이전 종가): 현재 period의 ref 종가 — daily=prevPrice, 그 외=refPrice
-  // - 우측(기준 종가): 항상 daily ref 종가 (baseRefData)
-  // daily는 prev/ref 각 일자의 환율을 dailySnapshots에서 가져와 적용 (스냅샷 일치)
+  // 종목별 수익 계산 (병합 기준) — 창 시작일 종가 vs 끝(닫힌 창 = 끝일 종가, 진행 중 = 지금 현재가). 계산식은 종전 그대로:
+  // 일 = 지금 수량 × (끝 − 시작), 시작은 그날 환율·끝은 현재 환율. 주·월·연 = computePeriodStockValues(거래 반영, 현재 환율)
   const currentRates = { USD: usdRate, JPY: jpyRate };
-  // 체험은 보유 현재가가 데모 고정값 — 종가 응답을 데모 현재가 눈금으로 옮겨 기간 끝 값 = 현재가(5.189 D5). 운영·preview는 그대로
-  const view = isTrialMode() ? anchorProfitRefToHeldPrices(assetData.stocks, refData, baseRefData) : { period: refData, daily: baseRefData };
+  // 체험은 보유 현재가가 데모 고정값 — 종가 응답을 데모 현재가 눈금으로 옮긴다(5.189 D5). 운영·preview는 그대로
+  // 조회하지 않는 창(허용 범위 밖)은 앞 기간의 응답이 남아 있어도 쓰지 않는다
+  const startData = fetchable ? refData : undefined;
+  const startRef = trial ? anchorProfitRefToHeldPrices(assetData.stocks, startData, anchorData).period : startData;
+  const endRef = trial ? anchorProfitRefToHeldPrices(assetData.stocks, endData, anchorData).period : endData;
   // 5.209: 기간 중 사고판 수량 반영용 거래 색인(읽기 전용)
   const txsByStock = indexTxsByStock(assetData.transactions);
   const stockProfits = mergedStocks.map((stock) => {
     const ticker = normalizeTicker(stock);
-    const ref = view.period?.[ticker];
-    const base = view.daily?.[ticker];
+    const ref = startRef?.[ticker];
     const currentPrice = stock.currentPrice ?? 0;
+    // 진행 중 창의 끝 = 전체 자산 탭 summary와 같은 현재가
+    const end: ProfitRefEntry | null | undefined = closed ? endRef?.[ticker] : { refPrice: currentPrice, refDate: today };
     const isUS = stock.currency === "USD" && !DOMESTIC_CATEGORIES.has(stock.category);
     const isJP = stock.currency === "JPY" && !DOMESTIC_CATEGORIES.has(stock.category);
     const rateFor = (rates: { USD: number; JPY: number }) =>
       isUS ? rates.USD : isJP ? rates.JPY / 100 : 1;
     const currentRate = rateFor(currentRates);
     const fallbackCurrent = currentPrice * stock.quantity * currentRate;
+    const noRef = { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, refDate: undefined as string | undefined, compareDate: undefined as string | undefined, fxGain: 0, isForeign: false, fromPurchase: false, withSellProceeds: false };
 
-    if (!ref || !base) {
-      return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false, fromPurchase: false, withSellProceeds: false };
-    }
+    if (!ref || !end || ref.refPrice === undefined || !ref.refDate) return noRef;
 
-    // 주·월·연: 성적표와 같은 단일 식(기간 중 산 항목은 평단부터, 5.188 D2)
+    // 주·월·연: 성적표와 같은 단일 식(기간 중 산 항목은 평단부터, 5.188 D2). 닫힌 창은 끝 종가일 뒤 거래를 창 밖으로 둔다
     if (period !== "daily") {
-      const v = computePeriodStockValues(groupItemsById.get(stock.id) ?? [stock], ref, base, currentRates, txsByStock);
-      if (!v) {
-        return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false, fromPurchase: false, withSellProceeds: false };
-      }
+      const v = computePeriodStockValues(groupItemsById.get(stock.id) ?? [stock], ref, end, currentRates, txsByStock, closed);
+      if (!v) return noRef;
       const profitAmount = v.currentValue - v.refValue;
       const profitRate = v.refValue > 0 ? (profitAmount / v.refValue) * 100 : 0;
-      return { stock, ticker, profitAmount, profitRate, currentValue: v.currentValue, refValue: v.refValue, hasRef: true, refDate: v.refDate, compareDate: v.compareDate, fxGain: 0, isForeign: isUS || isJP, fromPurchase: v.fromPurchase, withSellProceeds: v.withSellProceeds };
+      return { ...noRef, profitAmount, profitRate, currentValue: v.currentValue, refValue: v.refValue, hasRef: true, refDate: v.refDate, compareDate: v.compareDate, isForeign: isUS || isJP, fromPurchase: v.fromPurchase, withSellProceeds: v.withSellProceeds };
     }
 
-    // 좌측 (이전 종가)
-    const isDailyPeriod = period === "daily";
-    const prevPrice = isDailyPeriod ? ref.prevPrice : ref.refPrice;
-    const prevDate = isDailyPeriod ? ref.prevDate : ref.refDate;
-    if (prevPrice === undefined || prevDate === undefined) {
-      return { stock, ticker, profitAmount: 0, profitRate: null as number | null, currentValue: fallbackCurrent, refValue: 0, hasRef: false, fxGain: 0, isForeign: false, fromPurchase: false, withSellProceeds: false };
-    }
-
-    // daily는 시점별 환율 적용, 그 외는 현재 환율
-    // 해외는 ET 거래일을 그대로 환율 키로 사용 (ET 마감=KST 새벽, FX 미개장 → 전일 환율)
-    const prevRate = isDailyPeriod ? rateFor(getRatesForDate(prevDate, currentRates)) : currentRate;
-    const refRate = isDailyPeriod ? rateFor(getRatesForDate(base.refDate, currentRates)) : currentRate;
-    const refValue = prevPrice * stock.quantity * prevRate;
-
-    // 우측 (기준 종가) = daily ref
-    const currentValue = base.refPrice * stock.quantity * refRate;
-
+    // 일: 시작은 창 시작일(KST) 환율, 끝은 현재 환율 — 전체 탭의 시작일 기록이 그날 환율로 저장되므로 같은 날짜를 쓴다.
+    // 해외 시작 종가일은 창 시작일 전날(R1)이지만 환율은 미국 날짜가 아니라 기록한 KST 날짜 기준
+    const startRate = rateFor(getRatesForDate(from ?? ref.refDate, currentRates));
+    const refValue = ref.refPrice * stock.quantity * startRate;
+    const currentValue = end.refPrice * stock.quantity * currentRate;
     const profitAmount = currentValue - refValue;
     const profitRate = refValue > 0 ? (profitAmount / refValue) * 100 : 0;
-    const baseDate = prevDate;
-    const compareDate = base.refDate;
-
     // 환차손익(표시 증감액 중 환율분) — 일별 해외만. priceGain + fxGain = profitAmount (정확)
-    const fxGain = isDailyPeriod && (isUS || isJP)
-      ? prevPrice * stock.quantity * (refRate - prevRate)
-      : 0;
-
-    return { stock, ticker, profitAmount, profitRate, currentValue, refValue, hasRef: true, refDate: baseDate, compareDate, fxGain, isForeign: isUS || isJP, fromPurchase: false, withSellProceeds: false };
+    const fxGain = isUS || isJP ? ref.refPrice * stock.quantity * (currentRate - startRate) : 0;
+    return { ...noRef, profitAmount, profitRate, currentValue, refValue, hasRef: true, refDate: ref.refDate, compareDate: end.refDate, fxGain, isForeign: isUS || isJP };
   });
 
   const filteredProfits = stockProfits.filter((p) => {
@@ -476,17 +436,9 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   });
 
   const totalCurrentValue = filteredProfits.reduce((s, r) => s + r.currentValue, 0);
-  // daily + 전체 마켓뷰일 때는 공통 헬퍼 결과를 사용 (stock-tab "전일 대비"와 일치 보장)
-  const dailyCommon = (period === "daily" && marketView === "all")
-    ? computeDailyStockProfit(assetData.stocks, view.period, currentRates)
-    : null;
-  const totalProfit = dailyCommon?.dailyProfit != null
-    ? dailyCommon.dailyProfit
-    : filteredProfits.filter((r) => r.hasRef).reduce((s, r) => s + r.profitAmount, 0);
+  const totalProfit = filteredProfits.filter((r) => r.hasRef).reduce((s, r) => s + r.profitAmount, 0);
   const totalRefValue = totalCurrentValue - totalProfit;
-  const totalRate = dailyCommon?.dailyProfitRate != null
-    ? dailyCommon.dailyProfitRate
-    : (totalRefValue > 0 ? (totalProfit / totalRefValue) * 100 : 0);
+  const totalRate = totalRefValue > 0 ? (totalProfit / totalRefValue) * 100 : 0;
 
 
   // 시장별 합계 (daily 비교쌍 표시용) — marketView 필터 무시, 전체 stocks 기준
@@ -502,30 +454,22 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   const krCompareDate = pickMajorityDate(krProfits.map((r) => r.compareDate));
   const usCompareDate = pickMajorityDate(usProfits.map((r) => r.compareDate));
 
-  // 시작 종가가 휴장으로 직전 영업일에 폴백된 경우 "휴장제외" 최소 표시
-  // - 일별: 시작~종료 사이에 휴장일이 끼어있는지로 판정
-  // - 주/월/연간: 요청한 명목 기준 시작일(주말 보정) 자체가 그 시장 휴장일인지로 판정
-  const nonDailyTarget = period !== "daily" ? getExpectedRefDate(period) : undefined;
-  const krHolidayExcluded = period === "daily"
-    ? hasHolidayBetween(krRefDate, krCompareDate, isKrHoliday) || (!!krCompareDate && isKrHoliday(krCompareDate))
-    : !!nonDailyTarget && isKrHoliday(nonDailyTarget);
-  const usHolidayExcluded = period === "daily"
-    ? hasHolidayBetween(usRefDate, usCompareDate, isUsHoliday) || (!!usCompareDate && isUsHoliday(usCompareDate))
-    : !!nonDailyTarget && isUsHoliday(nonDailyTarget);
+  // 시작 종가가 휴장으로 직전 영업일에 폴백된 경우 "휴장제외" 최소 표시 — 창 시작일의 명목 종가일(주말 보정)이 그 시장 휴장일인지로 판정
+  const nominalStart = from ? nominalCloseDate(from) : undefined;
+  const krHolidayExcluded = !!nominalStart && isKrHoliday(nominalStart);
+  // 해외 시작 종가의 명목일 = 창 시작일 전날(전체 탭 기록 규칙, asofForeignNominalDate)
+  const usNominalStart = from ? asofForeignNominalDate(from) : undefined;
+  const usHolidayExcluded = !!usNominalStart && isUsHoliday(usNominalStart);
+  // 종료 칸: 닫힌 창은 실제 끝 종가일, 진행 중 창은 날짜 대신 `현재가`
+  const endCell = (date?: string) => (closed ? date : "현재가");
 
   // 해외 행에 실제 적용된 USD 환율 표시 (표시값=적용값)
-  // - 일별: 시작=어제, 종료=오늘 시점별 환율 (history 없으면 현재환율 fallback)
-  // - 주/월/연간: 시작·종료 모두 현재환율 단일 적용 → 같은 값 노출 (환차 미반영과 일관)
-  const usdRateForUsDate = (etDate?: string): string | undefined => {
-    if (!etDate) return undefined;
-    const rate = period === "daily"
-      ? getRatesForDate(etDate, currentRates).USD
-      : currentRates.USD;
-    return rate > 0 ? `$1=₩${Math.round(rate).toLocaleString()}` : undefined;
-  };
+  // - 일별: 시작=시작 종가일 환율(history 없으면 현재환율 fallback), 종료=현재환율
+  // - 주/월/연간: 시작·종료 모두 현재환율 단일 적용 (환차 미반영과 일관)
+  const usdText = (rate: number): string | undefined => (rate > 0 ? `$1=₩${Math.round(rate).toLocaleString()}` : undefined);
   // 일별은 시작·종료 환율이 달라 둘 다 표기, 비일별은 현재환율 단일이라 종료에만 1회 표기(중복 제거)
-  const usStartRateText = period === "daily" ? usdRateForUsDate(usRefDate) : undefined;
-  const usEndRateText = usdRateForUsDate(usCompareDate);
+  const usStartRateText = period === "daily" && usRefDate ? usdText(getRatesForDate(from ?? usRefDate, currentRates).USD) : undefined;
+  const usEndRateText = usRefDate ? usdText(currentRates.USD) : undefined;
 
   const grouped = CATEGORY_GROUPS.map(({ key, label, color }) => {
     const items = filteredProfits
@@ -542,15 +486,13 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   // Hero 시작→끝 — 아래 "기준 종가 비교" 합계와 같은 값(전체=합계, 국내/해외=해당 시장)
   const heroStart = marketView === "all" ? totalRefValue : marketView === "kr" ? krRefSum : usRefSum;
   const heroEnd = marketView === "all" ? totalCurrentValue : marketView === "kr" ? krCurrentSum : usCurrentSum;
-  const heroFrom = marketView === "us" ? usRefDate : krRefDate ?? usRefDate;
-  const heroTo = marketView === "us" ? usCompareDate : krCompareDate ?? usCompareDate;
-  const heroTitle = stockHeroTitle(period, today, heroTo);
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:gap-4">
       <ChangeHero
         title={`${marketView === "all" ? "" : `${MARKET_LABELS[marketView]} · `}${heroTitle}`}
-        range={heroFrom && heroTo ? stockHeroRange(period, today, heroFrom, heroTo) : undefined}
+        range={win.range}
+        badge={win.inProgress ? <span data-testid="stock-inprogress" className={PROGRESS_BADGE}>진행 중</span> : undefined}
         loading={isLoading ? LOADING_LABEL.price : undefined}
         delta={isRefMissing(isLoading, filteredProfits) ? null : totalProfit}
         message="기준가를 불러오지 못했어요. 잠시 후 다시 확인해 주세요"
@@ -614,7 +556,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                         const rightSum = isAll ? totalCurrentValue : isKr ? krCurrentSum : usCurrentSum;
                         return (
                           <div className="space-y-1.5">
-                            {/* 기준 종가 비교: 단일 진입점. 펼치면 날짜 맞춤 값(글자) + 종가 비교 표 */}
+                            {/* 기준 종가 비교: 단일 진입점. 펼치면 종가 비교 표 */}
                             <Collapsible open={closeTableOpen} onOpenChange={setCloseTableOpen}>
                               <CollapsibleTrigger asChild>
                                 <button type="button" data-testid="profit-close-trigger" className="tap-row flex items-center gap-0 -ml-1 px-1 min-h-10 text-sm font-medium text-foreground transition-colors">
@@ -623,39 +565,19 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
                                 </button>
                               </CollapsibleTrigger>
                               <CollapsibleContent className="text-sm mt-2 space-y-2">
-                                {/* 국내·해외 날짜 맞춤: 현재 값만 표시, 변경은 더보기 › 설정 › 표시(#288 R1) */}
-                                <div className="flex flex-col gap-1.5 min-[440px]:flex-row min-[440px]:items-center min-[440px]:justify-between">
-                                <div className="flex items-center gap-1.5">
-                                  <span data-testid="profit-basis-label" className="text-sm font-medium whitespace-nowrap">{PROFIT_BASIS_COPY.name}</span>
-                                  <InfoHint summary={PROFIT_BASIS_COPY.summary}>
-                                    {PROFIT_BASIS_COPY.notes.map((n) => (
-                                      <p key={n.text} className={n.label ? "break-keep" : "text-muted-foreground break-keep"}>
-                                        {n.label && <span className="font-semibold text-foreground">{n.label} — </span>}
-                                        {n.text}
-                                      </p>
-                                    ))}
-                                    {period === "daily" && <p className="text-muted-foreground break-keep">일별 해외는 시작·종료에 어제·오늘 환율을 각각 적용합니다.</p>}
-                                    <p className="text-muted-foreground break-keep">더보기 › 설정 › 표시에서 바꿔요.</p>
-                                  </InfoHint>
-                                </div>
-                                {profitBasisHydrated && (
-                                  <span data-testid="profit-basis-value" className="text-sm text-muted-foreground whitespace-nowrap">
-                                    {PROFIT_BASIS_COPY.options.find((o) => o.value === profitBasis)?.label}
-                                  </span>
-                                )}
-                                </div>
+                                {/* 국내·해외 날짜 맞춤 행은 두지 않는다(5.256 R2) — 이 카드의 종가일은 설정이 아니라 전체 자산 탭 기록 규칙을 따른다. 설정은 더보기 › 설정 › 표시 */}
                                 {/* 헤더 */}
                                 <div className={`${CLOSE_TABLE_COLS} pb-1.5 border-b border-border dark:border-border/50 text-muted-foreground`}>
                                   <span />
                                   <span className="font-medium">시작 종가</span>
-                                  <span className="text-right font-medium">종료 종가</span>
+                                  <span className="text-right font-medium">{closed ? "종료 종가" : "지금"}</span>
                                 </div>
                                 {/* 시장별 날짜 */}
                                 {showKrDate && (
-                                  <MarketDateRow label="국내" startDate={krRefDate} endDate={krCompareDate} startNote={krHolidayExcluded ? "휴장제외" : undefined} />
+                                  <MarketDateRow label="국내" startDate={krRefDate} endDate={endCell(krCompareDate)} startNote={krHolidayExcluded ? "휴장제외" : undefined} />
                                 )}
                                 {showUsDate && (
-                                  <MarketDateRow label="해외" startDate={usRefDate} endDate={usCompareDate} startSub={usStartRateText} endSub={usEndRateText} startNote={usHolidayExcluded ? "휴장제외" : undefined} />
+                                  <MarketDateRow label="해외" startDate={usRefDate} endDate={endCell(usCompareDate)} startSub={usStartRateText} endSub={usEndRateText} startNote={usHolidayExcluded ? "휴장제외" : undefined} />
                                 )}
                                 {/* 합계 */}
                                 <div data-testid="profit-close-table" className={`${CLOSE_TABLE_COLS} pt-1.5 tabular-nums`}>
