@@ -18,11 +18,11 @@ import { badRequest, cdnCacheHeaders, guardRateLimit, guardRequest, isOneOf, par
 
 export const maxDuration = 20;
 
-const PERIODS = ["daily", "weekly", "monthly", "yearly", "ytd"] as const;
+const PERIODS = ["daily", "weekly", "monthly", "yearly", "ytd", "mtd"] as const;
 // 클라이언트 배치는 3개(profit-utils PROFIT_BATCH_SIZE) — 여유를 두되 fan-out 상한
 const MAX_TICKERS = 10;
 
-export type ProfitPeriod = "daily" | "weekly" | "monthly" | "yearly" | "ytd";
+export type ProfitPeriod = "daily" | "weekly" | "monthly" | "yearly" | "ytd" | "mtd";
 
 export interface ProfitRefEntry {
   refPrice: number;
@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = req.nextUrl;
   const periodRaw = searchParams.get("period") ?? "daily";
-  // 임의 period가 yearly 경로로 흘러 1년 TTL 쓰레기 키를 만들던 문제 차단 — 5종만 허용
+  // 임의 period가 yearly 경로로 흘러 1년 TTL 쓰레기 키를 만들던 문제 차단 — 6종만 허용
   if (!isOneOf(periodRaw, PERIODS)) return badRequest();
   const period: ProfitPeriod = periodRaw;
   // 종가 기준 옵션 (기본 kstAccessDay = 현행 동작)

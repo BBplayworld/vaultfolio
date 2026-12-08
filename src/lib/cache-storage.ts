@@ -235,7 +235,7 @@ function secondsUntilMidnightKST(): number {
 }
 
 // period별 다음 기준일 경계까지의 초 (KST 기준)
-// daily·ytd: 다음 자정(ytd는 분할·무상증자 뒤 stale 방지, #150), weekly: 다음 월요일 자정, monthly: 다음 달 1일 자정, yearly: 내년 1/1 자정
+// daily·ytd: 다음 자정(ytd는 분할·무상증자 뒤 stale 방지, #150), weekly: 다음 월요일 자정, monthly·mtd: 다음 달 1일 자정(mtd 기준 종가는 그 달 내내 같다, #560), yearly: 내년 1/1 자정
 export function secondsUntilNextRefBoundary(period: ProfitPeriod): number {
   const KST_OFFSET_MS = 9 * 3600 * 1000;
   const nowMs = Date.now();
@@ -252,7 +252,7 @@ export function secondsUntilNextRefBoundary(period: ProfitPeriod): number {
     const day = kst.getUTCDay(); // 0=일, 1=월, ..., 6=토
     const daysToNextMonday = day === 0 ? 1 : 8 - day;
     boundaryUTC = Date.UTC(y, m, d + daysToNextMonday) - KST_OFFSET_MS;
-  } else if (period === "monthly") {
+  } else if (period === "monthly" || period === "mtd") {
     boundaryUTC = Date.UTC(y, m + 1, 1) - KST_OFFSET_MS;
   } else {
     // yearly

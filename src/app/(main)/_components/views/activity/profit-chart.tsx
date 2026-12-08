@@ -16,11 +16,11 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { formatShortCurrency, formatPriceByMode } from "@/lib/number-utils";
 import { normalizeTicker } from "@/lib/finance/finance-service";
 import { ASSET_THEME, MAIN_PALETTE, getProfitLossColor } from "@/config/theme";
-import { PROFIT_BASIS_COPY, fetchProfitRef, getDailyClosingRefDate, getRatesForDate, computeDailyStockProfit, computePeriodStockValues, indexTxsByStock, anchorProfitRefToHeldPrices, type ProfitPeriod as AnyProfitPeriod } from "@/lib/finance/profit-utils";
-// 화면 기간(선택·라벨)에는 ytd가 없다(#150). 연 탭이 조회하는 기준가만 올해(ytd) — REF_FETCH_PERIOD(#558)
-type ProfitPeriod = Exclude<AnyProfitPeriod, "ytd">;
-// 화면 기간 → 기준가 조회 기간. 연 탭 = 올해(직전 해 마지막 거래일 종가 → 오늘), 전체 자산 연 탭·시장과 비교(올해)와 같은 달력 기준
-export const REF_FETCH_PERIOD: Record<ProfitPeriod, AnyProfitPeriod> = { daily: "daily", weekly: "weekly", monthly: "monthly", yearly: "ytd" };
+import { PROFIT_BASIS_COPY, fetchProfitRef, getDailyClosingRefDate, getMtdRefDate, getRatesForDate, computeDailyStockProfit, computePeriodStockValues, indexTxsByStock, anchorProfitRefToHeldPrices, type ProfitPeriod as AnyProfitPeriod } from "@/lib/finance/profit-utils";
+// 화면 기간(선택·라벨)에는 ytd·mtd가 없다(#150). 연·월 탭이 조회하는 기준가만 올해(ytd)·이번 달(mtd) — REF_FETCH_PERIOD(#558·#560)
+type ProfitPeriod = Exclude<AnyProfitPeriod, "ytd" | "mtd">;
+// 화면 기간 → 기준가 조회 기간. 전체 자산 탭과 같은 달력 기준: 연 = 올해(직전 해 마지막 거래일 종가부터), 월 = 이번 달(지난달 마지막 거래일 종가부터). 끝은 늘 최근 확정 종가
+export const REF_FETCH_PERIOD: Record<ProfitPeriod, AnyProfitPeriod> = { daily: "daily", weekly: "weekly", monthly: "mtd", yearly: "ytd" };
 import { beginLatestFetch, createFetchSlot, resetFetchSlot, type FetchSlot } from "@/lib/finance/profit-fetch-gate";
 import { isKrHoliday } from "@/lib/finance/kr-holidays";
 import { isUsHoliday } from "@/lib/finance/us-holidays";
@@ -29,8 +29,11 @@ import { isTrialMode } from "@/lib/trial/trial-mode";
 import type { ProfitRefResponse } from "@/app/api/finance/profit/route";
 import { groupStocksByTickerCategory, mergeStockGroup } from "../detail/asset-detail-tabs";
 import { SECTION } from "../../layout/ui/report-section";
-import { BODY_ENTER, ChangeHero } from "./change-hero";
+import { BODY_ENTER, ChangeHero, settlementName } from "./change-hero";
 import { StockGroupRows } from "./stock-group-rows";
+import { formatSettlementPoint } from "@/lib/report/settlement";
+import { dayYesterday } from "./use-day-hero";
+import { weekToday } from "./week-attribution";
 
 // 시세 전부 실패(429·5xx) 안내 — 원인 단정 없음(#170). 점검 문구와 별개
 const FETCH_FAILED_MESSAGE = "지금은 불러오지 못했어요, 다음에 열면 다시 불러올게요";
@@ -70,16 +73,28 @@ const MARKET_OPTIONS = (Object.keys(MARKET_LABELS) as MarketView[]).map((m) => (
   label: MARKET_LABELS[m],
 }));
 
-// 자산 변화 Hero 이름(#32 r2) — 일·주·월은 기준 종가 거리(직전 거래일·5거래일·1개월)라 길이로, 연은 올해 기준(#558)
 // 주·월·연 Hero 아래 기준 한 줄(5.188 D2) — 하루는 상세 오늘 칩과 같은 값이라 대상 아님
 export const PERIOD_PROFIT_NOTE = "거래 반영 · 산 값부터, 판 돈 포함";
 
-export const HERO_LABELS: Record<ProfitPeriod, string> = {
-  daily: "하루 주식 수익",
-  weekly: "1주 주식 수익",
-  monthly: "1개월 주식 수익",
-  yearly: "올해 주식 수익",
-};
+// 자산 변화 주식 Hero 이름·구간(#560) — 전체 자산 탭과 같은 이름(`최근 7일`·`12월`·`2026년`) + ` 주식 수익`, 구간은 실제 종가일로 쓴다.
+// today = KST 오늘(weekToday). 끝 값은 실시간가가 아니라 최근 확정 종가라 `지금`을 쓰지 않고 끝 종가일(to)을 그대로 보여 준다(ui-review)
+// 날짜 한 점: KST 오늘이면 `오늘`, 어제면 `어제`, 그 밖은 `M/D`(해외는 미국 날짜라 `오늘`이 나오지 않는다)
+const pointLabel = (d: string, today: string): string => d === today ? "오늘" : d === dayYesterday(today) ? "어제" : formatSettlementPoint(d);
+// 일 이름만 끝 종가일(to)에 따라: 오늘 종가가 확정됐으면 `오늘`, 아니면(to 없음 포함) `최근 거래일`
+export function stockHeroTitle(period: ProfitPeriod, today: string, to?: string): string {
+  const name = period === "daily" ? (to === today ? "오늘" : "최근 거래일")
+    : period === "weekly" ? "최근 7일"
+    : period === "monthly" ? settlementName(today.slice(0, 7), today, false)
+    : `${today.slice(0, 4)}년`;
+  return `${name} 주식 수익`;
+}
+// from·to = 시작·끝 종가일. 일·주: `12/4 → 어제`. 월: `11월 말 → 어제`. 연: `2025년 말 → 어제`(월·연 시작의 실제 종가일은 `기준 종가 비교` 표)
+export function stockHeroRange(period: ProfitPeriod, today: string, from: string, to: string): string {
+  const end = pointLabel(to, today);
+  if (period === "daily" || period === "weekly") return `${pointLabel(from, today)} → ${end}`;
+  if (period === "monthly") return `${Number(today.slice(5, 7)) === 1 ? 12 : Number(today.slice(5, 7)) - 1}월 말 → ${end}`;
+  return `${Number(today.slice(0, 4)) - 1}년 말 → ${end}`;
+}
 // 기준 종가 구간 — 같은 해면 "10/27 → 10/28", 해가 다르면 "25.10.28 → 26.10.27"(연도 없이 거꾸로 읽히지 않게)
 export function formatRefRange(from: string, to: string): string {
   const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
@@ -181,20 +196,10 @@ function toDateStr(d: Date): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 }
 
-function subtractWeekdays(from: Date, n: number): Date {
+// 주 탭 명목 기준일 = 오늘 − 7일(주말이면 금요일). 서버 weekly와 같은 날(profit-dates) — 전체 자산 주 탭 `최근 7일`과 같은 달력 기준(#560)
+function subtractCalendarDays(from: Date, days: number): Date {
   const d = new Date(from);
-  let count = 0;
-  while (count < n) {
-    d.setUTCDate(d.getUTCDate() - 1);
-    const day = d.getUTCDay();
-    if (day !== 0 && day !== 6) count++;
-  }
-  return d;
-}
-
-function subtractCalendarMonths(from: Date, months: number): Date {
-  const d = new Date(from);
-  d.setUTCMonth(d.getUTCMonth() - months);
+  d.setUTCDate(d.getUTCDate() - days);
   while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
   return d;
 }
@@ -209,8 +214,9 @@ function lastYearEnd(from: Date): Date {
 export function getExpectedRefDate(period: ProfitPeriod, market: "domestic" | "foreign" = "domestic"): string {
   const now = new Date(Date.now() + 9 * 60 * 60 * 1000);
   if (period === "daily") return getDailyClosingRefDate(market);
-  if (period === "weekly") return toDateStr(subtractWeekdays(now, 5));
-  if (period === "monthly") return toDateStr(subtractCalendarMonths(now, 1));
+  if (period === "weekly") return toDateStr(subtractCalendarDays(now, 7));
+  // 월 탭 = 이번 달(지난달 말일, 해외는 미국 말일 장이 끝나기 전이면 확정된 최근 종가일) — 서버 mtd와 같은 함수(#560)
+  if (period === "monthly") return getMtdRefDate(market);
   return toDateStr(lastYearEnd(now));
 }
 
@@ -240,7 +246,14 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   // → kstAccessDay에서 해외 컷오프만 지나도 재조회됨 (캐시 키와 동일 기준)
   const refMarket = profitBasis === "sameBusinessDay" ? "foreign" : "domestic";
   const dailyRefToken = `${getDailyClosingRefDate("domestic")}_${getDailyClosingRefDate("foreign")}`;
-  const periodRefToken = period === "daily" ? dailyRefToken : getExpectedRefDate(period, refMarket);
+  // 월(이번 달)은 해외 기준일이 미국 컷오프에 따로 바뀔 수 있어 두 시장을 모두 반영(#560)
+  const periodRefToken = period === "daily" ? dailyRefToken
+    : period === "monthly" ? `${getExpectedRefDate(period, "domestic")}_${getExpectedRefDate(period, "foreign")}`
+    : getExpectedRefDate(period, refMarket);
+  // Hero 이름·구간의 오늘(KST) — 전체 자산 탭과 같은 값. 위 60초 tick으로 자정 뒤 다시 그린다
+  const today = weekToday();
+  // 빈·오류 상태 이름(끝 종가일 없음 — 일은 `최근 거래일`)
+  const fallbackTitle = stockHeroTitle(period, today);
 
   // tickerList: currentPrice 무관, ticker가 있고 unlisted/상장폐지 아닌 종목 전체
   // → 첫 mount부터 풀세트로 고정 → 캐시 키 안정 (syncTodayStockPrices가 백그라운드로 currentPrice를 채워도 영향 없음)
@@ -368,7 +381,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   const isLoading = refData === undefined || (period !== "daily" && dailyData === undefined);
 
   if (mergedStocks.length === 0) {
-    return <ChangeHero title={HERO_LABELS[period]} message="현재가가 등록된 주식이 없어요" contentKey={period} />;
+    return <ChangeHero title={fallbackTitle} message="현재가가 등록된 주식이 없어요" contentKey={period} />;
   }
 
   // KIS 외부 API 일시 오류 → 항상 통일된 배너 노출 (캐시 히트로 isLoading이 꺼져도
@@ -377,7 +390,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
     const failedOnly = !kisUnavailable;
     return (
       <ChangeHero
-        title={HERO_LABELS[period]}
+        title={fallbackTitle}
         message={
           failedOnly ? (
             <span className="break-keep text-balance">{FETCH_FAILED_MESSAGE}</span>
@@ -531,12 +544,13 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   const heroEnd = marketView === "all" ? totalCurrentValue : marketView === "kr" ? krCurrentSum : usCurrentSum;
   const heroFrom = marketView === "us" ? usRefDate : krRefDate ?? usRefDate;
   const heroTo = marketView === "us" ? usCompareDate : krCompareDate ?? usCompareDate;
+  const heroTitle = stockHeroTitle(period, today, heroTo);
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:gap-4">
       <ChangeHero
-        title={`${marketView === "all" ? "" : `${MARKET_LABELS[marketView]} · `}${HERO_LABELS[period]}`}
-        range={heroFrom && heroTo ? formatRefRange(heroFrom, heroTo) : undefined}
+        title={`${marketView === "all" ? "" : `${MARKET_LABELS[marketView]} · `}${heroTitle}`}
+        range={heroFrom && heroTo ? stockHeroRange(period, today, heroFrom, heroTo) : undefined}
         loading={isLoading ? LOADING_LABEL.price : undefined}
         delta={isRefMissing(isLoading, filteredProfits) ? null : totalProfit}
         message="기준가를 불러오지 못했어요. 잠시 후 다시 확인해 주세요"

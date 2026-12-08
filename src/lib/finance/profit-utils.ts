@@ -253,7 +253,8 @@ export function computePeriodStockProfitTotal(
   return hasAny ? profitSum : null;
 }
 
-export type ProfitPeriod = "daily" | "weekly" | "monthly" | "yearly" | "ytd";
+// mtd = 이번 달(지난달 마지막 거래일 종가 → 오늘) — 자산 변화 주식 월 탭(#560). monthly(최근 1개월)는 시장과 비교가 쓴다
+export type ProfitPeriod = "daily" | "weekly" | "monthly" | "yearly" | "ytd" | "mtd";
 
 // 국내·해외 날짜 맞춤(종가 기준) 옵션
 // - sameBusinessDay(같은 거래일, 기본): 국내·해외 모두 해외(foreign) 영업일로 정렬
@@ -343,6 +344,19 @@ export function getDailyClosingRefDate(market: "domestic" | "foreign"): string {
   return getDailyClosingRefDates(market).refDate;
 }
 
+// 이번 달(mtd) 명목 기준일 = KST 지난달 말일(주말이면 금요일) — 서버(profit-dates)·캐시 토큰·화면(profit-chart)이 같은 함수를 쓴다(#560).
+// 휴장이면 그 이하 최근 종가(서버 롤백). 해외는 미국 날짜 기준이라, 1일 새벽처럼 미국 말일 장이 아직 안 끝났으면
+// 확정된 최근 미국 종가일로 당긴다(시작·끝 같은 날 = 0원, 컷오프 뒤 말일 종가로 바뀜) — 진행 중 종가가 기준으로 굳지 않게
+export function getMtdRefDate(market: "domestic" | "foreign"): string {
+  const nowKST = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const end = new Date(Date.UTC(nowKST.getUTCFullYear(), nowKST.getUTCMonth(), 0));
+  rollbackToWeekday(end);
+  const monthEnd = formatYmd(end);
+  if (market === "domestic") return monthEnd;
+  const usRef = getDailyClosingRefDates("foreign").refDate;
+  return usRef < monthEnd ? usRef : monthEnd;
+}
+
 // 캐시 키의 기간 경계 토큰(날짜 부분). 캐시 키 생성과 옛 키 정리(prunePeriodProfitCache)가 공유
 export function getProfitCacheToken(
   period: ProfitPeriod,
@@ -358,6 +372,8 @@ export function getProfitCacheToken(
     const usRef = getDailyClosingRefDates("foreign").refDate;
     return `${krRef}_${usRef}`;
   }
+  // mtd = 날짜 + 해외 기준일 — 1일 새벽 미국 컷오프를 지나 기준일이 말일로 바뀌면 다시 받는다(#560). 평소엔 하루 1키
+  if (period === "mtd") return `${todayStr}_${getMtdRefDate("foreign")}`;
   // weekly·monthly·yearly·ytd = 날짜. 기준일이 매일 한 칸씩 움직이므로 달·연 토큰이면 그 달·그해 첫 계산의 기준일이 고착된다(#558).
   // ytd는 분할 반영이 연말까지 지연되지 않게 날짜(#150)
   return todayStr;
