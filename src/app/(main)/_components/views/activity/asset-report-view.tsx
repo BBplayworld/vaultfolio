@@ -171,7 +171,7 @@ export function AssetReportView() {
   const { isLoading: divLoading, failedCount: divFailed, annualTotal: annualDividend } = useDividendAnnualTotals();
   const divReady = isDividendReady(divLoading, divFailed);
 
-  // 올해 주식 시세차익 (연초 대비, KIS 기준가 — performance-hub "수익" 카드와 동일 패턴, period만 yearly)
+  // 최근 1년 주식 시세차익 (1년 전 종가 대비, KIS 기준가 — period yearly. 자산 변화 주식 연 탭(올해 기준 ytd)과 정의가 다르다, #558)
   const tickerList = useMemo(
     () => Array.from(new Set(
       assetData.stocks

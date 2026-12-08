@@ -873,6 +873,11 @@ anchorProfitRefToHeldPrices(stocks, periodRef, dailyRef) → { period, daily }  
   // 종목별 k = 보유 현재가 ÷ daily refPrice. daily refPrice = 현재가, prevPrice·chipPair·기간 refPrice ×k(국내 분류 원화 종목은 Math.round, qa F-1). 입력 불변, period===daily면 같은 결과 객체
   // 소비처: profit-chart(주식 범위 전 기간)·asset-report-view(성적표 1년 주식 수익). 운영·preview 데모(실시간 시세)는 쓰지 않는다
 
+// 기간 기준가 캐시 토큰(5.254 #558) — getProfitCacheToken(period, basis)
+//   daily = `{국내 기준일}_{해외 기준일}`, weekly·monthly·yearly·ytd = KST 오늘(YYYY-MM-DD). 기준일이 매일 움직이므로 달·연 단위 토큰 금지(첫 계산 기준일 고착)
+//   새 기간을 추가할 때도 '기준일이 바뀌는 주기 ≤ 토큰이 바뀌는 주기'를 지킨다. 옛 토큰 키는 prunePeriodProfitCache가 진입 시 정리
+// 자산 변화 › 주식 연 탭은 화면 기간 yearly를 유지하고 조회만 ytd — profit-chart.tsx REF_FETCH_PERIOD(올해 = 직전 해 마지막 거래일 종가 → 오늘). 성적표는 yearly(최근 1년) 그대로
+
 computeDailyStockProfit(stocks, refData, currentRates, options?: { useLivePrice?: boolean })
   // → { dailyProfit, dailyProfitRate } | null
   // 기본(useLivePrice 미지정=false): 종가 vs 종가(refPrice vs prevPrice) — profit-chart.tsx·performance-hub.tsx가 쓰는 기존 동작 그대로

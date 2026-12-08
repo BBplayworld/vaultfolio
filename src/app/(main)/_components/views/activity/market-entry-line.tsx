@@ -55,7 +55,7 @@ export function useMarketEntryValue(period: ComparePeriod, visible = true, enabl
     const c = classifyHoldings(assetData.stocks, peerCodes);
     return (["kr", "us"] as const).filter((m) => c[m].length > 0);
   }, [assetData.stocks, peerCodes]);
-  // 올해(ytd)는 연 탭 링크 전용 — 값 없이 링크만이라 지수를 조회하지 않는다(#150, Hero 1년 값과의 오독 방지)
+  // 올해(ytd)는 연 탭 링크 전용 — 값 없이 링크만이라 지수를 조회하지 않는다(#150)
   const linkOnly = period === "ytd";
   const indexRefs = useMarketIndexRefs(basis, hydrated && !!markets && markets.length > 0 && !linkOnly, dailyToken, [period]);
 
