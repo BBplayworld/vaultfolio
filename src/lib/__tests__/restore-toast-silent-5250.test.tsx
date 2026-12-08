@@ -95,7 +95,9 @@ describe("Provider — initAndSync의 silent가 환율·시세·스냅샷 세 �
     expect(body).toContain("await saveSnapshots(finalData, exchangeRatesRef.current, { silent })");
   });
   it("시세 결과 토스트는 silent일 때 띄우지 않는다", () => {
-    expect(ctx.match(/if \(!silent\) notify\.info\(MSG\.STOCK_UP_TO_DATE, STOCK_TOAST_ID\)/g)?.length).toBe(2);
+    // 5.253(#552): 조건이 `!silent` → shouldNotifyStockUpToDate(data, silent)(= !silent && 티커 있는 주식 보유)로 바뀌었다. silent면 0건인 것은 그대로
+    expect(ctx.match(/if \(shouldNotifyStockUpToDate\(data, silent\)\) notify\.info\(MSG\.STOCK_UP_TO_DATE, STOCK_TOAST_ID\)/g)?.length).toBe(2);
+    expect(ctx).toMatch(/export function shouldNotifyStockUpToDate\(data: AssetData, silent: boolean\): boolean \{\s*\n\s*return !silent && /);
     expect(ctx).not.toMatch(/^\s*notify\.info\(MSG\.STOCK_UP_TO_DATE/m);
   });
   it("구 가져오기·동기화는 무조건 silent로 부르지 않는다(공유 받기는 #546에서 silent, 동기화는 액션 토스트가 떠 있을 때만)", () => {

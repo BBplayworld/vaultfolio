@@ -206,6 +206,11 @@ export function refreshAfterEdit(o: Parameters<typeof tryRefreshTodayRow>[0]): {
   return { daily, monthNetAsset: refreshCurrentMonthRow(o.data, o.rates, o.last.refMap, o.todayStr) };
 }
 
+// '시세가 이미 최신이에요' 알림 조건(#552) — 티커 있는 주식이 하나도 없으면 받은 시세가 없으므로 알리지 않는다(시세 받기 절차는 그대로)
+export function shouldNotifyStockUpToDate(data: AssetData, silent: boolean): boolean {
+  return !silent && data.stocks.some(s => !!normalizeTicker(s));
+}
+
 // 토스트가 일정 시간 이상 노출 중일 경우 자동으로 닫히도록 타임스탬프 추적
 let lastToastAt = 0;
 const TOAST_STALE_MS = 4_000;
@@ -712,7 +717,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       if (hasMarketCache) {
         if (isCanceled()) return data;
         usePriceSyncStatusStore.getState().setFailedTickers([]);
-        if (!silent) notify.info(MSG.STOCK_UP_TO_DATE, STOCK_TOAST_ID);
+        if (shouldNotifyStockUpToDate(data, silent)) notify.info(MSG.STOCK_UP_TO_DATE, STOCK_TOAST_ID);
         return data;
       }
       // market 캐시 없음: 오늘자 ticker로 1회 조회해 stockMarkets만 채움
@@ -743,7 +748,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       }
       if (isCanceled()) return data;
       usePriceSyncStatusStore.getState().setFailedTickers([]);
-      if (!silent) notify.info(MSG.STOCK_UP_TO_DATE, STOCK_TOAST_ID);
+      if (shouldNotifyStockUpToDate(data, silent)) notify.info(MSG.STOCK_UP_TO_DATE, STOCK_TOAST_ID);
       return data;
     }
 
