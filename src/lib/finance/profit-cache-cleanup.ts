@@ -5,9 +5,9 @@
  * 캐시 키 형식: `secretasset_profit:{basis}:{period}:{token}:{tickers}`
  * - basis:  sameBusinessDay | kstAccessDay
  * - period: daily | weekly | monthly | yearly | ytd
- * - token:  기간 경계 식별자 (getProfitCacheToken). daily=`{krRef}_{usRef}`, weekly·ytd=YYYY-MM-DD(ytd는 분할 반영을 위해 하루 단위), monthly=YYYY-MM, yearly=YYYY
+ * - token:  기간 경계 식별자 (getProfitCacheToken). daily=`{krRef}_{usRef}`, weekly·monthly·yearly·ytd=YYYY-MM-DD(기준일이 매일 움직여 하루 단위, #558 — 옛 monthly=YYYY-MM·yearly=YYYY 키는 토큰 불일치로 아래에서 정리)
  *
- * 날짜·주·월·년이 바뀌면 token이 달라져 옛 키가 고아로 남으므로,
+ * 날짜가 바뀌면 token이 달라져 옛 키가 고아로 남으므로,
  * 진입 시 각 (basis, period)의 현재 유효 token만 남기고 나머지를 제거한다.
  */
 

@@ -350,8 +350,6 @@ export function getProfitCacheToken(
 ): string {
   const nowKST = new Date(Date.now() + 9 * 60 * 60 * 1000);
   const todayStr = nowKST.toISOString().split("T")[0];
-  if (period === "monthly") return todayStr.slice(0, 7);
-  if (period === "yearly") return todayStr.slice(0, 4);
   if (period === "daily") {
     // 국내·해외 컷오프가 독립적(국내 16:00, 해외 06:00/07:00 KST)이므로 두 시장 기준일을 모두 포함
     // → kstAccessDay에서 해외 컷오프만 지나도(국내 16:00 전) 캐시가 무효화되어 해외 종가가 갱신됨
@@ -360,7 +358,9 @@ export function getProfitCacheToken(
     const usRef = getDailyClosingRefDates("foreign").refDate;
     return `${krRef}_${usRef}`;
   }
-  return todayStr; // weekly·ytd 등(ytd는 연 토큰이 아니라 날짜 — 분할 반영이 연말까지 지연되지 않게, #150)
+  // weekly·monthly·yearly·ytd = 날짜. 기준일이 매일 한 칸씩 움직이므로 달·연 토큰이면 그 달·그해 첫 계산의 기준일이 고착된다(#558).
+  // ytd는 분할 반영이 연말까지 지연되지 않게 날짜(#150)
+  return todayStr;
 }
 
 export function getProfitCacheKey(

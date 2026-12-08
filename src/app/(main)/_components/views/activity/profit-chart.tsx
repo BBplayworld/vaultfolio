@@ -17,8 +17,10 @@ import { formatShortCurrency, formatPriceByMode } from "@/lib/number-utils";
 import { normalizeTicker } from "@/lib/finance/finance-service";
 import { ASSET_THEME, MAIN_PALETTE, getProfitLossColor } from "@/config/theme";
 import { PROFIT_BASIS_COPY, fetchProfitRef, getDailyClosingRefDate, getRatesForDate, computeDailyStockProfit, computePeriodStockValues, indexTxsByStock, anchorProfitRefToHeldPrices, type ProfitPeriod as AnyProfitPeriod } from "@/lib/finance/profit-utils";
-// ytd는 시장과 비교 전용 기간이라 자산 변화 기간 선택·라벨에는 없다(#150)
+// 화면 기간(선택·라벨)에는 ytd가 없다(#150). 연 탭이 조회하는 기준가만 올해(ytd) — REF_FETCH_PERIOD(#558)
 type ProfitPeriod = Exclude<AnyProfitPeriod, "ytd">;
+// 화면 기간 → 기준가 조회 기간. 연 탭 = 올해(직전 해 마지막 거래일 종가 → 오늘), 전체 자산 연 탭·시장과 비교(올해)와 같은 달력 기준
+export const REF_FETCH_PERIOD: Record<ProfitPeriod, AnyProfitPeriod> = { daily: "daily", weekly: "weekly", monthly: "monthly", yearly: "ytd" };
 import { beginLatestFetch, createFetchSlot, resetFetchSlot, type FetchSlot } from "@/lib/finance/profit-fetch-gate";
 import { isKrHoliday } from "@/lib/finance/kr-holidays";
 import { isUsHoliday } from "@/lib/finance/us-holidays";
@@ -68,15 +70,15 @@ const MARKET_OPTIONS = (Object.keys(MARKET_LABELS) as MarketView[]).map((m) => (
   label: MARKET_LABELS[m],
 }));
 
-// 자산 변화 Hero 이름(#32 r2) — 기간은 기준 종가 거리(직전 거래일·5거래일·1개월·1년)라 달력 기간명 대신 길이로 표기
+// 자산 변화 Hero 이름(#32 r2) — 일·주·월은 기준 종가 거리(직전 거래일·5거래일·1개월)라 길이로, 연은 올해 기준(#558)
 // 주·월·연 Hero 아래 기준 한 줄(5.188 D2) — 하루는 상세 오늘 칩과 같은 값이라 대상 아님
 export const PERIOD_PROFIT_NOTE = "거래 반영 · 산 값부터, 판 돈 포함";
 
-const HERO_LABELS: Record<ProfitPeriod, string> = {
+export const HERO_LABELS: Record<ProfitPeriod, string> = {
   daily: "하루 주식 수익",
   weekly: "1주 주식 수익",
   monthly: "1개월 주식 수익",
-  yearly: "1년 주식 수익",
+  yearly: "올해 주식 수익",
 };
 // 기준 종가 구간 — 같은 해면 "10/27 → 10/28", 해가 다르면 "25.10.28 → 26.10.27"(연도 없이 거꾸로 읽히지 않게)
 export function formatRefRange(from: string, to: string): string {
@@ -197,19 +199,19 @@ function subtractCalendarMonths(from: Date, months: number): Date {
   return d;
 }
 
-function subtractCalendarYears(from: Date, years: number): Date {
-  const d = new Date(from);
-  d.setUTCFullYear(d.getUTCFullYear() - years);
+// 연 탭 명목 기준일 = 직전 해 12/31(주말이면 금요일). 서버 ytd와 같은 날(profit-dates getPeriodRefDates) — 휴장이면 그 이하 최근 종가
+function lastYearEnd(from: Date): Date {
+  const d = new Date(Date.UTC(from.getUTCFullYear() - 1, 11, 31));
   while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
   return d;
 }
 
-function getExpectedRefDate(period: ProfitPeriod, market: "domestic" | "foreign" = "domestic"): string {
+export function getExpectedRefDate(period: ProfitPeriod, market: "domestic" | "foreign" = "domestic"): string {
   const now = new Date(Date.now() + 9 * 60 * 60 * 1000);
   if (period === "daily") return getDailyClosingRefDate(market);
   if (period === "weekly") return toDateStr(subtractWeekdays(now, 5));
   if (period === "monthly") return toDateStr(subtractCalendarMonths(now, 1));
-  return toDateStr(subtractCalendarYears(now, 1));
+  return toDateStr(lastYearEnd(now));
 }
 
 // 기간은 바깥(자산 변화 기간 탭)이 정한다(#32). 제목·설명·요약 박스 대신 자산 변화 공통 Hero에 합계를 그린다(r2)
@@ -320,7 +322,7 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
     setRefData(undefined);
     setKisUnavailable(false);
     setFetchFailed(false);
-    fetchProfitRef(tickerList, period, {
+    fetchProfitRef(tickerList, REF_FETCH_PERIOD[period], {
       signal: req.controller.signal,
       caller: `profit-chart:ref(${period})`,
       basis: profitBasis,

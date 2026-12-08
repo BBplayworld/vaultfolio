@@ -84,7 +84,7 @@ GET /api/finance/profit?tickers=005930,TSLA&period=daily|weekly|monthly|yearly&b
 
 **해외 EXCD 사전 조회:** STOCKS 캐시(`{ticker}-{slot}` 또는 `{ticker}-{effectiveDate}`)에서 market 필드 → NAS/NYS/AMS 매핑 → `fetchOverseasHistoricalPrice(...preferredExcd)`에 전달. EXCD 미상이면 NAS→NYS→AMS 순 fallback.
 
-**클라이언트 캐시:** `profit-utils.ts` → `secretasset_profit:{basis}:{period}:{date}:{tickers}` (localStorage)
+**클라이언트 캐시:** `profit-utils.ts` → `secretasset_profit:{basis}:{period}:{date}:{tickers}` (localStorage) — `{date}` = daily `{국내}_{해외}` 기준일, 그 밖(weekly·monthly·yearly·ytd)은 KST 오늘(5.254 #558)
 - daily 키 date: sameBusinessDay=foreign refDate / kstAccessDay=domestic refDate (basis별 분리)
 - 캐시 miss 시 BATCH_SIZE=3, BATCH_DELAY_MS=1000 배치 호출
 - 같은 cacheKey 동시 요청은 `inFlightFetches` Map으로 dedup
