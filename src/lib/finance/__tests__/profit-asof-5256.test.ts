@@ -49,7 +49,7 @@ describe("asof 날짜 검증 — 서버·화면 공용", () => {
   });
 });
 
-describe("asof 실제 조회일 — 국내 min(요청일, 확정일) · 해외 min(요청일 전날, 미국 확정일)", () => {
+describe("asof 실제 조회일 — 국내 min(요청일, 국내 확정일) · 해외 min(요청일 전날, 미국 확정일), basis 무관", () => {
   it("지난 날짜: 국내는 그대로, 해외는 전날(주말이면 금요일) — basis와 무관", () => {
     at("2026-12-08T12:00:00");
     for (const basis of ["sameBusinessDay", "kstAccessDay"] as const) {
@@ -58,12 +58,12 @@ describe("asof 실제 조회일 — 국내 min(요청일, 확정일) · 해외 m
       expect(resolveRefDates("asof", basis, "2025-12-31").us.refDate).toBe("2025-12-30");
     }
   });
-  // CEO 기대값(시계 12/8 화 10:00): 요청일 → 조회일. 국내 휴장(11/28 토·2025-12-31)은 서버가 그 이하 종가로 내린다(11/27·12/30)
+  // CEO 기대값(시계 12/8 화 10:00): 요청일 → 조회일. 국내 주말(11/28 토)은 금요일로, 휴장(2025-12-31)은 서버가 그 이하 종가로 내린다(12/30)
   it.each([
     ["일", "2026-12-07", "2026-12-07", "2026-12-04"],
     ["주", "2026-12-01", "2026-12-01", "2026-11-30"],
     ["월 시작", "2026-10-28", "2026-10-28", "2026-10-27"],
-    ["월 끝", "2026-11-28", "2026-11-28", "2026-11-27"],
+    ["월 끝", "2026-11-28", "2026-11-27", "2026-11-27"],
     ["연", "2025-12-31", "2025-12-31", "2025-12-30"],
   ])("R1 기대값 %s 창 %s → 국내 %s · 해외 %s", (_n, d, kr, us) => {
     at("2026-12-08T10:00:00");
@@ -76,6 +76,57 @@ describe("asof 실제 조회일 — 국내 min(요청일, 확정일) · 해외 m
     at("2026-12-12T10:00:00");
     expect(getAsofRefDate("2026-12-11", "domestic")).toBe("2026-12-11");
     expect(getAsofRefDate("2026-12-11", "foreign")).toBe("2026-12-10");
+  });
+  // qa 증분 결함 표 — 해외 컷오프 전 새벽에도 국내 시작 종가일은 d일 기록의 국내 종가일
+  it.each([
+    ["12/8 03:00", "2026-12-08T03:00:00", "2026-12-07", "2026-12-07"],
+    ["12/8 06:30", "2026-12-08T06:30:00", "2026-12-07", "2026-12-07"],
+    ["12/7(월) 03:00", "2026-12-07T03:00:00", "2026-12-06", "2026-12-04"],
+    ["12/14(월) 03:00", "2026-12-14T03:00:00", "2026-12-13", "2026-12-11"],
+    ["7/14 05:00(DST)", "2026-07-14T05:00:00", "2026-07-13", "2026-07-13"],
+  ])("qa 표 %s: d=%s(3번째) → 국내 %s(4번째)", (_n, kst, d, kr) => {
+    at(kst);
+    for (const basis of ["sameBusinessDay", "kstAccessDay"] as const) expect(getAsofRefDate(d, "domestic", basis)).toBe(kr);
+    expect(getAsofRefDate(d, "domestic")).toBe(kr);
+  });
+  // 국내도 같은 방식: d일 기록의 국내 종가일(getDailyClosingRefDates("domestic")) == asof 국내 조회일, 두 basis 모두
+  describe("기록이 쓰는 국내 종가일 == asof 국내 조회일", () => {
+    const cases: [string, string][] = [
+      ["화 03:00(해외 컷오프 전)", "2026-12-08T03:00:00"],
+      ["화 06:30(해외 컷오프 전)", "2026-12-08T06:30:00"],
+      ["화 07:00(해외 컷오프 뒤)", "2026-12-08T07:00:00"],
+      ["화 15:59(국내 마감 전)", "2026-12-08T15:59:00"],
+      ["화 16:00(국내 마감 뒤)", "2026-12-08T16:00:00"],
+      ["월 03:00", "2026-12-07T03:00:00"],
+      ["월 10:00", "2026-12-07T10:00:00"],
+      ["월 17:00", "2026-12-14T17:00:00"],
+      ["금 23:30", "2026-12-11T23:30:00"],
+      ["토 05:00", "2026-12-12T05:00:00"],
+      ["토 17:00", "2026-12-12T17:00:00"],
+      ["일 10:00", "2026-12-13T10:00:00"],
+      ["DST 화 05:00", "2026-07-14T05:00:00"],
+      ["DST 화 16:30", "2026-07-14T16:30:00"],
+      ["DST 월 03:00", "2026-07-13T03:00:00"],
+      ["연말 12/31 17:00", "2026-12-31T17:00:00"],
+      ["1/1 10:00", "2027-01-01T10:00:00"],
+    ];
+    it.each(cases)("%s — 그 시각에 저장되는 기록과 같다", (_n, kst) => {
+      at(kst);
+      const d = kst.slice(0, 10);
+      const recorded = getDailyClosingRefDates("domestic").refDate;
+      for (const basis of ["sameBusinessDay", "kstAccessDay"] as const) expect(getAsofRefDate(d, "domestic", basis)).toBe(recorded);
+    });
+    it.each(cases)("%s — 그날 마지막 기록(23:59)과 다음 날 새벽·며칠 뒤 조회가 같다", (_n, kst) => {
+      const d = kst.slice(0, 10);
+      at(`${d}T23:59:00`);
+      const finalRecorded = getDailyClosingRefDates("domestic").refDate;
+      // 다음 날 03:00·06:30(해외 컷오프 전), 그 뒤 1·2·7·40일
+      const base = new Date(`${d}T00:00:00+09:00`).getTime();
+      for (const offsetH of [27, 30.5, 34, 58, 7 * 24 + 10, 40 * 24 + 10]) {
+        vi.setSystemTime(new Date(base + offsetH * 3_600_000));
+        for (const basis of ["sameBusinessDay", "kstAccessDay"] as const) expect(getAsofRefDate(d, "domestic", basis)).toBe(finalRecorded);
+      }
+    });
   });
   // 전체 탭 d일 기록은 saveSnapshots가 getDailyClosingRefDates("foreign")로 저장한다 — 같은 KST 날짜에서 기록이 쓰는 해외 종가일과 asof 조회일이 같아야 한다
   describe("기록이 쓰는 해외 종가일 == asof 해외 조회일", () => {
@@ -114,11 +165,11 @@ describe("asof 실제 조회일 — 국내 min(요청일, 확정일) · 해외 m
       }
     });
   });
-  it("어제 요청 + 해외 컷오프 전: 해외는 확정된 직전 거래일, 같은 거래일 맞춤이면 국내도", () => {
+  it("어제 요청 + 해외 컷오프 전: 해외는 확정된 직전 거래일, 국내는 날짜 맞춤 설정과 무관하게 어제(qa 증분 결함)", () => {
     at("2026-12-08T05:00:00"); // 화 새벽 — 미국 12/7 장 진행 중
     expect(getAsofRefDate("2026-12-07", "foreign")).toBe("2026-12-04");
     expect(getAsofRefDate("2026-12-07", "domestic")).toBe("2026-12-07");
-    expect(getAsofRefDate("2026-12-07", "domestic", "sameBusinessDay")).toBe("2026-12-04");
+    expect(getAsofRefDate("2026-12-07", "domestic", "sameBusinessDay")).toBe("2026-12-07"); // 12/7 기록의 국내 종가 = 12/7
     at("2026-12-08T07:00:00");
     expect(getAsofRefDate("2026-12-07", "foreign")).toBe("2026-12-04"); // 12/7 기록의 미국 종가 = 12/4(금). 컷오프와 무관
     // 오늘(12/8) 요청은 컷오프 전 12/4 → 뒤 12/7

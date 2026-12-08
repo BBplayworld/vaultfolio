@@ -108,9 +108,9 @@ describe("profit 라우트 asof — 그 날짜 이하 마지막 종가", () => {
     expect(ovsHist.mock.calls[0][1]).toBe("2026-12-04");
     expect(domHist.mock.calls[0][1]).toBe("2026-12-07"); // 국내 12/7 종가는 확정
     ovsHist.mockClear(); domHist.mockClear();
-    // 같은 거래일 맞춤이면 국내도 해외 확정일
+    // 같은 거래일 맞춤이어도 asof 국내는 기록 규칙 그대로(해외 확정일로 당기지 않는다 — qa 증분 결함)
     await GET(req("?tickers=000660&period=asof&date=2026-12-07&basis=sameBusinessDay"));
-    expect(domHist.mock.calls[0][1]).toBe("2026-12-04");
+    expect(domHist.mock.calls[0][1]).toBe("2026-12-07");
     vi.setSystemTime(new Date("2026-12-08T07:00:00+09:00"));
     await GET(req("?tickers=NVDA&period=asof&date=2026-12-07&basis=kstAccessDay"));
     expect(ovsHist.mock.calls[0][1]).toBe("2026-12-04"); // 12/7 기록의 미국 종가 = 12/4(금)
