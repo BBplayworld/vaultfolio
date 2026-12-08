@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-08 15:56 KST**
+> **마지막 갱신: 2026-12-08 16:01 KST**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
@@ -13,7 +13,8 @@
 3. **#556·#557 재개 여부** — 대표 지시(12/08)로 보류 중
 
 ## 🔄 진행 중
-- 열린 릴리스 없음 · 후속 후보: 서버 시세 캐시 TTL 축소(low, 12/31 전)
+- **issue-5.255** — [#560](https://github.com/BBplayworld/vaultfolio/issues/560) 주식 탭 기간 표기·실제 기간을 전체 탭과 통일(대표 승인, risk:medium) — 개발 중
+- 후속 후보: 서버 시세 캐시 TTL 축소(low, 12/31 전)
 
 ## ⏸ 보류
 | 이슈 | 내용 | 메모 |
