@@ -1,10 +1,10 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-08 20:14 KST**
+> **마지막 갱신: 2026-12-08 20:27 KST**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
-- **v5.254** (main 0e9aaea) — #565 주식 탭 기간 기준을 전체 자산 탭과 통일(CEO 승인, risk:high 대표 위임), 운영 스모크 진행 중
+- **v5.254** (main 0e9aaea) — #565 주식 탭 기간 기준을 전체 자산 탭과 통일(CEO 승인, risk:high 대표 위임), 운영 스모크 PASS
 - 반영 승인: CEO(risk:low·medium). 대표 승인: risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시
 
 ## 🟥 대표님 할 일
