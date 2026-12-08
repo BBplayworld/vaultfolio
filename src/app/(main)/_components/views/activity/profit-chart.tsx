@@ -193,8 +193,8 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
   const win = useStockWindow(period);
   const today = weekToday();
   const heroTitle = stockWindowTitle(win);
-  const from = win.kind === "ok" ? win.from : null;
-  const to = win.kind === "ok" ? win.to : null; // null = 진행 중 창(끝 = 지금 현재가)
+  const from: string | null = win.from;
+  const to = win.to; // null = 진행 중 창(끝 = 지금 현재가)
   const closed = to !== null;
   // 조회 허용 범위 밖(아주 오래된 시작일)이면 조회하지 않고 기준가 없음으로 보여 준다
   const fetchable = from !== null && isAsofDateAllowed(from) && (to === null || isAsofDateAllowed(to));
@@ -362,11 +362,6 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
 
   if (mergedStocks.length === 0) {
     return <ChangeHero title={heroTitle} message="현재가가 등록된 주식이 없어요" contentKey={period} />;
-  }
-
-  // 전체 자산 탭에 창이 없으면(기록 없음·부족·첫 달) 같은 상태 문구만 보여 준다(#565)
-  if (win.kind === "none") {
-    return <ChangeHero title={heroTitle} message={<span data-testid="stock-window-none" className="text-pretty break-keep">{win.message}</span>} contentKey={period} />;
   }
 
   // KIS 외부 API 일시 오류 → 항상 통일된 배너 노출 (캐시 히트로 isLoading이 꺼져도

@@ -1,18 +1,20 @@
 // 5.256 #565 — 자산 변화 › 주식 탭의 기간 창 = 전체 자산 탭이 고른 창(이름·구간·시작일·끝).
 // tech-review 6절 대조표(12/1·12/8·12/11·월요일·1/1~1/10·1/11)를 날짜별 픽스처로 고정한다. 가정: 매일 접속해 기록이 있는 기기(일요일 행 없음).
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { computePeriodStockValues, indexTxsByStock, isAsofDateAllowed } from "@/lib/finance/profit-utils";
 import { heroPct } from "@/lib/report/hero-cause-display";
 import {
   formatSettlementPoint, pickSettlementMonth, resolveSettlementWindow, settlementHeroRange, settlementRangeLabel, settlementWindowName,
-  SETTLEMENT_EMPTY_MESSAGE, SETTLEMENT_FIRST_MONTH_MESSAGE, type SettlementWindow,
+  type SettlementWindow,
 } from "@/lib/report/settlement";
 import { mdOf } from "@/lib/report/year-settlement";
 import type { AssetData, DailyAssetSnapshot, MonthlyAssetSnapshot, YearlyNetAsset } from "@/types/asset";
 import { computeAttributionView } from "../week-attribution";
-import { DAY_EMPTY_MESSAGE, dayYesterday, resolveDayHero } from "../use-day-hero";
-import { computeWeekView, WEEK_EMPTY_MESSAGE, WEEK_INSUFFICIENT_MESSAGE } from "../use-week-hero";
+import { dayYesterday, resolveDayHero } from "../use-day-hero";
+import { computeWeekView } from "../use-week-hero";
 import { resolveWeekHero } from "../week-attribution";
-import { resolveYearHero, YEARLY_ADD_MESSAGE, yearlyHeroNoCurrentYear, yearlyNoCurrentMessage } from "../use-year-hero";
+import { resolveYearHero, yearlyHeroNoCurrentYear } from "../use-year-hero";
 import { buildYearSettlementModel, type YearSettlementModel } from "../year-settlement-block";
 import { stockWindowFromDay, stockWindowFromMonth, stockWindowFromWeek, stockWindowFromYear, stockWindowTitle, type StockWindow } from "../use-stock-window";
 import { baseData, snapOf, summaryOf } from "./week-fixtures";
@@ -67,14 +69,15 @@ function allTab(d: Device) {
 }
 function stockTab(d: Device, a: ReturnType<typeof allTab>) {
   return {
-    day: stockWindowFromDay(a.dayHero),
-    week: stockWindowFromWeek(a.week),
+    day: stockWindowFromDay(a.dayHero, d.today),
+    week: stockWindowFromWeek(a.week, d.today),
     month: stockWindowFromMonth({ monthly: d.monthly, hasAssets: true, today: d.today, firstRecord: null }),
     year: stockWindowFromYear(a.yearHero, Number(d.today.slice(0, 4))),
   };
 }
-const ok = (w: StockWindow) => { if (w.kind !== "ok") throw new Error(`ok 기대: ${JSON.stringify(w)}`); return w; };
-const line = (w: StockWindow) => { const o = ok(w); return `${stockWindowTitle(o)} · ${o.range ?? ""}${o.inProgress ? " [진행 중]" : ""} | ${o.from} → ${o.to ?? "지금"}`; };
+// 전체 탭 창을 그대로 받은 경우(명목 창 아님)
+const ok = (w: StockWindow) => { if (w.nominal) throw new Error(`전체 탭 창 기대: ${JSON.stringify(w)}`); return w; };
+const line = (w: StockWindow) => `${stockWindowTitle(w)} · ${w.range ?? ""}${w.inProgress ? " [진행 중]" : ""} | ${w.from} → ${w.to ?? "지금"}${w.nominal ? " (명목)" : ""}`;
 
 describe("대조표 — 같은 날짜에 두 탭의 이름·구간·시작일·끝이 같다", () => {
   // [오늘, 일, 주, 월, 연] — 주식 탭 한 줄 = `이름 · 구간 [배지] | 시작일 → 끝`
@@ -139,29 +142,7 @@ describe("공통 변형 — 전체 자산 탭 상태를 그대로 따른다", ()
     const d = device("2026-12-08", { dailyFrom: "2026-12-05", monthlyFrom: "2026-12" });
     const a = allTab(d);
     expect(a.week.hero).toEqual({ kind: "since", title: "12/5 이후" });
-    expect(line(stockWindowFromWeek(a.week))).toBe("12/5 이후 주식 수익 ·  | 2026-12-05 → 지금");
-  });
-
-  it("주: 비교 시작이 14일보다 앞이고 이번 주 기록이 1건뿐이면 부족 문구", () => {
-    at("2026-12-08");
-    const d = device("2026-12-08", { dailyFrom: "2026-12-08", monthlyFrom: "2026-10" });
-    d.monthly = d.monthly.filter((m) => m.month === "2026-10"); // 10/31 기록만
-    const a = allTab(d);
-    expect(a.week.hero.kind).toBe("insufficient");
-    expect(stockWindowFromWeek(a.week)).toEqual({ kind: "none", name: "최근 7일", message: WEEK_INSUFFICIENT_MESSAGE });
-  });
-
-  it("일·주: 비교할 기록이 없으면 전체 탭과 같은 빈 문구", () => {
-    expect(stockWindowFromDay({ kind: "empty" })).toEqual({ kind: "none", name: "오늘", message: DAY_EMPTY_MESSAGE });
-    expect(stockWindowFromWeek({ hero: resolveWeekHero(null, "2026-12-08"), decomposed: null })).toEqual({ kind: "none", name: "최근 7일", message: WEEK_EMPTY_MESSAGE });
-  });
-
-  it("월: 기록 없음·보유 자산 없음 → 빈 문구, 첫 달 → `다음 달부터 결산이 열려요`", () => {
-    at("2026-12-08");
-    expect(stockWindowFromMonth({ monthly: [], hasAssets: true, today: "2026-12-08", firstRecord: null })).toEqual({ kind: "none", name: "12월", message: SETTLEMENT_EMPTY_MESSAGE });
-    const d = device("2026-12-08", { monthlyFrom: "2026-12" });
-    expect(stockWindowFromMonth({ monthly: d.monthly, hasAssets: false, today: "2026-12-08", firstRecord: null }).kind).toBe("none");
-    expect(stockWindowFromMonth({ monthly: d.monthly, hasAssets: true, today: "2026-12-08", firstRecord: null })).toEqual({ kind: "none", name: "12월", message: SETTLEMENT_FIRST_MONTH_MESSAGE });
+    expect(line(stockWindowFromWeek(a.week, d.today))).toBe("12/5 이후 주식 수익 ·  | 2026-12-05 → 지금");
   });
 
   it("월: 1~10일이어도 지난달 기록이 21일 전이면 이번 달 진행 중, 25일 이상 벌어진 range도 날짜 그대로", () => {
@@ -182,14 +163,6 @@ describe("공통 변형 — 전체 자산 탭 상태를 그대로 따른다", ()
     expect(line(s)).toBe("12월 주식 수익 · 2026-11 기록 → 오늘 [진행 중] | 2026-11-30 → 지금");
   });
 
-  it("연: 연도 항목이 올해뿐이고 시작점 기록이 7일 미만이면 `작년 말 순자산…` 안내, 올해 항목이 없으면 `올해 순자산이 기록되면…`", () => {
-    at("2026-12-08");
-    const d = device("2026-12-08", { dailyFrom: "2026-12-05", monthlyFrom: "2026-12", yearly: [{ year: 2026, netAsset: 1 }] });
-    expect(stockWindowFromYear(allTab(d).yearHero, 2026)).toEqual({ kind: "none", name: "2026년", message: YEARLY_ADD_MESSAGE });
-    const n = device("2026-12-08", { yearly: [{ year: 2025, netAsset: 1 }] });
-    expect(stockWindowFromYear(allTab(n).yearHero, 2026)).toEqual({ kind: "none", name: "2026년", message: yearlyNoCurrentMessage(2025) });
-  });
-
   it("연: 첫 해(직전 해 값 없음)는 시작 기록일부터 `M/D → 오늘`", () => {
     at("2026-12-08");
     const d = device("2026-12-08", { monthlyFrom: "2026-09", yearly: [{ year: 2026, netAsset: 0 }] });
@@ -197,6 +170,94 @@ describe("공통 변형 — 전체 자산 탭 상태를 그대로 따른다", ()
     const a = allTab(d);
     expect(a.yearHero.firstYear).not.toBeNull();
     expect(line(stockWindowFromYear(a.yearHero, 2026))).toBe("2026년 주식 수익 · 9/30 → 오늘 [진행 중] | 2026-09-30 → 지금");
+  });
+});
+
+// ── 전체 자산 탭에 창이 없을 때: 안내로 바꾸지 않고 명목 창으로 수익을 보여 준다(대표 결정 "현재 기능은 그대로") ──
+describe("명목 창 — 전체 탭에 창이 없어도 주식 탭은 수익을 보여 준다", () => {
+  /** 기록 0(일별·월별·연도별 없음)인 기기의 4기간 */
+  const empty = (today: string) => {
+    at(today);
+    const d = device(today, { dailyFrom: shift(today, 1), monthlyFrom: "2099-01", yearly: [] });
+    expect([d.daily.length, d.monthly.length, d.assetData.yearlyNetAssets.length]).toEqual([0, 0, 0]);
+    const a = allTab(d);
+    // 전체 탭은 4기간 모두 창이 없다
+    expect([a.dayHero.kind, a.week.hero.kind, a.w.kind, a.yearHero.diff]).toEqual(["empty", "empty", "first_month", null]);
+    const s = stockTab(d, a);
+    return [line(s.day), line(s.week), line(s.month), line(s.year)];
+  };
+
+  // 표기는 전체 탭의 기록 있음 형식과 같다(대조표의 같은 날짜 줄과 이름·구간 형식 동일)
+  const table: [string, string[]][] = [
+    ["2026-12-08", [
+      "오늘 주식 수익 · 어제 → 지금 | 2026-12-07 → 지금 (명목)",
+      "최근 7일 주식 수익 · 12/1 → 오늘 | 2026-12-01 → 지금 (명목)",
+      "12월 주식 수익 · 11/30 → 오늘 [진행 중] | 2026-11-30 → 지금 (명목)",
+      "2026년 주식 수익 · 2025년 말 → 오늘 [진행 중] | 2025-12-31 → 지금 (명목)"]],
+    ["2026-12-14", [ // 월요일 — 명목 일 창은 어제(일요일), 종가는 서버가 금요일로 롤백
+      "오늘 주식 수익 · 어제 → 지금 | 2026-12-13 → 지금 (명목)",
+      "최근 7일 주식 수익 · 12/7 → 오늘 | 2026-12-07 → 지금 (명목)",
+      "12월 주식 수익 · 11/30 → 오늘 [진행 중] | 2026-11-30 → 지금 (명목)",
+      "2026년 주식 수익 · 2025년 말 → 오늘 [진행 중] | 2025-12-31 → 지금 (명목)"]],
+    ["2027-01-05", [ // 1/1~1/10 — 기록이 없으면 전체 탭 판정도 지난달·지난해 결산을 고르지 않는다 → 진행 중 달·해
+      "오늘 주식 수익 · 어제 → 지금 | 2027-01-04 → 지금 (명목)",
+      "최근 7일 주식 수익 · 12/29 → 오늘 | 2026-12-29 → 지금 (명목)",
+      "1월 주식 수익 · 12/31 → 오늘 [진행 중] | 2026-12-31 → 지금 (명목)",
+      "2027년 주식 수익 · 2026년 말 → 오늘 [진행 중] | 2026-12-31 → 지금 (명목)"]],
+  ];
+  it.each(table)("기록 0 · %s: 4기간 모두 조회 가능한 창(시작일)이 있다", (today, expected) => {
+    expect(empty(today)).toEqual(expected);
+    at(today);
+    const d = device(today, { dailyFrom: shift(today, 1), monthlyFrom: "2099-01", yearly: [] });
+    for (const w of Object.values(stockTab(d, allTab(d)))) expect(isAsofDateAllowed(w.from)).toBe(true);
+  });
+
+  it("기록 0에서도 4기간 모두 수익(시작 → 끝)과 종목 값이 계산된다 — 안내 문구 상태가 없다", () => {
+    at("2026-12-08");
+    const d = device("2026-12-08", { dailyFrom: "2026-12-09", monthlyFrom: "2099-01", yearly: [] });
+    const s = stockTab(d, allTab(d));
+    const sam = d.assetData.stocks.find((x) => x.ticker === "005930")!;
+    for (const w of [s.week, s.month, s.year]) {
+      // 화면(ProfitCard)과 같은 식: 시작 = 창 시작일 종가, 끝 = 지금 현재가
+      const v = computePeriodStockValues([sam], { refPrice: 60000, refDate: w.from }, { refPrice: sam.currentPrice, refDate: d.today }, RATES, indexTxsByStock(d.assetData.transactions), w.to !== null);
+      expect(v).toMatchObject({ refValue: 60000 * sam.quantity, currentValue: sam.currentPrice * sam.quantity });
+    }
+    // 창 타입에 안내(문구) 상태가 없고, 화면도 창 없음 분기를 두지 않는다
+    for (const w of Object.values(s)) expect(w).toMatchObject({ from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), nominal: true });
+    const src = readFileSync("src/app/(main)/_components/views/activity/profit-chart.tsx", "utf8");
+    expect(src).not.toContain("stock-window-none");
+    expect(src).not.toMatch(/win\.kind/);
+    expect(src).toContain('data-testid="profit-stock-row"');
+  });
+
+  it("일부만 없을 때도 기간별로 명목 창: 주 부족·월 첫 달·월 자산 없음·연 올해 항목 없음", () => {
+    at("2026-12-08");
+    // 주: 비교 시작이 14일보다 앞이고 이번 주 기록이 1건뿐 → 전체 탭 `최근 7일 기록이 부족해요`
+    const w = device("2026-12-08", { dailyFrom: "2026-12-08", monthlyFrom: "2026-10" });
+    w.monthly = w.monthly.filter((m) => m.month === "2026-10");
+    const wa = allTab(w);
+    expect(wa.week.hero.kind).toBe("insufficient");
+    expect(line(stockWindowFromWeek(wa.week, w.today))).toBe("최근 7일 주식 수익 · 12/1 → 오늘 | 2026-12-01 → 지금 (명목)");
+    // 월: 이번 달 기록뿐(첫 달) → 전체 탭 `다음 달부터 결산이 열려요`
+    const m = device("2026-12-08", { monthlyFrom: "2026-12" });
+    expect(resolveSettlementWindow(m.monthly, pickSettlementMonth(m.monthly, m.today), m.today, null).kind).toBe("first_month");
+    expect(line(stockWindowFromMonth({ monthly: m.monthly, hasAssets: true, today: m.today, firstRecord: null }))).toBe("12월 주식 수익 · 11/30 → 오늘 [진행 중] | 2026-11-30 → 지금 (명목)");
+    expect(line(stockWindowFromMonth({ monthly: [], hasAssets: true, today: m.today, firstRecord: null }))).toBe("12월 주식 수익 · 11/30 → 오늘 [진행 중] | 2026-11-30 → 지금 (명목)");
+    // 월: 지난달 기록 1건뿐인 1~10일 — 전체 탭 판정이 지난달을 고르므로(첫 달) 명목도 그 달: 전월 말일 → 그 달 기록일
+    const n = device("2026-12-08", { monthlyFrom: "2026-11" });
+    n.monthly = n.monthly.filter((x) => x.month === "2026-11");
+    expect(pickSettlementMonth(n.monthly, n.today)).toBe("2026-11");
+    expect(line(stockWindowFromMonth({ monthly: n.monthly, hasAssets: true, today: n.today, firstRecord: null }))).toBe("11월 주식 수익 · 10/31 → 11/30 | 2026-10-31 → 2026-11-30 (명목)");
+    // 연: 올해 항목뿐·시작점 7일 미만(전체 탭 `작년 말 순자산을 넣으면…`), 올해 항목 없음(`올해 순자산이 기록되면…`)
+    const y1 = device("2026-12-08", { dailyFrom: "2026-12-05", monthlyFrom: "2026-12", yearly: [{ year: 2026, netAsset: 1 }] });
+    const y2 = device("2026-12-08", { yearly: [{ year: 2025, netAsset: 1 }] });
+    for (const y of [y1, y2]) expect(line(stockWindowFromYear(allTab(y).yearHero, 2026))).toBe("2026년 주식 수익 · 2025년 말 → 오늘 [진행 중] | 2025-12-31 → 지금 (명목)");
+  });
+
+  it("1/1~1/10에 직전 해 값만 있고(지난해 결산 판정) 그 앞 값·시작점이 없으면 전체 탭 판정대로 — 창이 있으면 그대로, 없으면 진행 중 해", () => {
+    at("2027-01-05");
+    const d = device("2027-01-05", { dailyFrom: "2027-01-02", monthlyFrom: "2027-01", yearly: [{ year: 2027, netAsset: 1 }] });
+    expect(line(stockWindowFromYear(allTab(d).yearHero, 2027))).toBe("2027년 주식 수익 · 2026년 말 → 오늘 [진행 중] | 2026-12-31 → 지금 (명목)");
   });
 });
 

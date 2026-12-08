@@ -885,9 +885,10 @@ computePeriodStockValues(items, ref, base, rates, txsByStock?, closedEnd = false
 getMtdRefDate(market: "domestic" | "foreign"): string   // 5.255 — 이번 달 명목 기준일 = KST 지난달 말일(주말이면 금요일). 해외는 min(말일, 확정된 최근 미국 종가일). 서버 profit-dates(period=mtd)·캐시 토큰 공용. 5.256부터 주식 월 탭은 쓰지 않는다(구 클라이언트용 서버 경로만)
 // 주(weekly) 기준일(5.255) = 오늘 − 7일(주말이면 금요일, 해외 컷오프 전 보정 그대로) — 전체 자산 주 탭 `최근 7일`과 같은 달력 기준. 평일은 종전 5거래일 전과 같은 날
 // 주식 탭 기간 창(5.256 #565) — activity/use-stock-window.ts useStockWindow(period): StockWindow
-//   { kind: "ok", name, range?, inProgress, from, to | null(지금) } | { kind: "none", name, message }. 이름·구간·배지·시작일·끝은 전체 자산 탭 Hero와 같은 함수의 결과를 그대로 받는다(주식 전용 기간 계산 금지)
+//   { name, range?, inProgress, from, to | null(지금), nominal? }. 이름·구간·배지·시작일·끝은 전체 자산 탭 Hero와 같은 함수의 결과를 그대로 받는다(주식 전용 기간 계산 금지)
+//   nominal = 전체 탭에 창이 없을 때(기록 없음·부족·첫 달·전년 값 없음)의 명목 창 — 안내로 바꾸지 않고 어제·오늘−7일(weekSinceDate)·기준 달의 전월 말일·작년 12/31부터 지금까지, 표기는 전체 탭 기록 있음 형식
 //   일 stockWindowFromDay(useDayHero) · 주 stockWindowFromWeek(useWeekHero) · 월 stockWindowFromMonth(pickSettlementMonth + resolveSettlementWindow + settlementWindowName + settlementHeroRange) · 연 stockWindowFromYear(useYearHero().hero)
-//   Hero 이름 = stockWindowTitle(w) = `${name} 주식 수익`. 창 없음(none)은 전체 탭과 같은 문구 상수(DAY_EMPTY_MESSAGE·WEEK_*_MESSAGE·SETTLEMENT_*_MESSAGE·YEARLY_ADD_MESSAGE·yearlyNoCurrentMessage)
+//   Hero 이름 = stockWindowTitle(w) = `${name} 주식 수익`. 전체 탭 상태 문구 상수(WEEK_*_MESSAGE·SETTLEMENT_*_MESSAGE·YEARLY_ADD_MESSAGE)는 전체 탭 전용
 // 전체·주식 공용 Hero 계산(5.256 추출, 출력 불변): use-year-hero.ts resolveYearHero({ yearly, currentYear, model })·useYearHero(enabled) — 연 일반·첫 해·1/1~1/10 지난 해 결산 분기 + fromDate·toDate(구간의 달력 날짜)
 //   use-week-hero.ts computeWeekView(args, today) — 주 비교 창(휴면 복귀 폴백 포함) · settlement.ts settlementHeroRange(w, today) — 월 Hero 구간 문자열
 
