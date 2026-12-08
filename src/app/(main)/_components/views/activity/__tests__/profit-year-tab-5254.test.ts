@@ -18,9 +18,9 @@ describe("주식 연 탭 올해 기준", () => {
     expect(src).not.toContain("fetchProfitRef(tickerList, period,");
   });
 
-  it("제목·구간: 전체 자산 탭과 같은 이름(#560) — 연 = 2026년 주식 수익 · 2025년 말 → 오늘", () => {
+  it("제목·구간: 전체 자산 탭과 같은 이름(#560) — 연 = 2026년 주식 수익 · 2025년 말 → 끝 종가일", () => {
     expect(stockHeroTitle("yearly", "2026-12-08")).toBe("2026년 주식 수익");
-    expect(stockHeroRange("yearly", "2026-12-08", "2025-12-30")).toBe("2025년 말 → 오늘");
+    expect(stockHeroRange("yearly", "2026-12-08", "2025-12-30", "2026-12-07")).toBe("2025년 말 → 어제");
   });
 
   it.each([

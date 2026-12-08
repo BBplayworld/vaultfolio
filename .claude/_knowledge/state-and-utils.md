@@ -880,7 +880,7 @@ anchorProfitRefToHeldPrices(stocks, periodRef, dailyRef) → { period, daily }  
 // 자산 변화 › 주식 연·월 탭은 화면 기간 yearly·monthly를 유지하고 조회만 ytd·mtd — profit-chart.tsx REF_FETCH_PERIOD(올해 = 직전 해 마지막 거래일 종가 → 오늘, 이번 달 = 지난달 마지막 거래일 종가 → 오늘). 성적표는 yearly(최근 1년), 시장과 비교는 monthly(최근 1개월) 그대로
 getMtdRefDate(market: "domestic" | "foreign"): string   // 5.255 — 이번 달 명목 기준일 = KST 지난달 말일(주말이면 금요일). 해외는 min(말일, 확정된 최근 미국 종가일). 서버 profit-dates·캐시 토큰·profit-chart getExpectedRefDate 공용
 // 주(weekly) 기준일(5.255) = 오늘 − 7일(주말이면 금요일, 해외 컷오프 전 보정 그대로) — 전체 자산 주 탭 `최근 7일`과 같은 달력 기준. 평일은 종전 5거래일 전과 같은 날
-// 주식 Hero 이름·구간(5.255) — profit-chart.tsx stockHeroTitle(period, today)·stockHeroRange(period, today, from): 전체 자산 탭 이름(`오늘`·`최근 7일`·settlementName·`YYYY년`) + ` 주식 수익`, 구간 `어제 → 지금`/`M/D → 지금`·`M/D → 오늘`·`N월 말 → 오늘`·`YYYY년 말 → 오늘`
+// 주식 Hero 이름·구간(5.255) — profit-chart.tsx stockHeroTitle(period, today, to?)·stockHeroRange(period, today, from, to): 이름 = 전체 자산 탭 이름(`최근 7일`·settlementName·`YYYY년`) + ` 주식 수익`, 일만 끝 종가일(to)이 오늘이면 `오늘`·아니면 `최근 거래일`. 구간 끝 = 끝 종가일(pointLabel: 오늘·어제·M/D, `지금` 금지 — 끝 값이 확정 종가라서): `12/4 → 어제`·`11월 말 → 어제`·`2025년 말 → 어제`
 
 computeDailyStockProfit(stocks, refData, currentRates, options?: { useLivePrice?: boolean })
   // → { dailyProfit, dailyProfitRate } | null
