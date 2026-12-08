@@ -877,10 +877,19 @@ anchorProfitRefToHeldPrices(stocks, periodRef, dailyRef) → { period, daily }  
 //   daily = `{국내 기준일}_{해외 기준일}`, weekly·monthly·yearly·ytd = KST 오늘(YYYY-MM-DD). 기준일이 매일 움직이므로 달·연 단위 토큰 금지(첫 계산 기준일 고착)
 //   새 기간을 추가할 때도 '기준일이 바뀌는 주기 ≤ 토큰이 바뀌는 주기'를 지킨다. 옛 토큰 키는 prunePeriodProfitCache가 진입 시 정리
 //   mtd(5.255 #560) = `{KST 오늘}_{해외 기준일(getMtdRefDate("foreign"))}` — 1일 새벽 미국 컷오프로 기준일이 바뀌면 다시 받는다
-// 자산 변화 › 주식 연·월 탭은 화면 기간 yearly·monthly를 유지하고 조회만 ytd·mtd — profit-chart.tsx REF_FETCH_PERIOD(올해 = 직전 해 마지막 거래일 종가 → 오늘, 이번 달 = 지난달 마지막 거래일 종가 → 오늘). 성적표는 yearly(최근 1년), 시장과 비교는 monthly(최근 1개월) 그대로
-getMtdRefDate(market: "domestic" | "foreign"): string   // 5.255 — 이번 달 명목 기준일 = KST 지난달 말일(주말이면 금요일). 해외는 min(말일, 확정된 최근 미국 종가일). 서버 profit-dates·캐시 토큰·profit-chart getExpectedRefDate 공용
+// asof(5.256 #565) = `{KST 오늘}_{국내 실제 조회일}_{해외 실제 조회일}`(getProfitCacheToken("asof", basis, asOf)) — 요청 날짜가 창마다 달라 정리는 토큰 일치가 아니라 `{오늘}_` 접두로 판정
+// 자산 변화 › 주식 탭(5.256)은 전체 자산 탭이 고른 창으로만 조회한다 — fetchProfitRef(tickers, "asof", { asOf: 창 시작일 | 닫힌 창 끝일 }). weekly·mtd·ytd는 서버 하위호환(구 클라이언트)·시장과 비교용으로만 남는다. 성적표는 yearly(최근 1년), 시장과 비교는 monthly(최근 1개월) 그대로
+getAsofRefDate(date, market, basis?): string   // 5.256 — asof 실제 조회일 = min(요청일, 그 시장의 최근 확정 종가일). sameBusinessDay면 국내도 해외 확정일. 서버 resolveRefDates·캐시 토큰 공용
+isAsofDateAllowed(date): boolean   // 5.256 — 실제 날짜·KST 오늘 이하·ASOF_MAX_DAYS(1100일) 이내. 서버 라우트 검증·화면 조회 전 판정 공용
+computePeriodStockValues(items, ref, base, rates, txsByStock?, closedEnd = false)   // 5.256 — closedEnd: base가 지금이 아니라 닫힌 창의 끝 종가. 끝 종가일 뒤 거래는 끝 수량에서 되돌리고 매수액·매도대금에서 제외, 끝 종가일 뒤에 산 항목은 뺀다. 기본값은 종전과 같은 값
+getMtdRefDate(market: "domestic" | "foreign"): string   // 5.255 — 이번 달 명목 기준일 = KST 지난달 말일(주말이면 금요일). 해외는 min(말일, 확정된 최근 미국 종가일). 서버 profit-dates(period=mtd)·캐시 토큰 공용. 5.256부터 주식 월 탭은 쓰지 않는다(구 클라이언트용 서버 경로만)
 // 주(weekly) 기준일(5.255) = 오늘 − 7일(주말이면 금요일, 해외 컷오프 전 보정 그대로) — 전체 자산 주 탭 `최근 7일`과 같은 달력 기준. 평일은 종전 5거래일 전과 같은 날
-// 주식 Hero 이름·구간(5.255) — profit-chart.tsx stockHeroTitle(period, today, to?)·stockHeroRange(period, today, from, to): 이름 = 전체 자산 탭 이름(`최근 7일`·settlementName·`YYYY년`) + ` 주식 수익`, 일만 끝 종가일(to)이 오늘이면 `오늘`·아니면 `최근 거래일`. 구간 끝 = 끝 종가일(pointLabel: 오늘·어제·M/D, `지금` 금지 — 끝 값이 확정 종가라서): `12/4 → 어제`·`11월 말 → 어제`·`2025년 말 → 어제`
+// 주식 탭 기간 창(5.256 #565) — activity/use-stock-window.ts useStockWindow(period): StockWindow
+//   { kind: "ok", name, range?, inProgress, from, to | null(지금) } | { kind: "none", name, message }. 이름·구간·배지·시작일·끝은 전체 자산 탭 Hero와 같은 함수의 결과를 그대로 받는다(주식 전용 기간 계산 금지)
+//   일 stockWindowFromDay(useDayHero) · 주 stockWindowFromWeek(useWeekHero) · 월 stockWindowFromMonth(pickSettlementMonth + resolveSettlementWindow + settlementWindowName + settlementHeroRange) · 연 stockWindowFromYear(useYearHero().hero)
+//   Hero 이름 = stockWindowTitle(w) = `${name} 주식 수익`. 창 없음(none)은 전체 탭과 같은 문구 상수(DAY_EMPTY_MESSAGE·WEEK_*_MESSAGE·SETTLEMENT_*_MESSAGE·YEARLY_ADD_MESSAGE·yearlyNoCurrentMessage)
+// 전체·주식 공용 Hero 계산(5.256 추출, 출력 불변): use-year-hero.ts resolveYearHero({ yearly, currentYear, model })·useYearHero(enabled) — 연 일반·첫 해·1/1~1/10 지난 해 결산 분기 + fromDate·toDate(구간의 달력 날짜)
+//   use-week-hero.ts computeWeekView(args, today) — 주 비교 창(휴면 복귀 폴백 포함) · settlement.ts settlementHeroRange(w, today) — 월 Hero 구간 문자열
 
 computeDailyStockProfit(stocks, refData, currentRates, options?: { useLivePrice?: boolean })
   // → { dailyProfit, dailyProfitRate } | null

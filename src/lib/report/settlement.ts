@@ -256,6 +256,21 @@ export function settlementRangeLabel(w: SettlementWindow): string {
   return `${a} → ${b}`;
 }
 
+/**
+ * 결산 Hero 구간 문자열 — 진행 중(끝 = 지금)이면 `시작 → 오늘`, 닫힌 달이면 `시작 → 끝 기록일`. 첫 달(비교할 기록 없음)은 없음.
+ * 전체 자산 월 탭과 주식 월 탭이 같은 함수를 쓴다(5.256 #565 — settlement-view 인라인 식을 옮긴 것, 출력 불변)
+ */
+export function settlementHeroRange(w: SettlementWindow, today: string): string | undefined {
+  if (w.kind === "first_month") return undefined;
+  return w.end === null || w.endDate === today
+    ? `${formatSettlementPoint(w.startDate, w.startLegacy ? w.start?.month : undefined)} → 오늘`
+    : settlementRangeLabel(w);
+}
+
+/** 월 탭 빈 상태 문구 — 전체·주식 월 탭 공용(#565) */
+export const SETTLEMENT_EMPTY_MESSAGE = "아직 기록된 달이 없어요. 앱을 계속 쓰면 다음 달부터 결산이 열려요";
+export const SETTLEMENT_FIRST_MONTH_MESSAGE = "다음 달부터 결산이 열려요";
+
 const monthNum = (month: string) => Number(month.slice(5, 7));
 
 /**

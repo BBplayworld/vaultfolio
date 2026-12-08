@@ -109,12 +109,15 @@ export function indexTxsByStock(txs: readonly Transaction[] | undefined): Map<st
 // 5.209: txsByStock(선택)를 주면 기간 중 사고판 수량을 반영한다 — 시작 수량 = 지금 − 기간 안 매수 + 기간 안 매도(heldQtyAt 코어 공유),
 // 시작 값 = (시작 수량 × 기준 종가 + Σ매수 수량×체결가) × 환율, 끝 값 = (지금 수량 × 최근 종가 + Σ매도 수량×체결가) × 환율.
 // 항목별 대체(지금 식 = main과 같은 값): 기간 안 반영 거래 0건 · 맞추기 덮어씀 · 음수·NaN 역산 · 통화 불일치 · 체결가 이상.
+// 5.256(#565): closedEnd = 닫힌 창(지난달 결산·지난해 결산). base가 '지금'이 아니라 창 끝 종가라, 끝 종가일(base.refDate) 뒤 거래는 창 밖이다 —
+// 끝 수량에서 되돌리고 매수액·매도대금에 넣지 않는다. 끝 종가일 뒤에 산 항목은 창 동안 없던 것이라 뺀다. 기본(false)은 종전과 같은 값.
 export function computePeriodStockValues(
   items: readonly Stock[],
   ref: ProfitRefEntry | null | undefined,
   base: ProfitRefEntry | null | undefined,
   currentRates: { USD: number; JPY: number },
   txsByStock?: ReadonlyMap<string, readonly Transaction[]>,
+  closedEnd = false,
 ): PeriodStockValues | null {
   if (!ref || !base || ref.refPrice === undefined || ref.refDate === undefined || items.length === 0) return null;
   // 같은 묶음(티커·분류)은 통화·분류가 같아 환율 1개
@@ -132,13 +135,14 @@ export function computePeriodStockValues(
   let tradedBuy = false;
   let tradedSell = false;
   for (const st of items) {
+    if (closedEnd && boughtAfterPeriodStart(st, base.refDate)) continue; // 창이 끝난 뒤 산 항목
     totalQty += st.quantity;
     if (boughtAfterPeriodStart(st, ref.refDate)) {
       boughtCost += st.averagePrice * st.quantity;
       hasBoughtItem = true;
       continue;
     }
-    const traded = txsByStock ? tradedValues(st, txsByStock.get(st.id), ref, base) : null;
+    const traded = txsByStock ? tradedValues(st, txsByStock.get(st.id), ref, base, closedEnd) : null;
     if (traded) {
       tradedQty += st.quantity;
       tradedRef += traded.refLocal;
@@ -164,21 +168,32 @@ function tradedValues(
   txs: readonly Transaction[] | undefined,
   ref: ProfitRefEntry,
   base: ProfitRefEntry,
+  closedEnd: boolean,
 ): { refLocal: number; curLocal: number; buyCost: number; sellProceeds: number } | null {
   if (!txs || txs.length === 0 || ref.refDate === undefined) return null;
   const own = txs.filter((t) => t.stockId === st.id && t.reflected);
   const r = reconstructQty(st, own, ref.refDate.slice(0, 10), "after");
   if (r.qtyUsed !== "derived" || r.reverted.length === 0) return null;
+  // 닫힌 창: 끝 수량 = 끝 종가일 시점 수량, 창 안 거래 = (시작 종가일, 끝 종가일]
+  let endQty = st.quantity;
+  let inWindow: readonly Transaction[] = r.reverted;
+  if (closedEnd) {
+    const endCut = base.refDate.slice(0, 10);
+    const e = reconstructQty(st, own, endCut, "after");
+    if (e.qtyUsed !== "derived") return null;
+    endQty = e.qty;
+    inWindow = r.reverted.filter((t) => t.date <= endCut);
+  }
   let buyCost = 0;
   let sellProceeds = 0;
-  for (const t of r.reverted) {
+  for (const t of inWindow) {
     if (t.currency !== st.currency || !Number.isFinite(t.price) || t.price <= 0 || !Number.isFinite(t.quantity)) return null;
     if (t.type === "buy") buyCost += t.quantity * t.price;
     else sellProceeds += t.quantity * t.price;
   }
   return {
     refLocal: r.qty * ref.refPrice + buyCost,
-    curLocal: st.quantity * base.refPrice + sellProceeds,
+    curLocal: endQty * base.refPrice + sellProceeds,
     buyCost,
     sellProceeds,
   };
@@ -253,8 +268,9 @@ export function computePeriodStockProfitTotal(
   return hasAny ? profitSum : null;
 }
 
-// mtd = 이번 달(지난달 마지막 거래일 종가 → 오늘) — 자산 변화 주식 월 탭(#560). monthly(최근 1개월)는 시장과 비교가 쓴다
-export type ProfitPeriod = "daily" | "weekly" | "monthly" | "yearly" | "ytd" | "mtd";
+// mtd = 이번 달(지난달 마지막 거래일 종가 → 오늘, #560) — 5.256부터 주식 월 탭은 asof를 쓰고 mtd는 구 클라이언트용 서버 경로로만 남는다. monthly(최근 1개월)는 시장과 비교가 쓴다
+// asof = 임의 날짜 이하 마지막 종가(5.256 #565) — 자산 변화 주식 탭이 전체 자산 탭과 같은 창(시작일·닫힌 창 끝일)으로 조회한다. 날짜 인자(asOf) 필수
+export type ProfitPeriod = "daily" | "weekly" | "monthly" | "yearly" | "ytd" | "mtd" | "asof";
 
 // 국내·해외 날짜 맞춤(종가 기준) 옵션
 // - sameBusinessDay(같은 거래일, 기본): 국내·해외 모두 해외(foreign) 영업일로 정렬
@@ -344,7 +360,7 @@ export function getDailyClosingRefDate(market: "domestic" | "foreign"): string {
   return getDailyClosingRefDates(market).refDate;
 }
 
-// 이번 달(mtd) 명목 기준일 = KST 지난달 말일(주말이면 금요일) — 서버(profit-dates)·캐시 토큰·화면(profit-chart)이 같은 함수를 쓴다(#560).
+// 이번 달(mtd) 명목 기준일 = KST 지난달 말일(주말이면 금요일) — 서버(profit-dates)·캐시 토큰이 같은 함수를 쓴다(#560).
 // 휴장이면 그 이하 최근 종가(서버 롤백). 해외는 미국 날짜 기준이라, 1일 새벽처럼 미국 말일 장이 아직 안 끝났으면
 // 확정된 최근 미국 종가일로 당긴다(시작·끝 같은 날 = 0원, 컷오프 뒤 말일 종가로 바뀜) — 진행 중 종가가 기준으로 굳지 않게
 export function getMtdRefDate(market: "domestic" | "foreign"): string {
@@ -357,13 +373,40 @@ export function getMtdRefDate(market: "domestic" | "foreign"): string {
   return usRef < monthEnd ? usRef : monthEnd;
 }
 
+// asof 조회 허용 범위(일) — 연 결산(전전년 말 → 전년 말)과 건너뛴 해까지 덮고, 임의 옛 날짜로 캐시 키·외부 호출이 늘지 않게 막는다
+export const ASOF_MAX_DAYS = 1100;
+const ASOF_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+// 서버(라우트 검증)·화면(조회 전 판정)이 같은 함수를 쓴다. 실제 달력 날짜이고 오늘(KST) 이하·ASOF_MAX_DAYS 이내
+export function isAsofDateAllowed(date: string | null | undefined): date is string {
+  if (typeof date !== "string" || !ASOF_DATE_RE.test(date)) return false;
+  const ms = Date.parse(`${date}T00:00:00.000Z`);
+  if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== date) return false;
+  const today = Date.parse(`${todayKstYmd()}T00:00:00.000Z`);
+  return ms <= today && today - ms <= ASOF_MAX_DAYS * 86_400_000;
+}
+
+// asof 실제 조회일 = min(요청일, 그 시장의 최근 확정 종가일) — 서버(라우트)·캐시 토큰·화면이 같은 함수를 쓴다(5.256 #565).
+// 요청일의 장이 아직 안 끝났으면(오늘·해외 컷오프 전) 진행 중 종가가 기준으로 굳지 않게 확정된 날로 당긴다. 휴장·주말은 서버가 그 이하 최근 종가로 롤백.
+// sameBusinessDay면 국내도 해외 확정일을 쓴다(기존 기간 조회 resolveRefDates와 같은 규칙)
+export function getAsofRefDate(date: string, market: "domestic" | "foreign", basis: ProfitBasis = "kstAccessDay"): string {
+  const confirmed = getDailyClosingRefDates(basis === "sameBusinessDay" ? "foreign" : market).refDate;
+  return date < confirmed ? date : confirmed;
+}
+
 // 캐시 키의 기간 경계 토큰(날짜 부분). 캐시 키 생성과 옛 키 정리(prunePeriodProfitCache)가 공유
 export function getProfitCacheToken(
   period: ProfitPeriod,
   basis: ProfitBasis = "kstAccessDay",
+  asOf?: string,
 ): string {
   const nowKST = new Date(Date.now() + 9 * 60 * 60 * 1000);
   const todayStr = nowKST.toISOString().split("T")[0];
+  // asof = 오늘 + 시장별 실제 조회일. 오늘이 맨 앞이라 날짜가 바뀌면 옛 키가 통째로 정리된다(prunePeriodProfitCache, #558과 같은 하루 단위).
+  // 컷오프를 지나 실제 조회일이 바뀌면 다시 받는다(#560 mtd와 같은 이유)
+  if (period === "asof") {
+    const d = asOf ?? todayStr;
+    return `${todayStr}_${getAsofRefDate(d, "domestic", basis)}_${getAsofRefDate(d, "foreign", basis)}`;
+  }
   if (period === "daily") {
     // 국내·해외 컷오프가 독립적(국내 16:00, 해외 06:00/07:00 KST)이므로 두 시장 기준일을 모두 포함
     // → kstAccessDay에서 해외 컷오프만 지나도(국내 16:00 전) 캐시가 무효화되어 해외 종가가 갱신됨
@@ -383,9 +426,10 @@ export function getProfitCacheKey(
   tickers: string,
   period: ProfitPeriod,
   basis: ProfitBasis = "kstAccessDay",
+  asOf?: string,
 ): string {
   const p = `${STORAGE_KEY_PREFIXES.profit}${basis}:`;
-  return `${p}${period}:${getProfitCacheToken(period, basis)}:${tickers}`;
+  return `${p}${period}:${getProfitCacheToken(period, basis, asOf)}:${tickers}`;
 }
 
 // 환율 이력 (날짜별 USD/JPY)
@@ -476,6 +520,8 @@ interface FetchProfitRefOptions {
   onKisUnavailable?: () => void;
   // 429·5xx로 끝내 실패하고 받은 종목이 0일 때 호출(abort·점검·일부 성공 제외) — 스켈레톤 잔존 방지(#170)
   onFailed?: () => void;
+  // period === "asof" 전용 — 이 날짜(YYYY-MM-DD) 이하 마지막 종가. 서버로는 종목코드·날짜·basis만 나간다(5.256 #565)
+  asOf?: string;
 }
 
 // 동일 cacheKey로 진행 중인 호출을 추적 — 두 호출자가 동시에 캐시 miss 시 한쪽만 fetch하고 결과 공유
@@ -501,8 +547,9 @@ export function readCompleteProfitCache(
   tickers: string,
   period: ProfitPeriod,
   basis: ProfitBasis = "kstAccessDay",
+  asOf?: string,
 ): ProfitRefResponse | null {
-  const cacheKey = getProfitCacheKey(tickers, period, basis);
+  const cacheKey = getProfitCacheKey(tickers, period, basis, asOf);
   // 요청한 모든 티커가 키로 존재해야 완전한 캐시 — 점검으로 잘려 일부만 저장된
   // 과거 잔존 캐시를 "완료"로 오인하지 않도록 검증(과거 종가는 불변이라 완전하면 그대로 신뢰)
   // daily는 prevPrice/prevDate(전일 대비용, 선택 필드)가 ref와 별개 하위 작업으로 채워지므로
@@ -532,12 +579,12 @@ export async function fetchProfitRef(
   period: ProfitPeriod,
   options: FetchProfitRefOptions = {},
 ): Promise<ProfitRefResponse> {
-  const { onProgress, onComplete, signal, caller = "unknown", basis = "kstAccessDay", onKisUnavailable, onFailed } = options;
-  const cacheKey = getProfitCacheKey(tickers, period, basis);
+  const { onProgress, onComplete, signal, caller = "unknown", basis = "kstAccessDay", onKisUnavailable, onFailed, asOf } = options;
+  const cacheKey = getProfitCacheKey(tickers, period, basis, asOf);
   if (!signal) {
     console.warn(`[PROFIT][${caller}] signal 미전달 — 이 호출은 abort 불가`);
   }
-  const cached = readCompleteProfitCache(tickers, period, basis);
+  const cached = readCompleteProfitCache(tickers, period, basis, asOf);
   if (cached) {
     onProgress?.(cached);
     onComplete?.(true);
@@ -596,7 +643,7 @@ export async function fetchProfitRef(
       if (signal?.aborted) break;
       const batchTickers = tickerArr.slice(i, i + PROFIT_BATCH_SIZE).join(",");
       try {
-        const url = `/api/finance/profit?tickers=${batchTickers}&period=${period}&basis=${basis}`;
+        const url = `/api/finance/profit?tickers=${batchTickers}&period=${period}&basis=${basis}${period === "asof" && asOf ? `&date=${asOf}` : ""}`;
         let res = await fetch(url, { signal });
         // 토큰 발급 실패 누적 또는 전량 조회 실패로 외부 API 일시 오류 → 콜백 후 추가 배치 중단
         if (res.headers.get("X-KIS-Unavailable") === "1") {

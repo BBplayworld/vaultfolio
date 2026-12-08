@@ -65,9 +65,17 @@ GET /api/finance/crypto?symbols=BTC,ETH,SOL
 기준가(과거 종가) 조회. 기간별 수익 계산용.
 
 ```
-GET /api/finance/profit?tickers=005930,TSLA&period=daily|weekly|monthly|yearly&basis=sameBusinessDay|kstAccessDay
+GET /api/finance/profit?tickers=005930,TSLA&period=daily|weekly|monthly|yearly|ytd|mtd&basis=sameBusinessDay|kstAccessDay
+GET /api/finance/profit?tickers=005930,TSLA&period=asof&date=YYYY-MM-DD&basis=sameBusinessDay|kstAccessDay
 → ProfitRefResponse: Record<ticker, { refPrice, refDate, prevPrice?, prevDate?, chipPair? }>
 ```
+
+**`period=asof`(5.256 #565)** — `date` 이하 마지막 종가 1개(`refPrice`·실제 종가일 `refDate`). 자산 변화 › 주식 탭이 전체 자산 탭과 같은 창(시작일·닫힌 창 끝일)으로 조회한다.
+- `date` 검증(`isAsofDateAllowed`): `YYYY-MM-DD` 실제 날짜·KST 오늘 이하·1100일 이내. 아니면 400(외부 호출 0). 다른 기간에서는 `date`를 읽지 않는다
+- 실제 조회일(`getAsofRefDate`) = min(요청일, 그 시장의 최근 확정 종가일) — 오늘·해외 컷오프 전 요청이 진행 중 종가로 굳지 않게. `sameBusinessDay`면 국내도 해외 확정일. 휴장·주말은 KIS 롤백(그 이전 마지막 거래일)
+- 해외는 ytd와 같이 미수정·수정 종가를 함께 받아 `pickYtdStartPrice`로 고른다(연 시작 종가가 액면분할에 틀어지지 않게). 기준가·요청일 색인 TTL = 다음 자정
+- 받는 질의 인자는 `tickers`·`period`·`basis`·`date`뿐 — 보유 수량·금액은 보내지 않는다(날짜는 전체 자산 탭의 기록일·달력 경계라 보유 정보를 역산할 수 없다)
+- 기존 6개 기간은 구 클라이언트 하위호환으로 그대로 둔다
 
 **`chipPair?`(#4.73 U7, 선택 필드)** — `period=daily&basis=kstAccessDay`에서만. 서버 시각 `getTodayChipSession(market)`이 closed이고 그 종가쌍이 (refDate, prevDate)와 다를 때만 `{ closeDate, closePrice, baseDate, basePrice }`. 두 가격 모두 실제 종가일 = 요청일(롤백 값 금지). 캐시 먼저, 없는 날짜만 KIS(캐시 hit 경로는 이때만 L2·예산·토큰 확인). 실패·예산 초과면 필드만 생략하고 그 응답은 CDN 캐시 헤더 없음. 평일 정상 시각 KIS 추가 호출 0. 날짜 산출은 `profit-dates.ts` `resolveRefDates`(지수 라우트와 공용).
 
@@ -84,7 +92,7 @@ GET /api/finance/profit?tickers=005930,TSLA&period=daily|weekly|monthly|yearly&b
 
 **해외 EXCD 사전 조회:** STOCKS 캐시(`{ticker}-{slot}` 또는 `{ticker}-{effectiveDate}`)에서 market 필드 → NAS/NYS/AMS 매핑 → `fetchOverseasHistoricalPrice(...preferredExcd)`에 전달. EXCD 미상이면 NAS→NYS→AMS 순 fallback.
 
-**클라이언트 캐시:** `profit-utils.ts` → `secretasset_profit:{basis}:{period}:{date}:{tickers}` (localStorage) — `{date}` = daily `{국내}_{해외}` 기준일, 그 밖(weekly·monthly·yearly·ytd)은 KST 오늘(5.254 #558)
+**클라이언트 캐시:** `profit-utils.ts` → `secretasset_profit:{basis}:{period}:{date}:{tickers}` (localStorage) — `{date}` = daily `{국내}_{해외}` 기준일, 그 밖(weekly·monthly·yearly·ytd)은 KST 오늘(5.254 #558), mtd `{오늘}_{해외 기준일}`, asof `{오늘}_{국내 조회일}_{해외 조회일}`(5.256 — 정리는 `{오늘}_` 접두 판정)
 - daily 키 date: sameBusinessDay=foreign refDate / kstAccessDay=domestic refDate (basis별 분리)
 - 캐시 miss 시 BATCH_SIZE=3, BATCH_DELAY_MS=1000 배치 호출
 - 같은 cacheKey 동시 요청은 `inFlightFetches` Map으로 dedup

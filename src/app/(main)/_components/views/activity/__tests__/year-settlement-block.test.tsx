@@ -136,17 +136,19 @@ describe("첫 해(S4) — Hero와 블록이 같은 시작점(AC-8)", () => {
   });
   it("Hero는 블록 모델의 시작값·끝값을 그대로 쓰고 `작년 말 순자산 넣기` 링크를 note로 유지한다", () => {
     const src = readFileSync("src/app/(main)/_components/views/activity/net-asset-chart.tsx", "utf8");
-    expect(src).toContain("heroStart = firstYear.heroStart;");
-    expect(src).toContain("heroEnd = firstYear.target.end.netAsset;");
+    // 5.256(#565): 연 Hero 분기는 use-year-hero.ts(resolveYearHero)로 옮겼다 — 전체·주식 연 탭 공용
+    const hero = readFileSync("src/app/(main)/_components/views/activity/use-year-hero.ts", "utf8");
+    expect(hero).toContain("heroStart = firstYear.heroStart;");
+    expect(hero).toContain("heroEnd = firstYear.target.end.netAsset;");
     expect(src).toMatch(/data-testid="year-first-note"[\s\S]{0,120}<YearlyAddLink \/>/);
-    expect(src).toContain("heroTitle = `${firstYear.target.year}년`;"); // 5.191 이름 = 그 해 + 진행 중 + `10/31 → 오늘`
+    expect(hero).toContain("heroTitle = `${firstYear.target.year}년`;"); // 5.191 이름 = 그 해 + 진행 중 + `10/31 → 오늘`
   });
 });
 
 describe("1월 초(S6·S7) — Hero 상태와 무관하게 직전 해 블록", () => {
   it("닫힌 결산 모델이 있으면 새해 블록·첫 해 블록보다 먼저 쓴다(새해 원인 블록은 1/11부터)", () => {
     const src = readFileSync("src/app/(main)/_components/views/activity/net-asset-chart.tsx", "utf8");
-    expect(src).toContain("const yearModel = closedModel ?? firstYear ??");
+    expect(readFileSync("src/app/(main)/_components/views/activity/use-year-hero.ts", "utf8")).toContain("const yearModel = closedModel ?? firstYear ??");
     expect(src).not.toContain('scope="year"');
   });
   it("1/10까지 2026년 값, 1/11부터는 닫힌 결산이 아니다", () => {
