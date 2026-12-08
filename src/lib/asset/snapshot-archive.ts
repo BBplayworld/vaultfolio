@@ -16,11 +16,19 @@ export function readDailyArchive(): DailyArchive {
   }
 }
 
-export function writeDailyArchive(archive: DailyArchive): void {
-  if (typeof window === "undefined") return;
+/** 저장소 쓰기 함수 — 호출부가 용량 부족 때 보관을 줄여 다시 쓰는 함수(asset-storage.setItemRelievingArchive)를 넘길 수 있다(순환 import 없이 주입) */
+export type ArchiveWriter = (key: string, value: string) => void;
+const plainWrite: ArchiveWriter = (key, value) => localStorage.setItem(key, value);
+
+/** 장기 아카이브 쓰기 — 성공 여부를 돌려준다(#551: 실패를 삼키면 호출부가 옮긴 행을 지워 기록이 사라진다) */
+export function writeDailyArchive(archive: DailyArchive, write: ArchiveWriter = plainWrite): boolean {
+  if (typeof window === "undefined") return false;
   try {
-    localStorage.setItem(STORAGE_KEYS.dailyArchive, JSON.stringify(archive));
-  } catch { /* 저장 실패 무시 */ }
+    write(STORAGE_KEYS.dailyArchive, JSON.stringify(archive));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // 두 아카이브 병합 (로컬 ∪ 수신) — 동일 월·동일 일은 base 우선 유지.
@@ -52,8 +60,10 @@ export function mergeDailyArchives(base: DailyArchive, incoming: DailyArchive): 
 
 // 롤링 삭제 대상 스냅샷을 아카이브로 이관 (월별 upsert, 중복 호출에도 동일 결과)
 // 일요일 기록은 저장 규칙상 존재하지 않지만 방어적으로 제외
-export function archiveDailySnapshots(expired: DailyAssetSnapshot[]): void {
-  if (typeof window === "undefined" || expired.length === 0) return;
+// 반환: 이관 대상이 모두 아카이브에 있으면 true(쓸 것이 없던 경우 포함), 쓰기 실패면 false — 호출부는 false일 때 행을 지우지 않는다(#551)
+export function archiveDailySnapshots(expired: DailyAssetSnapshot[], write: ArchiveWriter = plainWrite): boolean {
+  if (typeof window === "undefined") return false;
+  if (expired.length === 0) return true;
   const archive = readDailyArchive();
   let changed = false;
   for (const s of expired) {
@@ -77,7 +87,16 @@ export function archiveDailySnapshots(expired: DailyAssetSnapshot[]): void {
     archive[month] = entry;
     changed = true;
   }
-  if (changed) writeDailyArchive(archive);
+  return changed ? writeDailyArchive(archive, write) : true;
+}
+
+/**
+ * 30일 롤링(#551) — cutoff 앞 행을 장기 아카이브로 옮기고 일별에 남길 행을 돌려준다.
+ * 이관 쓰기가 실패하면 밀려난 행도 그대로 남긴다(대체 위치 쓰기 성공 뒤에만 지운다). 다음 저장 때 다시 시도한다(이관은 중복 호출해도 같은 결과).
+ */
+export function archiveExpiredDaily<T extends DailyAssetSnapshot>(all: T[], cutoffStr: string, write: ArchiveWriter = plainWrite): T[] {
+  const moved = archiveDailySnapshots(all.filter((s) => s.date < cutoffStr), write);
+  return moved ? all.filter((s) => s.date >= cutoffStr) : all;
 }
 
 // 아카이브에 기록된 날짜 목록 (YYYY-MM-DD, 오름차순) — 기록 스트릭 장기 계산용

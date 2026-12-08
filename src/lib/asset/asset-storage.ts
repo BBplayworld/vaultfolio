@@ -4,7 +4,7 @@ import { encryptShare, decryptShare } from "@/lib/asset/share-crypto";
 import { z } from "zod";
 import { kstTodayString } from "@/lib/asset/import-inherit";
 import { AssetData, assetDataSchema, physicalAssetSchema, PHYSICAL_ASSET_TYPES, type PhysicalAsset, AssetSnapshots, DailyArchive, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
-import { readDailyArchive, writeDailyArchive, mergeDailyArchives, archiveDailySnapshots } from "@/lib/asset/snapshot-archive";
+import { readDailyArchive, writeDailyArchive, mergeDailyArchives, archiveDailySnapshots, listArchivedDates } from "@/lib/asset/snapshot-archive";
 import { markBackedUp } from "@/lib/asset/backup-status";
 import { transactionSchema } from "@/types/transaction";
 import LZString from "lz-string";
@@ -779,23 +779,55 @@ export function setItemRelievingArchive(key: string, value: string): void {
   } catch (error) {
     if (key === STORAGE_KEYS.assetDataArchive) throw error;
     let entries = readArchive();
-    if (entries.length === 0) throw error;
     // 줄이는 순서는 보관 정책과 같다 — 이전 일상 보관 → 오래된 위험 보관, 가장 최근 위험 보관 1건은 마지막까지 유지. 그래도 안 되면 보관 키를 비운다(정상 저장 우선, spec)
+    // 단 교체 작업 중(#551)에는 그 작업이 만든 교체 직전 보관본을 빼지도, 보관 키를 비우지도 않는다 — reliefStep 참조
     for (;;) {
-      const shrunk = shrinkArchive(entries, false);
+      const shrunk = reliefStep(entries);
+      if (shrunk === null) break;
       try {
-        if (!shrunk) localStorage.removeItem(STORAGE_KEYS.assetDataArchive);
+        if (shrunk.length === 0) localStorage.removeItem(STORAGE_KEYS.assetDataArchive);
         else localStorage.setItem(STORAGE_KEYS.assetDataArchive, JSON.stringify({ v: 1, entries: shrunk }));
       } catch { /* 줄이기 실패 — 다음 단계로 */ }
       try {
         localStorage.setItem(key, value);
         return;
       } catch { /* 더 줄인다 */ }
-      if (!shrunk) break;
       entries = shrunk;
     }
     throw error;
   }
+}
+
+// 교체 작업(pull·가져오기·보관본 복원)이 진행되는 동기 구간 동안, 그 작업이 만든 교체 직전 risk 보관본의 at(#551, C219).
+// 이 보관본은 교체로 사라지는 항목의 유일한 사본이라, 같은 작업의 쓰기가 용량을 비우려고 지우면 안 된다. 구간 밖에서는 null(현행 '정상 저장 우선').
+let protectedArchiveAt: string | null = null;
+
+/** 용량 부족 때 보관을 한 칸 줄인 목록. 다 비웠으면 [], 더 줄일 수 없으면 null */
+function reliefStep(entries: ArchiveEntry[]): ArchiveEntry[] | null {
+  if (entries.length === 0) return null;
+  const keep = protectedArchiveAt === null ? undefined : entries.find((e) => e.at === protectedArchiveAt);
+  if (!keep) return shrinkArchive(entries, false) ?? [];
+  // 보호 중 — 보호 항목을 뺀 나머지에서만: 이전 일상 보관 → 오래된 위험 보관 순. 나머지가 없으면 더 줄이지 않는다
+  const drop = entries.find((e) => e !== keep && kindOf(e) === "routine") ?? entries.find((e) => e !== keep);
+  return drop ? entries.filter((e) => e !== drop) : null;
+}
+
+/** 방금 만든 교체 직전 보관본의 at — 최신 항목이 raw와 같은 원문이고 risk일 때만(일상 보관은 고유 데이터가 없어 보호하지 않는다). 없으면 null */
+function replaceArchiveAtFor(raw: LocalRaw): string | null {
+  const list = readArchive();
+  const last = list[list.length - 1];
+  return last && kindOf(last) === "risk" && last.main === raw.main && last.physical === raw.physical ? last.at : null;
+}
+
+/** 교체 전 원문으로 되돌린다(pull·가져오기 실패 종료용, #551) — 본 키·실물·사용자 기록 키. 원문에 없던 키는 지운다 */
+function revertToRaw(raw: LocalRaw): void {
+  const put = (k: string, v: string | null | undefined) => {
+    try { if (v) setItemRelievingArchive(k, v); else localStorage.removeItem(k); } catch { /* 되돌리기도 실패하면 보관본(롤링 보관 키)이 남아 있다 */ }
+  };
+  for (const k of ARCHIVED_EXTRA_KEYS) put(k, raw.extras[k]);
+  put(STORAGE_KEYS.physicalAssets, raw.physical);
+  put(STORAGE_KEYS.assetData, raw.main);
+  markMainSeen();
 }
 
 /** 보관된 원문(최근 → 과거 순) — 복원 화면·테스트용 */
@@ -880,6 +912,7 @@ export function restoreArchivedEntry(at: string): RestoreResult {
     if (rawDownloadedFor !== rawFingerprint(raw)) return { ok: false, reason: "preserve-failed" };
   }
 
+  protectedArchiveAt = backup?.at ?? null; // 방금 더한 '지금 상태' 보관본은 이 복원의 쓰기가 줄이지 않는다(#551)
   try {
     // 실물: 분리 키 먼저 → 본 키(실패하면 본 키는 그대로인 순서 유지)
     if (entry.physical) setItemRelievingArchive(STORAGE_KEYS.physicalAssets, entry.physical);
@@ -893,17 +926,44 @@ export function restoreArchivedEntry(at: string): RestoreResult {
       else localStorage.removeItem(k);
     }
     restoreSnapshots(raw, extras);
+    // 복원 결과를 확인한 뒤에만 성공으로 끝낸다 — 어긋나면 아래에서 원래 상태와 보관 목록(고른 보관본 포함)을 되돌린다(#551)
+    if (!restoredAsExpected(entry, raw)) throw new Error("복원 결과가 보관본과 달라요");
     markMainSeen();
     return { ok: true, backupAt: backup?.at ?? null };
   } catch {
+    let reverted = false;
     try {
       if (raw.physical) localStorage.setItem(STORAGE_KEYS.physicalAssets, raw.physical); else localStorage.removeItem(STORAGE_KEYS.physicalAssets);
       if (raw.main) setMainKeyRaw(raw.main);
       for (const k of ARCHIVED_EXTRA_KEYS) { if (raw.extras[k] !== undefined) localStorage.setItem(k, raw.extras[k]); else if (k !== STORAGE_KEYS.shareOwnerId) localStorage.removeItem(k); }
+      reverted = true;
     } catch { /* 되돌리기도 실패하면 보관 목록에 지금 상태가 남아 있다 */ }
-    try { writeArchive(list); } catch { /* 최선 노력 */ }
+    // 되돌렸으면 보관 목록도 원래대로. 되돌리지 못했으면 '지금 상태' 보관본을 지우지 않고 고른 보관본만 다시 더한다(둘 다 남긴다, #551)
+    try { writeArchive(reverted || !backup ? list : [...list, backup]); } catch { /* 최선 노력 */ }
     return { ok: false, reason: "write-failed" };
+  } finally {
+    protectedArchiveAt = null;
   }
+}
+
+/** 복원 결과 확인 — 본 키·실물이 보관본 원문과 같고, 보관본·복원 전의 일별 행이 모두 일별 또는 장기 아카이브에 있다 */
+function restoredAsExpected(entry: ArchiveEntry, before: LocalRaw): boolean {
+  if (localStorage.getItem(STORAGE_KEYS.assetData) !== entry.main) return false;
+  if ((localStorage.getItem(STORAGE_KEYS.physicalAssets) || null) !== (entry.physical || null)) return false;
+  const archivedDaily = entry.extras?.[STORAGE_KEYS.dailySnapshots];
+  if (!archivedDaily) return true; // 보관본에 일별이 없으면 스냅샷은 손대지 않았다
+  const datesOf = (v: string | null | undefined): string[] => {
+    if (!v) return [];
+    try { const p = JSON.parse(v); return Array.isArray(p) ? p.map((s) => (s as { date?: unknown } | null)?.date).filter((d): d is string => typeof d === "string") : []; } catch { return []; }
+  };
+  const norm = (d: string) => `${d.substring(0, 7)}-${String(parseInt(d.substring(8), 10)).padStart(2, "0")}`; // 아카이브 날짜 표기와 같은 꼴
+  const present = new Set([...datesOf(localStorage.getItem(STORAGE_KEYS.dailySnapshots)).map(norm), ...listArchivedDates()]);
+  for (const d of [...datesOf(archivedDaily), ...datesOf(before.extras[STORAGE_KEYS.dailySnapshots])]) {
+    // 이관 규칙상 아카이브에 넣지 않는 행(일요일·날짜 꼴이 아닌 행)은 대상이 아니다
+    if (new Date(`${d}T00:00:00Z`).getUTCDay() === 0 || !Number.isFinite(parseInt(d.substring(8), 10))) continue;
+    if (!present.has(norm(d))) return false;
+  }
+  return true;
 }
 
 /** 스냅샷 3종 병합 복원 — 같은 날짜·달은 보관본 값, 보관본에 없는 날짜·달은 현재 값을 유지한다(손실 행 0) */
@@ -915,7 +975,8 @@ function restoreSnapshots(current: LocalRaw, archived: Record<string, string>): 
   if (archived[STORAGE_KEYS.dailySnapshots]) {
     const { merged, expired } = mergeDailySnapshots(parseArr(current.extras[STORAGE_KEYS.dailySnapshots]), parseArr(archived[STORAGE_KEYS.dailySnapshots]));
     localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(merged));
-    if (expired.length > 0) archiveDailySnapshots(expired);
+    // 이관 쓰기 실패는 삼키지 않는다 — 호출부(restoreArchivedEntry)가 원래 상태로 되돌리고 write-failed로 끝낸다(#551)
+    if (!archiveDailySnapshots(expired, setItemRelievingArchive)) throw new Error("장기 아카이브 쓰기 실패");
   }
   if (archived[STORAGE_KEYS.monthlySnapshots]) {
     const currentMonth = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 7);
@@ -926,7 +987,7 @@ function restoreSnapshots(current: LocalRaw, archived: Record<string, string>): 
     try { const p = JSON.parse(archived[STORAGE_KEYS.dailyArchive]); if (p && typeof p === "object") base = p; } catch { /* 손상분 무시 */ }
     // 병합 상대는 복원 전 원문이 아니라 지금 저장된 아카이브 — 위에서 방금 옮긴 30일 밖 행을 덮어쓰지 않는다(#553)
     const merged = mergeDailyArchives(base, readDailyArchive()); // base(보관본) 우선
-    if (Object.keys(merged).length > 0) writeDailyArchive(merged);
+    if (Object.keys(merged).length > 0 && !writeDailyArchive(merged, setItemRelievingArchive)) throw new Error("장기 아카이브 쓰기 실패");
   }
 }
 
@@ -1031,7 +1092,7 @@ export function shouldSkipSnapshotWrites(): boolean {
 let emptyPushAllowed = false;
 export function allowEmptyPush(): void { emptyPushAllowed = true; }
 /** 테스트 전용 */
-export function __resetStorageGuardsForTest(): void { emptyPushAllowed = false; rawDownloadedFor = null; archiveNotified.clear(); archiveEventQueue = []; archiveListener = null; }
+export function __resetStorageGuardsForTest(): void { emptyPushAllowed = false; rawDownloadedFor = null; protectedArchiveAt = null; archiveNotified.clear(); archiveEventQueue = []; archiveListener = null; }
 
 /** "모든 데이터 삭제"에서 보관본 키(본 키 복사·롤링 보관)를 함께 지운다(이 키들은 clearAssetData의 접두 삭제 밖) */
 export function clearAssetDataUnreadableCopy(): void {
@@ -1055,7 +1116,16 @@ export function pushBlockReason(syncedIds: ReadonlySet<string> | null): "unreada
   return null;
 }
 
-export function applyImportedPayload(
+type ApplyImportedOptions = Parameters<typeof applyImportedPayloadUnguarded>[1];
+export function applyImportedPayload(parsed: unknown, opts?: ApplyImportedOptions): ReturnType<typeof applyImportedPayloadUnguarded> {
+  try {
+    return applyImportedPayloadUnguarded(parsed, opts);
+  } finally {
+    protectedArchiveAt = null; // 교체 구간이 끝나면(성공·실패 모두) 보관본 보호를 푼다(#551)
+  }
+}
+
+function applyImportedPayloadUnguarded(
   parsed: unknown,
   { keepLocalSnapshots = false, syncedIds, mergeStockLabels = false, confirmWipe = false, riskArchive = false, reason }: { keepLocalSnapshots?: boolean; syncedIds?: Set<string> | null; mergeStockLabels?: boolean; confirmWipe?: boolean; riskArchive?: boolean; reason?: ArchiveReason } = {},
 ): { assetData: AssetData; snapshotRestored: boolean; mergedAdditions: boolean; remoteIds: string[]; physicalKept: boolean; stockLabelsRepush: boolean; cashTxTagsRepush: boolean } {
@@ -1142,18 +1212,19 @@ export function applyImportedPayload(
 
   // 3단계: 모든 검증 통과 → 기존 데이터 전체 삭제 (동기 완료)
   const rawBeforeClear = collectLocalRaw();
+  // 이 교체가 방금 만든 교체 직전 risk 보관본은 아래 쓰기들이 용량을 비우려고 지우지 않는다(#551, C219). 일상 보관·이전 보관본은 줄여 쓴다
+  // 보호 표지는 바깥 applyImportedPayload의 finally가 푼다
+  protectedArchiveAt = riskyReplace ? replaceArchiveAtFor(rawBeforeClear) : null;
   clearAssetData();
 
   // 4단계: 새 데이터 저장 — 수신 보류 원문(+pull이면 병합된 로컬 보류)을 clear 전에 들고 있다가 저장 때 다시 붙인다
   // 저장이 실패하면(용량 등) 지운 로컬 원문을 되돌려 놓고 중단한다 — clear 뒤 저장 실패로 로컬이 비는 경로 0(동기화 중단·부분 쓰기 진단 ②)
-  if (!saveAssetData(validated, { pending: pendingToKeep })) {
-    try {
-      if (rawBeforeClear.main) setMainKeyRaw(rawBeforeClear.main);
-      if (rawBeforeClear.physical) localStorage.setItem(STORAGE_KEYS.physicalAssets, rawBeforeClear.physical);
-      for (const [k, v] of Object.entries(rawBeforeClear.extras)) localStorage.setItem(k, v);
-    } catch { /* 되돌리기도 실패하면 보관본(롤링 보관 키)이 남아 있다 */ }
+  // 스냅샷 쓰기 실패도 같다(#551) — 일부만 쓰인 채 ok로 끝내지 않는다. 호출부는 기존 실패 표시(pull 실패·가져오기 실패)를 그대로 쓴다
+  const failReplace = (): never => {
+    revertToRaw(rawBeforeClear);
     throw new Error("저장 공간이 부족해 반영하지 못했어요");
-  }
+  };
+  if (!saveAssetData(validated, { pending: pendingToKeep })) failReplace();
   // 종가 기준 옵션 복원 (clearAssetData 이후이므로 여기서 기록)
   if (p.profitBasis === "kstAccessDay" || p.profitBasis === "sameBusinessDay") {
     setProfitBasis(p.profitBasis as ProfitBasis);
@@ -1165,6 +1236,10 @@ export function applyImportedPayload(
   }
   let snapshotRestored = false;
   let expiredDaily: DailyAssetSnapshot[] = [];
+  // 쓸 값을 먼저 만든다(계산 실패는 현행대로 그 종류만 건너뜀) → 일별·월별·아카이브를 각각 쓴다.
+  // 용량 부족이면 보관을 줄여 다시 쓰고(setItemRelievingArchive), 그래도 못 쓰면 교체 전 원문으로 되돌린 뒤 실패로 끝낸다(#551)
+  let dailyJson: string | null = null;
+  let monthlyJson: string | null = null;
   try {
     // 수신분이 있으면 교체, 없으면(빈 배열 포함) 로컬분을 되돌려 쓴다.
     // `[]`도 truthy이므로 반드시 length로 판정해야 폴백이 우회되지 않는다.
@@ -1173,27 +1248,33 @@ export function applyImportedPayload(
       let localParsed: unknown[] = [];
       try { const v = JSON.parse(localDaily); if (Array.isArray(v)) localParsed = v; } catch { /* 손상분은 무시 */ }
       const { merged, expired } = mergeDailySnapshots(localParsed, dailySnapshot);
-      localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(merged));
+      dailyJson = JSON.stringify(merged);
       expiredDaily = expired;
-    } else if (dailySnapshot?.length) localStorage.setItem(STORAGE_KEYS.dailySnapshots, JSON.stringify(dailySnapshot));
-    else if (localDaily) localStorage.setItem(STORAGE_KEYS.dailySnapshots, localDaily);
+    } else if (dailySnapshot?.length) dailyJson = JSON.stringify(dailySnapshot);
+    else if (localDaily) dailyJson = localDaily;
+  } catch { /* 일별 계산 실패는 무시 */ }
+  try {
     if (monthlySnapshot?.length && localMonthly) {
       // pull: 월 단위 병합(로컬 전용 달 보존) — keepLocalSnapshots일 때만 localMonthly가 있다
       let localParsed: unknown[] = [];
       try { const v = JSON.parse(localMonthly); if (Array.isArray(v)) localParsed = v; } catch { /* 손상분은 무시 */ }
       const currentMonth = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 7);
-      localStorage.setItem(STORAGE_KEYS.monthlySnapshots, JSON.stringify(mergeMonthlySnapshots(localParsed, monthlySnapshot, currentMonth)));
-    } else if (monthlySnapshot?.length) localStorage.setItem(STORAGE_KEYS.monthlySnapshots, JSON.stringify(monthlySnapshot));
-    else if (localMonthly) localStorage.setItem(STORAGE_KEYS.monthlySnapshots, localMonthly);
-    snapshotRestored = !!(dailySnapshot?.length || monthlySnapshot?.length);
-  } catch {
-    // 스냅샷 복원 실패는 무시
-  }
+      monthlyJson = JSON.stringify(mergeMonthlySnapshots(localParsed, monthlySnapshot, currentMonth));
+    } else if (monthlySnapshot?.length) monthlyJson = JSON.stringify(monthlySnapshot);
+    else if (localMonthly) monthlyJson = localMonthly;
+  } catch { /* 월별 계산 실패는 무시 */ }
+  const writeRecord = (key: string, json: string | null): boolean => {
+    if (json === null) return true;
+    try { setItemRelievingArchive(key, json); return true; } catch { return false; }
+  };
+  if (!writeRecord(STORAGE_KEYS.dailySnapshots, dailyJson)) failReplace();
+  if (!writeRecord(STORAGE_KEYS.monthlySnapshots, monthlyJson)) failReplace();
+  snapshotRestored = !!(dailySnapshot?.length || monthlySnapshot?.length);
   // 장기 아카이브 복원 — clearAssetData가 지운 로컬분과 수신분 merge
   const mergedArchive = mergeDailyArchives(localArchive, incomingArchive ?? {});
-  if (Object.keys(mergedArchive).length > 0) writeDailyArchive(mergedArchive);
-  // 병합 보관 한도에서 밀려난 일별 행은 저장 경로와 같이 장기 아카이브로 이관(idempotent)
-  if (expiredDaily.length > 0) archiveDailySnapshots(expiredDaily);
+  if (Object.keys(mergedArchive).length > 0 && !writeDailyArchive(mergedArchive, setItemRelievingArchive)) failReplace();
+  // 병합 보관 한도에서 밀려난 일별 행은 저장 경로와 같이 장기 아카이브로 이관(idempotent) — 지금 저장된 아카이브에 더한다(C226)
+  if (!archiveDailySnapshots(expiredDaily, setItemRelievingArchive)) failReplace();
 
   // 수신 payload에 실물 키가 없는데(구 백업·구버전 기기) 로컬 실물이 남아 있으면 true — 가져오기 UI가 토스트 1줄을 띄운다
   const physicalKept = validated.physicalAssets === undefined && (readPhysicalAssets()?.length ?? 0) > 0;

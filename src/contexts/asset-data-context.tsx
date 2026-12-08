@@ -4,7 +4,7 @@ import { SHARE_UNDO_TOAST_ID, STALE_EXEMPT_TOAST_IDS, hasActionToast } from "@/l
 import { isValidFxRate, isValidExchangeResponse } from "@/lib/finance/fx-guard";
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { AssetData, RealEstate, PhysicalAsset, Stock, Crypto, Cash, Loan, YearlyNetAsset, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot, AssetSnapshots, SnapshotGrade, Transaction, CashTransaction, LoanTransaction, CryptoTransaction } from "@/types/asset";
-import { archiveDailySnapshots } from "@/lib/asset/snapshot-archive";
+import { archiveExpiredDaily } from "@/lib/asset/snapshot-archive";
 import { getAssetData, hasAnyAssets, clearPhysicalAssets, saveAssetData, allowEmptyPush, collectAssetIds, shouldSkipSnapshotWrites, preserveLocalRawBeforeReplace, readArchivedRaw, setItemRelievingArchive, markMainSeen, STORAGE_KEYS, migrateStorageKeys, parseShareToken } from "@/lib/asset/asset-storage";
 import { clearCashTxTags, putDividendTag, removeCashTxTags, type CashTxDividendInput } from "@/lib/asset/cash-tx-tags";
 import { skipAllTutorialSteps } from "@/lib/local-storage";
@@ -870,14 +870,15 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       const cutoffStr = cutoff.toISOString().split("T")[0];
 
       // 30일 롤링에서 밀려나는 기록은 삭제 전 장기 아카이브로 이관 (idempotent)
-      archiveDailySnapshots(allDaily.filter(s => s.date < cutoffStr));
+      // 이관 쓰기가 실패하면(용량 부족) 밀려난 행을 일별에 그대로 남긴다 — 다음 저장 때 다시 이관(#551)
+      const keptDaily = archiveExpiredDaily(allDaily, cutoffStr, setItemRelievingArchive);
 
       // 오늘 항목을 통째로 교체하므로, 뷰가 써넣은 성적표(grade)는 보존해 넘긴다
       const prevToday = allDaily.find(s => s.date === todayStr);
 
       // 평일(월~토) 기록
       if (!isSunday) {
-        const filteredDaily = allDaily.filter(s => s.date >= cutoffStr && s.date !== todayStr);
+        const filteredDaily = keptDaily.filter(s => s.date !== todayStr);
         filteredDaily.push({
           date: todayStr,
           netAsset,
@@ -896,7 +897,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
         const saturdayStr = prevDateStr(todayStr);
         const prevSaturday = allDaily.find(s => s.date === saturdayStr);
 
-        const filteredDaily = allDaily.filter(s => s.date >= cutoffStr && s.date !== saturdayStr);
+        const filteredDaily = keptDaily.filter(s => s.date !== saturdayStr);
         filteredDaily.push({
           date: saturdayStr,
           netAsset,
