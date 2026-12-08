@@ -195,9 +195,18 @@ describe("C16 정적 점검 — 렌더·effect에서 편집 신호·assetData �
   it("재계산 경로는 setAssetData·saveAssetData·notifyAssetUserEdit·fetch를 쓰지 않는다", () => {
     const a = src.indexOf("export function refreshTodayDailyRow");
     const b = src.indexOf("export function createEditDebouncer");
-    const body = src.slice(a, src.indexOf("// 토스트가 일정 시간"));
-    expect(a).toBeGreaterThan(0); expect(b).toBeGreaterThan(a);
+    // 5.253(#550): 같은 구간 뒤에 월 행 재계산 함수가 들어와, 일별 재계산 검사 구간을 그 앞까지로 좁혔다(검사 단어는 그대로)
+    const c = src.indexOf("export function refreshCurrentMonthRow");
+    const body = src.slice(a, c);
+    expect(a).toBeGreaterThan(0); expect(b).toBeGreaterThan(a); expect(c).toBeGreaterThan(b);
     for (const w of ["setAssetData", "saveAssetData", "notifyAssetUserEdit", "fetch(", "monthlySnapshots", "lastVisitDate"]) expect(body.includes(w)).toBe(false);
+  });
+  it("#550 월 행·연도 항목 계산 함수도 setAssetData·saveAssetData·notifyAssetUserEdit·fetch·lastVisitDate·일별 키를 쓰지 않는다", () => {
+    const c = src.indexOf("export function refreshCurrentMonthRow");
+    const body = src.slice(c, src.indexOf("// 토스트가 일정 시간"));
+    expect(c).toBeGreaterThan(0);
+    for (const w of ["withCurrentYearAuto", "refreshAfterEdit"]) expect(body.includes(`export function ${w}`)).toBe(true);
+    for (const w of ["setAssetData", "saveAssetData", "notifyAssetUserEdit", "fetch(", "lastVisitDate", "dailySnapshots", "archiveExpiredDaily", "pruneMonthlySnapshots"]) expect(body.includes(w)).toBe(false);
   });
   it("S6·S7 열기·pull·복원(initAndSync·refreshData) 직후 재계산 표지를 비운다 — 원격 행을 덮어쓰지 않음", () => {
     expect(src.match(/lastSnapshotRef\.current = null/g)?.length).toBe(2);

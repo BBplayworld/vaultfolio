@@ -162,6 +162,50 @@ export function tryRefreshTodayRow(o: {
   return refreshTodayDailyRow(o.data, o.rates, o.last.refMap, o.todayStr);
 }
 
+// 편집 직후 이번 달 월 행 1줄만 다시 계산해 쓴다(#550) — 말일에 고친 값이 다음 달·다음 해 결산 끝값으로 남게 한다.
+// 이번 달 행이 없으면 만들지 않는다(정본은 진입 저장). 행 모양은 진입 저장과 같다(netAsset·financialAsset·enrich·date, grade 보존).
+// 30일 롤링·13개월 정리·네트워크는 건드리지 않는다. 어떤 예외든 기존 행을 그대로 둔다. 쓴 순자산 또는 null 반환.
+export function refreshCurrentMonthRow(
+  data: AssetData,
+  rates: { USD: number; JPY: number },
+  refMap: ProfitRefResponse,
+  todayStr: string,
+): number | null {
+  try {
+    if (shouldSkipSnapshotWrites()) return null;
+    const raw = localStorage.getItem(STORAGE_KEYS.monthlySnapshots);
+    if (!raw) return null;
+    const all: MonthlyAssetSnapshot[] = JSON.parse(raw);
+    if (!Array.isArray(all)) return null;
+    const month = todayStr.substring(0, 7);
+    const idx = all.findIndex(s => s.month === month);
+    if (idx < 0) return null;
+    const prev = all[idx];
+    const { netAsset, financialAsset, enrich } = computeSnapshotRow(data, rates, refMap);
+    const row: MonthlyAssetSnapshot = { month, netAsset, financialAsset, ...enrich, date: todayStr, ...(prev.grade ? { grade: prev.grade } : {}) };
+    setItemRelievingArchive(STORAGE_KEYS.monthlySnapshots, JSON.stringify(all.map((s, i) => (i === idx ? row : s))));
+    return netAsset;
+  } catch (e) {
+    console.error("[Snapshot] 이번 달 행 재계산 실패", e);
+    return null;
+  }
+}
+
+// 올해 년도별 항목이 '자동'이고 값이 다를 때만 순자산을 바꾼 새 배열(#550). 수동 정정·항목 없음·같은 값이면 null(저장 0)
+export function withCurrentYearAuto(yearly: YearlyNetAsset[], year: number, netAsset: number): YearlyNetAsset[] | null {
+  const cur = yearly.find(y => y.year === year);
+  if (!cur || cur.note !== "자동" || cur.netAsset === netAsset) return null;
+  return yearly.map(y => (y.year === year ? { ...y, netAsset } : y));
+}
+
+// 편집 디바운스 1회의 기록 갱신(#252·#550) — 오늘 일별 행이 갱신됐을 때만 이번 달 월 행을 쓴다(같은 차단 조건: 같은 날·평일·잠금/체험/preview 아님).
+// monthNetAsset이 null이 아니면 호출부가 올해 '자동' 항목을 맞춘다
+export function refreshAfterEdit(o: Parameters<typeof tryRefreshTodayRow>[0]): { daily: boolean; monthNetAsset: number | null } {
+  const daily = tryRefreshTodayRow(o);
+  if (!daily || !o.last) return { daily, monthNetAsset: null };
+  return { daily, monthNetAsset: refreshCurrentMonthRow(o.data, o.rates, o.last.refMap, o.todayStr) };
+}
+
 // 토스트가 일정 시간 이상 노출 중일 경우 자동으로 닫히도록 타임스탬프 추적
 let lastToastAt = 0;
 const TOAST_STALE_MS = 4_000;
@@ -1114,19 +1158,36 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     return onPageResume(() => { trigger().catch((e) => console.error(e)); });
   }, [isDataLoaded, resumePriceSync]);
 
-  // 사용자 편집 → 오늘 일별 행 1줄 재계산(#252). 연속 편집은 묶어 1회(동기화 push 디바운스 2.5초보다 짧게 — 같은 push에 실림).
+  // 사용자 편집 → 오늘 일별 행 1줄 재계산(#252) + 이번 달 월 행·올해 '자동' 년도별 항목(#550).
+  // 연속 편집은 묶어 1회(동기화 push 디바운스 2.5초보다 짧게 — 같은 push에 실림).
   // 계산은 getAssetData() 최신본(편집 직후 저장 완료)을 쓴다. 조건 판정은 tryRefreshTodayRow 참조
   useEffect(() => {
     const debouncer = createEditDebouncer(SNAPSHOT_REFRESH_DEBOUNCE_MS, () => {
       const todayStr = kstTodayString();
-      const ok = tryRefreshTodayRow({
+      const { daily, monthNetAsset } = refreshAfterEdit({
         last: lastSnapshotRef.current,
         blocked: saveSnapshotsBlockedRef.current || isBackgroundWorkBlocked() || isTrialMode() || isPreviewEnv(),
         todayStr,
         data: getAssetData(),
         rates: exchangeRatesRef.current,
       });
-      if (ok) setSnapshotVersion(v => v + 1);
+      if (!daily) return;
+      if (monthNetAsset !== null) {
+        // 올해 '자동' 항목 — 값이 바뀔 때만 저장 1회(진입 저장의 년도별 업서트와 같은 방식). 편집 신호는 쏘지 않는다(같은 편집 push에 실림)
+        try {
+          const year = Number(todayStr.substring(0, 4));
+          setAssetData(prev => {
+            const yearly = withCurrentYearAuto(prev.yearlyNetAssets, year, monthNetAsset);
+            if (!yearly) return prev;
+            const next = { ...prev, yearlyNetAssets: yearly };
+            saveAssetDataNotify(next);
+            return next;
+          });
+        } catch (e) {
+          console.error("[Snapshot] 올해 항목 갱신 실패", e);
+        }
+      }
+      setSnapshotVersion(v => v + 1);
     });
     window.addEventListener(ASSET_USER_EDIT_EVENT, debouncer.onEdit);
     return () => {
