@@ -923,10 +923,9 @@ function restoreSnapshots(current: LocalRaw, archived: Record<string, string>): 
   }
   if (archived[STORAGE_KEYS.dailyArchive]) {
     let base: DailyArchive = {};
-    let cur: DailyArchive = {};
     try { const p = JSON.parse(archived[STORAGE_KEYS.dailyArchive]); if (p && typeof p === "object") base = p; } catch { /* 손상분 무시 */ }
-    try { const p = current.extras[STORAGE_KEYS.dailyArchive] ? JSON.parse(current.extras[STORAGE_KEYS.dailyArchive]) : {}; if (p && typeof p === "object") cur = p; } catch { /* 손상분 무시 */ }
-    const merged = mergeDailyArchives(base, cur); // base(보관본) 우선
+    // 병합 상대는 복원 전 원문이 아니라 지금 저장된 아카이브 — 위에서 방금 옮긴 30일 밖 행을 덮어쓰지 않는다(#553)
+    const merged = mergeDailyArchives(base, readDailyArchive()); // base(보관본) 우선
     if (Object.keys(merged).length > 0) writeDailyArchive(merged);
   }
 }
