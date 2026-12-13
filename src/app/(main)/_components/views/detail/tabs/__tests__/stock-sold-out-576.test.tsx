@@ -263,3 +263,13 @@ describe("삭제는 기존 거래 유지 규칙(keepTx) 그대로 (수용 9)", (
     expect((next.transactions ?? []).map((t) => t.id).sort()).toEqual(["t1", "t2", "t3"]);
   });
 });
+
+describe("삭제 버튼 히트영역 40px 이상", () => {
+  it("모바일 30px+5px×2, sm 34px+3px×2 — 이 행의 버튼에만 적용", async () => {
+    const { readFileSync } = await import("fs");
+    const src = readFileSync("src/app/(main)/_components/views/detail/tabs/stock-tab.tsx", "utf8");
+    const part = src.slice(src.indexOf("export function SoldOutSection"), src.indexOf("// `상세·주식·내 결정 보임`"));
+    expect(part).toContain("after:-inset-[5px] sm:after:-inset-[3px]");
+    expect(src.match(/after:-inset-\[5px\]/g)).toHaveLength(1);
+  });
+});

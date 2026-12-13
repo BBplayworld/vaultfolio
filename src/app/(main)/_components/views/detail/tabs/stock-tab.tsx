@@ -1195,7 +1195,7 @@ export function SoldOutSection({ items, groupedStocks, groupKeyOf, onDelete, onD
                   {stock.ticker && <span className="text-xs text-muted-foreground tabular-nums shrink-0">{stock.ticker}</span>}
                   <ChevronRight aria-hidden className="size-4 text-muted-foreground ml-auto shrink-0" />
                 </button>
-                <Button size="icon" variant="secondary" data-testid={`sold-out-delete-${stock.id}`} aria-label={`${stock.name} 삭제`} className={`${ASSET_THEME.cardActionButton} relative shrink-0 after:absolute after:-inset-1 after:content-['']`} title="삭제" onClick={del}>
+                <Button size="icon" variant="secondary" data-testid={`sold-out-delete-${stock.id}`} aria-label={`${stock.name} 삭제`} className={`${ASSET_THEME.cardActionButton} relative shrink-0 after:absolute after:-inset-[5px] sm:after:-inset-[3px] after:content-['']`} title="삭제" onClick={del}>
                   <Trash2 className="size-3.5" />
                 </Button>
               </div>
