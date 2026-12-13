@@ -18,13 +18,13 @@ import { NumberInput } from "@/components/ui/number-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { useAssetData } from "@/contexts/asset-data-context";
+import { useAssetData, type LinkFlowOpts } from "@/contexts/asset-data-context";
 import type { Crypto, CryptoTransaction } from "@/types/asset";
 import { computeNewPosition, findDuplicateTransaction, retentionMinDate, type PositionLike } from "@/lib/trade/trade-utils";
 import { validateReflection } from "@/lib/trade/validate-reflection";
 import { formatCurrency } from "@/lib/number-utils";
 import { blocksCoinZeroQty, COIN_ZERO_QTY_NOTE, TRADE_SAVE_FAIL_TOAST } from "@/lib/trade/trade-form";
-import { LinkAccountRow } from "../../trade/link-account-row";
+import { LinkAccountRow, resolveRepay, useLinkFlowState } from "../../trade/link-account-row";
 import { trackLinkedTrade } from "@/lib/trade/link-track";
 import { evaluateLink, LINK_NONE, linkSavedToast, type LinkEval } from "@/lib/trade/link-text";
 import { CryptoTradeScreenshotImport } from "../../trade/crypto-trade-screenshot-import";
@@ -71,7 +71,9 @@ export function CryptoTxInput() {
   const [mode, setMode] = useState<"select" | "manual">("select");
   const [lockedCrypto, setLockedCrypto] = useState(false); // 특정 코인 사전선택 진입
   const [dupPending, setDupPending] = useState<{ tx: CryptoTransaction; coin: Crypto } | null>(null);
-  const [linkValue, setLinkValue] = useState(LINK_NONE); // 연결 계좌 — 매번 '연결 안 함'으로 열림
+  const [linkValue, setLinkValue] = useState(LINK_NONE); // 연결 계좌 — 후보 1개·이번 달 최근 연결 계좌는 행이 미리 고른다(#577)
+  const linkFlow = useLinkFlowState();
+  const resetLinkFlow = linkFlow.reset; // 부족분 처리·매도 후 상환(메모리)
 
   const cryptoAssets = assetData.crypto;
   const noCoins = !lockedCrypto && cryptoAssets.length === 0; // 보유 코인 0개 — 빈 Select 대신 안내만(#258)
@@ -102,8 +104,12 @@ export function CryptoTxInput() {
     ? { type: txType, quantity: watchedQty || 0, price: watchedPrice || 0, currency: "KRW" as const, date: watchedDate, name: selectedCrypto.name }
     : null;
   const linkEval: LinkEval = linkTrade && watchedQty > 0 && watchedPrice > 0
-    ? evaluateLink(assetData, linkTrade, linkValue, reflected)
+    ? evaluateLink(assetData, linkTrade, linkValue, reflected, { supply: linkFlow.supply, repay: resolveRepay(linkFlow, assetData, linkTrade) })
     : { state: "none" };
+  const linkFlowOpts: LinkFlowOpts | undefined = linkEval.state === "ok"
+    ? { supply: linkEval.result.shortfallLoan ? { mode: "loan", loanId: linkEval.result.shortfallLoan.loanId } : linkEval.result.shortfall > 0 ? { mode: "deposit" } : undefined, repay: linkEval.result.repay ? { loanId: linkEval.result.repay.loanId, amount: linkEval.result.repay.amount } : null }
+    : undefined;
+  const linkToastExtra = linkEval.state === "ok" ? { deposit: linkEval.result.shortfall > 0, loan: !!(linkEval.result.shortfallLoan || linkEval.result.repay) } : undefined;
 
   // 반영 후 예상 포지션 인라인 미리보기 (주식 trade-input.tsx와 동일 패턴)
   const reflectionPreview = useMemo(() => {
@@ -145,7 +151,8 @@ export function CryptoTxInput() {
     setLockedCrypto(false);
     setDupPending(null);
     setLinkValue(LINK_NONE);
-  }, [form]);
+    resetLinkFlow();
+  }, [form, resetLinkFlow]);
 
   const buildTx = (data: CryptoTxFormValues): CryptoTransaction => {
     const coin = cryptoAssets.find((c) => c.id === data.cryptoId)!;
@@ -224,13 +231,13 @@ export function CryptoTxInput() {
     const tx = rawTx.reflected ? { ...rawTx, reflectionId: `ref_${Date.now()}` } : rawTx;
     const link = tx.reflected && linkEval.state === "ok" ? linkEval.choice : undefined;
     const ok = tx.reflected
-      ? addCryptoTransactionWithPosition(tx, coin.id, buildReflectionPatch(tx, coin), link)
+      ? addCryptoTransactionWithPosition(tx, coin.id, buildReflectionPatch(tx, coin), link, linkFlowOpts)
       : addCryptoTransaction(tx);
     if (ok) {
       track("transaction_save", { asset_type: "crypto", method: "manual", result: tx.reflected ? "reflected" : "unreflected" });
       trackLinkedTrade(link);
       markCategoryRefreshed("crypto", { notify: false });
-      toast.success(link ? linkSavedToast(tx.type, link.kind) : tx.type === "buy" ? "매수 거래를 기록했어요" : "매도 거래를 기록했어요");
+      toast.success(link ? linkSavedToast(tx.type, link.kind, linkToastExtra) : tx.type === "buy" ? "매수 거래를 기록했어요" : "매도 거래를 기록했어요");
       resetAndClose();
     } else {
       // 저장 관문 거부 — 폼을 닫지 않고 알린다(무음 실패 0, #357)
@@ -407,7 +414,7 @@ export function CryptoTxInput() {
 
               {/* 연결 계좌 — 즉시 반영 박스 바로 아래(#103) */}
               {linkTrade && (
-                <LinkAccountRow data={assetData} trade={linkTrade} reflected={reflected} value={linkValue} onChange={setLinkValue} ev={linkEval} />
+                <LinkAccountRow data={assetData} trade={linkTrade} reflected={reflected} value={linkValue} onChange={setLinkValue} ev={linkEval} flow={linkFlow} />
               )}
 
               {/* 반영 후 예상 포지션 미리보기 */}

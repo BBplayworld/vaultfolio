@@ -78,6 +78,8 @@ import {
   resolveScreensWithDefaultBroker,
 } from "@/lib/asset/resync";
 import type { OverwriteEntry } from "@/lib/cloud-sync/overwrite-guard";
+import { applyFlowItems, estimateFlows, undoFlow, type FlowApplyItem, type FlowCreated, type FlowEstimateResult } from "@/lib/trade/flow-record";
+import { FlowConfirmCard } from "./flow-confirm-card";
 import { useTradeViewStore } from "@/stores/trade-view-store";
 import { useStockPageStore } from "@/stores/stock-page-store";
 import type { Stock } from "@/types/asset";
@@ -163,6 +165,8 @@ interface ResyncUndo {
   brokers: BrokerSyncUndo | null;
   /** 변경 0 확인(#366 경로 B) — 자산 저장 없이 맞춘 날·맞춘 시각만 남겼다(되돌리기도 그 둘만) */
   confirmOnly?: boolean;
+  /** 돈의 흐름 `반영`으로 만든 현금·대출 기록 사본(#577) — 되돌릴 때 같은 기록만 지우고 잔액을 역가감한다. 없으면 반영 전 */
+  flow?: FlowCreated;
 }
 
 export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initialBroker }: Props) {
@@ -205,7 +209,10 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
   const [confirmedSame, setConfirmedSame] = useState(false); // 변경 0 확인 결과 화면(#366)
   const [reconcile, setReconcile] = useState<ReconcileView>({ state: "hidden" }); // 결과 화면 대조 1줄(메모리만, 5.164)
   const [appliedMoved, setAppliedMoved] = useState<{ moved: number; movedTx: number } | null>(null);
-  const [undoInfo, setUndoInfo] = useState<{ skipped: number } | null>(null);
+  const [undoInfo, setUndoInfo] = useState<{ skipped: number; flowSkipped: number } | null>(null);
+  // 돈의 흐름 확인 카드(#577) — 맞추기 적용 직후 1번 추정. 행이 없으면 null(카드 DOM 0)
+  const [flowEst, setFlowEst] = useState<FlowEstimateResult | null>(null);
+  const [flowOpen, setFlowOpen] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -317,6 +324,8 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
     setReconcile({ state: "hidden" });
     setUndoInfo(null);
     setUndoing(false);
+    setFlowEst(null);
+    setFlowOpen(false);
     startedRef.current = false;
   };
 
@@ -527,10 +536,32 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
       track("feature_use", { category: reconcileGaCategory(view, totalFetch.status) });
     }
     setApplied(result.counts);
+    // 돈의 흐름(#577): 증권사(거래소)별 순매수·순매도 추정. 카드는 확인 뒤에만 현금·대출을 바꾼다
+    const est = estimateFlows(kind, before, result, { today: todayKst(), rates: { USD: usdRate, JPY: jpyRate } });
+    setFlowEst(est);
+    setFlowOpen(est.rows.length > 0);
     setAppliedMoved(plan && plan.moved > 0 ? { moved: plan.moved, movedTx: plan.movedTx } : null);
     setApplying(false);
     resultAtRef.current = performance.now();
     setStep("result");
+  };
+
+  // 돈의 흐름 `반영` — 현금·대출 기록 + 잔액을 저장 1회로(맞추기 저장과 별도). 되돌리기 사본에 만든 기록을 더한다. 금액·티커·계좌명은 GA로 보내지 않는다
+  const handleFlowApply = (items: FlowApplyItem[]): boolean => {
+    const r = applyFlowItems(getAssetData(), items, { today: todayKst() });
+    if (!r.ok || !saveData(r.data)) {
+      toast.error("현금·대출에 반영하지 못했어요");
+      return false;
+    }
+    if (undoRef.current) undoRef.current.flow = r.created;
+    setFlowOpen(false);
+    track("feature_use", { category: "flow_confirm_apply" });
+    toast("현금·대출에 함께 반영했어요", { duration: 3000 });
+    return true;
+  };
+  const handleFlowSkip = () => {
+    setFlowOpen(false);
+    track("feature_use", { category: "flow_confirm_skip" });
   };
 
   // 맞춘 직후 화면 합계 대조(순수 계산은 lib/asset/resync/reconcile.ts). 숨김 조건 판정에 필요한 상태만 모은다
@@ -565,7 +596,9 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
     u.done = true;
     if (!fromToast) setUndoing(true);
     // 되돌리는 순간 보유 현황을 새로 읽는다(낡은 값 금지). 변경 0 확인(#366)은 자산 저장 0 — 맞춘 날·맞춘 시각만 원복
-    const plan = u.confirmOnly ? null : planUndo(u.entries, getAssetData());
+    // 돈의 흐름으로 남긴 기록을 먼저 지워(잔액 역가감) 맞추기 항목(loans 이관 되돌리기)의 현재 값이 맞아떨어지게 한다
+    const flowRes = !u.confirmOnly && u.flow ? undoFlow(getAssetData(), u.flow) : null;
+    const plan = u.confirmOnly ? null : planUndo(u.entries, flowRes ? flowRes.data : getAssetData());
     const ok = plan ? saveData(plan.data) : true;
     if (!ok) {
       u.done = false;
@@ -577,9 +610,10 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
     if (u.brokers) restoreBrokersSynced(u.brokers); // 증권사별 맞춘 날 원복(같은 compare-and-restore)
     if (plan && u.kind === "stock") pruneStockTargets(plan.data.stocks);
     if (plan) track("feature_use", { category: "resync_undo" });
-    const skipped = plan?.skipped ?? 0;
+    const flowSkipped = flowRes?.skipped ?? 0;
+    const skipped = (plan?.skipped ?? 0) + flowSkipped;
     if (!fromToast) {
-      setUndoInfo({ skipped });
+      setUndoInfo({ skipped, flowSkipped });
       setUndoing(false);
     }
     dismissUndoToast();
@@ -694,6 +728,19 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
                   : "이 창을 닫기 전에는 되돌릴 수 있어요"}
               </p>
             </div>
+          )}
+          {step === "result" && applied && flowEst && flowEst.rows.length > 0 && !undoInfo && (
+            <FlowConfirmCard
+              rows={flowEst.rows} kind={kind} data={assetData} rates={{ USD: usdRate, JPY: jpyRate }} today={todayKst()}
+              cashRefreshedAtIso={lastRefreshedAt("cash")} loanRefreshedAtIso={lastRefreshedAt("loan")}
+              open={flowOpen} onApply={handleFlowApply} onSkip={handleFlowSkip}
+            />
+          )}
+          {step === "result" && applied && flowEst && flowEst.rows.length === 0 && flowEst.sameNote && !undoInfo && (
+            <p data-screenshot-hide data-testid="flow-same-note" className="pt-2 text-xs text-muted-foreground break-keep text-pretty">매도 대금으로 산 것으로 볼게요</p>
+          )}
+          {step === "result" && applied && undoInfo && undoInfo.flowSkipped > 0 && (
+            <p data-screenshot-hide data-testid="resync-undo-note" className="pt-2 text-xs text-muted-foreground break-keep text-pretty">함께 남긴 입금·대출 기록은 거래내역에서 지울 수 있어요</p>
           )}
         </div>
 

@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-13 (5.259)
+### 주식·코인 매수·매도와 현금·대출 함께 기록 (#577, risk:high, 대표 승인 필요)
+- 왜: 매수 때 잔액이 모자라면 저장이 막혔고, 거래 스크린샷·보유 맞추기는 현금·대출 연결이 없어 결산에서 순자산이 부풀거나 원인이 `입금`이 아니라 `매수`로 잡혔다. 앱이 출처·금액을 미리 채우고 사용자가 `반영` 1번으로 확정(확인 없는 반영 0, `자동` 문구 0).
+- 1단계(거래 경로): `LinkAccountRow` 확장 — 후보 1개·이번 달 최근 연결 계좌 미리 선택(`defaultLinkValue`, #103 `기본 연결 안 함` 변경), 잔액 부족은 저장 차단 대신 `link-shortfall`(입금으로 함께 기록 / 대출에서 추가 / 연결 안 함), 매도는 `이 중 대출 상환` 토글. 거래 스크린샷(주식·코인)은 계좌 1회 선택, 거래마다 현금 짝 1개 + 부족분 합산 1건(`buildLinksBatch`). 짝 1개 원칙: 거래에는 현금 짝(`ctx_link_`)만, 부족분 입금·대출 추가·상환·출금은 일반 기록(`FLOW_ID` 접두어 `ctx_flow_x_`·`ltx_flow_`·`ctx_flow_r_`·`ltx_flow_r_`) — 거래 삭제 시 짝 1개만 원복, 삭제 확인창에 `함께 남긴 입금·대출 기록은 그대로예요` 1줄.
+- 2단계(맞추기): 적용 직후 결과 화면에 `FlowConfirmCard`(`돈의 흐름`) — `estimateFlows`가 증권사(거래소)별 순매수·순매도를 원가 증감 Δ(수량×평단)·`줄어든 수량×현재가`로 추정(소액 `max(1만 원, 총액×1%)`·분할·이관·첫 등록·지난달 날짜 제외, 3곳 이상 합산 1행), 출처 `기존 현금`/`입금(월급 등)`/`대출 추가·상환`/`기록 안 함`. 이중 차감(오늘 현금 맞춤 범주·이번 달 ±1% 비연결 기록)은 기본 `기록 안 함` + 경고. `반영` = `applyFlowItems` 저장 1회(`ctx_flow_s|c_`), 닫기·`기록 안 함`은 현금·대출 바이트 불변. 되돌리기 사본(`ResyncUndo.flow`)에 만든 기록을 담아 `undoFlow`(같으면 삭제 + 잔액 역가감, 고친 기록은 skipped) → `planUndo` 순서.
+- 결산 엔진: E1 `matchRecordedTransferDetail`이 `ctx_flow_s|c_` 출금·입금을 수동 매매 짝으로 더함(±3일 후보 제외) + 결산은 `capFlowMatch`로 effects 매매 효과 상한. E2 부족분 입금 `ctx_flow_x_<stamp>` ↔ 대출 추가 `ltx_flow_<stamp>`(같은 stamp 쌍만)을 `viaLoanDeposit`로 상쇄(결산 `matchedTransfer`·`viaLoan.buy`, 홈 `pairIn("debt")`). flow id 없는 기록은 전 경로 불변(과거 결산 diff 0, 400건 골든 유지).
+- 저장 스키마·저장 키·zod·동기화·서버 전송 변경 0(기존 필드·`ctx_`/`ltx_` id 접두만). GA는 `feature_use` category `flow_confirm_apply`·`flow_confirm_skip`만(금액·티커·계좌명 0). 새 소식 `20261213-03`.
+- 회귀 `__tests__/flow-record-5259.test.ts`·`flow-data-safety-5259.test.ts`·`report/__tests__/flow-settlement-5259.test.ts`·`screenshot/__tests__/flow-confirm-card-5259.test.tsx`. 기존 `link-text`·`quality-batch-109`·`linked-krw-conv` 테스트의 `잔액 부족=오류` 기대는 `부족분` 기대로 교체.
+
 ## 2026-12-13 (5.258)
 ### 다 판 종목 분리 — 목록에서 빼고 접힘 줄로 (#576, risk:medium)
 - 왜: 전량 매도 종목은 수량 0으로 남아 상세·주식 맨 아래에 `0주·0원` 행이 쌓였고, 정리하려면 지워야 해서 종목 한 장·거래내역·세금 원가가 끊겼다.

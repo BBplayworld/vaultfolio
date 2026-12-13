@@ -18,7 +18,8 @@ import { EMPTY_PRICE_ATTEMPTS, currentPriceSlots, failedPriceTickers, hasResyncW
 import { usePriceSyncStatusStore } from "@/stores/price-sync-status-store";
 import { createSingleFlight, onPageResume } from "@/lib/pwa/page-resume";
 import { todayKst } from "@/lib/tax-utils";
-import { buildLink, cryptoLinkTrade, findLinkedRecord, isLinkedRecordHeld, removeLink, stockLinkTrade, type LinkChoice } from "@/lib/trade/linked-record";
+import { buildLinksBatch, buildLinkWithSupply, type RepayChoice, type SupplyChoice } from "@/lib/trade/flow-record";
+import { cryptoLinkTrade, findLinkedRecord, isLinkDateAllowed, isLinkedRecordHeld, removeLink, stockLinkTrade, type LinkChoice } from "@/lib/trade/linked-record";
 import { pruneTransactions } from "@/lib/trade/trade-utils";
 import { pruneCashTransactions } from "@/lib/trade/cash-tx-utils";
 import { pruneLoanTransactions } from "@/lib/trade/loan-tx-utils";
@@ -316,8 +317,9 @@ interface AssetDataContextType {
   deleteTransaction: (txId: string) => boolean;
   // 거래 + 포지션 원자적 반영 (단일 저장으로 stale-closure 덮어쓰기 방지)
   // link/revertLink: 거래 ↔ 현금·대출 연결 계좌(#103). 옵션을 안 넘기면 기존 동작 그대로
-  addTransactionWithPosition: (tx: Transaction, stockId: string, patch: Partial<Stock>, link?: LinkChoice) => boolean;
-  addTransactionsBatch: (txs: Transaction[], patches: { stockId: string; patch: Partial<Stock> }[], newStocks?: Stock[], link?: LinkChoice) => boolean;
+  // flow(#577): 부족분 입금·대출 추가·매도 후 상환을 거래 짝(현금 1개)과 같은 저장 1회에 일반 기록으로 함께 남긴다
+  addTransactionWithPosition: (tx: Transaction, stockId: string, patch: Partial<Stock>, link?: LinkChoice, flow?: LinkFlowOpts) => boolean;
+  addTransactionsBatch: (txs: Transaction[], patches: { stockId: string; patch: Partial<Stock> }[], newStocks?: Stock[], link?: LinkChoice, flow?: LinkFlowOpts) => boolean;
   deleteTransactionWithPosition: (txId: string, stockId: string, patch: Partial<Stock>, opts?: { revertLink?: boolean }) => boolean;
   // 현금 입출금 내역 (잔액 가감 단일 저장)
   addCashTransaction: (tx: CashTransaction, tag?: CashTxDividendInput) => boolean;
@@ -331,7 +333,7 @@ interface AssetDataContextType {
   deleteLoanTransactionWithBalance: (txId: string, loanId: string, patch: Partial<Loan>) => boolean;
   // 암호화폐 매수/매도 내역 (수량·평단 가중평균 단일 저장, S-4.25)
   addCryptoTransaction: (tx: CryptoTransaction) => boolean;
-  addCryptoTransactionWithPosition: (tx: CryptoTransaction, cryptoId: string, patch: Partial<Crypto>, link?: LinkChoice) => boolean;
+  addCryptoTransactionWithPosition: (tx: CryptoTransaction, cryptoId: string, patch: Partial<Crypto>, link?: LinkChoice, flow?: LinkFlowOpts) => boolean;
   deleteCryptoTransaction: (txId: string) => boolean;
   deleteCryptoTransactionWithPosition: (txId: string, cryptoId: string, patch: Partial<Crypto>, opts?: { revertLink?: boolean }) => boolean;
   unlockAndLoad: () => Promise<void>;
@@ -441,6 +443,9 @@ export function computeNetAsset(
 // 닫힌 달의 id 짝 상쇄가 깨져 순자산 변화 0인 달에 '출금 −X / 기록 안 된 변화 +X' 두 줄이 새로 생기는 것을 막는다(C24).
 // 연결 짝 기록(현금·대출)·계좌 잔액은 건드리지 않는다(4.58 F24: 고아 짝 기록 유지, 잔액 불변).
 const EMPTY_AFTER_DELETE: Partial<AssetData> = { realEstate: [], stocks: [], crypto: [], cash: [], loans: [], physicalAssets: [] };
+/** 거래 저장과 함께 남기는 부족분·상환 일반 기록 옵션(#577) */
+export interface LinkFlowOpts { supply?: SupplyChoice; repay?: RepayChoice | null }
+
 function keepClosedMonthLinked(data: AssetData, txId: string, txDate: string, today: string): boolean {
   const link = findLinkedRecord(data, txId);
   // 짝 기록이 보류(이 버전이 읽지 못해 원문으로 보관 중)이면 날짜를 알 수 없으므로 '있음'으로 보고 거래를 남긴다 — 닫힌 달의 짝 상쇄를 깨지 않는다(#534 G2)
@@ -1878,7 +1883,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   // 거래 추가 + 종목 포지션 갱신을 단일 저장으로 처리 (두 번 saveData 시 stale-closure가
   // 먼저 저장한 transactions를 덮어쓰는 문제 방지)
   const addTransactionWithPosition = useCallback(
-    (tx: Transaction, stockId: string, patch: Partial<Stock>, link?: LinkChoice) => {
+    (tx: Transaction, stockId: string, patch: Partial<Stock>, link?: LinkChoice, flow?: LinkFlowOpts) => {
       let newData: AssetData = {
         ...assetData,
         transactions: pruneTransactions([...(assetData.transactions || []), tx]),
@@ -1886,7 +1891,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       };
       // 연결 계좌: 짝 기록·잔액 패치는 buildLink가 만들고, 거래와 함께 saveData 1회로 저장한다(실패/가드 불통과면 전부 미저장)
       if (link) {
-        const b = buildLink(newData, stockLinkTrade(tx), link);
+        const b = buildLinkWithSupply(newData, stockLinkTrade(tx), link, flow);
         if (!b.ok) return false;
         newData = b.data;
       }
@@ -1902,7 +1907,8 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       txs: Transaction[],
       patches: { stockId: string; patch: Partial<Stock> }[],
       newStocks: Stock[] = [],
-      link?: LinkChoice
+      link?: LinkChoice,
+      flow?: LinkFlowOpts
     ) => {
       const patchMap = new Map(patches.map((p) => [p.stockId, p.patch]));
       let newData: AssetData = {
@@ -1914,10 +1920,13 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
         ],
       };
       if (link) {
-        if (txs.length !== 1) return false; // 연결은 신규 종목 단건 저장에서만
-        const b = buildLink(newData, stockLinkTrade(txs[0]), link);
-        if (!b.ok) return false;
-        newData = b.data;
+        // 거래마다 현금 짝 1개, 부족분은 순매수 합계 기준 합산 1건(#577). 기록만 남기는(미반영) 거래는 짝을 만들지 않는다
+        const linkTrades = txs.filter((t) => t.reflected && isLinkDateAllowed(t.date)).map(stockLinkTrade);
+        if (linkTrades.length > 0) {
+          const b = buildLinksBatch(newData, linkTrades, link, flow);
+          if (!b.ok) return false;
+          newData = b.data;
+        }
       }
       return saveData(newData);
     },
@@ -2083,14 +2092,14 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
 
   // 거래 기록 + 코인 포지션(수량·평단) 갱신을 단일 저장으로 (stale-closure 방지, 주식 대칭)
   const addCryptoTransactionWithPosition = useCallback(
-    (tx: CryptoTransaction, cryptoId: string, patch: Partial<Crypto>, link?: LinkChoice) => {
+    (tx: CryptoTransaction, cryptoId: string, patch: Partial<Crypto>, link?: LinkChoice, flow?: LinkFlowOpts) => {
       let newData: AssetData = {
         ...assetData,
         cryptoTransactions: pruneTransactions([...(assetData.cryptoTransactions || []), tx]),
         crypto: assetData.crypto.map((c) => (c.id === cryptoId ? { ...c, ...patch } : c)),
       };
       if (link) {
-        const b = buildLink(newData, cryptoLinkTrade(tx), link);
+        const b = buildLinkWithSupply(newData, cryptoLinkTrade(tx), link, flow);
         if (!b.ok) return false;
         newData = b.data;
       }

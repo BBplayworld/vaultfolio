@@ -90,7 +90,7 @@ describe("과거 결산 diff 0 — 링크 id 없는 데이터에서 신/구 짝 
     }
   });
   it("from null이면 신/구 모두 0", () => {
-    expect(matchRecordedTransferDetail(randomData(7), null, "2026-11-30", RATES)).toEqual({ ...legacyMatch(randomData(7), null, "2026-11-30", RATES), viaLoan: { buy: 0, sell: 0 } });
+    expect(matchRecordedTransferDetail(randomData(7), null, "2026-11-30", RATES)).toEqual({ ...legacyMatch(randomData(7), null, "2026-11-30", RATES), viaLoan: { buy: 0, sell: 0 }, viaLoanDeposit: 0, flow: { out: { stock: 0, crypto: 0 }, in: { stock: 0, crypto: 0 } } });
   });
 });
 

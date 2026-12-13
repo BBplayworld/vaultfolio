@@ -871,6 +871,13 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - 👤 preview(#119): Apple 선택 → `연결 계좌`에 `원화 현금`·`대출` 후보 → 원화 통장 선택 시 `체결 환율` 칸 채움·환산식 보조 줄(원화 계좌에 `$` 금액 없음) → 거래일 지난달로 변경 시 행 숨김+`account-link-note` → 저장 후 삭제 시 원화 금액 되돌림
 - 알려진 한계: 처음 사는 티커는 거래 입력에서 고를 수 없어 연결 불가 / 구버전 기기 삭제 시 짝 기록 잔존 / 토큰 이동 시 연결 풀림 / 동시 편집 갈라짐 / 현금 0원 불가(스키마)
 
+### F-FLOW-LINK. 매수·매도 ↔ 현금·대출 함께 기록 ([flow-record.ts](../../src/lib/trade/flow-record.ts) · [flow-confirm-card.tsx](../../src/app/(main)/_components/forms/asset-update/screenshot/flow-confirm-card.tsx)) — #5.259 #577 (risk:high)
+- ⚙ 데이터 안전: `반영`·`기록 안 함`·닫기 전 현금·대출 바이트 불변, 거래당 현금 짝 1개(`ctx_link_`+`ltx_link_` 동시 0), 거래 삭제 시 짝 1개만 원복·일반 기록 잔존, 구버전(동결 5160) zod parse·삭제 경로, 백업 왕복 id·잔액 동일, 4.58 연결 데이터 읽기, 새 저장 키 0 (`flow-record-5259.test.ts`·`flow-data-safety-5259.test.ts`)
+- ⚙ 결산·홈 A4: E1(맞추기 출금·입금 ↔ 수동 매매)·E2(부족분 입금 ↔ 대출 추가) 0줄, 상한 캡(T5), 별개 입금+대출 비상쇄(T2b), USD·코인, 실제 빌더 산출 데이터 Σ원인=Δ순자산, 지난달 diff 0 골든 400건 (`flow-settlement-5259.test.ts`·`linked-settlement.test.ts`)
+- ⚙ 카드·행 마크업·문구 금지어·GA category 2개만·`markCategoryRefreshed("cash"|"loan")` 호출 0 (`flow-confirm-card-5259.test.tsx`), 새 소식 `20261213-03`
+- 👤 preview(`?demo=1`): 주식 거래 직접 입력 → 연결 계좌 미리 선택·`계좌명 전 → 후` → 잔액 초과 수량 입력 시 `부족분 약 X원` 3선택지(저장 차단 0) → 저장 후 입출금·대출 기록 2~3건·삭제 확인창 1줄 / 매도 → `이 중 대출 상환` / 거래 스크린샷(주식·코인) 계좌 Select 1개 / 보유 맞추기 적용 → `돈의 흐름` 카드(`반영` brand·`기록 안 함` 변경 0), 되돌리기 → 기록·잔액 원복 / 375·1280 × 라이트·다크
+- 알려진 한계: 계좌 단위 `오늘 맞춤` 판정 불가(범주 단위 + 이번 달 ±1% 보강) / `입금(월급 등)` 출처는 입금·출금 한 쌍이라 홈은 `주식 매수` 줄로 보임(Σ 정확) / 환전(원화→외화 현금)·종목 직접 수정·지난달 소급 범위 밖 / flow 기록을 맞추기 뒤 고치면 그 건 되돌리기 skipped
+
 ### F-QUALITY-109. 품질 정돈 묶음 — 삭제 고아 거래·외화 문구·반올림·손익 0·포커스·작은 이미지 — #4.60 #109
 - ⚙ (a) `delete-assets-flow.test.ts`: 흐름 표 A1~A8(코인·주식, today 2026-11-05 고정, 모든 행 10월 causes = main, 지난달 연결 거래 A4·A6 보존, 경계 10-31/11-01), 단건·코인 묶음·주식 묶음, 코인 잔량 1e-12·시세 0·주식 전량 매도 후 삭제(거래 보존), 평가액 1원 이상 삭제(거래 0건), 항목별 판정, 연결 짝 기록·잔액 불변. `quality-batch-109.test.ts`: saveData 1회·탭 직접 saveData 없음. `linked-c42.test.ts` F24에 `deleteStocks`·`deleteCryptos` 포함
 - ⚙ (c) ProfitMetric 0 회색·부호 없음, ±1원 이상 불변 / (d) USD 전액 차단 `$0으로`, KRW 문구 불변 / (e) USD 1000−999.99 = 0.01 (`quality-batch-109.test.ts`)

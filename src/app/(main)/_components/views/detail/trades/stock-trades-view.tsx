@@ -19,6 +19,7 @@ import { applyRollbackAvgInput, rollbackStockTrade, TRADE_DELETE_FAIL_TOAST } fr
 import { RelinkEntry } from "../../../forms/asset-update/relink/relink-entry";
 import { planRemoveLink } from "@/lib/trade/linked-record";
 import { revertNoteText, revertToastSuffix } from "@/lib/trade/link-text";
+import { flowNoteApplies } from "@/lib/trade/flow-record";
 import { DeleteRollbackDialog } from "../../../forms/trade/guards/delete-rollback-dialog";
 import { stockCategories } from "@/config/asset-options";
 import { ASSET_THEME, getProfitLossColor, MAIN_PALETTE, PAGE_TITLE } from "@/config/theme";
@@ -382,6 +383,7 @@ export function StockTradesView() {
           stock={deleteTarget.stock}
           rollbackPreview={deleteTarget.preview}
           linkedNote={(() => { const p = planRemoveLink(assetData, deleteTarget.tx.id); return p ? revertNoteText(p) : undefined; })()}
+          flowNote={flowNoteApplies(assetData, { date: deleteTarget.tx.date, name: deleteTarget.tx.stockName })}
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeleteTarget(null)}
         />

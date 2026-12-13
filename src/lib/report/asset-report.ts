@@ -312,6 +312,7 @@ export interface AttributionTransfer {
   out: { stock: number; crypto: number; physical: number; loan: number }; // 반영 출금 ↔ 매수·실물 등록·상환 짝(KRW, 양수)
   in: { stock: number; crypto: number };                                   // 연결 입금 ↔ 매도 id 짝(비연결은 0)
   viaLoan?: { buy: number; sell: number };                                  // 연결 대출 짝(홈은 풀 상쇄로 이미 0이라 소비하지 않음 — 결산 대출 몫에서만 제외)
+  viaLoanDeposit?: number;                                                  // 부족분 입금 ↔ 대출 추가 id 짝(#577 E2) — 홈은 income ↔ debt 상쇄
 }
 type Eff = { key: AttributionCauseKey; amount: number; estimated?: boolean };
 const POOL_KEYS = new Set<AttributionCauseKey>([
@@ -348,6 +349,7 @@ export function offsetAttributionEffects(attr: PeriodAttribution, transfer: Attr
   };
   pairIn("sell:stock", transfer.in.stock);
   pairIn("sell:crypto", transfer.in.crypto);
+  pairIn("debt", transfer.viaLoanDeposit ?? 0); // 대출 추가로 늘린 대출(−)과 같은 쌍의 입금(+)
   // 2단계: 잔차 짝
   // 부동소수 합산 잡음(1e-10 등)이 반대 부호 다리로 잡혀 짝 없는 매수가 상쇄 경로로 들어가던 결함(4.79) — 0 비교를 EPS로
   const pool = eff.filter((e) => POOL_KEYS.has(e.key) && Math.abs(e.amount) > OFFSET_EPS);

@@ -26,7 +26,7 @@ import { NumberInput } from "@/components/ui/number-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { useAssetData } from "@/contexts/asset-data-context";
+import { useAssetData, type LinkFlowOpts } from "@/contexts/asset-data-context";
 import { Stock, type Transaction } from "@/types/asset";
 import type { PositionSnapshot } from "@/types/transaction";
 import { validateReflection } from "@/lib/trade/validate-reflection";
@@ -35,7 +35,7 @@ import { todayKst } from "@/lib/tax-utils";
 import { applyStockTrade, resolveTradeRate, roundTradePrice, shouldAskPastDate } from "@/lib/trade/trade-form";
 import { PastDateQuestion } from "../common/past-date-question";
 import { resolveEffectiveTarget, findSameComboStock } from "@/lib/trade/effective-target";
-import { LinkAccountRow } from "./link-account-row";
+import { LinkAccountRow, resolveRepay, useLinkFlowState } from "./link-account-row";
 import { trackLinkedTrade, trackTradeNewStock } from "@/lib/trade/link-track";
 import {
   MARKET_CATEGORIES, marketDefaultCategory, findHeldByPicked, buildPickedStockDraft, withInitialPrice, resolveQuotedName,
@@ -107,7 +107,9 @@ export function TradeInput() {
   const [target, setTarget] = useState<TradeTarget | undefined>(); // 반영할 보유 자산 항목(직접 선택) 또는 신규 자산
   const [filterCategory, setFilterCategory] = useState("all");
   const [lockedStock, setLockedStock] = useState(false); // 상세에서 종목 사전선택으로 진입
-  const [linkValue, setLinkValue] = useState(LINK_NONE); // 연결 계좌 선택 — 매번 '연결 안 함'으로 열림(기억 저장 없음)
+  const [linkValue, setLinkValue] = useState(LINK_NONE); // 연결 계좌 선택 — 후보 1개·이번 달 최근 연결 계좌는 행이 미리 고른다(#577), 기억 저장 없음
+  const linkFlow = useLinkFlowState();
+  const resetLinkFlow = linkFlow.reset; // 부족분 처리·매도 후 상환(메모리)
   // #258 검색으로 고른 처음 사는 종목 — 보유 종목 선택(selectedGroupId)과 배타. quote는 현재가 조회 결과(AC-9)
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchMarket, setSearchMarket] = useState<TickerMarket>("kr");
@@ -239,8 +241,13 @@ export function TradeInput() {
     ? { type: tradeType, quantity: watchedQty || 0, price: effectivePrice || 0, currency: selectedStock.currency || "KRW", exchangeRate: linkRate, date: watchedDate, name: selectedStock.name }
     : null;
   const linkEval: LinkEval = linkTrade && watchedQty > 0 && effectivePrice > 0
-    ? evaluateLink(assetData, linkTrade, linkValue, effReflected)
+    ? evaluateLink(assetData, linkTrade, linkValue, effReflected, { supply: linkFlow.supply, repay: resolveRepay(linkFlow, assetData, linkTrade) })
     : { state: "none" };
+  // 저장 때 거래 짝과 함께 남길 부족분·상환 일반 기록 옵션(평가 결과와 같은 값)
+  const linkFlowOpts: LinkFlowOpts | undefined = linkEval.state === "ok"
+    ? { supply: linkEval.result.shortfallLoan ? { mode: "loan", loanId: linkEval.result.shortfallLoan.loanId } : linkEval.result.shortfall > 0 ? { mode: "deposit" } : undefined, repay: linkEval.result.repay ? { loanId: linkEval.result.repay.loanId, amount: linkEval.result.repay.amount } : null }
+    : undefined;
+  const linkToastExtra = linkEval.state === "ok" ? { deposit: linkEval.result.shortfall > 0, loan: !!(linkEval.result.shortfallLoan || linkEval.result.repay) } : undefined;
 
   // 종목(티커) 대표 목록 — 그룹당 1개
   const tickerReps = useMemo(() => stockGroups.map((g) => g[0]).filter(Boolean), [stockGroups]);
@@ -324,11 +331,12 @@ export function TradeInput() {
     setSelectedGroupId("");
     setTarget(undefined);
     setLinkValue(LINK_NONE);
+    resetLinkFlow();
     rateTouched.current = false;
     setRateAuto(false);
     setAnswered(false);
     clearSearch();
-  }, [form, clearSearch]);
+  }, [form, clearSearch, resetLinkFlow]);
 
   // 원화 계좌·대출 선택 시 빈 체결 환율 칸을 현재 환율로 채워 보여 준다(수정 가능, 연결 안 함으로 돌려도 유지)
   const handleLinkChange = (v: string) => {
@@ -489,12 +497,12 @@ export function TradeInput() {
         return;
       }
       const link = linkEval.state === "ok" ? linkEval.choice : undefined;
-      if (addTransactionsBatch([finalTx], [], [newStock], link)) {
+      if (addTransactionsBatch([finalTx], [], [newStock], link, linkFlowOpts)) {
         track("transaction_save", { asset_type: "stock", method: "manual", result: "reflected" });
         trackLinkedTrade(link);
         markCategoryRefreshed("stock", { notify: false }); // 맞춘 날(5.238) — 거래 저장도 그 자산군을 맞춘 것으로 센다
         if (pickedNew) trackTradeNewStock(link);
-        toast.success(link ? linkSavedToast("buy", link.kind) : "매수 거래를 기록했어요");
+        toast.success(link ? linkSavedToast("buy", link.kind, linkToastExtra) : "매수 거래를 기록했어요");
         resetAndClose();
       }
       return;
@@ -543,13 +551,13 @@ export function TradeInput() {
   const commitTransaction = (finalTx: Transaction, stock: Stock) => {
     const link = finalTx.reflected && linkEval.state === "ok" ? linkEval.choice : undefined;
     const ok = finalTx.reflected
-      ? addTransactionWithPosition(finalTx, stock.id, buildReflectionPatch(finalTx, stock), link)
+      ? addTransactionWithPosition(finalTx, stock.id, buildReflectionPatch(finalTx, stock), link, linkFlowOpts)
       : addTransaction(finalTx);
     if (ok) {
       track("transaction_save", { asset_type: "stock", method: "manual", result: finalTx.reflected ? "reflected" : "unreflected" });
       trackLinkedTrade(link);
       markCategoryRefreshed("stock", { notify: false });
-      toast.success(link ? linkSavedToast(finalTx.type, link.kind) : finalTx.type === "buy" ? "매수 거래를 기록했어요" : "매도 거래를 기록했어요");
+      toast.success(link ? linkSavedToast(finalTx.type, link.kind, linkToastExtra) : finalTx.type === "buy" ? "매수 거래를 기록했어요" : "매도 거래를 기록했어요");
       resetAndClose();
     }
   };
@@ -1002,7 +1010,7 @@ export function TradeInput() {
 
               {/* 연결 계좌 — 즉시 반영 박스 바로 아래(#103) */}
               {linkTrade && (
-                <LinkAccountRow data={assetData} trade={linkTrade} reflected={effReflected} value={linkValue} onChange={handleLinkChange} ev={linkEval} hideResyncWarning={askPast && !answered} />
+                <LinkAccountRow data={assetData} trade={linkTrade} reflected={effReflected} value={linkValue} onChange={handleLinkChange} ev={linkEval} hideResyncWarning={askPast && !answered} flow={linkFlow} />
               )}
 
               {/* 반영 후 예상 포지션 미리보기 */}

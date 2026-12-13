@@ -79,14 +79,13 @@ describe("(d) 외화 전액 차단 문구", () => {
     realEstate: [], stocks: [], crypto: [], cash: [{ id: "a", type: "bank", name: "달러통장", balance, currency }], loans: [],
     yearlyNetAssets: [], transactions: [], cashTransactions: [], loanTransactions: [], cryptoTransactions: [], lastUpdated: "x", nickname: "",
   });
-  it("연결 계좌 zero 문구: USD는 달러 표기, KRW는 현행과 한 글자도 같다", () => {
+  it("전액 사용 = 부족분 하한(#577): USD는 달러 표기 단위 0.01, KRW는 1원", () => {
     vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-12T03:00:00Z"));
     const t = { type: "buy" as const, quantity: 10, price: 100, date: "2026-11-10", name: "AAPL" };
     const usd = evaluateLink(d("USD", 1000), { ...t, currency: "USD" }, "cash:a", true);
-    expect(usd).toMatchObject({ state: "error", message: "달러통장 잔액을 $0으로 둘 수 없어요. 연결 안 함으로 저장하거나 맞추기로 잔액을 고쳐 주세요." });
-    if (usd.state === "error") expect(usd.message).not.toContain("0원");
+    expect(usd).toMatchObject({ state: "ok", shortfall: { amount: 0.01, currency: "USD" } });
     const krw = evaluateLink(d("KRW", 1_000_000), { ...t, price: 100_000, currency: "KRW" }, "cash:a", true);
-    expect(krw).toMatchObject({ message: "달러통장 잔액을 0원으로 둘 수 없어요. 연결 안 함으로 저장하거나 맞추기로 잔액을 고쳐 주세요." });
+    expect(krw).toMatchObject({ state: "ok", shortfall: { amount: 1, currency: "KRW" } });
     vi.useRealTimers();
   });
   it("입출금 입력 문구는 통화 표기(formatCurrencyDisplay)를 쓴다", () => {

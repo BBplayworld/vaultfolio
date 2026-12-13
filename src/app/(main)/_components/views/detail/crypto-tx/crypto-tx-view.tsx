@@ -20,7 +20,8 @@ import { NumberInput } from "@/components/ui/number-input";
 import { WON_MAX } from "@/lib/number-input-guard";
 import { RelinkEntry } from "../../../forms/asset-update/relink/relink-entry";
 import { planRemoveLink } from "@/lib/trade/linked-record";
-import { revertNoteText, revertToastSuffix } from "@/lib/trade/link-text";
+import { FLOW_KEEP_NOTE, revertNoteText, revertToastSuffix } from "@/lib/trade/link-text";
+import { flowNoteApplies } from "@/lib/trade/flow-record";
 import { ASSET_THEME, PAGE_TITLE } from "@/config/theme";
 import type { Crypto, CryptoTransaction } from "@/types/asset";
 import { TxMemo } from "../tx-memo";
@@ -252,6 +253,9 @@ export function CryptoTxView() {
                 <p data-testid="delete-linked-record-note" className="text-sm text-muted-foreground break-keep text-pretty tabular-nums">{revertNoteText(p)}</p>
               ) : null;
             })()}
+            {planRemoveLink(assetData, deleteTarget.tx.id) && flowNoteApplies(assetData, { date: deleteTarget.tx.date, name: deleteTarget.tx.name }) && (
+              <p data-testid="delete-flow-keep-note" className="text-xs text-muted-foreground break-keep text-pretty">{FLOW_KEEP_NOTE}</p>
+            )}
             <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
               <Button data-testid="tx-reflected-delete-ok" size="lg" variant="destructive" onClick={runReflectedDelete} disabled={needsRollbackAvgInput(deleteTarget.preview) && !(avgInput > 0)} aria-describedby={needsRollbackAvgInput(deleteTarget.preview) ? "rollback-avg-unknown-label" : undefined} className="flex-1 min-h-10 sm:flex-initial">삭제</Button>
               <Button data-testid="tx-reflected-delete-cancel" size="lg" variant="secondary" autoFocus onClick={() => setDeleteTarget(null)} className="flex-1 min-h-10 sm:flex-initial">취소</Button>

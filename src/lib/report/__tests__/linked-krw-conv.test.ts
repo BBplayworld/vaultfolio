@@ -86,12 +86,11 @@ describe("후보·가드", () => {
     expect(link(base({ cash: [{ id: "a", type: "bank", name: "주거래", balance: 1_000_000, currency: "KRW" }] }), usd("buy"), CASH)).toEqual({ ok: false, reason: "balance" });
     expect(link(base({ loans: [{ id: "l", type: "credit", name: "신용", balance: 1_000_000, interestRate: 0, startDate: "2025-01-01" }] }), usd("sell"), LOAN)).toEqual({ ok: false, reason: "balance" });
   });
-  it("미리보기 오류 문구의 통화 = 선택 계좌(원화)", () => {
+  it("미리보기 부족분의 통화 = 선택 계좌(원화)", () => {
     const e = evaluateLink(base({ cash: [{ id: "a", type: "bank", name: "주거래", balance: 1_717_665, currency: "KRW" }] }), usd("buy"), "cash:a", true);
-    expect(e.state === "error" && e.message).toContain("0원");
-    expect(e.state === "error" && e.message).not.toContain("$");
+    expect(e.state === "ok" && e.shortfall?.currency).toBe("KRW");
     const r = evaluateLink(d, usd("buy", { exchangeRate: undefined }), "cash:a", true);
-    expect(r.state === "error" && r.message).toBe("환율을 확인할 수 없어요. 체결 환율을 입력하거나 연결 안 함으로 저장해 주세요.");
+    expect(r.state === "error" && r.message).toBe("환율을 확인할 수 없어요. 체결 환율을 입력하거나 연결 안 함을 골라 주세요.");
   });
 });
 

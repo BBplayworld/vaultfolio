@@ -13,7 +13,7 @@ import type { AssetData, MonthlyAssetSnapshot } from "@/types/asset";
 import { formatHeroPct, heroPct } from "@/lib/report/hero-cause-display";
 import { computeAttributionBetween, dividendInflowOf, type buildLiveAttributionCurr } from "@/lib/report/asset-report";
 import { estimateLoanInterest, isCashTrackedForTrades, mapSettlementCauses, SETTLEMENT_CAUSE_LABEL, splitLoanCause, type SettlementCause, type SettlementCauses, type SettlementWindow } from "@/lib/report/settlement";
-import { linkedTradeIdOf } from "@/lib/trade/linked-record";
+import { FLOW_ID, linkedTradeIdOf } from "@/lib/trade/linked-record";
 import { InfoHint } from "../../layout/ui/info-hint";
 import { SECTION, SectionHeader, SpecRow } from "../../layout/ui/report-section";
 import { hasHeldItems, replacedWithin } from "@/lib/asset/asset-storage";
@@ -208,11 +208,18 @@ export interface RecordedTransferDetail {
   out: { stock: number; crypto: number; physical: number; loan: number }; // 출금 ↔ 매수·실물 등록·상환 짝 금액(KRW)
   in: { stock: number; crypto: number };                                   // 연결 입금 ↔ 매도 id 짝 금액(비연결 추정 짝은 만들지 않음)
   viaLoan: { buy: number; sell: number };                                  // 연결 대출 증가 ↔ 매수 / 상환 ↔ 매도 id 짝 금액(현금을 거치지 않음)
+  /** 부족분 입금 ↔ 대출 추가 id 짝 금액(#577 E2, KRW). stamp 공유 쌍만 — 날짜·금액 추정 금지 */
+  viaLoanDeposit: number;
+  /** 맞추기 출금·입금(`ctx_flow_s|c_`, #577 E1) 중 out·in에 이미 더한 몫 — 결산이 effects로 상한을 씌울 때 구분용 */
+  flow: { out: { stock: number; crypto: number }; in: { stock: number; crypto: number } };
 }
 
 /** 짝 내역(#103) — 결산 `matchedTransfer`와 홈 헤더 상쇄의 단일 출처. 규칙은 matchRecordedTransfers 주석과 같다 */
 export function matchRecordedTransferDetail(assetData: AssetData, from: string | null, to: string, rates: { USD: number; JPY: number }): RecordedTransferDetail {
-  const detail: RecordedTransferDetail = { out: { stock: 0, crypto: 0, physical: 0, loan: 0 }, in: { stock: 0, crypto: 0 }, viaLoan: { buy: 0, sell: 0 } };
+  const detail: RecordedTransferDetail = {
+    out: { stock: 0, crypto: 0, physical: 0, loan: 0 }, in: { stock: 0, crypto: 0 }, viaLoan: { buy: 0, sell: 0 },
+    viaLoanDeposit: 0, flow: { out: { stock: 0, crypto: 0 }, in: { stock: 0, crypto: 0 } },
+  };
   if (!from) return detail;
   type Kind = keyof RecordedTransferDetail["out"];
   const inWin = (d: string) => d > from && d <= to;
@@ -277,6 +284,35 @@ export function matchRecordedTransferDetail(assetData: AssetData, from: string |
       if (m > 0) { sellLeft.set(txId, left - m); detail.viaLoan.sell += m; if (c) c.left -= Math.min(m, c.left); }
     }
   }
+  // #577 E1: 맞추기 2단계 출금·입금은 수동 매매(맞추기로 늘고 준 보유)의 짝이다 — ±3일 추정 후보에서 빼고 stock·crypto 몫으로 바로 더한다.
+  // 홈은 pairOut·pairIn 한도가, 결산은 capFlowMatch(effects 상한)가 항등식을 지킨다. flow id가 없으면 이 블록은 아무것도 하지 않는다.
+  const flowKindOf = (id: string) => (id.startsWith(FLOW_ID.cashStock) ? "stock" as const : id.startsWith(FLOW_ID.cashCrypto) ? "crypto" as const : null);
+  for (const o of outs) {
+    const k = flowKindOf(o.id);
+    if (k && o.left > 0) { detail.out[k] += o.left; detail.flow.out[k] += o.left; o.left = 0; }
+  }
+  for (const t of assetData.cashTransactions ?? []) {
+    const k = t.reflected && t.type === "deposit" && inWin(t.date) ? flowKindOf(t.id) : null;
+    if (k) { const m = t.amount * krw(t.currency); detail.in[k] += m; detail.flow.in[k] += m; }
+  }
+  // #577 E2: 부족분 입금(ctx_flow_x_<stamp>) ↔ 대출 추가(ltx_flow_<stamp>) — 같은 stamp 쌍만. 짝 금액 = min(입금, 대출 추가)
+  const FLOW_STAMP = /^\d+_[a-z0-9]+$/;
+  const borrowByStamp = new Map<string, number>();
+  for (const t of assetData.loanTransactions ?? []) {
+    if (!t.reflected || t.type !== "borrow" || !inWin(t.date) || !t.id.startsWith(FLOW_ID.supplyLoan)) continue;
+    const st = t.id.slice(FLOW_ID.supplyLoan.length);
+    if (FLOW_STAMP.test(st)) borrowByStamp.set(st, (borrowByStamp.get(st) ?? 0) + t.amount);
+  }
+  if (borrowByStamp.size > 0) {
+    for (const t of assetData.cashTransactions ?? []) {
+      if (!t.reflected || t.type !== "deposit" || !inWin(t.date) || !t.id.startsWith(FLOW_ID.supplyCash)) continue;
+      const st = t.id.slice(FLOW_ID.supplyCash.length);
+      const b = borrowByStamp.get(st);
+      if (!b || !FLOW_STAMP.test(st)) continue;
+      const m = Math.min(t.amount * krw(t.currency), b);
+      if (m > 0) { detail.viaLoanDeposit += m; borrowByStamp.set(st, b - m); }
+    }
+  }
   for (const o of outs) {
     const near = cands
       .filter((c) => c.left > 0 && dayDiff(c.date, o.date) <= MATCH_DAYS)
@@ -290,9 +326,32 @@ export function matchRecordedTransferDetail(assetData: AssetData, from: string |
   return detail;
 }
 
-export function matchRecordedTransfers(assetData: AssetData, from: string | null, to: string, rates: { USD: number; JPY: number }): number {
-  const { out, in: inn } = matchRecordedTransferDetail(assetData, from, to, rates);
-  return out.stock + out.crypto + out.physical + out.loan - inn.stock - inn.crypto; // 연결 입금 짝은 음수 기여
+/**
+ * 결산 E1 상한(#577) — 맞추기 flow 출금·입금이 effects의 매매 효과(buy:stock·sell:stock·코인 대칭)를 넘지 않게 자른다.
+ * 사용자가 금액을 키웠을 때 '순유입'이 아니라 '기록 안 된 변화'로 갈리는 것을 막는다(홈은 pairOut·pairIn 한도가 이미 보호).
+ * flow 몫이 0이면 입력 그대로.
+ */
+export function capFlowMatch(d: RecordedTransferDetail, effects: readonly { key: string; amount: number }[]): RecordedTransferDetail {
+  const f = d.flow;
+  if (f.out.stock + f.out.crypto + f.in.stock + f.in.crypto <= 0) return d;
+  const sum = (k: string) => effects.filter((e) => e.key === k).reduce((s, e) => s + e.amount, 0);
+  const room = (total: number, flow: number, effect: number) => Math.min(flow, Math.max(0, effect - (total - flow)));
+  const out = { ...d.out }, inn = { ...d.in };
+  for (const k of ["stock", "crypto"] as const) {
+    out[k] = d.out[k] - f.out[k] + room(d.out[k], f.out[k], sum(`buy:${k}`));
+    inn[k] = d.in[k] - f.in[k] + room(d.in[k], f.in[k], -sum(`sell:${k}`));
+  }
+  return { ...d, out, in: inn };
+}
+
+/** 결산 matchedTransfer = 출금 ↔ 매수·상환 짝(+) − 연결·맞추기 입금 ↔ 매도 짝(−) − 부족분 입금 ↔ 대출 추가 짝(−, #577 E2) */
+const matchedTransferOf = (d: RecordedTransferDetail) => d.out.stock + d.out.crypto + d.out.physical + d.out.loan - d.in.stock - d.in.crypto - d.viaLoanDeposit;
+/** 결산 대출 몫에서 뺄 '현금을 거치지 않은 쌍' — 연결 대출 짝 + 부족분 대출 추가(입금과 상쇄된 만큼, #577 E2) */
+const viaLoanOf = (d: RecordedTransferDetail) => ({ buy: d.viaLoan.buy + d.viaLoanDeposit, sell: d.viaLoan.sell });
+
+export function matchRecordedTransfers(assetData: AssetData, from: string | null, to: string, rates: { USD: number; JPY: number }, effects?: readonly { key: string; amount: number }[]): number {
+  const d = matchRecordedTransferDetail(assetData, from, to, rates);
+  return matchedTransferOf(effects ? capFlowMatch(d, effects) : d);
 }
 
 /**
@@ -322,14 +381,15 @@ export function computeSettlementCauses({ start, end, live, deltaNet, startDate,
   const cashTracked = isCashTrackedForTrades(assetData, { startCash: start?.breakdown?.cash ?? 0, endCash, hasCashRecords, startDate, endDate });
   const effects = attr ? attr.effects : [{ key: "cash" as const, amount: deltaNet, estimated: true }];
   const hasCash = hasCashIn(assetData, startDate, endDate);
+  const detail = capFlowMatch(matchRecordedTransferDetail(assetData, startDate, endDate, rates), effects);
   const mapped = withLoanCause(mapSettlementCauses(
     effects,
     {
-      deltaNet, cashTracked, matchedTransfer: matchRecordedTransfers(assetData, startDate, endDate, rates),
+      deltaNet, cashTracked, matchedTransfer: matchedTransferOf(detail),
       hasCashRecords: hasCash, estimatedPriceAsUnrecorded: true,
       ...(attr && dividendIds?.size ? { dividend: dividendInflowOf(attr, assetData, dividendIds, rates, false) } : {}),
     },
-  ), effects, assetData, startDate, endDate, hasCash, matchRecordedTransferDetail(assetData, startDate, endDate, rates).viaLoan);
+  ), effects, assetData, startDate, endDate, hasCash, viaLoanOf(detail));
   return { mapped, estimatedLabel: !attr || attr.estimated ? "추정" : "일부 추정", cashTracked };
 }
 
@@ -362,14 +422,15 @@ export function computeChainCauses({ points, live, deltaNet, endDate, liveCash, 
   const startDate = start ? (start.date ?? null) : null;
   const hasCash = hasCashIn(assetData, startDate, endDate);
   const cashTracked = isCashTrackedForTrades(assetData, { startCash: start?.breakdown?.cash ?? 0, endCash: liveCash, hasCashRecords: hasCash, startDate, endDate });
+  const detail = capFlowMatch(matchRecordedTransferDetail(assetData, startDate, endDate, rates), effects);
   const mapped = withLoanCause(mapSettlementCauses(
     effects.length ? effects : [{ key: "cash", amount: deltaNet, estimated: true }],
     {
-      deltaNet, cashTracked, matchedTransfer: matchRecordedTransfers(assetData, startDate, endDate, rates),
+      deltaNet, cashTracked, matchedTransfer: matchedTransferOf(detail),
       hasCashRecords: hasCash, estimatedPriceAsUnrecorded: true,
       ...(dividend !== 0 ? { dividend } : {}),
     },
-  ), effects, assetData, startDate, endDate, hasCash, matchRecordedTransferDetail(assetData, startDate, endDate, rates).viaLoan);
+  ), effects, assetData, startDate, endDate, hasCash, viaLoanOf(detail));
   return { mapped, estimatedLabel: effects.length === 0 || estimatedSegments === points.length ? "추정" : "일부 추정" };
 }
 

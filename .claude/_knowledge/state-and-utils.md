@@ -1227,6 +1227,8 @@ hasMixedPurchaseRate(items): boolean           // 0주 제외한 USD·JPY 그룹
 - `link-text.ts`: `evaluateLink`(표시 통화 = 선택 계좌 통화, `conv` 환산 정보)·`linkPreviewText`·`linkSavedToast`·`revertNoteText`·`revertToastSuffix`·`LINK_NONE`/`parseLinkValue`/`linkValueOf`. 신규 화면 문자열 금지어 단언은 `link-text.test.ts`.
 - Context: `addTransactionWithPosition(tx, id, patch, link?)`·`addTransactionsBatch(…, newStocks, link?)`·`addCryptoTransactionWithPosition(…, link?)`·`delete{Transaction,CryptoTransaction}WithPosition(…, {revertLink?})` — 모두 `saveData` 1회.
 - 결산: `matchRecordedTransferDetail` → `{out, in, viaLoan}`, `matchRecordedTransfers` = out − in. 골든 테스트 `report/__tests__/linked-settlement.test.ts`.
+- **#5.259 #577 `flow-record.ts`**(순수): `buildLinkWithSupply`(거래 짝 + 부족분 입금·대출 추가 / 매도 후 상환·출금, `FlowBuildResult`)·`buildLinksBatch`(스크린샷 N건: 매도 먼저, 부족분 합산 1건)·`shortfallOf`(금액−잔액+하한)·`estimateFlows`(맞추기 증권사별 순매수·순매도 추정)·`applyFlowItems`(카드 `반영`)·`undoFlow`(되돌리기 사본 기반)·`flowDoubleDeduct`(이중 차감)·`sortCashByBroker`·`flowNoteApplies`(삭제 확인창 1줄)·`makeFlowStamp`. id 접두어 정본 `linked-record.ts FLOW_ID`(`ctx_flow_s_`·`ctx_flow_c_`=맞추기, `ctx_flow_x_`+`ltx_flow_`=부족분 쌍, `ctx_flow_r_`·`ltx_flow_r_`=상환). `link-text.ts`: `evaluateLink(…, {supply, repay, batch})`(부족분은 오류가 아니라 `shortfall` 정보)·`defaultLinkValue`·`batchLinkToast`·`FLOW_KEEP_NOTE`. Context: `addTransactionWithPosition`·`addTransactionsBatch`·`addCryptoTransactionWithPosition`에 `flow?: LinkFlowOpts` 인자(저장 1회 유지), 배치는 연결 거래마다 짝 1개.
+- 결산 E1·E2: `matchRecordedTransferDetail`이 `viaLoanDeposit`·`flow{out,in}`를 더 돌려주고 `capFlowMatch(detail, effects)`가 결산 상한, `AttributionTransfer.viaLoanDeposit?`(홈 `pairIn("debt")`). 테스트 `report/__tests__/flow-settlement-5259.test.ts`.
 
 
 ### restore-focus.ts (#4.62) — 창 닫힘 포커스 복귀 공용 함수
