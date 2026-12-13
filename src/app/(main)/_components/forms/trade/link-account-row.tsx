@@ -29,6 +29,9 @@ export interface LinkFlowState {
   setRepayText: (v: string) => void;
   reset: () => void;
 }
+/** 사용자 선택값으로 인정할지(빈 값·후보 밖 값 제외) */
+export const isPickableLinkValue = (v: string, inList: (v: string) => boolean): boolean => v !== "" && inList(v);
+
 export function useLinkFlowState(): LinkFlowState {
   const [supply, setSupply] = useState<SupplyChoice>({ mode: "deposit" });
   const [repayOn, setRepayOn] = useState(false);
@@ -69,6 +72,7 @@ export function LinkAccountRow({ data, trade, reflected, value, onChange, ev, ha
   const inList = value === LINK_NONE
     || cands.cash.some((c) => value === linkValueOf({ kind: "cash", cashId: c.id }))
     || cands.loans.some((l) => value === linkValueOf({ kind: "loan", loanId: l.id }));
+  const inList0 = (v: string) => v === LINK_NONE || cands.cash.some((c) => v === linkValueOf({ kind: "cash", cashId: c.id })) || cands.loans.some((l) => v === linkValueOf({ kind: "loan", loanId: l.id }));
   // 반영 해제·종목/통화/날짜 변경으로 후보에서 사라지면 '연결 안 함'으로 복귀
   useEffect(() => {
     if (value !== LINK_NONE && (!visible || !inList)) onChange(LINK_NONE);
@@ -79,7 +83,8 @@ export function LinkAccountRow({ data, trade, reflected, value, onChange, ev, ha
   useEffect(() => {
     if (!touched.current && visible && value === LINK_NONE && preValue !== LINK_NONE) onChange(preValue);
   }, [visible, value, preValue, onChange]);
-  const pick = (v: string) => { touched.current = true; onChange(v); };
+  // Radix 숨은 native select가 마운트 시 보내는 빈 change·후보 밖 값은 사용자 선택이 아니므로 무시한다(D2)
+  const pick = (v: string) => { if (!isPickableLinkValue(v, inList0)) return; touched.current = true; onChange(v); };
   // 후보는 있는데 거래일이 이번 달이 아니어서 숨기는 경우만 안내 1줄(즉시 반영 끔·후보 0개는 줄 없음, #119)
   const showNote = reflected && !visible && trade.date.length >= 7 && !isLinkDateAllowed(trade.date)
     && (() => { const c = linkCandidates(data, { ...trade, date: todayKst() }); return c.cash.length + c.loans.length > 0; })();

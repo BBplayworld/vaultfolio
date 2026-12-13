@@ -104,6 +104,8 @@ export function FlowConfirmCard({ rows, kind, data, rates, today, cashRefreshedA
   }, [models]);
   const [state, setState] = useState<Record<string, RowState>>(initial.state);
   const [warn] = useState<"double" | "sell" | "short" | null>(() => (initial.doubled ? "double" : initial.short ? "short" : initial.soldDefault ? "sell" : null));
+  // 처음 '기록 안 함'으로 열린 행의 출처를 모두 고르면 경고를 거둔다(C8)
+  const initialNone = useMemo(() => models.filter((m) => parseFlowSource(initial.state[m.key].source).t === "none").map((m) => m.key), [models, initial]);
   const sellAmount = models.filter((m) => m.side === "sell").reduce((s, m) => s + m.amountKrw, 0);
 
   const patch = (key: string, p: Partial<RowState>) => setState((prev) => ({ ...prev, [key]: { ...prev[key], ...p } }));
@@ -165,7 +167,7 @@ export function FlowConfirmCard({ rows, kind, data, rates, today, cashRefreshedA
             <p className="break-keep text-pretty text-xs text-muted-foreground">맞춘 보유 변화로 추정했어요. 실제와 다르면 금액을 고쳐 주세요</p>
           </div>
 
-          {warn && (
+          {warn && initialNone.some((k) => parseFlowSource(state[k]?.source ?? "none").t === "none") && (
             <p data-testid="flow-warning" className={`flex items-start gap-1.5 break-keep text-pretty text-sm ${ASSET_THEME.importantText}`}>
               <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>

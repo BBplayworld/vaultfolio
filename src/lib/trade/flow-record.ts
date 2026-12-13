@@ -413,16 +413,15 @@ export function undoFlow(data: AssetData, created: FlowCreated): { data: AssetDa
   let loans = data.loans || [];
   const cashRemove = new Set<string>();
   const loanRemove = new Set<string>();
+  // 계좌별 순변화를 모아 한 번에 역가감한다(중간 하한 적용 금지: 입금→출금 순서 때문에 잔액이 어긋나지 않게)
+  const cashNet = new Map<string, number>();
+  const loanNet = new Map<string, number>();
   let restored = 0, skipped = 0;
   for (const rec of created.cash) {
     const cur = (data.cashTransactions || []).find((t) => t.id === rec.id);
     const acct = cash.find((c) => c.id === rec.cashId);
     if (!cur || !acct || !sameRec(cur, rec)) { skipped++; continue; }
-    const currency: Cur = rec.currency || "KRW";
-    const raw = rec.type === "deposit" ? -rec.amount : rec.amount;
-    const floor = raw < 0 ? cashBalanceFloor(currency) : 0;
-    const next = roundMoney(Math.max(floor, acct.balance + raw), currency);
-    cash = cash.map((c) => (c.id === acct.id ? { ...c, balance: next } : c));
+    cashNet.set(acct.id, (cashNet.get(acct.id) ?? 0) + (rec.type === "deposit" ? -rec.amount : rec.amount));
     cashRemove.add(rec.id);
     restored++;
   }
@@ -430,11 +429,21 @@ export function undoFlow(data: AssetData, created: FlowCreated): { data: AssetDa
     const cur = (data.loanTransactions || []).find((t) => t.id === rec.id);
     const acct = loans.find((l) => l.id === rec.loanId);
     if (!cur || !acct || !sameRec(cur, rec)) { skipped++; continue; }
-    const next = Math.max(0, acct.balance + (rec.type === "borrow" ? -rec.amount : rec.amount));
-    loans = loans.map((l) => (l.id === acct.id ? { ...l, balance: next } : l));
+    loanNet.set(acct.id, (loanNet.get(acct.id) ?? 0) + (rec.type === "borrow" ? -rec.amount : rec.amount));
     loanRemove.add(rec.id);
     restored++;
   }
+  cash = cash.map((c) => {
+    const net = cashNet.get(c.id);
+    if (net === undefined) return c;
+    const currency: Cur = c.currency || "KRW";
+    const floor = net < 0 ? cashBalanceFloor(currency) : 0;
+    return { ...c, balance: roundMoney(Math.max(floor, c.balance + net), currency) };
+  });
+  loans = loans.map((l) => {
+    const net = loanNet.get(l.id);
+    return net === undefined ? l : { ...l, balance: Math.max(0, l.balance + net) };
+  });
   if (restored === 0) return { data, restored, skipped };
   return {
     restored, skipped,
