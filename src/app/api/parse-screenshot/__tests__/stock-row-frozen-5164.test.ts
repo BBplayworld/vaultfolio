@@ -52,7 +52,7 @@ const hashes = () => {
 // 생성 설정(config)은 분기 시점 main(60e311b) 값 그대로다. 아래 prompt·schema는 5.257 값
 const MAIN_STOCK = {
   prompt: "163081a8456adc716b56639642cafa5f4324b105094c49712cc68b77b3fa6ce1",
-  schema: "b480f8187e899758963bdaeff747038bd1ab2ba71703c9153fe0fa03a83ba90a",
+  schema: "a2630bcdd73964f0b43682cfdcc63defb368ac1d63d6f88437a4edf94d29ccc7",
   config: "755b02882ac6d6c2a9e5bd341b7818b4d42360753b57d2d9477671d1bf9dce92",
 };
 const ROWS = [
