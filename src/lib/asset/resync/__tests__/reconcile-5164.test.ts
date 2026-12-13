@@ -127,7 +127,8 @@ describe("collectReconcileRows — 실제 맞추기 결과와 이어붙이기", 
     expect(c.stalePrice).toBe(true);
   });
   it("확인 필요(수량 미인식) 행이 있으면 unapplied", () => {
-    const { c } = run([sam], [row("005930", 1, 70_000, { ...toss, quantityMissing: true })]);
+    // 5.257: 연결 항목은 수량 미인식이어도 통과 → 기존에 없는 새 종목의 수량 미인식이 확인 필요
+    const { c } = run([sam], [row("000660", 1, 70_000, { ...toss, quantityMissing: true })]);
     expect(c.unapplied).toBe(true);
   });
 });

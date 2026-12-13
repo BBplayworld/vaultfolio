@@ -107,15 +107,40 @@ export const freshImportCount = (incoming: unknown[], pairs: Map<number, unknown
 const inheritPosition = (predQty: number, nextQty: number, today: string) =>
   !sameQty(predQty, nextQty) ? { positionSource: "manual" as const, positionEffectiveDate: today } : {};
 
-/** 이어받은 주식 = 기존 + 수량·평단·증권사·계좌만 화면 값(apply.ts 맞추기 이어받기와 같은 필드 규칙, C2). id·매수일·매입 환율·메모 유지 */
-export function inheritStock(pred: Stock, item: Stock, today: string): Stock {
+/** 파싱 응답에서 온 첫 등록 행이 달고 있는 '화면에서 읽었는가' 플래그(5.257). 없으면 읽은 것으로 본다 */
+export interface ImportRead {
+  /** 수량을 화면에서 못 읽음(서버가 1로 채움) */
+  quantityMissing?: boolean;
+  /** 평단을 화면에서 못 읽음(역산·0) */
+  averagePriceEstimated?: boolean;
+  /** 화면에서 읽은 매입환율(원/달러, 해외만). 못 읽었으면 0·없음 */
+  purchaseFx?: number;
+}
+
+/** 화면에서 인식된 항목만 반영하고 못 읽은 항목은 기존 값을 둔다(5.257). 수량·평단·매입환율 각각 독립 */
+export function importReadOf(item: Stock & ImportRead) {
+  return {
+    qty: !item.quantityMissing,
+    avg: !item.averagePriceEstimated && item.averagePrice > 0,
+    fx: (item.purchaseFx ?? 0) > 0 && item.category === "foreign" && item.currency !== "JPY",
+  };
+}
+
+/**
+ * 이어받은 주식 = 기존 + 화면에서 읽은 수량·평단·매입환율·증권사·계좌만(apply.ts 맞추기 이어받기와 같은 필드 규칙, C2).
+ * 못 읽은 수량·평단은 기존 값 유지. id·매수일·메모 유지, 매입환율은 읽었을 때만 덮어쓴다(5.257)
+ */
+export function inheritStock(pred: Stock, item: Stock & ImportRead, today: string): Stock {
+  const read = importReadOf(item);
+  const quantity = read.qty ? item.quantity : pred.quantity;
   return {
     ...pred,
     category: item.category,
-    quantity: item.quantity,
-    averagePrice: item.averagePrice,
+    quantity,
+    averagePrice: read.avg ? item.averagePrice : pred.averagePrice,
+    ...(read.fx ? { purchaseExchangeRate: item.purchaseFx } : {}),
     ...(item.broker ? { broker: item.broker } : {}),
-    ...inheritPosition(pred.quantity, item.quantity, today),
+    ...inheritPosition(pred.quantity, quantity, today),
   };
 }
 
@@ -147,9 +172,21 @@ export function planStockImport(existing: Stock[], incoming: Stock[], mode: Conf
   const kept = resolveKept(existing, new Set(incoming.map(keyOfStock)), mode, keyOfStock);
   const items = incoming.map((s, i) => {
     const pred = pairs.get(i);
-    return pred ? inheritStock(pred, s, today) : { ...s, purchaseDate };
+    if (pred) return inheritStock(pred, s, today);
+    // 새 종목: 화면에서 읽은 매입환율이 있으면 오늘 환율 대신 쓴다. 응답 전용 값(purchaseFx)은 저장 객체에 남기지 않는다
+    const { purchaseFx, ...rest } = s as Stock & ImportRead;
+    return { ...rest, purchaseDate, ...(importReadOf(s as Stock & ImportRead).fx ? { purchaseExchangeRate: purchaseFx } : {}) };
   });
   return { items: [...kept, ...items], inherited: pairs.size, fresh: incoming.length - pairs.size };
+}
+
+/**
+ * 등록할 수 없는 행 index(5.257): 수량을 화면에서 못 읽었는데 이어받을 기존 항목도 없는 새 종목.
+ * 기존 항목과 짝지어지면 수량은 기존 값을 유지하므로 막지 않는다
+ */
+export function unreadQtyNewRows(existing: Stock[], incoming: (Stock & ImportRead)[]): number[] {
+  const pairs = pairStockImport(existing, incoming);
+  return incoming.flatMap((s, i) => (s.quantityMissing && !pairs.has(i) ? [i] : []));
 }
 
 /** 첫 등록 코인 저장 목록(규칙 동일). 새 id는 호출부가 만든 `crypto_import_<ms>_N` */

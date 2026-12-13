@@ -12,6 +12,10 @@ export type ImportStock = Omit<Stock, "id"> & {
   broker?: string;
   /** 평단을 화면에서 읽지 못해 손익률로 역산한 값인지 (서버 응답 그대로 전달, 라벨 표시용) */
   averagePriceEstimated?: boolean;
+  /** 수량을 화면에서 못 읽음(서버 플래그, 5.257) */
+  quantityMissing?: boolean;
+  /** 화면에서 읽은 매입환율(원/달러, 해외만). 못 읽었으면 0·없음 */
+  purchaseFx?: number;
 };
 
 /** 파싱 응답의 종목 1건 (서버 원본) */
@@ -19,6 +23,9 @@ export type ParsedStock = Stock & {
   section: "국내" | "해외" | "기타";
   brokerHint?: string;
   originalCurrency?: "KRW" | "USD" | "JPY";
+  averagePriceEstimated?: boolean;
+  quantityMissing?: boolean;
+  purchaseFx?: number;
 };
 
 export const DOMESTIC_CATEGORIES = new Set(["domestic", "isa", "irp", "pension", "unlisted"]);
@@ -96,7 +103,11 @@ export function mapParsedStocks(
     const matchedBroker = matchBrokerHint(s.brokerHint ?? "");
     const broker = matchedBroker ?? (idx > 1 ? `항목 ${idx}` : undefined);
 
-    return { ...s, category: resolvedCategory, selected: true, broker };
+    // 평단을 못 읽고 서버도 역산하지 않은 행(0)은 예전 등록처럼 현재가를 평단 자리에 둔다(5.257). estimated 플래그는 그대로라
+    // 기존 항목을 이어받는 행에서는 이 값이 쓰이지 않고(기존 평단 유지), 새 종목에만 저장 값이 0이 되지 않게 쓰인다
+    const averagePrice = s.averagePrice > 0 ? s.averagePrice : s.averagePriceEstimated ? s.currentPrice : s.averagePrice;
+
+    return { ...s, averagePrice, category: resolvedCategory, selected: true, broker };
   });
 
   const foreignCount = stocks.filter((s) => s.category === "foreign").length;

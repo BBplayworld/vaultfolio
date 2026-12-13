@@ -18,8 +18,10 @@ export interface RawScreenItem {
   brokerHint?: string;
   /** 수량 미인식(서버가 1로 채운 값) */
   quantityMissing?: boolean;
-  /** 평단 역산 여부 */
+  /** 평단 역산 여부(= 화면에서 평단을 못 읽음) */
   averagePriceEstimated?: boolean;
+  /** 매입환율(원/달러, 해외만). 화면에 있을 때만 >0, 없으면 0·생략(5.257) */
+  purchaseFx?: number;
 }
 
 /** 장(스크린샷 1장)의 인식 결과 */
@@ -29,7 +31,8 @@ export interface RawScreen {
   items: RawScreenItem[];
 }
 
-export type BrokerSource = "hint" | "existing" | "user";
+/** batch = 같은 업로드 묶음의 다른 장에서 확정된 증권사를 이어받음(5.257) */
+export type BrokerSource = "hint" | "existing" | "user" | "batch";
 
 /** 증권사·계좌가 정해진 장 */
 export interface ResolvedScreen {
@@ -57,6 +60,8 @@ export interface ScreenItem {
   currency: Stock["currency"];
   quantityMissing: boolean;
   averagePriceEstimated: boolean;
+  /** 화면에서 읽은 매입환율. 못 읽었으면 0(5.257) */
+  purchaseFx: number;
 }
 
 /** 장 사이를 합친 종목 */
@@ -66,6 +71,9 @@ export interface MergedItem extends Omit<ScreenItem, "screenIndex"> {
   broker?: string;
   /** 두 장 수량이 달랐을 때 읽힌 값들(오름차순). 큰 값이 quantity */
   quantityCandidates?: number[];
+  /** 두 장이 같은 항목을 서로 다르게 읽었을 때의 값들(오름차순). 사용자가 고른다(5.257) */
+  averageCandidates?: number[];
+  fxCandidates?: number[];
   /** 병합 순서대로 매긴 고정 번호(rowId 재료) */
   seq: number;
 }

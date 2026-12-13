@@ -168,8 +168,9 @@ describe("S1·S2 삭제 기본 체크", () => {
   });
   it("증권사 미확정 장이 있으면 기본 해제 + 그 장 종목은 전부 확인 필요(적용 안 됨)", () => {
     const other = [st("z", "999999", "domestic", "토스증권", 1, 1), st("y", "888888", "domestic", "토스증권", 1, 1), st("w", "777777", "domestic", "토스증권", 1, 1)];
+    // 어느 장에서도 증권사를 못 정하고(힌트 없음·기존 종목과 불일치) 기존에도 없는 새 종목 → 연결 불가
     const { diff, result } = run([...six, ...other], [
-      screen(0, first(5)),
+      screen(0, [row("111111", 1, 1)]),
       screen(1, [row("123456", 5, 100)]),
     ]);
     expect(diff.incomplete).toBe(true);
@@ -338,14 +339,19 @@ describe("추가 항목·K2·K3", () => {
 describe("quantityMissing (서버 플래그)", () => {
   it("연결 항목 수량이 1로 덮이지 않는다", () => {
     const e = [st("a", "005930", "domestic", "토스증권", 10, 100)];
-    const { diff, result } = run(e, [screen(0, [row("005930", 1, 100, { brokerHint: "토스증권", quantityMissing: true })])], { sel: (d) => ({ include: new Set([d.rows[0].rowId]) }) });
-    expect(diff.rows[0]).toMatchObject({ status: "needs", reasons: ["quantityMissing"] });
-    expect(result.stocks[0]).toBe(e[0]); // 포함해도 수량 입력이 없으면 적용 안 됨
+    const { diff, result } = run(e, [screen(0, [row("005930", 1, 100, { brokerHint: "토스증권", quantityMissing: true })])]);
+    // 5.257: 연결 항목은 수량 미인식이어도 막지 않고 기존 수량을 유지한다
+    expect(diff.rows[0]).toMatchObject({ status: "same", reasons: [] });
+    expect(result.stocks[0].quantity).toBe(10);
   });
-  it("수량을 입력하고 포함하면 그 값으로 적용", () => {
+  it("새 종목은 수량 미인식이면 확인 필요 — 수량을 입력하고 포함하면 그 값으로 추가", () => {
     const e = [st("a", "005930", "domestic", "토스증권", 10, 100)];
-    const { result } = run(e, [screen(0, [row("005930", 1, 100, { brokerHint: "토스증권", quantityMissing: true })])], { sel: (d) => ({ include: new Set([d.rows[0].rowId]), qty: { [d.rows[0].rowId]: 8 } }) });
-    expect(result.stocks[0].quantity).toBe(8);
+    const screens = [screen(0, [row("000660", 1, 100, { brokerHint: "토스증권", quantityMissing: true })])];
+    const blocked = run(e, screens, { sel: (d) => ({ include: new Set([d.rows[0].rowId]) }) });
+    expect(blocked.diff.rows[0]).toMatchObject({ status: "needs", reasons: ["quantityMissing"] });
+    expect(blocked.result.stocks.some((x) => x.ticker === "000660")).toBe(false); // 수량 입력이 없으면 적용 안 됨
+    const { result } = run(e, screens, { sel: (d) => ({ include: new Set([d.rows[0].rowId]), qty: { [d.rows[0].rowId]: 8 } }) });
+    expect(result.stocks.find((x) => x.ticker === "000660")?.quantity).toBe(8);
   });
 });
 

@@ -48,10 +48,11 @@ const hashes = () => {
   return { prompt: sha(a.contents[0].parts[0].text), schema: sha(JSON.stringify(responseSchema)), config: sha(JSON.stringify({ model: a.model, config })) };
 };
 
-// 분기 시점 main(60e311b)에서 잰 값
+// 5.257 #574(대표 직접 요청, 2026-12-13): 프롬프트·스키마를 의도적으로 바꿨다(매입환율 필드 추가, 총액을 평단·현재가에 넣지 않기, 없는 열 비우기).
+// 생성 설정(config)은 분기 시점 main(60e311b) 값 그대로다. 아래 prompt·schema는 5.257 값
 const MAIN_STOCK = {
-  prompt: "54eef5c40d2fdfdce75a08c1bd8631a8bdd1c255841e6bea5eb51900204a9d5d",
-  schema: "e22a7570a533c8d354263f134f527dab108848dfc1d9d133b8e1e6a3aea0cd2e",
+  prompt: "e7b0bc76455e43eb21d98c3e9a61297a2df0517b5ccb2b6472fc150581c7dcc0",
+  schema: "6a65b35db269cf76083649979e4f70476c048072ef9bc52989687adc5425d0fc",
   config: "755b02882ac6d6c2a9e5bd341b7818b4d42360753b57d2d9477671d1bf9dce92",
 };
 const ROWS = [

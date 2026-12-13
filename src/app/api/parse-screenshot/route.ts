@@ -40,6 +40,7 @@ const STOCK_SCHEMA = {
       section: { type: Type.STRING, enum: ["국내", "해외", "기타"] },
       currency: { type: Type.STRING, enum: ["KRW", "USD", "JPY"] },
       brokerHint: { type: Type.STRING },
+      purchaseFx: { type: Type.NUMBER },
     },
     required: ["name", "quantity", "quantityMissing", "profitRate", "section"],
   },
@@ -48,7 +49,11 @@ const STOCK_SCHEMA = {
 const buildStockPrompt = () => `증권 앱 보유종목 화면에서 종목별 정보를 추출하라.
 
 필드:
-name=종목명(그대로·정확히·수량·괄호 숫자·다음 줄 숫자를 붙이지 말 것. 이름이 두 줄로 줄바꿈되면 한 이름으로 합침(단어 중간에서 끊겼으면 공백 없이, 단어 사이면 공백 한 칸). 이름이 잘려 끝이 "("·"…"면 그 기호는 빼고 보이는 글자까지만), ticker=티커(국내 종목은 종목명만 정확히 추출하고 6자리 코드는 불확실하면 빈칸""·후처리 마스터가 종목명으로 코드 확정·SPY 등 해외주식에 국내 코드 임의 매핑 절대 금지·해외주식은 해외 티커 추론·모르면 ""), quantity=보유수량(숫자만), quantityMissing=수량이 화면에 없어서 1로 설정했으면 true·실제 수량이 있으면 false, currentPrice=현재가(화면에 숫자로 명시된 경우만·없으면 0), averagePrice=평균단가(화면에 숫자로 명시된 경우만·없으면 0), currentValue=총평가금액(종목명 우측에 위치한 가장 큰 금액 숫자·단위 제외하고 숫자만·없으면 0), profitAmount=평가손익 금액(부호포함·수익률 옆의 금액 숫자·단위 제외·없으면 0), profitRate=손익률(부호포함·퍼센트 숫자 그대로: 8.39%면 8.39이며 0.0839로 바꾸지 말 것·없으면 0), section=국내|해외|기타, currency=통화(KRW|USD|JPY), brokerHint=화면에서 증권사명이 텍스트로 보이면 그대로 추출(예:"토스증권"·"미래에셋"·"키움")·없으면 ""
+name=종목명(그대로·정확히·수량·괄호 숫자·다음 줄 숫자를 붙이지 말 것. 이름이 두 줄로 줄바꿈되면 한 이름으로 합침(단어 중간에서 끊겼으면 공백 없이, 단어 사이면 공백 한 칸). 이름이 잘려 끝이 "("·"…"면 그 기호는 빼고 보이는 글자까지만), ticker=티커(국내 종목은 종목명만 정확히 추출하고 6자리 코드는 불확실하면 빈칸""·후처리 마스터가 종목명으로 코드 확정·SPY 등 해외주식에 국내 코드 임의 매핑 절대 금지·해외주식은 해외 티커 추론·모르면 ""), quantity=보유수량(숫자만), quantityMissing=수량이 화면에 없으면 true(이때 quantity=0)·실제 수량이 있으면 false, currentPrice=현재가(화면에 숫자로 명시된 경우만·없으면 0), averagePrice=평균단가(화면에 숫자로 명시된 경우만·없으면 0), currentValue=총평가금액(종목명 우측에 위치한 가장 큰 금액 숫자·단위 제외하고 숫자만·없으면 0), profitAmount=평가손익 금액(부호포함·수익률 옆의 금액 숫자·단위 제외·없으면 0), profitRate=손익률(부호포함·퍼센트 숫자 그대로: 8.39%면 8.39이며 0.0839로 바꾸지 말 것·없으면 0), section=국내|해외|기타, currency=통화(KRW|USD|JPY), brokerHint=화면에서 증권사명이 텍스트로 보이면 그대로 추출(예:"토스증권"·"미래에셋"·"키움")·없으면 "", purchaseFx=매입환율(해외주식을 산 시점의 원/달러 환율·"매입환율"·"매입 환율"·"매수환율" 열의 숫자만·"현재환율"은 넣지 말 것·없으면 0)
+
+화면에 없는 열은 추측해서 채우지 말고 비워라(숫자는 0, quantityMissing은 true). 화면에 보이지 않는 값을 다른 열의 값으로 대신 채우지 말 것.
+"매입금액"·"평가금액"·"투자원금"은 종목 전체의 총액이다. 총액은 averagePrice(1주당 평균단가)·currentPrice(1주당 현재가)에 절대 넣지 말 것. "평가금액"은 currentValue에만 넣고, "매입금액"은 무시한다.
+수량(보유수량) 열이 화면에 없으면 quantity=0·quantityMissing=true. 평균단가 열이 없으면 averagePrice=0, 현재가 열이 없으면 currentPrice=0.
 
 무시: 계좌번호·총평가금액·광고배너
 
@@ -81,7 +86,17 @@ interface GeminiStock {
   section: "국내" | "해외" | "기타";
   currency?: string;
   brokerHint?: string;
+  /** 매입환율(원/달러). 화면에 있을 때만, 없으면 0 */
+  purchaseFx?: number;
 }
+
+/** 매입환율 후보 범위(원/달러). 범위 밖(엔·오독 등)은 인식 안 된 값으로 본다 */
+const FX_MIN = 300;
+const FX_MAX = 5000;
+const readPurchaseFx = (v: number | undefined): number => {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= FX_MIN && n <= FX_MAX ? Math.round(n * 100) / 100 : 0;
+};
 
 function processStockResults(raw: GeminiStock[], today: string) {
   const filtered = raw.filter((s) => {
@@ -90,8 +105,9 @@ function processStockResults(raw: GeminiStock[], today: string) {
     const hasCurrentPrice = (s.currentPrice ?? 0) > 0;
     const hasProfitAmount = (s.profitAmount ?? 0) !== 0;
     const hasProfitRate = (s.profitRate ?? 0) !== 0;
-    // 평가금액, 현재가, 수익금, 수익률 중 하나라도 있으면 처리 가능
-    return hasCurrentValue || hasCurrentPrice || hasProfitAmount || hasProfitRate;
+    const hasPurchaseFx = readPurchaseFx(s.purchaseFx) > 0;
+    // 평가금액, 현재가, 수익금, 수익률, 매입환율 중 하나라도 있으면 처리 가능
+    return hasCurrentValue || hasCurrentPrice || hasProfitAmount || hasProfitRate || hasPurchaseFx;
   });
 
   let prevCategory: "domestic" | "foreign" = "domestic";
@@ -189,7 +205,8 @@ function processStockResults(raw: GeminiStock[], today: string) {
 
     let quantity: number;
     let currentPrice: number;
-    if (!s.quantityMissing && s.quantity > 0) {
+    const quantityUnread = !!s.quantityMissing || !(s.quantity > 0);
+    if (!quantityUnread) {
       quantity = Math.round(s.quantity * 1000000) / 1000000;
       // 현재가 우선, 없으면 평가금액÷수량, 없으면 수익금으로 역산
       if ((s.currentPrice ?? 0) > 0) {
@@ -205,20 +222,25 @@ function processStockResults(raw: GeminiStock[], today: string) {
       }
     } else {
       quantity = 1;
-      currentPrice = (s.currentPrice ?? 0) > 0 ? s.currentPrice! : (s.currentValue ?? 0);
+      // 수량을 못 읽었으면 평가금액(총액)을 1주당 현재가로 쓰지 않는다 — 화면에 있는 현재가만(없으면 0, 5.257)
+      currentPrice = (s.currentPrice ?? 0) > 0 ? s.currentPrice! : 0;
     }
 
     const averagePriceEstimated = !((s.averagePrice ?? 0) > 0);
     const divisor = 1 + s.profitRate / 100;
-    const averagePrice = (s.averagePrice ?? 0) > 0
+    // 평단 미인식: 수량·현재가를 읽었고 수익률이 있을 때만 역산. 수익률 0·수량 미인식·현재가 0이면 만들지 않고 0(5.257)
+    const canInferAvg = averagePriceEstimated && !quantityUnread && currentPrice > 0 && s.profitRate !== 0 && divisor > 0;
+    const averagePrice = !averagePriceEstimated
       ? Math.round(s.averagePrice! * 100) / 100
-      : divisor > 0 ? Math.round((currentPrice / divisor) * 100) / 100 : currentPrice;
+      : canInferAvg ? Math.round((currentPrice / divisor) * 100) / 100 : 0;
 
     // AI 원본 currency 보존 (환산 분기용)
     // 국내 티커가 아닌 종목(해외주식)인데 가격 >= 5000이면 원화 표시 앱으로 간주
     // category가 잘못 domestic으로 분류된 경우도 커버하기 위해 category 대신 isDomesticTicker 기준 사용
     const isForeignTicker = !isDomesticTicker && !!ticker;
-    const priceSeemKRW = (category === "foreign" || isForeignTicker) && currentPrice >= 5000;
+    // 판정 기준 가격은 1주당 값(현재가, 없으면 화면 평단)뿐 — 총액은 쓰지 않는다
+    const refPrice = currentPrice > 0 ? currentPrice : averagePriceEstimated ? 0 : averagePrice;
+    const priceSeemKRW = (category === "foreign" || isForeignTicker) && refPrice >= 5000;
     const aiCurrencyIsKRW = s.currency === "KRW" || priceSeemKRW;
     const originalCurrency: "KRW" | "USD" | "JPY" = (s.currency === "JPY") ? "JPY"
       : aiCurrencyIsKRW ? "KRW"
@@ -244,8 +266,10 @@ function processStockResults(raw: GeminiStock[], today: string) {
       section: category === "foreign" ? "해외" as const : category === "irp" ? "기타" as const : "국내" as const,
       brokerHint: s.brokerHint || "",
       // 수량 미인식(조용히 1로 채운 값)·평단 역산 여부 — 값 노출만, 기존 필드는 그대로
-      quantityMissing: !!s.quantityMissing || !(s.quantity > 0),
+      quantityMissing: quantityUnread,
       averagePriceEstimated,
+      // 매입환율(해외만, 화면에 있을 때만). 서버는 저장하지 않고 응답으로만 돌려준다
+      purchaseFx: category === "foreign" ? readPurchaseFx(s.purchaseFx) : 0,
     };
   });
 }
