@@ -14,7 +14,7 @@
 
 ## 🔄 진행 중
 - 열린 릴리스 없음
-- [#574](https://github.com/BBplayworld/vaultfolio/issues/574) 같은 계좌 분할 스크린샷 부분 업데이트·오인식 수정(대표 요청 12/13) — 현황 검토 중
+- [#574](https://github.com/BBplayworld/vaultfolio/issues/574) 같은 계좌 분할 스크린샷 부분 업데이트·오인식 수정(대표 요청 12/13) — 대표 승인, 개발 중(issue-5.257)
 - 후속 후보: 서버 시세 캐시 TTL 축소(low, 12/31 전)
 
 ## ⏸ 보류
