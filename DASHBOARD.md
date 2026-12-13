@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-13 KST (v5.256 운영 스모크 PASS)**
+> **마지막 갱신: 2026-12-14 07:55 KST (#577 QA FAIL D1·D2 수정 재개)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
@@ -14,7 +14,7 @@
 
 ## 🔄 진행 중
 - 열린 릴리스 없음
-- **다음 예약(대표 지시 12/13)**: [#577](https://github.com/BBplayworld/vaultfolio/issues/577) 주식 매수·매도 ↔ 현금 입출금·대출 추가·상환 연계 자산 업데이트 — 대표 결정(확인 1회 반영·한 번에 출시, risk:high 대표 승인) → PR #579(issue-5.259) UI 검수·QA 중
+- **다음 예약(대표 지시 12/13)**: [#577](https://github.com/BBplayworld/vaultfolio/issues/577) 주식 매수·매도 ↔ 현금 입출금·대출 추가·상환 연계 자산 업데이트 — 대표 결정(확인 1회 반영·한 번에 출시, risk:high 대표 승인) → PR #579(issue-5.259) UI 승인(4194e77) · QA FAIL(D1 되돌리기 잔액 부풀림·D2 미리 선택) → developer 수정 중
 - 후속 후보: 서버 시세 캐시 TTL 축소(low, 12/31 전) · #574 후속(평단 유지 사유 문구·타 증권사 판독 이미지 세트·평단 표시 자릿수 통일·평가금액 천 단위 구분)
 
 ## ⏸ 보류
