@@ -43,7 +43,7 @@ const STOCK_SCHEMA = {
       brokerHint: { type: Type.STRING },
       purchaseFx: { type: Type.NUMBER },
     },
-    required: ["name", "quantity", "quantityMissing", "profitRate", "section"],
+    required: ["name", "quantity", "quantityMissing", "profitRate", "section", "purchaseFx"],
   },
 };
 
@@ -51,6 +51,10 @@ const buildStockPrompt = () => `증권 앱 보유종목 화면에서 종목별 �
 
 필드:
 name=종목명(그대로·정확히·수량·괄호 숫자·다음 줄 숫자를 붙이지 말 것. 이름이 두 줄로 줄바꿈되면 한 이름으로 합침(단어 중간에서 끊겼으면 공백 없이, 단어 사이면 공백 한 칸). 이름이 잘려 끝이 "("·"…"면 그 기호는 빼고 보이는 글자까지만), ticker=티커(국내 종목은 종목명만 정확히 추출하고 6자리 코드는 불확실하면 빈칸""·후처리 마스터가 종목명으로 코드 확정·SPY 등 해외주식에 국내 코드 임의 매핑 절대 금지·해외주식은 해외 티커 추론·모르면 ""), quantity=보유수량(숫자만), quantityMissing=수량이 화면에 없으면 true(이때 quantity=0)·실제 수량이 있으면 false, currentPrice=현재가(화면에 숫자로 명시된 경우만·없으면 0), averagePrice=평균단가(화면에 숫자로 명시된 경우만·없으면 0), currentValue=총평가금액(종목명 우측에 위치한 가장 큰 금액 숫자·단위 제외하고 숫자만·없으면 0), profitAmount=평가손익 금액(부호포함·수익률 옆의 금액 숫자·단위 제외·없으면 0), profitRate=손익률(부호포함·퍼센트 숫자 그대로: 8.39%면 8.39이며 0.0839로 바꾸지 말 것·없으면 0), section=국내|해외|기타, currency=통화(KRW|USD|JPY), brokerHint=화면에서 증권사명이 텍스트로 보이면 그대로 추출(예:"토스증권"·"미래에셋"·"키움")·없으면 "", purchaseFx=매입환율(해외주식을 산 시점의 원/달러 환율·"매입환율"·"매입 환율"·"매수환율" 열의 숫자만·"현재환율"은 넣지 말 것·없으면 0)
+
+환율 열 규칙(해외주식 표): 머리에 "현재환율"과 "매입환율"(또는 "매수환율")이 한 칸에 위·아래로 쌓여 있으면 행의 같은 칸도 숫자 2개가 위·아래로 쌓여 있다. 머리 라벨이 "매입환율"인 쪽의 숫자(머리 아래 줄이 매입환율이면 행의 아래 숫자)가 purchaseFx이고, "현재환율" 쪽 숫자는 purchaseFx에 넣지 말고 무시한다. 환율 열이 보이면 모든 종목 행의 purchaseFx를 채운다(종목마다 값이 다름·예: 1386.38). 환율 열이 없으면 0.
+숫자는 화면에 보이는 소수 자릿수 그대로 쓴다(예: 화면 284.5509는 284.5509, 7.9100은 7.91). 반올림·절사 금지.
+종목명 옆에 붙은 "현금"·"신용"·"대출"·"담보" 같은 구분 표기는 종목명에 넣지 말 것(예: "테슬라 현금" → "테슬라").
 
 화면에 없는 열은 추측해서 채우지 말고 비워라(숫자는 0, quantityMissing은 true). 화면에 보이지 않는 값을 다른 열의 값으로 대신 채우지 말 것.
 "매입금액"·"평가금액"·"투자원금"은 종목 전체의 총액이다. 총액은 averagePrice(1주당 평균단가)·currentPrice(1주당 현재가)에 절대 넣지 말 것. "평가금액"은 currentValue에만 넣고, "매입금액"은 무시한다.
@@ -131,7 +135,8 @@ function processStockResults(raw: GeminiStock[], today: string) {
   return filtered.map((raw0, idx) => {
     const fixed = fixedAll[idx];
     // 종목명 끝에 붙은 수량 괄호(예: 미래에셋 "KODEX 미국빅테크10(104)") 제거
-    const cleanName = stripTrailingQuantity(raw0.name, raw0.quantityMissing ? 0 : raw0.quantity, raw0.ticker);
+    // 종목명 끝에 붙은 계좌 구분(현금·신용·대출·담보, 공백으로 떨어진 경우만)은 종목명이 아니다(5.257)
+    const cleanName = stripTrailingQuantity(raw0.name, raw0.quantityMissing ? 0 : raw0.quantity, raw0.ticker).replace(/\s+(?:현금|신용|대출|담보)$/, "").trim() || raw0.name;
     const s: GeminiStock = { ...raw0, name: cleanName, currentPrice: fixed.currentPrice, averagePrice: fixed.averagePrice };
     const rawTicker = s.ticker && s.ticker !== "null" ? s.ticker : null;
     let ticker = rawTicker || "";

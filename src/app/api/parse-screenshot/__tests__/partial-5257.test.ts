@@ -110,6 +110,13 @@ describe("② 형태(평가금액·매입금액·환율만) 후처리", () => {
   });
 });
 
+describe("종목명 계좌 구분 접미어", () => {
+  it("공백으로 떨어진 현금·신용·대출·담보는 종목명에서 제거, 이름 중간·붙은 글자는 유지", async () => {
+    const rows = await parse([SHOT2({ name: "테슬라 현금" }), SHOT2({ name: "엔비디아 신용", ticker: "NVDA" }), SHOT2({ name: "KODEX 현금성자산", ticker: "" })]);
+    expect(rows.map((r) => r.name)).toEqual(["테슬라", "엔비디아", "KODEX 현금성자산"]);
+  });
+});
+
 describe("① 형태는 기존 동작 그대로", () => {
   it("수량·현재가·평단·수익률을 읽으면 이전과 같은 값", async () => {
     const [r] = await parse([SHOT1()]);

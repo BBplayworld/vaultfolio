@@ -857,7 +857,7 @@ function UploadStep({ failedRemoved, shots, running, remaining, resolved, existi
         />
       )}
       <p className="text-sm text-muted-foreground text-pretty break-keep">
-        {kind === "crypto" ? "보이는 코인 화면과 똑같이 맞춰요. 평단가가 화면에 없으면 기존 값을 그대로 둬요." : "보이는 종목 화면과 똑같이 맞춰요. 평단가가 화면에 없으면 기존 값을 그대로 둬요. 매수 환율은 화면에서 읽지 않아요. 확인 화면에서 넣을 수 있어요. 해외 종목은 달러(외화) 보기로 찍어 주세요."}
+        {kind === "crypto" ? "보이는 코인 화면과 똑같이 맞춰요. 평단가가 화면에 없으면 기존 값을 그대로 둬요." : "보이는 종목 화면과 똑같이 맞춰요. 평단가가 화면에 없으면 기존 값을 그대로 둬요. 화면에 매입환율이 있으면 읽어서 반영하고, 없으면 기존 값을 그대로 둬요. 확인 화면에서 고칠 수도 있어요. 해외 종목은 달러(외화) 보기로 찍어 주세요."}
       </p>
 
       <div className="flex flex-col gap-1 text-sm tabular-nums text-muted-foreground" aria-live="polite">
