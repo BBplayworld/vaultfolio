@@ -110,6 +110,26 @@ describe("② 형태(평가금액·매입금액·환율만) 후처리", () => {
   });
 });
 
+describe("국내 2줄 헤더(평가금액 열 없음) 회귀 — 모델이 평가손익을 currentValue에 넣은 실측 응답", () => {
+  const A = (over: Record<string, unknown>) => ({ quantityMissing: false, section: "국내", currency: "KRW", purchaseFx: 0, ...over });
+  it("수량 120·현재가 71,400·currentValue(=평가손익) 739,800 → 수량·평단 유지", async () => {
+    const rows = await parse([
+      A({ name: "삼성전자", ticker: "005930", quantity: 120, averagePrice: 65250, currentPrice: 71400, currentValue: 739800, profitAmount: 739800, profitRate: 9.45 }),
+      A({ name: "네이버", ticker: "035420", quantity: 15, averagePrice: 212300, currentPrice: 205500, currentValue: -102000, profitAmount: -102000, profitRate: -3.2 }),
+      A({ name: "카카오", ticker: "035720", quantity: 40, averagePrice: 45100, currentPrice: 48950, currentValue: 154000, profitAmount: 154000, profitRate: 8.54 }),
+    ]);
+    expect(rows.map((r) => [r.quantity, r.quantityMissing, r.currentPrice, r.averagePrice, r.averagePriceEstimated])).toEqual([
+      [120, false, 71400, 65250, false],
+      [15, false, 205500, 212300, false],
+      [40, false, 48950, 45100, false],
+    ]);
+  });
+  it("진짜 평가금액이 있는 행의 총액 오독 가드는 그대로(수량 칸에 평가금액)", async () => {
+    const [r] = await parse([A({ name: "삼성전자", ticker: "005930", quantity: 8568000, averagePrice: 65250, currentPrice: 71400, currentValue: 8568000, profitAmount: 738000, profitRate: 9.45 })]);
+    expect(r.quantityMissing).toBe(true);
+  });
+});
+
 describe("종목명 계좌 구분 접미어", () => {
   it("공백으로 떨어진 현금·신용·대출·담보는 종목명에서 제거, 이름 중간·붙은 글자는 유지", async () => {
     const rows = await parse([SHOT2({ name: "테슬라 현금" }), SHOT2({ name: "엔비디아 신용", ticker: "NVDA" }), SHOT2({ name: "KODEX 현금성자산", ticker: "" })]);

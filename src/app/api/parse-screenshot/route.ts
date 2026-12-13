@@ -43,7 +43,7 @@ const STOCK_SCHEMA = {
       brokerHint: { type: Type.STRING },
       purchaseFx: { type: Type.NUMBER },
     },
-    required: ["name", "quantity", "quantityMissing", "profitRate", "section", "purchaseFx"],
+    required: ["name", "ticker", "quantity", "quantityMissing", "profitRate", "section", "purchaseFx"],
   },
 };
 
@@ -214,7 +214,9 @@ function processStockResults(raw: GeminiStock[], today: string) {
     // 오독 가드(5.257): 총액이 수량 칸에 들어간 경우 — 같은 행의 현재가·평가금액과 앞뒤가 안 맞거나(평가금액÷현재가와 10배 이상 차이),
     // 현재가가 없을 때 수량이 평가금액과 사실상 같으면 수량 미인식으로 본다
     const cp = s.currentPrice ?? 0;
-    const cv = s.currentValue ?? 0;
+    // 평가금액 열이 없는 화면에서 모델이 평가손익을 currentValue에 넣는 경우가 있다(실측, 국내 2줄 헤더). 평가손익과 같은 값은 평가금액이 아니므로 오독 가드 근거로 쓰지 않는다
+    const cvRaw = s.currentValue ?? 0;
+    const cv = cvRaw > 0 && cvRaw !== Math.abs(s.profitAmount ?? 0) ? cvRaw : 0;
     const qtyLooksTotal = s.quantity > 0 && cv > 0 && (cp > 0 ? isAbnormalRatio(s.quantity, cv / cp) : Math.abs(s.quantity - cv) / cv < 0.005);
     const quantityUnread = !!s.quantityMissing || !(s.quantity > 0) || qtyLooksTotal;
     if (!quantityUnread) {
@@ -709,7 +711,7 @@ function respondParsed(assetType: ParseAssetType, geminiRaw: any[], todayStr: st
   if (assetType === "trade") return NextResponse.json({ trades: processTradeResults(geminiRaw as GeminiTrade[], todayStr) });
   if (assetType === "crypto-trade") return NextResponse.json({ cryptoTrades: processCryptoTradeResults(geminiRaw as GeminiCryptoTrade[], todayStr) });
   // stock (기본)
-  return NextResponse.json({ stocks: processStockResults(geminiRaw as GeminiStock[], todayStr), DBG_TMP: (geminiRaw as unknown[]) });
+  return NextResponse.json({ stocks: processStockResults(geminiRaw as GeminiStock[], todayStr) });
 }
 
 export async function POST(request: Request) {
