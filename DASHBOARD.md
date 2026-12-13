@@ -14,7 +14,7 @@
 
 ## 🔄 진행 중
 - 열린 릴리스 없음
-- [#576](https://github.com/BBplayworld/vaultfolio/issues/576) 전량 매도(0주) 종목 목록 분리·다 판 종목 접힘 줄(대표 요청 12/13) — 방향 확정(A안), spec 작성 중
+- [#576](https://github.com/BBplayworld/vaultfolio/issues/576) 전량 매도(0주) 종목 목록 분리·다 판 종목 접힘 줄(대표 요청 12/13) — PR #578(issue-5.258) UI 검수·QA 중
 - **다음 예약(대표 지시 12/13)**: [#577](https://github.com/BBplayworld/vaultfolio/issues/577) 주식 매수·매도 ↔ 현금 입출금·대출 추가·상환 연계 자산 업데이트 — #576 머지 직후 기획 착수
 - 후속 후보: 서버 시세 캐시 TTL 축소(low, 12/31 전) · #574 후속(평단 유지 사유 문구·타 증권사 판독 이미지 세트·평단 표시 자릿수 통일·평가금액 천 단위 구분)
 
