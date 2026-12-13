@@ -1176,7 +1176,7 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
             {off && <p className="text-sm text-muted-foreground text-pretty break-keep">화면이 다 안 담겼을 수 있어요</p>}
             <ul className="divide-y divide-border/40">
               {rows.map((r) => (
-                <CheckRow key={r.rowId} id={r.stock.id} testId={`resync-delete-check-${r.stock.id}`} checked={removeChecked(r.stock.id)} onChange={(on) => toggleRemove(r.stock.id, on)} name={r.stock.name} label={rowLabel(r.stock.id)} labelClass={rowLabelClass(r.stock.id)} sub={`수량 ${fmt(r.stock.quantity)}`} note={r.stock.inactiveStatus ? "거래정지·상장폐지 종목은 기본으로 그대로 둬요" : undefined} noteId={`resync-inactive-note-${r.stock.id}`} />
+                <CheckRow key={r.rowId} id={r.stock.id} testId={`resync-delete-check-${r.stock.id}`} checked={removeChecked(r.stock.id)} onChange={(on) => toggleRemove(r.stock.id, on)} name={r.stock.name} label={rowLabel(r.stock.id)} labelClass={rowLabelClass(r.stock.id)} sub={`수량 ${fmt(r.stock.quantity)}`} note={r.offReason === "soldOut" ? "다 판 종목은 기본으로 그대로 둬요" : r.stock.inactiveStatus ? "거래정지·상장폐지 종목은 기본으로 그대로 둬요" : undefined} noteId={r.offReason === "soldOut" ? `resync-soldout-note-${r.stock.id}` : `resync-inactive-note-${r.stock.id}`} />
               ))}
             </ul>
             {foreignDeleteCandidate && rows.some((r) => r.stock.category === "foreign") && (

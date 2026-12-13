@@ -362,6 +362,7 @@ resolveKept(existing, importedKeys, mode: "merge"|"reset", keyOf): T[]  // merge
 `crypto-screenshot-import.tsx`가 최초 구현한 패턴을 일반화 — stock은 `ticker:category`, cash는 `name:institution`(근사), loan은 `name:institution:type`으로 매칭. cash/loan은 스키마에 고유 식별자가 없어 근사 매칭(오매칭 가능, preview에서 사용자가 개별 체크/해제).
 
 ### #4.55 신규 유틸
+- `lib/asset/sold-out.ts`(5.258 #576): `isSoldOutQty(q)`(= `sameQty(q,0)`, 0주 판정의 **단일 정본** — 목록·칩·맞추기 diff·인증카드가 모두 이 함수), `isSoldOutGroup(items)`(수량 합 0 + 상장폐지·거래정지 항목 없음), `partitionSoldOut(reps, groupedStocks, groupKeyOf)` → `{held, soldOut}`, `heldCategories(stocks)`(칩 기준), `visibleSubItems(items)`(펼침 표시만 0주 하위 항목 제외 — 수정·삭제·분할·거래내역에 넘기는 groupItems에는 쓰지 않는다). `useFilteredStockData`가 `soldOutStocks`를 함께 반환.
 - `lib/asset/screenshot-fail.ts`: `mapParseErrorTitle(status, error)`·`emptyFailTitle`·`makeScreenshotFail`·`SCREENSHOT_FAIL_NETWORK`.
 - `lib/asset/yearly-auto.ts`: `yearlyAutoCaption`·`yearlyAutoCaptionText`·`yearlyEditDefaults`(연 탭 자동 기록 안내·고치기 폼 기본값) · `withDisplayCurrentYear(list, year, netAsset, {append?})`(5.189 D4 → 5.248 #535 — 연 탭 표시용 사본. 올해 항목이 있으면 `netAsset`만 지금 순자산으로 바꾼 사본(운영·체험 공통, Hero 끝값=올해 막대=결산 합계=홈), 없으면 `append:true`(체험만)일 때 `자동` 항목 추가, 올해보다 뒤 항목이 있으면 같은 배열, 저장 0).
 - `lib/asset/asset-refresh-status.ts`: `heldRefreshCategories(assetData)`, `getStaleCategories(last, held?)`·`shouldShowRefreshNudge({held?})` 선택 인자(미지정 = 전체, 홈 팁만 지정).
