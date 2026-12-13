@@ -10,6 +10,7 @@ import { stripTrailingQuantity } from "./name-normalize";
 import { guardRequest, isRatioEntry, RATIO_POOL, reserveGeminiCalls } from "@/server/api-guard";
 import { respondScreenTotal, STOCK_TOTAL_MODE } from "./screen-total";
 import { normalizeTradeDate } from "@/lib/asset/trade-date";
+import { isAbnormalRatio } from "@/lib/asset/value-sanity";
 
 export const maxDuration = 30;
 
@@ -205,7 +206,12 @@ function processStockResults(raw: GeminiStock[], today: string) {
 
     let quantity: number;
     let currentPrice: number;
-    const quantityUnread = !!s.quantityMissing || !(s.quantity > 0);
+    // 오독 가드(5.257): 총액이 수량 칸에 들어간 경우 — 같은 행의 현재가·평가금액과 앞뒤가 안 맞거나(평가금액÷현재가와 10배 이상 차이),
+    // 현재가가 없을 때 수량이 평가금액과 사실상 같으면 수량 미인식으로 본다
+    const cp = s.currentPrice ?? 0;
+    const cv = s.currentValue ?? 0;
+    const qtyLooksTotal = s.quantity > 0 && cv > 0 && (cp > 0 ? isAbnormalRatio(s.quantity, cv / cp) : Math.abs(s.quantity - cv) / cv < 0.005);
+    const quantityUnread = !!s.quantityMissing || !(s.quantity > 0) || qtyLooksTotal;
     if (!quantityUnread) {
       quantity = Math.round(s.quantity * 1000000) / 1000000;
       // 현재가 우선, 없으면 평가금액÷수량, 없으면 수익금으로 역산
@@ -226,12 +232,23 @@ function processStockResults(raw: GeminiStock[], today: string) {
       currentPrice = (s.currentPrice ?? 0) > 0 ? s.currentPrice! : 0;
     }
 
-    const averagePriceEstimated = !((s.averagePrice ?? 0) > 0);
+    // 오독 가드(5.257): 평단 칸에 매입금액·평가금액(총액)이 들어간 경우를 같은 행 값으로 걸러 미인식(0)으로 둔다.
+    // ① 1주당 현재가 또는 평가금액÷수량과 10배 이상 차이 ② 수량을 못 읽었을 때 평가금액과 0.3~3배 안(총액끼리) ③ 평가금액−평가손익(=매입금액)과 2% 이내
+    const rawAvg = s.averagePrice ?? 0;
+    const unitRefs = [currentPrice, !quantityUnread && cv > 0 ? cv / quantity : 0];
+    const costTotal = cv > 0 && (s.profitAmount ?? 0) !== 0 ? cv - s.profitAmount! : 0;
+    const avgLooksTotal =
+      rawAvg > 0 &&
+      (unitRefs.some((r) => isAbnormalRatio(rawAvg, r)) ||
+        (quantityUnread && cv > 0 && rawAvg / cv >= 0.3 && rawAvg / cv <= 3) ||
+        (costTotal > 0 && Math.abs(rawAvg - costTotal) / costTotal < 0.02));
+    const averagePriceEstimated = !(rawAvg > 0) || avgLooksTotal;
     const divisor = 1 + s.profitRate / 100;
     // 평단 미인식: 수량·현재가를 읽었고 수익률이 있을 때만 역산. 수익률 0·수량 미인식·현재가 0이면 만들지 않고 0(5.257)
     const canInferAvg = averagePriceEstimated && !quantityUnread && currentPrice > 0 && s.profitRate !== 0 && divisor > 0;
+    // 화면에 보이는 자릿수를 유지(소수 넷째 자리까지, 5.257). 이전에는 둘째 자리 반올림
     const averagePrice = !averagePriceEstimated
-      ? Math.round(s.averagePrice! * 100) / 100
+      ? Math.round(rawAvg * 10000) / 10000
       : canInferAvg ? Math.round((currentPrice / divisor) * 100) / 100 : 0;
 
     // AI 원본 currency 보존 (환산 분기용)

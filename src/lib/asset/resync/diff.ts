@@ -3,6 +3,7 @@
 import type { Stock } from "@/types/asset";
 import { isUnassignedBroker, matchExisting, matchHolder, sameBroker, tickerKey, type LinkKind } from "./match";
 import { sameFx, sameQty } from "./merge";
+import { isSuspectAverage, isSuspectQuantity } from "../value-sanity";
 import type { MergedItem, ResolvedScreen } from "./types";
 
 export type RowStatus = "add" | "change" | "remove" | "same" | "needs";
@@ -14,6 +15,8 @@ export type NeedsReason =
   | "qtyConflict" // 두 장 수량이 다르다(K1)
   | "brokerUnconfirmed" // 증권사 미확정 장
   | "quantityMissing" // 수량 미인식(서버 플래그) — 연결 항목은 수량 유지로 통과, 새 항목에만 걸린다(5.257)
+  | "avgSuspect" // 읽은 평단이 기존 평단·현재 시세와 10배 이상 차이(총액 오독 의심) — 값 확인(5.257)
+  | "qtySuspect" // 읽은 수량이 기존 수량과 10배 이상 차이(총액 오독 의심) — 값 확인(5.257)
   | "avgConflict" // 두 장이 평단을 다르게 읽었다(5.257)
   | "fxConflict" // 두 장이 매입환율을 다르게 읽었다(5.257)
   | "tickerMissing"; // 티커 미인식 신규
@@ -166,6 +169,11 @@ export function computeDiff(existing: Stock[], items: MergedItem[], screens: Res
     if (item.quantityCandidates) reasons.push("qtyConflict");
     if (item.averageCandidates) reasons.push("avgConflict");
     if (item.fxCandidates) reasons.push("fxConflict");
+    // 값 확인(5.257): 읽은 평단·수량이 기존 값·현재 시세와 비정상 배수면 자동 반영하지 않고 확인 필요로 둔다
+    const avgRead = item.averagePriceEstimated ? 0 : item.averagePrice;
+    const linkedStock = m.kind === "linked" ? m.stock : undefined;
+    if (avgRead > 0 && isSuspectAverage(avgRead, linkedStock ? [linkedStock.averagePrice, linkedStock.currentPrice] : m.kind === "none" ? [item.currentPrice] : [])) reasons.push("avgSuspect");
+    if (linkedStock && !item.quantityMissing && isSuspectQuantity(item.quantity, linkedStock.quantity)) reasons.push("qtySuspect");
     const scope = (category: Stock["category"]) => {
       if (item.broker !== undefined) touchedScopes.set(scopeKeyOf(item.broker, category), { broker: item.broker, category });
     };

@@ -21,7 +21,7 @@ import { formatCurrency } from "@/lib/number-utils";
 import { ASSET_THEME } from "@/config/theme";
 import { useGeminiUsage } from "@/hooks/use-gemini-usage";
 import { keyOfStock, countConflicts, type ConflictMode } from "@/lib/asset/holdings-conflict";
-import { defaultNewPurchaseDate, freshImportCount, importReadOf, isValidNewPurchaseDate, kstTodayString, pairStockImport, planStockImport, unreadQtyNewRows } from "@/lib/asset/import-inherit";
+import { defaultNewPurchaseDate, freshImportCount, importReadOf, isValidNewPurchaseDate, kstTodayString, pairStockImport, planStockImport, suspectImportRows, unreadQtyNewRows } from "@/lib/asset/import-inherit";
 import { NewDateRow } from "./new-date-row";
 import { consumeSheetResumed, markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ScreenshotFailNotice } from "./screenshot-fail-notice";
@@ -79,6 +79,8 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
   const [conflictCount, setConflictCount] = useState(0);
   // 새 종목 매수일 일괄 입력(#146) — 기본 올해 1월 1일
   const [newDate, setNewDate] = useState(() => defaultNewPurchaseDate());
+  // 값 확인(5.257): 읽은 평단·수량이 비정상 배수라 사용자가 '확인했어요'로 풀어 준 행 id
+  const [confirmedSuspect, setConfirmedSuspect] = useState<Set<string>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [fail, setFail] = useState<ScreenshotFail | null>(null);
 
@@ -114,6 +116,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
     setConflictMode("merge");
     setConflictCount(0);
     setNewDate(defaultNewPurchaseDate());
+    setConfirmedSuspect(new Set());
   };
 
   const handleClose = () => {
@@ -254,6 +257,12 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
       return;
     }
 
+    const unconfirmed = selected.filter((s) => suspectById.has(s.id) && !confirmedSuspect.has(s.id));
+    if (unconfirmed.length > 0) {
+      toast.error(`읽은 값이 평소와 크게 달라 확인이 필요해요: ${unconfirmed.map((s) => s.name).join(", ")} · 값을 확인하거나 체크를 풀어 주세요`, { duration: 6000, className: "break-keep" });
+      return;
+    }
+
     setIsRegistering(true);
 
     const usdRate = exchangeRates.USD || 1380;
@@ -321,6 +330,17 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
 
   const selectedCount = stocks.filter((s) => s.selected).length;
   // 실제 신규 건수 = 선택 행 − 기존 항목을 이어받는 행(충돌 단계 `교체`·저장과 같은 짝짓기, 최종 티커 기준)
+  // 값 확인 대상: 원화로 읽은 해외 종목은 저장 통화(USD)로 환산한 값으로 비교한다
+  const suspectUsd = exchangeRates.USD || 1380;
+  const suspectRows = selectedRows.map((r, i) => {
+    const src = stocks.filter((s) => s.selected)[i];
+    const krw = r.category === "foreign" && src.originalCurrency !== "USD" && src.originalCurrency !== "JPY" && suspectUsd > 0;
+    return krw ? ({ ...r, averagePrice: r.averagePrice / suspectUsd, currentPrice: r.currentPrice / suspectUsd } as Stock) : r;
+  });
+  const suspectById = new Map<string, { avg: boolean; qty: boolean }>();
+  const suspectIdx = suspectImportRows(assetData.stocks, suspectRows);
+  const selectedIdsAll = stocks.filter((s) => s.selected).map((s) => s.id);
+  suspectIdx.forEach((v, i) => suspectById.set(selectedIdsAll[i], v));
   const selectedPairs = pairStockImport(assetData.stocks, selectedRows);
   const freshCount = freshImportCount(selectedRows, selectedPairs);
   // 선택 행 id → 이어받는 기존 항목(미리보기에서 '이전 → 새 값'·'유지' 표시용, 5.257)
@@ -650,6 +670,24 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                             </div>
                           )}
                         </div>
+
+                        {suspectById.has(stock.id) && (
+                          <div data-testid={`import-suspect-${stock.id}`} className="space-y-1.5">
+                            <p className="text-sm text-destructive text-pretty break-keep">
+                              값 확인 필요 · 읽은 {suspectById.get(stock.id)!.avg ? "평단" : "수량"}이 {pred ? "기존 값" : "현재가"}과 크게 달라요. 총액을 읽었을 수 있어요
+                            </p>
+                            <Button
+                              type="button"
+                              variant={confirmedSuspect.has(stock.id) ? "secondary" : "outline"}
+                              size="sm"
+                              className="h-10 text-sm"
+                              aria-pressed={confirmedSuspect.has(stock.id)}
+                              onClick={() => setConfirmedSuspect((p) => { const n = new Set(p); if (n.has(stock.id)) n.delete(stock.id); else n.add(stock.id); return n; })}
+                            >
+                              {confirmedSuspect.has(stock.id) ? "확인했어요" : "이 값이 맞아요"}
+                            </Button>
+                          </div>
+                        )}
 
                         {/* 3행: 카테고리 & 증권사 선택 드롭다운 (개별 모드에서만 노출) */}
                         {applyMode === "individual" && (

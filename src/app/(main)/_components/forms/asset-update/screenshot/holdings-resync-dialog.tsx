@@ -1433,6 +1433,8 @@ const REASON_TEXT: Partial<Record<NeedsReason, string>> = {
   qtyDecrease: "기존보다 수량이 줄었어요",
   quantityMissing: "화면에서 수량이 안 보였어요",
   tickerMissing: "종목 코드(티커)가 안 보였어요",
+  avgSuspect: "읽은 평단이 기존 값·현재 시세와 크게 달라요. 총액을 읽었을 수 있으니 값을 확인해 주세요",
+  qtySuspect: "읽은 수량이 기존 수량과 크게 달라요. 총액을 읽었을 수 있으니 값을 확인해 주세요",
   avgConflict: "두 장에서 평단이 서로 달라요. 맞는 값을 골라 주세요",
   fxConflict: "두 장에서 매입환율이 서로 달라요. 맞는 값을 골라 주세요",
 };
@@ -1472,6 +1474,12 @@ function NeedsRow({ row, sel, included, onInclude, onPick, onQty, onAvg, onFx, o
       {row.change?.brokerFill && <p className="text-sm text-muted-foreground text-pretty break-keep">{T.broker} 미지정 → {row.change.brokerFill.to}</p>}
       {row.linkedBy === "unassigned" && !row.change?.brokerFill && <p className="text-sm text-muted-foreground">{T.broker} 미지정 줄과 연결</p>}
       {row.linkedBy === "name" && <p className="text-sm text-muted-foreground">종목명으로 연결</p>}
+      {(row.reasons.includes("avgSuspect") || row.reasons.includes("qtySuspect")) && (
+        <p className="text-sm text-foreground tabular-nums text-pretty break-keep">
+          화면 {row.reasons.includes("avgSuspect") ? `평단 ${fmt(item.averagePrice)}` : `수량 ${fmt(item.quantity)}`}
+          {row.stock ? ` · 기존 ${row.reasons.includes("avgSuspect") ? `평단 ${fmt(row.stock.averagePrice)}` : `수량 ${fmt(row.stock.quantity)}`}` : ""}
+        </p>
+      )}
       {row.reasons.map((r) => REASON_TEXT[r] && <p key={r} className="text-sm text-muted-foreground">{REASON_TEXT[r]}</p>)}
       {cand && <p className="text-sm text-muted-foreground tabular-nums text-pretty break-keep">두 장에서 수량이 달라요: {cand.map((q) => `${fmt(q)}${T.qty}`).join("·")}</p>}
       {row.reasons.includes("ambiguous") && row.candidates && (

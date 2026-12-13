@@ -62,10 +62,36 @@ describe("② 형태(평가금액·매입금액·환율만) 후처리", () => {
     expect(r.originalCurrency).toBe("USD");
     expect(r.currency).toBe("USD");
   });
-  it("모델이 매입금액을 평단 칸에 넣고 수량을 못 읽어도 현재가는 0 — 평단만 화면 값으로 전달된다(프롬프트로 방지, 맞추기에서는 사용자가 확인)", async () => {
-    const [r] = await parse([SHOT2({ averagePrice: 401216.8 })]);
-    expect(r.currentPrice).toBe(0);
-    expect(r.quantityMissing).toBe(true);
+  it("오독 가드: 매입금액(401,216.80)·평가금액(492,329.70)이 평단 칸에 들어와도 평단 미인식(0)으로 거른다", async () => {
+    for (const bad of [401216.8, 492329.7]) {
+      const [r] = await parse([SHOT2({ averagePrice: bad })]);
+      expect(r).toMatchObject({ currentPrice: 0, quantityMissing: true, averagePrice: 0, averagePriceEstimated: true });
+    }
+  });
+  it("오독 가드: 수량·현재가를 읽은 행에서 평단이 총액이면(10배 이상) 걸러내고, 정상 평단은 통과", async () => {
+    const [bad] = await parse([SHOT1({ averagePrice: 401216.8, profitRate: 0, profitAmount: 0, currentValue: 492329.7 })]);
+    expect(bad.averagePriceEstimated).toBe(true);
+    expect(bad.averagePrice).toBe(0);
+    const [ok] = await parse([SHOT1()]);
+    expect(ok).toMatchObject({ averagePrice: 284.5509, averagePriceEstimated: false });
+  });
+  it("오독 가드: 평가금액−평가손익(=매입금액)과 같은 값이 평단 칸에 있으면 걸러낸다", async () => {
+    const [r] = await parse([SHOT2({ averagePrice: 401216.8, currentValue: 492329.7, profitAmount: 91112.9 })]);
+    expect(r.averagePriceEstimated).toBe(true);
+  });
+  it("오독 가드: 평가금액이 수량 칸에 들어오면 수량 미인식 처리(현재가 있을 때 평가금액÷현재가와 10배 이상, 없을 때 평가금액과 같음)", async () => {
+    const [a] = await parse([SHOT1({ quantity: 492329.7, currentValue: 492329.7 })]);
+    expect(a.quantityMissing).toBe(true);
+    const [b] = await parse([SHOT1({ quantity: 492329.7, currentValue: 492329.7, currentPrice: 0, averagePrice: 0 })]);
+    expect(b.quantityMissing).toBe(true);
+    const [ok] = await parse([SHOT1({ currentValue: 492329.7 })]);
+    expect(ok).toMatchObject({ quantityMissing: false, quantity: 1410 });
+  });
+  it("평단 정밀도: 화면 자릿수(최대 4자리)를 유지 — 해외·국내 모두 4자리 반올림", async () => {
+    const [f] = await parse([SHOT1({ quantity: 35, currentPrice: 179.83, averagePrice: 161.556, profitRate: 11.31, profitAmount: 639.59 })]);
+    expect(f.averagePrice).toBe(161.556);
+    const [d] = await parse([{ name: "삼성전자", ticker: "005930", quantity: 10, quantityMissing: false, currentPrice: 70000, averagePrice: 65000.5, profitRate: 7.69, section: "국내", currency: "KRW" }]);
+    expect(d.averagePrice).toBe(65000.5);
   });
   it("행 7개 전부 매입환율을 돌려준다(범위 밖 값은 0)", async () => {
     const fx = [1386.38, 1421.99, 1341.99, 1399.49, 1339.52, 1383.59, 1476.09];
@@ -87,7 +113,7 @@ describe("② 형태(평가금액·매입금액·환율만) 후처리", () => {
 describe("① 형태는 기존 동작 그대로", () => {
   it("수량·현재가·평단·수익률을 읽으면 이전과 같은 값", async () => {
     const [r] = await parse([SHOT1()]);
-    expect(r).toMatchObject({ quantity: 1410, currentPrice: 349.17, averagePrice: 284.55, quantityMissing: false, averagePriceEstimated: false, purchaseFx: 0 });
+    expect(r).toMatchObject({ quantity: 1410, currentPrice: 349.17, averagePrice: 284.5509, quantityMissing: false, averagePriceEstimated: false, purchaseFx: 0 });
   });
   it("평단이 없고 수익률이 있으면 이전처럼 역산(추정 표시)", async () => {
     const [r] = await parse([SHOT1({ averagePrice: 0 })]);

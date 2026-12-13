@@ -6,6 +6,7 @@ import { keyOfCrypto, keyOfStock, resolveKept, type ConflictMode } from "./holdi
 import { sameBroker } from "./resync/match";
 import { resyncNewPurchaseDate } from "./resync/apply";
 import { sameQty } from "./resync/merge";
+import { isSuspectAverage, isSuspectQuantity } from "./value-sanity";
 import { isRealCalendarDate } from "./trade-date";
 
 /** KST 오늘(YYYY-MM-DD) */
@@ -187,6 +188,23 @@ export function planStockImport(existing: Stock[], incoming: Stock[], mode: Conf
 export function unreadQtyNewRows(existing: Stock[], incoming: (Stock & ImportRead)[]): number[] {
   const pairs = pairStockImport(existing, incoming);
   return incoming.flatMap((s, i) => (s.quantityMissing && !pairs.has(i) ? [i] : []));
+}
+
+/**
+ * 값 확인이 필요한 행(5.257): 읽은 평단·수량이 기존 항목(이어받을 때)·현재가와 10배 이상 차이(총액 오독 의심).
+ * 반환 = incoming index → 어느 값이 의심인지. 사용자가 확인하기 전에는 등록하지 않는다
+ */
+export function suspectImportRows(existing: Stock[], incoming: (Stock & ImportRead)[]): Map<number, { avg: boolean; qty: boolean }> {
+  const pairs = pairStockImport(existing, incoming);
+  const out = new Map<number, { avg: boolean; qty: boolean }>();
+  incoming.forEach((s, i) => {
+    const read = importReadOf(s);
+    const pred = pairs.get(i);
+    const avg = read.avg && isSuspectAverage(s.averagePrice, pred ? [pred.averagePrice, pred.currentPrice] : [s.currentPrice]);
+    const qty = !!pred && read.qty && isSuspectQuantity(s.quantity, pred.quantity);
+    if (avg || qty) out.set(i, { avg, qty });
+  });
+  return out;
 }
 
 /** 첫 등록 코인 저장 목록(규칙 동일). 새 id는 호출부가 만든 `crypto_import_<ms>_N` */

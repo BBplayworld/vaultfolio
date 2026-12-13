@@ -3,7 +3,7 @@
 // 업로드 방식(1장·2장 동시·순차)과 같은 계좌 판정, 실제 스크린샷 두 장(① 수량·현재가·평단 / ② 평가금액·매입금액·환율)의 값으로 기대 결과를 고정한다.
 import { describe, expect, it } from "vitest";
 import type { Stock } from "@/types/asset";
-import { inheritStock, planStockImport, unreadQtyNewRows, type ImportRead } from "../../import-inherit";
+import { inheritStock, planStockImport, suspectImportRows, unreadQtyNewRows, type ImportRead } from "../../import-inherit";
 import { evaluateLink } from "../diff";
 import { resolveRow } from "../apply";
 import { computeDiff, mergeScreens, resolveScreens } from "..";
@@ -281,5 +281,46 @@ describe("오인식 방지 — ② 형태에서 평단·수량·현재가를 만
     const resolved = resolveScreens([shot2(0, "키움증권")], e, { usdRate: USD });
     const diff = computeDiff(e, mergeScreens(resolved), resolved);
     expect(resolveRow(diff.rows[0], { include: new Set(), remove: new Set(), pick: {}, qty: {}, ticker: {} }).type).toBe("change");
+  });
+});
+
+describe("값 확인 — 총액이 평단·수량으로 읽힌 오독을 자동 반영하지 않는다(5.257 후속)", () => {
+  const e = [st("a", "TSLA", "foreign", "키움증권", 1400, 280, { purchaseExchangeRate: 1300, currentPrice: 349.17 })];
+  const withAvg = (avg: number, extra: Partial<Parameters<typeof row>[3]> = {}) => [screen(0, [row("TSLA", 1410, avg, { brokerHint: "키움증권", currentPrice: 349.17, ...extra })])];
+  it.each([401216.8, 492329.7])("② 실제 값 평단 %s → 확인 필요(avgSuspect), 체크 전에는 적용 안 됨", (bad) => {
+    const { diff, result } = run(e, withAvg(bad));
+    expect(diff.rows[0]).toMatchObject({ status: "needs", reasons: ["avgSuspect"] });
+    expect(result.stocks[0]).toBe(e[0]);
+  });
+  it("값을 확인하고 체크하면 그 값으로 적용(사용자가 확인한 경우만)", () => {
+    const { result } = run(e, withAvg(401216.8), { sel: (d) => ({ include: new Set([d.rows[0].rowId]) }) });
+    expect(result.stocks[0].averagePrice).toBe(401216.8);
+  });
+  it("정상값 284.5509는 확인 없이 통과", () => {
+    const { diff, result } = run(e, withAvg(284.5509));
+    expect(diff.rows[0]).toMatchObject({ status: "change", reasons: [] });
+    expect(result.stocks[0].averagePrice).toBe(284.5509);
+  });
+  it("경계: 기존 평단의 9.9배·0.11배는 통과, 10배·1/10배는 확인 필요", () => {
+    expect(run(e, withAvg(279 * 0 + 280 * 9.9, { currentPrice: 280 * 9.9 })).diff.rows[0].reasons).toEqual([]);
+    expect(run(e, withAvg(280 * 10, { currentPrice: 280 * 10 })).diff.rows[0].reasons).toEqual(["avgSuspect"]);
+    expect(run(e, withAvg(28)).diff.rows[0].reasons).toEqual(["avgSuspect"]);
+  });
+  it("총액이 수량으로 읽히면 qtySuspect", () => {
+    const { diff, result } = run(e, [screen(0, [row("TSLA", 492329.7, 284.5509, { brokerHint: "키움증권", currentPrice: 349.17 })])]);
+    expect(diff.rows[0].reasons).toEqual(["qtySuspect"]);
+    expect(result.stocks[0]).toBe(e[0]);
+  });
+  it("평단 미인식(estimated) 값은 검사하지 않는다(어차피 반영 안 됨)", () => {
+    expect(run(e, withAvg(401216.8, { averagePriceEstimated: true })).diff.rows[0].reasons).toEqual([]);
+  });
+  it("첫 등록: 이어받을 기존과 10배 차이면 suspectImportRows, 정상값은 빈 결과", () => {
+    const inc = (avg: number, qty = 1410) => ({ id: "n", category: "foreign", name: "테슬라", ticker: "TSLA", quantity: qty, averagePrice: avg, currentPrice: 349.17, currency: "USD", purchaseDate: "2026-12-13", description: "", broker: "키움증권", quantityMissing: false, averagePriceEstimated: false }) as Stock & ImportRead;
+    expect([...suspectImportRows(e, [inc(401216.8)]).values()]).toEqual([{ avg: true, qty: false }]);
+    expect([...suspectImportRows(e, [inc(492329.7)]).values()]).toEqual([{ avg: true, qty: false }]);
+    expect(suspectImportRows(e, [inc(284.5509)]).size).toBe(0);
+    expect([...suspectImportRows(e, [inc(284.5509, 492329.7)]).values()]).toEqual([{ avg: false, qty: true }]);
+    // 기존 없는 새 종목은 현재가와 비교
+    expect([...suspectImportRows([], [inc(401216.8)]).values()]).toEqual([{ avg: true, qty: false }]);
   });
 });
