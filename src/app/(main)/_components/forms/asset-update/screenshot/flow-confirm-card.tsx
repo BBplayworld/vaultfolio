@@ -80,11 +80,14 @@ export function FlowConfirmCard({ rows, kind, data, rates, today, cashRefreshedA
     const out: Record<string, RowState> = {};
     let doubled = false;
     let soldDefault = false;
+    let short = false;
     for (const m of models) {
       let source = { t: "none" } as FlowSource;
       if (m.side === "buy") {
-        const first = sortCashByBroker(cashAll, m.broker)[0];
+        // 잔액이 충분한 현금만 기본 출처 후보(부족한 계좌로 열어 오류·비활성 반영이 처음부터 보이지 않게). 없으면 기록 안 함 + 안내
+        const first = sortCashByBroker(cashAll, m.broker).find((c) => c.balance - m.amountKrw / krwPerUnit((c.currency as Cur | undefined) || "KRW", rates) >= cashBalanceFloor((c.currency as Cur | undefined) || "KRW"));
         if (first) source = { t: "cash", cashId: first.id };
+        else if (cashAll.length > 0) short = true;
         else if (loanAll[0]) source = { t: "loan", loanId: loanAll[0].id };
       } else if (m.side === "sell") soldDefault = true;
       if (source.t !== "none") {
@@ -95,12 +98,12 @@ export function FlowConfirmCard({ rows, kind, data, rates, today, cashRefreshedA
       const cur: Cur = source.t === "cash" || source.t === "deposit" ? curOf(source.cashId) : "KRW";
       out[m.key] = { source: flowSourceValue(source), text: defaultText(m, cur), cur };
     }
-    return { state: out, doubled, soldDefault };
+    return { state: out, doubled, soldDefault, short };
     // 카드는 맞추기 직후 1번 만든다 — 이후 입력은 상태가 들고 있다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [models]);
   const [state, setState] = useState<Record<string, RowState>>(initial.state);
-  const [warn] = useState<"double" | "sell" | null>(() => (initial.doubled ? "double" : initial.soldDefault ? "sell" : null));
+  const [warn] = useState<"double" | "sell" | "short" | null>(() => (initial.doubled ? "double" : initial.short ? "short" : initial.soldDefault ? "sell" : null));
   const sellAmount = models.filter((m) => m.side === "sell").reduce((s, m) => s + m.amountKrw, 0);
 
   const patch = (key: string, p: Partial<RowState>) => setState((prev) => ({ ...prev, [key]: { ...prev[key], ...p } }));
@@ -168,6 +171,8 @@ export function FlowConfirmCard({ rows, kind, data, rates, today, cashRefreshedA
               <span>
                 {warn === "double"
                   ? "이미 맞춘 현금 잔액에 들어간 금액일 수 있어요. 아니면 출처를 골라 주세요"
+                  : warn === "short"
+                  ? "현금 잔액이 모자라요. 출처를 골라 주세요"
                   : <>매도 대금으로 약 <span className="whitespace-nowrap">{fmtMoney(sellAmount)}</span>이 생겼을 수 있어요. 출처를 고르면 반영해요</>}
               </span>
             </p>
@@ -189,7 +194,7 @@ export function FlowConfirmCard({ rows, kind, data, rates, today, cashRefreshedA
                   </div>
                   <div className="flex flex-col gap-2 min-[375px]:flex-row">
                     <Select value={st.source} onValueChange={(v) => changeSource(m, v)}>
-                      <SelectTrigger data-testid={`flow-source-select-${i}`} aria-label={`${m.title} 출처`} className="h-10 min-w-0 flex-1 [&>span]:truncate">
+                      <SelectTrigger data-testid={`flow-source-select-${i}`} aria-label={`${m.title} 출처`} className="min-w-0 flex-1 data-[size=default]:h-10 [&>span]:truncate">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -209,7 +214,7 @@ export function FlowConfirmCard({ rows, kind, data, rates, today, cashRefreshedA
                         <SelectItem value="none">기록 안 함</SelectItem>
                       </SelectContent>
                     </Select>
-                    <div className="relative min-[375px]:w-32">
+                    <div className="relative min-[375px]:w-44">
                       <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">약</span>
                       <Input
                         data-testid={`flow-amount-input-${i}`} aria-label={`${m.title} 금액`} inputMode={cur === "USD" ? "decimal" : "numeric"}
@@ -227,8 +232,8 @@ export function FlowConfirmCard({ rows, kind, data, rates, today, cashRefreshedA
           </div>
 
           <div className="flex gap-2 max-sm:[&>button]:flex-1 sm:justify-end">
-            <Button type="button" variant="brand" data-testid="flow-apply" disabled={!anyLive || anyError} onClick={apply}>반영</Button>
-            <Button type="button" variant="secondary" data-testid="flow-skip" onClick={onSkip}>기록 안 함</Button>
+            <Button type="button" variant="brand" className="h-10" data-testid="flow-apply" disabled={!anyLive || anyError} onClick={apply}>반영</Button>
+            <Button type="button" variant="secondary" className="h-10" data-testid="flow-skip" onClick={onSkip}>기록 안 함</Button>
           </div>
         </div>
       </div>

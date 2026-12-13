@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyFlowItems, buildLinksBatch, buildLinkWithSupply, estimateFlows, flowDoubleDeduct, flowNoteApplies, makeFlowStamp, shortfallOf, sortCashByBroker, undoFlow } from "../trade/flow-record";
 import { findLinkedRecord, FLOW_ID, linkedTradeIdOf, removeLink, type LinkTrade } from "../trade/linked-record";
-import { defaultLinkValue, LINK_NONE } from "../trade/link-text";
+import { defaultLinkValue, evaluateLink, LINK_NONE } from "../trade/link-text";
 import { assetDataSchema, type AssetData, type Stock } from "@/types/asset";
 
 const TODAY = "2026-12-13";
@@ -310,4 +310,29 @@ describe("C1 미리 고르는 연결 계좌(defaultLinkValue)", () => {
   it("지난달 거래는 후보가 없어 `연결 안 함`", () => {
     expect(defaultLinkValue(base({ loans: [] }), { ...t, date: "2026-11-30" })).toBe(LINK_NONE);
   });
+});
+
+describe("미리보기 = 저장값(모든 분기: 입금·부족분 입금·부족분 대출·상환·잔여 입금)", () => {
+  const cases: { name: string; type: "buy" | "sell"; price: number; o: Parameters<typeof buildLinkWithSupply>[3] }[] = [
+    { name: "매수(충분)", type: "buy", price: 500_000, o: {} },
+    { name: "매수 부족분 입금", type: "buy", price: 1_350_000, o: { supply: { mode: "deposit" } } },
+    { name: "매수 부족분 대출", type: "buy", price: 1_350_000, o: { supply: { mode: "loan", loanId: "l" } } },
+    { name: "매도 입금", type: "sell", price: 1_350_000, o: {} },
+    { name: "매도 일부 상환(잔여 입금)", type: "sell", price: 1_350_000, o: { repay: { loanId: "l", amount: 800_000 } } },
+    { name: "매도 전액 상환", type: "sell", price: 1_350_000, o: { repay: { loanId: "l", amount: 1_350_000 } } },
+  ];
+  for (const c of cases) {
+    it(c.name, () => {
+      const r = ok(buildLinkWithSupply(base(), trade(c.type, { price: c.price }), CASH, opt(c.o)));
+      expect(r.after).toBe(r.data.cash[0].balance);
+      expect(r.before).toBe(1_000_000);
+      if (r.repay) expect(r.repay.after).toBe(r.data.loans[0].balance);
+      if (r.shortfallLoan) expect(r.shortfallLoan.after).toBe(r.data.loans[0].balance);
+      // 화면 미리보기(evaluateLink)도 같은 값
+      vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW);
+      const ev = evaluateLink(base(), trade(c.type, { price: c.price }), "cash:a", true, { supply: c.o?.supply, repay: c.o?.repay });
+      vi.useRealTimers();
+      expect(ev.state === "ok" && ev.result.after).toBe(r.data.cash[0].balance);
+    });
+  }
 });

@@ -141,6 +141,7 @@ export function buildLinkWithSupply(
         loans: result.data.loans.map((l) => (l.id === loan.id ? { ...l, balance: l.balance - r } : l)),
       },
       repay: { loanId: loan.id, name: loan.name, amount: r, before: loan.balance, after: loan.balance - r },
+      after: roundMoney(cashAfterDeposit.balance - r, "KRW"), // 미리보기 `후` = 저장될 최종 현금 잔액(입금 − 상환)
       extraRecords: result.extraRecords + 2,
     };
   }

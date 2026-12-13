@@ -211,7 +211,7 @@ function ShortfallBlock({ data, ev, flow }: { data: AssetData; ev: LinkEval; flo
             </div>
             {mode === "loan" && sf.canLoan && (
               <Select value={loanId} onValueChange={(v) => flow.setSupply({ mode: "loan", loanId: v })}>
-                <SelectTrigger data-testid="link-shortfall-loan-select" aria-label="추가할 대출" className="min-w-0 w-full [&>span]:truncate"><SelectValue /></SelectTrigger>
+                <SelectTrigger data-testid="link-shortfall-loan-select" aria-label="추가할 대출" className="min-w-0 w-full data-[size=default]:h-10 [&>span]:truncate"><SelectValue /></SelectTrigger>
                 <SelectContent>{loans.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
               </Select>
             )}
@@ -243,15 +243,19 @@ function RepayBlock({ data, trade, ev, flow }: { data: AssetData; trade: Omit<Li
         <div className="space-y-2">
           {loans.length > 1 && (
             <Select value={loan.id} onValueChange={flow.setRepayLoanId}>
-              <SelectTrigger aria-label="상환할 대출" className="min-w-0 w-full [&>span]:truncate"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="상환할 대출" className="min-w-0 w-full data-[size=default]:h-10 [&>span]:truncate"><SelectValue /></SelectTrigger>
               <SelectContent>{loans.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
             </Select>
           )}
+          <label className="flex items-center gap-2 text-sm">
+            <span className="shrink-0 font-medium">상환액</span>
           <Input
-            data-testid="link-repay-amount" aria-label="상환액" inputMode="numeric" className="h-10 text-right tabular-nums"
+            data-testid="link-repay-amount" aria-label="상환액" inputMode="numeric" className="h-10 min-w-0 flex-1 text-right tabular-nums"
             value={flow.repayText !== "" ? Number(flow.repayText).toLocaleString("ko-KR") : Math.min(sellAmount, loan.balance).toLocaleString("ko-KR")}
             onChange={(e) => flow.setRepayText(e.target.value.replace(/[^\d]/g, ""))}
           />
+            <span className="shrink-0 text-muted-foreground">원</span>
+          </label>
           {repay && (
             <p aria-live="polite" className="break-keep text-sm tabular-nums">
               <span>{repay.name} </span>
