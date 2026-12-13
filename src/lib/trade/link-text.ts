@@ -113,6 +113,21 @@ export function evaluateLink(data: AssetData, trade: Omit<LinkTrade, "id">, valu
   return { state: "error", choice, testId, message: "이 계좌는 연결할 수 없어요. 다른 계좌를 고르거나 연결 안 함을 골라 주세요." };
 }
 
+/** 상환·부족분·변화 0 미리보기 보조 문구. 해당 없으면 null(기존 문구 유지) */
+function flowPreviewSub(result: Extract<FlowBuildResult, { ok: true }>, currency: "KRW" | "USD" | "JPY", type: "buy" | "sell"): string | null {
+  if (type === "sell" && result.repay) {
+    const full = result.repay.amount >= Math.round(result.amount);
+    return full ? `대금 전부를 ${result.repay.name} 상환에 써요` : `대금 중 ${fmtMoney(result.repay.amount)}은 ${result.repay.name} 상환에 써요`;
+  }
+  if (type === "buy" && result.shortfall > 0) {
+    return result.shortfallLoan
+      ? `부족한 ${fmtMoney(result.shortfall, currency)}은 ${result.shortfallLoan.name} 대출로 채워요`
+      : `부족한 ${fmtMoney(result.shortfall, currency)}은 입금으로 함께 기록해요`;
+  }
+  if (result.before === result.after) return "현금 잔액은 그대로예요";
+  return null;
+}
+
 /** 미리보기 [계좌명, 이전 잔액, 이후 잔액] + 보조 1줄 */
 export function linkPreviewText(ev: Extract<LinkEval, { state: "ok" }>, type: "buy" | "sell", hasFee: boolean): { main: [string, string, string]; sub: string; formula?: string } {
   const { choice, result, name, currency, conv } = ev;
@@ -120,7 +135,9 @@ export function linkPreviewText(ev: Extract<LinkEval, { state: "ok" }>, type: "b
   const formula = conv ? `${fmtMoney(conv.tradeAmount, conv.tradeCurrency)} × ${fmtRate(conv)}` : undefined;
   const lead = formula ? `${formula}만큼` : "거래 금액만큼";
   const fee = hasFee ? " (수수료 포함)" : "";
-  const sub = choice.kind === "cash"
+  // 상환·부족분 기록이 함께 켜지면 '거래 금액만큼 늘어요/줄어요'가 숫자와 어긋나므로 실제 처리 결과로 설명한다(#577 U3)
+  const flowSub = choice.kind === "cash" ? flowPreviewSub(result, currency, type) : null;
+  const sub = flowSub ? `${flowSub}${fee}` : choice.kind === "cash"
     ? `${lead} 현금이 ${type === "buy" ? "줄어요" : "늘어요"}${fee}`
     : formula ? `${lead} 대출이 ${type === "buy" ? "늘어요" : "줄어요"}${fee}` : type === "buy" ? "대출이 늘어요" : "대출이 줄어요";
   return { main: [name, fmtMoney(result.before, currency), fmtMoney(result.after, currency)], sub, formula };
