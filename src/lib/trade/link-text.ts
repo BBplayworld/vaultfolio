@@ -121,7 +121,7 @@ function flowPreviewSub(result: Extract<FlowBuildResult, { ok: true }>, currency
   }
   if (type === "buy" && result.shortfall > 0) {
     return result.shortfallLoan
-      ? `부족한 ${fmtMoney(result.shortfall, currency)}은 ${result.shortfallLoan.name} 대출로 채워요`
+      ? `부족한 ${fmtMoney(result.shortfall, currency)}은 ${result.shortfallLoan.name}에서 빌려 채워요`
       : `부족한 ${fmtMoney(result.shortfall, currency)}은 입금으로 함께 기록해요`;
   }
   if (result.before === result.after) return "현금 잔액은 그대로예요";

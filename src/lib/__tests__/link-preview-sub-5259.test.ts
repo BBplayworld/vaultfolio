@@ -42,7 +42,7 @@ describe("linkPreviewText 6분기", () => {
   });
   it("부족분 대출", () => {
     const p = sub(data(300_000), trade(), { supply: { mode: "loan", loanId: "l" } });
-    expect(p.sub).toBe("부족한 700,001원은 신용대출 대출로 채워요");
+    expect(p.sub).toBe("부족한 700,001원은 신용대출에서 빌려 채워요");
   });
   it("수수료 꼬리는 새 문구에도 붙는다", () => {
     vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-12T03:00:00Z"));
