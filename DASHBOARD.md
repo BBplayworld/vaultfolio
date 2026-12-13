@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-14 07:55 KST (#577 QA FAIL D1·D2 수정 재개)**
+> **마지막 갱신: 2026-12-14 08:45 KST (#577 qa 5차 PASS·CEO 머지 권고 → 대표 승인 대기)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
@@ -8,13 +8,14 @@
 - 반영 승인: CEO(risk:low·medium). 대표 승인: risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시
 
 ## 🟥 대표님 할 일
+0. **[지금] #577 머지 승인(risk:high)** — PR #579 @37d1789, qa 5차 PASS·CEO 머지 권고: [decision-brief](issues/5.259-577-linked-cash-loan-update/5.259-decision-brief.md)
 1. **[12/12] GA CSV** — 12/5~12/11 '페이지 제목 및 화면 클래스' × 기기 + 채널 그룹·세션 소스
 2. **[12/26 전] W52 결산 시즌 게시 판단** — 초안 qa PASS: [marketing-w52-draft.md](issues/_discovery/2026-12-06-run/marketing-w52-draft.md)
 3. **#556·#557·#562 재개 여부** — 대표 지시(12/08)로 보류 중 (#562 기한 12/20, #567 p1·high, #568~#573 p2·p3)
 
 ## 🔄 진행 중
-- 열린 릴리스 없음
-- **다음 예약(대표 지시 12/13)**: [#577](https://github.com/BBplayworld/vaultfolio/issues/577) 주식 매수·매도 ↔ 현금 입출금·대출 추가·상환 연계 자산 업데이트 — 대표 결정(확인 1회 반영·한 번에 출시, risk:high 대표 승인) → PR #579(issue-5.259) UI 승인(4194e77) · QA FAIL(D1 되돌리기 잔액 부풀림·D2 미리 선택) → developer 수정 중
+- 열린 릴리스: issue-5.259(PR #579) = #577
+- **다음 예약(대표 지시 12/13)**: [#577](https://github.com/BBplayworld/vaultfolio/issues/577) 주식 매수·매도 ↔ 현금 입출금·대출 추가·상환 연계 자산 업데이트 — 대표 결정(확인 1회 반영·한 번에 출시, risk:high 대표 승인) → PR #579(issue-5.259) D1·D2·C8·U3 수정 → qa 5차 PASS(37d1789)·UI 승인·CEO 머지 권고 → **대표 승인 대기**(status:owner-review)
 - 후속 후보: 서버 시세 캐시 TTL 축소(low, 12/31 전) · #574 후속(평단 유지 사유 문구·타 증권사 판독 이미지 세트·평단 표시 자릿수 통일·평가금액 천 단위 구분)
 
 ## ⏸ 보류
