@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-13 (5.258)
+### 다 판 종목 분리 — 목록에서 빼고 접힘 줄로 (#576, risk:medium)
+- 왜: 전량 매도 종목은 수량 0으로 남아 상세·주식 맨 아래에 `0주·0원` 행이 쌓였고, 정리하려면 지워야 해서 종목 한 장·거래내역·세금 원가가 끊겼다.
+- 판정: `lib/asset/sold-out.ts` `isSoldOutQty`(= `sameQty(q,0)`, 허용 오차 1e-6)가 목록·칩·맞추기의 단일 기준. `partitionSoldOut`·`heldCategories`·`visibleSubItems`·`isSoldOutGroup`. 상장폐지·거래정지 항목이 든 묶음은 목록에 남는다.
+- 상세·주식: `useFilteredStockData`가 `mergedStocks`(보유)와 `soldOutStocks`를 따로 반환 → 목록·비중 바·범례·`그 외 N종목`·인증카드 링/X-ray에서 0주 제외. 합계(`filteredStocks`)·`groupedStocks`·`effectiveGroupItems`는 불변(묶음 수정·삭제·분할·거래내역이 숨은 0주 항목까지 그대로 받는다). 하위 행만 `visibleSubItems`로 0주 증권사를 뺌. 칩은 보유 묶음이 있는 분류만.
+- `SoldOutSection`(stock-tab 안): 목록 박스 아래 `다 판 종목 N` 접힘 줄(`FoldPanel`, 기본 접힘·저장 0) → 행(이름·티커) 누름 = 종목 한 장(묶음 전체 id), 삭제 = 기존 `deleteConfirmMessage`·`deleteStock(s)`(keepTx). 보유 0·다 판 ≥1이면 `지금 가진 주식이 없어요`. `StockTab showSoldOut`(기본 true, false면 줄 DOM 0 — 읽기 전용 화면용). 인증카드는 slot을 넘기지 않아 DOM 0.
+- 맞추기: `diff.ts` `offReason: "soldOut"`(우선순위 incomplete > half > inactive > soldOut) → 0주 항목은 삭제 후보에 보이되 기본 해제, 행 안내 `다 판 종목은 기본으로 그대로 둬요`(`resync-soldout-note-<id>`). 화면에 같은 티커가 다시 보이면 기존 연결로 같은 id 수량 갱신.
+- 관찰: `feature_use {category:"sold_out_list", method:"open"}` 세션 1회·preview 0회·티커/금액/개수 미전송(title `상세·주식·다 판 종목 열기`). `FoldPanel`에 `onToggle?` 추가.
+- 저장 스키마·저장 키·서버 전송·마이그레이션 변경 0. 저장값이 달라지는 경로는 맞추기 기본 체크 해제 하나(삭제 감소 방향).
+- 회귀 `lib/__tests__/sold-out-576.test.ts`, `resync/__tests__/sold-out-576.test.ts`, `detail/tabs/__tests__/stock-sold-out-576.test.tsx`.
+
 ## 2026-12-13 (5.257)
 ### 나눠 올린 같은 계좌 스크린샷 부분 반영·오인식 수정 (#574, risk:medium, 대표 결정 2026-12-13)
 - 왜: 한 계좌 화면을 ①(보유수량·현재가·평단) ②(평가금액·매입금액·현재환율·매입환율)로 나눠 올리면 ②가 수량 1·평단=평가금액÷환율로 읽혀 기존 보유를 덮거나(첫 등록) 수량 미인식 행이 통째로 `확인 필요`에 막혔고(맞추기), 증권사를 못 정한 장은 다른 장과 합쳐지지 않아 반영이 0건이 됐다. 대표 지시: **인식된 항목(수량·평단·매입환율)만 갱신하고 못 읽은 항목은 기존 값 유지**

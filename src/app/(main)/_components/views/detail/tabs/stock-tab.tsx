@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FoldPanel } from "@/components/ui/fold-panel";
 import { InlineSelector } from "../../../layout/ui/inline-selector";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useAssetData } from "@/contexts/asset-data-context";
@@ -46,6 +47,7 @@ import { isStockLabelKey, type StockLabels } from "@/lib/asset/stock-labels";
 import { buildBoardRows } from "@/lib/asset/grow-board";
 import { DECISION_TEXT, decisionKindOf, decisionRowsOf, dueEntryText, type DecisionKind } from "@/lib/asset/grow-decision";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
+import { heldCategories, partitionSoldOut, visibleSubItems } from "@/lib/asset/sold-out";
 import { DOT_WRAP_FIRST, DOT_WRAP_ROW, DotLead } from "../../../layout/ui/dot-wrap";
 import { DUE_TEXT, GrowDueEntry } from "../../activity/grow-due-entry";
 import { BrokerTotalsBlock } from "./broker-totals-block";
@@ -237,7 +239,7 @@ export function useFilteredStockData(activeCategory: string, displayCurrency: St
   );
 
   // 그룹 대표(병합) 목록 — KRW 환산 금액 기준 재정렬
-  const mergedStocks = useMemo(() => {
+  const allMerged = useMemo(() => {
     const seen = new Set<string>();
     const reps: Stock[] = [];
     for (const s of filteredStocks) {
@@ -254,6 +256,13 @@ export function useFilteredStockData(activeCategory: string, displayCurrency: St
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filteredStocks, groupedStocks, exchangeRates]);
 
+  // 다 판 묶음(#576)은 목록·비중 바·범례·인증카드에서 빼고 따로 돌려준다. 묶음 전체 항목(groupedStocks)·합계(filteredStocks)는 그대로
+  const { held: mergedStocks, soldOut: soldOutStocks } = useMemo(
+    () => partitionSoldOut(allMerged, groupedStocks, groupKeyOf),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allMerged, groupedStocks, groupByTickerOnly],
+  );
+
   const barValues = mergedStocks.map((st) => ({ value: st.quantity * st.currentPrice * mul(st.currency) }));
   const barColors = assignColors(barValues);
   const barItems = mergedStocks.map((st, idx) => ({
@@ -268,7 +277,7 @@ export function useFilteredStockData(activeCategory: string, displayCurrency: St
     return chip ? { rate: chip.rate, label: todayChipLabel(chip, "header") } : null;
   }, [refData, filteredStocks, exchangeRates]);
 
-  return { filteredStocks, groupedStocks, groupKeyOf, mergedStocks, totalValue, totalCost, totalProfit, totalProfitRate, barItems, barColors, summary, mul, exchangeRates, todayChip, refData, marketMap };
+  return { filteredStocks, groupedStocks, groupKeyOf, mergedStocks, soldOutStocks, totalValue, totalCost, totalProfit, totalProfitRate, barItems, barColors, summary, mul, exchangeRates, todayChip, refData, marketMap };
 }
 
 // 칩 표시값 — 라벨은 장중 `오늘`, 장 종료 후 `M/D 종가`(헤더 `종가`). today-chip.ts TODAY_CHIP_LABELS가 정본
@@ -982,6 +991,8 @@ export interface StockCategorySectionProps {
   maskFn?: (v: number) => string;
   /** "외 N종목" 손익 합산용 — 미전달 시 요약행은 평가금액만 노출 */
   exchangeRates?: { USD: number; JPY: number };
+  /** 목록 박스 아래 `다 판 종목` 구역(#576) — 상세·주식 화면만 넘긴다. 인증카드는 넘기지 않아 DOM 0 */
+  soldOutSlot?: React.ReactNode;
 }
 
 export function StockCategorySection({
@@ -1000,6 +1011,7 @@ export function StockCategorySection({
   legendMaxWide,
   maskFn,
   exchangeRates,
+  soldOutSlot,
 }: StockCategorySectionProps) {
   // 서버·첫 렌더 false(= 모바일 규칙, 하이드레이션 일치) → 마운트 후 lg 이상이면 PC 규칙
   const isWide = useMediaQuery("(min-width: 1024px)");
@@ -1067,7 +1079,7 @@ export function StockCategorySection({
       {/* 종목 리스트 — 주식 상세/인증카드 공통 */}
       {filteredStocks.length === 0 ? (
         <div className="flex h-36 items-center justify-center rounded-lg border border-dashed">
-          <p className="text-muted-foreground text-sm">{emptyMessage}</p>
+          <p data-testid="stock-empty-message" className="text-muted-foreground text-sm">{emptyMessage}</p>
         </div>
       ) : (() => {
         const shown = maxItems ? filteredStocks.slice(0, maxItems) : filteredStocks;
@@ -1116,6 +1128,81 @@ export function StockCategorySection({
           </div>
         );
       })()}
+      {soldOutSlot}
+    </div>
+  );
+}
+
+// 다 판 종목 줄 처음 펼침 — 페이지 수명당 1회(저장 키 0). 티커·종목명·수량·금액·개수는 보내지 않는다(#576)
+let soldOutOpenSent = false;
+/** 테스트 전용 — 세션당 1회 플래그 초기화 */
+export function __resetSoldOutOpenSent() { soldOutOpenSent = false; }
+
+// `다 판 종목 N` 접힘 줄 + 펼친 행(이름·티커). 행 누름 = 종목 한 장, 삭제 = 기존 확인 문구·keepTx 삭제 그대로(#576)
+export function SoldOutSection({ items, groupedStocks, groupKeyOf, onDelete, onDeleteGroup }: {
+  items: Stock[];
+  groupedStocks: Map<string, Stock[]>;
+  groupKeyOf: (s: Stock) => string;
+  onDelete: (id: string) => void;
+  onDeleteGroup: (ids: string[]) => void;
+}) {
+  const { navigate } = useAssetNavigation();
+  const setStockPageTarget = useStockPageStore((s) => s.setTarget);
+  if (items.length === 0) return null;
+  const sorted = [...items].sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  const openPage = (stock: Stock, groupItems: Stock[], displayCurrency: StockDisplayCurrency = "KRW") => {
+    setStockPageTarget({
+      groupStockIds: groupItems.map((s) => s.id),
+      name: stock.name,
+      ticker: stock.ticker || "",
+      category: stock.category,
+      displayCurrency,
+      origin: "stocks",
+    });
+    navigate({ type: "detail", tab: "stocks-item" });
+  };
+  const handleToggle = (open: boolean) => {
+    if (!open || soldOutOpenSent) return;
+    soldOutOpenSent = true;
+    if (!isPreviewEnv()) track("feature_use", { category: "sold_out_list", method: "open" });
+  };
+  return (
+    <div data-testid="sold-out-section" data-screenshot-hide className="mt-5">
+      <FoldPanel
+        testId="sold-out"
+        onToggle={handleToggle}
+        buttonClassName="px-1 text-sm font-semibold text-foreground/70 hover:text-foreground"
+        label={<>다 판 종목 <span data-testid="sold-out-count" className="tabular-nums">{sorted.length}</span></>}
+      >
+        <div className={`pt-1 space-y-2 ${ASSET_THEME.listBox} dark:divide-y dark:divide-border/40`}>
+          {sorted.map((stock) => {
+            const groupItems = groupedStocks.get(groupKeyOf(stock)) ?? [stock];
+            const del = () => {
+              if (!confirm(deleteConfirmMessage(stock.name, { count: groupItems.length }))) return;
+              if (groupItems.length === 1) onDelete(groupItems[0].id);
+              else onDeleteGroup(groupItems.map((s) => s.id));
+            };
+            return (
+              <div key={stock.id} data-testid={`sold-out-row-${stock.id}`} className="flex items-center gap-3 px-3 dark:px-4 py-2.5 dark:py-3 rounded-lg dark:rounded-none bg-muted/20 dark:bg-transparent">
+                <button
+                  type="button"
+                  data-testid={`sold-out-open-${stock.id}`}
+                  aria-label={`${stock.name} 종목 보기`}
+                  onClick={() => openPage(stock, groupItems)}
+                  className="flex flex-1 min-w-0 min-h-10 items-center gap-2 text-left rounded-md hover:bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                >
+                  <span className="text-sm font-medium truncate">{stock.name}</span>
+                  {stock.ticker && <span className="text-xs text-muted-foreground tabular-nums shrink-0">{stock.ticker}</span>}
+                  <ChevronRight aria-hidden className="size-4 text-muted-foreground ml-auto shrink-0" />
+                </button>
+                <Button size="icon" variant="secondary" data-testid={`sold-out-delete-${stock.id}`} aria-label={`${stock.name} 삭제`} className={`${ASSET_THEME.cardActionButton} relative shrink-0 after:absolute after:-inset-1 after:content-['']`} title="삭제" onClick={del}>
+                  <Trash2 className="size-3.5" />
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+      </FoldPanel>
     </div>
   );
 }
@@ -1124,7 +1211,7 @@ export function StockCategorySection({
 let decisionViewSent = false;
 
 // labelStore = 테스트가 이름표 값을 직접 넣는 자리(정적 렌더는 effect가 돌지 않아 훅이 늘 읽기 전이다 — 점검 블록 store 선례)
-export function StockTab({ labelStore }: { labelStore?: { labels: StockLabels; ready: boolean } } = {}) {
+export function StockTab({ labelStore, showSoldOut = true }: { labelStore?: { labels: StockLabels; ready: boolean }; /** 다 판 종목 줄 표시(#576) — 공유로 받은 화면 등 읽기 전용에서는 false로 DOM에서 뺀다 */ showSoldOut?: boolean } = {}) {
   const { assetData, deleteStock, deleteStocks, saveData } = useAssetData();
   const ownLabelStore = useStockLabelsRead();
   const { labels, ready: labelsReady } = labelStore ?? ownLabelStore;
@@ -1179,7 +1266,8 @@ export function StockTab({ labelStore }: { labelStore?: { labels: StockLabels; r
   };
 
   const visibleCategories = useMemo(() => {
-    const activeCats = new Set(assetData.stocks.map((s) => s.category));
+    // 보유 중인 묶음이 하나 이상 있는 분류만(#576 — 0주만 남은 분류는 칩 없음)
+    const activeCats = heldCategories(assetData.stocks);
     return CATEGORY_TABS.filter((tab) => {
       if (tab.value === "all") return true;
       return activeCats.has(tab.value);
@@ -1192,7 +1280,7 @@ export function StockTab({ labelStore }: { labelStore?: { labels: StockLabels; r
     }
   }, [visibleCategories, activeCategory]);
 
-  const { groupedStocks, groupKeyOf, mergedStocks, totalValue, totalProfit, totalProfitRate, barItems, barColors, summary, exchangeRates, refData, todayChip, marketMap } =
+  const { groupedStocks, groupKeyOf, mergedStocks, soldOutStocks, totalValue, totalProfit, totalProfitRate, barItems, barColors, summary, exchangeRates, refData, todayChip, marketMap } =
     useFilteredStockData(activeCategory, effectiveDisplayCurrency);
   // '언제 시세'(#309) — 지금 고른 분류 탭 종목 기준(전체 탭 = 홈과 같은 값)
   const tabStocks = useMemo(
@@ -1275,6 +1363,8 @@ export function StockTab({ labelStore }: { labelStore?: { labels: StockLabels; r
           totalValue={totalValue}
           barItems={barItems}
           barColors={barColors}
+          emptyMessage={showSoldOut && soldOutStocks.length > 0 ? "지금 가진 주식이 없어요" : undefined}
+          soldOutSlot={showSoldOut ? <SoldOutSection items={soldOutStocks} groupedStocks={groupedStocks} groupKeyOf={groupKeyOf} onDelete={handleDelete} onDeleteGroup={handleDeleteGroup} /> : null}
           screenshotMode={false}
           legendMax={4}
           legendMaxWide={8}
@@ -1308,7 +1398,7 @@ export function StockTab({ labelStore }: { labelStore?: { labels: StockLabels; r
                 defaultOpen={isFirst && !hasInteracted}
                 onFirstInteract={isFirst && !hasInteracted ? handleFirstInteract : undefined}
                 isFirstVisit={isFirst && !hasInteracted}
-                subItems={groupItems.length > 1 || (groupItems.length > 0 && !!groupItems[0]?.broker) ? groupItems : undefined}
+                subItems={groupItems.length > 1 || (groupItems.length > 0 && !!groupItems[0]?.broker) ? visibleSubItems(groupItems) : undefined}
                 groupItems={groupItems}
                 exchangeRates={exchangeRates}
                 totalValue={totalValue}

@@ -3,6 +3,7 @@
 import type { Stock } from "@/types/asset";
 import { isUnassignedBroker, matchExisting, matchHolder, sameBroker, tickerKey, type LinkKind } from "./match";
 import { sameFx, sameQty } from "./merge";
+import { isSoldOutQty } from "../sold-out";
 import { isSuspectAverage, isSuspectQuantity } from "../value-sanity";
 import type { MergedItem, ResolvedScreen } from "./types";
 
@@ -69,7 +70,7 @@ export interface RemoveRow extends DiffRow {
   /** 기본 삭제 체크 여부 */
   defaultChecked: boolean;
   /** 기본 해제 사유 */
-  offReason?: "incomplete" | "half" | "inactive";
+  offReason?: "incomplete" | "half" | "inactive" | "soldOut";
 }
 
 export interface DiffResult {
@@ -227,7 +228,7 @@ export function computeDiff(existing: Stock[], items: MergedItem[], screens: Res
       kept.push(e);
       continue;
     }
-    const offReason: RemoveRow["offReason"] = incomplete ? "incomplete" : scope.half ? "half" : e.inactiveStatus ? "inactive" : undefined;
+    const offReason: RemoveRow["offReason"] = incomplete ? "incomplete" : scope.half ? "half" : e.inactiveStatus ? "inactive" : isSoldOutQty(e.quantity) ? "soldOut" : undefined;
     removes.push({
       rowId: `rm:${e.id}`,
       status: "remove",

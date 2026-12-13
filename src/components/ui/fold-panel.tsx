@@ -16,10 +16,12 @@ export interface FoldPanelProps {
   /** 패널 안쪽 래퍼 클래스(여백 포함 가능 — 접힘 칸 안쪽이라 닫혀 있을 때 높이 0) */
   panelClassName?: string;
   className?: string;
+  /** 열림 상태가 바뀔 때(관찰 이벤트용, #576) — 미지정이면 동작 그대로 */
+  onToggle?: (open: boolean) => void;
   children: ReactNode;
 }
 
-export function FoldPanel({ label, testId, heading, buttonClassName = "", panelClassName = "", className, children }: FoldPanelProps) {
+export function FoldPanel({ label, testId, heading, buttonClassName = "", panelClassName = "", className, onToggle, children }: FoldPanelProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const button = (
@@ -29,7 +31,7 @@ export function FoldPanel({ label, testId, heading, buttonClassName = "", panelC
       data-testid={`${testId}-toggle`}
       aria-expanded={open}
       aria-controls={id}
-      onClick={() => setOpen((o) => !o)}
+      onClick={() => { onToggle?.(!open); setOpen(!open); }}
       className={`flex min-h-11 w-full items-center justify-between gap-3 text-left break-keep outline-none focus-visible:ring-2 focus-visible:ring-ring/50 tap-row ${buttonClassName}`}
     >
       <span className="min-w-0">{label}</span>
