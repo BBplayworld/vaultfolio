@@ -647,7 +647,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                         <div className={`grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 text-sm`}>
                           <div className="space-y-0.5">
                             <p className="text-sm text-muted-foreground">수량</p>
-                            <p className={`font-semibold text-sm ${qtyUnread && !pred ? "text-destructive" : ASSET_THEME.primary.text}`}>
+                            <p className={`font-semibold text-sm tabular-nums whitespace-nowrap ${qtyUnread && !pred ? "text-destructive" : ASSET_THEME.primary.text}`}>
                               {qtyText}
                             </p>
                           </div>
@@ -657,7 +657,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                           </div>
                           <div className="space-y-0.5">
                             <p className="text-sm text-muted-foreground">{stock.averagePriceEstimated ? "평단가(추정)" : "평단가"}</p>
-                            <p className="font-semibold text-sm text-foreground">{read.avg || pred ? avgText : fmtAvg}</p>
+                            <p className="font-semibold text-sm text-foreground tabular-nums whitespace-nowrap">{read.avg || pred ? avgText : fmtAvg}</p>
                           </div>
                           <div className="space-y-0.5">
                             <p className="text-sm text-muted-foreground">평가금액</p>
@@ -666,14 +666,14 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                           {showFx && (
                             <div className="space-y-0.5">
                               <p className="text-sm text-muted-foreground">매입환율</p>
-                              <p className="font-semibold text-sm text-foreground">{fxText}</p>
+                              <p className="font-semibold text-sm text-foreground tabular-nums whitespace-nowrap">{fxText}</p>
                             </div>
                           )}
                         </div>
 
                         {suspectById.has(stock.id) && (
                           <div data-testid={`import-suspect-${stock.id}`} className="space-y-1.5">
-                            <p className="text-sm text-destructive text-pretty break-keep">
+                            <p className={`text-sm ${ASSET_THEME.warningText} text-pretty break-keep`}>
                               값 확인 필요 · 읽은 {suspectById.get(stock.id)!.avg ? "평단" : "수량"}이 {pred ? "기존 값" : "현재가"}과 크게 달라요. 총액을 읽었을 수 있어요
                             </p>
                             <Button
