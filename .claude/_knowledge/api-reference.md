@@ -180,7 +180,7 @@ Body: FormData { image: File(JPEG/PNG/WEBP/HEIC, 최대 10MB), assetType: "stock
 ```
 
 **주요 응답 필드:**
-- stock: id, name, ticker, quantity, currentPrice, averagePrice, currency, category, section, originalCurrency
+- stock: id, name, ticker, quantity, currentPrice, averagePrice, currency, category, section, originalCurrency, quantityMissing(수량 미인식), averagePriceEstimated(평단 미인식·역산 또는 0), **purchaseFx**(매입환율 원/달러, 해외만, 화면에 있을 때만 >0·없으면 0, 5.257). 5.257부터 수량 미인식이면 currentPrice=화면 현재가(없으면 0, 평가금액을 넣지 않음), 평단은 수량·현재가·수익률이 있을 때만 역산(아니면 0)
 - crypto: id, name, symbol, quantity, averagePrice, averagePriceMissing, currentPrice, exchange
 - cash: id, name, type, balance, currency, institution
 - loan: id, name, type, balance, interestRate, institution, startDate, startDateMissing

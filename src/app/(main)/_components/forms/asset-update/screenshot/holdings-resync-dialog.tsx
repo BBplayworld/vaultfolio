@@ -192,6 +192,8 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
   const [removeOv, setRemoveOv] = useState<Record<string, boolean>>({});
   const [pick, setPick] = useState<Record<string, string>>({});
   const [qty, setQty] = useState<Record<string, number>>({});
+  const [avgPick, setAvgPick] = useState<Record<string, number>>({}); // 두 장이 다르게 읽은 평단 중 고른 값(5.257)
+  const [fxPick, setFxPick] = useState<Record<string, number>>({}); // 두 장이 다르게 읽은 매입환율 중 고른 값(5.257)
   const [tickers, setTickers] = useState<Record<string, string>>({});
   const [fxText, setFxText] = useState("");
   const [fxRows, setFxRows] = useState<Record<string, string>>({}); // 행별 매입 환율 입력(메모리, 5.208)
@@ -266,8 +268,8 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
     const fx = Number(fxText);
     const fxRow: Record<string, number> = {};
     for (const [id, t] of Object.entries(fxRows)) if (Number(t) > 0) fxRow[id] = Number(t);
-    return { include, remove, pick, qty, ticker: tickers, fx: fx > 0 ? fx : undefined, fxRow, purchaseDate: newDate, ...(isCrypto ? {} : { transfer: transferOn }) };
-  }, [diff, removeOv, include, pick, qty, tickers, fxText, fxRows, newDate, transferOn, isCrypto]);
+    return { include, remove, pick, qty, avgPick, fxPick, ticker: tickers, fx: fx > 0 ? fx : undefined, fxRow, purchaseDate: newDate, ...(isCrypto ? {} : { transfer: transferOn }) };
+  }, [diff, removeOv, include, pick, qty, avgPick, fxPick, tickers, fxText, fxRows, newDate, transferOn, isCrypto]);
   // 증권사 이관 후보(#310) — 주식만. 0이면 카드 DOM 0
   const transfers = useMemo(() => (isCrypto ? [] : detectTransfers(diff)), [diff, isCrypto]);
   const counts = useMemo(() => summarize(diff, sel, existing), [diff, sel, existing]);
@@ -300,6 +302,8 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
     setRemoveOv({});
     setPick({});
     setQty({});
+    setAvgPick({});
+    setFxPick({});
     setTickers({});
     setFxText("");
     setFxRows({});
@@ -650,6 +654,8 @@ export function HoldingsResyncDialog({ open, onOpenChange, kind = "stock", initi
               setRemoveOv={setRemoveOv}
               setPick={setPick}
               setQty={setQty}
+              setAvgPick={setAvgPick}
+              setFxPick={setFxPick}
               setTickers={setTickers}
               fxText={fxText}
               setFxText={setFxText}
@@ -851,7 +857,7 @@ function UploadStep({ failedRemoved, shots, running, remaining, resolved, existi
         />
       )}
       <p className="text-sm text-muted-foreground text-pretty break-keep">
-        {kind === "crypto" ? "보이는 코인 화면과 똑같이 맞춰요. 평단가가 화면에 없으면 기존 값을 그대로 둬요." : "보이는 종목 화면과 똑같이 맞춰요. 평단가가 화면에 없으면 기존 값을 그대로 둬요. 매수 환율은 화면에서 읽지 않아요. 확인 화면에서 넣을 수 있어요. 해외 종목은 달러(외화) 보기로 찍어 주세요."}
+        {kind === "crypto" ? "보이는 코인 화면과 똑같이 맞춰요. 평단가가 화면에 없으면 기존 값을 그대로 둬요." : "보이는 종목 화면과 똑같이 맞춰요. 평단가가 화면에 없으면 기존 값을 그대로 둬요. 화면에 매입환율이 있으면 읽어서 반영하고, 없으면 기존 값을 그대로 둬요. 확인 화면에서 고칠 수도 있어요. 해외 종목은 달러(외화) 보기로 찍어 주세요."}
       </p>
 
       <div className="flex flex-col gap-1 text-sm tabular-nums text-muted-foreground" aria-live="polite">
@@ -1010,6 +1016,8 @@ interface PreviewProps {
   setRemoveOv: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
   setPick: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   setQty: React.Dispatch<React.SetStateAction<Record<string, number>>>;
+  setAvgPick: React.Dispatch<React.SetStateAction<Record<string, number>>>;
+  setFxPick: React.Dispatch<React.SetStateAction<Record<string, number>>>;
   setTickers: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   fxText: string;
   setFxText: (v: string) => void;
@@ -1023,7 +1031,7 @@ interface PreviewProps {
   setNewDate: (v: string) => void;
 }
 
-function PreviewStep({ diff, sel, existing, transfers, transactions, setTransferOn, counts, freshAdds, include, setInclude, setRemoveOv, setPick, setQty, setTickers, fxText, setFxText, fxRows, setFxRows, openFx, setOpenFx, usdRate, jpyRate, newDate, setNewDate }: PreviewProps) {
+function PreviewStep({ diff, sel, existing, transfers, transactions, setTransferOn, counts, freshAdds, include, setInclude, setRemoveOv, setPick, setQty, setAvgPick, setFxPick, setTickers, fxText, setFxText, fxRows, setFxRows, openFx, setOpenFx, usdRate, jpyRate, newDate, setNewDate }: PreviewProps) {
   const T = useT();
   const kind = useKind();
   const fxHints = useGuardHints(); // 환율 입력 거부 안내(5.246 #533)
@@ -1150,6 +1158,8 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
                 onInclude={(on) => includeToggle(r.rowId, on)}
                 onPick={(id) => setPick((p) => ({ ...p, [r.rowId]: id }))}
                 onQty={(n) => setQty((p) => ({ ...p, [r.rowId]: n }))}
+                onAvg={(n) => setAvgPick((p) => ({ ...p, [r.rowId]: n }))}
+                onFx={(n) => setFxPick((p) => ({ ...p, [r.rowId]: n }))}
                 onTicker={(t) => setTickers((p) => ({ ...p, [r.rowId]: t }))}
               />
             ))}
@@ -1218,7 +1228,8 @@ function PreviewStep({ diff, sel, existing, transfers, transactions, setTransfer
                   <p className="truncate text-sm font-medium">{r.stock?.name ?? r.item!.name}</p>
                   <p className="text-sm text-muted-foreground tabular-nums">
                     수량 {fmt(r.stock?.quantity ?? r.item!.quantity)}
-                    {r.change?.avgKept ? ` · 평단은 화면에 없어 기존 값 유지` : ""}
+                    {r.change?.qtyKept ? " · 수량은 화면에 없어 기존 값 유지" : ""}
+                    {r.change?.avgKept || r.change?.avgUnread ? ` · 평단은 화면에 없어 기존 값 유지` : ""}
                   </p>
                 </li>
               ))}
@@ -1398,7 +1409,11 @@ function ItemRow({ row, inherited, qty }: { row: DiffRow; inherited?: Stock; qty
   } else if (change) {
     if (change.qty) parts.push(<Arrow key="q" a={`수량 ${fmt(change.qty.before)}`} b={fmt(change.qty.after)} />);
     if (change.avg) parts.push(<Arrow key="a" a={`평단 ${fmt(change.avg.before)}`} b={fmt(change.avg.after)} />);
+    if (change.fx) parts.push(<Arrow key="f" a={`매입환율 ${change.fx.before ? fmt(change.fx.before) : "-"}`} b={fmt(change.fx.after)} />);
     if (change.brokerFill) parts.push(<Arrow key="b" a={`${T.broker} 미지정`} b={change.brokerFill.to} />);
+    // 화면에서 못 읽은 항목은 기존 값 유지(5.257)
+    if (change.qtyKept) parts.push(<span key="qk" className="whitespace-nowrap">수량 유지</span>);
+    if (change.avgUnread) parts.push(<span key="ak" className="whitespace-nowrap">평단 유지</span>);
   }
   return (
     <li data-testid={`resync-row-${row.rowId}`} className="min-h-10 py-2.5 last:pb-0">
@@ -1409,6 +1424,7 @@ function ItemRow({ row, inherited, qty }: { row: DiffRow; inherited?: Stock; qty
       <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground tabular-nums">{parts}</p>
       {row.linkedBy === "unassigned" && !change?.brokerFill && <p className="text-sm text-muted-foreground">{T.broker} 미지정 줄과 연결</p>}
       {row.linkedBy === "name" && <p className="text-sm text-muted-foreground">종목명으로 연결</p>}
+      {row.linkedBy === "holder" && <p className="text-sm text-muted-foreground">보유 종목과 연결</p>}
     </li>
   );
 }
@@ -1417,6 +1433,10 @@ const REASON_TEXT: Partial<Record<NeedsReason, string>> = {
   qtyDecrease: "기존보다 수량이 줄었어요",
   quantityMissing: "화면에서 수량이 안 보였어요",
   tickerMissing: "종목 코드(티커)가 안 보였어요",
+  avgSuspect: "읽은 평단이 기존 값·현재 시세와 크게 달라요. 총액을 읽었을 수 있으니 값을 확인해 주세요",
+  qtySuspect: "읽은 수량이 기존 수량과 크게 달라요. 총액을 읽었을 수 있으니 값을 확인해 주세요",
+  avgConflict: "두 장에서 평단이 서로 달라요. 맞는 값을 골라 주세요",
+  fxConflict: "두 장에서 매입환율이 서로 달라요. 맞는 값을 골라 주세요",
 };
 
 interface NeedsRowProps {
@@ -1426,10 +1446,12 @@ interface NeedsRowProps {
   onInclude: (on: boolean) => void;
   onPick: (id: string) => void;
   onQty: (n: number) => void;
+  onAvg: (n: number) => void;
+  onFx: (n: number) => void;
   onTicker: (t: string) => void;
 }
 
-function NeedsRow({ row, sel, included, onInclude, onPick, onQty, onTicker }: NeedsRowProps) {
+function NeedsRow({ row, sel, included, onInclude, onPick, onQty, onAvg, onFx, onTicker }: NeedsRowProps) {
   const T = useT();
   const kindN = useKind();
   const qtyHints = useGuardHints(); // 수량 입력 거부 안내(5.246 #533) — 국내 주식은 정수, 해외·코인은 소수 허용
@@ -1446,12 +1468,18 @@ function NeedsRow({ row, sel, included, onInclude, onPick, onQty, onTicker }: Ne
         </span>
       </div>
       <p className="text-sm text-muted-foreground tabular-nums text-pretty break-keep">
-        {item.broker ?? `${T.broker} 미정`} · 수량 {fmt(item.quantity)}
+        {item.broker ?? `${T.broker} 미정`} · {item.quantityMissing ? "수량 안 보임" : `수량 ${fmt(item.quantity)}`}
         {row.change?.qty ? ` (기존 ${fmt(row.change.qty.before)})` : ""}
       </p>
       {row.change?.brokerFill && <p className="text-sm text-muted-foreground text-pretty break-keep">{T.broker} 미지정 → {row.change.brokerFill.to}</p>}
       {row.linkedBy === "unassigned" && !row.change?.brokerFill && <p className="text-sm text-muted-foreground">{T.broker} 미지정 줄과 연결</p>}
       {row.linkedBy === "name" && <p className="text-sm text-muted-foreground">종목명으로 연결</p>}
+      {(row.reasons.includes("avgSuspect") || row.reasons.includes("qtySuspect")) && (
+        <p className="text-sm text-foreground tabular-nums text-pretty break-keep">
+          화면 {row.reasons.includes("avgSuspect") ? `평단 ${fmt(item.averagePrice)}` : `수량 ${fmt(item.quantity)}`}
+          {row.stock ? ` · 기존 ${row.reasons.includes("avgSuspect") ? `평단 ${fmt(row.stock.averagePrice)}` : `수량 ${fmt(row.stock.quantity)}`}` : ""}
+        </p>
+      )}
       {row.reasons.map((r) => REASON_TEXT[r] && <p key={r} className="text-sm text-muted-foreground">{REASON_TEXT[r]}</p>)}
       {cand && <p className="text-sm text-muted-foreground tabular-nums text-pretty break-keep">두 장에서 수량이 달라요: {cand.map((q) => `${fmt(q)}${T.qty}`).join("·")}</p>}
       {row.reasons.includes("ambiguous") && row.candidates && (
@@ -1486,6 +1514,12 @@ function NeedsRow({ row, sel, included, onInclude, onPick, onQty, onTicker }: Ne
             </SelectContent>
           </Select>
         </div>
+      )}
+      {item.averageCandidates && row.reasons.includes("avgConflict") && (
+        <ConflictPick label="평단" values={item.averageCandidates} onPick={(n) => { onAvg(n); onInclude(true); }} />
+      )}
+      {item.fxCandidates && row.reasons.includes("fxConflict") && (
+        <ConflictPick label="매입환율" values={item.fxCandidates} onPick={(n) => { onFx(n); onInclude(true); }} />
       )}
       {(row.reasons.includes("quantityMissing") || cand) && (
         <label className="block space-y-1">
@@ -1526,12 +1560,26 @@ function NeedsRow({ row, sel, included, onInclude, onPick, onQty, onTicker }: Ne
         <label className="flex min-h-10 cursor-pointer items-start gap-2 text-sm">
           <Checkbox checked={included} onCheckedChange={(v) => onInclude(v === true)} className="relative mt-0.5 after:absolute after:-inset-3" />
           <span className="flex flex-col">
-            <span>이 항목도 맞추기</span>
+            <span>{row.reasons.includes("avgSuspect") || row.reasons.includes("qtySuspect") ? "이 값이 맞아요 · 맞추기" : "이 항목도 맞추기"}</span>
             <span className="text-sm text-muted-foreground text-pretty break-keep">체크하지 않으면 그대로 둬요</span>
           </span>
         </label>
       )}
     </li>
+  );
+}
+
+/** 두 장이 같은 항목을 다르게 읽었을 때 값을 고르는 칸(5.257). 고르기 전에는 그 행이 적용되지 않는다 */
+function ConflictPick({ label, values, onPick }: { label: string; values: number[]; onPick: (n: number) => void }) {
+  return (
+    <Select onValueChange={(v) => onPick(Number(v))}>
+      <SelectTrigger aria-label={`${label} 고르기`} className="h-10 w-full text-sm text-left data-[size=default]:h-10"><SelectValue placeholder={`${label} 고르기`} /></SelectTrigger>
+      <SelectContent>
+        {values.map((v) => (
+          <SelectItem key={v} value={String(v)} className="min-h-10 text-sm tabular-nums">{label} {fmt(v)}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

@@ -85,7 +85,8 @@ export function inferScreenAccount(items: RawScreenItem[], existing: Stock[], br
   return "domestic";
 }
 
-export type LinkKind = "exact" | "category" | "unassigned" | "name";
+/** holder = 증권사를 못 정한 장의 종목이 기존 보유 종목 1건과만 일치(5.257) */
+export type LinkKind = "exact" | "category" | "unassigned" | "name" | "holder";
 
 export type MatchResult =
   | { kind: "none" }
@@ -146,4 +147,23 @@ export function matchExisting(
     (e) => nameKey(e.name) === nk && (sameBroker(e.broker, t.broker) || isUnassignedBroker(e.broker)),
   );
   return finish(byName, "name") ?? { kind: "none" };
+}
+
+/**
+ * 증권사를 못 정한 장의 종목을 기존 보유 종목과 맞춘다(5.257). 증권사·계좌 유형과 무관하게 같은 종목(티커, 없으면 종목명)이
+ * 같은 시장(해외/국내 계열)에 정확히 1건일 때만 연결하고, 0건·2건 이상(같은 종목이 여러 계좌)이면 연결하지 않는다.
+ */
+export function matchHolder(t: Omit<MatchTarget, "broker">, existing: Stock[], used: Set<string> = new Set()): MatchResult {
+  const tk = tickerKey(t.ticker);
+  const nk = nameKey(t.name);
+  if (!tk && !nk) return { kind: "none" };
+  const foreign = t.category === "foreign";
+  const c = existing.filter(
+    (e) =>
+      !used.has(e.id) &&
+      e.category !== "unlisted" &&
+      (e.category === "foreign") === foreign &&
+      (tk ? tickerKey(e.ticker) === tk : nameKey(e.name) === nk),
+  );
+  return c.length === 1 ? { kind: "linked", stock: c[0], linkedBy: "holder" } : { kind: "none" };
 }

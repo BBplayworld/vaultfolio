@@ -108,6 +108,7 @@ git -C .memory add -A && git -C .memory commit -m "memory: <요약>" && git -C .
   - 아래 조건을 **모두** 만족하면 팀(오케스트레이터)이 직접 PR을 squash 머지하고 사후 보고한다: ① `risk:low·medium` ② 해당 커밋 기준 qa PASS ③ COO(cto, 현 CEO) PASS ④ 저장 스키마·저장 키·마이그레이션·동기화·공유 토큰·서버 전송 변경 0 ⑤ 보안·데이터 문구 변경 0 ⑥ 결산 화면·홈 결산 팁·첫 화면 변경은 결산 창 중에도 머지 가능(11-09 대표 결정으로 결산 창 머지 제한 폐지, 정본 `.memory/DECISIONS.md`) — 판독 경계일(머지일) 기록만 유지 ⑦ 기존 화면의 큰 UI 방향 변경이 아니며 대표가 반려한 방향의 재도입이 아님 ⑧ Vercel preview success.
   - 머지 후 즉시 운영 스모크(qa)를 수행하고, 이상 시 revert 또는 빠른 경로. 대표에게는 승인 요청이 아니라 한 줄 결과 알림.
   - (기존·11-19 이전) **대표 승인 유지 대상**(11-09 대표 결정, 정본 `.memory/DECISIONS.md`): `risk:high`, 제품 원칙 변경, 결제, 외부 게시, COO(cto)가 '대표 확인 필요'로 판정한 건(대표가 직접 지적·반려한 영역의 재시도 등). `risk:medium`은 COO 자체 승인 대상이다. 조건 위반·불확실하면 승인 요청으로 되돌린다.
+- **점검 접속 GA 제외(대표 지시 2026-12-13, 모든 작업 공통)**: 클라우드·멀티에이전트의 운영·QA·검수 브라우저 접속은 GA 기록에서 반드시 제외한다. 브라우저 컨텍스트 생성 직후 `context.addInitScript(() => { try { localStorage.setItem('ga-optout','1') } catch {} })`를 걸고, 첫 이동 URL에도 `ga-optout=1`을 붙인다(예: `/?ga-optout=1&demo=1`). 점검 중 GA 수집 요청(`google-analytics.com`·`googletagmanager.com` 의 collect) 0건을 확인해 보고에 기록한다. GA는 운영(production)에서만 켜지므로 운영 스모크에서 특히 필수.
 - 비밀값을 파일·이슈·커밋·로그·메모리에 쓰지 않는다.
 - 외부 채널 실제 게시 금지. 마케팅은 초안까지.
 - 제품 원칙(PRINCIPLES.md)을 바꿔야만 진행 가능하면 `status:needs-human` + 이유. 그 밖의 불확실성은 ceo 판정으로 팀 안에서 해결.

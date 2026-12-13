@@ -87,3 +87,20 @@ describe("mapParsedStocks (#64 혼합 인식)", () => {
     expect(mapParsedStocks(mixed, {}).defaultBroker).toBe(BROKER_NONE);
   });
 });
+
+describe("5.257 평단 미인식 행의 새 종목 저장값", () => {
+  it("평단을 못 읽어 0이면 현재가를 평단 자리에 둔다(estimated 플래그 유지 → 이어받기 행은 기존 평단 유지)", () => {
+    const { stocks } = mapParsedStocks(
+      [{ id: "x", name: "테슬라", ticker: "TSLA", category: "foreign", quantity: 3, averagePrice: 0, currentPrice: 349.17, currency: "USD", purchaseDate: "2026-12-13", description: "", section: "해외", averagePriceEstimated: true } as never],
+      {},
+    );
+    expect(stocks[0]).toMatchObject({ averagePrice: 349.17, averagePriceEstimated: true });
+  });
+  it("화면에서 읽은 평단은 그대로", () => {
+    const { stocks } = mapParsedStocks(
+      [{ id: "x", name: "테슬라", ticker: "TSLA", category: "foreign", quantity: 3, averagePrice: 284.55, currentPrice: 349.17, currency: "USD", purchaseDate: "2026-12-13", description: "", section: "해외", averagePriceEstimated: false } as never],
+      {},
+    );
+    expect(stocks[0].averagePrice).toBe(284.55);
+  });
+});

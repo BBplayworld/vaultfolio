@@ -144,8 +144,8 @@ describe("경로 B — 변경 0 확인(자산 저장 0)", () => {
 
   it("맞추지 않는 확인 필요 행이 남은 범위는 제외", () => {
     seed([K1, K2, K3, T1]);
-    // 000660 수량 미인식 → 확인 필요(포함 체크 안 함)
-    const make = diffOf([row("005930", 10, 70000, kiwoom), row("000660", 5, 120000, { ...kiwoom, quantityMissing: true })], "ok", [[row("AAPL", 3, 150, kiwoom)]]);
+    // 새 종목(035420) 수량 미인식 → 확인 필요(포함 체크 안 함). 기존 종목의 수량 미인식은 5.257부터 기존 수량 유지로 통과
+    const make = diffOf([row("005930", 10, 70000, kiwoom), row("035420", 5, 120000, { ...kiwoom, quantityMissing: true })], "ok", [[row("AAPL", 3, 150, kiwoom)]]);
     const d = make(getAssetData().stocks);
     expect(writableScopes(d, selOf(d), getAssetData().stocks).map((s) => s.category)).toEqual(["foreign"]);
   });

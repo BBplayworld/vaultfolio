@@ -21,7 +21,7 @@ import { formatCurrency } from "@/lib/number-utils";
 import { ASSET_THEME } from "@/config/theme";
 import { useGeminiUsage } from "@/hooks/use-gemini-usage";
 import { keyOfStock, countConflicts, type ConflictMode } from "@/lib/asset/holdings-conflict";
-import { defaultNewPurchaseDate, freshImportCount, isValidNewPurchaseDate, kstTodayString, pairStockImport, planStockImport } from "@/lib/asset/import-inherit";
+import { defaultNewPurchaseDate, freshImportCount, importReadOf, isValidNewPurchaseDate, kstTodayString, pairStockImport, planStockImport, suspectImportRows, unreadQtyNewRows } from "@/lib/asset/import-inherit";
 import { NewDateRow } from "./new-date-row";
 import { consumeSheetResumed, markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { ScreenshotFailNotice } from "./screenshot-fail-notice";
@@ -79,6 +79,8 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
   const [conflictCount, setConflictCount] = useState(0);
   // 새 종목 매수일 일괄 입력(#146) — 기본 올해 1월 1일
   const [newDate, setNewDate] = useState(() => defaultNewPurchaseDate());
+  // 값 확인(5.257): 읽은 평단·수량이 비정상 배수라 사용자가 '확인했어요'로 풀어 준 행 id
+  const [confirmedSuspect, setConfirmedSuspect] = useState<Set<string>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [fail, setFail] = useState<ScreenshotFail | null>(null);
 
@@ -114,6 +116,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
     setConflictMode("merge");
     setConflictCount(0);
     setNewDate(defaultNewPurchaseDate());
+    setConfirmedSuspect(new Set());
   };
 
   const handleClose = () => {
@@ -228,6 +231,9 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
     );
   };
 
+  // 선택 행(최종 티커 기준) — 등록·미리보기·충돌 판정이 같은 짝짓기를 쓴다
+  const selectedRows = stocks.filter((s) => s.selected).map((s) => ({ ...s, ticker: s.tickerInput?.trim() || s.ticker || "" }) as Stock);
+
   const handleRegister = () => {
     const selected = stocks.filter((s) => s.selected);
     if (selected.length === 0) {
@@ -241,6 +247,19 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
     const missingTicker = selected.filter((s) => !(s.tickerInput?.trim() || s.ticker || ""));
     if (missingTicker.length > 0) {
       toast.error(`티커(종목코드)를 입력해주세요: ${missingTicker.map((s) => s.name).join(", ")} · 체크를 풀면 나머지만 등록돼요`, { duration: 6000, className: "break-keep" });
+      return;
+    }
+
+    // 수량을 화면에서 못 읽었고 이어받을 기존 항목도 없는 새 종목은 저장할 수 없다(5.257). 기존 항목과 짝이면 수량은 기존 값 유지
+    const unread = unreadQtyNewRows(assetData.stocks, selectedRows);
+    if (unread.length > 0) {
+      toast.error(`화면에서 수량이 안 보여 등록할 수 없어요: ${unread.map((i) => selectedRows[i].name).join(", ")} · 체크를 풀면 나머지만 등록돼요`, { duration: 6000, className: "break-keep" });
+      return;
+    }
+
+    const unconfirmed = selected.filter((s) => suspectById.has(s.id) && !confirmedSuspect.has(s.id));
+    if (unconfirmed.length > 0) {
+      toast.error(`읽은 값이 평소와 크게 달라 확인이 필요해요: ${unconfirmed.map((s) => s.name).join(", ")} · 값을 확인하거나 체크를 풀어 주세요`, { duration: 6000, className: "break-keep" });
       return;
     }
 
@@ -311,8 +330,23 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
 
   const selectedCount = stocks.filter((s) => s.selected).length;
   // 실제 신규 건수 = 선택 행 − 기존 항목을 이어받는 행(충돌 단계 `교체`·저장과 같은 짝짓기, 최종 티커 기준)
-  const selectedRows = stocks.filter((s) => s.selected).map((s) => ({ ...s, ticker: s.tickerInput?.trim() || s.ticker || "" }) as Stock);
-  const freshCount = freshImportCount(selectedRows, pairStockImport(assetData.stocks, selectedRows));
+  // 값 확인 대상: 원화로 읽은 해외 종목은 저장 통화(USD)로 환산한 값으로 비교한다
+  const suspectUsd = exchangeRates.USD || 1380;
+  const suspectRows = selectedRows.map((r, i) => {
+    const src = stocks.filter((s) => s.selected)[i];
+    const krw = r.category === "foreign" && src.originalCurrency !== "USD" && src.originalCurrency !== "JPY" && suspectUsd > 0;
+    return krw ? ({ ...r, averagePrice: r.averagePrice / suspectUsd, currentPrice: r.currentPrice / suspectUsd } as Stock) : r;
+  });
+  const suspectById = new Map<string, { avg: boolean; qty: boolean }>();
+  const suspectIdx = suspectImportRows(assetData.stocks, suspectRows);
+  const selectedIdsAll = stocks.filter((s) => s.selected).map((s) => s.id);
+  suspectIdx.forEach((v, i) => suspectById.set(selectedIdsAll[i], v));
+  const selectedPairs = pairStockImport(assetData.stocks, selectedRows);
+  const freshCount = freshImportCount(selectedRows, selectedPairs);
+  // 선택 행 id → 이어받는 기존 항목(미리보기에서 '이전 → 새 값'·'유지' 표시용, 5.257)
+  const predById = new Map<string, Stock>();
+  const selectedIds = stocks.filter((s) => s.selected).map((s) => s.id);
+  selectedPairs.forEach((pred, idx) => predById.set(selectedIds[idx], pred));
   const newDateToday = kstTodayString();
   const newDateInvalid = freshCount > 0 && !isValidNewPurchaseDate(newDate, newDateToday);
   const allSelected = stocks.length > 0 && stocks.every((s) => s.selected);
@@ -395,7 +429,7 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
               <ul className="text-sm text-muted-foreground space-y-0.5 list-disc list-inside">
                 <li><span className="text-foreground">토스증권, 도미노 외에도 종목명·수량·금액이 보이는 증권 계좌 화면</span>이면 대부분 인식됩니다.</li>
                 <li><span className="text-foreground">평단가</span>는 화면에 보이면 그대로 쓰고, 없으면 손익률로 역산해 (추정)으로 표시합니다. 등록 전에 확인해 주세요.</li>
-                <li><span className="text-foreground">해외주식</span>은 달러(USD) 인식 시 그대로 저장하고, 원화로 인식된 경우 오늘 환율로 나눠 달러(USD)로 자동 환산합니다. 매입환율은 오늘 환율로, 매수일은 오늘 날짜로 설정되며 등록 후 수정 가능합니다.</li>
+                <li><span className="text-foreground">해외주식</span>은 달러(USD) 인식 시 그대로 저장하고, 원화로 인식된 경우 오늘 환율로 나눠 달러(USD)로 자동 환산합니다. 매입환율은 화면에 있으면 그 값으로(기존 종목은 읽은 값만 바꾸고), 없으면 오늘 환율로, 매수일은 오늘 날짜로 설정되며 등록 후 수정 가능합니다.</li>
                 <li><span className="text-foreground">ISA·IRP·연금저축 ETF</span>는 위 계좌 유형을 먼저 선택하면 카테고리가 자동 적용됩니다.</li>
                 <li><span className="text-foreground">티커(종목코드)</span>가 미인식된 경우 미리보기에서 직접 입력해야 등록할 수 있습니다.</li>
               </ul>
@@ -532,6 +566,20 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                 const fmtPrice = isForeign ? `$${displayCurrentPrice.toFixed(2)}` : formatCurrency(stock.currentPrice);
                 const fmtAvg = isForeign ? `$${displayAveragePrice.toFixed(2)}` : formatCurrency(stock.averagePrice);
                 const fmtTotal = isForeign ? `$${(stock.quantity * displayCurrentPrice).toFixed(2)}` : formatCurrency(stock.quantity * stock.currentPrice);
+                // 화면에서 인식된 항목만 반영한다 — 바뀌는 항목은 '이전 → 새 값', 못 읽은 항목은 '유지'(5.257)
+                const pred = predById.get(stock.id);
+                const read = importReadOf(stock);
+                const money = (n: number) => (isForeign ? `$${n.toFixed(2)}` : formatCurrency(n));
+                const qtyUnread = !read.qty;
+                const qtyText = qtyUnread
+                  ? pred ? `기존 ${pred.quantity.toLocaleString()}주 유지` : "수량 없음 · 등록 불가"
+                  : pred && pred.quantity !== stock.quantity ? `${pred.quantity.toLocaleString()} → ${stock.quantity.toLocaleString()}주` : `${stock.quantity.toLocaleString()}주`;
+                const avgText = !read.avg && pred ? `기존 ${money(pred.averagePrice)} 유지`
+                  : read.avg && pred && Math.abs(pred.averagePrice - displayAveragePrice) > 1e-6 ? `${money(pred.averagePrice)} → ${money(displayAveragePrice)}` : fmtAvg;
+                const showFx = isForeign && stock.currency !== "JPY" && (read.fx || !!pred);
+                const fxText = read.fx
+                  ? pred?.purchaseExchangeRate && pred.purchaseExchangeRate !== stock.purchaseFx ? `${pred.purchaseExchangeRate.toLocaleString()} → ${stock.purchaseFx!.toLocaleString()}원` : `${stock.purchaseFx!.toLocaleString()}원`
+                  : `기존 ${pred?.purchaseExchangeRate?.toLocaleString() ?? "-"}원 유지`;
 
                 return (
                   <div
@@ -599,23 +647,47 @@ export function StockScreenshotImport({ open: externalOpen, onOpenChange, active
                         <div className={`grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 text-sm`}>
                           <div className="space-y-0.5">
                             <p className="text-sm text-muted-foreground">수량</p>
-                            <p className={`font-semibold text-sm ${ASSET_THEME.primary.text}`}>
-                              {stock.quantity.toLocaleString()}주
+                            <p className={`font-semibold text-sm tabular-nums whitespace-nowrap ${qtyUnread && !pred ? "text-destructive" : ASSET_THEME.primary.text}`}>
+                              {qtyText}
                             </p>
                           </div>
                           <div className="space-y-0.5">
                             <p className="text-sm text-muted-foreground">현재가</p>
-                            <p className="font-semibold text-sm text-foreground">{fmtPrice}</p>
+                            <p className="font-semibold text-sm text-foreground">{stock.currentPrice > 0 ? fmtPrice : "-"}</p>
                           </div>
                           <div className="space-y-0.5">
                             <p className="text-sm text-muted-foreground">{stock.averagePriceEstimated ? "평단가(추정)" : "평단가"}</p>
-                            <p className="font-semibold text-sm text-foreground">{fmtAvg}</p>
+                            <p className="font-semibold text-sm text-foreground tabular-nums whitespace-nowrap">{read.avg || pred ? avgText : fmtAvg}</p>
                           </div>
                           <div className="space-y-0.5">
                             <p className="text-sm text-muted-foreground">평가금액</p>
-                            <p className="font-bold text-sm text-foreground">{fmtTotal}</p>
+                            <p className="font-bold text-sm text-foreground">{stock.currentPrice > 0 && !qtyUnread ? fmtTotal : "-"}</p>
                           </div>
+                          {showFx && (
+                            <div className="space-y-0.5">
+                              <p className="text-sm text-muted-foreground">매입환율</p>
+                              <p className="font-semibold text-sm text-foreground tabular-nums whitespace-nowrap">{fxText}</p>
+                            </div>
+                          )}
                         </div>
+
+                        {suspectById.has(stock.id) && (
+                          <div data-testid={`import-suspect-${stock.id}`} className="space-y-1.5">
+                            <p className={`text-sm ${ASSET_THEME.warningText} text-pretty break-keep`}>
+                              값 확인 필요 · 읽은 {suspectById.get(stock.id)!.avg ? "평단" : "수량"}이 {pred ? "기존 값" : "현재가"}과 크게 달라요. 총액을 읽었을 수 있어요
+                            </p>
+                            <Button
+                              type="button"
+                              variant={confirmedSuspect.has(stock.id) ? "secondary" : "outline"}
+                              size="sm"
+                              className="h-10 text-sm"
+                              aria-pressed={confirmedSuspect.has(stock.id)}
+                              onClick={() => setConfirmedSuspect((p) => { const n = new Set(p); if (n.has(stock.id)) n.delete(stock.id); else n.add(stock.id); return n; })}
+                            >
+                              {confirmedSuspect.has(stock.id) ? "확인했어요" : "이 값이 맞아요"}
+                            </Button>
+                          </div>
+                        )}
 
                         {/* 3행: 카테고리 & 증권사 선택 드롭다운 (개별 모드에서만 노출) */}
                         {applyMode === "individual" && (
