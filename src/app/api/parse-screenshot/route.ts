@@ -709,7 +709,7 @@ function respondParsed(assetType: ParseAssetType, geminiRaw: any[], todayStr: st
   if (assetType === "trade") return NextResponse.json({ trades: processTradeResults(geminiRaw as GeminiTrade[], todayStr) });
   if (assetType === "crypto-trade") return NextResponse.json({ cryptoTrades: processCryptoTradeResults(geminiRaw as GeminiCryptoTrade[], todayStr) });
   // stock (기본)
-  return NextResponse.json({ stocks: processStockResults(geminiRaw as GeminiStock[], todayStr) });
+  return NextResponse.json({ stocks: processStockResults(geminiRaw as GeminiStock[], todayStr), DBG_TMP: (geminiRaw as unknown[]) });
 }
 
 export async function POST(request: Request) {
