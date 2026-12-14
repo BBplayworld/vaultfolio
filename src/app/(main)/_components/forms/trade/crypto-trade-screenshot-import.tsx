@@ -26,6 +26,11 @@ import type { CryptoTransaction } from "@/types/transaction";
 import { computeNewPosition, findDuplicateTransaction, type PositionLike } from "@/lib/trade/trade-utils";
 import { markCategoryRefreshed } from "@/lib/asset/asset-refresh-status";
 import { TRADE_SAVE_FAIL_TOAST } from "@/lib/trade/trade-form";
+import { batchLinkToast, evaluateLink, LINK_NONE, type LinkEval } from "@/lib/trade/link-text";
+import { cryptoLinkTrade, isLinkDateAllowed, type LinkTrade } from "@/lib/trade/linked-record";
+import { buildLinksBatch } from "@/lib/trade/flow-record";
+import { trackLinkedTrade } from "@/lib/trade/link-track";
+import { LinkAccountRow, useLinkFlowState } from "./link-account-row";
 
 interface ImportCryptoTrade {
   id: string;
@@ -73,6 +78,8 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
   const [reflectToHoldings, setReflectToHoldings] = useState(true);
   const [dupActions, setDupActions] = useState<Record<string, "overwrite" | "add">>({});
   const [isRegistering, setIsRegistering] = useState(false);
+  const [linkValue, setLinkValue] = useState(LINK_NONE); // 연결 계좌 1회 선택(#577)
+  const linkFlow = useLinkFlowState();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const reset = () => {
@@ -82,6 +89,8 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
     setReflectToHoldings(true);
     setDupActions({});
     setIsParsing(false);
+    setLinkValue(LINK_NONE);
+    linkFlow.reset();
   };
 
   const handleClose = () => {
@@ -174,6 +183,21 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
   const addList = registerList.filter((t) => !(dupMap.get(t.id) && dupActionOf(t.id) === "overwrite"));
   const overwriteSkipCount = registerList.length - addList.length;
 
+  // 연결 대상 = 보유에 반영되는 이번 달 거래(신규 코인은 항상 반영). 거래마다 현금 짝 1개, 부족분은 순매수 합계 기준 합산 1건
+  const linkBatch = useMemo<Omit<LinkTrade, "id">[]>(
+    () => addList
+      .filter((t) => (matchMap.get(t.id) === "new" || reflectToHoldings) && isLinkDateAllowed(t.date))
+      .map((t) => ({ type: t.type, quantity: t.quantity, price: t.price, currency: "KRW" as const, date: t.date, name: t.name })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [addList.map((t) => t.id).join(","), matchMap, reflectToHoldings],
+  );
+  const linkRep: Omit<LinkTrade, "id"> | null = linkBatch.length
+    ? { ...linkBatch[0], type: linkBatch.reduce((n, t) => n + (t.type === "buy" ? 1 : -1) * t.quantity * t.price, 0) >= 0 ? "buy" : "sell", date: linkBatch.map((t) => t.date).sort().pop()! }
+    : null;
+  const linkEval: LinkEval = linkRep
+    ? evaluateLink(assetData, linkRep, linkValue, true, { supply: linkFlow.supply, batch: linkBatch })
+    : { state: "none" };
+
   const handleRegister = () => {
     if (registerList.length === 0) {
       toast.error("등록할 거래를 선택해주세요.");
@@ -183,6 +207,7 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
       toast.error("신규 코인 등록에는 거래소 선택이 필요합니다.");
       return;
     }
+    if (linkEval.state === "error") return; // 오류 문구는 연결 계좌 행에 이미 보인다
     if (addList.length === 0) {
       toast.success(`기존 거래 ${overwriteSkipCount}건을 유지했습니다.`);
       markCategoryRefreshed("crypto", { notify: false });
@@ -262,12 +287,29 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
       ],
     };
 
-    const success = saveData(newData);
+    // 연결 계좌: 거래마다 현금 짝 1개 + 부족분 합산 1건을 같은 저장에 담는다(#577). 가드 실패면 전부 미저장
+    const link = linkEval.state === "ok" ? linkEval.choice : undefined;
+    let finalData = newData;
+    if (link) {
+      const lts = txs.filter((tx) => tx.reflected && isLinkDateAllowed(tx.date)).map(cryptoLinkTrade);
+      if (lts.length > 0) {
+        const supply = linkEval.state === "ok" && linkEval.result.shortfallLoan ? { mode: "loan" as const, loanId: linkEval.result.shortfallLoan.loanId } : linkEval.state === "ok" && linkEval.result.shortfall > 0 ? { mode: "deposit" as const } : undefined;
+        const b = buildLinksBatch(newData, lts, link, { supply });
+        if (!b.ok) {
+          setIsRegistering(false);
+          toast.error("저장하지 못했어요. 연결 안 함을 골라 다시 시도해 주세요");
+          return;
+        }
+        finalData = b.data;
+      }
+    }
+    const success = saveData(finalData);
     setIsRegistering(false);
 
     if (success) {
+      trackLinkedTrade(link);
       toast.success(
-        `${ordered.length}건의 거래가 등록되었습니다.` +
+        (link ? batchLinkToast(ordered.length) : `${ordered.length}건의 거래가 등록되었습니다.`) +
         (overwriteSkipCount > 0 ? ` (중복 ${overwriteSkipCount}건은 기존 유지)` : "")
       );
       markCategoryRefreshed("crypto", { notify: false });
@@ -343,6 +385,12 @@ export function CryptoTradeScreenshotImport({ open, onOpenChange, onSaved }: Cry
             <p className="text-sm text-muted-foreground">
               인식된 거래 {trades.length}건 — 등록할 항목을 선택하세요
             </p>
+
+            {linkRep && (
+              <div data-testid="trade-shot-link-row" data-screenshot-hide>
+                <LinkAccountRow data={assetData} trade={linkRep} reflected value={linkValue} onChange={setLinkValue} ev={linkEval} flow={linkFlow} batchCount={linkBatch.length} />
+              </div>
+            )}
 
             <div className="space-y-2 max-h-[50vh] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
               {trades.map((t) => {

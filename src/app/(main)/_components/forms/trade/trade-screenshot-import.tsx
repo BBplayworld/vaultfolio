@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ModalShell, ModalFooter } from "@/components/ui/modal-shell";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useAssetData } from "@/contexts/asset-data-context";
+import { useAssetData, type LinkFlowOpts } from "@/contexts/asset-data-context";
 import { useGeminiUsage } from "@/hooks/use-gemini-usage";
 import { matchBrokerHint } from "@/config/asset-options";
 import { formatPriceByCurrency } from "@/lib/number-utils";
@@ -22,6 +22,10 @@ import type { Stock } from "@/types/asset";
 import type { Transaction, PositionSnapshot } from "@/types/transaction";
 import { findDuplicateTransaction } from "@/lib/trade/trade-utils";
 import { applyStockTrade } from "@/lib/trade/trade-form";
+import { batchLinkToast, evaluateLink, LINK_NONE, type LinkEval } from "@/lib/trade/link-text";
+import { isLinkDateAllowed, linkAmount, type LinkTrade } from "@/lib/trade/linked-record";
+import { trackLinkedTrade } from "@/lib/trade/link-track";
+import { LinkAccountRow, useLinkFlowState } from "./link-account-row";
 import { resolveEffectiveTarget, findSameComboStock } from "@/lib/trade/effective-target";
 import {
   StockTargetPicker,
@@ -66,6 +70,8 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
   const [reflectToHoldings, setReflectToHoldings] = useState(true);
   const [dupActions, setDupActions] = useState<Record<string, "overwrite" | "add">>({});
   const [isRegistering, setIsRegistering] = useState(false);
+  const [linkValue, setLinkValue] = useState(LINK_NONE); // 연결 계좌 1회 선택(#577) — 거래마다 선택 칸 없음
+  const linkFlow = useLinkFlowState();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const stocks = assetData.stocks.filter((s) => s.inactiveStatus !== "delisted");
@@ -77,6 +83,8 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
     setReflectToHoldings(true);
     setDupActions({});
     setIsParsing(false);
+    setLinkValue(LINK_NONE);
+    linkFlow.reset();
   };
 
   const handleClose = () => {
@@ -189,6 +197,24 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
 
   const oversellCount = [...simulation.results.values()].filter((r) => r.kind === "oversell").length;
 
+  // 연결 대상 = 보유에 반영되는(미반영·예약 제외) 이번 달 거래. 거래마다 현금 짝 1개, 부족분은 순매수 합계 기준 합산 1건
+  const linkBatch = useMemo<Omit<LinkTrade, "id">[]>(
+    () => simulation.ordered
+      .filter((t) => simulation.results.get(t.id)?.kind === "preview" && isLinkDateAllowed(t.date))
+      .map((t) => ({ type: t.type, quantity: t.quantity, price: t.price, currency: t.currency, exchangeRate: txExchangeRate(t.currency), date: t.date, name: t.name })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [simulation, exchangeRates.USD, exchangeRates.JPY],
+  );
+  const linkRep = useMemo<Omit<LinkTrade, "id"> | null>(() => {
+    if (linkBatch.length === 0) return null;
+    const cur = linkBatch.every((t) => t.currency === linkBatch[0].currency) ? linkBatch[0].currency : "KRW";
+    const net = linkBatch.reduce((s, t) => s + (t.type === "buy" ? 1 : -1) * linkAmount(t) * (t.currency === "KRW" ? 1 : t.exchangeRate || 1), 0);
+    return { ...linkBatch[0], currency: cur, type: net >= 0 ? "buy" : "sell", date: linkBatch.map((t) => t.date).sort().pop()! };
+  }, [linkBatch]);
+  const linkEval: LinkEval = linkRep
+    ? evaluateLink(assetData, linkRep, linkValue, true, { supply: linkFlow.supply, batch: linkBatch })
+    : { state: "none" };
+
   const handleFileChange = async (file: File) => {
     if (!geminiUsage.canUse()) {
       trackParse("trade", "limit");
@@ -268,6 +294,7 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
       toast.error("보유 수량을 초과하는 매도가 있습니다.");
       return;
     }
+    if (linkEval.state === "error") return; // 오류 문구는 연결 계좌 행에 이미 보인다
     if (addList.length === 0) {
       // 선택분이 모두 중복+덮어쓰기 → 기존 유지
       toast.success(`기존 거래 ${overwriteSkipCount}건을 유지했습니다.`);
@@ -358,11 +385,21 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
       else patches.push({ stockId: key, patch });
     }
 
-    addTransactionsBatch(txs, patches, newStocks);
+    const link = linkEval.state === "ok" ? linkEval.choice : undefined;
+    const linkFlowOpts: LinkFlowOpts | undefined = linkEval.state === "ok"
+      ? { supply: linkEval.result.shortfallLoan ? { mode: "loan", loanId: linkEval.result.shortfallLoan.loanId } : linkEval.result.shortfall > 0 ? { mode: "deposit" } : undefined }
+      : undefined;
+    const saved = addTransactionsBatch(txs, patches, newStocks, link, linkFlowOpts);
+    if (link && !saved) {
+      setIsRegistering(false);
+      toast.error("저장하지 못했어요. 연결 안 함을 골라 다시 시도해 주세요");
+      return;
+    }
     track("transaction_save", { asset_type: "stock", method: "screenshot" });
+    trackLinkedTrade(link);
     markCategoryRefreshed("stock", { notify: false });
     toast.success(
-      `${txs.length}건의 거래가 등록되었습니다.` +
+      (link ? batchLinkToast(txs.length) : `${txs.length}건의 거래가 등록되었습니다.`) +
       (overwriteSkipCount > 0 ? ` (중복 ${overwriteSkipCount}건은 기존 유지)` : "")
     );
     setIsRegistering(false);
@@ -423,6 +460,11 @@ export function TradeScreenshotImport({ open, onOpenChange }: TradeScreenshotImp
               <p className={`text-sm ${ASSET_THEME.warningText}`}>
                 ⓘ 해외 거래는 체결환율이 없어 <span className="font-medium">오늘자 환율</span>(USD {Math.round(exchangeRates.USD || 0).toLocaleString()}원)로 반영됩니다.
               </p>
+            )}
+            {linkRep && (
+              <div data-testid="trade-shot-link-row" data-screenshot-hide>
+                <LinkAccountRow data={assetData} trade={linkRep} reflected value={linkValue} onChange={setLinkValue} ev={linkEval} flow={linkFlow} batchCount={linkBatch.length} />
+              </div>
             )}
             <div className="space-y-2 max-h-[50vh] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
               {trades.map((t) => {

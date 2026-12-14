@@ -31,23 +31,30 @@ describe("evaluateLink", () => {
     expect(linkPreviewText(ev, "buy", false)).toEqual({ main: ["주거래", "10,000,000원", "9,000,000원"], sub: "거래 금액만큼 현금이 줄어요" });
     expect(linkPreviewText(ev, "buy", true).sub).toContain("(수수료 포함)");
   });
-  it("오류 문구: 현금 부족·초과 상환·대금 0 이하", () => {
+  it("오류 문구: 초과 상환·대금 0 이하 (현금 부족은 오류가 아니라 부족분 선택지 #577)", () => {
     now();
-    const cash = evaluateLink(data(), trade({ quantity: 1000 }), "cash:a", true);
-    expect(cash).toMatchObject({ state: "error", testId: "cash-link-error", message: "주거래 잔액이 부족해요. 다른 계좌를 고르거나 연결 안 함으로 저장해 주세요." });
     const loan = evaluateLink(data(), trade({ type: "sell", quantity: 1000 }), "loan:l", true);
-    expect(loan).toMatchObject({ state: "error", testId: "loan-link-error", message: "신용대출 잔액보다 많이 갚을 수 없어요. 다른 계좌를 고르거나 연결 안 함으로 저장해 주세요." });
+    expect(loan).toMatchObject({ state: "error", testId: "loan-link-error", message: "신용대출 잔액보다 많이 갚을 수 없어요. 다른 계좌를 고르거나 연결 안 함을 골라 주세요." });
     const zero = evaluateLink(data(), trade({ quantity: 0.0000001, price: 1 }), "cash:a", true);
-    expect(zero).toMatchObject({ state: "error", message: "연결할 금액이 0원 이하예요. 수수료를 확인하거나 연결 안 함으로 저장해 주세요." });
+    expect(zero).toMatchObject({ state: "error", message: "연결할 금액이 0원 이하예요. 수수료를 확인하거나 연결 안 함을 골라 주세요." });
   });
-  it("잔액 = 대금(전액 사용): zero 문구, 초과는 부족 문구", () => {
+  it("현금 부족 = 저장 차단 대신 부족분(입금 기본), 연결 안 함이면 none + 부족분 정보", () => {
+    now();
+    const ev = evaluateLink(data(), trade({ quantity: 1000 }), "cash:a", true);
+    expect(ev.state).toBe("ok");
+    if (ev.state !== "ok") return;
+    expect(ev.shortfall).toMatchObject({ amount: 90_000_001, currency: "KRW" }); // 금액 1억 − 잔액 1천만 + 하한 1원
+    expect(ev.result.before).toBe(10_000_000);
+    expect(ev.result.after).toBe(1); // 부족분 입금 후 하한만 남는다
+    expect(ev.result.shortfall).toBe(90_000_001);
+    const none = evaluateLink(data(), trade({ quantity: 1000 }), "cash:a", true, { supply: { mode: "none" } });
+    expect(none).toMatchObject({ state: "none", shortfall: { amount: 90_000_001 } });
+  });
+  it("잔액 = 대금(전액 사용): 부족분 1원(하한), 대금이 더 크면 그만큼 더", () => {
     now();
     const d = data({ cash: [{ id: "a", type: "bank", name: "주거래", balance: 1_000_000, currency: "KRW" }] });
-    expect(evaluateLink(d, trade(), "cash:a", true)).toMatchObject({ state: "error", testId: "cash-link-error", message: "주거래 잔액을 0원으로 둘 수 없어요. 연결 안 함으로 저장하거나 맞추기로 잔액을 고쳐 주세요." });
-    // 받침 없는 계좌명도 같은 구조(조사가 계좌명에 붙지 않음)
-    const d2 = data({ cash: [{ id: "b", type: "bank", name: "카카오뱅크", balance: 1_000_000, currency: "KRW" }] });
-    expect(evaluateLink(d2, trade(), "cash:b", true)).toMatchObject({ message: "카카오뱅크 잔액을 0원으로 둘 수 없어요. 연결 안 함으로 저장하거나 맞추기로 잔액을 고쳐 주세요." });
-    expect(evaluateLink(d, trade({ quantity: 11 }), "cash:a", true)).toMatchObject({ message: expect.stringContaining("잔액이 부족해요") });
+    expect(evaluateLink(d, trade(), "cash:a", true)).toMatchObject({ state: "ok", shortfall: { amount: 1, currency: "KRW" } });
+    expect(evaluateLink(d, trade({ quantity: 11 }), "cash:a", true)).toMatchObject({ state: "ok", shortfall: { amount: 100_001 } });
   });
   it("토스트 문구", () => {
     expect(linkSavedToast("buy", "cash")).toBe("매수 거래를 기록했어요. 현금 기록도 남겼어요");

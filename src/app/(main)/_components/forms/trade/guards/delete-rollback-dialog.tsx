@@ -1,5 +1,6 @@
 "use client";
 
+import { FLOW_KEEP_NOTE } from "@/lib/trade/link-text";
 import { ASSET_THEME } from "@/config/theme";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
@@ -25,6 +26,7 @@ interface DeleteRollbackDialogProps {
   rollbackPreview: PositionPreview;
   recordOnly?: boolean; // 반영 안 된 기록 — 롤백 미리보기 없이 기록만 삭제 확인
   linkedNote?: string; // 연결 계좌 되돌림 안내 1줄(#103) — 짝 기록이 실제로 있을 때만
+  flowNote?: boolean; // 함께 남긴 부족분·상환 일반 기록은 남는다는 1줄(#577)
   onConfirm: (avgPriceInput?: number) => void; // 결과 평단 미상일 때만 입력한 평단을 넘긴다(#354)
   onCancel: () => void;
 }
@@ -36,6 +38,7 @@ export function DeleteRollbackDialog({
   rollbackPreview,
   recordOnly,
   linkedNote,
+  flowNote,
   onConfirm,
   onCancel,
 }: DeleteRollbackDialogProps) {
@@ -132,6 +135,9 @@ export function DeleteRollbackDialog({
             <p data-testid="delete-linked-record-note" className="text-sm text-muted-foreground break-keep text-pretty tabular-nums">
               {linkedNote}
             </p>
+          )}
+          {linkedNote && flowNote && (
+            <p data-testid="delete-flow-keep-note" className="text-xs text-muted-foreground break-keep text-pretty">{FLOW_KEEP_NOTE}</p>
           )}
         </div>
 

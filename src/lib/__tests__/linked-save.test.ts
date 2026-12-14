@@ -107,6 +107,6 @@ describe("코인 연결 저장 (#107 핫픽스 병합 후)", () => {
     const src = readFileSync(path.resolve(__dirname, "../../app/(main)/_components/forms/asset-update/input/crypto-tx-input.tsx"), "utf8");
     expect(src).toMatch(/reflectionId: undefined/);
     expect(src).toMatch(/const tx = rawTx\.reflected \? \{ \.\.\.rawTx, reflectionId/);
-    expect(src).toMatch(/addCryptoTransactionWithPosition\(tx, coin\.id, buildReflectionPatch\(tx, coin\), link\)/);
+    expect(src).toMatch(/addCryptoTransactionWithPosition\(tx, coin\.id, buildReflectionPatch\(tx, coin\), link, linkFlowOpts\)/);
   });
 });

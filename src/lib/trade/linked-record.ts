@@ -14,6 +14,20 @@ import { getHeldIds } from "@/lib/asset/asset-pending";
 const CASH_LINK_PREFIX = "ctx_link_";
 const LOAN_LINK_PREFIX = "ltx_link_";
 
+// #577 '함께 기록' 일반 기록 id 접두어 — 거래 짝(`*_link_`)이 아니라 linkedTradeIdOf가 null을 돌려 거래 삭제 경로가 건드리지 않는다.
+// 모두 기존 `ctx_`·`ltx_` 접두를 유지(zod id는 z.string(), cash-tx-tags 정규식 통과). 스키마·저장 키 변경 0.
+export const FLOW_ID = {
+  /** 2단계 맞추기 출금·입금(주식·코인) — 결산 E1 대상 */
+  cashStock: "ctx_flow_s_",
+  cashCrypto: "ctx_flow_c_",
+  /** 1단계 부족분 입금 + 대출 추가 — 같은 stamp 공유, 결산 E2 대상 */
+  supplyCash: "ctx_flow_x_",
+  supplyLoan: "ltx_flow_",
+  /** 매도 후 상환의 출금·상환 — 엔진은 보지 않는다(±3일 out.loan 짝이 이미 정확) */
+  repayCash: "ctx_flow_r_",
+  repayLoan: "ltx_flow_r_",
+} as const;
+
 export type LinkChoice = { kind: "cash"; cashId: string } | { kind: "loan"; loanId: string };
 
 /** 연결 대상 거래(주식·코인 공통 최소 필드). 코인은 currency "KRW", fee 없을 수 있음 */
