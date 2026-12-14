@@ -1,13 +1,13 @@
 "use client";
 
 // 자산 변화 › 주식 탭의 기간 창(5.256 #565) — 전체 자산 탭이 고른 창(이름·구간·시작일·끝)을 그대로 받는다.
-// 주식 탭 전용 기간 계산은 없다(전체 탭에 창이 없을 때의 명목 창만 예외 — 같은 달력 규칙): 일 = useDayHero, 주 = useWeekHero, 월 = pickSettlementMonth + resolveSettlementWindow, 연 = useYearHero.
+// 주식 탭 전용 기간 계산은 없다(전체 탭에 창이 없을 때의 명목 창만 예외 — 같은 달력 규칙): 일 = useDayHero, 주 = useWeekHero, 월 = pickDefaultSettlementMonth + resolveSettlementWindow, 연 = useYearHero.
 // 주식 계산(시세·거래 반영)은 profit-chart가 이 창의 시작일 종가 → 끝(닫힌 창 = 끝일 종가, 진행 중 = 지금 현재가)으로 한다. 읽기 전용(저장·전송 0).
 import { useMemo } from "react";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
-import { formatSettlementPoint, pickFirstRecordStart, pickSettlementMonth, resolveSettlementWindow, settlementHeroRange, settlementWindowName } from "@/lib/report/settlement";
+import { formatSettlementPoint, pickFirstRecordStart, pickDefaultSettlementMonth, resolveSettlementWindow, settlementHeroRange, settlementWindowName } from "@/lib/report/settlement";
 import type { AssetData, MonthlyAssetSnapshot } from "@/types/asset";
 import { dayYesterday, useDayHero, type DayHero } from "./use-day-hero";
 import { useWeekHero, type WeekHeroValue } from "./use-week-hero";
@@ -48,7 +48,7 @@ export function stockWindowFromWeek({ hero, decomposed }: Pick<WeekHeroValue, "h
 export function stockWindowFromMonth({ monthly, hasAssets, today, firstRecord }: {
   monthly: MonthlyAssetSnapshot[]; hasAssets: boolean; today: string; firstRecord: MonthlyAssetSnapshot | null;
 }): StockWindow {
-  const month = pickSettlementMonth(monthly, today); // 기록이 없으면 이번 달
+  const month = pickDefaultSettlementMonth(monthly, today, firstRecord); // 기록이 없으면 이번 달
   const w = resolveSettlementWindow(monthly, month, today, firstRecord);
   const { name, inProgress } = settlementWindowName(w, today);
   if (monthly.length === 0 || !hasAssets || w.kind === "first_month" || !w.startDate) {

@@ -807,6 +807,9 @@ export function StockCard({ stock, color, pct, currentVal, profit, profitRate, i
   const [splitOpen, setSplitOpen] = useState(false);
   const hasSubItems = !!subItems && subItems.length > 0;
   const effectiveGroupItems = groupItems ?? [stock];
+  // #576: 0주를 뺀 보이는 하위 항목이 1개뿐이면 그 항목을 수정한다(대표 stock.id는 0주 항목일 수 있다). 2개 이상이면 현행대로 막는다
+  const editBlocked = hasSubItems && effectiveGroupItems.length > 1 && subItems!.length !== 1;
+  const editTargetId = hasSubItems && subItems!.length === 1 ? subItems![0].id : stock.id;
 
   const { navigate } = useAssetNavigation();
   const setTradeTarget = useTradeViewStore((s) => s.setTarget);
@@ -915,7 +918,7 @@ export function StockCard({ stock, color, pct, currentVal, profit, profitRate, i
                 <Button size="icon" variant="secondary" className={ASSET_THEME.cardActionButton} title="증권사별 나누기" onClick={() => setSplitOpen(true)}>
                   <Scissors className="size-3.5" />
                 </Button>
-                <Button size="icon" variant="secondary" className={`${ASSET_THEME.cardActionButton}${hasSubItems && effectiveGroupItems.length > 1 ? " !opacity-20 cursor-not-allowed" : ""}`} disabled={hasSubItems && effectiveGroupItems.length > 1} title="수정" onClick={() => window.dispatchEvent(new CustomEvent("trigger-edit-stock", { detail: { id: stock.id } }))}>
+                <Button size="icon" variant="secondary" className={`${ASSET_THEME.cardActionButton}${editBlocked ? " !opacity-20 cursor-not-allowed" : ""}`} disabled={editBlocked} title="수정" onClick={() => window.dispatchEvent(new CustomEvent("trigger-edit-stock", { detail: { id: editTargetId } }))}>
                   <Pencil className="size-3.5" />
                 </Button>
                 <Button size="icon" variant="secondary" className={ASSET_THEME.cardActionButton} title="삭제" onClick={() => {

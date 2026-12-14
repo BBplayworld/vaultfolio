@@ -106,6 +106,26 @@ describe("묶음 일부만 0주 (수용 4)", () => {
     expect(open).toContain("A증권");
     expect(open).not.toContain("B증권");
   });
+  it("#580 수정: 0주를 뺀 보이는 하위 항목이 1개면 수정 버튼 활성(보이는 항목 id로 연다), 2개 이상이면 비활성", async () => {
+    const card = (list: Stock[], rep: Stock) => {
+      const m = computeStockMetrics(rep, RATES, 1000, "KRW");
+      return renderToStaticMarkup(
+        <StockCard
+          stock={rep} color="#5b6fbf" pct={m.pct} currentVal={m.currentVal} profit={m.profit} profitRate={m.profitRate}
+          isForeign={m.isForeign} krwMul={m.krwMul} currencyGain={m.currencyGain} currencyGainRate={m.currencyGainRate}
+          linkedLoans={[]} onDelete={() => {}} categoryLabels={["국내"]} defaultOpen exchangeRates={RATES} totalValue={1000}
+          groupItems={list} subItems={visibleSubItems(list)}
+        />,
+      );
+    };
+    const editBtn = (h: string) => /<button[^>]*title="수정"[^>]*>/.exec(h)?.[0] ?? "";
+    expect(editBtn(card(items, items[0]))).not.toMatch(/ disabled=/);
+    const two = [mk("a", "000001", 5, { broker: "A증권" }), mk("c", "000001", 3, { broker: "C증권" }), mk("b", "000001", 0, { broker: "B증권" })];
+    expect(editBtn(card(two, two[0]))).toMatch(/ disabled=/);
+    const { readFileSync } = await import("fs");
+    const src = readFileSync("src/app/(main)/_components/views/detail/tabs/stock-tab.tsx", "utf8");
+    expect(src).toContain("subItems![0].id : stock.id");
+  });
   it("묶음 삭제·수정 비활성은 전체 항목 기준으로 남는다(소스 불변)", async () => {
     const { readFileSync } = await import("fs");
     const src = readFileSync("src/app/(main)/_components/views/detail/tabs/stock-tab.tsx", "utf8");

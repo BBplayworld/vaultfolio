@@ -12,9 +12,9 @@ import { readExchangeHistory } from "@/lib/finance/profit-utils";
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import { buildLiveAttributionCurr } from "@/lib/report/asset-report";
 import {
-  listSettlementMonths, SETTLEMENT_ICS_PATH, pickSettlementMonth,
+  listSettlementMonths, SETTLEMENT_ICS_PATH, pickDefaultSettlementMonth,
   pickFirstRecordStart, resolveSettlementWindow, settlementGaResult, settlementHeroRange, settlementRangeLabel, settlementWindowName,
-  SETTLEMENT_EMPTY_MESSAGE, SETTLEMENT_FIRST_MONTH_MESSAGE,
+  settlementWaitMessage, SETTLEMENT_PAST_FIRST_MONTH_MESSAGE,
   type SettlementCauses, type SettlementWindow,
 } from "@/lib/report/settlement";
 import { daysSinceRefresh, getStaleCategories, type RefreshCategory } from "@/lib/asset/asset-refresh-status";
@@ -23,6 +23,7 @@ import { SECTION } from "../../layout/ui/report-section";
 import { CATEGORY_LABEL } from "../home/home-tip-box";
 import { BODY_ENTER, CauseBlock, ChangeHero, computeSettlementCauses, PROGRESS_BADGE, settlementDelta, settlementName, settlementReplaced, STALE_BADGE } from "./change-hero";
 import { useReplaceDates } from "@/hooks/use-replace-dates";
+import { WaitMessage } from "./wait-message";
 import { CompositionBlock } from "./composition-block";
 import { MonthlyLogBlock } from "./monthly-log-block";
 import { buildMonthlyLog } from "@/lib/report/monthly-log";
@@ -58,7 +59,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
   const monthly = useMemo(() => (snapshotVersion >= 0 ? readMonthlySnapshots() : []), [snapshotVersion]);
   // 처음 맞는 결산(4.94) 시작점 — 팁·허브와 같은 입력(일별 기록·자산 id)이라 같은 구간이 나온다
   const firstRecord = useMemo(() => (snapshotVersion >= 0 ? pickFirstRecordStart(readDailySnapshots(), assetData, today) : null), [snapshotVersion, assetData, today]);
-  const [month, setMonth] = useState(() => initialMonth ?? pickSettlementMonth(readMonthlySnapshots(), kstToday()));
+  const [month, setMonth] = useState(() => initialMonth ?? pickDefaultSettlementMonth(readMonthlySnapshots(), kstToday(), firstRecord));
   const [aiOpen, setAiOpen] = useState(false);
   const dividendIds = useDividendTxIds(); // 배당 입금 줄(5.190)
   const replaceDates = useReplaceDates(); // 바꾼 구간은 증감·원인·구성·AI 숨김(#545)
@@ -133,7 +134,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
     return (
       <div data-testid="settlement-root" className="flex flex-col gap-3 sm:gap-4">
         <ChangeHero
-          message={<span data-testid="settlement-empty">{SETTLEMENT_EMPTY_MESSAGE}</span>}
+          message={<span data-testid="settlement-empty"><WaitMessage text={settlementWaitMessage(assetData, readDailySnapshots(), today)} /></span>}
         />
       </div>
     );
@@ -177,7 +178,7 @@ export function SettlementView({ initialMonth, source, focus, onOpenYear }: { in
         start={prevValue}
         end={currValue}
         replaced={replaced}
-        message={<span data-testid="settlement-first-month">{SETTLEMENT_FIRST_MONTH_MESSAGE}</span>}
+        message={<span data-testid="settlement-first-month">{w.month === today.slice(0, 7) ? <WaitMessage text={settlementWaitMessage(assetData, readDailySnapshots(), today)} /> : SETTLEMENT_PAST_FIRST_MONTH_MESSAGE}</span>}
         aside={stale && !firstMonth ? (
           <button
             type="button"

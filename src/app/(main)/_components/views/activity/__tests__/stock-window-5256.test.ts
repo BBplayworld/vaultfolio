@@ -238,16 +238,16 @@ describe("명목 창 — 전체 탭에 창이 없어도 주식 탭은 수익을 
     const wa = allTab(w);
     expect(wa.week.hero.kind).toBe("insufficient");
     expect(line(stockWindowFromWeek(wa.week, w.today))).toBe("최근 7일 주식 수익 · 12/1 → 오늘 | 2026-12-01 → 지금 (명목)");
-    // 월: 이번 달 기록뿐(첫 달) → 전체 탭 `다음 달부터 결산이 열려요`
+    // 월: 이번 달 기록뿐(첫 달) → 전체 탭 `N부터 결산이 열려요`(settlementWaitMessage)
     const m = device("2026-12-08", { monthlyFrom: "2026-12" });
     expect(resolveSettlementWindow(m.monthly, pickSettlementMonth(m.monthly, m.today), m.today, null).kind).toBe("first_month");
     expect(line(stockWindowFromMonth({ monthly: m.monthly, hasAssets: true, today: m.today, firstRecord: null }))).toBe("12월 주식 수익 · 11/30 → 오늘 [진행 중] | 2026-11-30 → 지금 (명목)");
     expect(line(stockWindowFromMonth({ monthly: [], hasAssets: true, today: m.today, firstRecord: null }))).toBe("12월 주식 수익 · 11/30 → 오늘 [진행 중] | 2026-11-30 → 지금 (명목)");
-    // 월: 지난달 기록 1건뿐인 1~10일 — 전체 탭 판정이 지난달을 고르므로(첫 달) 명목도 그 달: 전월 말일 → 그 달 기록일
+    // 월: 지난달 기록 1건뿐인 1~10일 — pickSettlementMonth는 지난달이지만 그 달이 첫 달이면 기본 달은 이번 달(#580, 허브·전체 탭과 같음)
     const n = device("2026-12-08", { monthlyFrom: "2026-11" });
     n.monthly = n.monthly.filter((x) => x.month === "2026-11");
     expect(pickSettlementMonth(n.monthly, n.today)).toBe("2026-11");
-    expect(line(stockWindowFromMonth({ monthly: n.monthly, hasAssets: true, today: n.today, firstRecord: null }))).toBe("11월 주식 수익 · 10/31 → 11/30 | 2026-10-31 → 2026-11-30 (명목)");
+    expect(line(stockWindowFromMonth({ monthly: n.monthly, hasAssets: true, today: n.today, firstRecord: null }))).toBe("12월 주식 수익 · 11/30 → 오늘 [진행 중] | 2026-11-30 → 지금");
     // 연: 올해 항목뿐·시작점 7일 미만(전체 탭 `작년 말 순자산을 넣으면…`), 올해 항목 없음(`올해 순자산이 기록되면…`)
     const y1 = device("2026-12-08", { dailyFrom: "2026-12-05", monthlyFrom: "2026-12", yearly: [{ year: 2026, netAsset: 1 }] });
     const y2 = device("2026-12-08", { yearly: [{ year: 2025, netAsset: 1 }] });
