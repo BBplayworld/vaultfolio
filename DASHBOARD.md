@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-14 08:45 KST (#577 qa 5차 PASS·CEO 머지 권고 → 대표 승인 대기)**
+> **마지막 갱신: 2026-12-14 09:05 KST (#577 대표 승인 대기 · 데모 URL 추가)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
@@ -8,7 +8,7 @@
 - 반영 승인: CEO(risk:low·medium). 대표 승인: risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시
 
 ## 🟥 대표님 할 일
-0. **[지금] #577 머지 승인(risk:high)** — PR #579 @37d1789, qa 5차 PASS·CEO 머지 권고: [decision-brief](issues/5.259-577-linked-cash-loan-update/5.259-decision-brief.md)
+0. **[지금] #577 머지 승인(risk:high)** — 데모: https://secretasset-git-issue-5259-bbplayworlds-projects.vercel.app/?ga-optout=1&demo=1 · PR #579 @37d1789, qa 5차 PASS·CEO 머지 권고: [decision-brief](issues/5.259-577-linked-cash-loan-update/5.259-decision-brief.md)
 1. **[12/12] GA CSV** — 12/5~12/11 '페이지 제목 및 화면 클래스' × 기기 + 채널 그룹·세션 소스
 2. **[12/26 전] W52 결산 시즌 게시 판단** — 초안 qa PASS: [marketing-w52-draft.md](issues/_discovery/2026-12-06-run/marketing-w52-draft.md)
 3. **#556·#557·#562 재개 여부** — 대표 지시(12/08)로 보류 중 (#562 기한 12/20, #567 p1·high, #568~#573 p2·p3)
