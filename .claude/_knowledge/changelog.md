@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-14 (5.260)
+### 신규 첫 주 결산 안내를 실제 열리는 날로 + 동승 p2 (#580, risk:medium)
+- 왜: 첫 달 허브·월 탭이 `다음 달부터 결산이 열려요`만 보였지만 실제로는 첫 복귀일(F)+7일 또는 다음 달 1일 중 빠른 날에 열린다. 12/21 이후 등록자가 1/1~1/10에 들어오면 허브 `1월 · 진행 중` ↔ 월 탭 `12월`이 어긋났다(S4).
+- `report/settlement.ts`: `settlementWaitMessage(assetData, daily, today)`(허브·월 탭 첫 달·빈 상태 공용 문구 1곳, 상수 `SETTLEMENT_EMPTY/FIRST_MONTH_MESSAGE` 폐기 → `SETTLEMENT_NO_ASSET_MESSAGE`·`SETTLEMENT_PAST_FIRST_MONTH_MESSAGE`) + `pickDefaultSettlementMonth(monthly, today, firstRecord)`(전달 창이 first_month면 이번 달, 호출처 `settlement-view`·`use-stock-window` 2곳만). `pickFirstRecordStart`의 R 루프는 내부 `registeredMax`로 분리(출력 불변). `pickSettlementMonth`·`pickSettlementCard`·home-tip·monthly-log·year-settlement·결산 계산·GA·저장 변경 0.
+- 문구: `{M/D}부터 결산이 열려요`(S1a·S2·S7) / `{M/D} 이후 다시 연 날부터 7일 안에 결산이 열려요`(S1b·S8, E = R+1·오늘 중 늦은 날부터 일요일 제외) / 자산 0건 `자산을 등록하면 기록이 쌓이기 시작해요` / 지난 첫 달 `이 달은 비교할 앞 기록이 없어요`. 날짜+조사 nowrap은 `views/activity/wait-message.tsx` `WaitMessage`.
+- 동승: #576 `stock-tab.tsx` StockCard 수정 버튼 — 0주를 뺀 보이는 하위 항목 1개면 활성·그 항목 id로 연다. `InlineSelector size="xl"`(홈 상단 상세/성과·1280 PrimaryAreaNav) 세로 히트영역 40px(의사요소, 보이는 크기 불변). 체험 배너 `내 자산으로 시작`은 실측 ≥40이라 변경 0.
+- 회귀 `report/__tests__/settlement-wait-580.test.ts`, `views/activity/__tests__/wait-message-580.test.tsx`, `stock-window-5256.test.ts`(1~10일 지난달 1건뿐 → 이번 달로 기대값 갱신), top-bar·inline-selector 스냅샷.
+
 ## 2026-12-13 (5.259)
 ### 주식·코인 매수·매도와 현금·대출 함께 기록 (#577, risk:high, 대표 승인 필요)
 - 왜: 매수 때 잔액이 모자라면 저장이 막혔고, 거래 스크린샷·보유 맞추기는 현금·대출 연결이 없어 결산에서 순자산이 부풀거나 원인이 `입금`이 아니라 `매수`로 잡혔다. 앱이 출처·금액을 미리 채우고 사용자가 `반영` 1번으로 확정(확인 없는 반영 0, `자동` 문구 0).

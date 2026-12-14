@@ -134,23 +134,31 @@ export function isCashTrackedForTrades(
 
 const isEnrichedDaily = (s: DailyAssetSnapshot): boolean => !!(s?.date && s.breakdown && s.fx && s.fxBase && s.cost);
 
-/**
- * 처음 맞는 결산 시작점(4.94). R = 모든 자산·부채 id 등록일의 최댓값. 하나라도 등록일을 못 읽으면 null.
- * 시작점 = 날짜가 R보다 엄격히 뒤(등록 당일 제외)이고 오늘 이하인, breakdown·fx·fxBase·cost가 모두 있는 가장 이른 일별 기록.
- * 월 스냅샷 모양(month=date 앞 7자리, date 포함)으로 돌려 기존 원인 엔진이 그대로 받는다.
- */
-export function pickFirstRecordStart(daily: DailyAssetSnapshot[] | undefined, assetData: AssetData, today: string): MonthlyAssetSnapshot | null {
+/** 모든 자산·부채 id 등록일의 최댓값 R. 항목이 없거나 하나라도 등록일을 못 읽으면 null(pickFirstRecordStart·settlementWaitMessage 공용) */
+function registeredMax(assetData: AssetData, today: string): string | null {
   const items = [
     ...(assetData?.stocks ?? []), ...(assetData?.crypto ?? []), ...(assetData?.cash ?? []),
     ...(assetData?.realEstate ?? []), ...(assetData?.loans ?? []), ...(assetData?.physicalAssets ?? []),
   ];
-  if (items.length === 0 || !Array.isArray(daily)) return null;
+  if (items.length === 0) return null;
   let r = "";
   for (const it of items) {
     const d = assetIdRegisteredDate((it as { id?: unknown }).id, today);
     if (!d) return null;
     if (d > r) r = d;
   }
+  return r;
+}
+
+/**
+ * 처음 맞는 결산 시작점(4.94). R = 모든 자산·부채 id 등록일의 최댓값. 하나라도 등록일을 못 읽으면 null.
+ * 시작점 = 날짜가 R보다 엄격히 뒤(등록 당일 제외)이고 오늘 이하인, breakdown·fx·fxBase·cost가 모두 있는 가장 이른 일별 기록.
+ * 월 스냅샷 모양(month=date 앞 7자리, date 포함)으로 돌려 기존 원인 엔진이 그대로 받는다.
+ */
+export function pickFirstRecordStart(daily: DailyAssetSnapshot[] | undefined, assetData: AssetData, today: string): MonthlyAssetSnapshot | null {
+  if (!Array.isArray(daily)) return null;
+  const r = registeredMax(assetData, today);
+  if (r === null) return null;
   const start = daily
     .filter((s) => isEnrichedDaily(s) && s.date > r && s.date <= today)
     .sort((a, b) => a.date.localeCompare(b.date))[0];
@@ -215,6 +223,18 @@ export function pickSettlementMonth(monthly: MonthlyAssetSnapshot[], today: stri
   return currentMonth;
 }
 
+/**
+ * 월 탭·주식 월 탭의 기본 달(#580) — pickSettlementMonth가 고른 전달의 창이 첫 달(first_month)이면 이번 달.
+ * 허브 pickSettlementCard가 첫 달이면 이번 달로 넘어가는 규칙과 같다(판정은 resolveSettlementWindow 그대로).
+ * firstRecord를 반드시 넘긴다 — 빼면 처음 맞는 결산(range)인 전달이 first_month로 오판된다.
+ */
+export function pickDefaultSettlementMonth(monthly: MonthlyAssetSnapshot[], today: string, firstRecord?: MonthlyAssetSnapshot | null): string {
+  const cur = today.slice(0, 7);
+  const m = pickSettlementMonth(monthly, today);
+  if (m === cur) return m;
+  return resolveSettlementWindow(monthly, m, today, firstRecord).kind === "first_month" ? cur : m;
+}
+
 /** 허브 결산 카드 노출 기간(말일−3일 ~ 다음 달 10일) */
 export function isSettlementCardPeriod(today: string): boolean {
   const day = Number(today.slice(8, 10));
@@ -267,9 +287,39 @@ export function settlementHeroRange(w: SettlementWindow, today: string): string 
     : settlementRangeLabel(w);
 }
 
-/** 월 탭 빈 상태 문구 — 전체·주식 월 탭 공용(#565) */
-export const SETTLEMENT_EMPTY_MESSAGE = "아직 기록된 달이 없어요. 앱을 계속 쓰면 다음 달부터 결산이 열려요";
-export const SETTLEMENT_FIRST_MONTH_MESSAGE = "다음 달부터 결산이 열려요";
+/** 지난 달로 이동했는데 그 달이 첫 달일 때(화살표) 월 탭 문구 */
+export const SETTLEMENT_PAST_FIRST_MONTH_MESSAGE = "이 달은 비교할 앞 기록이 없어요";
+/** 자산 0건 — 허브·월 탭 빈 상태 */
+export const SETTLEMENT_NO_ASSET_MESSAGE = "자산을 등록하면 기록이 쌓이기 시작해요";
+
+const isSundayStr = (d: string): boolean => new Date(`${d}T00:00:00Z`).getUTCDay() === 0;
+
+/**
+ * 첫 달 결산 안내 문구(#580) — 허브 설명 줄·월 탭 첫 달/빈 상태 공용 1곳. 실제로 열리는 날(settlement.ts resolveSettlementWindow 규칙)과 같은 날짜만 쓴다.
+ * F = 시작점(R 이후 첫 일별 기록). F 있음 → min(F+7, 다음 달 1일). F 없음 → E(R+1·오늘 중 늦은 날부터 일요일 아닌 첫날, 일요일 방문은 토요일 날짜로 기록되므로)
+ * 이후 다시 연 날부터 7일 안. E+7이 다음 달 1일 이상이면 1일. R을 못 읽으면 다음 달 1일.
+ */
+export function settlementWaitMessage(assetData: AssetData, daily: DailyAssetSnapshot[] | undefined, today: string): string {
+  if (!assetData || registeredMaxItemsEmpty(assetData)) return SETTLEMENT_NO_ASSET_MESSAGE;
+  const nextFirst = `${shiftMonth(today.slice(0, 7), 1)}-01`;
+  const openOn = (d: string) => `${formatSettlementPoint(d)}부터 결산이 열려요`;
+  const r = registeredMax(assetData, today);
+  if (r === null) return openOn(nextFirst);
+  const f = pickFirstRecordStart(daily, assetData, today)?.date;
+  if (f) {
+    const open = addDaysStr(f, FIRST_RECORD_MIN_DAYS);
+    return openOn(open < nextFirst ? open : nextFirst);
+  }
+  let e = addDaysStr(r, 1);
+  if (e < today) e = today;
+  if (isSundayStr(e)) e = addDaysStr(e, 1);
+  if (addDaysStr(e, FIRST_RECORD_MIN_DAYS) >= nextFirst) return openOn(nextFirst);
+  return `${formatSettlementPoint(e)} 이후 다시 연 날부터 ${FIRST_RECORD_MIN_DAYS}일 안에 결산이 열려요`;
+}
+
+function registeredMaxItemsEmpty(a: AssetData): boolean {
+  return (a.stocks?.length ?? 0) + (a.crypto?.length ?? 0) + (a.cash?.length ?? 0) + (a.realEstate?.length ?? 0) + (a.loans?.length ?? 0) + (a.physicalAssets?.length ?? 0) === 0;
+}
 
 const monthNum = (month: string) => Number(month.slice(5, 7));
 

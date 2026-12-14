@@ -56,7 +56,8 @@ export function InlineSelector<T extends string>({
     size === "sm" ? "text-xs px-1.5 py-1"
       // xl은 현재 top-bar.tsx 홈 화면 좌측(로고 옆 상세/성과)에서만 쓴다 — 로고와 박스 사이
       // 여백이 붙어 보인다는 피드백으로 px-4→px-3 축소(2026-09). 다른 소비처 생기면 영향 확인할 것.
-      : size === "xl" ? "text-lg md:text-xl font-bold px-3 py-1 lg:py-0.5"
+      // 히트영역 40px(#580, C203): 보이는 높이 36(lg 32)는 그대로, 세로만 의사요소로 40까지(lg 실측 높이 35~38 → 3px씩). 가로는 칸 간격 2px뿐이라 확장하지 않는다
+      : size === "xl" ? "relative text-lg md:text-xl font-bold px-3 py-1 lg:py-0.5 after:absolute after:inset-x-0 after:-inset-y-0.5 lg:after:-inset-y-[3px] after:content-['']"
         : size === "lg" ? "text-sm md:text-base px-3 py-2"
           : "text-sm px-2 py-1.5";
   return (

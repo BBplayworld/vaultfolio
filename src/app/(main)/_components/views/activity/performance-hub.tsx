@@ -3,7 +3,7 @@
 import { LoadingNote, LOADING_LABEL } from "@/components/ui/loading-note";
 import { SKELETON_FILL } from "@/components/ui/skeleton";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Wallet, BadgeDollarSign, Sprout } from "lucide-react";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatPriceByMode } from "@/lib/number-utils";
@@ -24,7 +24,8 @@ import { resetReportTab } from "./report-tab";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { monthlyLogEntryCount } from "@/lib/report/monthly-log";
 import type { SettlementWindow } from "@/lib/report/settlement";
-import { pickFirstRecordStart, pickSettlementCard, resolveSettlementWindow, settlementRangeLabel, settlementWindowName } from "@/lib/report/settlement";
+import { pickFirstRecordStart, pickSettlementCard, resolveSettlementWindow, settlementRangeLabel, settlementWaitMessage, settlementWindowName } from "@/lib/report/settlement";
+import { WaitMessage } from "./wait-message";
 import { settlementDelta, settlementReplaced } from "./change-hero";
 import { useReplaceDates } from "@/hooks/use-replace-dates";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
@@ -49,8 +50,8 @@ export function useDividendAnnualTotals() {
 }
 
 // 허브 자산 변화 카드 설명 줄 — 이름은 settlementWindowName 1곳(4.94). settled는 배지가 이름이라 구간만, range는 이름=구간
-function hubDescription(w: SettlementWindow | undefined, today: string): string {
-  if (!w) return "다음 달부터 결산이 열려요";
+function hubDescription(w: SettlementWindow | undefined, today: string, waitText: string): string | ReactNode {
+  if (!w) return <WaitMessage text={waitText} />;
   if (w.kind === "settled") return settlementRangeLabel(w);
   const { name, inProgress } = settlementWindowName(w, today);
   return inProgress ? `${name} · 진행 중` : name;
@@ -86,6 +87,7 @@ export function PerformanceHub() {
     const w = resolveSettlementWindow(monthly, today.slice(0, 7), today, firstRecord);
     return w.kind === "first_month" ? null : { window: w, inWindow: false };
   }, [hasAssets, snapshotVersion, today, assetData]);
+  const waitText = useMemo(() => settlementWaitMessage(assetData, readDailySnapshots(), today), [assetData, snapshotVersion, today]);
   const replaceDates = useReplaceDates();
   // 보류 중·카드 구간 안에 복원·불러오기(#545)면 증감 없이 이름만(결산 Hero와 같은 판정)
   const change = changeCard && !hasHeldItems() && !settlementReplaced(replaceDates, changeCard.window) ? settlementDelta(changeCard.window, summary.netAsset) : null;
@@ -123,7 +125,7 @@ export function PerformanceHub() {
               )}
             </span>
           }
-          description={<span data-testid="hub-change-desc" className="tabular-nums">{hubDescription(changeCard?.window, today)}</span>}
+          description={<span data-testid="hub-change-desc" className="tabular-nums text-pretty">{hubDescription(changeCard?.window, today, waitText)}</span>}
           primary={change ? `${change.delta >= 0 ? "+" : ""}${formatPriceByMode(change.delta)}` : undefined}
           primaryClassName={change ? getProfitLossColor(change.delta) : undefined}
           secondary={change && change.pct !== null ? (

@@ -660,3 +660,5 @@ getProfitLossColor(value)  // 빨강(이익) / 파랑(손실)
 
 ### FlowConfirmCard (`forms/asset-update/screenshot/flow-confirm-card.tsx`, #5.259 #577) — 맞추기 결과 `돈의 흐름` 확인 카드
 - 주식·코인 맞추기 공용(`kind`). props `rows`(`FlowEstimate[]`)·`data`·`rates`·`today`·`cashRefreshedAtIso`·`loanRefreshedAtIso`·`open`(접힘, 항상 마운트)·`onApply(items)`·`onSkip`. 행 ≤2, 3곳 이상은 `buildRowModels`의 합산 1행(`flow-row-sum`). 출처 `Select`(`flow-source-select-{i}`: `현금 계좌`/`입금(월급 등)`/`대출`/`기록 안 함`)·금액 `Input`(`flow-amount-input-{i}`, `약` 접두)·미리보기 `flow-row-preview-{i}`·경고 `flow-warning`·`flow-apply`/`flow-skip`. 박스 없이 `border-t` 구분선(forms 박스 0 규칙, 525 테스트). 카드가 만드는 데이터 변경은 `onApply`(호출 쪽 `handleFlowApply` → `applyFlowItems` → `saveData` 1회)뿐.
+
+- (5.260 #580) `WaitMessage`(`views/activity/wait-message.tsx`) — 첫 달 결산 안내 문구 렌더, 날짜+조사(`1/11부터`·`1/4 이후`)만 `whitespace-nowrap`. 문구는 `settlementWaitMessage`. `InlineSelector size="xl"`는 세로 히트영역 40px 의사요소(`after:-inset-y-0.5 lg:after:-inset-y-[3px]`, 가로 확장 금지).
