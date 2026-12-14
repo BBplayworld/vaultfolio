@@ -125,7 +125,7 @@ export function PerformanceHub() {
               )}
             </span>
           }
-          description={<span data-testid="hub-change-desc" className="tabular-nums text-pretty">{hubDescription(changeCard?.window, today, waitText)}</span>}
+          description={<span data-testid="hub-change-desc" className="tabular-nums text-pretty break-keep">{hubDescription(changeCard?.window, today, waitText)}</span>}
           primary={change ? `${change.delta >= 0 ? "+" : ""}${formatPriceByMode(change.delta)}` : undefined}
           primaryClassName={change ? getProfitLossColor(change.delta) : undefined}
           secondary={change && change.pct !== null ? (
