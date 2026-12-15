@@ -370,6 +370,9 @@ export function featureTitleOf(eventName: string, params: GaParams, currentScree
     case "share":
       return params.method === "save" ? "인증카드 저장" : "공유";
     case "share_restore":
+      // 복원 결과별 분리(#584 ②): 성공·실패 계열만 별도 title, declined·ignored는 기존 '공유' 유지
+      if (params.result === "success") return "복원·성공";
+      if (params.result === "pin_mismatch" || params.result === "invalid" || params.result === "cancel") return "복원·실패";
       return "공유";
     case "sync_action":
       return "기기 동기화";

@@ -11,6 +11,7 @@
 - S2 `lib/tax-utils.ts`: `taxDueDisplay`·`adjustTaxDueDate`·`taxDueDateById`·`taxDisplayYear`·`TAX_DUE_DISPLAY_IDS`(신고·납부 15개). 표시 5곳(세금 화면·홈 팁·상세 허브 2줄·알림 본문 `TAX_PUSH_DATES` `{due:id}` 토큰→`taxPushBody`)이 같은 보정. 임박·정렬 판정(`dueEndDate`)·`tax-calendar.ts` 데이터는 불변. 한계: `KR_HOLIDAYS`는 KRX 휴장일(법정 공휴일 아님).
 - 켜기 대화 분리: `header-menu/notify-dialogs.tsx` `NotifyDialogs`(+TopicChecks·CondRadios·NotifyPreview). 설정 화면 동작 diff 0. 입구 UI는 보류.
 - GA: `push_on`+method `context_settle|context_tax`→`알림 켜기·화면 입구`(입구 보류로 현재 미사용 값), category `pwa_launch`→`설치 앱 실행`(`trackPwaLaunch`, 설치 앱(standalone) 세션당 1회, 새 이벤트 0).
+- GA: `share_restore` 제목을 결과별로 분리(`복원·성공`/`복원·실패`, declined·ignored는 `공유` 유지, #584 ②). 새 이벤트·파라미터 0.
 - 저장 스키마·저장 키·서버 저장 형식·동기화·Cron 대상·발송 시각 변경 0.
 - 회귀 `push/__tests__/title-item-582.test.ts`, `__tests__/tax-due-582.test.ts`, `header-menu/__tests__/notify-dialogs-582.test.ts`, `ga.test.ts`, 기존 push 테스트 제목 기대값 갱신.
 
