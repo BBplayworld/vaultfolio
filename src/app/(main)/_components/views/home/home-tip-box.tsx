@@ -16,7 +16,7 @@ import { exportAssetData } from "@/lib/asset/asset-storage";
 import { EXPORT_STALE_MSG } from "@/hooks/use-data-export";
 import { markNudgeShown, isPersistDenied } from "@/lib/asset/backup-status";
 import { markRefreshNudgeShown } from "@/lib/asset/asset-refresh-status";
-import { markTaxNoticeDismissed } from "@/lib/tax-utils";
+import { markTaxNoticeDismissed, taxDueDisplay, todayKst } from "@/lib/tax-utils";
 import { dismissTip, isTipDismissed, runFeatureEntry } from "@/lib/feature-usage";
 import { detectRelink, RELINK_OFFER_ID } from "@/lib/asset/resync";
 import { isNotifyTipEligible } from "@/lib/push/client";
@@ -264,7 +264,7 @@ function contentOf(tip: HomeTip) {
     return {
       Icon: Receipt,
       badgeLabel: "세금",
-      title: `[${top.event.dueLabel}] ${top.event.title}`,
+      title: `[${taxDueDisplay(top.event, todayKst().slice(0, 4))}] ${top.event.title}`,
       description: rest > 0 ? `${top.event.summary} 그 외 ${rest}건도 확인하세요.` : top.event.summary,
     };
   }

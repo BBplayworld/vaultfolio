@@ -7,7 +7,9 @@ import type { PositionSnapshot } from "@/types/transaction";
 import { computeNewPosition, deriveBaseSnapshot } from "./trade/trade-utils";
 import { fillBaseRateForBuy } from "./trade/trade-form";
 import { STORAGE_KEYS } from "./local-storage";
+import { forwardToBusinessDay } from "./finance/kr-holidays";
 import {
+  TAX_EVENTS,
   TAX_EVENTS_BY_MONTH,
   FOREIGN_CAPITAL_GAIN_DEDUCTION,
   type TaxEvent,
@@ -440,6 +442,45 @@ function dueEndDate(event: TaxEvent, year: string): string | null {
 }
 
 /**
+ * 표시용 마감일 보정 대상(#582 S2) — 신고·납부 기한만. 연금 납입(12/31 금융기관 기한)·기준일·급여 반영·간소화 자료·시행 예정은 제외.
+ * 임박·정렬 판정(dueEndDate)은 법정 날짜 그대로 두고 화면·알림에 보이는 날짜만 보정한다.
+ */
+export const TAX_DUE_DISPLAY_IDS: ReadonlySet<string> = new Set([
+  "vat-2h-final", "biz-status-report", "stock-major-2h-prelim", "corporate-tax", "vat-1h-prelim-notice",
+  "income-tax-final", "capital-gains-final", "vat-1h-final", "property-tax-1st", "resident-tax-business",
+  "stock-major-1h-prelim", "property-tax-2nd", "vat-2h-prelim-notice", "income-tax-interim", "comprehensive-property-tax",
+]);
+
+/**
+ * 법정 마감일(YYYY-MM-DD)이 토·일·휴장일이면 다음 영업일. 한계: KR_HOLIDAYS는 법정 공휴일이 아니라 KRX 휴장일(제헌절 7/17·근로자의 날 5/1·연말 12/31 포함)이다 —
+ * 2026~2030년 대상 15개 기한은 이 날짜와 겹치지 않아 결과가 맞고, 테스트로 고정한다. 휴장일 표가 없는 해(2031~)는 주말만 보정된다.
+ */
+export function adjustTaxDueDate(ymd: string): string {
+  return forwardToBusinessDay(new Date(`${ymd}T00:00:00Z`)).toISOString().slice(0, 10);
+}
+
+/** 표시용 마감 라벨 — 대상이면 라벨의 마지막 "M/D"만 보정한 날짜로 바꾼다("~2/28" → "~3/2", "12/1~12/15" → "12/1~12/16"). 대상이 아니거나 날짜가 없으면 원문 */
+export function taxDueDisplay(event: Pick<TaxEvent, "id" | "dueLabel">, year: string | number): string {
+  if (!TAX_DUE_DISPLAY_IDS.has(event.id)) return event.dueLabel;
+  const matches = [...event.dueLabel.matchAll(/(\d{1,2})\/(\d{1,2})/g)];
+  const last = matches[matches.length - 1];
+  if (!last || last.index === undefined) return event.dueLabel;
+  const adj = adjustTaxDueDate(`${year}-${last[1].padStart(2, "0")}-${last[2].padStart(2, "0")}`);
+  return `${event.dueLabel.slice(0, last.index)}${Number(adj.slice(5, 7))}/${Number(adj.slice(8, 10))}${event.dueLabel.slice(last.index + last[0].length)}`;
+}
+
+/** 알림 본문용 — 항목 id의 해당 연도 보정 마감일(YYYY-MM-DD). 모르는 id·날짜 없는 라벨은 null */
+export function taxDueDateById(id: string, year: string | number): string | null {
+  const ev = TAX_EVENTS.find((e) => e.id === id);
+  if (!ev) return null;
+  const matches = [...ev.dueLabel.matchAll(/(\d{1,2})\/(\d{1,2})/g)];
+  const last = matches[matches.length - 1];
+  if (!last) return null;
+  const ymd = `${year}-${last[1].padStart(2, "0")}-${last[2].padStart(2, "0")}`;
+  return TAX_DUE_DISPLAY_IDS.has(id) ? adjustTaxDueDate(ymd) : ymd;
+}
+
+/**
  * 세금 화면 '이번 달' 정렬(4.92) — 마감일이 지난 항목을 아래로(안정 정렬, 다른 달은 그대로).
  * 판정은 getAssetDrivenHighlights와 같은 dueEndDate(마감일 없는 월 전체 일정은 지남 아님)
  */
@@ -542,13 +583,13 @@ export function markTaxNoticeDismissed(): void {
 /** 상세 허브 세금 행 보조줄(#4.89) — 내 자산 파생 일정 1건. 없으면 null(기본 문구). 홈 팁 닫기와 무관 */
 export function taxEntryLine(assetData: AssetData, today: string = todayKst()): { dueLabel: string; title: string; imminent: boolean } | null {
   const m = getAssetDrivenHighlights(assetData, today, 1)[0];
-  return m ? { dueLabel: m.event.dueLabel, title: m.event.title, imminent: isImminentTaxMatch(m, today) } : null;
+  return m ? { dueLabel: taxDueDisplay(m.event, today.slice(0, 4)), title: m.event.title, imminent: isImminentTaxMatch(m, today) } : null;
 }
 
 /** 시즌 시뮬 진입 시 보조줄용 — 내 자산 파생 일정 중 임박(0~6일, 판정 기준일 제외)한 첫 건. 없으면 null(5.211) */
 export function taxEntryImminentLine(assetData: AssetData, today: string = todayKst()): { dueLabel: string; title: string } | null {
   const m = getAssetDrivenHighlights(assetData, today, 10).find((x) => isImminentTaxMatch(x, today));
-  return m ? { dueLabel: m.event.dueLabel, title: m.event.title } : null;
+  return m ? { dueLabel: taxDueDisplay(m.event, today.slice(0, 4)), title: m.event.title } : null;
 }
 
 export type TaxEntryTarget = "simulator" | "schedule";

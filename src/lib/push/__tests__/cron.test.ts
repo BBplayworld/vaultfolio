@@ -153,7 +153,7 @@ describe("시장 알림 회차", () => {
     expect(budget).toHaveBeenCalledWith("kis", 3);
     expect(send.mock.calls[0][1]).toEqual({
       m: "morning",
-      t: "11/24 아침 시장",
+      t: "11/24 아침 시장 · 나스닥 +1.1%",
       b: "미국 11/23 종가 S&P 500 +0.8% · 나스닥 +1.1% | 환율 1,385원(+0.4%)",
     });
     expect(r).toMatchObject({ sent: 1, quotes: { "us.spx": "ok", "us.comp": "ok", fx: "ok" } });
@@ -252,7 +252,7 @@ describe("시장 알림 회차", () => {
     vi.setSystemTime(Date.UTC(2026, 10, 24, 7, 0));
     await runPushCron(req(AUTH), "kr");
     expect(send).toHaveBeenCalledTimes(1);
-    expect(send.mock.calls[0][1]).toEqual({ m: "kr", t: "11/24 국내 종가", b: "코스피 +2.5% · 코스닥 -0.3% · 환율 1,385원(+0.4%)" });
+    expect(send.mock.calls[0][1]).toEqual({ m: "kr", t: "11/24 국내 종가 · 코스피 +2.5%", b: "코스피 +2.5% · 코스닥 -0.3% · 환율 1,385원(+0.4%)" });
   });
   it("운영 로그 — 09시 subs=morning:n, 16시 subs=kr:n(그 회차 종류만), endpoint·키 0", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
@@ -293,7 +293,7 @@ describe("시장 알림 회차", () => {
     expect(store.listPushSubIdsByTopics).toHaveBeenCalledWith(["kr"]);
     expect(krQ.mock.calls[0][0]).toBe("2026-11-24");
     expect(usQ).not.toHaveBeenCalled();
-    expect(send.mock.calls[0][1]).toMatchObject({ m: "kr", t: "11/24 국내 종가" });
+    expect(send.mock.calls[0][1]).toMatchObject({ m: "kr", t: expect.stringMatching(/^11\/24 국내 종가/) });
   });
   it("국내 회차 — 한국 휴장일·주말은 종료", async () => {
     vi.setSystemTime(Date.UTC(2026, 11, 25, 7, 0));

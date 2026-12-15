@@ -172,6 +172,8 @@ describe("featureTitleOf 매핑", () => {
     ["feature_use", { category: "save_failed" }, "저장 실패"],
     ["feature_use", { category: "linked_trade" }, "거래 저장·계좌 함께 반영"],
     ["feature_use", { category: "push_on" }, "알림 켜기"],
+    ["feature_use", { category: "push_on", method: "context_settle" }, "알림 켜기·화면 입구"],
+    ["feature_use", { category: "push_on", method: "context_tax" }, "알림 켜기·화면 입구"],
     ["feature_use", { category: "push_off" }, "알림 끄기"],
     ["feature_use", { category: "push_denied" }, "알림 권한 거부"],
     ["feature_use", { category: "push_click_morning" }, "알림·누름·아침"],

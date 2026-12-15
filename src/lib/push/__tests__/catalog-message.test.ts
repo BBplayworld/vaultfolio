@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { PUSH_CATALOG, normalizePushTopics } from "../catalog";
-import { PUSH_FALLBACK_BODY, PUSH_FALLBACK_TITLE, TAX_PUSH_DATES, buildSettleMessage, pushDueOn } from "../message";
+import { PUSH_FALLBACK_BODY, PUSH_FALLBACK_TITLE, TAX_PUSH_DATES, buildSettleMessage, pushDueOn, taxPushBody } from "../message";
 import { TAX_EVENTS } from "@/config/tax-calendar";
 import { isSettlementCardPeriod } from "@/lib/report/settlement";
 
@@ -110,7 +110,7 @@ describe("아침 시장 요약 — spec 표 1~19행(글자 단위)", () => {
   it("1 평일 11/24(화) — 제목은 받은 날, 미국 머리는 미국 거래일", () => {
     expect(buildMorningMessage("2026-11-24", us, [fx(0.4)], "daily")).toEqual({
       m: "morning",
-      t: "11/24 아침 시장",
+      t: "11/24 아침 시장 · 나스닥 +1.1%",
       b: "미국 11/23 종가 S&P 500 +0.8% · 나스닥 +1.1% | 환율 1,385원(+0.4%)",
     });
   });
@@ -210,7 +210,7 @@ describe("국내 장 마감", () => {
   it("코스피·코스닥(+환율) 한 줄, 환율 없으면 지수 2개만", () => {
     expect(buildKrCloseMessage("2026-11-24", [idx("코스피", 0.5), idx("코스닥", -0.3), fx(0.4)], "daily")).toEqual({
       m: "kr",
-      t: "11/24 국내 종가",
+      t: "11/24 국내 종가 · 코스피 +0.5%",
       b: "코스피 +0.5% · 코스닥 -0.3% · 환율 1,385원(+0.4%)",
     });
     expect(buildKrCloseMessage("2026-11-24", [idx("코스피", 0.5), idx("코스닥", -0.3)], "daily")?.b).toBe("코스피 +0.5% · 코스닥 -0.3%");
@@ -290,7 +290,7 @@ describe("합침 — 둘째 줄은 같은 날 단독 본문과 같은 값(C117·
     expect(mergePushPayloads([single, tax])).toEqual({
       m: "tax",
       t: "12월 세금 일정",
-      b: `${TAX_PUSH_DATES["12-01"].b}\n아침 시장 · 미국 11/30 종가 S&P 500 +0.8% · 나스닥 +1.1% | 환율 1,385원(+0.4%)`,
+      b: `${taxPushBody(TAX_PUSH_DATES["12-01"].b, "2026")}\n아침 시장 · 미국 11/30 종가 S&P 500 +0.8% · 나스닥 +1.1% | 환율 1,385원(+0.4%)`,
     });
     expect(mergePushPayloads([single, tax])?.b.endsWith(`아침 시장 · ${single.b}`)).toBe(true);
   });

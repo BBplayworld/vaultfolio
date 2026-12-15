@@ -52,6 +52,8 @@ export const PARAM_VALUES = {
   method: [
     // 입력 방식
     "manual", "screenshot",
+    // 알림 켜기 화면 입구(#582 S1) — push_on과 함께
+    "context_settle", "context_tax",
     // 웰컴 CTA
     "wizard", "import", "sync_connect",
     // 공유
@@ -384,6 +386,8 @@ export function featureTitleOf(eventName: string, params: GaParams, currentScree
     case "feature_use": {
       // 홈 팁 누름은 보임·닫기와 분리 — 도착 전환 판독(새 파라미터 값 0)
       if (params.category === "home_tip_notify" && params.method === "click") return "홈 팁·알림·누름";
+      // 결산·세금 화면 입구에서 켠 알림(#582 S1)은 설정 경로 push_on(`알림 켜기`)과 분리 — 새 이벤트 0
+      if (params.category === "push_on" && (params.method === "context_settle" || params.method === "context_tax")) return "알림 켜기·화면 입구";
       if (params.category === "home_tip" && params.method === "click") return "홈 팁·누름";
       // 홈 7일 카드 누름(4.90)은 자산 변화 화면 진입 이벤트(source 없음·home_tip·whats_new)와 분리 — home_tip·whats_new 출처는 기존 title 유지
       if (params.category === "change_week_all" && params.source === "home_week") return "홈·7일";
