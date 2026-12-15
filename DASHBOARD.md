@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-15 18:20 KST (#582 v5.261 개발 착수)**
+> **마지막 갱신: 2026-12-15 18:40 KST (#582 목업 2장 대표 확인 요청)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
@@ -8,6 +8,7 @@
 - 반영 승인: CEO(risk:low·medium). 대표 승인: risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시
 
 ## 🟥 대표님 할 일
+- **#582 1차 목업 2장 확인(≤12/23)** — `.memory/issues/5.261-582-pwa-push-upgrade/screenshots/582-mock-1-home-highlight.png`·`582-mock-2-s1-line.png`. 결정: ① 홈 강조 세기(인디고 배경+얇은 링)·1.2초 ② 한 줄 문구·위치 ③ 1개 미리 선택 후 '알림 켜기' 한 번 더 누르는 흐름. 데모(GA 제외): https://www.secretasset.xyz/?ga-optout=1&demo=1 · preview(첫 push 후) https://secretasset-git-issue-5261-bbplayworlds-projects.vercel.app/?ga-optout=1&demo=1
 1. **[12/12] GA CSV** — 12/5~12/11 '페이지 제목 및 화면 클래스' × 기기 + 채널 그룹·세션 소스
 2. **[12/26 전] W52 결산 시즌 게시 판단** — 초안 qa PASS, 12/30 Threads를 v5.257 기능 소개(T2')로 교체·qa 사실 대조 반영(12/15): [marketing-w52-draft.md](issues/_discovery/2026-12-06-run/marketing-w52-draft.md)
 3. **#556·#557·#562 재개 여부** — 대표 지시(12/08)로 보류 중 (#562 기한 12/20, #567 p1·high, #568~#573 p2·p3)
