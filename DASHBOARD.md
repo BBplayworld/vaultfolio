@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-15 17:40 KST (#582 CEO 축소 진행 → spec·목업 착수)**
+> **마지막 갱신: 2026-12-15 18:20 KST (#582 v5.261 개발 착수)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
@@ -13,7 +13,7 @@
 3. **#556·#557·#562 재개 여부** — 대표 지시(12/08)로 보류 중 (#562 기한 12/20, #567 p1·high, #568~#573 p2·p3)
 
 ## 🔄 진행 중
-- **[#582](https://github.com/BBplayworld/vaultfolio/issues/582) PWA 알림 고도화**(대표 지시 12/15, p1) — planning ③ CEO 축소 진행(조건 11, 1차 risk:medium·M5 risk:high) → spec·business 완료, design-review(tech-review) + 1차 목업 2장 작성 중. 릴리스 2분할: 1차 M1·M2·S1·S2(risk low~medium, ≤12/26 운영) / M5 큰 움직임 기준 ±1·2·3%(risk:high, pm2+선택 필드 big, 대표 승인 별도). 개발 전 목업 4종 대표 확인(C135)
+- **[#582](https://github.com/BBplayworld/vaultfolio/issues/582) PWA 알림 고도화**(대표 지시 12/15, p1) — planning ③ CEO 축소 진행(조건 11, 1차 risk:medium·M5 risk:high) → development 착수(v5.261, 브랜치 issue-5.261): M2·S2·S1 대화 분리 선착수, M1·S1 화면은 목업 확정 후. 1차 목업 2장 작성 중. 릴리스 2분할: 1차 M1·M2·S1·S2(risk low~medium, ≤12/26 운영) / M5 큰 움직임 기준 ±1·2·3%(risk:high, pm2+선택 필드 big, 대표 승인 별도). 개발 전 목업 4종 대표 확인(C135)
 - 열린 릴리스 없음 · 병행(코드 0): 1280 데스크탑 웰컴 걸어 보기(CSV 없으면 12/17)
 - 후속 후보: #577 후속(잔액과 같은 금액 사용 시 1원 하한으로 반영 비활성·320 Select·계좌명 말줄임) · 서버 시세 캐시 TTL 축소(low, 12/31 전) · #574 후속(평단 유지 사유 문구·타 증권사 판독 이미지 세트·평단 표시 자릿수 통일·평가금액 천 단위 구분)
 
