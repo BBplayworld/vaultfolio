@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-15 23:05 KST (#584 목업 확인 → v5.262 개발 착수)**
+> **마지막 갱신: 2026-12-16 07:55 KST (#584 v5.262 QA·UI 검수 재개, CI·preview success)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
