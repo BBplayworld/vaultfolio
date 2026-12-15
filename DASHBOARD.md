@@ -4,7 +4,7 @@
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
-- **v5.258** (main ab6654b) — #580 신규 첫 주 결산 안내를 실제 열리는 날로·월 탭·주식 월 탭 기본 달 허브와 맞춤(+#576 부분 0주 수정·상단 탭 40px), CEO 승인 risk:medium, 운영 스모크 PASS
+- **v5.259** (main 56da7f8, 12/15 22:35) — #582 축소분: 알림 제목 가장 큰 움직임·세금 마감 표시 보정·알림 켜기 대화 분리·GA 설치 앱 실행·복원 성공/실패, CEO 승인 risk:medium, 운영 스모크 PASS (12/16 09시 push-cron 확인 예정)
 - 반영 승인: CEO(risk:low·medium). 대표 승인: risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시
 
 ## 🟥 대표님 할 일
