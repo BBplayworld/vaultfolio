@@ -2,8 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { TAX_EVENTS } from "@/config/tax-calendar";
 import { KR_HOLIDAYS } from "@/lib/finance/kr-holidays";
-import { TAX_DUE_DISPLAY_IDS, adjustTaxDueDate, taxDueDateById, taxDueDisplay } from "@/lib/tax-utils";
+import { TAX_DUE_DISPLAY_IDS, adjustTaxDueDate, taxDisplayYear, taxDueDateById, taxDueDisplay, taxEntryLine } from "@/lib/tax-utils";
 import { TAX_PUSH_DATES, nearestTaxMessage, pushDueOn, taxPushBody } from "@/lib/push/message";
+import type { AssetData } from "@/types/asset";
 
 const ev = (id: string) => TAX_EVENTS.find((e) => e.id === id)!;
 const disp = (id: string, year: number) => taxDueDisplay(ev(id), year);
@@ -91,5 +92,38 @@ describe("표시 지점 5곳이 같은 함수를 쓴다(코드 판독) + 판정�
     expect(read("src/lib/push/message.ts")).toContain("taxPushBody(");
     // 임박·정렬(dueEndDate)은 라벨 원문(법정 날짜)에서 계산한다
     expect(u).toMatch(/const matches = \[\.\.\.event\.dueLabel\.matchAll/);
+  });
+});
+
+describe("D-1 해 넘김 — 12월에 보이는 1월 일정은 다음 해 달력으로 보정", () => {
+  // 부동산 보유(realestate 태그) → 1월 vat-2h-final(상가·사무실 business 태그)은 business 자산 필요. 상가 보유 픽스처
+  const biz = { realEstate: [{ id: "re_1", type: "commercial", name: "상가", value: 1, purchasePrice: 1 }], stocks: [], crypto: [], cash: [], loans: [], physicalAssets: [] } as unknown as AssetData;
+  it("taxDisplayYear: 일정 월 < 오늘 월이면 +1년, 같거나 뒤면 올해", () => {
+    expect(taxDisplayYear(1, "2026-12-20")).toBe("2027");
+    expect(taxDisplayYear(12, "2026-12-20")).toBe("2026");
+    expect(taxDisplayYear(1, "2027-01-05")).toBe("2027");
+    expect(taxDisplayYear(2, "2027-01-05")).toBe("2027");
+  });
+  it("2027-01-25는 월요일 → ~1/25 (올해 달력 2026-01-25 일요일 → 1/26이면 오표시)", () => {
+    expect(taxDueDisplay(ev("vat-2h-final"), "2027")).toBe("~1/25");
+    expect(taxDueDisplay(ev("vat-2h-final"), "2026")).toBe("~1/26");
+  });
+  it("허브·홈 경로 — 12/16·12/20·12/28·1/5 모두 부가세 2기 ~1/25(taxEntryLine)", () => {
+    for (const today of ["2026-12-16", "2026-12-20", "2026-12-28", "2027-01-05"]) {
+      const l = taxEntryLine(biz, today);
+      expect(l?.title).toMatch(/부가/);
+      expect(l?.dueLabel).toBe("~1/25");
+    }
+  });
+  it("알림 본문(nearestTaxMessage) 해 넘김 규칙과 같다 — 12/30 → 다음 해 1/25", () => {
+    expect(nearestTaxMessage("2026-12-30").b).toContain("1/25까지");
+    expect(taxDueDisplay(ev("vat-2h-final"), taxDisplayYear(1, "2026-12-30"))).toBe("~1/25");
+  });
+  it("세금 화면은 올해 달력 12개월이라 올해 연도를 쓴다(코드 판독) — 지난 1월 항목은 올해 날짜", async () => {
+    const { readFileSync } = await import("fs");
+    const v = readFileSync("src/app/(main)/_components/views/tax/tax-calendar-view.tsx", "utf8");
+    expect(v).toContain("taxDueDisplay(event, todayKst().slice(0, 4))");
+    const h = readFileSync("src/app/(main)/_components/views/home/home-tip-box.tsx", "utf8");
+    expect(h).toContain("taxDisplayYear(top.event.month, todayKst())");
   });
 });

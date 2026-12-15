@@ -202,7 +202,7 @@ function TaxEventCard({ event, tags }: { event: TaxEvent; tags: TaxTagReasons })
                   : "bg-muted text-muted-foreground"
               }`}
             >
-              {taxDueDisplay(event, todayKst().slice(0, 4))}
+              {taxDueDisplay(event, todayKst().slice(0, 4)) /* 올해 달력 12개월 — 지난 달 항목은 올해 날짜 그대로 */}
             </span>
             <p className="text-sm font-semibold text-foreground text-pretty break-keep">{event.title}</p>
           </div>

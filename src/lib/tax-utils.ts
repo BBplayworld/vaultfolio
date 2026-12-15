@@ -459,6 +459,15 @@ export function adjustTaxDueDate(ymd: string): string {
   return forwardToBusinessDay(new Date(`${ymd}T00:00:00Z`)).toISOString().slice(0, 10);
 }
 
+/**
+ * 표시용 마감 연도 — 일정 월이 오늘 월보다 앞이면 다음 해 일정이다(12월에 보이는 1월 부가세 신고 등). nearestTaxMessage의 해 넘김 규칙과 같다.
+ * 홈 팁·상세 허브처럼 '다가오는 일정'을 보여 주는 곳이 쓴다. 세금 화면은 올해 달력 12개월을 그대로 보여 주므로 올해(today 연도)를 쓴다.
+ */
+export function taxDisplayYear(eventMonth: number, today: string): string {
+  const y = Number(today.slice(0, 4));
+  return String(eventMonth < Number(today.slice(5, 7)) ? y + 1 : y);
+}
+
 /** 표시용 마감 라벨 — 대상이면 라벨의 마지막 "M/D"만 보정한 날짜로 바꾼다("~2/28" → "~3/2", "12/1~12/15" → "12/1~12/16"). 대상이 아니거나 날짜가 없으면 원문 */
 export function taxDueDisplay(event: Pick<TaxEvent, "id" | "dueLabel">, year: string | number): string {
   if (!TAX_DUE_DISPLAY_IDS.has(event.id)) return event.dueLabel;
@@ -583,13 +592,13 @@ export function markTaxNoticeDismissed(): void {
 /** 상세 허브 세금 행 보조줄(#4.89) — 내 자산 파생 일정 1건. 없으면 null(기본 문구). 홈 팁 닫기와 무관 */
 export function taxEntryLine(assetData: AssetData, today: string = todayKst()): { dueLabel: string; title: string; imminent: boolean } | null {
   const m = getAssetDrivenHighlights(assetData, today, 1)[0];
-  return m ? { dueLabel: taxDueDisplay(m.event, today.slice(0, 4)), title: m.event.title, imminent: isImminentTaxMatch(m, today) } : null;
+  return m ? { dueLabel: taxDueDisplay(m.event, taxDisplayYear(m.event.month, today)), title: m.event.title, imminent: isImminentTaxMatch(m, today) } : null;
 }
 
 /** 시즌 시뮬 진입 시 보조줄용 — 내 자산 파생 일정 중 임박(0~6일, 판정 기준일 제외)한 첫 건. 없으면 null(5.211) */
 export function taxEntryImminentLine(assetData: AssetData, today: string = todayKst()): { dueLabel: string; title: string } | null {
   const m = getAssetDrivenHighlights(assetData, today, 10).find((x) => isImminentTaxMatch(x, today));
-  return m ? { dueLabel: taxDueDisplay(m.event, today.slice(0, 4)), title: m.event.title } : null;
+  return m ? { dueLabel: taxDueDisplay(m.event, taxDisplayYear(m.event.month, today)), title: m.event.title } : null;
 }
 
 export type TaxEntryTarget = "simulator" | "schedule";
