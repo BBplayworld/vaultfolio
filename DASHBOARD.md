@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-15 22:36 KST (5.261 머지 [#5.259], 운영 스모크 대기)**
+> **마지막 갱신: 2026-12-15 23:00 KST (v5.259 운영 반영·스모크 PASS, #584 목업 재확인 대기)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
@@ -8,13 +8,13 @@
 - 반영 승인: CEO(risk:low·medium). 대표 승인: risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시
 
 ## 🟥 대표님 할 일
-- **#584 설치 개선 목업 — 대표 피드백(최소·심플) 반영 재작업 중** (원안) — `issues/5.xxx-584-pwa-install/screenshots/584-mock-1-ios-install.png`·`584-mock-2-first-launch.png`. 결정: ① 3단계로 묶어 세는 것 ② 1시간·다시 만들기 안내까지 한 화면 정보량 ③ 첫 실행 화면 단계 표시·주의 박스 강도. 데모(GA 제외): https://www.secretasset.xyz/?ga-optout=1&demo=1
+- **#584 설치 개선 목업 — 대표 피드백(최소·심플) 반영 재작업 중** (원안) — `issues/5.xxx-584-pwa-install/screenshots/584-mock-1-ios-install.png`·`584-mock-2-first-launch.png`. 결정: ① 3단계로 묶어 세는 것 ② 1시간·다시 만들기 안내까지 한 화면 정보량 ③ 첫 실행 화면 단계 표시·주의 박스 강도. 데모: 운영은 demo 미지원 — #584 preview 생성 후 preview URL로 제공
 1. **[12/12] GA CSV** — 12/5~12/11 '페이지 제목 및 화면 클래스' × 기기 + 채널 그룹·세션 소스
 2. **[12/26 전] W52 결산 시즌 게시 판단** — 초안 qa PASS, 12/30 Threads를 v5.257 기능 소개(T2')로 교체·qa 사실 대조 반영(12/15): [marketing-w52-draft.md](issues/_discovery/2026-12-06-run/marketing-w52-draft.md)
 3. **#556·#557·#562 재개 여부** — 대표 지시(12/08)로 보류 중 (#562 기한 12/20, #567 p1·high, #568~#573 p2·p3)
 
 ## 🔄 진행 중
-- **[#582](https://github.com/BBplayworld/vaultfolio/issues/582) PWA 알림 고도화** — **머지 [#5.259] 56da7f8(12/15 22:36, CEO 승인 risk:medium)** → 운영 배포·스모크 진행 중. M1 컷·S1 입구 보류·M5 보류 권고
+- **[#582](https://github.com/BBplayworld/vaultfolio/issues/582) PWA 알림 고도화** — **완료: 운영 v5.259(12/15 22:35) 스모크 PASS**. 남은 확인: 12/16 09시 push-cron 첫 발송(C96). M5 보류 권고
 - **[#584](https://github.com/BBplayworld/vaultfolio/issues/584) 앱 설치 단계 점검·개선**(CEO 선별 12/15, p1) — 1단계 측정 `설치 앱 실행`은 5.261 동승, **대표 지시 12/15 최우선** — planning ③ CEO 축소 진행: B1 iOS 이관 대화 문구·순서 + B3 인앱 문구(오버레이 제외), 목업 2장 대표 확인 요청(12/19 목표), 설치 카드 화면 반영은 12/17 판독 후
 - 열린 릴리스 없음 · 병행(코드 0): 1280 데스크탑 웰컴 걸어 보기(CSV 없으면 12/17)
 - 후속 후보: #577 후속(잔액과 같은 금액 사용 시 1원 하한으로 반영 비활성·320 Select·계좌명 말줄임) · 서버 시세 캐시 TTL 축소(low, 12/31 전) · #574 후속(평단 유지 사유 문구·타 증권사 판독 이미지 세트·평단 표시 자릿수 통일·평가금액 천 단위 구분)
