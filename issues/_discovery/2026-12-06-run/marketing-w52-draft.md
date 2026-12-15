@@ -58,15 +58,17 @@ https://www.secretasset.xyz/guide/year-end
 2. 이미지를 붙인다면 가이드 화면 캡처만 쓰고, 금액은 0이어야 한다.
 3. "얼마 늘었어?" 같은 댓글에도 금액으로 답하지 않는다.
 
-### T2. 연말 순자산 적기 (12/30 수)
-연말 결산에서 제일 손 가는 건 지금 순자산 구하는 거야. 증권사·은행 화면을 같은 날 다 열어 두고 적어야 시세 차이가 안 섞여. 대출은 따로 적어서 빼고. 시크릿에셋은 이전 달 기록이 있으면 말일 사흘 전부터 성과 화면 자산 변화 카드에 '12월 · 진행 중'으로 이달 변화를 띄우고, 12월 21일 이후 기록이 있으면 다음 달 1~10일에 '12월 결산'으로 보여 줘.[2][9]
+### T2'. 매수 기록 하나로 (12/30 수) — 옛 T2 '연말 순자산 적기' 교체(#580 business §4, qa 조건부 PASS 보정 반영)
+주식 살 때마다 예수금 칸 따로 고치는 거 은근 손 많이 가지. 이제 시크릿에셋에서 매수·매도를 기록하면 현금 입출금이나 대출 추가·상환도 같이 남길 수 있어. 계좌를 고르면 금액이 채워지고, 내가 확인하고 저장하는 방식이야. 연말에 계좌끼리 숫자 맞출 때 덜 헷갈려.[10]
 https://www.secretasset.xyz/guide/net-worth
 안전한 자산 관리, 시크릿에셋
 
 대표 게시 체크
-1. "앱이 원인을 자동으로 다 맞힌다"는 식의 말을 덧붙이지 않는다.
-2. 링크는 `/guide/net-worth` 원주소로 넣는다.
-3. 특정 증권사·은행 이름이나 로고를 넣지 않는다.
+1. 이미지는 체험(예시 데이터) 화면만 쓰고 금액은 가린다. "알아서 다 맞춰 준다"는 식의 말을 덧붙이지 않는다.
+2. 링크는 `/guide/net-worth` 원주소로 넣는다(utm 없음). 이 페이지는 순자산 정리 가이드이고 연결 기록 기능 설명은 없다.
+3. 댓글 응대: "얼마 샀어?"에도 금액으로 답하지 않는다. "지난달 거래도 돼?"라고 물으면 **이번 달 거래만 현금·대출과 연결된다**고 답한다. 코인 매수·매도도 같은 방식이다.
+
+(옛 T2는 결산 창 날짜 규칙 설명이 블로그·T3와 겹쳐 뺐다. 되돌릴 때는 memory 브랜치 이력의 직전 판 T2 문장(qa 2차 PASS)을 쓴다.)
 
 ### T3. 새해 첫 열흘 (1/6 수)
 새해 첫 열흘은 지난해를 닫는 때야. 시크릿에셋에 지난해 순자산이 기록돼 있으면 1월 10일까지는 성과 > 자산 변화 '연' 탭이 지난해 결산을 보여 주고, 월 결산 화면 아래 '2026년 결산 보기' 줄로도 넘어갈 수 있어. 자산 데이터는 동기화를 켜지 않는 한 이 기기 브라우저에만 저장되고, 켜면 기기에서 암호화해 보내서 관리자도 내용을 알 수 없어.[3][6][7]
@@ -95,7 +97,9 @@ https://www.secretasset.xyz/guide/year-end
 | 6 | `settlement.ts:57` `CARD_UNTIL_DAY = 10`, `year-settlement.ts:24-56` `resolveYearTarget`·`yearEntryYear`(5.218·5.225), `app/(main)/_components/views/activity/settlement-view.tsx:203` `{entryYear}년 결산 보기`(2027년 1월 기준 표시 '2026년') |
 | 7 | `config/security-copy.ts:22` local desc, `:10` syncCardDesc, `:11` adminCardDesc('관리자도 내용을 알 수 없어요', C26 '내용을' 포함). 금고 암호 문장은 이번에 쓰지 않았다 |
 | 8 | `app/guide/year-end/page.tsx`, `app/guide/net-worth/page.tsx` 존재, 정본 도메인 `https://www.secretasset.xyz`(guide 스냅샷 canonical) |
-| 9 | `settlement.ts:56-58,219-222` `isSettlementCardPeriod`(말일 −3일 ~ 다음 달 10일), `:230-233` `pickSettlementCard`(첫 달은 null = 직전 기록 필요), `settlement.ts` `settlementWindowName`(말일 전 3일 'N월 · 진행 중', 다음 달 1~10일 'N월 결산' — settled일 때만), `settlement.ts` `SETTLED_FROM_DAY = 21`·`pickSettlementMonth`(해당 월 기록 기준일 21일 이후여야 결산), `views/activity/performance-hub.tsx:73-81` `hubDescription`·자산 변화 카드 표기 (C192) |
+| 9 | `settlement.ts:56-58,219-222` `isSettlementCardPeriod`(말일 −3일 ~ 다음 달 10일), `:230-233` `pickSettlementCard`(첫 달은 null = 직전 기록 필요), `settlement.ts` `settlementWindowName`(말일 전 3일 'N월 · 진행 중', 다음 달 1~10일 'N월 결산' — settled일 때만), `settlement.ts` `SETTLED_FROM_DAY = 21`·`pickSettlementMonth`(해당 월 기록 기준일 21일 이후여야 결산), `views/activity/performance-hub.tsx:73-81` `hubDescription`·자산 변화 카드 표기 (C192) — 옛 T2 전용 |
+| 10 | T2' — `lib/trade/flow-record.ts`(매수 부족분 입금·대출 추가, 매도 후 현금 출금·대출 상환), `lib/trade/linked-record.ts`(거래 짝 현금 입출금), `link-account-row.tsx`(주식·코인 수동 입력 공용, 계좌 선택·거래 저장이 확정), `flow-confirm-card.tsx`(맞추기 결과 '반영' 1회 확정), `isLinkDateAllowed`(이번 달 거래만 연결). qa 대조 `marketing-w52-T2prime-qa.md`(v5.258 ab6654b1) |
 
 수정 이력: T2 1문장(qa FAIL 반영)
 수정 이력: T2 1문장 2차(증분 qa 대체 문장 그대로 적용, 각주 [9] SETTLED_FROM_DAY 보강)
+수정 이력: 2026-12-15 T2 → T2' 교체(v5.257 매수·매도 ↔ 현금·대출 함께 기록). qa 조건부 PASS(`marketing-w52-T2prime-qa.md`) 보정 3건 반영: (a) '현금 입출금이나 대출 추가·상환' (b) '계좌를 고르면 금액이 채워지고'로 조건을 낮춤 (c) 게시 체크에 '이번 달 거래만 연결' 댓글 응대 추가. 각주 [9]는 옛 T2 전용이라 현재 본문에서 쓰지 않음. 금액·투자 조언·'자동' 0, 게시는 대표 판단.
