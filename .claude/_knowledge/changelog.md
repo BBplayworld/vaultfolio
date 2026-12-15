@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-16 (5.261)
+### PWA 알림 제목에 그날 가장 큰 움직임 · 세금 마감 표시 보정 · 켜기 대화 공용 분리 · 설치 앱 실행 측정 (#582, risk:medium)
+- 왜: 시장 알림 제목이 날짜뿐이라 잠금화면에서 열지 말지 알 수 없었고, 세금 알림·화면은 주말·휴장 마감일을 법정 날짜 그대로 보여 줬다. (M1 홈 Hero 강조·S1 결산/세금 화면 입구 줄은 CEO GA 재판정으로 컷·보류 — 12/15)
+- M2 `lib/push/message.ts`: `marketTitleItem`(큰 지수 최대 → 큰 환율 → 지수 최대, 0.0%·지수 없음 null) → 제목 `M/D 아침 시장 · 나스닥 -2.4%`·`M/D 국내 종가 · 코스닥 -1.1%`. 제목·정렬용 `isBig`(20/10 고정)과 발송 게이트 `hasBig` 분리. `mergePushPayloads` 시장 줄 라벨은 상수 `MARKET_LINE_LABEL`(제목 접미 중복 0). 본문·`/api/push/test`·`buildTestPayloads`는 같은 빌더. 설정 미리보기는 오늘 기준.
+- S2 `lib/tax-utils.ts`: `taxDueDisplay`·`adjustTaxDueDate`·`taxDueDateById`·`taxDisplayYear`·`TAX_DUE_DISPLAY_IDS`(신고·납부 15개). 표시 5곳(세금 화면·홈 팁·상세 허브 2줄·알림 본문 `TAX_PUSH_DATES` `{due:id}` 토큰→`taxPushBody`)이 같은 보정. 임박·정렬 판정(`dueEndDate`)·`tax-calendar.ts` 데이터는 불변. 한계: `KR_HOLIDAYS`는 KRX 휴장일(법정 공휴일 아님).
+- 켜기 대화 분리: `header-menu/notify-dialogs.tsx` `NotifyDialogs`(+TopicChecks·CondRadios·NotifyPreview). 설정 화면 동작 diff 0. 입구 UI는 보류.
+- GA: `push_on`+method `context_settle|context_tax`→`알림 켜기·화면 입구`(입구 보류로 현재 미사용 값), category `pwa_launch`→`설치 앱 실행`(`trackPwaLaunch`, 설치 앱(standalone) 세션당 1회, 새 이벤트 0).
+- 저장 스키마·저장 키·서버 저장 형식·동기화·Cron 대상·발송 시각 변경 0.
+- 회귀 `push/__tests__/title-item-582.test.ts`, `__tests__/tax-due-582.test.ts`, `header-menu/__tests__/notify-dialogs-582.test.ts`, `ga.test.ts`, 기존 push 테스트 제목 기대값 갱신.
+
 ## 2026-12-14 (5.260)
 ### 신규 첫 주 결산 안내를 실제 열리는 날로 + 동승 p2 (#580, risk:medium)
 - 왜: 첫 달 허브·월 탭이 `다음 달부터 결산이 열려요`만 보였지만 실제로는 첫 복귀일(F)+7일 또는 다음 달 1일 중 빠른 날에 열린다. 12/21 이후 등록자가 1/1~1/10에 들어오면 허브 `1월 · 진행 중` ↔ 월 탭 `12월`이 어긋났다(S4).

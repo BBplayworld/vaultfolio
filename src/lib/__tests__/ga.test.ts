@@ -9,6 +9,7 @@ import {
   trackParse,
   featureTitleOf,
   trackThemeMode,
+  trackPwaLaunch,
   trackThenNavigate,
   countAssets,
   toGaAssetType,
@@ -171,6 +172,7 @@ describe("featureTitleOf 매핑", () => {
     ["feature_use", { category: "resync_continue" }, "이어서 맞추기"],
     ["feature_use", { category: "save_failed" }, "저장 실패"],
     ["feature_use", { category: "linked_trade" }, "거래 저장·계좌 함께 반영"],
+    ["feature_use", { category: "pwa_launch" }, "설치 앱 실행"],
     ["feature_use", { category: "push_on" }, "알림 켜기"],
     ["feature_use", { category: "push_on", method: "context_settle" }, "알림 켜기·화면 입구"],
     ["feature_use", { category: "push_on", method: "context_tax" }, "알림 켜기·화면 입구"],
@@ -723,5 +725,36 @@ describe("5.122(#234) 앱 안 브라우저 웰컴 — method·source별 page_tit
     expect(gtag).not.toHaveBeenCalled();
     expect(nav).toHaveBeenCalledTimes(1);
     __resetTrialModeForTest();
+  });
+});
+
+describe("설치 앱 실행 계측(#582)", () => {
+  const standalone = (on: boolean) => {
+    (g.window as { matchMedia?: unknown }).matchMedia = () => ({ matches: on });
+  };
+  it("standalone이면 세션당 1회, 기존 feature_use category pwa_launch · title `설치 앱 실행`", () => {
+    standalone(true);
+    trackPwaLaunch();
+    trackPwaLaunch();
+    expect(gtag).toHaveBeenCalledTimes(1);
+    const [, name, payload] = gtag.mock.calls[0];
+    expect(name).toBe("feature_use");
+    expect(payload.page_title).toBe("설치 앱 실행");
+    expect(Object.keys(payload).sort()).toEqual(["page_location", "page_title"]);
+  });
+  it("브라우저 탭(standalone 아님)은 보내지 않는다", () => {
+    standalone(false);
+    trackPwaLaunch();
+    expect(gtag).not.toHaveBeenCalled();
+  });
+  it("체험 모드에서는 보내지 않는다", () => {
+    standalone(true);
+    markTrialActive();
+    try {
+      trackPwaLaunch();
+      expect(gtag).not.toHaveBeenCalled();
+    } finally {
+      __resetTrialModeForTest();
+    }
   });
 });
