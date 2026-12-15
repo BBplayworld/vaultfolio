@@ -9,7 +9,7 @@ export const PUSH_PREFS_KEY = "secretasset.push_prefs";
 export const LEGACY_PUSH_PREFS_KEY = "secretasset_push_prefs";
 
 // v3(4.91): 알림 종류(morning·kr·settle·tax) + 큰 움직임 조건(cond). v3 단일 형식 — 못 읽는 값(구 v1·v2 포함)은 기본값(off·미선택)으로 읽는다.
-// 운영 미머지 개발 중 형식이라 사용자 데이터가 없고, 켜져 있던 구독은 앱 로드 시 reconcilePush가 정리한다. 미리 체크하지 않는다(사용자가 고름).
+// 운영 미머지 개발 중 형식이라 사용자 데이터가 없고, 켜져 있던 구독은 앱 로드 시 reconcilePush가 정리한다. 미리 체크하지 않는다(사용자가 고름). 예외(#582 S1): 결산·세금 화면 입구를 누르면 그 종류 1개만 미리 선택한다(시장 종류·cond는 건드리지 않고, 이미 켠 기기는 기존 topics·cond에 추가만).
 export interface PushPrefs {
   v: 3;
   on: boolean;

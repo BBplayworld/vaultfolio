@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, useRef, type ReactNode } from "react";
 import { recordVisit, viewToKey } from "@/lib/feature-usage";
-import { trackScreen, trackThemeMode } from "@/lib/analytics/ga";
+import { trackPwaLaunch, trackScreen, trackThemeMode } from "@/lib/analytics/ga";
 import { useStockPageStore } from "@/stores/stock-page-store";
 import { isTrialMode } from "@/lib/trial/trial-mode";
 
@@ -286,6 +286,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     trackScreen(viewToKey(initial));
     // 현재 테마(<html class="dark"> 여부)를 세션당 1회 계측 — 설정에서 전환하면 settings-page가 새 모드로 재전송
     trackThemeMode(document.documentElement.classList.contains("dark") ? "dark" : "light");
+    trackPwaLaunch(); // 설치 앱 실행 세션 1회(#582)
     const onPop = () => {
       if (isRetiredHash(window.location.hash)) window.history.replaceState(null, "", window.location.pathname + window.location.search);
       const guarded = guardStockPageView(

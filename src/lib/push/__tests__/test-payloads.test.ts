@@ -20,7 +20,7 @@ describe("buildTestPayloads", () => {
   it("고른 종류마다 1건씩 — m이 운영 도착 화면 키와 같다", async () => {
     const r = await buildTestPayloads(["morning", "kr", "settle", "tax"], "daily", NOW);
     expect(r.map((p) => p.m)).toEqual(["morning", "kr", "settle", "tax"]);
-    expect(r[0]).toEqual({ m: "morning", t: "11/14 아침 시장", b: "미국 11/13 종가 S&P 500 +0.8% | 환율 1,385원(+0.4%)" }); // 아침 = 미국 + 환율, 국내 지수 0
+    expect(r[0]).toEqual({ m: "morning", t: "11/14 아침 시장 · S&P 500 +0.8%", b: "미국 11/13 종가 S&P 500 +0.8% | 환율 1,385원(+0.4%)" }); // 아침 = 미국 + 환율, 국내 지수 0
     expect(r[1].b).toBe("코스피 +0.5% · 환율 1,385원(+0.4%)");
     expect(load).toHaveBeenCalledWith("2026-11-14", { us: true, fx: true, kr: true }, "morning");
   });
@@ -55,6 +55,6 @@ describe("buildTestPayloads", () => {
   });
   it("국내 장 마감 제목은 직전 영업일 종가 날짜(토요일 호출 → 금요일)", async () => {
     const r = await buildTestPayloads(["kr"], "daily", NOW);
-    expect(r[0].t).toBe("11/13 국내 종가");
+    expect(r[0].t).toBe("11/13 국내 종가 · 코스피 +0.5%");
   });
 });

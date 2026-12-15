@@ -52,6 +52,8 @@ export const PARAM_VALUES = {
   method: [
     // 입력 방식
     "manual", "screenshot",
+    // 알림 켜기 화면 입구(#582 S1) — push_on과 함께
+    "context_settle", "context_tax",
     // 웰컴 CTA
     "wizard", "import", "sync_connect",
     // 공유
@@ -86,7 +88,7 @@ export const PARAM_VALUES = {
     "settled", "in_progress", "first_month",
   ],
   source: ["web", "pwa", "inapp", "settings", "more", "home_tip", "whats_new", "share_card", "install", "fab", "wizard", "welcome", "dashboard", "top_bar", "detail", "card", "menu", "settlement", "report", "home_week", "push", "activity", "invest"],
-  category: ["xray", "tax_sim", "home_tip", "home_tip_notify", "persist_ok", "persist_denied", "whats_new", "feedback", "theme", "ai_prompt", "demo", "guide_open", "ratio_preview", "share_card", "app_guide", "install_nudge", "install_nudge_tap", "install_nudge_revisit", "install_nudge_revisit_tap", "install_icon_tap", "sync_overwrite_notice", "sync_overwrite_undo", "resync_start", "resync_apply", "resync_confirm_same", "resync_undo", "resync_check_match", "resync_check_diff", "resync_check_none", "resync_check_skip", "balance_resync", "resync_continue", "save_failed", "linked_trade", "flow_confirm_apply", "flow_confirm_skip", "change_scope_stock", "change_week_all", "stock_sort_rate", "relink", "settlement_ics", "home_cause_open", "home_market", "home_my_stock", "home_compose_cash", "home_compose_loan", "profit_basis_settings", "profit_basis_chart", "push_on", "push_off", "push_denied", "push_click_morning", "push_click_kr", "push_click_settle", "push_click_tax", "year_settlement", "year_settle_entry", "grow_label", "grow_check", "grow_revisit", "grow_plan", "grow_grade_tab", "grow_pick", "grow_other_label", "home_tip_due", "stock_decision", "stock_dividend", "cash_dividend", "cash_dividend_date", "stock_check_tile", "stock_decision_view", "stock_broker_open", "sold_out_list", "crypto_exchange_open", "trade_new_stock", "trade_new_stock_linked", "invest_index_spx", "invest_index_ndx", "invest_index_kospi", "invest_three", "invest_decade", "invest_ratio", "invest_overlay", "invest_table", "invest_calc", "invest_rise_tab", "invest_pattern", "invest_year_pick", "invest_drop_open", "invest_phase_table", "invest_recession", "invest_range", "invest_my_start", "invest_my_xray", "guide_move", "tip_view_backup", "tip_click_backup", "tip_view_tax", "tip_click_tax", "tip_view_settlement", "tip_click_settlement", "tip_view_due", "tip_view_whats_new", "tip_click_whats_new", "tip_view_relink", "tip_click_relink", "tip_view_refresh", "tip_click_refresh", "tip_view_notify", "tip_view_feature", "tip_click_feature", "asset_update_open"],
+  category: ["xray", "tax_sim", "home_tip", "home_tip_notify", "persist_ok", "persist_denied", "whats_new", "feedback", "theme", "ai_prompt", "demo", "guide_open", "ratio_preview", "share_card", "app_guide", "install_nudge", "install_nudge_tap", "install_nudge_revisit", "install_nudge_revisit_tap", "install_icon_tap", "sync_overwrite_notice", "sync_overwrite_undo", "resync_start", "resync_apply", "resync_confirm_same", "resync_undo", "resync_check_match", "resync_check_diff", "resync_check_none", "resync_check_skip", "balance_resync", "resync_continue", "save_failed", "linked_trade", "flow_confirm_apply", "flow_confirm_skip", "change_scope_stock", "change_week_all", "stock_sort_rate", "relink", "settlement_ics", "home_cause_open", "home_market", "home_my_stock", "home_compose_cash", "home_compose_loan", "profit_basis_settings", "profit_basis_chart", "push_on", "push_off", "push_denied", "pwa_launch", "push_click_morning", "push_click_kr", "push_click_settle", "push_click_tax", "year_settlement", "year_settle_entry", "grow_label", "grow_check", "grow_revisit", "grow_plan", "grow_grade_tab", "grow_pick", "grow_other_label", "home_tip_due", "stock_decision", "stock_dividend", "cash_dividend", "cash_dividend_date", "stock_check_tile", "stock_decision_view", "stock_broker_open", "sold_out_list", "crypto_exchange_open", "trade_new_stock", "trade_new_stock_linked", "invest_index_spx", "invest_index_ndx", "invest_index_kospi", "invest_three", "invest_decade", "invest_ratio", "invest_overlay", "invest_table", "invest_calc", "invest_rise_tab", "invest_pattern", "invest_year_pick", "invest_drop_open", "invest_phase_table", "invest_recession", "invest_range", "invest_my_start", "invest_my_xray", "guide_move", "tip_view_backup", "tip_click_backup", "tip_view_tax", "tip_click_tax", "tip_view_settlement", "tip_click_settlement", "tip_view_due", "tip_view_whats_new", "tip_click_whats_new", "tip_view_relink", "tip_click_relink", "tip_view_refresh", "tip_click_refresh", "tip_view_notify", "tip_view_feature", "tip_click_feature", "asset_update_open"],
   step: ["1", "2", "3", "4", "5", "start", "stock", "crypto", "cash", "loan", "complete", "exit"],
   content_type: ["stock", "portfolio", "type", "link"],
   // 화면 테마(#4.42) — 앱 시작 시 현재 모드, 전환 시 새 모드. page_title 결정에만 쓴다
@@ -260,6 +262,7 @@ const CATEGORY_TITLES: Partial<Record<NonNullable<GaParams["category"]>, string>
   push_on: "알림 켜기",
   push_off: "알림 끄기",
   push_denied: "알림 권한 거부",
+  pwa_launch: "설치 앱 실행", // 설치형 PWA(standalone)로 실행된 세션 1회(#582) — 알림 대상 기기 규모 판독용, 기기 단위·새 이벤트 0
   push_click_morning: "알림·누름·아침",
   push_click_kr: "알림·누름·국내",
   push_click_settle: "알림·누름·결산",
@@ -367,6 +370,9 @@ export function featureTitleOf(eventName: string, params: GaParams, currentScree
     case "share":
       return params.method === "save" ? "인증카드 저장" : "공유";
     case "share_restore":
+      // 복원 결과별 분리(#584 ②): 성공·실패 계열만 별도 title, declined·ignored는 기존 '공유' 유지
+      if (params.result === "success") return "복원·성공";
+      if (params.result === "pin_mismatch" || params.result === "invalid" || params.result === "cancel") return "복원·실패";
       return "공유";
     case "sync_action":
       return "기기 동기화";
@@ -384,6 +390,8 @@ export function featureTitleOf(eventName: string, params: GaParams, currentScree
     case "feature_use": {
       // 홈 팁 누름은 보임·닫기와 분리 — 도착 전환 판독(새 파라미터 값 0)
       if (params.category === "home_tip_notify" && params.method === "click") return "홈 팁·알림·누름";
+      // 결산·세금 화면 입구에서 켠 알림(#582 S1)은 설정 경로 push_on(`알림 켜기`)과 분리 — 새 이벤트 0
+      if (params.category === "push_on" && (params.method === "context_settle" || params.method === "context_tax")) return "알림 켜기·화면 입구";
       if (params.category === "home_tip" && params.method === "click") return "홈 팁·누름";
       // 홈 7일 카드 누름(4.90)은 자산 변화 화면 진입 이벤트(source 없음·home_tip·whats_new)와 분리 — home_tip·whats_new 출처는 기존 title 유지
       if (params.category === "change_week_all" && params.source === "home_week") return "홈·7일";
@@ -439,6 +447,25 @@ export function trackThemeMode(mode: "dark" | "light"): void {
     if (sessionStorage.getItem(THEME_SENT_KEY) === mode) return;
     sessionStorage.setItem(THEME_SENT_KEY, mode);
     track("theme_mode", { theme: mode });
+  } catch {
+    // 계측 실패는 무시
+  }
+}
+
+const PWA_LAUNCH_SENT_KEY = "secretasset_ga_pwa_launch_sent";
+
+/**
+ * 설치 앱 실행 계측(#582) — 설치형 PWA(display-mode standalone 또는 iOS navigator.standalone)로 연 세션당 1회, 기존 feature_use category `pwa_launch`.
+ * 브라우저 탭은 보내지 않는다. 체험·ga-optout는 track 경로 그대로. 세션 1회 방식은 trackThemeMode와 같다.
+ */
+export function trackPwaLaunch(): void {
+  try {
+    if (isTrialMode()) return;
+    const standalone = window.matchMedia?.("(display-mode: standalone)").matches === true || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (!standalone) return;
+    if (sessionStorage.getItem(PWA_LAUNCH_SENT_KEY) === "1") return;
+    sessionStorage.setItem(PWA_LAUNCH_SENT_KEY, "1");
+    track("feature_use", { category: "pwa_launch" });
   } catch {
     // 계측 실패는 무시
   }
