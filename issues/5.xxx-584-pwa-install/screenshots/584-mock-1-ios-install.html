@@ -1,0 +1,65 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>① iOS 설치 대화 첫 화면 — 현재 / 개선 </title><style>
+:root{--background:oklch(0.16 0.010 265);--foreground:oklch(0.965 0.004 265);--card:oklch(0.225 0.012 265);--muted:oklch(0.31 0.014 265);--mf:oklch(0.74 0.016 265);--accent:oklch(0.33 0.014 265);--brand:#5b6fbf;--ind:#a9b4f0;--warn:#ffa94d;--ok:#34d399}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#050609;color:var(--foreground);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI","Malgun Gothic",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:32px 28px 36px;width:max-content;word-break:keep-all}
+h1{font-size:20px;font-weight:700;margin-bottom:4px}.sub{font-size:13px;color:#9aa0ad;margin-bottom:22px}
+.row{display:flex;gap:28px;align-items:flex-start}.col{display:flex;flex-direction:column;gap:12px;width:390px}
+.pill{align-self:flex-start;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#1b1e26;color:#cfd3dc}.pill.new{background:#2a3358;color:#c9d1ff}
+.phone{position:relative;width:390px;height:var(--h,760px);background:var(--background);border-radius:28px;box-shadow:0 0 0 1px rgba(255,255,255,.10);overflow:hidden}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.62);z-index:2}
+.bgh{padding:60px 16px;opacity:.5}
+.dlg{position:absolute;z-index:3;left:16px;right:16px;top:50%;transform:translateY(-50%);background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 20px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;max-height:none}
+.dh{padding:22px 22px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.dt{display:flex;gap:8px;align-items:center;font-size:18px;font-weight:700}.dt svg{color:#7d8fe0}.dt .st{margin-left:auto;font-size:12px;font-weight:700;color:var(--ind);background:rgba(91,111,191,.16);border-radius:999px;padding:3px 9px}
+.dd{font-size:14px;color:var(--mf);line-height:1.6;margin-top:6px}.dd b{color:var(--foreground);font-weight:600}
+.db{padding:14px 22px;display:flex;flex-direction:column;gap:12px}
+.df{padding:14px 22px 16px;border-top:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02);display:grid;gap:8px}
+.btn{height:40px;border-radius:8px;display:grid;place-items:center;font-size:14px;font-weight:600}.btn.b{background:var(--brand);color:#fff}.btn.g{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}.btn.off{opacity:.5}
+.lab{font-size:14px;font-weight:500;display:flex;gap:6px;align-items:center;justify-content:center}.lab span{color:var(--warn);font-weight:600}
+.otp{display:flex;justify-content:center;margin:10px 0}.otp i{width:40px;height:44px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);margin-left:-1px;display:block}.otp i:first-child{border-radius:8px 0 0 8px;box-shadow:inset 0 0 0 2px var(--brand)}.otp i:last-child{border-radius:0 8px 8px 0}
+.ctr{font-size:14px;color:var(--mf);line-height:1.6;text-align:center}
+.stp{display:flex;gap:12px;align-items:flex-start;padding:9px 10px;border-radius:12px}
+.stp.cur{background:color-mix(in oklab,var(--brand) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--brand) 35%,transparent)}
+.n{width:22px;height:22px;border-radius:50%;background:rgba(91,111,191,.18);color:var(--ind);font-size:12px;font-weight:700;display:grid;place-items:center;flex:none;margin-top:1px}
+.stp.cur .n{background:var(--brand);color:#fff}.stp.done .n{background:rgba(52,211,153,.16);color:var(--ok)}.n svg{width:13px;height:13px;stroke-width:3}
+.stp .t{font-size:14px;font-weight:700}.stp .s{font-size:13px;color:var(--mf);line-height:1.5;margin-top:1px}.stp .tg{margin-left:auto;font-size:11px;font-weight:700;color:var(--ind);flex:none;margin-top:3px}
+.note{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.55;color:var(--warn);background:rgba(255,169,77,.08);border-radius:10px;padding:10px 12px}.note svg{width:16px;height:16px;margin-top:2px}
+.card0{background:rgba(255,255,255,.04);border-radius:12px;padding:12px}
+.code{display:flex;gap:8px;align-items:center;margin-top:8px}.code code{flex:1;font:13px ui-monospace,Menlo,monospace;background:var(--background);border-radius:8px;padding:7px 10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:var(--foreground)}.code .cb{font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.okb{font-size:11px;color:var(--ok);background:rgba(52,211,153,.1);border-radius:8px;padding:5px 9px;display:flex;gap:6px;align-items:center;margin-top:8px}.okb svg{width:13px;height:13px}
+.anim{height:150px;border-radius:12px;background:repeating-linear-gradient(45deg,#1b1f27,#1b1f27 10px,#20242d 10px,#20242d 20px);display:grid;place-items:center;font-size:13px;color:var(--mf)}
+/* 사파리 그림 */
+.saf{background:#0d0f14;border-radius:12px;padding:10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.tag{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#2a3358;color:#c9d1ff;font-size:12px;font-weight:800;margin-right:6px}
+.cap{font-size:13px;font-weight:600;margin-bottom:8px;display:flex;align-items:center}.cap small{font-weight:400;color:var(--mf);margin-left:6px;font-size:12px}
+.bar5{display:flex;justify-content:space-around;align-items:center;background:#1b1e26;border-radius:18px;height:44px;color:#9aa0ad}
+.bar5 .hl,.ic2.hl{position:relative;color:#fff}.hl:after{content:"";position:absolute;inset:-7px;border-radius:50%;box-shadow:0 0 0 2px #ff8904;}
+.arrow{font-size:12px;font-weight:700;color:#ff8904;text-align:center;margin-top:6px}
+.url{display:flex;align-items:center;gap:8px;background:#1b1e26;border-radius:18px;height:44px;padding:0 14px;color:#9aa0ad;font-size:13px}.url .u{flex:1;text-align:center;color:#d0d3da}.url .hl{margin-right:2px}
+.menu{margin:8px 0 0 auto;width:210px;background:#1f232b;border-radius:14px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.5)}.menu div{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;font-size:13px;border-top:1px solid rgba(255,255,255,.06)}.menu div:first-child{border-top:0}.menu .sel{background:rgba(255,137,4,.14);color:#ffb868;font-weight:700}.menu svg{width:16px;height:16px}
+.warnv{font-size:12.5px;color:var(--mf);line-height:1.55}
+.full{padding:0 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:20px;text-align:center}
+.full h1{font-size:18px;margin:0}.full p{font-size:14px;color:var(--mf);line-height:1.6;max-width:300px}.full p b{color:var(--foreground);font-weight:600}
+.w{width:100%;max-width:300px;display:flex;flex-direction:column;gap:10px}
+.bt{height:44px;border-radius:8px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;font-weight:600}.bt.s{background:var(--muted);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}.bt.b{background:var(--brand);color:#fff;opacity:.5}
+.inp{height:40px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);display:grid;place-items:center;font:13px ui-monospace,Menlo,monospace;color:#7b8190}
+.lk{font-size:14px;color:var(--mf)}
+.prog{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mf)}.prog .d{display:flex;align-items:center;gap:5px}.prog .n{margin:0;width:18px;height:18px;font-size:11px}.prog .l{width:16px;height:1px;background:rgba(255,255,255,.18)}
+.caps{margin-top:22px;display:grid;gap:8px;font-size:13.5px;line-height:1.6;color:#c4c8d2;max-width:1200px}.caps b{color:#fff}.caps .dp{color:#ffb868}
+.panel{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+.panel h3{font-size:13px;color:var(--mf);font-weight:600;margin-bottom:10px}
+.li{display:flex;gap:12px;font-size:14px;line-height:1.6;margin-top:10px}.li .n{margin-top:3px}.li b{font-weight:600}.li .hi{background:rgba(255,137,4,.12);border-radius:4px;padding:0 2px}
+</style></head><body><div style="width:1236px"><h1>① iOS 설치 대화 첫 화면 — 현재 / 개선 </h1><div class="sub">#584 앱 설치 개선 · 390px 다크 · 기존 대화 안에서만 · 현재 화면은 코드 문구 그대로 재현(운영 데모에는 설치 버튼이 없어 대화를 직접 열 수 없음)</div><div class="row"><div class="col"><span class="pill">현재 (아이폰·자산 있음)</span><div class="phone" style="--h:700px"><div class="bgh"><div style="height:28px;width:120px;background:#191c22;border-radius:8px"></div><div style="height:150px;background:#191c22;border-radius:16px;margin-top:20px"></div><div style="height:200px;background:#191c22;border-radius:16px;margin-top:12px"></div></div><div class="scrim"></div><div class="dlg"><div class="dh"><div class="dt"><svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>홈 화면에 앱 설치</div><div class="dd"><b>홈 화면 앱은 브라우저와 저장 공간이 따로예요. 지금 자산을 앱으로 옮겨 갈게요.</b><div style="margin-top:6px">설정할 PIN으로 자산이 로컬 암호화되며, 설치 완료 후 앱을 열어 동일한 PIN을 입력하면 즉시 데이터가 복원됩니다.</div></div></div>
+<div class="db"><div class="lab"><svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>데이터 전송용 PIN 번호 <span>(4자리, 필수)</span></div><div class="otp"><i></i><i></i><i></i><i></i></div><div class="ctr">이 PIN 번호는 웹 데이터를 설치할 앱에서 열기 위한 1회성 비밀번호이며,<br>앱 최초 실행 시에만 복원을 위해 한 번 사용됩니다. 전달 링크는 한 번 열면 서버에서 지워지는 1회용 코드입니다.</div></div><div class="df"><div class="btn b">↓ 추가 방법 보기</div><div class="btn g">취소</div></div></div></div></div><div class="col"><span class="pill new">개선</span><div class="phone" style="--h:900px"><div class="bgh"><div style="height:28px;width:120px;background:#191c22;border-radius:8px"></div><div style="height:150px;background:#191c22;border-radius:16px;margin-top:20px"></div><div style="height:200px;background:#191c22;border-radius:16px;margin-top:12px"></div></div><div class="scrim"></div><div class="dlg"><div class="dh"><div class="dt"><svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>홈 화면에 앱 설치</div><div class="dd">홈 화면 앱은 브라우저와 저장 공간이 따로예요. 그래서 자산을 앱으로 <b>복사</b>해요. <b>브라우저에 있는 기록은 그대로 남아요.</b></div></div>
+<div class="db" style="gap:6px">
+<div class="stp cur"><span class="n">1</span><div><div class="t">코드 만들기</div><div class="s">아래에서 정하는 PIN으로 복사할 코드를 만들어요</div></div><span class="tg">지금</span></div>
+<div class="stp"><span class="n">2</span><div><div class="t">공유 → 홈 화면에 추가</div><div class="s" data-testid="ios-share-sentence">사파리 하단의 공유 버튼, 또는 주소창 오른쪽 ⋯ → 공유를 눌러요</div></div></div>
+<div class="stp"><span class="n">3</span><div><div class="t">앱에서 붙여넣기</div><div class="s">앱을 열어 코드를 붙여넣고 PIN을 입력해요</div></div></div>
+<div class="lab" style="margin-top:8px">코드용 PIN <span>(4자리, 필수)</span></div><div class="otp"><i></i><i></i><i></i><i></i></div>
+<div class="ctr" style="font-size:13px">3단계에서 앱이 코드를 열 때 확인용으로 이 PIN을 한 번 입력해요. 기억해 두세요.</div>
+<div class="note" data-testid="ios-1h-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>코드는 한 번 열면 지워지는 1회용이고, 만든 뒤 <b>1시간 안</b>에 앱을 열어야 써요. 홈 화면에 추가한 뒤 바로 열어 주세요.</span></div>
+<div class="ctr" style="font-size:12.5px;text-align:left;padding:0 4px">앱을 닫았거나 1시간이 지나 코드가 안 열리면, 브라우저에서 코드를 다시 만들면 돼요.</div></div><div class="df"><div class="btn b">↓ 추가 방법 보기</div><div class="btn g">취소</div></div></div></div></div></div>
+<div class="caps"><div><b>개선 요점</b> — 대화 첫 화면에서 (1) 전체 3단계(코드 만들기 → 공유·홈 화면에 추가 → 앱에서 붙여넣기)를 먼저 보이고 (2) 현재의 '앱으로 옮겨 갈게요'를 사실대로 <b>'앱으로 복사, 브라우저 기록은 그대로'</b>로 바로잡았어요 (3) PIN이 필요한 이유를 한 줄로 (4) <b>1시간 안에 앱 열기</b>와 (5) 코드가 안 열릴 때 <b>'브라우저에서 코드를 다시 만들기'</b> 안내를 같은 화면에 두었어요. 공유 위치 안내는 화살표 그림 없이 2단계 글 1문장에 두 위치(하단 공유 버튼 / 주소창 ⋯ → 공유)를 함께 적었어요.</div>
+<div class="dp">문구 조건 — 서버 역할은 기존 문장('한 번 열면 지워지는 1회용 코드') 범위만 썼고, 암호·안전 단정은 없어요. 현재 문구의 '로컬 암호화' 설명은 뺐어요. 바뀌는 것은 글·순서뿐(PIN·토큰·저장·서버 동작·TTL 변경 0). 이 대화는 웰컴 화면과 공용 컴포넌트지만 웰컴 첫 화면 자체는 바뀌지 않아요. 새 화면 0.</div>
+<div><b>대표 결정 포인트</b> — (가) 전체 단계를 3단계로 세는 것(공유→홈 화면에 추가를 1단계로 묶음)이 맞는지 (나) '1시간 안에 앱 열기'·'코드 다시 만들기'를 한 화면에 모두 두는 정보량이 괜찮은지(길어짐).</div></div></div></body></html>
