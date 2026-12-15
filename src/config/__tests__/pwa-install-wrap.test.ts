@@ -11,8 +11,7 @@ describe("pwa-install-flow 설명 줄바꿈", () => {
     expect(src).not.toContain("break-normal");
     expect(dialog).toContain("break-keep");
   });
-  it("main에 text-pretty가 없던 2곳은 text-wrap으로 상쇄", () => {
-    expect(src).toMatch(/break-keep text-wrap mt-1/);
+  it("main에 text-pretty가 없던 iOS 가이드 설명은 text-wrap으로 상쇄(5.262: 첫 화면 설명은 #584로 교체되어 text-pretty)", () => {
     expect(src).toMatch(/leading-relaxed mt-1 text-wrap"/);
   });
 });
