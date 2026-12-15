@@ -34,7 +34,7 @@ function NotifyPreview({ title, body }: { title: string; body: string }) {
           <span>시크릿에셋</span>
           <span>지금</span>
         </div>
-        <p className="text-sm font-semibold tabular-nums">{title}</p>
+        <p className="text-sm font-semibold break-keep tabular-nums">{title}</p>
         <p className="text-sm break-keep text-muted-foreground tabular-nums">{body}</p>
       </div>
     </div>
