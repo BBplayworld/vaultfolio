@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Z_LAYER } from "@/config/theme";
 import { SYNC_HASH_PARAM } from "@/lib/cloud-sync/config";
+import { INSTALL_COPY } from "./install-steps";
 import { hasAnyAssets } from "@/lib/asset/asset-storage";
 
 const DISMISS_KEY = "secretasset_pwa_connect_dismissed";
@@ -73,8 +74,8 @@ export function PwaConnectPrompt() {
       <div className="flex flex-col items-center gap-3 text-center">
         <Link2 aria-hidden className="size-8 text-foreground" />
         <h1 className="text-lg font-bold">웹에서 쓰던 자산이 있나요?</h1>
-        <p className="text-sm text-muted-foreground leading-relaxed max-w-xs">
-          웹에서 <span className="font-semibold text-foreground">앱 설치</span> 시 복사된 <span className="font-semibold text-foreground">동기화 코드·복원 코드</span>를 붙여넣으면 자산을 그대로 가져옵니다.
+        <p className="text-sm text-muted-foreground leading-relaxed max-w-xs text-pretty break-keep">
+          {code.trim().startsWith("sync:") ? INSTALL_COPY.launchSync : INSTALL_COPY.launchPlain}
         </p>
       </div>
 

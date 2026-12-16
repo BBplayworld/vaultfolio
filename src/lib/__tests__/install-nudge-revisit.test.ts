@@ -115,13 +115,12 @@ describe("기기당 평생 1회 기록 — 기존 dismissedTipIds 재사용(새 
 describe("문구·구조 계약(#418 A1·A2)", () => {
   const read = (p: string) => readFileSync(path.resolve(__dirname, "../../app/(main)/_components", p), "utf8");
 
-  it("A2 iOS 다이얼로그 첫 문장은 확정 문구 그대로, '설치해야'·'유실' 0", () => {
-    const src = read("pwa/pwa-install-flow.tsx");
-    expect(src).toContain("홈 화면 앱은 브라우저와 저장 공간이 따로예요. 지금 자산을 앱으로 옮겨 갈게요.");
-    expect(src).not.toMatch(/설치해야|유실/);
-    // 둘째 문단(PIN / 동기화 중 금고 암호) 유지
-    expect(src).toContain("설정할 PIN으로 자산이 로컬 암호화되며");
-    expect(src).toContain("기기 동기화 중</span>입니다");
+  it("A2 iOS 다이얼로그 첫 화면은 #584 확정 문구(복사·기록 그대로), '설치해야'·'유실'·'옮겨 갈게요' 0", () => {
+    const src = read("pwa/pwa-install-flow.tsx") + read("pwa/install-steps.tsx");
+    expect(src).toContain("앱으로 복사해요. 브라우저 기록은 그대로예요.");
+    expect(src).not.toMatch(/설치해야|유실|옮겨 갈게요/);
+    // 동기화 중 금고 암호 안내 유지(PIN 불필요 경로)
+    expect(src).toContain("기기 동기화 중</span>이에요");
   });
 
   it("카드 문구는 기존 그대로(새 문구 0), iOS 16.4 미만 분기 유지", () => {

@@ -65,7 +65,7 @@ export const PARAM_VALUES = {
     // 앱 잠금
     "disable", "unlock",
     // PWA
-    "prompt_view", "accepted", "dismissed", "installed", "inapp_move",
+    "prompt_view", "accepted", "dismissed", "installed", "inapp_move", "welcome_tap", "bar_tap",
     // 기능 사용 세부
     "open", "click", "close", "view", "sell_all", "rebuy", "step", "submit", "toggle",
     // 끊긴 거래 다시 잇기(#147): view·apply·undo·keep
@@ -381,6 +381,8 @@ export function featureTitleOf(eventName: string, params: GaParams, currentScree
     case "pwa_install":
       // '앱 설치'는 설치 완료(installed)만(5.122 #234). 인앱 외부 이동 누름·설치창(보임·수락·거절)은 별도 title
       if (params.method === "inapp_move") return "인앱·외부 이동";
+      if (params.method === "welcome_tap") return "웰컴·설치 누름"; // #586 웰컴 설치 카드 누름(새 이벤트 0, method 값만 추가)
+      if (params.method === "bar_tap") return "홈 바·설치 누름"; // #586 기존 사용자 홈 상단 설치 바 누름
       if (params.method === "prompt_view" || params.method === "accepted" || params.method === "dismissed") return "앱 설치·설치창";
       return "앱 설치";
     case "settlement_view":

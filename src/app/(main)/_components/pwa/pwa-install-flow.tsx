@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Download, Share, Lock, Unlock, Loader2, CheckCircle2, ExternalLink, Smartphone } from "lucide-react";
+import { Download, Share, Lock, Unlock, Loader2, ExternalLink, Smartphone } from "lucide-react";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
 import { useShareArtifacts } from "@/hooks/use-share-artifacts";
 import { getAssetId } from "@/lib/cloud-sync/sync-state";
@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { InstallGuideContent } from "./pwa-install-guide-content";
 import { InAppExternalGuide } from "./in-app-external-guide";
+import { INSTALL_COPY, InstallStepsPreview } from "./install-steps";
 import { detectBrowserEnv, type BrowserEnv } from "@/lib/pwa/detect-browser";
 import { ASSET_THEME } from "@/config/theme";
 
@@ -225,7 +226,7 @@ export function PwaInstallFlow({ children }: PwaInstallFlowProps) {
 
       <Dialog open={showDialog} onOpenChange={handleDialogChange}>
         <DialogContent className="sm:max-w-[600px] max-h-[95dvh] flex flex-col p-0 gap-0 overflow-hidden rounded-2xl touch-pan-y break-keep">
-          <DialogHeader className="px-6 pt-6 pb-3 text-left border-b border-border dark:border-border/50">
+          <DialogHeader className="px-6 pr-14 pt-6 pb-3 text-left border-b border-border dark:border-border/50">
             <DialogTitle className="flex items-center gap-2 text-lg font-bold">
               {inAppStep ? <ExternalLink className="size-5 text-primary" /> : iosStep ? <Share className="size-5 text-primary" /> : guideStep ? <Smartphone className="size-5 text-primary" /> : <Download className="size-5 text-primary" />}
               {inAppStep ? "기본 브라우저에서 실행하기" : iosStep ? "시크릿에셋 앱 설치 가이드" : guideStep ? "앱 설치 가이드" : "홈 화면에 앱 설치"}
@@ -241,19 +242,8 @@ export function PwaInstallFlow({ children }: PwaInstallFlowProps) {
               </DialogDescription>
             )}
             {!iosStep && !inAppStep && !guideStep && (
-              <DialogDescription asChild>
-                <div className="space-y-1.5 text-sm text-muted-foreground leading-relaxed break-keep text-wrap mt-1">
-                  <p className="text-foreground font-semibold">홈 화면 앱은 브라우저와 저장 공간이 따로예요. 지금 자산을 앱으로 옮겨 갈게요.</p>
-                  {isSyncMode ? (
-                    <p className="text-sm">
-                      이 기기는 <span className="font-semibold text-foreground">기기 동기화 중</span>입니다. 설치 후 앱을 열어 <span className="font-semibold text-foreground">금고 암호</span>만 입력하면 자산이 복원되고 동기화가 이어집니다. (PIN 불필요)
-                    </p>
-                  ) : (
-                    <p className="text-sm">
-                      설정할 PIN으로 자산이 로컬 암호화되며, 설치 완료 후 앱을 열어 동일한 PIN을 입력하면 즉시 데이터가 복원됩니다.
-                    </p>
-                  )}
-                </div>
+              <DialogDescription className="text-sm text-muted-foreground leading-relaxed mt-1 text-pretty">
+                {INSTALL_COPY.summary}
               </DialogDescription>
             )}
             {iosStep && (
@@ -268,7 +258,7 @@ export function PwaInstallFlow({ children }: PwaInstallFlowProps) {
               /* 인앱 브라우저(카카오톡 등): 홈 화면 추가 불가 → 외부 브라우저로 유도 */
               <InAppExternalGuide
                 lastStep={
-                  <>이동한 기본 브라우저에서 다시 우측 상단의 <span className="font-semibold text-foreground">앱 설치</span> 버튼을 터치하여 홈 화면에 추가합니다.</>
+                  <>이동한 기본 브라우저에서 <span className="font-semibold text-foreground">설정 → 알림</span>을 눌러 홈 화면에 추가합니다.</>
                 }
               />
             ) : guideStep ? (
@@ -288,20 +278,19 @@ export function PwaInstallFlow({ children }: PwaInstallFlowProps) {
               </div>
             ) : isSyncMode ? (
               /* 동기화 기기: PIN 입력 없이 안내만 — 새 기기에서 금고 암호로 복원 */
-              <div className="flex flex-col items-center justify-center space-y-4 py-6">
-                <CheckCircle2 aria-hidden className="size-7 text-primary" />
-                <p className="text-sm text-muted-foreground text-center leading-relaxed max-w-xs">
-                  기기 동기화 중인 기기입니다.<br />
-                  아래 <span className="font-semibold text-foreground">설치하기</span>를 누르면 바로 설치되고,<br />
-                  설치된 앱을 열어 <span className="font-semibold text-foreground">금고 암호</span>를 입력하면 자산이 복원됩니다.
+              <div className="flex flex-col gap-4 py-2">
+                <InstallStepsPreview />
+                <p className="text-sm text-muted-foreground text-center leading-relaxed text-pretty">
+                  이 기기는 <span className="font-semibold text-foreground">기기 동기화 중</span>이에요. 앱을 열어 코드를 붙여넣고 <span className="font-semibold text-foreground">금고 암호</span>를 입력해요.
                 </p>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center space-y-4 py-4">
-                <div className="flex flex-col items-center gap-3 space-y-2">
+              <div className="flex flex-col gap-4 py-2">
+                <InstallStepsPreview />
+                <div className="flex flex-col items-center gap-3">
                   <Label className="text-sm font-medium flex items-center gap-1.5">
                     {pin.length === 4 ? <Lock className="size-3.5 text-primary" /> : <Unlock className="size-3.5 text-muted-foreground" />}
-                    데이터 전송용 PIN 번호 <span className={`${ASSET_THEME.importantText} font-semibold`}>(4자리, 필수)</span>
+                    {INSTALL_COPY.pinLabel} <span className={`${ASSET_THEME.importantText} font-semibold`}>(4자리, 필수)</span>
                   </Label>
                   <InputOTP ref={otpRef} maxLength={4} value={pin} onChange={setPin}>
                     <InputOTPGroup>
@@ -311,10 +300,8 @@ export function PwaInstallFlow({ children }: PwaInstallFlowProps) {
                       <InputOTPSlot index={3} />
                     </InputOTPGroup>
                   </InputOTP>
-                  <p className="text-sm text-muted-foreground text-center break-keep text-pretty">
-                    이 PIN 번호는 웹 데이터를 설치할 앱에서 열기 위한 1회성 비밀번호이며,<br />
-                    앱 최초 실행 시에만 복원을 위해 한 번 사용됩니다. 전달 링크는 한 번 열면 서버에서 지워지는 1회용 코드입니다.
-                  </p>
+                  <p className="text-sm text-muted-foreground text-center break-keep text-pretty">{INSTALL_COPY.pinNote}</p>
+                  <p className={`text-sm text-center break-keep text-pretty ${ASSET_THEME.importantText}`}>{INSTALL_COPY.ttlNote}</p>
                 </div>
               </div>
             )}

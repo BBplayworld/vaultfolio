@@ -20,6 +20,7 @@ import {
   setNudgeVisible,
   subscribeFirstSave,
 } from "@/lib/pwa/first-save-signal";
+import { getInstallBarVisible, subscribeInstallBar } from "@/lib/pwa/install-bar-signal";
 import { isIosBelow164 } from "@/lib/pwa/detect-browser";
 import {
   INSTALL_REVISIT_TIP_ID,
@@ -34,6 +35,7 @@ function NudgeCard({ trigger, variant }: { trigger: PwaInstallTrigger; variant: 
   const { view } = useAssetNavigation();
   const { assetData } = useAssetData();
   const dismissed = useSyncExternalStore(subscribeFirstSave, getDismissed, () => false);
+  const barVisible = useSyncExternalStore(subscribeInstallBar, getInstallBarVisible, () => false); // 홈 상단 설치 바(#586)가 보이면 양보
   const wizardOpen = useOnboardingWizardStore((s) => s.isOpen);
   const isMobile = useIsMobile();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -59,6 +61,7 @@ function NudgeCard({ trigger, variant }: { trigger: PwaInstallTrigger; variant: 
     assetCount,
     wizardOpen,
     dialogOpen,
+    barVisible,
   });
 
   // 카드가 보이는 동안 튜토리얼 말풍선은 양보한다(동시 노출 방지, 닫으면 이어서 진행)

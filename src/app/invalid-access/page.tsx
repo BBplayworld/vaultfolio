@@ -20,6 +20,9 @@ export default function InvalidAccessPage() {
         <p data-testid="invalid-access-onetime" className="text-muted-foreground text-xs md:text-sm max-w-md mx-auto break-keep text-pretty">
           1회용 링크는 한 번 열리면 다시 열 수 없어요. 보낸 쪽에서 새로 전달받아 주세요.
         </p>
+        <p data-testid="invalid-access-retry" className="text-muted-foreground text-xs md:text-sm max-w-md mx-auto break-keep text-pretty">
+          앱 설치로 옮기던 중이라면 브라우저에서 코드를 다시 만들어 주세요.
+        </p>
       </div>
 
       <div className="pt-4">
