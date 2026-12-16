@@ -4,7 +4,8 @@
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
-- **v5.259** (main 56da7f8, 12/15 22:35) — #582 축소분: 알림 제목 가장 큰 움직임·세금 마감 표시 보정·알림 켜기 대화 분리·GA 설치 앱 실행·복원 성공/실패, CEO 승인 risk:medium, 운영 스모크 PASS (12/16 09시 push-cron 확인 예정)
+- **v5.260** (main 50aaeae0, 12/16 15:38:35 KST 판독 경계) — #584 iOS 이관 대화 최소화 + #586 웰컴 설치 카드·홈 상단 설치 바·iOS 한 줄 가이드, CEO 승인 risk:medium (대표 즉시 지시), 운영 스모크 진행 중
+- **v5.259** (main 56da7f8, 12/15 22:35) — #582 축소분: 알림 제목 가장 큰 움직임·세금 마감 표시 보정·알림 켜기 대화 분리·GA 설치 앱 실행·복원 성공/실패, CEO 승인 risk:medium, 운영 스모크 PASS (12/16 push-cron 첫 발송 확인 불가·이상 0)
 - 반영 승인: CEO(risk:low·medium). 대표 승인: risk:high·반려 영역 재시도·원칙 변경·결제·외부 게시
 
 ## 🟥 대표님 할 일
