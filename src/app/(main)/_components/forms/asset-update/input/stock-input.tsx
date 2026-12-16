@@ -246,7 +246,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
     } else {
       setNameMiss(true);
       setLookupState("failed");
-      toast.error(NAME_MISS_TOAST);
+      toast.error(NAME_MISS_TOAST, { className: "break-keep text-balance" });
     }
   };
 
@@ -361,7 +361,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
                   <Input placeholder={getNamePlaceholder()} {...field} />
                 </FormControl>
                 {lookupState === "failed" && (
-                  <FormDescription className={`text-sm ${ASSET_THEME.warningText}`}>{nameMiss ? NAME_MISS_LINE : "조회 실패 — 직접 입력해 주세요."}</FormDescription>
+                  <FormDescription className={`text-sm break-keep text-pretty ${ASSET_THEME.warningText}`}>{nameMiss ? NAME_MISS_LINE : "조회 실패 — 직접 입력해 주세요."}</FormDescription>
                 )}
                 <FormMessage />
               </FormItem>

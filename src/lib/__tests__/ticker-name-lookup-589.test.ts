@@ -58,7 +58,8 @@ describe("#589 연결·저장 형식·다른 화면 회귀", () => {
   it("애매하면 목록 재오픈 신호 + 안내, 0건은 이름 실패 문구(코드 실패 문구는 기존 유지)", () => {
     expect(si).toContain("setReopenSignal((n) => n + 1);");
     expect(si).toContain("toast.info(PICK_FROM_LIST_MSG)");
-    expect(si).toContain("toast.error(NAME_MISS_TOAST)");
+    expect(si).toContain('toast.error(NAME_MISS_TOAST, { className: "break-keep text-balance" })');
+    expect(si).toMatch(/text-sm break-keep text-pretty \$\{ASSET_THEME\.warningText\}`\}>\{nameMiss/);
     expect(si).toContain('nameMiss ? NAME_MISS_LINE : "조회 실패 — 직접 입력해 주세요."');
   });
   it("검색 필드 reopenSignal은 기본 0 — 거래 입력(inline)은 넘기지 않아 동작 변경 0", () => {
