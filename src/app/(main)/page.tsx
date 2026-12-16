@@ -14,6 +14,7 @@ import { CopyrightFooter } from "./_components/layout/copyright-footer";
 import { FloatingAddButton } from "./_components/layout/floating/floating-add-button";
 import { AssetPageTabs } from "./_components/layout/navigation/asset-page-tabs";
 import { TrialBanner } from "./_components/views/home/trial-banner";
+import { InstallBar } from "./_components/pwa/install-bar";
 import { StorageNoticeBand } from "./_components/views/home/storage-notice-band";
 import { UnreadableScreen } from "./_components/views/home/unreadable-screen";
 import { DemoSnapshotRebase } from "./_components/preview/demo-snapshot-rebase";
@@ -119,6 +120,7 @@ export default function Page() {
       {isTrialMode() && <TrialBanner viewKey={viewToKey(view)} />}
       {/* 체험·미리보기 데모 스냅샷을 실시간 시세 수준으로(4.94) — 데모 id가 아니면 무동작 */}
       {(isTrialMode() || isPreviewEnv()) && <DemoSnapshotRebase />}
+      <InstallBar />
       <StorageNoticeBand />
       <AssetPageTabs />
       {/* 체험 모드(#59): FAB(스크린샷 AI 인식·등록) 숨김 */}

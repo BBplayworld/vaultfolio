@@ -15,6 +15,8 @@ export interface InstallNudgeInput {
   assetCount: number;
   wizardOpen: boolean;
   dialogOpen: boolean;
+  /** 홈 상단 설치 바(#586)가 보이는 동안은 중복 노출하지 않는다 */
+  barVisible?: boolean;
 }
 
 export function shouldShowInstallNudge(i: InstallNudgeInput): boolean {
@@ -25,6 +27,36 @@ export function shouldShowInstallNudge(i: InstallNudgeInput): boolean {
     !i.inApp &&
     i.isMobile === true &&
     (i.isIOS || i.isInstallable) &&
+    i.isHome &&
+    i.assetCount > 0 &&
+    !i.wizardOpen &&
+    !i.dialogOpen &&
+    !i.barVisible
+  );
+}
+
+/** 홈 상단 설치 바(#586) 노출 판정 — 홈·자산 있음·모바일 웹 미설치(iOS 또는 설치창 신호 있는 Android)·체험/인앱 아님·마법사/대화 없음·이번 방문에 닫지 않음 */
+export interface InstallBarInput {
+  trial: boolean;
+  inApp: boolean;
+  isMobile: boolean | undefined;
+  isIOS: boolean;
+  /** Android 모바일 + beforeinstallprompt 신호 */
+  androidInstallable: boolean;
+  isHome: boolean;
+  assetCount: number;
+  wizardOpen: boolean;
+  dialogOpen: boolean;
+  closed: boolean;
+}
+
+export function shouldShowInstallBar(i: InstallBarInput): boolean {
+  return (
+    !i.closed &&
+    !i.trial &&
+    !i.inApp &&
+    i.isMobile === true &&
+    (i.isIOS || i.androidInstallable) &&
     i.isHome &&
     i.assetCount > 0 &&
     !i.wizardOpen &&

@@ -53,6 +53,6 @@ describe("G1 iOS 가이드(#586)", () => {
   });
   it("전환은 motion-safe(FoldPanel 재사용), 새 색·토큰 0", () => {
     expect(src).toContain("FoldPanel");
-    expect(src).toContain("bg-white/8");
+    expect(readFileSync(path.resolve(__dirname, "../install-steps.tsx"), "utf8")).toContain("bg-white/8");
   });
 });

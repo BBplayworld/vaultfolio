@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { SheetGrabHandle } from "@/components/ui/sheet-grab-handle";
 import { useState, useEffect, useRef } from "react";
 import { useAssetImport } from "@/hooks/use-asset-import";
+import { WelcomeInstallCard } from "../../pwa/welcome-install-card";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
 import { useMediaQuery } from "@/app/(main)/_components/views/invest/use-width";
 import { InAppExternalGuide } from "../../pwa/in-app-external-guide";
@@ -174,6 +175,7 @@ export function WelcomeGuide({ allowTrial = false, skipHeroEnter = false }: { al
               <WelcomeInAppCta isIOS={isIOS} />
             )
           )}
+          {ctaState === "asset" && <WelcomeInstallCard />}
           {ctaState === "asset" && (
             trialShown && !focusCta ? (
               <>

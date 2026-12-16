@@ -12,6 +12,7 @@
 - `pwa-connect-prompt.tsx`: 설명 1문장(일반 `코드+PIN 4자리`, `sync:` 입력 시 `코드+금고 암호`).
 - `invalid-access/page.tsx`: 오류 화면에만 `앱 설치로 옮기던 중이라면 브라우저에서 코드를 다시 만들어 주세요.` 1줄.
 - (#586 G1) iOS 설치 가이드 화면: 한 줄(공유 → 홈 화면에 추가, `INSTALL_COPY` 재사용) + `코드가 복사됐어요` 행 + 접힘 `자세히`(`FoldPanel`, 첫 줄 `공유 버튼이 안 보이면 주소창 ⋯을 눌러요`, 안에 기존 그림·단계). Android·PC 가이드 불변. 헤더 라벨(T4) 폐기, Android 기본 설치 표시(T1)는 실기기 확인 전 조사만.
+- (#586) 웰컴 설치 카드(시작 버튼 위, iOS 한 줄→G1·Android 설치창 1탭)와 기존 사용자 홈 상단 설치 바(닫기=이번 방문만, 저장 0, 바가 보이면 첫 저장·재방문 카드 양보). GA는 `pwa_install` method `welcome_tap`·`bar_tap`만 추가.
 - 토큰·PIN 암호화·서버·저장·TTL(1시간)·GA·웰컴 첫 화면·카드·상단 아이콘·노출 조건 변경 0.
 - 회귀 `pwa/__tests__/install-copy-584.test.tsx`, `install-nudge-revisit`·`c26-copy` 기대값 갱신.
 

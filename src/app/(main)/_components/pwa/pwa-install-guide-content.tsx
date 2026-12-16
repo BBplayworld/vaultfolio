@@ -9,7 +9,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { BrowserEnv, GuideBrowser } from "@/lib/pwa/detect-browser";
 import { PwaSetupAnimation } from "./pwa-guide-illustrations";
 import { FoldPanel } from "@/components/ui/fold-panel";
-import { INSTALL_COPY } from "./install-steps";
+import { INSTALL_COPY, InstallLine } from "./install-steps";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { ASSET_THEME } from "@/config/theme";
 
@@ -115,14 +115,9 @@ export function InstallGuideContent({
 
   // ── iOS(#586 G1): 한 줄 + 코드 복사 행 + 접힘 '자세히'. 기존 그림·단계·재선택·문제해결은 자세히 안으로 ──
   if (platform === "ios") {
-    const [shareLabel, addLabel] = INSTALL_COPY.steps[1].split(" → "); // 문구는 INSTALL_COPY 재사용, 아이콘 칩만 더한다
-    const chip = "inline-flex size-[26px] items-center justify-center rounded-md bg-white/8 align-middle";
     return (
       <div className={`flex flex-col gap-3 ${className ?? ""}`}>
-        <p data-testid="g1-line" className="py-3 text-center text-base font-bold leading-loose break-keep">
-          <span aria-hidden className={chip}><Share className="size-4" /></span> {shareLabel} <span aria-hidden>→</span>{" "}
-          <span aria-hidden className={chip}><SquarePlus className="size-4" /></span> {addLabel}
-        </p>
+        <InstallLine testId="g1-line" className="py-3 text-center" />
         {shareCode && (
           <div data-testid="g1-code-row" className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
