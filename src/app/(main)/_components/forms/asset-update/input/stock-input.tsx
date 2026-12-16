@@ -40,6 +40,7 @@ import { StockScreenshotImport } from "../screenshot/stock-screenshot-import";
 import { HoldingsResyncDialog } from "../screenshot/holdings-resync-dialog";
 import { TickerSearchField } from "../../common/ticker-search-field";
 import { ASSET_THEME } from "@/config/theme";
+import { decideNameLookup, isTickerCodeInput, PICK_FROM_LIST_MSG, NAME_MISS_TOAST, NAME_MISS_LINE } from "@/lib/ticker-name-lookup";
 
 interface StockFormProps {
   editData?: Stock;
@@ -55,6 +56,8 @@ function StockForm({ editData, onClose }: StockFormProps) {
     editData ? "success" : "idle"
   );
   const [avgPriceInKrw, setAvgPriceInKrw] = useState(false);
+  const [reopenSignal, setReopenSignal] = useState(0);
+  const [nameMiss, setNameMiss] = useState(false);
 
   const form = useForm<Stock>({
     resolver: zodResolver(stockSchema),
@@ -213,7 +216,42 @@ function StockForm({ editData, onClose }: StockFormProps) {
   const searchMarket: "kr" | "us" | null =
     selectedCategory === "foreign" ? "us" : selectedCategory === "unlisted" ? null : "kr";
 
+  // '조회' 버튼: 종목코드는 기존 경로, 종목명이면 검색 결과로 판정(1건·정확 일치만 자동 선택)
+  const handleLookup = async () => {
+    const ticker = form.getValues("ticker") ?? "";
+    const category = form.getValues("category");
+    setNameMiss(false);
+    if (isTickerCodeInput(ticker, category) || !searchMarket) {
+      void fetchPrice(ticker, category);
+      return;
+    }
+    setIsFetchingPrice(true);
+    let decision: ReturnType<typeof decideNameLookup> = { kind: "none" };
+    try {
+      const res = await fetch(`/api/ticker-search?q=${encodeURIComponent(ticker.trim())}&market=${searchMarket}`);
+      if (res.ok) {
+        const data = await res.json();
+        decision = decideNameLookup(ticker, (data.results ?? []) as { ticker: string; name: string }[]);
+      }
+    } catch {
+      // 검색 실패는 0건과 같이 처리
+    } finally {
+      setIsFetchingPrice(false);
+    }
+    if (decision.kind === "select") {
+      selectResult(decision.result);
+    } else if (decision.kind === "ambiguous") {
+      setReopenSignal((n) => n + 1);
+      toast.info(PICK_FROM_LIST_MSG);
+    } else {
+      setNameMiss(true);
+      setLookupState("failed");
+      toast.error(NAME_MISS_TOAST, { className: "break-keep text-balance" });
+    }
+  };
+
   const selectResult = (r: { ticker: string; name: string }) => {
+    setNameMiss(false);
     form.setValue("ticker", r.ticker);
     form.setValue("name", r.name);
     void fetchPrice(r.ticker, form.getValues("category"));
@@ -273,6 +311,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
                       market={searchMarket}
                       searchDisabled={!!editData}
                       resetKey={selectedCategory}
+                      reopenSignal={reopenSignal}
                       value={field.value ?? ""}
                       onValueChange={(val) => {
                         // 검색 겸용: 종목코드·종목명 모두 허용. 비상장은 자유 입력.
@@ -299,7 +338,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
               variant="brand"
               className="h-9 px-3"
               disabled={isFetchingPrice}
-              onClick={() => { void fetchPrice(form.getValues("ticker") ?? "", form.getValues("category")); }}
+              onClick={() => { void handleLookup(); }}
             >
               {isFetchingPrice ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
               <span className="ml-2 hidden sm:inline">조회</span>
@@ -322,7 +361,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
                   <Input placeholder={getNamePlaceholder()} {...field} />
                 </FormControl>
                 {lookupState === "failed" && (
-                  <FormDescription className={`text-sm ${ASSET_THEME.warningText}`}>조회 실패 — 직접 입력해 주세요.</FormDescription>
+                  <FormDescription className={`text-sm break-keep text-pretty ${ASSET_THEME.warningText}`}>{nameMiss ? NAME_MISS_LINE : "조회 실패 — 직접 입력해 주세요."}</FormDescription>
                 )}
                 <FormMessage />
               </FormItem>

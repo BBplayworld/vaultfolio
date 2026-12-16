@@ -20,7 +20,7 @@ import {
   setNudgeVisible,
   subscribeFirstSave,
 } from "@/lib/pwa/first-save-signal";
-import { getInstallBarVisible, subscribeInstallBar } from "@/lib/pwa/install-bar-signal";
+import { getInstallBarClosed, getInstallBarVisible, subscribeInstallBar } from "@/lib/pwa/install-bar-signal";
 import { isIosBelow164 } from "@/lib/pwa/detect-browser";
 import {
   INSTALL_REVISIT_TIP_ID,
@@ -137,13 +137,14 @@ function NudgeCard({ trigger, variant }: { trigger: PwaInstallTrigger; variant: 
 export function InstallNudge() {
   const firstSave = useSyncExternalStore(subscribeFirstSave, getFirstSave, () => false);
   const { previousVisitDate } = useAssetData();
+  const barClosed = useSyncExternalStore(subscribeInstallBar, getInstallBarClosed, () => false);
   // install-revisit 기록은 마운트 때 한 번만 읽는다 — 보이는 순간 기록해도 이번 노출은 닫기·홈 이탈 전까지 유지
   const [revisitDone, setRevisitDone] = useState<boolean | null>(null);
   useEffect(() => {
     setRevisitDone(isTipDismissed(INSTALL_REVISIT_TIP_ID));
   }, []);
   if (revisitDone === null || isTrialMode()) return null;
-  const variant = pickInstallNudgeVariant({ firstSave, previousVisitDate, today: kstTodayString(), revisitDone });
+  const variant = pickInstallNudgeVariant({ firstSave, previousVisitDate, today: kstTodayString(), revisitDone, barClosed });
   if (!variant) return null;
   return <PwaInstallFlow>{(t) => <NudgeCard trigger={t} variant={variant} />}</PwaInstallFlow>;
 }

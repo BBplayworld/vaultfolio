@@ -1210,3 +1210,7 @@ _최종 갱신: 2026-10-18 · **공개 API 방어(F-API-SECURITY)·GA4 행동 �
 - 다크 세그먼트(InlineSelector 기본·fullWidth·설정 thumb·report-tabs·prompt 탭·GrowKindTabs·tabs): 트랙 foreground 4%+ring, 선택 brand 12%+brand ring, 레이어 안·밖 computed 동일, `foreground/15` 회색 선택 칸 0, globals.css `[role=radiogroup]`·`button.bg-secondary` 규칙 0. 라이트 diff 0.
 - Button secondary 다크 = 투명+ring 12%(레이어 안·밖 동일), 직접 bg-secondary 버튼 6곳(배당 칩·투자 스텝퍼·더 보기 2·기간/3지수 미선택 칩) 고스트, 면·배지는 유지.
 - 홈 상단: 인증카드 brand, 더보기·설치 고스트(다크 ring 대 배경 ≥3:1, 아이콘 ≥3:1, aria-label·359px 이하 숨김 불변). 선택 ring·고스트 대비 vitest `segment-unify-515`·`ghost-button-515`.
+
+### F-589 (5.264 #589) 설치 후속·이름 조회
+- 홈 설치 바 닫기 -> 같은 방문에 재방문 카드 없음, 다음 방문에 1회. G1 머리: `iOS는 공유 메뉴에서 홈 화면에 추가해요` 한 줄.
+- 주식 추가: 코드(005930·AAPL) 조회 불변. 이름 `삼성전자` 조회 -> 이름 일치 시 종목코드·현재가 채움, `삼성`처럼 여럿이면 목록 열림 + `목록에서 골라 주세요`(자동 선택 없음), 없는 이름은 `조회 실패 — 이름이나 종목코드를 다시 확인해 보세요.`. 거래 입력 검색 불변.

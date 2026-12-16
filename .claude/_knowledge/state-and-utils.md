@@ -1327,3 +1327,5 @@ computePriceChange(points) → % | null
 - `featureTitleOf` `share_restore`(#584 ②, 5.261): result `success`→`복원·성공`, `pin_mismatch|invalid|cancel`→`복원·실패`, `declined|ignored`→`공유`(기존). 새 이벤트·파라미터 0. 5.261 반영 시각부터 `공유` 행은 공유만 센다(가족 링크 복원과 설치 이관이 `복원·*`에 섞임).
 - (5.262 #586) `shouldShowInstallBar`(`lib/pwa/install-nudge-policy.ts`, 순수) · `shouldShowInstallNudge`의 `barVisible?` · `lib/pwa/install-bar-signal.ts`(`closeInstallBar`·`setInstallBarVisible`·`subscribeInstallBar`, 세션 메모리, 저장 0). GA `pwa_install` method `welcome_tap`→`웰컴·설치 누름`, `bar_tap`→`홈 바·설치 누름`(새 이벤트 0).
 - (5.263 #587) `config/market-compare.ts` `MARKET_COMPARE_ENABLED`(=false, 코드 상수): `APP_FEATURES`·`WHATS_NEW`·`HUB_NEW_SPOT_ORDER`가 이 값으로 '시장과 비교' 항목을 거르고, `parseHash`가 `#activity/change-market`을 자산 변화로 보낸다. `/api/finance/market-index`는 daily 외 기간에 KIS 호출 없이 `{KOSPI:null,SPX:null}`. 코드 삭제는 2단계.
+
+- (5.264 #589) `lib/ticker-name-lookup.ts` — `isTickerCodeInput(input, category)`(코드 입력 판정) · `decideNameLookup(query, results)`(`select`/`ambiguous`/`none`) · `PICK_FROM_LIST_MSG`·`NAME_MISS_TOAST·NAME_MISS_LINE`. 주식 추가 `조회` 버튼 전용. `pickInstallNudgeVariant`의 `barClosed?`(설치 바를 닫은 방문엔 재방문 카드 없음).

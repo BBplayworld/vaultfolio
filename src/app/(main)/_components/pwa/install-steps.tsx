@@ -10,6 +10,7 @@ export const INSTALL_COPY = {
   launchPlain: "복사한 코드를 붙여넣고 PIN 4자리를 입력해요.",
   codeCopied: "코드가 복사됐어요",
   more: "자세히",
+  iosHead: "iOS는 공유 메뉴에서 홈 화면에 추가해요", // G1 대화 머리 한 줄(#589, 대안: 공유 메뉴의 '홈 화면에 추가'로 설치해요)
   moreFirst: "공유 버튼이 안 보이면 주소창 ⋯을 눌러요",
   welcomeIosWhy: "앱으로 쓰면 바로 열리고, 자산을 옮길 일이 없어요.",
   welcomeAndroid: "앱으로 설치하면 바로 열려요",

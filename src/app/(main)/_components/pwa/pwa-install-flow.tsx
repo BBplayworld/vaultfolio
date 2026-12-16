@@ -248,7 +248,7 @@ export function PwaInstallFlow({ children }: PwaInstallFlowProps) {
             )}
             {iosStep && (
               <DialogDescription className="text-sm text-muted-foreground leading-relaxed mt-1 text-wrap">
-                iOS 환경은 브라우저 보안 규정으로 인해 자동 설치가 불가능합니다. <span className="font-semibold text-foreground">아래 공유 기능을 통해 1분 만에 설치할 수 있습니다.</span>
+                {INSTALL_COPY.iosHead}
               </DialogDescription>
             )}
           </DialogHeader>
