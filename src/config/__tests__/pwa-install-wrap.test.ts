@@ -15,3 +15,13 @@ describe("pwa-install-flow 설명 줄바꿈", () => {
     expect(src).toMatch(/leading-relaxed mt-1 text-wrap"/);
   });
 });
+
+describe("#589 iOS 가이드 머리 문장", () => {
+  it("문장은 INSTALL_COPY에서만 오고 직접 쓴 설명·'1분 만에'는 없다", () => {
+    const copy = readFileSync(path.join(process.cwd(), "src/app/(main)/_components/pwa/install-steps.tsx"), "utf8");
+    expect(src).toContain("{INSTALL_COPY.iosHead}");
+    expect(src).not.toContain("1분 만에");
+    expect(src).not.toContain("보안 규정");
+    expect(copy).toContain('iosHead: "iOS는 공유 메뉴에서 홈 화면에 추가해요"');
+  });
+});

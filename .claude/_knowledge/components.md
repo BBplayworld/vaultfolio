@@ -165,7 +165,7 @@ _components/
 
 ### TickerSearchField (`forms/common/ticker-search-field.tsx`, #5.134 #258)
 
-- `TickerSearchField({ market: "kr"|"us"|null, value, onValueChange, onSelect, searchDisabled?, resetKey?, resultsMode?: "popover"|"inline", inputRef?, inputProps?, testIdPrefix? })` — 종목명·코드 검색 입력 + 결과. **검색·드롭다운·키보드(↑↓·Enter·Esc, `lib/ticker-search-nav.ts` `nextSearchKey`)만 소유**하고 선택은 `onSelect`로 올린다. 시세 조회·토스트는 공용화하지 않는다(주식 추가 `fetchPrice`는 카운터 키를 지우고, 거래 입력 조회는 읽기만).
+- `TickerSearchField({ market: "kr"|"us"|null, value, onValueChange, onSelect, searchDisabled?, resetKey?, reopenSignal?(5.264: 값이 바뀌면 현재 입력으로 재검색해 목록을 연다, 기본 0), resultsMode?: "popover"|"inline", inputRef?, inputProps?, testIdPrefix? })` — 종목명·코드 검색 입력 + 결과. **검색·드롭다운·키보드(↑↓·Enter·Esc, `lib/ticker-search-nav.ts` `nextSearchKey`)만 소유**하고 선택은 `onSelect`로 올린다. 시세 조회·토스트는 공용화하지 않는다(주식 추가 `fetchPrice`는 카운터 키를 지우고, 거래 입력 조회는 읽기만).
 - `popover`(기본) = 주식 추가(입력 아래 떠 있는 목록·0건 문구 `검색 결과가 없습니다…`·조용한 실패, 화면 diff 0). `inline` = 거래 입력 검색 패널(결과 행 48px 2줄 `이름 / 코드 · 시장`, 로딩 스켈레톤 3행, 0건·오류(`data-state="error"`, `검색하지 못했어요. 연결을 확인해 주세요.`) 문구, Esc 가로채지 않음). `market`·`resetKey` 변경 시 검색 상태 초기화(inline은 같은 검색어로 재검색). `searchDisabled`는 검색만 끈다(수정 모드 입력은 유지)
 
 ### stock-input.tsx 카드 레이어

@@ -32,6 +32,8 @@ interface TickerSearchFieldProps {
   inputRef?: Ref<HTMLInputElement>;
   /** name·onBlur·placeholder·maxLength 등 입력 속성(폼 필드 연결용) */
   inputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onKeyDown" | "onFocus">;
+  /** 값이 바뀔 때마다(0 제외) 현재 입력으로 다시 검색해 목록을 연다 — 주식 추가 '조회'가 이름이 여러 종목일 때 쓴다 */
+  reopenSignal?: number;
   /** inline 모드 testId 접두(기본 trade-stock-search) */
   testIdPrefix?: string;
 }
@@ -45,6 +47,7 @@ export function TickerSearchField({
   onSelect,
   searchDisabled = false,
   resetKey,
+  reopenSignal = 0,
   resultsMode = "popover",
   inputRef,
   inputProps,
@@ -113,6 +116,11 @@ export function TickerSearchField({
     if (inline && value.trim()) runSearch(value);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [market, resetKey]);
+
+  useEffect(() => {
+    if (reopenSignal > 0) runSearch(value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reopenSignal]);
 
   // 언마운트 시 대기 중 요청 정리
   useEffect(() => () => {

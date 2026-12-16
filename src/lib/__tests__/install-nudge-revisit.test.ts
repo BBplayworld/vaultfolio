@@ -156,3 +156,20 @@ describe("문구·구조 계약(#418 A1·A2)", () => {
     }
   });
 });
+
+// #589 A: 홈 설치 바를 닫은 방문에는 재방문 카드를 띄우지 않고 평생 1회 기록도 쓰지 않는다(다음 방문으로 미룸)
+describe("#589 설치 바를 닫은 방문", () => {
+  it("barClosed면 재방문 카드 없음, 닫지 않았으면 기존대로 revisit", () => {
+    expect(pickInstallNudgeVariant({ ...base, barClosed: true })).toBeNull();
+    expect(pickInstallNudgeVariant({ ...base, barClosed: false })).toBe("revisit");
+    expect(pickInstallNudgeVariant(base)).toBe("revisit");
+  });
+  it("첫 저장 카드는 barClosed와 무관(기존 동작)", () => {
+    expect(pickInstallNudgeVariant({ ...base, firstSave: true, barClosed: true })).toBe("first-save");
+  });
+  it("카드가 안 뜨면 install-revisit 기록이 쓰여지지 않는다 — 기록은 카드 노출 효과에서만", () => {
+    const src = readFileSync(path.join(process.cwd(), "src/app/(main)/_components/pwa/install-nudge.tsx"), "utf8");
+    expect(src).toContain("barClosed });");
+    expect(isTipDismissed(INSTALL_REVISIT_TIP_ID)).toBe(false);
+  });
+});

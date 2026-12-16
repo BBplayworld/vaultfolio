@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-17 (5.264)
+### 설치 바 후속·설치 가이드 문장·주식 이름 조회 (#589, risk:low)
+- 왜: 설치 바를 닫은 방문에 재방문 카드가 바로 이어 뜨고(평생 1회가 소모됨), iOS 가이드 머리가 긴 설명문이며, 주식 추가에서 종목명을 넣고 `조회`를 누르면 이름을 코드로 조회해 "찾을 수 없음"이 됨(원인: `fetchPrice`가 `normalizeTicker`만 거침).
+- A: `pickInstallNudgeVariant`에 `barClosed?` — 닫은 방문엔 재방문 카드 없음·`install-revisit` 기록 미작성(다음 방문으로 미룸). 기존 세션 신호만 사용, 저장 키 +0.
+- B: `INSTALL_COPY.iosHead` "iOS는 공유 메뉴에서 홈 화면에 추가해요"로 G1 머리 한 줄 교체(대안: 공유 메뉴의 '홈 화면에 추가'로 설치해요).
+- S1: `lib/ticker-name-lookup.ts`(`isTickerCodeInput`·`decideNameLookup`) + `stock-input.tsx handleLookup`. 코드 입력은 기존 `fetchPrice` 그대로, 이름이면 `/api/ticker-search` 결과로 판정: 이름 일치 1건·후보 1건 = `selectResult`(목록 선택과 같은 경로), 2건 이상 = `TickerSearchField reopenSignal`로 목록 재오픈 + `목록에서 골라 주세요`, 0건 = 실패 문구 + `목록에서 골라 보세요`. 레이아웃·저장 형식 변경 0.
+- 새 소식 `20261217-01` `주식 이름으로 조회해도 바로 채워져요`. GA 신규 0.
+
+---
+
 ## 2026-12-16 (5.263)
 ### 시장과 비교 화면 끄기 1단계 (#587, risk:medium)
 - 왜: 종목 기준가를 4기간 × 종목 3개마다 1초 대기로 차례로 받아 오래 걸리고(1주·1개월·올해는 이 화면 전용이라 거의 콜드), 빠르게 하려면 KIS 호출이 늘어 11/22 약관 결정과 충돌, 최근 6주 사용 주 0~1기기(CEO 판정).

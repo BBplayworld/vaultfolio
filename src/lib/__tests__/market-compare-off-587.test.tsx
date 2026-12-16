@@ -30,7 +30,7 @@ describe("플래그 off — 진입점 0", () => {
     expect(APP_FEATURES.some((f) => f.id === "market-compare")).toBe(false);
     expect(WHATS_NEW.some((e) => e.featureId === "market-compare")).toBe(false);
     expect(HUB_NEW_SPOT_ORDER).not.toContain("hub-market");
-    const top = WHATS_NEW[0];
+    const top = WHATS_NEW.find((e) => e.id === "20261216-01")!;
     expect(top.id).toBe("20261216-01");
     expect(top.title).toBe("시장과 비교 화면을 정리했어요");
     expect(top.featureId).toBeUndefined();

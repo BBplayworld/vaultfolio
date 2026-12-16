@@ -78,6 +78,8 @@ export interface InstallNudgeVariantInput {
   today: string;
   /** 마운트 시점에 읽은 install-revisit 기록 여부 — 보이는 순간 기록해도 이번 노출은 유지 */
   revisitDone: boolean;
+  /** 이번 방문에 홈 설치 바를 닫았는가(#589) — 닫은 방문에는 재방문 카드를 띄우지 않고 평생 1회 기록도 쓰지 않아 다음 방문으로 미룬다 */
+  barClosed?: boolean;
 }
 
 /**
@@ -86,6 +88,6 @@ export interface InstallNudgeVariantInput {
  */
 export function pickInstallNudgeVariant(i: InstallNudgeVariantInput): InstallNudgeVariant | null {
   if (i.firstSave) return "first-save";
-  if (i.previousVisitDate && i.previousVisitDate < i.today && !i.revisitDone) return "revisit";
+  if (i.previousVisitDate && i.previousVisitDate < i.today && !i.revisitDone && !i.barClosed) return "revisit";
   return null;
 }
