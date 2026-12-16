@@ -109,3 +109,27 @@ describe("GA — 새 이벤트 0, 기존 pwa_install method 값만 추가", () =
     expect(featureTitleOf("pwa_install", { method: "accepted" }, "home")).toBe("앱 설치·설치창");
   });
 });
+
+describe("D-1 바와 헤더 설치 아이콘 중복 0 · D 제목-X 겹침 0", () => {
+  const btn = read("pwa-install-button.tsx");
+  it("헤더 아이콘은 바가 보이는 동안 숨기고(getInstallBarVisible 재사용) 바를 닫으면(visible=false) 다시 보인다", () => {
+    expect(btn).toContain("getInstallBarVisible");
+    expect(btn).toMatch(/barVisible \? null : \(/);
+    // 신호: 바 표시 → 아이콘 숨김, 닫기·언마운트(visible=false) → 아이콘 복귀
+    __resetInstallBarForTest();
+    setInstallBarVisible(true);
+    expect(getInstallBarVisible()).toBe(true);
+    setInstallBarVisible(false);
+    expect(getInstallBarVisible()).toBe(false);
+  });
+  it("아이콘이 null이어도 PwaInstallFlow(대화)는 유지되고 기존 aria·GA는 그대로", () => {
+    expect(btn).toContain("<PwaInstallFlow>");
+    expect(btn).toContain('category: "install_icon_tap"');
+    expect(btn).toContain("max-[358px]:hidden");
+  });
+  it("설치 대화 제목 줄은 우측 X 자리(pr-14)를 비워 320px에서 겹치지 않는다", () => {
+    const flow = read("pwa-install-flow.tsx");
+    expect(flow).toMatch(/<DialogHeader className="px-6 pr-14 /);
+    expect(flow).toContain("break-keep"); // 어절 보존 줄바꿈 허용
+  });
+});
