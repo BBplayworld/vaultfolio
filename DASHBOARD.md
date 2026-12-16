@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-16 14:55 KST (#586 목업 대표 확인 요청)**
+> **마지막 갱신: 2026-12-16 15:05 KST (#586 대표 결정 반영·5.262에 추가해 개발 착수)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
@@ -15,7 +15,7 @@
 ## 🔄 진행 중
 - **[#582](https://github.com/BBplayworld/vaultfolio/issues/582) PWA 알림 고도화** — **완료: 운영 v5.259(12/15 22:35) 스모크 PASS**. 남은 확인: 12/16 09시 push-cron 첫 발송(C96). M5 보류 권고
 - **[#584](https://github.com/BBplayworld/vaultfolio/issues/584) 앱 설치 단계 점검·개선**(대표 최우선 p0) — 목업 대표 확인(12/15 "바로 진행") → **development v5.262(issue-5.262)**: B1 iOS 이관 대화 최소화 + B3 인앱 문구. **qa PASS·UI 승인·CEO 승인(93fdd3bb)** — 머지는 12/17 판독 기록 후 [#5.260]
-- **[#586](https://github.com/BBplayworld/vaultfolio/issues/586) 모바일 홈 화면 설치 유도·직관적 설치 가이드**(대표 지시 12/16, p0, 스토어 출시 보류) — direction 합의·CEO 축소(G1 핵심, T1·T3·T4 조건부, risk:medium) → C135 목업 2장 대표 확인 대기(G1 한 줄+자세히, T4 라벨 폐기 권고). 대표 질문: 웰컴 한 줄 시험(A/B/C). 확인용 현재 화면 https://secretasset-git-issue-5262-bbplayworlds-projects.vercel.app/?ga-optout=1&demo=1
+- **[#586](https://github.com/BBplayworld/vaultfolio/issues/586) 모바일 홈 화면 설치 유도·직관적 설치 가이드**(대표 결정 12/16 15:00: 라벨 없이 아이콘만, 웰컴부터 홈 추가 강력 안내 즉시 — #167 번복 승인) — development, issue-5.262에 추가: G1 개발·T1 조사(developer), 웰컴 사양(ui-designer)
 - 열린 릴리스 없음 · 병행(코드 0): 1280 데스크탑 웰컴 걸어 보기(CSV 없으면 12/17)
 - 후속 후보: #577 후속(잔액과 같은 금액 사용 시 1원 하한으로 반영 비활성·320 Select·계좌명 말줄임) · 서버 시세 캐시 TTL 축소(low, 12/31 전) · #574 후속(평단 유지 사유 문구·타 증권사 판독 이미지 세트·평단 표시 자릿수 통일·평가금액 천 단위 구분)
 
