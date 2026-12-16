@@ -105,13 +105,10 @@ describe("MarketTile", () => {
 });
 
 describe("홈 팁 문구(cto 판정 2 ①-5)", () => {
-  const f = APP_FEATURES.find((x) => x.id === "market-compare")!;
-  it("`코스피·S&P 500` 덩어리는 U+2060·U+00A0로 묶고, 보이는 문자를 지우면 사양 문구와 같다", () => {
+  it("`코스피·S&P 500` 덩어리는 U+2060·U+00A0로 묶는다(상수 유지)", () => {
     expect(MARKET_PAIR_TEXT).toBe("코스피\u2060·\u2060S&P\u00A0500");
-    const visible = f.description.replace(/\u2060/g, "").replace(/\u00A0/g, " ");
-    expect(f.title).toBe("시장과 비교");
-    expect(visible).toBe("지금 보유한 종목의 등락을 코스피·S&P 500 옆에서 봐요");
-    for (const w of ["수익", "성과", "추천", "이겼", "앞섰", "뒤처", "나았", "모든 종목", "내 주식 전체", "올해"]) expect(visible).not.toContain(w);
-    expect(f.target).toEqual({ type: "activity", tab: "change-market" });
+  });
+  it("시장과 비교 off(#587): 기능 목록·홈 팁 후보에 없다", () => {
+    expect(APP_FEATURES.find((x) => x.id === "market-compare")).toBeUndefined();
   });
 });

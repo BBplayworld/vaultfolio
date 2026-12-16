@@ -40,11 +40,13 @@ describe("투자 탭 폐지 네비(#263→5.145)", () => {
       expect(v).toEqual({ type: "detail", tab: t });
       expect(parseHash(toHash(v))).toEqual(v);
     }
-    for (const t of ["hub", "change", "change-market", "dividend", "report"] as const) {
+    for (const t of ["hub", "change", "dividend", "report"] as const) {
       const v = parseHash(`#activity/${t}`);
       expect(v).toEqual({ type: "activity", tab: t });
       expect(parseHash(toHash(v))).toEqual(v);
     }
+    // 시장과 비교 off(#587): 옛 북마크 #activity/change-market 은 자산 변화로
+    expect(parseHash("#activity/change-market")).toEqual({ type: "activity", tab: "change" });
     expect(parseHash("#detail/nope")).toEqual({ type: "home" });
     expect(parseHash("#share=abc")).toEqual({ type: "home" });
     expect(parseHash("#sync=abc")).toEqual({ type: "home" });

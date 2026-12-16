@@ -2,6 +2,7 @@
 // 방문 기록(feature-usage.ts) 기반 저방문 기능을 추천한다. 신규 기능 안내는 새 소식(config/whats-new.ts)이 맡는다.
 // 신규 공용 기능을 추가하면 이 파일에도 등록한다(누락 시 팁 추천 대상에서 빠진다).
 
+import { MARKET_COMPARE_ENABLED } from "./market-compare";
 import type { LucideIcon } from "lucide-react";
 import { Calculator, Calendar, TrendingUp, ScanSearch, Building2, Coins, Wallet, Landmark, LineChart, Gift, FileBarChart, IdCard, ChartNoAxesColumn, ListChecks, Table2 } from "lucide-react";
 import type { AssetView } from "@/app/(main)/_components/layout/navigation/navigation-context";
@@ -28,7 +29,7 @@ export interface AppFeature {
 // `코스피·S&P 500` 덩어리가 줄바꿈으로 갈라지지 않게 — `·` 양옆 U+2060(단어 결합자), `S&P`와 `500` 사이 U+00A0(#132, 상수 1곳)
 export const MARKET_PAIR_TEXT = "코스피\u2060·\u2060S&P\u00A0500";
 
-export const APP_FEATURES: AppFeature[] = [
+const ALL_APP_FEATURES: AppFeature[] = [
   {
     id: "tax-simulator",
     title: "연말 절세 시뮬레이션",
@@ -167,3 +168,6 @@ export const APP_FEATURES: AppFeature[] = [
     visitKey: "share-card-type",
   },
 ];
+
+// '시장과 비교'는 플래그 off일 때 목록·메뉴·팁 추천에서 뺀다(#587, 코드 삭제는 2단계)
+export const APP_FEATURES: AppFeature[] = MARKET_COMPARE_ENABLED ? ALL_APP_FEATURES : ALL_APP_FEATURES.filter((f) => f.id !== "market-compare");

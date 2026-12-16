@@ -35,8 +35,12 @@ export async function GET(req: NextRequest) {
   // 1년·임의 값은 400 — 기간 4종(하루·1주·1개월·올해) × 종가 기준 2종만 허용
   if (!isOneOf(period, PERIODS) || !isOneOf(basis, BASES)) return badRequest();
 
-  const { kr, us } = resolveRefDates(period, basis);
   const empty: MarketIndexResponse = { KOSPI: null, SPX: null };
+  // 시장과 비교 끄기(#587, 5.263): 홈 '오늘 시장' 줄이 쓰는 daily만 정상 응답한다. 구 번들이 1주·1개월·올해를 요청해도
+  // 한도·예산·토큰·KIS를 건드리지 않고 같은 스키마의 빈 응답을 준다(공용 응답이라 CDN 캐시).
+  if (period !== "daily") return NextResponse.json(empty, { headers: cdnCacheHeaders(secondsUntilNextHour()) });
+
+  const { kr, us } = resolveRefDates(period, basis);
 
   // CDN 미스일 때만 도달 — L2 한도·전역 예산(지수 2회)
   const limited = await guardRateLimit(req, "market-index", 10, 60);

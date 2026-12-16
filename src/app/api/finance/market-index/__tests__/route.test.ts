@@ -89,41 +89,29 @@ describe("market-index 매개변수(A22)", () => {
     expect(fetchOverseas).not.toHaveBeenCalled();
   });
 
-  it("지수 조회에는 날짜 구간·지수코드만 넘긴다(종목코드 없음), S&P 500 코드 = SPX", async () => {
-    await GET(req("?period=weekly&basis=sameBusinessDay"));
+  it("daily는 정상 조회 — 날짜 구간·지수코드만 넘긴다(종목코드 없음), S&P 500 코드 = SPX", async () => {
+    await GET(req("?period=daily&basis=kstAccessDay"));
     expect(fetchOverseas.mock.calls[0][0]).toBe("SPX");
-    expect(fetchKospi.mock.calls[0].slice(0, 2)).toEqual(["2026-10-24", "2026-11-03"]);
+    expect(typeof fetchKospi.mock.calls[0][0]).toBe("string");
   });
 });
 
-describe("market-index 올해(ytd, #150)", () => {
-  it("period=ytd 허용 — 지수에는 날짜 구간만 넘기고(작년 12/21~12/31) 코드·금액 없음", async () => {
-    const res = await GET(req("?period=ytd&basis=sameBusinessDay"));
+// #587(5.263) 시장과 비교 끄기 — 구 번들이 1주·1개월·올해를 요청해도 KIS·토큰·한도·예산을 건드리지 않고 같은 스키마의 빈 응답
+describe("market-index 비daily 기간(#587)", () => {
+  it.each(["weekly", "monthly", "ytd"])("%s → 200 빈 응답(KOSPI·SPX null), KIS·토큰·한도·예산 호출 0", async (period) => {
+    const res = await GET(req(`?period=${period}&basis=sameBusinessDay`));
     expect(res.status).toBe(200);
-    expect(fetchKospi.mock.calls[0].slice(0, 2)).toEqual(["2025-12-21", "2025-12-31"]);
-    expect(fetchOverseas.mock.calls[0].slice(0, 3)).toEqual(["SPX", "2025-12-21", "2025-12-31"]);
-  });
-  it("시작 종가는 (Y-1)-12-31 이하 최근 종가(국내 12/30 휴장 롤백 5일 범위)", async () => {
-    fetchKospi.mockResolvedValue([{ date: "2025-12-29", price: 4000 }, { date: "2025-12-30", price: 4100 }]);
-    fetchOverseas.mockResolvedValue([{ date: "2025-12-30", price: 7000 }, { date: "2025-12-31", price: 7100 }]);
-    const body = await (await GET(req("?period=ytd&basis=sameBusinessDay"))).json();
-    expect(body.KOSPI).toEqual({ refPrice: 4100, refDate: "2025-12-30" });
-    expect(body.SPX).toEqual({ refPrice: 7100, refDate: "2025-12-31" });
+    expect(await res.json()).toEqual({ KOSPI: null, SPX: null });
+    expect(res.headers.get("X-KIS-Unavailable")).toBeNull();
+    expect(getToken).not.toHaveBeenCalled();
+    expect(fetchKospi).not.toHaveBeenCalled();
+    expect(fetchOverseas).not.toHaveBeenCalled();
+    expect(rateLimit).not.toHaveBeenCalled();
+    expect(budget).not.toHaveBeenCalled();
   });
 });
 
 describe("market-index 응답", () => {
-  it("화 20:00 sameBusinessDay 주간: 두 지수 모두 같은 날짜 규칙(미국 영업일 5일 전)", async () => {
-    const res = await GET(req("?period=weekly&basis=sameBusinessDay"));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body).toEqual({
-      KOSPI: { refPrice: 3110, refDate: "2026-11-03" },
-      SPX: { refPrice: 6610, refDate: "2026-11-03" },
-    });
-    expect(res.headers.get("Vercel-CDN-Cache-Control")).toMatch(/^max-age=\d+/);
-  });
-
   it("화 20:00 일별 kstAccessDay: 국내 11/9→11/10, 미국 11/6→11/9", async () => {
     const body = await (await GET(req("?period=daily&basis=kstAccessDay"))).json();
     expect(body.KOSPI).toEqual({ refPrice: 3160, refDate: "2026-11-10", prevPrice: 3150, prevDate: "2026-11-09" });
@@ -151,7 +139,7 @@ describe("market-index 응답", () => {
 
   it("토큰 서킷 open이면 외부 호출 없이 null + X-KIS-Unavailable", async () => {
     getToken.mockResolvedValue({ token: null, unavailable: true });
-    const res = await GET(req("?period=monthly&basis=kstAccessDay"));
+    const res = await GET(req("?period=daily&basis=kstAccessDay"));
     expect(await res.json()).toEqual({ KOSPI: null, SPX: null });
     expect(res.headers.get("X-KIS-Unavailable")).toBe("1");
     expect(fetchKospi).not.toHaveBeenCalled();
@@ -159,14 +147,14 @@ describe("market-index 응답", () => {
 
   it("전역 예산 초과면 외부 호출 없이 null", async () => {
     budget.mockResolvedValue(false);
-    const res = await GET(req("?period=monthly&basis=kstAccessDay"));
+    const res = await GET(req("?period=daily&basis=kstAccessDay"));
     expect(await res.json()).toEqual({ KOSPI: null, SPX: null });
     expect(fetchKospi).not.toHaveBeenCalled();
   });
 
   it("L2 한도 초과면 그 응답(429)을 그대로", async () => {
     rateLimit.mockResolvedValue(new Response(null, { status: 429 }) as never);
-    const res = await GET(req("?period=monthly&basis=kstAccessDay"));
+    const res = await GET(req("?period=daily&basis=kstAccessDay"));
     expect(res.status).toBe(429);
   });
 });

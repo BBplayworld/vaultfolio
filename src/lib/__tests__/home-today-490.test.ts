@@ -69,6 +69,6 @@ describe("시장과 비교 '하루' init", () => {
   });
   it("해시·저장에 싣지 않는다 — 주소는 그대로 #activity/change-market, 해시 진입은 init 없음", () => {
     expect(toHash({ type: "activity", tab: "change-market", init: { period: "day" } })).toBe("#activity/change-market");
-    expect(parseHash("#activity/change-market")).toEqual({ type: "activity", tab: "change-market" });
+    expect(parseHash("#activity/change-market")).toEqual({ type: "activity", tab: "change" }); // 시장과 비교 off(#587): 해시 진입은 자산 변화
   });
 });

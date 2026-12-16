@@ -253,10 +253,10 @@ describe("T13 오늘 = 홈 Hero와 같은 KST 날짜", () => {
 });
 
 describe("T10 팁·GA·화면 렌더", () => {
-  it("week-causes는 market-compare 앞(isNew는 4.82에서 새 소식으로 흡수)", () => {
+  it("week-causes는 목록에 있고 market-compare는 플래그 off(#587)로 빠진다", () => {
     const ids = APP_FEATURES.map((f) => f.id);
     expect(ids.indexOf("week-causes")).toBeGreaterThanOrEqual(0);
-    expect(ids.indexOf("week-causes")).toBeLessThan(ids.indexOf("market-compare"));
+    expect(ids).not.toContain("market-compare");
     const f = APP_FEATURES.find((x) => x.id === "week-causes")!;
     expect(f.target).toEqual({ type: "activity", tab: "change", init: { scope: "all", period: "week" } });
     expect(f.entryCategory).toBe("change_week_all");

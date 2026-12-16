@@ -4,6 +4,7 @@
 // 문구(좁은 폭 어절 끊김 방지로 `1년·5년`·`••••주`에 U+2060 단어 결합자 삽입, C25): 이득 한 줄·해요체. 금액·투자 판단·과장·보장 어휘 금지(테스트가 검사). 버전(version) 필드는 두지 않는다.
 
 import { MARKET_PAIR_TEXT } from "./app-features";
+import { MARKET_COMPARE_ENABLED } from "./market-compare";
 
 export interface WhatsNewEntry {
   id: string; // "YYYYMMDD-NN"
@@ -13,7 +14,13 @@ export interface WhatsNewEntry {
   trialHidden?: boolean; // 체험(`?trial=1`)에서 조작 없이 볼 수 없는 기능 — 체험 중에는 목록·팁·`새` 개수에서 뺀다(C126)
 }
 
-export const WHATS_NEW: WhatsNewEntry[] = [
+const ALL_WHATS_NEW: WhatsNewEntry[] = [
+  {
+    // 5.263 #587 — 시장과 비교 화면 정리(진입점 제거). 도착 화면 없음(featureId 생략), 내부 사정·평가어·금액·투자 판단 0(C82)
+    id: "20261216-01",
+    title: "시장과 비교 화면을 정리했어요",
+    body: "오래 걸리고 자주 쓰이지 않아 뺐어요. 자산 변화는 성과 › 자산 변화에서 봐요",
+  },
   {
     // 5.257 #574 — 스크린샷 두 장에 나눠 담긴 같은 계좌 종목(① 수량·평단 / ② 평가금액·매입환율)을 한 종목으로 합치고,
     // 화면에서 읽은 항목(수량·평단·매입환율)만 바꾸고 못 읽은 항목은 기존 값을 그대로 둔다. 도착 화면 없음(featureId 생략), 금액·투자 판단 0(C82)
@@ -377,3 +384,6 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     body: "첫 화면에서 설치 없이, 자산군을 골라 직접 입력해요",
   },
 ];
+
+// 플래그 off면 없어진 화면을 안내하던 항목(featureId market-compare)은 목록에서 뺀다(#587)
+export const WHATS_NEW: WhatsNewEntry[] = MARKET_COMPARE_ENABLED ? ALL_WHATS_NEW : ALL_WHATS_NEW.filter((e) => e.featureId !== "market-compare");

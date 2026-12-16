@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-16 (5.263)
+### 시장과 비교 화면 끄기 1단계 (#587, risk:medium)
+- 왜: 종목 기준가를 4기간 × 종목 3개마다 1초 대기로 차례로 받아 오래 걸리고(1주·1개월·올해는 이 화면 전용이라 거의 콜드), 빠르게 하려면 KIS 호출이 늘어 11/22 약관 결정과 충돌, 최근 6주 사용 주 0~1기기(CEO 판정).
+- `config/market-compare.ts` `MARKET_COMPARE_ENABLED = false`(코드 상수, 저장값 아님): 탭 `change-market` 렌더(자산 변화로 대체)·자산 변화 `MarketTile`·기능 목록·홈 팁 후보·새 소식(`20261111-02`·`-10`)·`새` 자리 후보(`hub-market`)를 숨긴다. `#activity/change-market`은 `parseHash`에서 자산 변화로 보낸다.
+- 서버 `/api/finance/market-index`: daily만 정상 응답, 1주·1개월·올해는 토큰·한도·예산·KIS 호출 없이 같은 스키마의 빈 응답(구 번들 대비, CDN 캐시).
+- 홈 '오늘 시장' 줄(`MarketLine`): `onOpen`이 없으면 버튼 역할·화살표·눌림 효과·입구 문구 없는 일반 줄(값 표시 유지). GA `home_market` 누름은 이 시각부터 0.
+- 새 소식 `20261216-01` `시장과 비교 화면을 정리했어요`(도착 화면 없음).
+- 바꾸지 않음: 시장 알림(`lib/push/quotes.ts`)·`formatCompareRate`·`rateTenths`·`PUSH_CATALOG`·구독 topics·저장 키·profit 캐시·`dismissedTipIds`. 코드 삭제는 2단계(별도 릴리스). 되돌리기 = 상수 true + 서버 방어 revert.
+- 회귀 `lib/__tests__/market-compare-off-587.test.tsx`, market-index route 테스트(비daily KIS 0), 관련 기존 테스트 기대값 갱신.
+
 ## 2026-12-16 (5.262)
 ### 앱 설치(iOS 이관) 대화·첫 실행 화면을 3단계 문구로 단순화 (#584, risk:medium)
 - 왜: iOS 보유자가 '추가하기'를 누르면 설치가 아니라 데이터 이관 설명(198자)부터 나와 단계가 안 보였고, '옮겨 갈게요'는 이동으로 읽혔다(실제는 복사).

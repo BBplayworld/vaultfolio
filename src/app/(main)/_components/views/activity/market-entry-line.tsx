@@ -176,11 +176,27 @@ export function CauseMarketSegment({ market }: { market: MarketEntryValue }) {
 }
 
 // variant="card" = 원인 없는 날 순자산 카드 안 보조 줄(5.120, slot에서 -mt-2·px-4 제거, 히트 40px). variant="panel" = 펼침 패널 맨 아래 줄(카드 밖 전용 -mt-2·px-4 제거, 헤어라인·min-h-10). 기본 "slot" = 카드 밖 보조 줄 자리
-export function MarketLine({ market, onOpen, variant = "slot" }: { market: MarketEntryValue; onOpen: () => void; variant?: "slot" | "panel" | "card" }) {
+// onOpen이 없으면(시장과 비교 off, #587) 표시만 하는 일반 줄 — 버튼 역할·화살표·눌림 효과·히트영역 확장 0, 값이 없을 때의 입구 문구('지수와 나란히 보기')도 두지 않는다
+export function MarketLine({ market, onOpen, variant = "slot" }: { market: MarketEntryValue; onOpen?: () => void; variant?: "slot" | "panel" | "card" }) {
   const state = !market.ready ? "loading" : market.values.length === 0 ? "empty" : "ok";
   const groups = marketLineGroups(market.values);
   const hideRest = groups.length > 1 ? HIDE_REST_DIFF_DATE : HIDE_REST_SAME_DATE;
   const full = state === "ok" ? marketLineLabel(market.values) : state === "empty" ? "지수와 나란히 보기" : "";
+  if (!onOpen) {
+    if (state === "empty") return null;
+    return (
+      <div
+        data-testid="home-market-today"
+        data-placement={variant}
+        data-state={state}
+        data-interactive="false"
+        data-screenshot-hide
+        className={`@container flex w-full items-center text-left text-sm text-muted-foreground ${variant === "panel" ? "mt-2 min-h-10 max-w-xs md:max-w-[22.5rem] border-t border-border dark:border-border/40" : variant === "card" ? "min-h-5" : "-mt-2 min-h-5 px-4"}`}
+      >
+        <MarketLineBody state={state} groups={groups} hideRest={hideRest} chevron={false} />
+      </div>
+    );
+  }
   return (
     <button
       type="button"
@@ -192,6 +208,13 @@ export function MarketLine({ market, onOpen, variant = "slot" }: { market: Marke
       onClick={onOpen}
       className={`tap-row @container relative flex w-full items-center text-left text-sm text-muted-foreground transition-colors hover:text-foreground active:text-foreground ${variant === "panel" ? "mt-2 min-h-10 max-w-xs md:max-w-[22.5rem] border-t border-border dark:border-border/40" : variant === "card" ? "min-h-5 after:absolute after:-inset-x-4 after:-inset-y-2.5 after:content-['']" : "-mt-2 min-h-5 px-4 after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']"}`}
     >
+      <MarketLineBody state={state} groups={groups} hideRest={hideRest} chevron />
+    </button>
+  );
+}
+
+function MarketLineBody({ state, groups, hideRest, chevron }: { state: "loading" | "empty" | "ok"; groups: ReturnType<typeof marketLineGroups>; hideRest: string; chevron: boolean }) {
+  return (
       <span className="inline-flex min-w-0 items-center gap-0.5 overflow-hidden whitespace-nowrap">
         {state === "loading" && <span aria-hidden className={`inline-block h-4 w-44 rounded ${SKELETON_FILL}`} />}
         {state === "empty" && <span className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">지수와 나란히 보기</span>}
@@ -218,8 +241,7 @@ export function MarketLine({ market, onOpen, variant = "slot" }: { market: Marke
             ))}
           </span>
         )}
-        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        {chevron && <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
       </span>
-    </button>
   );
 }

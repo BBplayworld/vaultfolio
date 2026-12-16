@@ -12,8 +12,9 @@ import { featureTitleOf } from "../analytics/ga";
 
 describe("#activity/change-market 해시", () => {
   it("해시 ↔ view ↔ 화면키", () => {
-    const v = parseHash("#activity/change-market");
-    expect(v).toEqual({ type: "activity", tab: "change-market" });
+    // 시장과 비교 off(#587): 해시로 들어오면 자산 변화, view·키 규칙 자체는 그대로(2단계 삭제 전까지)
+    expect(parseHash("#activity/change-market")).toEqual({ type: "activity", tab: "change" });
+    const v = { type: "activity", tab: "change-market" } as const;
     expect(toHash(v)).toBe("#activity/change-market");
     expect(viewToKey(v)).toBe("activity:change-market");
   });
@@ -31,7 +32,7 @@ describe("K3 뒤로 복원", () => {
     expect(marketCompareBackAction(true, 1)).toBe("change");
   });
 
-  const market = parseHash("#activity/change-market");
+  const market = { type: "activity", tab: "change-market" } as const;
   const remembered = { scope: "stock" as const, period: "day" as const };
 
   it("비교 화면에서 pop으로 자산 변화에 돌아오면 기억한 범위·기간을 init으로 입힌다", () => {
