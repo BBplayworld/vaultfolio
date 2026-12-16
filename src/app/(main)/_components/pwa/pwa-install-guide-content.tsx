@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { BrowserEnv, GuideBrowser } from "@/lib/pwa/detect-browser";
 import { PwaSetupAnimation } from "./pwa-guide-illustrations";
+import { FoldPanel } from "@/components/ui/fold-panel";
+import { INSTALL_COPY } from "./install-steps";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { ASSET_THEME } from "@/config/theme";
 
@@ -110,6 +112,104 @@ export function InstallGuideContent({
   // ── 모바일(iOS·Android) ──
   const platform = env.platform; // "ios" | "android"
   const chips = platform === "ios" ? IOS_BROWSERS : ANDROID_BROWSERS;
+
+  // ── iOS(#586 G1): 한 줄 + 코드 복사 행 + 접힘 '자세히'. 기존 그림·단계·재선택·문제해결은 자세히 안으로 ──
+  if (platform === "ios") {
+    const [shareLabel, addLabel] = INSTALL_COPY.steps[1].split(" → "); // 문구는 INSTALL_COPY 재사용, 아이콘 칩만 더한다
+    const chip = "inline-flex size-[26px] items-center justify-center rounded-md bg-white/8 align-middle";
+    return (
+      <div className={`flex flex-col gap-3 ${className ?? ""}`}>
+        <p data-testid="g1-line" className="py-3 text-center text-base font-bold leading-loose break-keep">
+          <span aria-hidden className={chip}><Share className="size-4" /></span> {shareLabel} <span aria-hidden>→</span>{" "}
+          <span aria-hidden className={chip}><SquarePlus className="size-4" /></span> {addLabel}
+        </p>
+        {shareCode && (
+          <div data-testid="g1-code-row" className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <CheckCircle2 aria-hidden className="size-4 shrink-0 text-emerald-500" />
+              {INSTALL_COPY.codeCopied}
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              type="button"
+              className="h-10 px-3 shrink-0 text-sm"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(shareCode);
+                  setCodeCopied(true);
+                  toast.success("코드를 복사했습니다.");
+                  setTimeout(() => setCodeCopied(false), 2000);
+                } catch {
+                  toast.error("복사에 실패했습니다. 다시 시도해주세요.");
+                }
+              }}
+            >
+              {codeCopied ? "복사됨" : "복사"}
+            </Button>
+          </div>
+        )}
+        {shareCode && showPhysicalNote && (
+          <p data-testid="backup-code-physical-note" className="text-xs text-muted-foreground break-keep text-pretty">
+            실물 자산은 코드에 포함되지 않아요. 백업 파일로 옮겨 주세요.
+          </p>
+        )}
+        <FoldPanel
+          testId="g1-more"
+          label={<span className="text-sm font-semibold">{INSTALL_COPY.more}</span>}
+          buttonClassName="px-1"
+          panelClassName="flex flex-col gap-4 pt-1 pb-2"
+        >
+          <p data-testid="g1-first" className="px-1 text-sm font-semibold break-keep">{INSTALL_COPY.moreFirst}</p>
+          <PwaSetupAnimation platform={platform} browser={browser} safariModern={env.iosSafariModern} className="w-full" />
+          <div className="w-full space-y-3">
+            <div className="flex items-start gap-3 p-3 rounded-xl bg-muted/10">
+              <span className="shrink-0 size-5 rounded-full bg-primary/10 text-indigo-700 dark:text-primary flex items-center justify-center text-xs font-bold mt-0.5">1</span>
+              <div className="space-y-0.5">
+                <p className="text-sm font-bold text-foreground">브라우저 메뉴 열기</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">{step1Text(platform, browser, env.iosSafariModern)}</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 rounded-xl bg-muted/10">
+              <span className="shrink-0 size-5 rounded-full bg-primary/10 text-indigo-700 dark:text-primary flex items-center justify-center text-xs font-bold mt-0.5">2</span>
+              <div className="space-y-0.5">
+                <p className="text-sm font-bold text-foreground">홈 화면에 추가</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">{step2Text(browser)}</p>
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-col items-center gap-1.5">
+            <button type="button" onClick={() => setShowChips(v => !v)} className="tap-row text-sm text-muted-foreground hover:text-foreground transition-colors underline underline-offset-2">
+              다른 브라우저인가요?
+            </button>
+            {showChips && (
+              <div className="flex gap-1 bg-muted/50 p-0.5 rounded-lg border">
+                {chips.map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    onClick={() => setBrowser(b)}
+                    className={`tap tap-ctl text-sm px-2.5 py-0.5 rounded-md font-semibold transition-colors ${browser === b ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    {BROWSER_LABEL[b]}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <Collapsible open={troubleOpen} onOpenChange={setTroubleOpen} className="rounded-xl bg-muted/10">
+            <CollapsibleTrigger className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold">
+              <span className="flex items-center gap-2"><AlertTriangle className="size-4 text-amber-500" /> 설치가 안 되나요?</span>
+              <ChevronDown className={`size-4 text-muted-foreground transition-transform ${troubleOpen ? "rotate-180" : ""}`} />
+            </CollapsibleTrigger>
+            <CollapsibleContent className="px-4 pb-4">
+              <MobileTroubleshooting />
+            </CollapsibleContent>
+          </Collapsible>
+        </FoldPanel>
+      </div>
+    );
+  }
 
   return (
     <div className={`flex flex-col gap-4 ${className ?? ""}`}>

@@ -7,6 +7,9 @@ export const INSTALL_COPY = {
   pinNote: "앱에서 코드를 열 때 한 번 입력해요.",
   ttlNote: "코드는 1시간 안에 앱에서 열어 주세요.", // 서버 once 토큰 TTL(api/share/route.ts 1시간)과 일치
   launchPlain: "복사한 코드를 붙여넣고 PIN 4자리를 입력해요.",
+  codeCopied: "코드가 복사됐어요",
+  more: "자세히",
+  moreFirst: "공유 버튼이 안 보이면 주소창 ⋯을 눌러요",
   launchSync: "복사한 코드를 붙여넣고 금고 암호를 입력해요.",
 } as const;
 
