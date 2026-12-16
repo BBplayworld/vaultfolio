@@ -40,7 +40,7 @@ import { StockScreenshotImport } from "../screenshot/stock-screenshot-import";
 import { HoldingsResyncDialog } from "../screenshot/holdings-resync-dialog";
 import { TickerSearchField } from "../../common/ticker-search-field";
 import { ASSET_THEME } from "@/config/theme";
-import { decideNameLookup, isTickerCodeInput, PICK_FROM_LIST_MSG, PICK_FROM_LIST_RETRY } from "@/lib/ticker-name-lookup";
+import { decideNameLookup, isTickerCodeInput, PICK_FROM_LIST_MSG, NAME_MISS_TOAST, NAME_MISS_LINE } from "@/lib/ticker-name-lookup";
 
 interface StockFormProps {
   editData?: Stock;
@@ -246,7 +246,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
     } else {
       setNameMiss(true);
       setLookupState("failed");
-      toast.error(`주식 정보를 찾을 수 없습니다. ${PICK_FROM_LIST_RETRY}`);
+      toast.error(NAME_MISS_TOAST);
     }
   };
 
@@ -361,7 +361,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
                   <Input placeholder={getNamePlaceholder()} {...field} />
                 </FormControl>
                 {lookupState === "failed" && (
-                  <FormDescription className={`text-sm ${ASSET_THEME.warningText}`}>조회 실패 — 직접 입력해 주세요.{nameMiss ? ` ${PICK_FROM_LIST_RETRY}.` : ""}</FormDescription>
+                  <FormDescription className={`text-sm ${ASSET_THEME.warningText}`}>{nameMiss ? NAME_MISS_LINE : "조회 실패 — 직접 입력해 주세요."}</FormDescription>
                 )}
                 <FormMessage />
               </FormItem>

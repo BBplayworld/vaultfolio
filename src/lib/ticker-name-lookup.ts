@@ -2,7 +2,8 @@
 import type { TickerSearchResult } from "@/app/(main)/_components/forms/common/ticker-search-field";
 
 export const PICK_FROM_LIST_MSG = "목록에서 골라 주세요";
-export const PICK_FROM_LIST_RETRY = "목록에서 골라 보세요";
+export const NAME_MISS_TOAST = "주식 정보를 찾을 수 없어요. 이름이나 종목코드를 다시 확인해 보세요";
+export const NAME_MISS_LINE = "조회 실패 — 이름이나 종목코드를 다시 확인해 보세요.";
 
 /** 종목코드(티커)로 볼 수 있는 입력인지. false면 종목명으로 보고 검색 목록으로 판정한다 */
 export function isTickerCodeInput(input: string, category: string): boolean {

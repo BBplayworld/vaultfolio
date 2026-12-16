@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { decideNameLookup, isTickerCodeInput, PICK_FROM_LIST_MSG, PICK_FROM_LIST_RETRY } from "@/lib/ticker-name-lookup";
+import { decideNameLookup, isTickerCodeInput, PICK_FROM_LIST_MSG, NAME_MISS_TOAST, NAME_MISS_LINE } from "@/lib/ticker-name-lookup";
 
 const read = (p: string) => readFileSync(path.join(process.cwd(), "src", p), "utf8");
 const r = (ticker: string, name: string) => ({ ticker, name });
@@ -37,7 +37,9 @@ describe("#589 이름 조회 판정", () => {
   });
   it("문구", () => {
     expect(PICK_FROM_LIST_MSG).toBe("목록에서 골라 주세요");
-    expect(PICK_FROM_LIST_RETRY).toBe("목록에서 골라 보세요");
+    expect(NAME_MISS_TOAST).toBe("주식 정보를 찾을 수 없어요. 이름이나 종목코드를 다시 확인해 보세요");
+    expect(NAME_MISS_LINE).toBe("조회 실패 — 이름이나 종목코드를 다시 확인해 보세요.");
+    expect(NAME_MISS_TOAST + NAME_MISS_LINE).not.toMatch(/목록에서 골라|직접 입력/);
   });
 });
 
@@ -53,10 +55,11 @@ describe("#589 연결·저장 형식·다른 화면 회귀", () => {
     expect(si).toContain('form.setValue("name", r.name);');
     expect(si).not.toMatch(/localStorage\.setItem\([^)]*ticker/);
   });
-  it("애매하면 목록 재오픈 신호 + 안내, 0건은 실패 문구 + '목록에서 골라 보세요'", () => {
+  it("애매하면 목록 재오픈 신호 + 안내, 0건은 이름 실패 문구(코드 실패 문구는 기존 유지)", () => {
     expect(si).toContain("setReopenSignal((n) => n + 1);");
     expect(si).toContain("toast.info(PICK_FROM_LIST_MSG)");
-    expect(si).toContain("PICK_FROM_LIST_RETRY");
+    expect(si).toContain("toast.error(NAME_MISS_TOAST)");
+    expect(si).toContain('nameMiss ? NAME_MISS_LINE : "조회 실패 — 직접 입력해 주세요."');
   });
   it("검색 필드 reopenSignal은 기본 0 — 거래 입력(inline)은 넘기지 않아 동작 변경 0", () => {
     const f = read("app/(main)/_components/forms/common/ticker-search-field.tsx");
