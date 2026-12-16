@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-16 08:40 KST (#584 v5.262 qa PASS·UI 승인·CEO 승인 — 12/17 판독 후 머지 대기)**
+> **마지막 갱신: 2026-12-16 09:25 KST (v5.259 push-cron 첫 발송 확인 불가·이상 0 기록, #584 12/17 판독 후 머지 대기)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
