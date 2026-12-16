@@ -20,6 +20,7 @@ import { AttributionRecordList } from "../attribution-records";
 import { YearlyNetAssetChart } from "./net-asset-chart";
 import { ProfitCard } from "./profit-chart";
 import type { StockPeriod } from "./use-stock-window";
+import { MARKET_COMPARE_ENABLED } from "@/config/market-compare";
 import { MarketTile, hasComparableStock } from "./market-entry-line";
 import { SettlementView } from "./settlement-view";
 import { heroPct } from "@/lib/report/hero-cause-display";
@@ -92,7 +93,7 @@ export function AssetChangeView({ init }: { init?: ChangeInit }) {
       <ChangeHeroFrame period={periodSelector}>
       {scope === "stock" ? (
         <>
-          <MarketTile
+          {MARKET_COMPARE_ENABLED && <MarketTile
             testId="change-market-entry"
             period={COMPARE_PERIOD[period]}
             onOpen={() => {
@@ -100,7 +101,7 @@ export function AssetChangeView({ init }: { init?: ChangeInit }) {
               rememberChangeInit({ scope: "stock", period });
               navigate({ type: "activity", tab: "change-market" });
             }}
-          />
+          />}
           <ProfitCard isActive period={PROFIT_PERIOD[period]} />
         </>
       ) : period === "month" ? (

@@ -14,6 +14,7 @@ import { CashTab } from "../../views/detail/tabs/cash-tab";
 import { LoanTab } from "../../views/detail/tabs/loan-tab";
 import { DividendCard, AssetReportView, AssetChangeView } from "../../views/activity";
 import { PerformanceHub } from "../../views/activity/performance-hub";
+import { MARKET_COMPARE_ENABLED } from "@/config/market-compare";
 import { MarketCompareView } from "../../views/activity/market-compare-view";
 import { DetailHub } from "../../views/detail/detail-hub";
 import { ToolMenuPage } from "../../header-menu/tool-menu";
@@ -67,8 +68,9 @@ function ActivityView({ tab, init }: { tab: ActivityTab; init?: ChangeInit }) {
   if (tab === "hub") return <PerformanceHub />;
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
-      {tab === "change"   && <AssetChangeView init={init} />}
-      {tab === "change-market" && <MarketCompareView init={init} />}
+      {/* 시장과 비교 off(#587): 옛 상태·해시로 change-market이 와도 자산 변화로 연다(빈 화면 0) */}
+      {(tab === "change" || (tab === "change-market" && !MARKET_COMPARE_ENABLED)) && <AssetChangeView init={tab === "change" ? init : undefined} />}
+      {tab === "change-market" && MARKET_COMPARE_ENABLED && <MarketCompareView init={init} />}
       {tab === "dividend" && <DividendCard isActive />}
       {tab === "report"   && <AssetReportView />}
     </div>

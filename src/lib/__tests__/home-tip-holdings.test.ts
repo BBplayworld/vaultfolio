@@ -121,7 +121,7 @@ describe("suppressFeatureIds — 홈 지수 종가 줄이 입구일 때 '시장�
     };
     const all = run();
     const seq = run(SUPPRESS);
-    expect(all).toContain("market-compare");
+    expect(all).not.toContain("market-compare"); // 시장과 비교 off(#587): 목록에서 빠져 억제와 무관
     expect(seq).not.toContain("market-compare");
     expect(seq).toEqual(all.filter((id) => id !== "market-compare"));
   });
@@ -131,15 +131,11 @@ describe("suppressFeatureIds — 홈 지수 종가 줄이 입구일 때 '시장�
     ids(SUPPRESS);
     expect(isTipDismissed("market-compare")).toBe(false);
   });
-  it("pickHomeTip: 억제 유무로 같은 입력의 기능 팁이 달라지고 다른 종류 팁은 불변", () => {
-    // 시장과 비교만 남도록 나머지 후보를 모두 누름 처리
-    for (const f of APP_FEATURES) if (f.id !== "market-compare") dismissTip(f.id);
-    // 다른 종류(세금) 팁은 억제와 무관하게 그대로 이긴다
+  it("pickHomeTip: 시장과 비교가 목록에서 빠져(#587) 다른 후보를 모두 누르면 억제 유무와 무관하게 기능 팁 0, 다른 종류 팁은 불변", () => {
+    for (const f of APP_FEATURES) dismissTip(f.id);
     expect(pickHomeTip({ ...base, assetData: F2, today: "2026-11-12", suppressFeatureIds: SUPPRESS })?.kind).toBe("tax");
     markTaxNoticeDismissed();
-    const on = pickHomeTip({ ...base, assetData: F2, today: "2026-11-12" });
-    expect(on?.kind === "feature" && on.feature.id).toBe("market-compare");
+    expect(pickHomeTip({ ...base, assetData: F2, today: "2026-11-12" })).toBeNull();
     expect(pickHomeTip({ ...base, assetData: F2, today: "2026-11-12", suppressFeatureIds: SUPPRESS })).toBeNull();
-    expect(pickHomeTip({ ...base, assetData: F2, today: "2026-11-12", suppressFeatureIds: [] })?.kind).toBe("feature");
   });
 });

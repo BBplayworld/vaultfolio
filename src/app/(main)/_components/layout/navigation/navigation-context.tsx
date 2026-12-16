@@ -1,5 +1,6 @@
 "use client";
 
+import { MARKET_COMPARE_ENABLED } from "@/config/market-compare";
 import { createContext, useCallback, useContext, useEffect, useState, useRef, type ReactNode } from "react";
 import { recordVisit, viewToKey } from "@/lib/feature-usage";
 import { trackPwaLaunch, trackScreen, trackThemeMode } from "@/lib/analytics/ga";
@@ -139,6 +140,8 @@ export function parseHash(hash: string): AssetView {
   if (type === "activity") {
     // #activity (탭 생략) → hub
     if (!tab) return { type: "activity", tab: "hub" };
+    // 시장과 비교 off(#587): #activity/change-market 은 자산 변화로 보낸다(주소창 해시는 초기 동기화가 새 해시로 바꾼다)
+    if (tab === "change-market" && !MARKET_COMPARE_ENABLED) return { type: "activity", tab: "change" };
     if (ACTIVITY_TABS.includes(tab as ActivityTab)) return { type: "activity", tab: tab as ActivityTab };
     if (tab && Object.hasOwn(LEGACY_ACTIVITY_TABS, tab)) return { type: "activity", tab: "change", init: { ...LEGACY_ACTIVITY_TABS[tab] } };
   }

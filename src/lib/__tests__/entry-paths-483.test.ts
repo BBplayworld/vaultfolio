@@ -45,6 +45,7 @@ describe("`새` 켜짐·꺼짐 (C76 새 경과일 구간)", () => {
   });
   it("대응표: 새 소식 id가 실제 항목이고 visitKey가 있다", () => {
     for (const [spot, c] of Object.entries(NEW_SPOTS) as [NewSpot, { entryId: string; visitKey: string }][]) {
+      if (spot === "hub-market") { expect(c.visitKey.length).toBeGreaterThan(0); continue; } // 시장과 비교 off(#587): 연결 새 소식은 목록에서 빠진다
       expect(WHATS_NEW.some((e) => e.id === c.entryId), spot).toBe(true);
       expect(c.visitKey.length).toBeGreaterThan(0);
     }
@@ -53,21 +54,20 @@ describe("`새` 켜짐·꺼짐 (C76 새 경과일 구간)", () => {
 
 describe("한 화면 1개·우선순위 — 실제 recordVisit 결과로 넘어간다(C83)", () => {
   const TODAY = "2026-11-12";
-  it("허브: 처음엔 hub-week → 주 탭 방문 후 hub-monthly → 월별 기록 방문 후 hub-market → 시장 방문 후 0개", () => {
+  it("허브: 처음엔 hub-week → 주 탭 방문 후 hub-monthly → 월별 기록 방문 후 0개(hub-market은 시장과 비교 off로 후보에서 빠짐, #587)", () => {
+    expect(HUB_NEW_SPOT_ORDER).not.toContain("hub-market");
     expect(pickNewSpot(HUB_NEW_SPOT_ORDER, TODAY, lastVisited)).toBe("hub-week");
     recordViewVisits(WEEK_ALL);
     expect(pickNewSpot(HUB_NEW_SPOT_ORDER, TODAY, lastVisited)).toBe("hub-monthly");
     recordVisit("monthly-log");
-    expect(pickNewSpot(HUB_NEW_SPOT_ORDER, TODAY, lastVisited)).toBe("hub-market");
-    recordViewVisits({ type: "activity", tab: "change-market" });
     expect(pickNewSpot(HUB_NEW_SPOT_ORDER, TODAY, lastVisited)).toBeNull();
   });
-  it("보이는 자리만 후보: 행 2 숨김이면 hub-week 다음은 hub-market", () => {
+  it("보이는 자리만 후보: 행 2 숨김이면 hub-week 방문 뒤 0개(연결 새 소식이 빠진 hub-market은 켜지지 않는다, #587)", () => {
     recordViewVisits(WEEK_ALL);
-    expect(pickNewSpot(["hub-week", "hub-market"], TODAY, lastVisited)).toBe("hub-market");
+    expect(pickNewSpot(["hub-week", "hub-market"], TODAY, lastVisited)).toBeNull();
   });
   it("시장과 비교 방문은 허브 hub-market을 끈다(5.171: 상세·주식 stock-market 정의 제거 — 쓰는 화면 0)", () => {
-    expect(pickNewSpot(["hub-market"], TODAY, lastVisited)).toBe("hub-market");
+    expect(pickNewSpot(["hub-market"], TODAY, lastVisited)).toBeNull(); // #587: 연결 새 소식 없음
     recordViewVisits({ type: "activity", tab: "change-market" });
     expect(pickNewSpot(["hub-market"], TODAY, lastVisited)).toBeNull();
     expect(Object.keys(NEW_SPOTS)).not.toContain("stock-market");
@@ -120,7 +120,8 @@ describe("새 소식 바로 가기 정정 + tip:false", () => {
     for (const e of WHATS_NEW) if (e.featureId) expect(APP_FEATURES.some((f) => f.id === e.featureId), e.id).toBe(true);
   });
   it("01·02·03·06 대상은 그대로, 인증카드 기본 탭·기존 share-card 항목 불변", () => {
-    expect([entry("01"), entry("02"), entry("03"), entry("06")].map((e) => e.featureId)).toEqual(["stocks", "market-compare", "week-causes", "stocks"]);
+    expect([entry("01"), entry("03"), entry("06")].map((e) => e.featureId)).toEqual(["stocks", "week-causes", "stocks"]);
+    expect(WHATS_NEW.some((e) => e.id === "20261111-02")).toBe(false); // 시장과 비교 off(#587): 없어진 화면 안내는 목록에서 뺀다
     expect(APP_FEATURES.find((f) => f.id === "share-card")).toMatchObject({ visitKey: "share-card" });
   });
   it("tip:false 항목은 홈 기능 팁 후보에서 제외 — 다른 후보를 모두 dismiss해도 추천되지 않는다", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { MARKET_COMPARE_ENABLED } from "@/config/market-compare";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
@@ -607,7 +608,7 @@ export function NetAssetSummaryBox({
                   {!screenshotMode && change.records && (
                     <AttributionRecordList records={change.records} className="w-full max-w-xs" />
                   )}
-                      {showLine && marketOn && market && onMarketOpen && (
+                      {showLine && marketOn && market && (
                         <MarketLine market={market} onOpen={onMarketOpen} variant="panel" />
                       )}
                       {showLine && (
@@ -632,7 +633,7 @@ export function NetAssetSummaryBox({
           </div>
         )}
         {/* 원인 없는 날(변동 없음·예측만) 시장 줄은 카드 안에 둔다 — 카드 밖 0(5.120 #230). 원인 있는 날은 showLine 경로 */}
-        {!screenshotMode && !showLine && market && marketLine !== "off" && onMarketOpen && (
+        {!screenshotMode && !showLine && market && marketLine !== "off" && (
           <div className="mt-1 w-full">
             <MarketLine market={market} onOpen={onMarketOpen} variant="card" />
           </div>
@@ -1062,10 +1063,10 @@ export function Dashboard() {
                   onGradeClick={() => navigate({ type: "activity", tab: "report" })}
                   market={market}
                   marketLine={marketLine}
-                  onMarketOpen={() => {
+                  onMarketOpen={MARKET_COMPARE_ENABLED ? () => {
                     track("feature_use", { category: "home_market" });
                     navigate({ type: "activity", tab: "change-market", init: { period: "day" } });
-                  }}
+                  } : undefined} // 시장과 비교 off(#587): 줄은 표시만, 누르는 동작 없음
                   myStock={myStock}
                   priceAsOf={priceAsOf}
                   staggerIn={staggerPlay}
