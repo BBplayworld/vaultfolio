@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-16 23:45 KST (v5.261 운영 스모크 PASS — #587 완료, 대표 질문 A/B 대기)**
+> **마지막 갱신: 2026-12-17 01:55 KST (야간 정기 실행 — 변동 없음)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
