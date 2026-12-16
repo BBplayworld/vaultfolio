@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-17 01:55 KST (야간 정기 실행 — 변동 없음)**
+> **마지막 갱신: 2026-12-17 07:55 KST (데스크탑 웰컴 1280 걸어 보기 착수)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
