@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-17 09:45 KST (v5.199 판독: CSV 없어 보류, 대표에 CSV 요청)**
+> **마지막 갱신: 2026-12-17 13:55 KST (정기 실행: 큐 비어 D 자율 발굴 착수)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
