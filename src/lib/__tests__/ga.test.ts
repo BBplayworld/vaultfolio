@@ -178,6 +178,8 @@ describe("featureTitleOf 매핑", () => {
     ["feature_use", { category: "save_failed" }, "저장 실패"],
     ["feature_use", { category: "linked_trade" }, "거래 저장·계좌 함께 반영"],
     ["feature_use", { category: "pwa_launch" }, "설치 앱 실행"],
+    ["feature_use", { category: "pwa_first_view" }, "설치 앱 첫 화면"],
+    ["feature_use", { category: "pwa_first_start" }, "설치 앱 첫 화면·처음 시작"],
     ["feature_use", { category: "push_on" }, "알림 켜기"],
     ["feature_use", { category: "push_on", method: "context_settle" }, "알림 켜기·화면 입구"],
     ["feature_use", { category: "push_on", method: "context_tax" }, "알림 켜기·화면 입구"],
