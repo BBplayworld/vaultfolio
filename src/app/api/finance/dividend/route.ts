@@ -15,6 +15,7 @@ import type { DividendPayoutResult, DividendFrequency } from "@/lib/finance/fina
 import { getCacheStorage } from "@/lib/cache-storage";
 import { getKisAccessToken } from "@/lib/finance/kis-token";
 import { markDomesticSpecials } from "@/lib/finance/dividend-outlier";
+import { isRawShapeEnabled, summarizeKisDividendRaw } from "@/lib/finance/dividend-raw-shape";
 
 const KIS_APP_KEY = process.env.KIS_APP_KEY || "";
 const KIS_APP_SECRET = process.env.KIS_APP_SECRET || "";
@@ -209,8 +210,11 @@ export async function GET(request: Request) {
 
     const storage = getCacheStorage();
 
+    // 원인 확정용(#382, preview 전용·임시): ?rawshape=1이면 캐시를 건너뛰고 KIS 응답 형태를 함께 돌려준다(운영은 항상 꺼짐, 새 KIS 호출 0·저장 0)
+    const rawShape = isRawShapeEnabled(process.env.VERCEL_ENV, process.env.NODE_ENV, searchParams.get("rawshape"));
+
     // 1단계: 캐시 확인
-    const cached = await storage.getDividend(cacheKey);
+    const cached = rawShape ? null : await storage.getDividend(cacheKey);
     if (cached) {
       log(`[배당 캐시 히트 - ${ticker}]: ${Array.isArray(cached) ? cached.length : "?"}건`);
       // 저장된 원본 그대로 — 추정(isEstimated:true)을 이번 달이라고 확정으로 바꾸지 않는다(#313). 지급 판정은 클라이언트가 날짜로 한다
@@ -335,6 +339,9 @@ export async function GET(request: Request) {
     }
 
     // 9단계: 캐시 저장 — 빈 결과(무배당·조회 실패 구분 불가)는 짧은 음성 캐시로만 저장
+    if (rawShape) {
+      return NextResponse.json({ data: results, rawShape: summarizeKisDividendRaw(kisRawLog), fixed: { year, prevYear, todayStr } }, { headers: { "Cache-Control": "no-store" } });
+    }
     await storage.setDividend(cacheKey, results, results.length === 0 ? DIVIDEND_EMPTY_TTL_SEC : undefined);
 
     return NextResponse.json(withMessages({ data: results }), { headers: cdnCacheHeaders(results.length === 0 ? DIVIDEND_EMPTY_TTL_SEC : 6 * 3600, 600) });

@@ -601,11 +601,12 @@ export async function fetchDividendDomestic(
     });
     if (!res.ok) {
       console.error(`[KIS 국내배당 조회 오류 - ${ticker}]: HTTP ${res.status} ${res.statusText}`);
+      if (rawLog) rawLog[`domestic_${fdt}_${tdt}`] = { http_status: res.status };
       return [];
     }
     const data = await res.json();
+    if (rawLog) rawLog[`domestic_${fdt}_${tdt}`] = data; // 실패 응답(rt_cd≠0)도 기록 — 원인 확정용(#382), rawLog는 라우트 로그·preview 요약에만 쓰인다
     if (!isKisResponseOk(data, `국내배당 ${ticker}`)) return [];
-    if (rawLog) rawLog[`domestic_${fdt}_${tdt}`] = data;
     const output = data.output1 as Record<string, string>[] | undefined;
     if (!Array.isArray(output)) return [];
     const rows = output
