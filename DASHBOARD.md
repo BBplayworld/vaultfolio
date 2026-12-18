@@ -1,9 +1,10 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-18 14:40 KST (#591 5.265 개발 착수)**
+> **마지막 갱신: 2026-12-18 14:45 KST (v5.263 반영·운영 스모크 PASS, #591 done)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
+- **v5.263** (main fbada1ac, 12/18 14:29:16 KST 판독 경계) — #591 설치 앱 첫 실행: '처음 사용해요' 주 버튼·입력칸 실패 시만·Android 미노출, CEO 승인 risk:medium, 운영 스모크 PASS
 - **v5.262** (main 224083ff, 12/17 08:56:59 KST 판독 경계) — #589 설치 바 닫은 방문 재방문 카드 숨김·iOS 안내 첫 줄 축약·주식 이름 조회 수정(0건 문구 정정), CEO 승인 risk:medium, 운영 스모크 PASS
 - **v5.261** (main fbac3ffa, 12/16 23:29:32 KST 판독 경계) — #587 시장과 비교 화면 끄기(플래그, 홈 줄 탭 제거, 지수 daily만), CEO 승인 risk:medium, 운영 스모크 PASS
 - **v5.260** (main 50aaeae0, 12/16 15:38:35 KST 판독 경계) — #584 iOS 이관 대화 최소화 + #586 웰컴 설치 카드·홈 상단 설치 바·iOS 한 줄 가이드, CEO 승인 risk:medium (대표 즉시 지시), 운영 스모크 PASS
@@ -17,7 +18,7 @@
 4. **#556·#557·#562 재개 여부** — 대표 지시(12/08)로 보류 중 (#562 기한 12/20, #567 p1·high, #568~#573 p2·p3)
 
 ## 🔄 진행 중
-- **[#591](https://github.com/BBplayworld/vaultfolio/issues/591) 설치 앱 첫 실행 — 새 사용자가 코드 붙여넣기 화면에 막히지 않게** — 5.265 개발 착수(direction 합의·CEO PASS·tech-review·ui.md 완료), p0·risk:medium, 목표 ≤12/24
+- **[#591](https://github.com/BBplayworld/vaultfolio/issues/591) 설치 앱 첫 실행 화면 정리** — **완료** v5.263(12/18 14:29 KST) 운영 스모크 PASS, status:done. 판독 1/1·1/11·1/15
 - **[#582](https://github.com/BBplayworld/vaultfolio/issues/582) PWA 알림 고도화** — **완료: 운영 v5.259(12/15 22:35) 스모크 PASS**. 남은 확인: 12/16 09시 push-cron 첫 발송(C96). M5 보류 권고
 - **[#584] 앱 설치 단계 점검·개선** — 머지 완료 [#5.260] 50aaeae0 (12/16 15:38 운영 반영)
 - **[#586] 모바일 홈 화면 설치 유도·직관적 설치 가이드** — 완료: 운영 v5.260 스모크 PASS. 후속 A·B(risk:low)
