@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-18 14:00 KST (D 선정 #591 설치 앱 첫 실행, planning 착수)**
+> **마지막 갱신: 2026-12-18 14:40 KST (#591 5.265 개발 착수)**
 > 지난 기록: [archive/DASHBOARD-2026-12-08.md](archive/DASHBOARD-2026-12-08.md) · [archive/DASHBOARD-2026-11-20.md](archive/DASHBOARD-2026-11-20.md)
 
 ## 🟢 운영
@@ -17,7 +17,7 @@
 4. **#556·#557·#562 재개 여부** — 대표 지시(12/08)로 보류 중 (#562 기한 12/20, #567 p1·high, #568~#573 p2·p3)
 
 ## 🔄 진행 중
-- **[#591](https://github.com/BBplayworld/vaultfolio/issues/591) 설치 앱 첫 실행 — 새 사용자가 코드 붙여넣기 화면에 막히지 않게** — planning(direction 작성 중), p0·risk:medium, 목표 ≤12/24
+- **[#591](https://github.com/BBplayworld/vaultfolio/issues/591) 설치 앱 첫 실행 — 새 사용자가 코드 붙여넣기 화면에 막히지 않게** — 5.265 개발 착수(direction 합의·CEO PASS·tech-review·ui.md 완료), p0·risk:medium, 목표 ≤12/24
 - **[#582](https://github.com/BBplayworld/vaultfolio/issues/582) PWA 알림 고도화** — **완료: 운영 v5.259(12/15 22:35) 스모크 PASS**. 남은 확인: 12/16 09시 push-cron 첫 발송(C96). M5 보류 권고
 - **[#584] 앱 설치 단계 점검·개선** — 머지 완료 [#5.260] 50aaeae0 (12/16 15:38 운영 반영)
 - **[#586] 모바일 홈 화면 설치 유도·직관적 설치 가이드** — 완료: 운영 v5.260 스모크 PASS. 후속 A·B(risk:low)
