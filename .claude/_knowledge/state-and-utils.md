@@ -1333,3 +1333,5 @@ computePriceChange(points) → % | null
 - (5.265 #591) `lib/pwa/connect-prompt-policy.ts` — `shouldShowConnectPrompt`(standalone·자산 0·미닫음·platform !== android, 마운트 후 `detectBrowserEnv().platform`) · `classifyPastedCode`(sync/share/invalid/empty, prefix만) · `nextManualOpen`. GA feature_use category `pwa_first_view`·`pwa_first_start`.
 
 - (5.266 #573) `lib/finance/profit-utils.ts` `ratesForWindowEnd(to, live)` — 닫힌 창 끝일 환율(`getRatesForDate`), 진행 중(null)은 현재 환율. (#572) `fetchProfitRef` 비재시도 4xx = 불완전 + `onFailed`.
+
+- (5.267 #382) `lib/finance/dividend-year.ts` — `mergeDomesticYearPayouts(thisYear, prevYear, year)`·`dropEstimatesInConfirmedMonths`. `/api/finance/dividend` 국내 응답 = 합친 확정 행 + 추정(확정 달 제외), 빈도·추정은 합치기 전 행, 캐시 키 `-v16`.

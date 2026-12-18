@@ -15,14 +15,15 @@ import type { DividendPayoutResult, DividendFrequency } from "@/lib/finance/fina
 import { getCacheStorage } from "@/lib/cache-storage";
 import { getKisAccessToken } from "@/lib/finance/kis-token";
 import { markDomesticSpecials } from "@/lib/finance/dividend-outlier";
-import { isRawShapeEnabled, summarizeKisDividendRaw } from "@/lib/finance/dividend-raw-shape";
+import { dropEstimatesInConfirmedMonths, mergeDomesticYearPayouts } from "@/lib/finance/dividend-year";
 
 const KIS_APP_KEY = process.env.KIS_APP_KEY || "";
 const KIS_APP_SECRET = process.env.KIS_APP_SECRET || "";
 // v12: 캐시 키에 type 포함(type=domestic으로 해외 티커를 조회해 빈 배열을 30일 저장 → 전 사용자 배당 공백되던 오염 경로 차단)
 // v13(#376, 5.183): 지난 달 추정 생성 중단 — 이전 버전 캐시에 남은 지난 달 추정을 버린다
 // v15(#386, 5.187): 국내 특별배당 회차에 special:true — 표시가 없는 v13 응답을 버린다(v14는 5.186에서 쓰고 되돌려 건너뜀)
-const DIVIDEND_CACHE_VERSION = "v15";
+// v16(#382, 5.267): 국내 작년 조회분 중 지급일이 올해인 결산배당을 올해 행에 합침(005930 4월 지급 누락) — 합치기 전 응답을 버린다
+const DIVIDEND_CACHE_VERSION = "v16";
 // 실패·빈 결과 음성 캐시 — 반복 호출 방지용 짧은 TTL(정상 결과 30일과 분리)
 const DIVIDEND_EMPTY_TTL_SEC = 600;
 const DIVIDEND_TYPES = ["domestic", "foreign"] as const;
@@ -210,11 +211,8 @@ export async function GET(request: Request) {
 
     const storage = getCacheStorage();
 
-    // 원인 확정용(#382, preview 전용·임시): ?rawshape=1이면 캐시를 건너뛰고 KIS 응답 형태를 함께 돌려준다(운영은 항상 꺼짐, 새 KIS 호출 0·저장 0)
-    const rawShape = isRawShapeEnabled(process.env.VERCEL_ENV, process.env.NODE_ENV, searchParams.get("rawshape"));
-
     // 1단계: 캐시 확인
-    const cached = rawShape ? null : await storage.getDividend(cacheKey);
+    const cached = await storage.getDividend(cacheKey);
     if (cached) {
       log(`[배당 캐시 히트 - ${ticker}]: ${Array.isArray(cached) ? cached.length : "?"}건`);
       // 저장된 원본 그대로 — 추정(isEstimated:true)을 이번 달이라고 확정으로 바꾸지 않는다(#313). 지급 판정은 클라이언트가 날짜로 한다
@@ -297,8 +295,15 @@ export async function GET(request: Request) {
     );
     log(`[배당 예상 추정 - ${ticker}]: ${estimated.length}건, frequency=${finalFrequency}`);
 
+    // 6-1단계: 국내는 작년 조회분 중 지급일이 올해인 행을 합치고 지급일이 올해가 아닌 행은 뺀다(#382). 빈도·추정은 위에서 합치기 전 행으로 이미 판정(변경 없음)
+    const confirmedRows =
+      type === "domestic"
+        ? markDomesticSpecials(mergeDomesticYearPayouts(thisYearRaw, prevYearRaw, year), prevYearRaw)
+        : thisYearFiltered;
+    const estimatedRows = type === "domestic" ? dropEstimatesInConfirmedMonths(confirmedRows, estimated) : estimated;
+
     // 7단계: 최종 결과에 frequency 통일 적용
-    const results: DividendPayoutResult[] = [...thisYearFiltered, ...estimated].map((r) => ({
+    const results: DividendPayoutResult[] = [...confirmedRows, ...estimatedRows].map((r) => ({
       ...r,
       frequency: finalFrequency,
     }));
@@ -339,9 +344,6 @@ export async function GET(request: Request) {
     }
 
     // 9단계: 캐시 저장 — 빈 결과(무배당·조회 실패 구분 불가)는 짧은 음성 캐시로만 저장
-    if (rawShape) {
-      return NextResponse.json({ data: results, rawShape: summarizeKisDividendRaw(kisRawLog), fixed: { year, prevYear, todayStr } }, { headers: { "Cache-Control": "no-store" } });
-    }
     await storage.setDividend(cacheKey, results, results.length === 0 ? DIVIDEND_EMPTY_TTL_SEC : undefined);
 
     return NextResponse.json(withMessages({ data: results }), { headers: cdnCacheHeaders(results.length === 0 ? DIVIDEND_EMPTY_TTL_SEC : 6 * 3600, 600) });
