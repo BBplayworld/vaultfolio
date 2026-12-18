@@ -1289,3 +1289,4 @@
 - 판독 경계: 2026-12-16T23:56:59Z (12/17 08:56:59 KST, Vercel production success). risk:medium.
 - 비차단 이월: 320폭 iOS 안내 '추가해요' 한 어절 남김 → 다음 해당 파일 수정 시 text-pretty+테스트.
 - 2026-12-17 09:45 KST **v5.199 재방문 설치 카드 판독(예약 trig_01L9362hV359CxmgfKMq1b9B)**: 구간 12/03 23:54~12/16 15:38:35 KST 고정. 12/03 이후 GA CSV 미수령 → **판독 보류·B2 판정 보류**(데이터 없음, 추정 판정 금지). 대표에게 'page title × device × date'(+OS) CSV, 구간 12/03~12/16 요청. #586 후속 A·B는 이미 v5.262(12/17 08:56:59 KST)로 반영 완료 → 별도 릴리스 불필요. 주의: v5.262 A(바 닫은 방문 카드 숨김)가 재방문 카드 노출을 바꾸므로 카드 판독은 12/17 08:56:59 이전 구간으로만 해석.
+- 2026-12-18 14:00 KST **D 선정(CEO, 12/17 실행 재개)**: #591 설치 앱 첫 실행 — PwaConnectPrompt 위계 뒤집기(iOS '처음 시작해요' 주 행동)·Android 미노출·dismissedTipIds 재사용(새 저장 키 0), type:improvement·p0·risk:medium, 목표 ≤12/24. 탈락: iOS 카톡→Safari(실기기 없음, 보류)·데스크탑 QR(근거 약함)·설치 입구 정리(기여 0, 동승 후보). 근거 issues/_discovery/2026-12-17-d-run/selection.md
