@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-18 (5.265)
+### 설치 앱 첫 실행 화면 정리 (#591, risk:medium)
+- 왜: 설치하고 처음 연 화면이 '없는 코드'를 요구하고 새 사용자의 출구가 회색 글자였음(설치 깔때기가 설치 직후 끊김). Android는 Chrome과 저장소를 공유해 옮길 웹 자산이 없는데도 같은 화면이 떴음.
+- `PwaConnectPrompt`: `처음 사용해요 (빈 상태로 시작)`을 brand 주 버튼으로 맨 위, `코드 붙여넣기`는 secondary로 아래. 입력칸·`자산 가져오기`는 붙여넣기 실패(권한 거부·빈 값·형식 아님) 때만 높이 펼침(항상 마운트, 닫힘 `inert`). 형식(`sync:`·`share:`·`s:`)이 맞으면 바로 가져오기 시작(이관자 1탭). 문구 변경 0, 외곽 `overflow-y-auto`(키보드 대응).
+- 노출: Android standalone에서는 안 띄움(`detectBrowserEnv().platform`, 마운트 후 판정). PC·iPadOS는 그대로. 순수 판정 `lib/pwa/connect-prompt-policy.ts`.
+- GA: 기존 `feature_use` category `pwa_first_view`(`설치 앱 첫 화면`)·`pwa_first_start`(`설치 앱 첫 화면·처음 시작`) 2개, 새 이벤트 0. 저장 키 0(기존 sessionStorage dismiss만, 영구 기록 안 함: 이관자가 잘못 눌러도 앱 재실행으로 복구).
+- 새 소식 없음(문구 변경 0).
+
+---
+
 ## 2026-12-17 (5.264)
 ### 설치 바 후속·설치 가이드 문장·주식 이름 조회 (#589, risk:low)
 - 왜: 설치 바를 닫은 방문에 재방문 카드가 바로 이어 뜨고(평생 1회가 소모됨), iOS 가이드 머리가 긴 설명문이며, 주식 추가에서 종목명을 넣고 `조회`를 누르면 이름을 코드로 조회해 "찾을 수 없음"이 됨(원인: `fetchPrice`가 `normalizeTicker`만 거침).

@@ -1329,3 +1329,5 @@ computePriceChange(points) → % | null
 - (5.263 #587) `config/market-compare.ts` `MARKET_COMPARE_ENABLED`(=false, 코드 상수): `APP_FEATURES`·`WHATS_NEW`·`HUB_NEW_SPOT_ORDER`가 이 값으로 '시장과 비교' 항목을 거르고, `parseHash`가 `#activity/change-market`을 자산 변화로 보낸다. `/api/finance/market-index`는 daily 외 기간에 KIS 호출 없이 `{KOSPI:null,SPX:null}`. 코드 삭제는 2단계.
 
 - (5.264 #589) `lib/ticker-name-lookup.ts` — `isTickerCodeInput(input, category)`(코드 입력 판정) · `decideNameLookup(query, results)`(`select`/`ambiguous`/`none`) · `PICK_FROM_LIST_MSG`·`NAME_MISS_TOAST·NAME_MISS_LINE`. 주식 추가 `조회` 버튼 전용. `pickInstallNudgeVariant`의 `barClosed?`(설치 바를 닫은 방문엔 재방문 카드 없음).
+
+- (5.265 #591) `lib/pwa/connect-prompt-policy.ts` — `shouldShowConnectPrompt`(standalone·자산 0·미닫음·platform !== android, 마운트 후 `detectBrowserEnv().platform`) · `classifyPastedCode`(sync/share/invalid/empty, prefix만) · `nextManualOpen`. GA feature_use category `pwa_first_view`·`pwa_first_start`.
