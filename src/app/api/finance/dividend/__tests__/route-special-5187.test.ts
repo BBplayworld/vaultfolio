@@ -69,7 +69,7 @@ describe("운영 실측 응답 → 라우트", () => {
     ]);
     // 서버 예상 추정 0건 — 특별 회차 금액으로 예상을 만들지 않는다
     expect(data.filter((d) => d.isEstimated)).toEqual([]);
-    expect(setDividend).toHaveBeenCalledWith("000660-domestic-v15", data, undefined);
+    expect(setDividend).toHaveBeenCalledWith("000660-domestic-v16", data, undefined);
   });
   it("005930: 11-27 4,601만 special, 05·08월 정기 유지", async () => {
     kis["005930:2026"] = SAMSUNG_2026;

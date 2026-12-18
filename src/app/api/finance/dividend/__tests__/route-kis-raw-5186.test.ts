@@ -102,9 +102,9 @@ describe("골든 — 파서 포함 응답(빈도 정리 전후 동일)", () => {
     expect(rows(d)).toEqual(["2026-04-30 120 quarterly"]); // 올해 4월+재작년 7월 gap 3 → 분기, 남은 후보 달 없음
     expect(calls).toEqual(["dom:20260101", "dom:20250101", "dom:20240101"]);
   });
-  it("국내 삼성전자형(기준일 조회) — 올해 조회 3건 그대로", async () => {
+  it("국내 삼성전자형(기준일 조회) — 올해 조회 3건 그대로 + 작년 기준일 결산의 올해 4월 지급 1건(#382), 빈도 quarterly 그대로", async () => {
     dom["005930:2026"] = SAMSUNG_2026;
     dom["005930:2025"] = SAMSUNG_2025;
-    expect(rows(await call("005930", "domestic"))).toEqual(["2026-11-27 4601 quarterly", "2026-08-28 374 quarterly", "2026-05-29 372 quarterly"]);
+    expect(rows(await call("005930", "domestic"))).toEqual(["2026-11-27 4601 quarterly", "2026-08-28 374 quarterly", "2026-05-29 372 quarterly", "2026-04-17 566 quarterly"]);
   });
 });
