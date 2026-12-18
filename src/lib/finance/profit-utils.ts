@@ -523,6 +523,14 @@ export function getRatesForDate(
   };
 }
 
+/** 닫힌 기간(to = 끝일 YYYY-MM-DD)은 끝일 환율(그날 기록, 없으면 현재 환율), 진행 중(null)은 현재 환율 — 닫힌 결산 값이 매일 바뀌지 않게 한다(#573) */
+export function ratesForWindowEnd(
+  to: string | null,
+  live: { USD: number; JPY: number },
+): { USD: number; JPY: number } {
+  return to ? getRatesForDate(to, live) : live;
+}
+
 // 현재가 갱신과 동일한 배치 패턴 (asset-data-context.tsx BATCH_SIZE/BATCH_DELAY_MS 참조)
 // KIS rate limit 회피: 3개씩 묶어 1초 간격으로 순차 호출
 const PROFIT_BATCH_SIZE = 3;
@@ -692,8 +700,10 @@ export async function fetchProfitRef(
           const data: ProfitRefResponse = await res.json();
           Object.assign(merged, data);
           onProgress?.({ ...merged });
-        } else if (isRetryableStatus(res.status)) {
-          // 끝내 실패 — 429가 이어질 가능성이 커 남은 배치는 보내지 않는다
+        } else {
+          // 끝내 실패 — 429가 이어질 가능성이 커 남은 배치는 보내지 않는다.
+          // 재시도 대상이 아닌 4xx(400·404 등, 서버 롤백으로 asof를 모르는 경우 포함)도 같다: 예전엔 '정상 완료'로 지나가
+          // 응답 0·완료 처리만 되어 주식 탭 시세가 로딩에 고착됐다(#572)
           incomplete = true;
           break;
         }

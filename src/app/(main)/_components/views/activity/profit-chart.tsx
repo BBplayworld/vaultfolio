@@ -15,7 +15,7 @@ import { useAssetData } from "@/contexts/asset-data-context";
 import { formatShortCurrency, formatPriceByMode } from "@/lib/number-utils";
 import { normalizeTicker } from "@/lib/finance/finance-service";
 import { ASSET_THEME, MAIN_PALETTE, getProfitLossColor } from "@/config/theme";
-import { fetchProfitRef, getDailyClosingRefDate, getProfitCacheToken, getRatesForDate, computePeriodStockValues, indexTxsByStock, anchorProfitRefToHeldPrices, isAsofDateAllowed, asofForeignNominalDate } from "@/lib/finance/profit-utils";
+import { fetchProfitRef, getDailyClosingRefDate, getProfitCacheToken, getRatesForDate, ratesForWindowEnd, computePeriodStockValues, indexTxsByStock, anchorProfitRefToHeldPrices, isAsofDateAllowed, asofForeignNominalDate } from "@/lib/finance/profit-utils";
 import { beginLatestFetch, createFetchSlot, resetFetchSlot, type FetchSlot } from "@/lib/finance/profit-fetch-gate";
 import { isKrHoliday } from "@/lib/finance/kr-holidays";
 import { isUsHoliday } from "@/lib/finance/us-holidays";
@@ -384,7 +384,8 @@ export function ProfitCard({ isActive = true, period }: { isActive?: boolean; pe
 
   // 종목별 수익 계산 (병합 기준) — 창 시작일 종가 vs 끝(닫힌 창 = 끝일 종가, 진행 중 = 지금 현재가). 계산식은 종전 그대로:
   // 일 = 지금 수량 × (끝 − 시작), 시작은 그날 환율·끝은 현재 환율. 주·월·연 = computePeriodStockValues(거래 반영, 현재 환율)
-  const currentRates = { USD: usdRate, JPY: jpyRate };
+  // 닫힌 창(지난달·지난해 결산)은 끝일 환율, 진행 중 창은 현재 환율(#573)
+  const currentRates = ratesForWindowEnd(to, { USD: usdRate, JPY: jpyRate });
   // 체험은 보유 현재가가 데모 고정값 — 종가 응답을 데모 현재가 눈금으로 옮긴다(5.189 D5). 운영·preview는 그대로
   // 조회하지 않는 창(허용 범위 밖)은 앞 기간의 응답이 남아 있어도 쓰지 않는다
   const startData = fetchable ? refData : undefined;

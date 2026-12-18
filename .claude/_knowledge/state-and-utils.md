@@ -1331,3 +1331,5 @@ computePriceChange(points) → % | null
 - (5.264 #589) `lib/ticker-name-lookup.ts` — `isTickerCodeInput(input, category)`(코드 입력 판정) · `decideNameLookup(query, results)`(`select`/`ambiguous`/`none`) · `PICK_FROM_LIST_MSG`·`NAME_MISS_TOAST·NAME_MISS_LINE`. 주식 추가 `조회` 버튼 전용. `pickInstallNudgeVariant`의 `barClosed?`(설치 바를 닫은 방문엔 재방문 카드 없음).
 
 - (5.265 #591) `lib/pwa/connect-prompt-policy.ts` — `shouldShowConnectPrompt`(standalone·자산 0·미닫음·platform !== android, 마운트 후 `detectBrowserEnv().platform`) · `classifyPastedCode`(sync/share/invalid/empty, prefix만) · `nextManualOpen`. GA feature_use category `pwa_first_view`·`pwa_first_start`.
+
+- (5.266 #573) `lib/finance/profit-utils.ts` `ratesForWindowEnd(to, live)` — 닫힌 창 끝일 환율(`getRatesForDate`), 진행 중(null)은 현재 환율. (#572) `fetchProfitRef` 비재시도 4xx = 불완전 + `onFailed`.
