@@ -101,7 +101,9 @@ export function PwaConnectPrompt() {
   };
 
   return (
-    <div data-testid="pwa-connect-prompt" className="fixed inset-0 overflow-y-auto bg-background flex flex-col items-center justify-center gap-6 px-6 py-6" style={{ zIndex: Z_LAYER.floating }}>
+    <div data-testid="pwa-connect-prompt" className="fixed inset-0 overflow-y-auto bg-background flex flex-col items-center px-6 py-6" style={{ zIndex: Z_LAYER.floating }}>
+      {/* my-auto: 짧은 화면에서도 위가 잘리지 않고, 긴 화면은 세로 중앙 */}
+      <div className="my-auto flex w-full flex-col items-center gap-6">
       <div className="flex flex-col items-center gap-3 text-center">
         <Link2 aria-hidden className="size-8 text-foreground" />
         <h1 className="text-lg font-bold">웹에서 쓰던 자산이 있나요?</h1>
@@ -159,6 +161,7 @@ export function PwaConnectPrompt() {
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

@@ -63,6 +63,10 @@ describe("화면 계약", () => {
   });
   it("키보드 대응 overflow-y-auto, testId 6종", () => {
     expect(src).toContain("overflow-y-auto");
+    // 짧은 화면에서 위가 잘리지 않도록 루트는 justify-center 없이 내용 묶음에 my-auto
+    const root = src.slice(src.indexOf('data-testid="pwa-connect-prompt"'), src.indexOf("my-auto"));
+    expect(root).not.toContain("justify-center");
+    expect(src).toContain("my-auto flex w-full flex-col items-center gap-6");
     for (const id of ["pwa-connect-prompt", "pwa-connect-start-empty", "pwa-connect-paste", "pwa-connect-manual", "pwa-connect-code-input", "pwa-connect-import"]) expect(src).toContain(`"${id}"`);
   });
   it("문구 불변: 제목·버튼·placeholder·INSTALL_COPY 참조", () => {
