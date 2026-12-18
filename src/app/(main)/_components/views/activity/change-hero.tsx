@@ -553,12 +553,14 @@ function CauseBarLine({ row, max, groupEstimated, estimatedLabel, i, animate = t
 }
 
 /** 원인 막대 행 목록 — 4줄 이상이면 상위 2줄 + `외 N개`(나머지 합 = total − 상위 합, 보이는 줄 합 = Hero 증감) */
-export function CauseBarRows({ rows, total, groupEstimated, estimatedLabel }: {
+export function CauseBarRows({ rows, total, groupEstimated, estimatedLabel, keepOrder = false }: {
   rows: readonly CauseBarRow[]; total?: number; groupEstimated: boolean; estimatedLabel?: string;
+  /** true면 |값| 내림차순 재정렬 없이 받은 순서 그대로(성적표 `평가손익 − 이자 = 남긴 돈`, #595). 기본 false = 종전 */
+  keepOrder?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const ordered = orderMonthCauses(rows);
+  const ordered = keepOrder ? [...rows] : orderMonthCauses(rows);
   const folded = ordered.length > MONTH_CAUSE_VISIBLE + 1;
   const top = folded ? ordered.slice(0, MONTH_CAUSE_VISIBLE) : ordered;
   const rest = folded ? ordered.slice(MONTH_CAUSE_VISIBLE) : [];

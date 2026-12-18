@@ -28,7 +28,7 @@ import { useStockLabelsRead } from "@/hooks/use-stock-labels";
 import { buildGrowBoards } from "@/lib/asset/grow-kinds";
 import { dueTipOf } from "@/lib/asset/grow-decision";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
-import { resetReportTab } from "../activity/report-tab";
+import { aimGrowTab } from "../activity/report-tab";
 import { dispatchOpenRelink, dispatchOpenWhatsNew } from "../../layout/navigation/asset-dispatch";
 import { ASSET_THEME } from "@/config/theme";
 import { useAssetNavigation } from "../../layout/navigation/navigation-context";
@@ -163,7 +163,7 @@ export function HomeTipBox({ marketLine = "off" }: { marketLine?: MarketLineStat
     if (tip.kind === "due") {
       // 허브 카드와 같은 진입 — 내 자산 점검 칸, 차례가 있는 첫 보기(firstGrowView). 종목 지정 없음
       if (!isPreviewEnv()) track("feature_use", { category: "home_tip_due" });
-      resetReportTab();
+      aimGrowTab();
       navigate({ type: "activity", tab: "report" });
       return;
     }

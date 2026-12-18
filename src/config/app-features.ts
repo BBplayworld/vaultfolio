@@ -8,6 +8,7 @@ import { Calculator, Calendar, TrendingUp, ScanSearch, Building2, Coins, Wallet,
 import type { AssetView } from "@/app/(main)/_components/layout/navigation/navigation-context";
 import { useTaxViewStore } from "@/stores/tax-view-store";
 import type { GaParams } from "@/lib/analytics/ga";
+import { resetReportTab } from "@/app/(main)/_components/views/activity/report-tab";
 import { dispatchOpenShareCard } from "@/app/(main)/_components/layout/navigation/asset-dispatch";
 
 type GaCategory = NonNullable<GaParams["category"]>;
@@ -133,6 +134,7 @@ const ALL_APP_FEATURES: AppFeature[] = [
     description: "성과 탭에서 종합 등급을 보고, 주식·코인·부동산·실물을 장기 보유·점검 대상으로 나눠 기록해요.",
     icon: FileBarChart,
     target: { type: "activity", tab: "report" },
+    beforeNavigate: resetReportTab, // 기본 칸 = 자산 성적표(5.268 #595)
   },
   {
     id: "share-card",

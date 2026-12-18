@@ -28,7 +28,7 @@ describe("report-tab — 주식 보기로 겨누기", () => {
   it("허브·홈 팁(resetReportTab)은 대상과 보기를 비운다 — 규칙(차례가 있는 첫 보기)대로 다시 정한다", () => {
     aimGrowStockView("005930");
     resetReportTab();
-    expect([getReportTab(), getGrowView(), peekGrowOpenKey()]).toEqual(["grow", null, null]);
+    expect([getReportTab(), getGrowView(), peekGrowOpenKey()]).toEqual(["grade", null, null]); // 5.268: 기본 칸 = 자산 성적표
   });
 });
 

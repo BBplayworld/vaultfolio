@@ -490,8 +490,8 @@ export function AssetReportView() {
             {showSegment && (
               <div data-testid="report-tabs" role="tablist" aria-label="화면 칸" className={`grid grid-cols-2 gap-1 rounded-xl bg-muted/70 ${SEGMENT_TRACK_DARK} p-1`}>
                 {([
-                  { value: "grow" as const, title: "내 자산 점검", sub: growSub },
                   { value: "grade" as const, title: "자산 성적표", sub: <><span className="text-foreground">{tierLabel(grade.tier)}</span> <span className="tabular-nums">{grade.overall.toFixed(1)}점</span></> },
+                  { value: "grow" as const, title: "내 자산 점검", sub: growSub },
                 ]).map((t) => (
                   <button
                     key={t.value}
