@@ -18,7 +18,7 @@ export interface AssetReport {
   totalProfitRate: number;   // 총자산 수익률 (= totalProfit / totalCost)
   equityReturnRate: number;  // 자기자본 수익률 gross (= totalProfit / equity, 레버리지 반영·이자 미차감). 성적표 뷰는 이자 차감 net rate를 별도 계산해 표시(ROE 표준)
   currencyGain: number;   // 그중 환차익 (해외주식)
-  priceGain: number;      // 그중 순수 시세손익 (= totalProfit - currencyGain)
+  priceGain: number;      // 순수 시세손익 (= totalProfit, 환차 제외. #601)
   perClass: { key: string; label: string; cost: number; value: number; profit: number }[];
   // 부채 실질 비용
   annualInterest: number;         // 연간 이자 추정 = Σ 잔액 × 금리 (전체 부채)
@@ -41,7 +41,8 @@ export interface AssetReport {
 
 export function buildAssetReport(data: AssetData, summary: AssetSummary): AssetReport {
   const currencyGain = summary.stockCurrencyGain;
-  const priceGain = summary.totalProfit - currencyGain;
+  // totalProfit은 getAssetSummary에서 이미 환차를 뺀 시세손익이다(원가를 현재 환율로 잡음) — 환차를 또 빼면 이중 차감(#601)
+  const priceGain = summary.totalProfit;
   // 자기자본 = 총원가 - 부채(대출 + 임차보증금). 순자산과 동일한 부채 기준.
   const equity = summary.totalCost - summary.loanBalance - summary.tenantDepositTotal;
   const equityReturnRate = equity > 0 ? (summary.totalProfit / equity) * 100 : 0;

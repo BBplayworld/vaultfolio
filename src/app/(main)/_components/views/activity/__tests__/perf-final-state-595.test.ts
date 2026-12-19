@@ -10,10 +10,10 @@ const read = (f: string) => readFileSync(path.resolve(__dirname, f), "utf8");
 
 describe("값 변경 중/후 최종 상태 불변식", () => {
   const seq = [
-    { cost: 100, profit: 5, interest: 1, net: 4 },
-    { cost: 100, profit: 50, interest: 1, net: 49 },
-    { cost: 100, profit: -8, interest: 0, net: -8 },
-    { cost: 100, profit: 58, interest: 1, net: 57 },
+    { cost: 100, profit: 5, interest: 1, net: 5, debt: 20, netAsset: 85 },
+    { cost: 100, profit: 50, interest: 1, net: 50, debt: 20, netAsset: 130 },
+    { cost: 100, profit: -8, interest: 0, net: -8, debt: 0, netAsset: 92 },
+    { cost: 100, profit: 58, interest: 1, net: 58, debt: 20, netAsset: 138 },
   ];
   it("어떤 값 순서로 바뀌어도 4단계 상태는 마지막 값만의 함수(이전 값 잔존 0)", () => {
     const S = flowScale([57, 0]);
@@ -23,6 +23,7 @@ describe("값 변경 중/후 최종 상태 불변식", () => {
     expect(direct.base.opacity).toBe(1);
     expect(direct.gain.width).toBeGreaterThan(0);
     expect(ledgerRows(seq[3], "all")).toHaveLength(4);
+    expect(ledgerRows(seq[2], "all")).toHaveLength(3);
   });
   it("재생 기록은 값과 무관하게 진입 1회(has)", () => {
     playedRegistry.reset();
