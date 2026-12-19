@@ -2,7 +2,7 @@
 
 // 5축 막대·점수 카운트업·등급 등장(5.268 #595 v5, 모션 시안 장면 4). 값·등급 계산은 그대로, 보여 주는 방식만 바꾼다.
 // 막대 = MAIN_PALETTE[0] 단색 10px 트랙 + 20·40·60·80% 눈금. 측정불가는 점선 트랙 + 글자. 재생은 화면에 들어올 때 1회(usePlayOnce).
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { MAIN_PALETTE } from "@/config/theme";
 import { axisFill } from "@/lib/report/performance-flow";
 import { countUp, prefersReducedMotion, spring, usePlayOnce } from "./perf-motion-kit";
@@ -14,10 +14,12 @@ export function AxisBar({ id, index, label, score, pending = false }: { id: stri
   const ref = useRef<HTMLSpanElement>(null);
   const fillRef = useRef<HTMLSpanElement>(null);
   const fill = axisFill(score);
+  const latestFill = useRef(fill);
+  latestFill.current = fill;
   const phase = usePlayOnce(ref, `axis-${id}`, String(score), (m) => {
     const el = fillRef.current;
     if (!el) return;
-    return m.animate(el, { transform: ["scaleX(0)", `scaleX(${fill})`] }, spring(prefersReducedMotion(), 0.8, 0.15, index * 0.09 + 0.1)).finished.then(() => undefined);
+    return m.animate(el, { transform: ["scaleX(0)", `scaleX(${fill})`] }, spring(prefersReducedMotion(), 0.8, 0.15, index * 0.09 + 0.1)).finished.then(() => { el.style.transform = `scaleX(${latestFill.current})`; });
   });
   const text = score === null ? `${label} 측정불가` : `${label} ${score.toFixed(1)}점 / 5점${pending ? " 잠정" : ""}`;
   if (score === null) {
@@ -43,8 +45,11 @@ export function AxisBar({ id, index, label, score, pending = false }: { id: stri
 /** 축 점수 숫자 — 들어올 때 0 → 값 카운트업(1회), 끝에서 목표값 대입 */
 export function AxisScore({ id, index, score }: { id: string; index: number; score: number }) {
   const ref = useRef<HTMLSpanElement>(null);
+  const latest = useRef(score);
+  latest.current = score;
+  useEffect(() => { if (ref.current) ref.current.textContent = score.toFixed(1); }, [score]); // 첫 재생 뒤 값 변경은 즉시 최종값
   usePlayOnce(ref, `axis-score-${id}`, String(score), (m) =>
-    countUp(m, ref.current, score, (v) => v.toFixed(1), { delay: index * 0.09 + 0.1, duration: 0.9, reduced: prefersReducedMotion() }),
+    countUp(m, ref.current, score, (v) => v.toFixed(1), { delay: index * 0.09 + 0.1, duration: 0.9, reduced: prefersReducedMotion() }).then(() => { if (ref.current) ref.current.textContent = latest.current.toFixed(1); }),
   );
   return (
     <span ref={ref} data-testid={`grade-score-${index}`} className="text-sm font-bold tabular-nums text-foreground w-7 text-right">{score.toFixed(1)}</span>

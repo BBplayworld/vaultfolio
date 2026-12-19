@@ -60,6 +60,10 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
     mark: useRef<HTMLDivElement>(null), markL: useRef<HTMLDivElement>(null), netGlow: useRef<HTMLDivElement>(null), ledger: useRef<HTMLDivElement>(null),
   };
   const gen = useRef(0);
+  const anims = useRef<{ cancel?: () => void }[]>([]);
+  const hold = <T extends { cancel?: () => void }>(a: T): T => { anims.current.push(a); return a; };
+  const latest = useRef({ d, S, heroText, rate });
+  latest.current = { d, S, heroText, rate };
   const init = useRef<FlowStates>(flowStates(d, S, 4)).current; // JSX 초기값 고정 — 이후는 명령형
 
   // ── 명령형 헬퍼 ──
@@ -79,18 +83,18 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
   const flowTo = (m: MotionLib, dd: FlowInput, stage: FlowStage, reduced: boolean) => {
     const st = flowStates(dd, S, stage);
     const els = segEls();
-    const ps = (Object.keys(st) as (keyof FlowStates)[]).map((k) => els[k] ? m.animate(els[k]!, { left: `${st[k].left}%`, width: `${st[k].width}%`, opacity: st[k].opacity }, spring(reduced, 0.65, 0.12)).finished : Promise.resolve());
+    const ps = (Object.keys(st) as (keyof FlowStates)[]).map((k) => els[k] ? hold(m.animate(els[k]!, { left: `${st[k].left}%`, width: `${st[k].width}%`, opacity: st[k].opacity }, spring(reduced, 0.65, 0.12))).finished : Promise.resolve());
     const b = flowStates(dd, S, 4).base.width;
-    if (refs.mark.current) { refs.mark.current.style.left = `${b}%`; ps.push(m.animate(refs.mark.current, { opacity: stage >= 2 ? 0.55 : 0 }, { duration: reduced ? 0 : 0.3 }).finished); }
-    if (refs.markL.current) { refs.markL.current.style.left = `${b}%`; ps.push(m.animate(refs.markL.current, { opacity: stage >= 2 ? 1 : 0 }, { duration: reduced ? 0 : 0.3 }).finished); }
+    if (refs.mark.current) { refs.mark.current.style.left = `${b}%`; ps.push(hold(m.animate(refs.mark.current, { opacity: stage >= 2 ? 0.55 : 0 }, { duration: reduced ? 0 : 0.3 })).finished); }
+    if (refs.markL.current) { refs.markL.current.style.left = `${b}%`; ps.push(hold(m.animate(refs.markL.current, { opacity: stage >= 2 ? 1 : 0 }, { duration: reduced ? 0 : 0.3 })).finished); }
     return Promise.all(ps);
   };
-  const reveal = (m: MotionLib, i: number, reduced: boolean) => { const el = rowEls()[i]; return el ? m.animate(el, { opacity: 1, y: 0 }, spring(reduced, 0.45, 0.1)).finished : Promise.resolve(); };
+  const reveal = (m: MotionLib, i: number, reduced: boolean) => { const el = rowEls()[i]; return el ? hold(m.animate(el, { opacity: 1, y: 0 }, spring(reduced, 0.45, 0.1))).finished : Promise.resolve(); };
   const pulse = (m: MotionLib, dd: FlowInput, reduced: boolean) => {
     const el = refs.netGlow.current; if (!el || reduced) return;
     const st = flowStates(dd, S, 4); const s = dd.net >= 0 ? st.gain : st.loss;
     el.style.left = `${s.left}%`; el.style.width = `${Math.max(s.width, 1.5)}%`;
-    m.animate(el, { opacity: [0, 1, 0] }, { duration: 1.1, ease: "easeInOut" });
+    hold(m.animate(el, { opacity: [0, 1, 0] }, { duration: 1.1, ease: "easeInOut" }));
   };
   const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
   /** 흐름 처음부터(또는 upTo 단계까지) */
@@ -107,13 +111,25 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
     }
     if (g === gen.current && upTo >= 4) pulse(m, dd, reduced);
   };
-  const [settled, setSettled] = useState(() => prefersReducedMotion() || playedRegistry.isPlayed("perf-summary", sig));
+  /** 재생 상태와 무관하게 최종 상태로 고정 — 진행 중 재생을 끊고(gen↑·애니메이션 취소) 막대·원장·금액·%를 최신 값으로 대입 */
+  const applyFinal = () => {
+    gen.current++;
+    anims.current.forEach((a) => a.cancel?.()); anims.current = [];
+    const L = latest.current;
+    setDirect(flowStates(L.d, L.S, 4)); showRowsDirect(true);
+    if (refs.big.current) refs.big.current.textContent = L.heroText;
+    if (refs.pill.current && L.rate !== null) refs.pill.current.textContent = rateText(L.rate);
+    if (refs.netGlow.current) refs.netGlow.current.style.opacity = "0";
+    setSettled(true);
+  };
+  const [settled, setSettled] = useState(() => prefersReducedMotion() || playedRegistry.has("perf-summary"));
   const playHero = async (m: MotionLib, dd: FlowInput, g: number, reduced: boolean) => {
     setSettled(false);
+    const alive = () => g === gen.current;
     const nn = Math.round(dd.net); const rt = rateOf(dd);
     await Promise.all([
-      countUp(m, refs.big.current, nn, (v) => `${signChar(nn)}${groupDigits(v)}`, { delay: 0.05, reduced }),
-      rt === null ? Promise.resolve() : countUp(m, refs.pill.current, rt, (v) => `${rt > 0 ? "+" : rt < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`, { delay: 0.15, duration: 1.1, reduced }),
+      countUp(m, refs.big.current, nn, (v) => `${signChar(nn)}${groupDigits(v)}`, { delay: 0.05, reduced, alive }),
+      rt === null ? Promise.resolve() : countUp(m, refs.pill.current, rt, (v) => `${rt > 0 ? "+" : rt < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`, { delay: 0.15, duration: 1.1, reduced, alive }),
     ]);
     if (g === gen.current) setSettled(true);
   };
@@ -123,6 +139,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
     const g = ++gen.current; const reduced = false;
     if (rootRef.current) m.animate(rootRef.current, { opacity: [0, 1], y: [16, 0] }, spring(reduced, 0.6, 0.12));
     await Promise.all([playHero(m, d, g, reduced), playFlow(m, d, rows, 4, g, reduced)]);
+    if (g !== gen.current) applyFinal(); // 재생 중 값이 바뀌어 끊겼으면 최신 값으로 고정
   });
 
   // ── 모드 전환: 같은 막대 요소가 새 비율로 모핑, 원장 순차 등장, 숫자 다시 카운트업 ──
@@ -130,6 +147,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
   useLayoutEffect(() => {
     if (firstMode.current) { firstMode.current = false; return; }
     const g = ++gen.current; const reduced = prefersReducedMotion();
+    anims.current.forEach((a) => a.cancel?.()); anims.current = [];
     const t = refs.thumb.current;
     if (reduced) {
       setDirect(flowStates(d, S, 4)); showRowsDirect(true); setSettled(true);
@@ -149,18 +167,14 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effMode]);
 
-  // ── 값이 바뀌면(편집 등) 재생 없이 최종 상태로 맞춘다 ──
+  // ── 값이 바뀌면(편집·시세 갱신) 재생 상태와 무관하게 최종 상태로 즉시 맞춘다(재카운트업 없음) ──
   const lastSig = useRef(sig);
   useEffect(() => {
     if (lastSig.current === sig) return;
     lastSig.current = sig;
-    if (phase !== "done") return;
-    setDirect(flowStates(d, S, 4)); showRowsDirect(true);
-    if (refs.big.current) refs.big.current.textContent = heroText;
-    if (refs.pill.current && rate !== null) refs.pill.current.textContent = rateText(rate);
+    applyFinal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
-
   const replay = () => {
     const reduced = prefersReducedMotion();
     const g = ++gen.current;

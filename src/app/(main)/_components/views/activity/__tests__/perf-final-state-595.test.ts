@@ -1,0 +1,63 @@
+// 5.268 #595 v5 qa 결함 — 재생 중 값이 바뀌어도 원장·막대·금액이 최종 상태로 고정되어야 한다(투명 잔존·재카운트업 0).
+// node 환경(DOM 없음)이라 상태 불변식은 순수 계산 + 소스 구조로 고정한다.
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { flowScale, flowStates, ledgerRows } from "@/lib/report/performance-flow";
+import { playedRegistry } from "../perf-motion-kit";
+
+const read = (f: string) => readFileSync(path.resolve(__dirname, f), "utf8");
+
+describe("값 변경 중/후 최종 상태 불변식", () => {
+  const seq = [
+    { cost: 100, profit: 5, interest: 1, net: 4 },
+    { cost: 100, profit: 50, interest: 1, net: 49 },
+    { cost: 100, profit: -8, interest: 0, net: -8 },
+    { cost: 100, profit: 58, interest: 1, net: 57 },
+  ];
+  it("어떤 값 순서로 바뀌어도 4단계 상태는 마지막 값만의 함수(이전 값 잔존 0)", () => {
+    const S = flowScale([57, 0]);
+    const direct = flowStates(seq[3], S, 4);
+    const viaHistory = seq.map((d) => flowStates(d, S, 4)).at(-1)!;
+    expect(viaHistory).toEqual(direct);
+    expect(direct.base.opacity).toBe(1);
+    expect(direct.gain.width).toBeGreaterThan(0);
+    expect(ledgerRows(seq[3], "all")).toHaveLength(4);
+  });
+  it("재생 기록은 값과 무관하게 진입 1회(has)", () => {
+    playedRegistry.reset();
+    expect(playedRegistry.has("perf-summary")).toBe(false);
+    playedRegistry.mark("perf-summary", "a");
+    expect(playedRegistry.has("perf-summary")).toBe(true); // 값이 바뀌어도 다시 카운트업하지 않는다
+  });
+});
+
+describe("재생 중 값 변경 처리(소스 구조)", () => {
+  const sum = read("../performance-summary.tsx");
+  const kit = read("../perf-motion-kit.ts");
+  it("값 변경은 재생 상태(phase)와 무관하게 applyFinal — 재생 취소·막대·원장 행 opacity 1·금액·% 최종값·settled", () => {
+    expect(sum).not.toMatch(/if \(phase !== "done"\) return/);
+    const fn = sum.slice(sum.indexOf("const applyFinal"), sum.indexOf("const [settled"));
+    for (const t of ["gen.current++", "cancel?.()", "setDirect(flowStates(L.d, L.S, 4))", "showRowsDirect(true)", "refs.big.current.textContent = L.heroText", "refs.pill.current.textContent", "setSettled(true)"]) expect(fn).toContain(t);
+    expect(sum).toMatch(/useEffect\(\(\) => \{\s*if \(lastSig\.current === sig\) return;\s*lastSig\.current = sig;\s*applyFinal\(\);/);
+  });
+  it("첫 재생이 값 변경으로 끊기면 재생 끝에서 최신 값으로 고정", () => {
+    expect(sum).toContain("if (g !== gen.current) applyFinal();");
+  });
+  it("카운트업은 세대가 바뀌면 중단(alive 가드)·옛 목표값을 대입하지 않는다", () => {
+    expect(kit).toContain("opt.alive && !opt.alive()");
+    expect(sum).toContain("alive }");
+  });
+  it("usePlayOnce: 값(sig)이 바뀌어도 재생을 취소·재시작하지 않는다(fired·running 보존, 완료 시 done)", () => {
+    expect(kit).toContain("if (fired.current) {");
+    expect(kit).toContain("if (!running.current) setPhase(\"done\")");
+    expect(kit).not.toMatch(/return \(\) => \{ cancelled = true; stop\?\.\(\); \};[\s\S]{0,40}\n\s*\}, \[phase, id, sig\]\);[\s\S]*if \(!cancelled\) setPhase\("done"\)/);
+    expect(kit).toContain("playedRegistry.has(id)");
+  });
+  it("월 결산·5축도 같은 훅 — 5축은 재생 뒤 최신 점수·채움을 다시 대입", () => {
+    const bars = read("../grade-bars.tsx");
+    expect(bars).toContain("latestFill.current");
+    expect(bars).toContain("latest.current.toFixed(1)");
+    expect(read("../trend-card.tsx")).toContain("usePlayOnce(rootRef, \"trend-card\"");
+  });
+});
