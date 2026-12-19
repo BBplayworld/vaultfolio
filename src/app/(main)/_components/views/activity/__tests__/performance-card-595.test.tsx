@@ -176,6 +176,25 @@ describe("투입 대비 성과 카드 B′ (5.269)", () => {
     expect(render(mixed).html).toContain("내 돈 + 빌린 돈 = 넣은 돈, 내 돈 + 평가손익 = 순자산");
   });
 
+  it("% 알약 줄: 알약·`넣은 돈 대비` 같은 줄 items-center, 알약에 자체 세로 여백 없음, 낱말 leading-none(세로 중심 정렬)", () => {
+    const { html } = render(mixed);
+    expect(html).toMatch(/data-testid="perf-pill-row" class="[^"]*items-center/);
+    const pill = html.match(/<div data-testid="perf-hero-pill"[^>]*class="([^"]*)"/)![1];
+    expect(pill).not.toMatch(/(^|\s)mt-/);
+    expect(html).toMatch(/data-testid="perf-pill-denom" class="[^"]*leading-none/);
+  });
+
+  it("5축 펼침: 근거 금액 1문장 12px(axis-fact), 나머지는 12px muted 보조 문단(axis-fact-sub)", () => {
+    const { html } = render(mixed);
+    for (const k of ["growth", "earningQuality", "leverage", "diversification", "habit"]) {
+      const m = html.match(new RegExp(`<p data-testid="axis-fact-${k}" class="([^"]*)">([^<]*)</p>`));
+      if (!m) continue; // 측정불가·잠정이면 기존 문구
+      expect(m[1]).toContain("text-xs");
+      expect(m[2].split(/(?<=요\.)\s/).length).toBe(1); // 한 문장
+    }
+    expect(html).toMatch(/data-testid="axis-fact-sub-\w+" class="[^"]*text-xs[^"]*text-muted-foreground/);
+  });
+
   it("카드가 등급 Hero 위", () => {
     const { html } = render(mixed);
     expect(html.indexOf('data-testid="perf-summary"')).toBeLessThan(html.indexOf("5축 중"));

@@ -237,12 +237,12 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
         </div>
         <span className="sr-only">{`${kicker} ${heroText}원${rate !== null ? `, 넣은 돈 대비 ${rateText(rate)}` : ""}`}</span>
         {rate !== null && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <div data-testid="perf-hero-pill" aria-hidden className={`mt-2 inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-base font-bold leading-none tabular-nums motion-safe:transition-colors motion-safe:duration-500 ${settled ? toneClass(d.net) : "text-muted-foreground"}`} style={tint(12)}>
+          <div data-testid="perf-pill-row" className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div data-testid="perf-hero-pill" aria-hidden className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-base font-bold leading-none tabular-nums motion-safe:transition-colors motion-safe:duration-500 ${settled ? toneClass(d.net) : "text-muted-foreground"}`} style={tint(12)}>
             <i className="text-2xs not-italic leading-none">{d.net > 0 ? "▲" : d.net < 0 ? "▼" : ""}</i>
             <span ref={refs.pill} className="leading-none">{rateText(rate)}</span>
           </div>
-          <span data-testid="perf-pill-denom" className="text-xs text-muted-foreground whitespace-nowrap">넣은 돈 대비</span>
+          <span data-testid="perf-pill-denom" className="text-xs leading-none text-muted-foreground whitespace-nowrap">넣은 돈 대비</span>
           </div>
         )}
         <p className="mt-3 text-sm text-muted-foreground text-pretty break-keep">{fact}</p>

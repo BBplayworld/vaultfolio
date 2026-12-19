@@ -741,7 +741,13 @@ export function AssetReportView() {
                               const lines = divUnknown || axis.pending ? [] : axisFactLines(axis, { fmt: formatPriceByMode, D, P, totalProfit: summary.totalProfit, currencyGain: summary.stockCurrencyGain, totalValue: summary.totalValue });
                               if (axis.key === "earningQuality" && divFailed > 0) return <p className={`${CAPTION} text-pretty break-keep`}>{DIVIDEND_FETCH_FAILED_MESSAGE}</p>;
                               return lines.length > 0
-                                ? <p data-testid={`axis-fact-${axis.key}`} className={`${CAPTION} text-pretty break-keep`}>{lines.join(" ")}</p>
+                                ? (
+                                  <>
+                                    {/* 근거 금액은 1문장(12px), 점수 구간·원천 등 나머지는 아래 12px muted 보조 문단 */}
+                                    <p data-testid={`axis-fact-${axis.key}`} className="text-xs leading-relaxed text-foreground text-pretty break-keep">{lines[0]}</p>
+                                    {lines[1] && <p data-testid={`axis-fact-sub-${axis.key}`} className="text-xs leading-relaxed text-muted-foreground text-pretty break-keep">{lines.slice(1).join(" ")}</p>}
+                                  </>
+                                )
                                 : <p className={`${CAPTION} text-pretty break-keep`}>{axis.reason}</p>;
                             })()}
                             {axis.key === "diversification" && fxLines && (
