@@ -1,0 +1,129 @@
+import { describe, it, expect } from "vitest";
+import { axisFill, flowScale, flowStates, labelIndexes, ledgerRows, monotonePath, niceStep, tickLabel, trendAxis } from "../performance-flow";
+
+const d = { cost: 100_000_000, profit: 12_000_000, interest: 1_000_000, net: 11_000_000 };
+
+describe("흐름 막대 구간 (5.268 v5)", () => {
+  const S = flowScale([12, 20]);
+  it("눈금 폭 S = 100 + max(8, 두 기준 최대 이익률)", () => {
+    expect(S).toBe(120);
+    expect(flowScale([1, 2])).toBe(108);
+    expect(flowScale([-5, Number.NaN])).toBe(108);
+  });
+  it("1단계 넣은 돈만, 2단계 평가손익이 base 끝에서 이어진다", () => {
+    const s1 = flowStates(d, S, 1);
+    expect(s1.base.width).toBeCloseTo((100 / S) * 100);
+    expect(s1.gain.width).toBe(0);
+    const s2 = flowStates(d, S, 2);
+    expect(s2.gain.left).toBeCloseTo(s2.base.width);
+    expect(s2.gain.width).toBeCloseTo((12 / S) * 100);
+  });
+  it("3단계 이자는 평가이익 끝에서 안쪽으로, 4단계 남긴 돈 = 순이익 폭", () => {
+    const s3 = flowStates(d, S, 3);
+    expect(s3.int.opacity).toBe(1);
+    expect(s3.int.left + s3.int.width).toBeCloseTo(s3.gain.left + s3.gain.width);
+    expect(s3.int.width).toBeCloseTo((1 / S) * 100);
+    const s4 = flowStates(d, S, 4);
+    expect(s4.gain.width).toBeCloseTo((11 / S) * 100);
+    expect(s4.int.opacity).toBe(0);
+  });
+  it("이자가 평가이익보다 크면 평가이익까지만", () => {
+    const x = { cost: 100, profit: 2, interest: 5, net: -3 };
+    expect(flowStates(x, 108, 3).int.width).toBeCloseTo((2 / 108) * 100);
+    expect(flowStates(x, 108, 4).loss.width).toBeCloseTo((3 / 108) * 100);
+  });
+  it("손실이면 넣은 돈 막대의 오른쪽 끝이 줄어든다(왼쪽 기준 유지)", () => {
+    const x = { cost: 100, profit: -6, interest: 0, net: -6 };
+    const s2 = flowStates(x, 108, 2);
+    expect(s2.loss.left + s2.loss.width).toBeCloseTo(s2.base.width);
+    expect(s2.gain.width).toBe(0);
+  });
+  it("넣은 돈 0이면 모두 0폭", () => {
+    const s = flowStates({ cost: 0, profit: 0, interest: 0, net: 0 }, 108, 4);
+    expect([s.base.width, s.gain.width, s.loss.width]).toEqual([0, 0, 0]);
+  });
+});
+
+describe("원장 행 (5.268 v5)", () => {
+  it("모든 자산: 넣은 돈 / 평가손익 / 이자 / = 이자 내고 남긴 돈, 합이 맞는다", () => {
+    const r = ledgerRows(d, "all");
+    expect(r.map((x) => x.key)).toEqual(["base", "gain", "int", "net"]);
+    expect(r[1].amount + r[2].amount).toBe(r[3].amount);
+    expect(r[3].label).toBe("= 이자 내고 남긴 돈");
+  });
+  it("이자 0이면 이자 행 없음", () => {
+    expect(ledgerRows({ ...d, interest: 0, net: 12_000_000 }, "all").map((x) => x.key)).toEqual(["base", "gain", "net"]);
+  });
+  it("주식 모드: 넣은 돈 / 평가손익 두 줄", () => {
+    const r = ledgerRows({ cost: 100, profit: 20, interest: 0, net: 20 }, "stock");
+    expect(r.map((x) => [x.key, x.label])).toEqual([["base", "넣은 돈"], ["net", "평가손익"]]);
+  });
+  it("병합(주식만): 넣은 돈 / 평가손익 / = 평가손익", () => {
+    const r = ledgerRows({ cost: 100, profit: 20, interest: 0, net: 20 }, "all", true);
+    expect(r.map((x) => x.key)).toEqual(["base", "gain", "net"]);
+    expect(r[2].label).toBe("= 평가손익");
+  });
+});
+
+describe("월 결산 y축 눈금 (5.268 v5)", () => {
+  it("간격은 범위/5를 1-2-2.5-5-10 단위로 올림", () => {
+    expect(niceStep(10)).toBe(2);
+    expect(niceStep(12)).toBe(2.5);
+    expect(niceStep(20)).toBe(5);
+    expect(niceStep(5)).toBe(1);
+    expect(niceStep(0.5)).toBeCloseTo(0.1);
+    expect(niceStep(100)).toBe(20);
+    expect(niceStep(0)).toBe(1);
+  });
+  it("0%는 항상 눈금에 포함되고 값 범위를 덮는다", () => {
+    for (const vals of [[1, 5, 10], [-5, 5, 10], [-8, -3, -1], [0.2, 0.4, 0.3]]) {
+      const a = trendAxis(vals);
+      expect(a.ticks).toContain(0);
+      expect(a.lo).toBeLessThanOrEqual(Math.min(0, ...vals));
+      expect(a.hi).toBeGreaterThanOrEqual(Math.max(0, ...vals));
+      expect(a.ticks.length).toBeGreaterThanOrEqual(3);
+      expect(a.ticks.length).toBeLessThanOrEqual(8);
+      a.ticks.forEach((t) => { expect(Math.abs(t / a.step - Math.round(t / a.step))).toBeLessThan(1e-6); });
+    }
+  });
+  it("전부 0이어도 깨지지 않는다", () => {
+    const a = trendAxis([0, 0, 0]);
+    expect(a.hi).toBeGreaterThan(a.lo);
+    expect(a.ticks).toContain(0);
+  });
+  it("눈금 글자는 부호·퍼센트", () => {
+    expect(tickLabel(2.5)).toBe("+2.5%");
+    expect(tickLabel(-5)).toBe("−5%");
+    expect(tickLabel(0)).toBe("0%");
+  });
+});
+
+describe("곡선·x축 글자·5축 채움 (5.268 v5)", () => {
+  it("monotonePath: 점 수만큼 C 구간, 단조 구간에서 넘치지 않는다", () => {
+    const xs = [0, 10, 20, 30];
+    const ys = [0, 5, 5, 20];
+    const p = monotonePath(xs, ys);
+    expect(p.startsWith("M0,0")).toBe(true);
+    expect(p.match(/C/g)).toHaveLength(3);
+    const nums = [...p.matchAll(/C([\d.-]+),([\d.-]+) ([\d.-]+),([\d.-]+)/g)];
+    // 평평한 구간(5→5)의 제어점 y는 5로 유지
+    expect(Number(nums[1][2])).toBeCloseTo(5);
+    expect(Number(nums[1][4])).toBeCloseTo(5);
+    expect(monotonePath([1], [2])).toBe("M1,2");
+    expect(monotonePath([], [])).toBe("");
+  });
+  it("labelIndexes: 처음·끝 포함, 최대 5개", () => {
+    expect(labelIndexes(3)).toEqual([0, 1, 2]);
+    const l = labelIndexes(12);
+    expect(l[0]).toBe(0);
+    expect(l[l.length - 1]).toBe(11);
+    expect(l.length).toBeLessThanOrEqual(5);
+    expect(labelIndexes(0)).toEqual([]);
+  });
+  it("axisFill: 점수 ÷ 5, 측정불가 0, 범위 밖은 자른다", () => {
+    expect(axisFill(3.5)).toBeCloseTo(0.7);
+    expect(axisFill(null)).toBe(0);
+    expect(axisFill(7)).toBe(1);
+    expect(axisFill(-1)).toBe(0);
+  });
+});

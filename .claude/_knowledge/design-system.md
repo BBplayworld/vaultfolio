@@ -266,19 +266,19 @@
 - **입력·가져오기 창 공용 셸(5.238, `ModalShell`)**: 머리(제목 + 닫기 X `size-10`) 고정 · 본문만 스크롤 · 푸터 sticky(`h-10` 버튼, 저장 `brand`·취소 `secondary`, 테두리 버튼 0) · 높이 `calc(100dvh-48px)` 이하 · 하단 인셋 `var(--sa-bottom, env(safe-area-inset-bottom))`(측정 훅). 작은 화면·키보드(375×377)에서도 스크롤 없이 저장 버튼이 보여야 한다. FAB 시트도 같은 규칙(머리 고정·본문 스크롤·모바일 X 40px). `dialog.tsx` 기본값은 건드리지 않는다
 - **장식 강조 3색 단색(5.238 #512)**: `--accent-blue/sky/yellow/red` = `MAIN_PALETTE` [0][9][3][1] 동일 값(vitest 동기화). 다크 한정·단색 면만(그라데이션·blur 0): 순자산 Hero 상단 2px 막대, 잠금 링·PIN 점. 빨강은 잠금 화면 한정(금액 화면 0), 베이스·의미색·도넛 조각 diff 0
 
-### 5.2 점 그래픽 패턴 (5.268 #595 — DotBoard · BrailleAxis · DotMeter, 코드 [dot-viz.tsx](../../src/app/(main)/_components/views/activity/dot-viz.tsx))
+### 5.2 성적표 모션 패턴 (5.268 #595 v5 — 코드 `views/activity/performance-summary.tsx`·`trend-card.tsx`·`grade-bars.tsx`·`perf-motion-kit.ts`)
 
-> 결과가 주인공인 점 그래픽. CSS div 점만(라이브러리 0), 정보는 항상 옆 텍스트·`role="img"` `aria-label`이 정본, 점은 `aria-hidden` 장식.
+> 결과가 주인공인 카운트업 + 흐름 막대. Motion(`motion`)은 이 화면 한정·동적 import. 정보는 항상 텍스트·`role="img"` `aria-label`이 정본, 장식은 `aria-hidden`. 이익 `ASSET_THEME.profit`·손실 `ASSET_THEME.loss`, 주황 0, 5축 막대 채움 `MAIN_PALETTE[0]` 단색.
 
-- **DotBoard** — 25열 격자. 넣은 돈 점은 작고 흐리게(칸 40%·`bg-foreground/20`·행 12px), 결과 점은 크고 전 명도(칸 85%·`bg-current`·행 13px, 이익 `ASSET_THEME.profit`·손실 `ASSET_THEME.loss`), 이자 점은 작은 점(34%·`/12`). 손실은 채운 점이 아니라 **빈 원**(테두리 1.8px)이 넣은 돈 점 끝을 교체한다(판 크기 불변). 색 없이도 큰 점/빈 원/작은 점으로 구분.
-- **눈금 k** — 점 1개 = 넣은 돈의 k%, k ∈ {1, 2, 5}: 결과 점이 100개 이하가 되는 가장 작은 값. 라벨 줄이 `넣은 돈 N점 · 1점 = k%`를 항상 말한다. 반올림 round, 0이 아니면 최소 1점, 0%는 점 없음·무채색.
-- **BrailleAxis** — 12열(1열 = 1개월)·점 8px(꺼진 위치 `scale-[.45]` 흐린 점)·행 피치 11px. 0% 기준선(`bg-foreground/35` 1px) 위 이익(빨강)·아래 손실(파랑). 절대 눈금 d ∈ {0.5,1,2,5,10,20,50,100}%p 중 위+아래 행 ≤ 6인 가장 작은 값(`점 1개 = d%p` 표시). 값이 없는 달은 흐린 빈 열, 유효 월 3개 미만이면 섹션 전체 숨김.
-- **DotMeter** — 점 10개, 켜진 점 `bg-foreground/88`·꺼진 `/14`·잠정 켜진 점 `/45`. 손익색·주황 사용 0(등급은 손익이 아님). 390 이하 점 8px, 400 이하는 라벨·점수 윗줄 + 점 아랫줄.
-- **모션** — 켜진 점만 `motion-safe:animate-in fade-in zoom-in-50 duration-300`, `animation-delay = min(순번,40)×22ms`. 입력 값이 바뀐 때만 재생(재마운트·탭 왕복·접힘 토글에서는 정적), reduced-motion 정적, `transition: all` 금지.
+- **투입 대비 성과(`PerformanceSummary`)** — 모드 탭(모든 자산·주식, 주식 없음/주식만 보유는 탭 없음) → 영웅 숫자(카운트업 1.1s, tabular-nums, 자릿수 롤링 0) + 28px % 알약 → 사실 문장 → 흐름 막대(32px 트랙: 넣은 돈 → 평가손익 → 이자(빗금) → 남긴 돈, 두 기준 공용 눈금 S = 100 + max(8, 최대 이익률)) → 원장 행(탭하면 그 단계까지 재생) → `흐름 다시 보기`. 손실은 넣은 돈 막대의 오른쪽 끝이 줄어든다.
+- **월 결산 추이(`TrendCard`)** — 큰 금액 + % 알약 + 월, SVG 선(단조 곡선, `pathLength=1` 그려지기)·y축 % 눈금(범위/5 → 1-2-2.5-5 올림)·0% 점선·위 빨강/아래 파랑 영역. 달을 누르면 그 달이 **고정**(끌면 따라가고 떼도 유지, 마우스는 올리면 미리 보기). 월 금액 = breakdown 합 − cost.total.
+- **5축(`AxisBar`·`AxisScore`·`TierEntrance`)** — 10px 트랙 + 20·40·60·80% 눈금, 막대 `scaleX(점수/5)`, 줄마다 0.09s 지연, 점수 카운트업, 등급 scale .92→1. 측정불가 = 점선 트랙 + 글자.
+- **스프링** — 등장 `visualDuration .45 / bounce .1`, 막대 조각 `.65/.12`, 변환 `.6/.14`, 5축 `.8/.15`, 등급 `.45/.3`. 값 카운트업 ease `[.16,1,.3,1]`.
+- **재생 규칙** — 화면에 들어올 때(`inView`) 1회. 같은 값 재마운트·탭 복귀·접힘 토글에서 다시 재생하지 않는다(모듈 메모리 `playedRegistry`, 저장 키 0, qa D1). 막대·알약·원장 등 명령형 값은 React가 다시 쓰지 않는다. reduced-motion = duration 0·카운트업 없음. 연타는 세대 카운터로 이전 재생을 취소.
 
 ## 6. 모션 · 인터랙션 폴리시 (UI 디테일 폴리시 체크리스트)
 
-> framer-motion 미사용 → **CSS 전환 + `tw-animate-css`**, **`motion-safe`로 reduced-motion 대응**.
+> **Motion(`motion` 패키지)은 자산 성적표 화면에 한해 허용(대표 승인 2026-12-19)** — 동적 import(성적표가 그려질 때만 번들 로드)·reduced-motion이면 duration 0·카운트업 없이 최종값. 그 외 화면은 **CSS 전환 + `tw-animate-css`**, **`motion-safe`로 reduced-motion 대응**.
 > 정적 사전 페인트 조각은 서버/클라 공용 조각을 재사용하고 ENTER는 생략한다(`welcome-intro.tsx`, #4.61) — 조각→본 화면 교체 시 같은 위치·불투명 1.0, 아래 새로 붙는 요소만 ENTER.
 
 - **`transition: all` 금지** → `transition-[color,box-shadow,transform]` 등 **변하는 속성만 명시**(레이아웃 thrash 방지).

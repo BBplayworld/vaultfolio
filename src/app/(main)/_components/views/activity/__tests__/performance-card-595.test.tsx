@@ -1,4 +1,4 @@
-// 5.268 #595 — 투입 대비 성과 카드(A′): 점 판·주식 띠·점자 추이·접힘 값 대조. 계산 불변(요약·computeStockTotals 값 그대로).
+// 5.268 #595 — 투입 대비 성과 카드(v5): 요약(카운트업·흐름 막대·원장)·월 결산 추이·5축 막대·접힘 값 대조. 계산 불변(요약·computeStockTotals 값 그대로).
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
@@ -40,9 +40,7 @@ vi.mock("../performance-hub", () => ({ useDividendAnnualTotals: () => ({ isLoadi
 
 import { AssetReportView } from "../asset-report-view";
 import { splitCauseLabel } from "../change-hero";
-import { DotBoard, dotMotion } from "../dot-viz";
 import { computeStockTotals } from "../../detail/asset-detail-tabs";
-import { chooseDotStep, dotCount } from "@/lib/report/performance-dots";
 import { formatPriceByMode } from "@/lib/number-utils";
 import { kstTodayString } from "@/lib/asset/import-inherit";
 import type { Stock } from "@/types/asset";
@@ -68,91 +66,81 @@ const prevMonths = (n: number) => {
   return Array.from({ length: n }, (_, i) => { const t = y * 12 + (m - 1) - (i + 1); return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`; });
 };
 
-describe("투입 대비 성과 카드 A′ (5.268)", () => {
+describe("투입 대비 성과 카드 v5 (5.268)", () => {
   const mixed = { stocks: [stock(1000, 50_000, 60_000)], cash: 40_000_000, debt: 20_000_000, profit: 12_000_000 }; // 주식 +10M(+20%), 모든 자산 평가손익 +12M(비주식 +2M), 이자 1M
 
-  it("모든 자산 판 점 수 = 요약 값에서 파생(남긴 돈 11M/90M≈12.2% → 12점, 이자 1점, 넣은 돈 100점)", () => {
+  it("영웅 숫자 = 요약에서 파생(평가손익 12M − 연간 이자 1M = 11M), 퍼센트 알약, 탭 2개", () => {
     const { html } = render(mixed);
-    expect(attr(html, "data-k", "report-board-all")).toBe(1);
-    expect(attr(html, "data-base", "report-board-all")).toBe(100);
-    expect(attr(html, "data-lit", "report-board-all")).toBe(12);
-    expect(attr(html, "data-off", "report-board-all")).toBe(1);
-    expect(attr(html, "data-ring", "report-board-all")).toBe(0);
-    expect(html).toContain("넣은 돈 100점 · 1점 = 1%");
-    expect(html).toContain("+12점");
-    expect(html).toContain("이자 −1점");
+    expect(attr(html, "data-value", "perf-hero")).toBe(11_000_000);
     expect(html).toContain("이자 내고 남긴 돈");
+    expect(html).toMatch(/data-testid="perf-hero-pill"[^>]*>[\s\S]*?\+12\.2%/);
+    expect(html).toContain('data-testid="perf-mode-all"');
+    expect(html).toContain('data-testid="perf-mode-stock"');
+    expect(html).toContain('data-testid="perf-flow-track"');
+    expect(html).toContain("흐름 다시 보기");
   });
 
-  it("주식 띠 = computeStockTotals(KRW) 값 — 금액·%·점 수·넣은 돈, 정의 줄, 같은 k", () => {
-    const { html, st } = render(mixed);
-    const k = chooseDotStep([(12_000_000 / 90_000_000) * 100, st.totalProfitRate]).k;
-    expect(attr(html, "data-k", "report-band-stock")).toBe(k);
-    expect(attr(html, "data-lit", "report-band-stock")).toBe(dotCount(st.totalProfitRate, k));
-    expect(html).toContain(`+${formatPriceByMode(Math.round(st.totalProfit))}`);
-    expect(html).toContain(`넣은 돈 <span class="whitespace-nowrap">${formatPriceByMode(Math.round(st.totalCost))}</span>`);
-    expect(html).toContain("산 값 대비 · 판 종목·배당 제외");
-    expect(html).toContain("지금 가진 종목");
-    expect(html).not.toContain("넣은 현금");
-    // 주식 평가손익 숫자는 카드 안에서 1번
-    const stockStr = `+${formatPriceByMode(Math.round(st.totalProfit))}`;
-    expect(html.split(stockStr).length - 1).toBe(1);
+  it("원장 행: 넣은 돈 · 평가손익 · 이자 · 남긴 돈, 부호 합이 맞는다", () => {
+    const { html } = render(mixed);
+    const v = (k: string) => attr(html, "data-value", `perf-ledger-row-${k}`);
+    expect(v("base")).toBe(90_000_000);
+    expect(v("gain")).toBe(12_000_000);
+    expect(v("int")).toBe(-1_000_000);
+    expect(v("net")).toBe(11_000_000);
+    expect(v("gain") + v("int")).toBe(v("net"));
   });
 
-  it("환차 줄은 stockCurrencyGain ≠ 0일 때만", () => {
-    expect(render({ ...mixed, fxGain: 0 }).html).not.toContain("해외는 환율 변동 포함");
-    expect(render({ ...mixed, fxGain: 123_456 }).html).toContain("해외는 환율 변동 포함");
+  it("이자 0이면 이자 행 없음", () => {
+    const html = render({ stocks: [stock(1000, 50_000, 60_000)], cash: 40_000_000, profit: 12_000_000 }).html;
+    expect(html).not.toContain('data-testid="perf-ledger-row-int"');
   });
 
-  it("주식만 보유(값 같음): 한 판으로 병합, 주식 띠·접힘 없음, 주식 평가손익 1번", () => {
+  it("주식만 보유(값 같음): 탭 없이 한 줄(`모든 자산 · 주식`), 정의 줄, 평가손익 행", () => {
     const { html, st } = render({ stocks: [stock(1000, 50_000, 60_000)] });
     expect(html).toContain("모든 자산 · 주식");
     expect(html).toContain("(지금 가진 종목)");
-    expect(html).not.toContain('data-testid="report-summary-stock"');
-    expect(html).not.toContain('data-testid="report-band-stock"');
+    expect(html).not.toContain('data-testid="perf-mode-stock"');
     expect(html).toContain("지금 가진 종목의 산 값 대비 · 판 종목·배당 제외");
-    expect(html.split(`+${formatPriceByMode(Math.round(st.totalProfit))}`).length - 1).toBe(1);
+    expect(html).toContain("= 평가손익");
+    expect(attr(html, "data-value", "perf-hero")).toBe(Math.round(st.totalProfit));
   });
 
-  it("주식 없음·상장폐지만: 주식 띠 없음", () => {
-    expect(render({ cash: 10_000_000 }).html).not.toContain('data-testid="report-summary-stock"');
+  it("주식 없음·상장폐지만: 탭 없음", () => {
+    expect(render({ cash: 10_000_000 }).html).not.toContain('data-testid="perf-mode-stock"');
     const delisted = { ...stock(10, 100, 0), inactiveStatus: "delisted" } as Stock;
-    expect(render({ stocks: [delisted], cash: 10_000_000 }).html).not.toContain('data-testid="report-summary-stock"');
+    expect(render({ stocks: [delisted], cash: 10_000_000 }).html).not.toContain('data-testid="perf-mode-stock"');
   });
 
-  it("손실: 빈 원이 넣은 돈 점 끝을 교체, 결과 점 0, 라벨 −N점", () => {
-    const { html } = render({ stocks: [stock(1000, 50_000, 45_000)], cash: 40_000_000 }); // −5M/90M ≈ −5.6%
-    expect(attr(html, "data-ring", "report-board-all")).toBe(6);
-    expect(attr(html, "data-lit", "report-board-all")).toBe(0);
-    expect(attr(html, "data-base", "report-board-all")).toBe(100);
-    expect(html).toContain("−6점");
-    expect(html).toContain("이자를 빼면 넣은 돈보다 줄었어요".slice(0, 0) + "넣은 돈보다 줄었어요");
+  it("주식 줄 입력 = computeStockTotals(KRW) 값(소스 연결)·환차 줄은 환차 ≠ 0일 때만 전달", () => {
+    const src = readFileSync(path.resolve(__dirname, "../asset-report-view.tsx"), "utf8");
+    expect(src).toContain("{ cost: stockTotals.totalCost, profit: stockTotals.totalProfit, interest: 0, net: stockTotals.totalProfit }");
+    expect(src).toContain("fxNote={Math.round(summary.stockCurrencyGain) !== 0}");
+    expect(src).toContain("factStock={conclusionText(stockTotals.totalProfit, stockTotals.totalProfitRate, 0)}");
+    expect(readFileSync(path.resolve(__dirname, "../performance-summary.tsx"), "utf8")).toContain("해외는 환율 변동 포함");
   });
 
-  it("+100% 초과: k=2·5로 전환, 넣은 돈 50점·20점", () => {
-    const k2 = render({ stocks: [stock(100, 10_000, 25_000)] }).html; // +150%
-    expect(attr(k2, "data-k", "report-board-all")).toBe(2);
-    expect(attr(k2, "data-base", "report-board-all")).toBe(50);
-    expect(k2).toContain("1점 = 2%");
-    const k5 = render({ stocks: [stock(100, 10_000, 50_000)] }).html; // +400%
-    expect(attr(k5, "data-k", "report-board-all")).toBe(5);
-    expect(attr(k5, "data-base", "report-board-all")).toBe(20);
+  it("결론 문장 + 정보 힌트, 카드가 등급 Hero 위", () => {
+    const { html } = render(mixed);
+    expect(html).toContain("이자");
+    expect(html.indexOf('data-testid="perf-summary"')).toBeLessThan(html.indexOf("5축 중"));
   });
 
-  it("점자 추이: 확정월 유효 3개 이상일 때만, 이번 달 제외, 값 = (평가 − cost.total) ÷ cost.total", () => {
+  it("월 결산 추이: 확정월 유효 3개 이상일 때만, 이번 달 제외, 고정 선택 판독값 = breakdown 합 − cost.total", () => {
     const [m1, m2, m3] = prevMonths(3);
     const none = render({ ...mixed, monthly: [ms(m1, 110, 100), ms(m2, 105, 100)] }).html;
     expect(none).not.toContain('data-testid="report-trend"');
-    expect(none).not.toContain("월 결산 · 모든 자산 평가손익률");
     const cur = kstTodayString().substring(0, 7);
     const html = render({ ...mixed, monthly: [ms(m1, 110, 100), ms(m2, 105, 100), ms(m3, 95, 100), ms(cur, 300, 100)] }).html;
     expect(html).toContain('data-testid="report-trend"');
     expect(attr(html, "data-months", "report-trend")).toBe(3);
-    expect(html).toContain("월 결산 · 모든 자산 평가손익률(이자 전)");
-    expect(html).toMatch(/점 1개 = [\d.]+%p/);
-    expect(html.match(/data-testid="report-trend-col"/g)).toHaveLength(12);
-    const vals = [...html.matchAll(/data-testid="report-trend-col" data-month="[\d-]+" data-value="(-?[\d.]+)"/g)].map((x) => Number(x[1])).sort((a, b) => a - b);
-    expect(vals).toEqual([-5, 5, 10]); // 이번 달(+200%)은 점도 값도 없다
+    expect(html).toContain('data-testid="trend-chart"');
+    // 처음 선택 = 가장 최근 확정월(m1: +10 / +10%)
+    expect(attr(html, "data-value", "trend-readout-amount")).toBe(10);
+    expect(Number(/data-testid="trend-readout-rate" data-value="(-?[\d.]+)"/.exec(html)?.[1])).toBe(10);
+    expect(html).toContain("달을 누르면 그 달 금액이 고정돼요");
+    expect(html).toMatch(/aria-label="월 결산 모든 자산 평가손익률\(이자 전\)/);
+    // 이번 달(+200%)은 y축·선에 영향 없음
+    expect(html).not.toContain("+200%");
   });
 
   it("추이: breakdown·cost 없는 달·cost ≤ 0은 건너뛴다", () => {
@@ -172,37 +160,35 @@ describe("투입 대비 성과 카드 A′ (5.268)", () => {
     expect(html).toContain("평가손익은 산 뒤 누적, 연간 이자는 1년 기준이에요");
     const nodebt = render({ stocks: [stock(1000, 50_000, 60_000)], cash: 40_000_000, profit: 12_000_000 }).html;
     expect(nodebt).not.toContain("모든 자산, 어떻게 나왔나");
-    expect(nodebt).not.toContain("이자 −");
-    expect(nodebt).not.toContain("이자를");
   });
 
-  it("5축 점 미터: 켜진 점 수 = 점수 × 2, 5줄", () => {
+  it("5축 막대: 5줄, 막대 채움 = 점수 ÷ 5, 등급 요약 testid", () => {
     const { html } = render(mixed);
-    const dots = [...html.matchAll(/data-testid="report-grade-axis-(\w+)" data-dots="(\d+)"/g)];
-    expect(dots).toHaveLength(5);
-    for (const d of dots) expect(Number(d[2])).toBeLessThanOrEqual(10);
+    const bars = [...html.matchAll(/data-testid="grade-bar-(\d)"(?: data-fill="([\d.]+)")?/g)];
+    expect(bars.map((b) => b[1])).toEqual(["0", "1", "2", "3", "4"]);
+    for (const b of bars) if (b[2] !== undefined) expect(Number(b[2])).toBeLessThanOrEqual(1);
+    expect(html).toContain('data-testid="grade-tier"');
   });
 
-  it("접근성: 판·띠·추이·점 미터는 role=img + aria-label, 개별 점은 aria-hidden", () => {
+  it("접근성: 추이·5축 막대는 role=img + aria-label, 영웅 값은 sr-only 문장", () => {
     const [m1, m2, m3] = prevMonths(3);
     const { html } = render({ ...mixed, monthly: [ms(m1, 110, 100), ms(m2, 105, 100), ms(m3, 95, 100)] });
-    for (const id of ["report-board-all", "report-band-stock", "report-trend"]) expect(html).toMatch(new RegExp(`role="img" aria-label="[^"]+" data-testid="${id}"`));
-    expect(html).toMatch(/aria-label="모든 자산 이자 낸 뒤 남긴 돈 넣은 돈의 \+12\.2%\. 점 1개는 넣은 돈의 1%이고 남긴 돈 12점, 이자 1점이에요\./);
-    expect(html).toMatch(/aria-label="월 결산 모든 자산 평가손익률\(이자 전\)/);
+    expect(html).toMatch(/role="img" aria-label="월 결산/);
+    expect(html).toMatch(/role="img" aria-label="[^"]*점 \/ 5점/);
+    expect(html).toMatch(/<span class="sr-only">이자 내고 남긴 돈 \+11,000,000원, \+12\.2%<\/span>/);
   });
 
-  it("카드가 등급 Hero 위, 세그먼트 첫 칸은 자산 성적표, ui 금지어(왜·원인)·넣은 현금 없음", () => {
-    const { html } = render(mixed);
-    expect(html.indexOf('data-testid="report-summary"')).toBeLessThan(html.indexOf("5축 중"));
+  it("ui 금지어(왜·원인)·넣은 현금 없음", () => {
     const src = readFileSync(path.resolve(__dirname, "../asset-report-view.tsx"), "utf8");
-    const card = src.slice(src.indexOf("report-summary-all"), src.indexOf("5축 측정"));
+    const card = src.slice(src.indexOf('data-testid="report-summary"'), src.indexOf("월 결산 추이(5.268"));
     expect(card).not.toMatch(/넣은 현금|>왜|원인/);
   });
 
-  it("저장·서버 접근 0 — 새 파일에 storage·fetch 없음", () => {
-    for (const f of ["../dot-viz.tsx", "../../../../../../lib/report/performance-dots.ts"]) {
+  it("저장·서버 접근 0 — 새 파일에 storage·fetch·track 없음", () => {
+    const files = ["../perf-motion-kit.ts", "../performance-summary.tsx", "../trend-card.tsx", "../grade-bars.tsx", "../../../../../../lib/report/performance-dots.ts", "../../../../../../lib/report/performance-flow.ts"];
+    for (const f of files) {
       const src = readFileSync(path.resolve(__dirname, f), "utf8");
-      expect(src).not.toMatch(/localStorage|sessionStorage|fetch\(|track\(/);
+      expect(src, f).not.toMatch(/localStorage|sessionStorage|fetch\(|track\(/);
     }
   });
 });
@@ -225,26 +211,28 @@ describe("splitCauseLabel keep-tail `남긴 돈`(5.268) — 기존 월 결산 �
   });
 });
 
-describe("점 점등 재생 조건(5.268 qa D1) — 같은 값 재마운트 0, 값 변경 시 재생", () => {
-  const dots = { k: 1, base: 100, lit: 5, off: 1, ring: 0 };
-  const board = (lit = 5) => renderToStaticMarkup(<DotBoard id="t-board" dots={{ ...dots, lit }} tone="profit" ariaLabel="x" legend={null} />);
-  const motionCount = (html: string) => (html.match(/animate-in/g) ?? []).length;
-  it("첫 마운트는 켜진 점에 모션, 재생 기록 뒤 같은 값 재마운트는 모션 클래스 0", () => {
-    dotMotion.reset();
-    expect(motionCount(board())).toBe(6); // 남긴 돈 5 + 이자 1
-    dotMotion.markPlayed("t-board", "1|100|5|1|0"); // 첫 마운트의 effect가 하는 일
-    expect(motionCount(board())).toBe(0);
+describe("모션 재생 조건(5.268 qa D1) — 같은 값 재마운트·접힘 토글에 재생 0", () => {
+  const kit = readFileSync(path.resolve(__dirname, "../perf-motion-kit.ts"), "utf8");
+  it("재생 기록(모듈 메모리): 같은 id·값이면 재생 완료로 본다, 값이 바뀌면 다시", async () => {
+    const { playedRegistry } = await import("../perf-motion-kit");
+    playedRegistry.reset();
+    expect(playedRegistry.isPlayed("a", "1")).toBe(false);
+    playedRegistry.mark("a", "1");
+    expect(playedRegistry.isPlayed("a", "1")).toBe(true);
+    expect(playedRegistry.isPlayed("a", "2")).toBe(false);
   });
-  it("값이 바뀌면 다시 재생", () => {
-    dotMotion.reset();
-    dotMotion.markPlayed("t-board", "1|100|5|1|0");
-    expect(motionCount(board(7))).toBe(8);
+  it("motion은 동적 import만(정적 import 없음), inView 1회, reduced-motion이면 duration 0·카운트업 없음", () => {
+    expect(kit).toContain('import("motion")');
+    expect(kit).not.toMatch(/^import .* from "motion"/m);
+    expect(kit).toContain("inView");
+    expect(kit).toContain("prefers-reduced-motion");
+    expect(kit).toContain("{ duration: 0 }");
+    expect(kit).toContain("if (opt.reduced)");
   });
-  it("모션 클래스는 재생 중에만 붙는다(소스: 항상 붙어 있으면 숨김→보임에서 CSS 애니메이션이 다시 시작)", () => {
-    const src = readFileSync(path.resolve(__dirname, "../dot-viz.tsx"), "utf8");
-    expect(src).toContain('kind === "base" || !animate ? "" : LIT_MOTION');
-    expect(src).toContain("animate ? LIT_MOTION");
-    expect(src).toMatch(/setTimeout\([\s\S]{0,120}animate: false/); // 재생이 끝나면 모션 클래스를 뗀다
+  it("화면 컴포넌트에 CSS 진입 클래스(animate-in)를 두지 않는다(display 전환마다 재시작)", () => {
+    for (const f of ["../performance-summary.tsx", "../trend-card.tsx", "../grade-bars.tsx"]) {
+      expect(readFileSync(path.resolve(__dirname, f), "utf8"), f).not.toContain("animate-in");
+    }
   });
   it("접힘 A 행은 진입 모션 없음(still), 접힘 B 넣은 돈 금액은 nowrap, 접힘 A 본문은 카드 폭(서브박스 밖)", () => {
     const src = readFileSync(path.resolve(__dirname, "../asset-report-view.tsx"), "utf8");

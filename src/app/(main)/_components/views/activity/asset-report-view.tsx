@@ -24,8 +24,10 @@ import { InfoHint } from "../../layout/ui/info-hint";
 import { computeBreakdown } from "@/lib/xray/stock-xray";
 import { computeStockTotals, groupStocksByTicker, mergeStockGroup } from "../detail/asset-detail-tabs";
 import { CauseBarRows, type CauseBarRow } from "./change-hero";
-import { BrailleAxis, DotBand, DotBoard, DotCountText, DotMeter, type DotTone } from "./dot-viz";
-import { boardDots, chooseDotStep, dotCount, monthlyProfitTrend, TREND_MIN_MONTHS, validTrendCount } from "@/lib/report/performance-dots";
+import { PerformanceSummary } from "./performance-summary";
+import { TrendCard } from "./trend-card";
+import { AxisBar, AxisScore, TierEntrance } from "./grade-bars";
+import { monthlyProfitTrend, TREND_MIN_MONTHS, validTrendCount } from "@/lib/report/performance-dots";
 import { useAssetNavigation } from "../../layout/navigation/navigation-context";
 import { PromptPreviewDialog } from "../../layout/ui/prompt-preview-dialog";
 import { track } from "@/lib/analytics/ga";
@@ -244,23 +246,11 @@ export function AssetReportView() {
   const debtNetRate = debt > 0 ? (debtNet / debt) * 100 : null;
   const debtRatioOfCost = summary.totalCost > 0 ? (debt / summary.totalCost) * 100 : 0;
 
-  // ── 점 그래픽 입력(5.268 #595) — 값은 위 요약·computeStockTotals(KRW 고정, 상세 › 주식 `전체` 헤더와 같은 값)를 그대로 쓴다 ──
+  // ── 투입 대비 성과 입력(5.268 #595 v5) — 값은 위 요약·computeStockTotals(KRW 고정, 상세 › 주식 `전체` 헤더와 같은 값)를 그대로 쓴다 ──
   const stockTotals = computeStockTotals(assetData.stocks, exchangeRates);
   const hasStockLine = stockTotals.totalCost > 0;
   // 주식만 보유(값 같음): 두 줄이 같은 숫자라 한 줄로 합친다 — 비주식 자산 0·이자 0·환차 0
   const stockOnly = hasStockLine && Math.abs(summary.totalCost - stockTotals.totalCost) < 1 && Math.abs(allNet - stockTotals.totalProfit) < 1;
-  const profitPct = summary.totalCost > 0 ? (summary.totalProfit / summary.totalCost) * 100 : 0;
-  const interestPct = summary.totalCost > 0 ? (report.annualInterest / summary.totalCost) * 100 : 0;
-  const dotStep = chooseDotStep([profitPct, hasStockLine && !stockOnly ? stockTotals.totalProfitRate : 0]);
-  const boardDotsAll = boardDots(allNetRate, profitPct, interestPct, dotStep.k);
-  const allSign: 1 | -1 | 0 = zeroSafe(allNetRate ?? 0, 1) > 0 ? 1 : zeroSafe(allNetRate ?? 0, 1) < 0 ? -1 : 0;
-  const allTone: DotTone = allSign > 0 ? "profit" : allSign < 0 ? "loss" : "zero";
-  const allNetDots = allSign < 0 ? boardDotsAll.ring : boardDotsAll.lit;
-  const boardAria = `${stockOnly ? "모든 자산 · 주식 평가손익" : "모든 자산 이자 낸 뒤 남긴 돈"} 넣은 돈의 ${allNetRate === null ? "0" : `${signPrefix(allNetRate, 1)}${zeroSafe(allNetRate, 1).toFixed(1)}`}%. 점 1개는 넣은 돈의 ${dotStep.k}%이고 ${allSign < 0 ? `손실 ${boardDotsAll.ring}점` : `남긴 돈 ${boardDotsAll.lit}점`}${boardDotsAll.off > 0 ? `, 이자 ${boardDotsAll.off}점` : ""}이에요.`;
-  const stockSign: 1 | -1 | 0 = zeroSafe(stockTotals.totalProfitRate, 1) > 0 ? 1 : zeroSafe(stockTotals.totalProfitRate, 1) < 0 ? -1 : 0;
-  const stockTone: DotTone = stockSign > 0 ? "profit" : stockSign < 0 ? "loss" : "zero";
-  const stockDots = dotCount(stockTotals.totalProfitRate, dotStep.k);
-  const stockAria = `주식 지금 가진 종목 평가손익 산 값의 ${signPrefix(stockTotals.totalProfitRate, 1)}${zeroSafe(stockTotals.totalProfitRate, 1).toFixed(1)}%. 점 1개는 넣은 돈의 ${dotStep.k}%이고 ${stockSign < 0 ? "손실" : "결과"} ${stockDots}점이에요.`;
   // 접힘 A 3행 — 평가손익 − 연간 이자 = 이자 내고 남긴 돈. 이자 행은 평가손익과 남긴 돈의 차이로 만들어 반올림해도 세 행이 맞는다
   const howNet = Math.round(allNet);
   const howProfit = Math.round(summary.totalProfit);
@@ -484,74 +474,23 @@ export function AssetReportView() {
               </div>
             )}
 
-            {/* ── 투입 대비 성과 — 결과 점이 주인공(5.268 #595): 모든 자산 도트 판 → 월 결산 점자 추이 → 주식 결과 점 띠 → 접힘 2개 ── */}
+            {/* ── 투입 대비 성과(5.268 #595 v5): 요약(카운트업·흐름 막대·원장) → 접힘 2개. 월 결산 추이는 아래 별도 카드 ── */}
             <div className={SECTION} data-testid="report-summary">
               <SectionHeader icon={Wallet} title="투입 대비 성과">
                 <InfoHint summary="모든 자산은 이자를 낸 뒤 남긴 돈, 주식은 지금 가진 종목의 평가손익이에요.">
                   <p className="text-pretty break-keep">모든 자산은 대출 이자를 낸 뒤 남긴 돈이고, 주식은 지금 가진 종목의 평가손익이에요.</p>
-                  <p className="text-pretty break-keep">점 하나는 넣은 돈의 일정 비율이에요. 아래 추이는 월 결산에 기록된 달만 그려요.</p>
+                  <p className="text-pretty break-keep">막대는 넣은 돈을 기준으로 얼마를 더했는지 보여줘요. 아래 추이는 월 결산에 기록된 달만 그려요.</p>
                 </InfoHint>
               </SectionHeader>
 
-              <div data-testid="report-summary-all" className="space-y-1.5">
-                <div>
-                  <p className="text-sm font-semibold text-foreground break-keep">
-                    <span className="whitespace-nowrap">{stockOnly ? "모든 자산 · 주식" : "모든 자산"}</span>
-                    {stockOnly && <>{" "}<span className="whitespace-nowrap font-normal text-muted-foreground">(지금 가진 종목)</span></>}
-                    <span className="text-2xs font-normal text-muted-foreground"> · {stockOnly ? "평가손익" : "이자 내고 남긴 돈"}</span>
-                  </p>
-                  <p className="flex flex-wrap items-baseline gap-x-2">
-                    <Signed value={Math.round(allNet)} className="text-xl md:text-2xl font-bold whitespace-nowrap" />
-                    {allNetRate !== null && (
-                      <span className={`text-base font-bold tabular-nums ${getProfitLossColor(zeroSafe(allNetRate, 1))}`}>
-                        ({signPrefix(allNetRate, 1)}{zeroSafe(allNetRate, 1).toFixed(1)}%)
-                      </span>
-                    )}
-                  </p>
-                </div>
-                <DotBoard
-                  id="all"
-                  dots={boardDotsAll}
-                  tone={allTone}
-                  ariaLabel={boardAria}
-                  legend={(
-                    <div data-testid="report-board-legend" className="my-1 flex items-center gap-2 text-2xs text-muted-foreground tabular-nums">
-                      <span className="whitespace-nowrap">넣은 돈 {boardDotsAll.base}점 · 1점 = {dotStep.k}%</span>
-                      <span aria-hidden className="min-w-2 flex-1 border-t border-dashed border-foreground/20" />
-                      <DotCountText count={allNetDots} sign={allSign} />
-                      {boardDotsAll.off > 0 && <span className="whitespace-nowrap">이자 −{boardDotsAll.off}점</span>}
-                    </div>
-                  )}
-                />
-                <p className="text-2xs text-muted-foreground tabular-nums">넣은 돈 <span className="whitespace-nowrap">{formatPriceByMode(Math.round(summary.totalCost))} = 100%</span></p>
-                {stockOnly && <p className="text-2xs text-muted-foreground text-pretty break-keep">지금 가진 종목의 산 값 대비 · 판 종목·배당 제외</p>}
-                <p className="text-2xs text-muted-foreground text-pretty break-keep">{conclusionText(allNet, allNetRate, report.annualInterest)}</p>
-                {dotStep.over && <p className="text-2xs text-muted-foreground">점은 +500%까지만 그려요</p>}
-              </div>
-
-              <BrailleAxis id="trend" months={trendMonths} />
-
-              {hasStockLine && !stockOnly && (
-                <div data-testid="report-summary-stock" className={`space-y-1.5${trendShown ? "" : " border-t border-border/40 pt-3"}`}>
-                  <p className="text-sm font-semibold text-foreground break-keep">
-                    <span className="whitespace-nowrap">주식 ·</span> <span className="whitespace-nowrap">지금 가진 종목</span>
-                    <span className="text-2xs font-normal text-muted-foreground"> · 평가손익</span>
-                  </p>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="flex flex-wrap items-baseline gap-x-2">
-                      <Signed value={Math.round(stockTotals.totalProfit)} className="text-lg font-bold whitespace-nowrap" />
-                      <span className={`text-sm font-bold tabular-nums ${getProfitLossColor(zeroSafe(stockTotals.totalProfitRate, 1))}`}>
-                        ({signPrefix(stockTotals.totalProfitRate, 1)}{zeroSafe(stockTotals.totalProfitRate, 1).toFixed(1)}%)
-                      </span>
-                    </p>
-                    <DotCountText count={stockDots} sign={stockSign} />
-                  </div>
-                  <DotBand id="stock" count={stockDots} k={dotStep.k} tone={stockTone} loss={stockSign < 0} ariaLabel={stockAria} />
-                  <p className="text-2xs text-muted-foreground tabular-nums">넣은 돈 <span className="whitespace-nowrap">{formatPriceByMode(Math.round(stockTotals.totalCost))}</span></p>
-                  <p className="text-2xs text-muted-foreground text-pretty break-keep">산 값 대비 · 판 종목·배당 제외</p>
-                  {Math.round(summary.stockCurrencyGain) !== 0 && <p className="text-2xs text-muted-foreground text-pretty break-keep">해외는 환율 변동 포함</p>}
-                </div>
-              )}
+              <PerformanceSummary
+                all={{ cost: summary.totalCost, profit: summary.totalProfit, interest: report.annualInterest, net: allNet }}
+                stock={hasStockLine && !stockOnly ? { cost: stockTotals.totalCost, profit: stockTotals.totalProfit, interest: 0, net: stockTotals.totalProfit } : null}
+                merged={stockOnly}
+                fxNote={Math.round(summary.stockCurrencyGain) !== 0}
+                factAll={conclusionText(allNet, allNetRate, report.annualInterest)}
+                factStock={conclusionText(stockTotals.totalProfit, stockTotals.totalProfitRate, 0)}
+              />
 
               {/* 접힘 A — 평가손익 − 연간 이자 = 이자 내고 남긴 돈(이자가 있을 때) */}
               {report.annualInterest > 0 && !stockOnly && (
@@ -699,9 +638,14 @@ export function AssetReportView() {
               )}
             </div>
 
+            {/* ── 월 결산 추이(5.268 #595 v5) — 확정월 3개 이상일 때만 ── */}
+            {trendShown && <TrendCard months={trendMonths} />}
+
             {/* ── 등급 Hero: 트로피 티어 + 종합 별점 ── */}
-            <div className="relative rounded-xl bg-card dark:shadow-xs p-5 sm:p-6 text-center space-y-3 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-500">
+            <div className="relative rounded-xl bg-card dark:shadow-xs p-5 sm:p-6 text-center space-y-3">
               {showSegment && <span data-testid="report-grade-hint" className="absolute right-3 top-3 inline-flex">{gradeHint}</span>}
+              <TierEntrance sig={`${grade.tier}|${grade.overall}`}>
+              <div className="space-y-3">
               <Trophy className={`mx-auto size-14 sm:size-16 ${tierStyle.color} ${tierStyle.shadow}`} strokeWidth={1.75} />
               <div>
                 <p className="text-2xl font-bold text-foreground">{tierLabel(grade.tier)}</p>
@@ -725,6 +669,8 @@ export function AssetReportView() {
                 <p className={`${CAPTION} mt-1 tabular-nums`}>{gradeCountCaption(grade)}</p>
               </div>
               <p className={`${CAPTION} text-pretty break-keep`}>{TIER_SUMMARY[grade.tier]}</p>
+              </div>
+              </TierEntrance>
             </div>
 
             {/* ── 5축 측정 — 대주제 섹션으로 묶어 개별 축 카드들이 흩어져 보이지 않게 ── */}
@@ -746,8 +692,7 @@ export function AssetReportView() {
                   return (
                     <div
                       key={axis.key}
-                      className="rounded-lg bg-muted/30 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300"
-                      style={{ animationDelay: `${idx * 60}ms` }}
+                      className="rounded-lg bg-muted/30"
                     >
                       <button
                         type="button"
@@ -766,7 +711,7 @@ export function AssetReportView() {
                           {axis.pending && <span className="text-xs text-muted-foreground shrink-0">잠정</span>}
                         </span>
                         <span className="max-[400px]:order-last max-[400px]:basis-full">
-                          <DotMeter id={axis.key} label={axis.label} score={divUnknown ? null : axis.score} pending={!!axis.pending} />
+                          <AxisBar id={axis.key} index={idx} label={axis.label} score={divUnknown ? null : axis.score} pending={!!axis.pending} />
                         </span>
                         <span className="flex items-center gap-1.5 shrink-0">
                           {d ? (
@@ -777,7 +722,7 @@ export function AssetReportView() {
                           {divUnknown ? (
                             <span className="text-sm font-semibold text-muted-foreground w-7 text-right">—</span>
                           ) : axis.score !== null ? (
-                            <span className="text-sm font-bold tabular-nums text-foreground w-7 text-right">{axis.score.toFixed(1)}</span>
+                            <AxisScore id={axis.key} index={idx} score={axis.score} />
                           ) : (
                             <span className="text-sm font-semibold text-muted-foreground min-w-14 whitespace-nowrap text-right">측정불가</span>
                           )}

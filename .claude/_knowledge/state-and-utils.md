@@ -139,8 +139,10 @@ X-Ray 페이지 초기 축 지정. `initialAxis: XrayAxis | null` · `setInitial
 
 ## 유틸 함수
 
-### report/performance-dots.ts (`src/lib/report/performance-dots.ts`, 5.268 #595) — 성적표 점 그래픽 값 계산
-- 순수 함수(저장·서버 접근 0): `dotCount(pct,k)`(0은 없음·0이 아니면 최소 1·100 상한)·`chooseDotStep(rates)`(k ∈ {1,2,5}, 결과 점 ≤ 100, 500% 초과 `over`)·`boardDots(netPct, profitPct, interestPct, k)`(`{base, lit, off, ring}`)·`snapshotProfitRate(s)`((breakdown 합 − cost.total) ÷ cost.total, 필드 없음·cost ≤ 0은 null)·`monthlyProfitTrend(snapshots, 이번 달)`(확정월 12칸)·`trendScale`·`trendDots`(절대 눈금 d)·`meterDots(score)`. 소비 = `views/activity/dot-viz.tsx`·`asset-report-view.tsx`.
+### report/performance-dots.ts · performance-flow.ts (`src/lib/report/`, 5.268 #595 v5) — 성적표 값·모션 계산
+- 순수 함수(저장·서버 접근 0). `performance-dots.ts`: `snapshotProfitAmount(s)`(breakdown 합 − cost.total, 없으면 null)·`snapshotProfitRate(s)`(÷ cost.total × 100)·`monthlyProfitTrend(snapshots, currentMonth)`(직전 12개월 `{month, rate, amount}`, 이번 달 제외)·`validTrendCount`·`TREND_MIN_MONTHS`(3).
+- `performance-flow.ts`: `flowScale`·`flowStates(d, S, stage)`(흐름 막대 구간)·`ledgerRows(d, mode, merged)`·`niceStep`·`trendAxis(values)`(y축 눈금)·`tickLabel`·`monotonePath`·`labelIndexes`·`axisFill`.
+- `views/activity/perf-motion-kit.ts`: `loadMotion()`(동적 import 캐시)·`playedRegistry`(모듈 메모리, 같은 값 재생 안 함)·`usePlayOnce`·`countUp`·`spring`·`prefersReducedMotion`.
 - `views/activity/report-tab.ts`: 기본 칸 `grade`(5.268), `aimGrowTab()` = 점검 칸으로 열기(허브 due·홈 점검 차례 팁), `resetReportTab()` = 성적표 칸. `APP_FEATURES` `report`는 `beforeNavigate: resetReportTab`.
 
 ### 보관본 복원(5.249 #538) — `asset-storage.ts` · `asset/archive-preview.ts` · `stores/restore-flow-store.ts`
