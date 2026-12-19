@@ -203,7 +203,7 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
         <g clip-path="url(#clUp)"><path id="aUp" fill="url(#gUp)" opacity="0"/></g>
         <g clip-path="url(#clDn)"><path id="aDn" fill="url(#gDn)" opacity="0"/></g>
         <line id="base0" stroke="var(--mf2)" stroke-width="1" stroke-dasharray="3 4" opacity="0"/>
-        <text id="base0t" font-size="10" fill="var(--mf2)" text-anchor="start" opacity="0">0%</text>
+        <text id="base0t" font-size="10" fill="var(--mf2)" text-anchor="start" opacity="0"></text>
         <g clip-path="url(#clUp)"><path id="lUpG" fill="none" stroke="var(--p)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".28" filter="url(#gl)" pathLength="1"/><path id="lUp" fill="none" stroke="var(--p)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></g>
         <g clip-path="url(#clDn)"><path id="lDnG" fill="none" stroke="var(--l)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".28" filter="url(#gl)" pathLength="1"/><path id="lDn" fill="none" stroke="var(--l)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></g>
         <g id="xl"></g>
@@ -413,7 +413,7 @@ function renderStatic(){
 
 /* ── 장면 3: 추이 ── */
 const SVGN="http://www.w3.org/2000/svg";
-const T={w:326,h:168,l:6,r:10,t:12,b:26};
+const T={w:326,h:168,l:36,r:10,t:12,b:26};
 let tr={};
 function mono(xs,ys){const n=xs.length;const dx=[],m=[];for(let i=0;i<n-1;i++){dx.push(xs[i+1]-xs[i]);m.push((ys[i+1]-ys[i])/dx[i])}
   const t=[m[0]];for(let i=1;i<n-1;i++){t.push(m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2)}t.push(m[n-2]);
@@ -437,6 +437,12 @@ function buildChart(){
   const bt=$("#base0t");bt.setAttribute("x",T.w-T.r);bt.setAttribute("text-anchor","end");bt.setAttribute("y",y0+12);
   const xl=$("#xl");xl.innerHTML="";[0,3,6,9,11].forEach(i=>{const t=document.createElementNS(SVGN,"text");t.setAttribute("x",xs[i]);t.setAttribute("y",T.h-6);t.setAttribute("font-size","10");t.setAttribute("fill","var(--mf2)");t.setAttribute("text-anchor",i===0?"start":i===n-1?"end":"middle");t.textContent=MONTHS[i];xl.appendChild(t)});
   const gr=$("#grid");gr.innerHTML="";
+  const span=hi-lo,raw=span/5,mag=Math.pow(10,Math.floor(Math.log10(raw)));
+  const step=[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=raw);
+  for(let t=Math.ceil(lo/step)*step;t<=hi+1e-9;t+=step){const tv=Math.round(t*100)/100;const y=Y(tv);
+    if(tv!==0){const ln=document.createElementNS(SVGN,"line");ln.setAttribute("x1",T.l);ln.setAttribute("x2",T.w-T.r);ln.setAttribute("y1",y);ln.setAttribute("y2",y);ln.setAttribute("stroke","var(--line)");ln.setAttribute("stroke-width","1");gr.appendChild(ln)}
+    const tx=document.createElementNS(SVGN,"text");tx.setAttribute("x",T.l-6);tx.setAttribute("y",y+3.5);tx.setAttribute("font-size","10");tx.setAttribute("text-anchor","end");tx.setAttribute("fill","var(--mf2)");tx.setAttribute("class","num");
+    tx.textContent=(tv>0?"+":tv<0?"−":"")+Math.abs(tv)+"%";gr.appendChild(tx)}
   $("#svg").setAttribute("aria-label",`월 결산 모든 자산 평가손익률(이자 전), ${MONTHS[0]} ${sgn(v[0])}${Math.abs(v[0]).toFixed(1)}%에서 ${MONTHS[n-1]} ${sgn(v[n-1])}${Math.abs(v[n-1]).toFixed(1)}%까지 ${n}개월`);
   ["aUp","aDn","base0","base0t"].forEach(id=>$("#"+id).style.opacity=0);
   $("#dot").style.opacity=0;$("#guide").style.opacity=0;$("#pulse").style.opacity=0;
