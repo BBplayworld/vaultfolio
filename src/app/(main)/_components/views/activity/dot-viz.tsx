@@ -12,13 +12,22 @@ export const dotToneClass = (tone: DotTone): string => (tone === "profit" ? ASSE
 
 // ── 점등 모션 재생 판정 — 입력 값(signature)이 바뀐 때만. 같은 값 재마운트(세션 칸 복귀)에서는 재생하지 않는다 ──
 const played = new Map<string, string>();
+/** 테스트·재마운트 판정용 — 같은 id·같은 입력 값이면 이미 재생한 것(모듈 메모리, 저장 0) */
+export const dotMotion = { isPlayed: (id: string, sig: string) => played.get(id) === sig, markPlayed: (id: string, sig: string) => { played.set(id, sig); }, reset: () => played.clear() };
 function useDotMotion(id: string, sig: string): boolean {
-  const [st, setSt] = useState(() => ({ sig, animate: played.get(id) !== sig }));
+  const [st, setSt] = useState(() => ({ sig, animate: !dotMotion.isPlayed(id, sig) }));
   if (st.sig !== sig) setSt({ sig, animate: true });
-  useEffect(() => { played.set(id, sig); }, [id, sig]);
+  useEffect(() => { dotMotion.markPlayed(id, sig); }, [id, sig]);
+  // 점등이 끝나면 모션 클래스를 뗀다 — 클래스가 남아 있으면 숨김(`hidden`→보임)·재마운트마다 CSS 애니메이션이 다시 시작된다
+  useEffect(() => {
+    if (!st.animate) return;
+    const t = setTimeout(() => setSt((cur) => (cur.sig === st.sig ? { ...cur, animate: false } : cur)), MOTION_MS);
+    return () => clearTimeout(t);
+  }, [st.animate, st.sig]);
   return st.animate;
 }
 
+const MOTION_MS = 1500; // 최대 지연 0.9초 + 0.3초 + 여유
 const LIT_MOTION = "motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-50 motion-safe:duration-300";
 const delayStyle = (i: number, animate: boolean) => (animate ? { animationDelay: `${Math.min(i, 40) * 22}ms`, animationFillMode: "backwards" as const } : undefined);
 
@@ -29,7 +38,7 @@ function DotGrid({ kinds, rowH, animate, startIndex = 0, toneClass }: { kinds: D
   return (
     <div aria-hidden className={`grid ${toneClass}`} style={{ gridTemplateColumns: "repeat(25, minmax(0, 1fr))" }}>
       {kinds.map((kind, i) => {
-        const motion = kind === "base" ? "" : LIT_MOTION;
+        const motion = kind === "base" || !animate ? "" : LIT_MOTION;
         const dot =
           kind === "base" ? "w-[40%] bg-foreground/20 dark:bg-foreground/20"
           : kind === "off" ? "w-[34%] bg-foreground/12"
@@ -154,7 +163,7 @@ function TrendDot({ lit, animate, i }: { lit: boolean; animate: boolean; i: numb
   return (
     <span className="flex items-center justify-center" style={{ height: TREND_ROW }}>
       <span
-        className={lit ? `size-2 rounded-full bg-current ${LIT_MOTION}` : "size-2 scale-[.45] rounded-full bg-foreground/14"}
+        className={lit ? `size-2 rounded-full bg-current ${animate ? LIT_MOTION : ""}` : "size-2 scale-[.45] rounded-full bg-foreground/14"}
         style={lit ? delayStyle(i, animate) : undefined}
       />
     </span>
@@ -179,7 +188,7 @@ export function DotMeter({ id, score, pending = false, label }: { id: string; sc
           <span
             key={i}
             aria-hidden
-            className={`size-2.5 rounded-full max-[400px]:size-2 ${lit ? `${pending ? "bg-foreground/45" : "bg-foreground/88"} ${LIT_MOTION}` : "bg-foreground/14"}`}
+            className={`size-2.5 rounded-full max-[400px]:size-2 ${lit ? `${pending ? "bg-foreground/45" : "bg-foreground/88"} ${animate ? LIT_MOTION : ""}` : "bg-foreground/14"}`}
             style={lit ? delayStyle(i, animate) : undefined}
           />
         );

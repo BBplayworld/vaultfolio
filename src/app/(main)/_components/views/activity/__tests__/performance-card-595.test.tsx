@@ -40,6 +40,7 @@ vi.mock("../performance-hub", () => ({ useDividendAnnualTotals: () => ({ isLoadi
 
 import { AssetReportView } from "../asset-report-view";
 import { splitCauseLabel } from "../change-hero";
+import { DotBoard, dotMotion } from "../dot-viz";
 import { computeStockTotals } from "../../detail/asset-detail-tabs";
 import { chooseDotStep, dotCount } from "@/lib/report/performance-dots";
 import { formatPriceByMode } from "@/lib/number-utils";
@@ -89,7 +90,7 @@ describe("투입 대비 성과 카드 A′ (5.268)", () => {
     expect(attr(html, "data-k", "report-band-stock")).toBe(k);
     expect(attr(html, "data-lit", "report-band-stock")).toBe(dotCount(st.totalProfitRate, k));
     expect(html).toContain(`+${formatPriceByMode(Math.round(st.totalProfit))}`);
-    expect(html).toContain(`넣은 돈 ${formatPriceByMode(Math.round(st.totalCost))}`);
+    expect(html).toContain(`넣은 돈 <span class="whitespace-nowrap">${formatPriceByMode(Math.round(st.totalCost))}</span>`);
     expect(html).toContain("산 값 대비 · 판 종목·배당 제외");
     expect(html).toContain("지금 가진 종목");
     expect(html).not.toContain("넣은 현금");
@@ -221,5 +222,34 @@ describe("splitCauseLabel keep-tail `남긴 돈`(5.268) — 기존 월 결산 �
   });
   it("`= 이자 내고 남긴 돈`은 `남긴 돈`이 한 덩어리 꼬리", () => {
     expect(splitCauseLabel("= 이자 내고 남긴 돈")).toEqual({ head: "= 이자 내고", sep: " ", tail: "남긴 돈" });
+  });
+});
+
+describe("점 점등 재생 조건(5.268 qa D1) — 같은 값 재마운트 0, 값 변경 시 재생", () => {
+  const dots = { k: 1, base: 100, lit: 5, off: 1, ring: 0 };
+  const board = (lit = 5) => renderToStaticMarkup(<DotBoard id="t-board" dots={{ ...dots, lit }} tone="profit" ariaLabel="x" legend={null} />);
+  const motionCount = (html: string) => (html.match(/animate-in/g) ?? []).length;
+  it("첫 마운트는 켜진 점에 모션, 재생 기록 뒤 같은 값 재마운트는 모션 클래스 0", () => {
+    dotMotion.reset();
+    expect(motionCount(board())).toBe(6); // 남긴 돈 5 + 이자 1
+    dotMotion.markPlayed("t-board", "1|100|5|1|0"); // 첫 마운트의 effect가 하는 일
+    expect(motionCount(board())).toBe(0);
+  });
+  it("값이 바뀌면 다시 재생", () => {
+    dotMotion.reset();
+    dotMotion.markPlayed("t-board", "1|100|5|1|0");
+    expect(motionCount(board(7))).toBe(8);
+  });
+  it("모션 클래스는 재생 중에만 붙는다(소스: 항상 붙어 있으면 숨김→보임에서 CSS 애니메이션이 다시 시작)", () => {
+    const src = readFileSync(path.resolve(__dirname, "../dot-viz.tsx"), "utf8");
+    expect(src).toContain('kind === "base" || !animate ? "" : LIT_MOTION');
+    expect(src).toContain("animate ? LIT_MOTION");
+    expect(src).toMatch(/setTimeout\([\s\S]{0,120}animate: false/); // 재생이 끝나면 모션 클래스를 뗀다
+  });
+  it("접힘 A 행은 진입 모션 없음(still), 접힘 B 넣은 돈 금액은 nowrap, 접힘 A 본문은 카드 폭(서브박스 밖)", () => {
+    const src = readFileSync(path.resolve(__dirname, "../asset-report-view.tsx"), "utf8");
+    expect(src).toContain("keepOrder still");
+    expect(src).toContain('넣은 돈 <span className="whitespace-nowrap">{formatPriceByMode(Math.round(r.cost))}</span>');
+    expect(src).toMatch(/<CollapsibleContent className="space-y-2 pt-3">\s*<CauseBarRows/);
   });
 });

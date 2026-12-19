@@ -25,7 +25,7 @@ import { computeBreakdown } from "@/lib/xray/stock-xray";
 import { computeStockTotals, groupStocksByTicker, mergeStockGroup } from "../detail/asset-detail-tabs";
 import { CauseBarRows, type CauseBarRow } from "./change-hero";
 import { BrailleAxis, DotBand, DotBoard, DotCountText, DotMeter, type DotTone } from "./dot-viz";
-import { boardDots, chooseDotStep, dotCount, monthlyProfitTrend } from "@/lib/report/performance-dots";
+import { boardDots, chooseDotStep, dotCount, monthlyProfitTrend, TREND_MIN_MONTHS, validTrendCount } from "@/lib/report/performance-dots";
 import { useAssetNavigation } from "../../layout/navigation/navigation-context";
 import { PromptPreviewDialog } from "../../layout/ui/prompt-preview-dialog";
 import { track } from "@/lib/analytics/ga";
@@ -300,6 +300,7 @@ export function AssetReportView() {
 
   // 월 결산 점자 추이 — 확정월만(이번 달 제외), 저장 변경 0·읽기 전용
   const trendMonths = useMemo(() => monthlyProfitTrend(monthlySnapshots, kstTodayString().substring(0, 7)), [monthlySnapshots]);
+  const trendShown = validTrendCount(trendMonths) >= TREND_MIN_MONTHS;
 
   // 기록 스트릭·기록률 (습관 축 입력 — 30일 원본 + 장기 아카이브에서 파생)
   const todayStr = kstTodayString();
@@ -500,7 +501,7 @@ export function AssetReportView() {
                     <span className="text-2xs font-normal text-muted-foreground"> · {stockOnly ? "평가손익" : "이자 내고 남긴 돈"}</span>
                   </p>
                   <p className="flex flex-wrap items-baseline gap-x-2">
-                    <Signed value={Math.round(allNet)} className="text-xl md:text-2xl font-bold" />
+                    <Signed value={Math.round(allNet)} className="text-xl md:text-2xl font-bold whitespace-nowrap" />
                     {allNetRate !== null && (
                       <span className={`text-base font-bold tabular-nums ${getProfitLossColor(zeroSafe(allNetRate, 1))}`}>
                         ({signPrefix(allNetRate, 1)}{zeroSafe(allNetRate, 1).toFixed(1)}%)
@@ -522,7 +523,7 @@ export function AssetReportView() {
                     </div>
                   )}
                 />
-                <p className="text-2xs text-muted-foreground tabular-nums">넣은 돈 {formatPriceByMode(Math.round(summary.totalCost))} = 100%</p>
+                <p className="text-2xs text-muted-foreground tabular-nums">넣은 돈 <span className="whitespace-nowrap">{formatPriceByMode(Math.round(summary.totalCost))} = 100%</span></p>
                 {stockOnly && <p className="text-2xs text-muted-foreground text-pretty break-keep">지금 가진 종목의 산 값 대비 · 판 종목·배당 제외</p>}
                 <p className="text-2xs text-muted-foreground text-pretty break-keep">{conclusionText(allNet, allNetRate, report.annualInterest)}</p>
                 {dotStep.over && <p className="text-2xs text-muted-foreground">점은 +500%까지만 그려요</p>}
@@ -531,14 +532,14 @@ export function AssetReportView() {
               <BrailleAxis id="trend" months={trendMonths} />
 
               {hasStockLine && !stockOnly && (
-                <div data-testid="report-summary-stock" className="space-y-1.5">
+                <div data-testid="report-summary-stock" className={`space-y-1.5${trendShown ? "" : " border-t border-border/40 pt-3"}`}>
                   <p className="text-sm font-semibold text-foreground break-keep">
                     <span className="whitespace-nowrap">주식 ·</span> <span className="whitespace-nowrap">지금 가진 종목</span>
                     <span className="text-2xs font-normal text-muted-foreground"> · 평가손익</span>
                   </p>
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="flex flex-wrap items-baseline gap-x-2">
-                      <Signed value={Math.round(stockTotals.totalProfit)} className="text-lg font-bold" />
+                      <Signed value={Math.round(stockTotals.totalProfit)} className="text-lg font-bold whitespace-nowrap" />
                       <span className={`text-sm font-bold tabular-nums ${getProfitLossColor(zeroSafe(stockTotals.totalProfitRate, 1))}`}>
                         ({signPrefix(stockTotals.totalProfitRate, 1)}{zeroSafe(stockTotals.totalProfitRate, 1).toFixed(1)}%)
                       </span>
@@ -546,7 +547,7 @@ export function AssetReportView() {
                     <DotCountText count={stockDots} sign={stockSign} />
                   </div>
                   <DotBand id="stock" count={stockDots} k={dotStep.k} tone={stockTone} loss={stockSign < 0} ariaLabel={stockAria} />
-                  <p className="text-2xs text-muted-foreground tabular-nums">넣은 돈 {formatPriceByMode(Math.round(stockTotals.totalCost))}</p>
+                  <p className="text-2xs text-muted-foreground tabular-nums">넣은 돈 <span className="whitespace-nowrap">{formatPriceByMode(Math.round(stockTotals.totalCost))}</span></p>
                   <p className="text-2xs text-muted-foreground text-pretty break-keep">산 값 대비 · 판 종목·배당 제외</p>
                   {Math.round(summary.stockCurrencyGain) !== 0 && <p className="text-2xs text-muted-foreground text-pretty break-keep">해외는 환율 변동 포함</p>}
                 </div>
@@ -554,13 +555,13 @@ export function AssetReportView() {
 
               {/* 접힘 A — 평가손익 − 연간 이자 = 이자 내고 남긴 돈(이자가 있을 때) */}
               {report.annualInterest > 0 && !stockOnly && (
-                <Collapsible open={howOpen} onOpenChange={setHowOpen} className="rounded-lg bg-muted/30">
-                  <CollapsibleTrigger data-testid="report-how-trigger" className="flex min-h-10 w-full items-center justify-between gap-2 px-3 text-sm font-medium text-foreground">
+                <Collapsible open={howOpen} onOpenChange={setHowOpen}>
+                  <CollapsibleTrigger data-testid="report-how-trigger" className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 text-sm font-medium text-foreground">
                     <span>모든 자산, 어떻게 나왔나</span>
                     <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${howOpen ? "rotate-180" : ""}`} />
                   </CollapsibleTrigger>
-                  <CollapsibleContent className="space-y-2 px-3 pb-3 pt-1">
-                    <CauseBarRows rows={howRows} total={howNet} groupEstimated={false} keepOrder />
+                  <CollapsibleContent className="space-y-2 pt-3">
+                    <CauseBarRows rows={howRows} total={howNet} groupEstimated={false} keepOrder still />
                     <p className="text-2xs text-muted-foreground text-pretty break-keep">평가손익은 산 뒤 누적, 연간 이자는 1년 기준이에요</p>
                   </CollapsibleContent>
                 </Collapsible>
@@ -568,23 +569,23 @@ export function AssetReportView() {
 
               {/* 접힘 B — 내 돈·빌린 돈으로 나눠 보기(부채가 있을 때). 계산 근거 표·대출별 이자는 종전 그대로 */}
               {debt > 0 && (
-                <Collapsible open={leverageDetailOpen} onOpenChange={setLeverageDetailOpen} className="rounded-lg bg-muted/30">
-                  <CollapsibleTrigger data-testid="report-split-trigger" className="flex min-h-10 w-full items-center justify-between gap-2 px-3 text-sm font-medium text-foreground">
+                <Collapsible open={leverageDetailOpen} onOpenChange={setLeverageDetailOpen}>
+                  <CollapsibleTrigger data-testid="report-split-trigger" className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 text-sm font-medium text-foreground">
                     <span>내 돈·빌린 돈으로 나눠 보기</span>
                     <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${leverageDetailOpen ? "rotate-180" : ""}`} />
                   </CollapsibleTrigger>
-                  <CollapsibleContent className="space-y-3 px-3 pb-3 pt-2">
+                  <CollapsibleContent className="space-y-3 pt-3">
                     <div className="space-y-2">
                       {([
                         { key: "equity", label: "실투자금 · 내 돈", cost: report.equity, net: equityNet, rate: equityNetRate },
                         { key: "leverage", label: "레버리지 · 빌린 돈", cost: debt, net: debtNet, rate: debtNetRate },
                       ] as const).map((r) => (
-                        <div key={r.key} className="flex items-start justify-between gap-3 rounded-lg bg-muted/30 px-3 py-2.5">
+                        <div key={r.key} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded-lg bg-muted/30 px-3 py-2.5">
                           <span className="min-w-0">
                             <span className="block whitespace-nowrap text-sm font-medium text-foreground">{r.label}</span>
-                            <span className="block text-2xs text-muted-foreground tabular-nums">넣은 돈 {formatPriceByMode(Math.round(r.cost))}</span>
+                            <span className="block text-2xs text-muted-foreground tabular-nums">넣은 돈 <span className="whitespace-nowrap">{formatPriceByMode(Math.round(r.cost))}</span></span>
                           </span>
-                          <span className="flex flex-col items-end whitespace-nowrap text-right">
+                          <span className="ml-auto flex flex-col items-end whitespace-nowrap text-right">
                             <Signed value={Math.round(r.net)} className="text-sm font-bold" />
                             {r.rate !== null && (
                               <span className={`text-sm font-semibold tabular-nums ${getProfitLossColor(zeroSafe(r.rate, 1))}`}>
