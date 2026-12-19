@@ -113,9 +113,12 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .chart{position:relative;margin-top:12px;touch-action:pan-y;user-select:none}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
 .tt{position:absolute;pointer-events:none;padding:4px 8px;border-radius:8px;background:var(--fg);color:var(--bg);font-size:12px;font-weight:700;white-space:nowrap;transform:translate(-50%,-100%);opacity:0;box-shadow:0 4px 12px rgba(0,0,0,.35)}
-.rd{display:flex;align-items:baseline;gap:8px;margin-top:12px}
-.rd b{font-size:28px;font-weight:800;letter-spacing:-.03em}
-.rd span{font-size:12px;color:var(--mf)}
+.rd{display:flex;align-items:baseline;margin-top:12px;line-height:1.15}
+.rd b{font-size:28px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+.rd2{display:flex;align-items:center;gap:8px;margin-top:6px;height:24px}
+.rp{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:999px;font-size:13px;font-weight:700;line-height:1;background:var(--track)}
+.rp.p{background:rgb(var(--p-rgb)/.12)}.rp.l{background:rgb(var(--l-rgb)/.12)}
+.rm{font-size:12px;color:var(--mf);line-height:1}
 .note{margin-top:8px;font-size:11px;color:var(--mf2)}
 @keyframes pulse{0%{r:4;opacity:.7}100%{r:16;opacity:0}}
 
@@ -188,8 +191,8 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 
   <!-- 장면 3 -->
   <section class="card" id="c2" aria-labelledby="h2">
-    <h2 id="h2">월 결산 추이 <span class="sub">모든 자산 평가손익률(이자 전)</span></h2>
-    <div class="rd num"><b id="rdV">+0.0%</b><span id="rdM">12월</span></div>
+    <h2 id="h2">월 결산 추이 <span class="sub">모든 자산 평가손익(이자 전)</span></h2>
+    <div class="rd"><b class="num" id="rdV">+0원</b></div><div class="rd2"><span class="rp num" id="rdP">+0.0%</span><span class="rm" id="rdM">12월</span></div>
     <div class="chart" id="chart">
       <svg id="svg" viewBox="0 0 326 168" role="img" aria-label="">
         <defs>
@@ -214,7 +217,7 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
       </svg>
       <div class="tt num" id="tip"></div>
     </div>
-    <p class="note">월 결산에 기록된 달만 그려요. 점이 닿는 달의 값이 위에 보여요.</p>
+    <p class="note">월 결산에 기록된 달만 그려요. 달을 누르면 그 달 금액이 고정돼요.</p>
   </section>
 
   <!-- 장면 4 -->
@@ -446,16 +449,17 @@ function buildChart(){
   $("#svg").setAttribute("aria-label",`월 결산 모든 자산 평가손익률(이자 전), ${MONTHS[0]} ${sgn(v[0])}${Math.abs(v[0]).toFixed(1)}%에서 ${MONTHS[n-1]} ${sgn(v[n-1])}${Math.abs(v[n-1]).toFixed(1)}%까지 ${n}개월`);
   ["aUp","aDn","base0","base0t"].forEach(id=>$("#"+id).style.opacity=0);
   $("#dot").style.opacity=0;$("#guide").style.opacity=0;$("#pulse").style.opacity=0;
-  setSel(n-1,false);
+  S.sel=n-1;setSel(n-1,false);
 }
+const amtOf=i=>{const P=PRESETS[S.p].all,{v,n}=tr;if(i===n-1)return P.profit;const c=P.cost*(.9+.1*i/(n-1));return Math.round(c*v[i]/100/10000)*10000};
 function setSel(i,show=true){
-  const {v,xs,ys,n}=tr;const val=v[i];const t=tone(val);
-  $("#rdV").textContent=sgn(val)+Math.abs(val).toFixed(1)+"%";$("#rdV").className="num "+(t==="pos"?"p":t==="neg"?"l":"");$("#rdM").textContent=MONTHS[i];
+  const {v,xs,ys,n}=tr;const val=v[i];const t=tone(val);const a=amtOf(i);const cls=t==="pos"?"p":t==="neg"?"l":"";
+  $("#rdV").textContent=sgn(a)+fmt(a)+"원";$("#rdV").className="num "+cls;
+  $("#rdP").textContent=sgn(val)+Math.abs(val).toFixed(1)+"%";$("#rdP").className="rp num "+cls;$("#rdM").textContent=MONTHS[i];
   const dot=$("#dot");dot.setAttribute("cx",xs[i]);dot.setAttribute("cy",ys[i]);dot.style.stroke=val>=0?"var(--p)":"var(--l)";
-  const g=$("#guide");g.setAttribute("x1",xs[i]);g.setAttribute("x2",xs[i]);g.setAttribute("y2",tr.y0);
-  g.setAttribute("y2",T.h-T.b);
+  const g=$("#guide");g.setAttribute("x1",xs[i]);g.setAttribute("x2",xs[i]);g.setAttribute("y2",T.h-T.b);
   const tip=$("#tip");const box=$("#chart").getBoundingClientRect();const sc=box.width/T.w;
-  tip.textContent=`${MONTHS[i]} ${sgn(val)}${Math.abs(val).toFixed(1)}%`;tip.style.left=xs[i]*sc+"px";tip.style.top=(ys[i]*sc-14)+"px";
+  tip.textContent=MONTHS[i];const half=24;tip.style.left=Math.min(Math.max(xs[i]*sc,half),box.width-half)+"px";tip.style.top=(ys[i]*sc-14)+"px";
   if(show){dot.style.opacity=1;g.style.opacity=.5;tip.style.opacity=1}
 }
 async function playTrend(){
@@ -475,13 +479,15 @@ async function playTrend(){
 function bindChart(){
   const hit=$("#hit"),chart=$("#chart");
   const idx=e=>{const r=chart.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*T.w;return Math.max(0,Math.min(tr.n-1,Math.round((x-T.l)/((T.w-T.l-T.r)/(tr.n-1)))))};
-  let last=-1;
-  const mv=e=>{const i=idx(e);if(i===last)return;last=i;setSel(i,true);if(navigator.vibrate&&e.pointerType==="touch")navigator.vibrate(4)};
-  hit.addEventListener("pointermove",mv);hit.addEventListener("pointerdown",mv);
-  const out=()=>{last=-1;setSel(tr.n-1,false);$("#tip").style.opacity=0;$("#guide").style.opacity=0};
-  hit.addEventListener("pointerleave",out);hit.addEventListener("pointercancel",out);
+  let down=false,last=-1;
+  const pick=e=>{const i=idx(e);if(i===last)return;last=i;S.sel=i;setSel(i,true);if(navigator.vibrate&&e.pointerType==="touch")navigator.vibrate(4)};
+  // 누르는 순간 그 달로 고정, 끌면 따라가고, 손을 떼도 유지
+  hit.addEventListener("pointerdown",e=>{down=true;last=-1;pick(e)});
+  hit.addEventListener("pointermove",e=>{if(down)return pick(e);if(e.pointerType==="mouse"){const i=idx(e);setSel(i,true)}});
+  const up=()=>{down=false;last=-1};
+  hit.addEventListener("pointerup",up);hit.addEventListener("pointercancel",up);
+  hit.addEventListener("pointerleave",()=>{up();if(S.sel!=null)setSel(S.sel,S.pinned!==false)});
 }
-
 /* ── 장면 4: 5축 막대 ── */
 function buildGrade(){
   $("#gbars").innerHTML=AXES.map(([n,s,sc],k)=>`<div class="gb" role="listitem" data-k="${k}"><span class="n">${n}</span>${sc==null?'<span class="s na">측정불가</span>':'<span class="s num">0.0</span>'}<div class="gtrack${sc==null?" na":""}">${sc==null?"":'<div class="gfill"></div>'+[1,2,3,4].map(i=>`<i class="gtick" style="left:calc(${i*20}% - 1px)"></i>`).join("")}</div></div>`).join("");
