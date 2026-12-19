@@ -15,7 +15,10 @@ export interface AxisScore {
   pending?: boolean;      // 배당·KIS 비동기 대기 중 → 잠정 점수 (별 스켈레톤/잠정 표기)
   reason: string;         // 왜 이 점수인가 1줄
   action: string;         // 점수 기준 1줄
+  /** 5.269 — 점수를 만든 값(각 scoreXxx가 이미 계산한 지역 값 그대로). 성적표 펼침 문장 전용, 저장(toSnapshotGrade)·AI에는 싣지 않는다 */
+  facts?: AxisFacts;
 }
+export type AxisFacts = Record<string, number | string | boolean | string[] | null>;
 
 // 스냅샷 이력(SnapshotGrade)과 단일 소스 — 구조 동일, 기존 export 이름 유지
 export type GradeTier = SnapshotGradeTier;
@@ -123,6 +126,7 @@ function scoreGrowth(yearly: YearlyNetAsset[]): AxisScore {
   const cagrStr = `${cagr >= 0 ? "+" : ""}${cagr.toFixed(1)}%`;
   return {
     key: "growth", label, score: toHalf(score),
+    facts: { firstYear: first.year, firstNet: first.netAsset, lastYear: last.year, lastNet: last.netAsset, cagr },
     reason: cagr >= G.cagrReal
       ? `연평균 ${cagrStr} 성장 — 물가·명목성장(약 5%)을 넘는 실질 증식입니다.${streak >= G.streakYears ? ` ${streak}년 연속 증가.` : ""}`
       : cagr >= 0
@@ -169,6 +173,7 @@ function scoreEarningQuality(
     key: "earningQuality", label,
     score: toHalf(clamp5(score)),
     pending: !dividend.ready,
+    facts: { sources, dividendAnnual: dividend.annual },
     reason: sources.length >= 2
       ? `수익 원천이 ${sourceStr}으로 분산돼 있습니다 (수익률 ${rate >= 0 ? "+" : ""}${rate.toFixed(1)}%).`
       : sources.length === 1
@@ -203,7 +208,7 @@ function scoreLeverage(
     // 무부채 = 건전성 만점(5.0): 이 축은 레버리지 "활용도"가 아니라 "건전성(리스크)"을 재므로
     // 부채 0 = 리스크 0 = 만점이 직관과 일치. 레버리지 활용은 별개 관점이라 이 축에서 다루지 않는다.
     return {
-      key: "leverage", label, score: L.noDebtScore,
+      key: "leverage", label, score: L.noDebtScore, facts: { loanBalance: 0 },
       reason: "부채가 없어 이자 부담 리스크가 0입니다 — 건전성 만점입니다.",
       action: "부채가 기록되면 부채비율과 평균 금리로 계산해요.",
     };
@@ -233,6 +238,7 @@ function scoreLeverage(
     key: "leverage", label,
     score: toHalf(clamp5(score)),
     pending,
+    facts: { debtRatio: report.debtRatio, avgRate, annualInterest: report.annualInterest, loanBalance: summary.loanBalance },
     reason: `${notes.join(", ")}.`,
     action: report.debtRatio > L.debtRatioElevated || avgRate > L.avgRateHigh
       ? `부채비율 ${L.debtRatioElevated}%, 평균 금리 ${L.avgRateHigh}%를 넘으면 감점되는 축이에요.`
@@ -255,12 +261,14 @@ function scoreDiversification(
 
   // 단일 자산군 쏠림
   const classes = report.perClass.filter((c) => c.value > 0);
+  let topFact: { topLabel: string; topValue: number; topRatio: number } | null = null;
   // 현금만(±대출) 보유 — perClass에 현금이 없어 쏠림 감점·바닥점이 모두 빠지던 경우(5.202 #422). 지난 등급은 재계산하지 않는다
   const cashOnly = summary.totalValue > 0 && classes.length === 0 && summary.cashValue > 0;
   if (cashOnly) { score -= 1.5; notes.push("현금 100% 쏠림"); }
   if (summary.totalValue > 0 && classes.length > 0) {
     const top = classes.reduce((m, c) => (c.value > m.value ? c : m), classes[0]);
     const topRatio = (top.value / summary.totalValue) * 100;
+    topFact = { topLabel: top.label, topValue: top.value, topRatio };
     if (topRatio >= D.classShareHigh) { score -= 1.5; notes.push(`${top.label} ${topRatio.toFixed(0)}% 쏠림`); }
     else if (topRatio >= D.classShareElevated) { score -= 0.75; notes.push(`${top.label} ${topRatio.toFixed(0)}%로 다소 집중`); }
   }
@@ -281,6 +289,7 @@ function scoreDiversification(
   return {
     key: "diversification", label,
     score: toHalf(clamp5(score)),
+    facts: { ...(topFact ?? {}), themeShare: topShare, fxRatio: fxRatioSum, cashOnly },
     reason: notes.length > 0 ? `${notes.join(", ")}.` : "자산군·분야·통화가 고루 분산돼 있습니다.",
     action: notes.length > 0
       ? "자산군·분야·통화 비중이 한쪽에 몰릴수록 감점되는 축이에요."
@@ -334,6 +343,8 @@ export function scoreHabit(
   const savingsRatio = hasSavings ? savingsRhythm!.depositMonths / savingsRhythm!.windowMonths : null;
   let score: number;
   let steadyNote: string;
+  let pairsFact = 0;
+  let upsFact = 0;
   if (sorted.length >= 3 || hasSavings) {
     let upRatio = 0;
     let pairs = 0;
@@ -342,6 +353,8 @@ export function scoreHabit(
       for (let i = 1; i < sorted.length; i++) if (sorted[i].netAsset > sorted[i - 1].netAsset) ups++;
       pairs = sorted.length - 1;
       upRatio = ups / pairs;
+      pairsFact = pairs;
+      upsFact = ups;
     }
     // 저축 규칙성과 순자산 상승 중 높은 비율을 '꾸준함' 근거로
     const bestRatio = Math.max(upRatio, savingsRatio ?? 0);
@@ -368,6 +381,7 @@ export function scoreHabit(
   return {
     key: "habit", label,
     score: toHalf(clamp5(score)),
+    facts: { investRatio, noCash, cashValue: summary.cashValue, steadyKind: hasSavings ? "savings" : sorted.length >= 3 ? "networth" : "none", steadyWindow: hasSavings ? savingsRhythm!.windowMonths : pairsFact, steadyMonths: hasSavings ? savingsRhythm!.depositMonths : upsFact },
     reason: `① 돈이 일하는 비율(현금 뺀 투자자산 ÷ 총자산): ${investRatio.toFixed(0)}%${noCash ? " · 비상 현금 0원" : ""} — ${steadyNote}${recordNote}.`,
     action: investRatio < 50
       ? `현금을 뺀 자산 비중 ${H.investRatioLow}%·${H.investRatioMid}%·${H.investRatioHigh}%에서 점수 구간이 바뀌어요.`

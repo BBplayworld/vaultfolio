@@ -142,6 +142,7 @@ X-Ray 페이지 초기 축 지정. `initialAxis: XrayAxis | null` · `setInitial
 ### report/performance-dots.ts · performance-flow.ts (`src/lib/report/`, 5.268 #595 v5) — 성적표 값·모션 계산
 - 순수 함수(저장·서버 접근 0). `performance-dots.ts`: `snapshotProfitAmount(s)`(breakdown 합 − cost.total, 없으면 null)·`snapshotProfitRate(s)`(÷ cost.total × 100)·`monthlyProfitTrend(snapshots, currentMonth)`(직전 12개월 `{month, rate, amount}`, 이번 달 제외)·`validTrendCount`·`TREND_MIN_MONTHS`(3).
 - `performance-flow.ts`: `flowScale`·`flowStates(d, S, stage)`(흐름 막대 구간)·`ledgerRows(d, mode, merged)`·`niceStep`·`trendAxis(values)`(y축 눈금)·`tickLabel`·`monotonePath`·`labelIndexes`·`axisFill`.
+- `performance-basis.ts`(5.269): `computeBasis(summary, 연이자)` — 화면 기준 D 넣은 돈(−환차)·P 평가손익(+환차)·L 빌린 돈·N 순자산(`summary.netAsset`)·I·M=P−I·E=D−L, 원장 표시값 `ledger`(빌린 돈은 차이 계산), 내 돈·빌린 돈 몫. `axis-fact-lines.ts`: `axisFactLines(axis, ctx)` 5축 펼침 문장(`AxisScore.facts` 사용, 저장·AI 제외).
 - `views/activity/perf-motion-kit.ts`: `loadMotion()`(동적 import 캐시)·`playedRegistry`(모듈 메모리, 같은 값 재생 안 함)·`usePlayOnce`·`countUp`·`spring`·`prefersReducedMotion`.
 - `views/activity/report-tab.ts`: 기본 칸 `grade`(5.268), `aimGrowTab()` = 점검 칸으로 열기(허브 due·홈 점검 차례 팁), `resetReportTab()` = 성적표 칸. `APP_FEATURES` `report`는 `beforeNavigate: resetReportTab`.
 

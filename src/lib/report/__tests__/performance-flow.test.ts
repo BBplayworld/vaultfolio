@@ -1,36 +1,24 @@
 import { describe, it, expect } from "vitest";
 import { axisFill, flowScale, flowStates, labelIndexes, labelIndexesByX, ledgerRows, monotonePath, niceStep, tickLabel, trendAxis } from "../performance-flow";
 
-const d = { cost: 100_000_000, profit: 12_000_000, interest: 1_000_000, net: 11_000_000 };
+const d = { cost: 100_000_000, profit: 12_000_000, interest: 1_000_000, net: 12_000_000 };
 
-describe("흐름 막대 구간 (5.268 v5)", () => {
+describe("흐름 막대 구간 (5.269 B′: 막대는 넣은 돈 → 평가손익까지)", () => {
   const S = flowScale([12, 20]);
   it("눈금 폭 S = 100 + max(8, 두 기준 최대 이익률)", () => {
     expect(S).toBe(120);
     expect(flowScale([1, 2])).toBe(108);
     expect(flowScale([-5, Number.NaN])).toBe(108);
   });
-  it("1단계 넣은 돈만, 2단계 평가손익이 base 끝에서 이어진다", () => {
+  it("1단계 넣은 돈만, 2단계 평가손익이 base 끝에서 이어진다, 3·4단계는 막대 불변", () => {
     const s1 = flowStates(d, S, 1);
     expect(s1.base.width).toBeCloseTo((100 / S) * 100);
     expect(s1.gain.width).toBe(0);
     const s2 = flowStates(d, S, 2);
     expect(s2.gain.left).toBeCloseTo(s2.base.width);
     expect(s2.gain.width).toBeCloseTo((12 / S) * 100);
-  });
-  it("3단계 이자는 평가이익 끝에서 안쪽으로, 4단계 남긴 돈 = 순이익 폭", () => {
-    const s3 = flowStates(d, S, 3);
-    expect(s3.int.opacity).toBe(1);
-    expect(s3.int.left + s3.int.width).toBeCloseTo(s3.gain.left + s3.gain.width);
-    expect(s3.int.width).toBeCloseTo((1 / S) * 100);
-    const s4 = flowStates(d, S, 4);
-    expect(s4.gain.width).toBeCloseTo((11 / S) * 100);
-    expect(s4.int.opacity).toBe(0);
-  });
-  it("이자가 평가이익보다 크면 평가이익까지만", () => {
-    const x = { cost: 100, profit: 2, interest: 5, net: -3 };
-    expect(flowStates(x, 108, 3).int.width).toBeCloseTo((2 / 108) * 100);
-    expect(flowStates(x, 108, 4).loss.width).toBeCloseTo((3 / 108) * 100);
+    expect(flowStates(d, S, 3)).toEqual(s2);
+    expect(flowStates(d, S, 4)).toEqual(s2);
   });
   it("손실이면 넣은 돈 막대의 오른쪽 끝이 줄어든다(왼쪽 기준 유지)", () => {
     const x = { cost: 100, profit: -6, interest: 0, net: -6 };
@@ -38,30 +26,51 @@ describe("흐름 막대 구간 (5.268 v5)", () => {
     expect(s2.loss.left + s2.loss.width).toBeCloseTo(s2.base.width);
     expect(s2.gain.width).toBe(0);
   });
+  it("트랙 밖·음수 폭 0 — 손실이 넣은 돈보다 커도, 이익이 눈금을 넘어도", () => {
+    for (const x of [{ cost: 100, profit: -300, interest: 0, net: -300 }, { cost: 100, profit: 900, interest: 0, net: 900 }, { cost: 0, profit: 5, interest: 0, net: 5 }]) {
+      for (const st of [0, 1, 2, 3, 4] as const) {
+        const s = flowStates(x, 108, st);
+        for (const g of [s.base, s.gain, s.loss]) {
+          expect(g.width).toBeGreaterThanOrEqual(0);
+          expect(g.left).toBeGreaterThanOrEqual(0);
+          expect(g.left + g.width).toBeLessThanOrEqual(100 + 1e-9);
+        }
+      }
+    }
+  });
   it("넣은 돈 0이면 모두 0폭", () => {
     const s = flowStates({ cost: 0, profit: 0, interest: 0, net: 0 }, 108, 4);
     expect([s.base.width, s.gain.width, s.loss.width]).toEqual([0, 0, 0]);
   });
 });
 
-describe("원장 행 (5.268 v5)", () => {
-  it("모든 자산: 넣은 돈 / 평가손익 / 이자 / = 이자 내고 남긴 돈, 합이 맞는다", () => {
-    const r = ledgerRows(d, "all");
-    expect(r.map((x) => x.key)).toEqual(["base", "gain", "int", "net"]);
-    expect(r[1].amount + r[2].amount).toBe(r[3].amount);
-    expect(r[3].label).toBe("= 이자 내고 남긴 돈");
+describe("원장 행 (5.269 B′)", () => {
+  const all = { cost: 482_300_000, profit: 41_260_000, interest: 9_120_000, net: 41_260_000, debt: 212_000_000, netAsset: 311_560_000 };
+  it("모든 자산: 넣은 돈 / + 평가손익 / − 빌린 돈 / = 순자산 — 합이 맞는다", () => {
+    const r = ledgerRows(all, "all");
+    expect(r.map((x) => x.key)).toEqual(["base", "gain", "debt", "net"]);
+    expect(r[0].amount + r[1].amount + r[2].amount).toBe(r[3].amount);
+    expect(r[2].label).toBe("− 빌린 돈(대출·보증금)");
+    expect(r[3].label).toBe("= 순자산");
   });
-  it("이자 0이면 이자 행 없음", () => {
-    expect(ledgerRows({ ...d, interest: 0, net: 12_000_000 }, "all").map((x) => x.key)).toEqual(["base", "gain", "net"]);
-  });
-  it("주식 모드: 넣은 돈 / 평가손익 두 줄", () => {
-    const r = ledgerRows({ cost: 100, profit: 20, interest: 0, net: 20 }, "stock");
-    expect(r.map((x) => [x.key, x.label])).toEqual([["base", "넣은 돈"], ["net", "평가손익"]]);
-  });
-  it("병합(주식만): 넣은 돈 / 평가손익 / = 평가손익", () => {
-    const r = ledgerRows({ cost: 100, profit: 20, interest: 0, net: 20 }, "all", true);
+  it("빌린 돈 0이면 3행(넣은 돈 + 평가손익 = 순자산)", () => {
+    const r = ledgerRows({ cost: 200, profit: 10, interest: 0, net: 10, debt: 0, netAsset: 210 }, "all");
     expect(r.map((x) => x.key)).toEqual(["base", "gain", "net"]);
-    expect(r[2].label).toBe("= 평가손익");
+    expect(r[0].amount + r[1].amount).toBe(r[2].amount);
+  });
+  it("자본잠식(순자산 < 0)도 식이 성립, 옛 키(int) 없음", () => {
+    const r = ledgerRows({ cost: 100, profit: -10, interest: 1, net: -10, debt: 150, netAsset: -60 }, "all");
+    expect(r.map((x) => x.key)).toEqual(["base", "gain", "debt", "net"]);
+    expect(r[0].amount + r[1].amount + r[2].amount).toBe(-60);
+    expect(r.map((x) => x.key)).not.toContain("int");
+      });
+  it("주식 탭: 넣은 돈 / 평가손익 두 줄", () => {
+    const r = ledgerRows({ cost: 100, profit: 20, interest: 0, net: 20 }, "stock");
+    expect(r.map((x) => [x.key, x.label])).toEqual([["base", "넣은 돈"], ["gain", "평가손익"]]);
+  });
+  it("병합(주식만): 모든 자산 원장과 같은 3~4행", () => {
+    const r = ledgerRows({ cost: 100, profit: 20, interest: 0, net: 20, debt: 0, netAsset: 120 }, "all", true);
+    expect(r.map((x) => x.key)).toEqual(["base", "gain", "net"]);
   });
 });
 

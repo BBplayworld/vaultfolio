@@ -48,7 +48,8 @@ describe("성적표 요약/펼침(5.108)", () => {
     expect(html).toContain('data-testid="report-split-trigger"');
     expect(html).toContain("내 돈·빌린 돈으로 나눠 보기");
     const panel = html.slice(html.indexOf('data-testid="report-split-trigger"'));
-    for (const t of ["실투자금 · 내 돈", "레버리지 · 빌린 돈", "실투자금 + 레버리지 = 모든 자산", "계산 근거", "대출별 이자", "빌린 돈 몫", "넣은 돈 "]) expect(panel).toContain(t);
+    for (const t of ["내 돈", "빌린 돈", "내 돈 + 빌린 돈 = 넣은 돈, 내 돈 + 평가손익 = 순자산", "내 돈 대비", "빌린 돈 대비", "대출 비율(넣은 돈 대비)", "계산 근거", "대출별 이자", "빌린 돈 몫", "넣은 돈 "]) expect(panel).toContain(t);
+    expect(panel).not.toContain("실투자금");
     expect(html).not.toContain("넣은 돈·이자 · 계산 근거");
     expect(html).not.toContain("이자·연");
     expect(html).not.toContain("3가지 기준");
@@ -88,7 +89,7 @@ describe("성적표 요약/펼침(5.108)", () => {
   });
   it("testId는 기존 것 + 5.125 ui.md 7절이 정한 것(grow-*·report-section-title·axis-link-*)뿐", () => {
     const ids = new Set([...render(20_000_000).matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1]));
-    for (const id of ids) expect(/^(fx-exposure|benchmark|networth|grow-|report-section-title$|report-panel-|report-tab|report-grade-hint$|axis-link-|report-summary|perf-|trend-|grade-bar-|grade-score-|grade-tier$|report-trend|report-how-|report-split-|cause-)/.test(id)).toBe(true);
+    for (const id of ids) expect(/^(fx-exposure|benchmark|networth|grow-|report-section-title$|report-panel-|report-tab|report-grade-hint$|axis-link-|report-summary|perf-|trend-|axis-fact-|grade-detail-|grade-bar-|grade-score-|grade-tier$|report-trend|report-how-|report-split-|cause-)/.test(id)).toBe(true);
   });
   it("6차 — 화면 제목 `자산 성적표·불리기`, 주식이 없으면 세그먼트 없이 성적표 칸이 보인다(hidden 아님)", () => {
     const html = render(0);
@@ -109,7 +110,7 @@ describe("성적표 요약/펼침(5.108)", () => {
   });
   it("5.268 — 투입 대비 성과 ⓘ는 2문단, 접힘 표 마지막 행은 `빌린 돈 몫`(nowrap) + `남긴 돈`", () => {
     const src = readFileSync(path.resolve(__dirname, "../asset-report-view.tsx"), "utf8");
-    expect(src).toContain("모든 자산은 대출 이자를 낸 뒤 남긴 돈이고, 주식은 지금 가진 종목의 평가손익이에요.");
+    expect(src).toContain("모든 자산은 넣은 돈에 평가손익을 더하고 빌린 돈을 빼면 순자산이에요(홈과 같은 값). 주식은 지금 가진 종목의 평가손익이에요.");
     expect(src).toContain("막대는 넣은 돈을 기준으로 얼마를 더했는지 보여줘요. 아래 추이는 월 결산에 기록된 달만 그려요.");
     expect(src).toContain('<span className="whitespace-nowrap">빌린 돈 몫</span> 남긴 돈');
     expect(src).not.toContain("넣은 현금");
