@@ -757,14 +757,14 @@ export function AssetReportView() {
                           if (next.has(axis.key)) next.delete(axis.key); else next.add(axis.key);
                           return next;
                         })}
-                        className="tap-row flex min-h-12 w-full max-[360px]:flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150"
+                        className="tap-row flex min-h-12 w-full max-[400px]:flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150"
                       >
                         <span className="flex items-center gap-2 min-w-0">
                           <Icon className="size-4 text-primary shrink-0 max-[390px]:hidden" />
                           <span className="text-sm md:text-base font-bold text-foreground whitespace-nowrap">{axis.label}</span>
                           {axis.pending && <span className="text-xs text-muted-foreground shrink-0">잠정</span>}
                         </span>
-                        <span className="max-[360px]:order-last max-[360px]:basis-full">
+                        <span className="max-[400px]:order-last max-[400px]:basis-full">
                           <DotMeter id={axis.key} label={axis.label} score={divUnknown ? null : axis.score} pending={!!axis.pending} />
                         </span>
                         <span className="flex items-center gap-1.5 shrink-0">
