@@ -70,11 +70,12 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .big.settled.pos{color:var(--p);filter:drop-shadow(0 0 14px rgb(var(--p-rgb)/.38))}
 .big.settled.neg{color:var(--l);filter:drop-shadow(0 0 14px rgb(var(--l-rgb)/.38))}
 .big.settled .won{color:inherit;opacity:.8}
-.slot{display:inline-block;height:1.1em;overflow:hidden;vertical-align:top;position:relative}
+.slot{display:inline-block;position:relative;line-height:1.1;clip-path:inset(0 -.15em)}
+.slot .ghost{visibility:hidden}
 .slot.rolling{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 22%,#000 78%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 22%,#000 78%,transparent 100%)}
-.col{display:flex;flex-direction:column;will-change:transform}
+.col{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;will-change:transform}
 .col span{display:block;height:1.1em;line-height:1.1;text-align:center}
-.ch{display:inline-block;height:1.1em;line-height:1.1}
+.ch{display:inline-block;line-height:1.1}
 .pill{--tone-rgb:125 130 144;display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:2px 10px 2px 8px;border-radius:999px;font-size:15px;font-weight:700;background:rgb(var(--tone-rgb,var(--mf2))/.12);color:var(--mf);transition:background .45s,color .45s;letter-spacing:-.01em}
 .pill.settled.pos{color:var(--p);--tone-rgb:var(--p-rgb)}.pill.settled.neg{color:var(--l);--tone-rgb:var(--l-rgb)}
 .pill i{font-style:normal;font-size:10px}
@@ -89,8 +90,8 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .s-gain{background:linear-gradient(90deg,rgb(var(--p-rgb)/.75),rgb(var(--p-rgb)))}
 .s-loss{background:linear-gradient(90deg,rgb(var(--l-rgb)/.75),rgb(var(--l-rgb)))}
 .s-int{background:repeating-linear-gradient(135deg,var(--base) 0 3px,transparent 3px 7px);opacity:0}
-.mark{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:var(--fg);opacity:.0;transform:translateX(-1px)}
-.mark-l{position:absolute;top:-18px;font-size:10px;color:var(--mf);white-space:nowrap;transform:translateX(-50%);opacity:0}
+.mark{position:absolute;top:14px;height:40px;width:2px;border-radius:1px;background:var(--fg);opacity:.0;transform:translateX(-1px)}
+.mark-l{position:absolute;top:0;font-size:10px;color:var(--mf);white-space:nowrap;transform:translateX(-50%);opacity:0}
 .trackwrap{position:relative;padding-top:18px}
 .net-glow{position:absolute;top:18px;height:32px;border-radius:12px;pointer-events:none;opacity:0;box-shadow:0 0 22px 2px rgb(var(--tone-rgb)/.5)}
 .ledger{margin-top:16px;display:flex;flex-direction:column}
@@ -278,7 +279,7 @@ function placeThumb(seg,sel,anim=true){const b=seg.querySelector(sel);const t=se
 function buildRoll(host,text,{size,suffix}={}){
   host.innerHTML="";const slots=[];
   for(const ch of text){
-    if(/\d/.test(ch)){const slot=document.createElement("span");slot.className="slot";const col=document.createElement("span");col.className="col";
+    if(/\d/.test(ch)){const slot=document.createElement("span");slot.className="slot";const gh=document.createElement("span");gh.className="ghost";gh.textContent=ch;slot.appendChild(gh);const col=document.createElement("span");col.className="col";
       for(let r=0;r<2;r++)for(let i=0;i<10;i++){const s=document.createElement("span");s.textContent=i;col.appendChild(s)}
       slot.appendChild(col);host.appendChild(slot);slots.push({slot,col,d:+ch})}
     else{const s=document.createElement("span");s.className="ch";s.textContent=ch;host.appendChild(s)}
@@ -301,7 +302,7 @@ const fitBig=()=>{const big=$("#big");big.style.fontSize="";let fs=46;big.style.
 /* ── 장면 2: 흐름 막대 ── */
 const geom=(d)=>{
   const P=PRESETS[S.p];const rates=[P.all.profit/P.all.cost*100,P.stock.profit/P.stock.cost*100];
-  const S_=100+Math.max(0,...rates);      // 두 기준이 같은 눈금
+  const S_=100+Math.max(8,...rates);      // 두 기준이 같은 눈금(손실이어도 오른쪽 여백 확보)
   const f=v=>Math.max(0,v/d.cost*100/S_);
   const base=f(d.cost);const gain=d.profit>0?f(d.profit):0;
   const net=d.net>0?f(d.net):0;
@@ -426,7 +427,7 @@ function renderStatic(){
 
 /* ── 장면 3: 추이 ── */
 const SVGN="http://www.w3.org/2000/svg";
-const T={w:326,h:168,l:6,r:10,t:22,b:26};
+const T={w:326,h:168,l:6,r:10,t:12,b:26};
 let tr={};
 function mono(xs,ys){const n=xs.length;const dx=[],m=[];for(let i=0;i<n-1;i++){dx.push(xs[i+1]-xs[i]);m.push((ys[i+1]-ys[i])/dx[i])}
   const t=[m[0]];for(let i=1;i<n-1;i++){t.push(m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2)}t.push(m[n-2]);
@@ -447,7 +448,7 @@ function buildChart(){
   $("#clUpR").setAttribute("height",Math.max(0,y0+10));$("#clUpR").setAttribute("y",-10);
   $("#clDnR").setAttribute("y",y0);$("#clDnR").setAttribute("height",T.h);
   const b0=$("#base0");b0.setAttribute("x1",T.l);b0.setAttribute("x2",T.w-T.r);b0.setAttribute("y1",y0);b0.setAttribute("y2",y0);
-  const bt=$("#base0t");bt.setAttribute("x",T.l);bt.setAttribute("y",y0-5);
+  const bt=$("#base0t");bt.setAttribute("x",T.w-T.r);bt.setAttribute("text-anchor","end");bt.setAttribute("y",y0+12);
   const xl=$("#xl");xl.innerHTML="";[0,3,6,9,11].forEach(i=>{const t=document.createElementNS(SVGN,"text");t.setAttribute("x",xs[i]);t.setAttribute("y",T.h-6);t.setAttribute("font-size","10");t.setAttribute("fill","var(--mf2)");t.setAttribute("text-anchor",i===0?"start":i===n-1?"end":"middle");t.textContent=MONTHS[i];xl.appendChild(t)});
   const gr=$("#grid");gr.innerHTML="";
   $("#svg").setAttribute("aria-label",`월 결산 모든 자산 평가손익률(이자 전), ${MONTHS[0]} ${sgn(v[0])}${Math.abs(v[0]).toFixed(1)}%에서 ${MONTHS[n-1]} ${sgn(v[n-1])}${Math.abs(v[n-1]).toFixed(1)}%까지 ${n}개월`);
@@ -469,11 +470,11 @@ async function playTrend(){
   const gen=++S.gen2||(S.gen2=1);S.gen2=gen;buildChart();
   const dur=RM?0:1.1;
   const ps=[];
-  ps.push(run($("#base0"),{opacity:1},{duration:RM?0:.4}));ps.push(run($("#base0t"),{opacity:1},{duration:RM?0:.4}));
+  ps.push(run($("#base0"),{opacity:[0,1]},{duration:RM?0:.4}));ps.push(run($("#base0t"),{opacity:[0,1]},{duration:RM?0:.4}));
   await Promise.all(ps);if(gen!==S.gen2)return;
   const lines=["lUp","lDn","lUpG","lDnG"].map(id=>run($("#"+id),{strokeDashoffset:[1,0]},{duration:dur,ease:[.22,.8,.2,1]}));
   await Promise.all(lines);if(gen!==S.gen2)return;
-  await Promise.all([run($("#aUp"),{opacity:1},{duration:RM?0:.6}),run($("#aDn"),{opacity:1},{duration:RM?0:.6})]);
+  await Promise.all([run($("#aUp"),{opacity:[0,1]},{duration:RM?0:.6}),run($("#aDn"),{opacity:[0,1]},{duration:RM?0:.6})]);
   if(gen!==S.gen2)return;
   setSel(tr.n-1,true);$("#tip").style.opacity=0;$("#guide").style.opacity=0;
   const p=$("#pulse");p.setAttribute("cx",tr.xs[tr.n-1]);p.setAttribute("cy",tr.ys[tr.n-1]);p.style.stroke=tr.v[tr.n-1]>=0?"var(--p)":"var(--l)";
