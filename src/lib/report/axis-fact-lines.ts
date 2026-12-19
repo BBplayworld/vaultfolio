@@ -87,3 +87,17 @@ export function axisFactLines(axis: AxisScore, c: AxisLineCtx): string[] {
   }
   return [];
 }
+
+// 5.269 D2 — 숫자(%·원 포함)와 바로 붙은 조사·부호가 줄 사이에서 갈라지지 않게, 숫자가 든 공백 없는 덩어리를 줄바꿈 불가 조각으로 나눈다.
+// 화면은 nb 조각만 whitespace-nowrap span으로 감싼다(문자열 자체는 그대로라 테스트·스크린리더 영향 0).
+export function splitNoBreak(text: string): { t: string; nb: boolean }[] {
+  const out: { t: string; nb: boolean }[] = [];
+  for (const part of text.split(/(\s+)/)) {
+    if (part === "") continue;
+    const nb = /\d/.test(part) && !/^\s+$/.test(part);
+    const last = out[out.length - 1];
+    if (last && last.nb === nb) last.t += part;
+    else out.push({ t: part, nb });
+  }
+  return out;
+}

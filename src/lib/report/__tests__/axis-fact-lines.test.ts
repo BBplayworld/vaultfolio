@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { computeAssetGrade, toSnapshotGrade, type AssetGradeInputs } from "../asset-grade";
-import { axisFactLines, type AxisLineCtx } from "../axis-fact-lines";
+import { axisFactLines, splitNoBreak, type AxisLineCtx } from "../axis-fact-lines";
 import type { AssetReport } from "../asset-report";
 import type { AssetSummary } from "@/types/asset";
 
@@ -132,5 +132,30 @@ describe("diff 0 소스 가드 — 공용 계산·스냅샷 쓰기는 그대로"
     for (const f of ["performance-basis.ts", "axis-fact-lines.ts", "performance-flow.ts"]) {
       expect(readFileSync(path.join(process.cwd(), "src/lib/report", f), "utf8"), f).not.toMatch(/localStorage|sessionStorage|fetch\(|track\(|STORAGE_KEYS/);
     }
+  });
+});
+
+describe("D2·D1 (5.269 qa)", () => {
+  it("숫자 덩어리(%·원+조사)는 줄바꿈 불가 조각이고 원문은 보존된다", () => {
+    const t = "지금 자산의 88%이고, 대출 118,000,000원은 72%로 보여요.";
+    const parts = splitNoBreak(t);
+    expect(parts.map((p) => p.t).join("")).toBe(t);
+    const nb = parts.filter((p) => p.nb).map((p) => p.t);
+    expect(nb).toContain("88%이고,");
+    expect(nb).toContain("72%로");
+  });
+  it("모든 축 문장의 숫자 덩어리는 공백 없이 한 조각", () => {
+    const g = computeAssetGrade(inputs());
+    for (const a of g.axes) for (const l of axisFactLines(a, ctx())) for (const p of splitNoBreak(l)) if (p.nb) expect(/\s/.test(p.t)).toBe(false);
+  });
+  it("레버리지 잠정(이자 대비 수익 대기)도 평가어 없는 사실 문장 + 분모 낱말", () => {
+    const g = computeAssetGrade(inputs({ coverage: { value: 0, ready: false } }));
+    const ax = g.axes.find((a) => a.key === "leverage")!;
+    expect(ax.pending).toBe(true);
+    const l = axisFactLines(ax, ctx());
+    expect(l.length).toBe(2);
+    for (const t of l) expect(FORBIDDEN.test(t)).toBe(false);
+    expect(l[0]).toContain("지금 자산의");
+    expect(l[0]).not.toMatch(/건전|높음/);
   });
 });
