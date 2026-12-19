@@ -39,16 +39,16 @@ describe("펼침 문장(시나리오 A: 부채 있음·국내)", () => {
   it("분모 표기 없는 % 0 — % 문장마다 분모 낱말", () => {
     for (const [k, l] of Object.entries(lines)) for (const t of l) if (t.includes("%")) expect(DENOM.test(t) || /\d%(를 넘|에 못|이상|미만|이에요|이라|예요)/.test(t), `${k}: ${t}`).toBe(true);
     expect(lines.earningQuality[0]).toContain("넣은 돈 대비 +8.6%");
-    expect(lines.leverage[0]).toContain("지금 자산 523,560,000원의 41%(보증금 제외)");
+    expect(lines.leverage[0]).toContain("지금 자산의 41%예요(보증금 제외)");
   });
   it("금액은 원장과 같은 값: 평가손익 P, 대출, 1년 이자, 부동산", () => {
     expect(lines.earningQuality[0]).toContain("41,260,000원");
     expect(lines.leverage[0]).toContain("212,000,000원");
-    expect(lines.leverage[0]).toContain("9,120,000원");
+    expect(lines.leverage[1]).toContain("9,120,000원");
     expect(lines.diversification[0]).toContain("부동산 380,000,000원이 지금 자산의 73%");
   });
   it("점수 구간은 실제 기준값(40%·60%·0.75점…)을 쓴다", () => {
-    expect(lines.leverage[1]).toBe("부채비율 40%를 넘어 1.5점이 빠지는 구간이에요.");
+    expect(lines.leverage[1]).toContain("부채비율 40%를 넘어 1.5점이 빠지는 구간이에요.");
     expect(lines.diversification[1]).toContain("60%를 넘어 0.75점이 빠지는 구간");
     expect(lines.growth[1]).toBe("연평균 10%를 넘는 구간이에요.");
     expect(lines.growth[0]).toContain("직접 적은 연도별 순자산 2023년 230,000,000원 → 2026년 311,560,000원");

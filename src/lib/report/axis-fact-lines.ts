@@ -48,8 +48,8 @@ export function axisFactLines(axis: AxisScore, c: AxisLineCtx): string[] {
     parts.push(ratio > L.debtRatioHigh ? `부채비율 ${L.debtRatioHigh}%를 넘어 3점이 빠지는 구간` : ratio > L.debtRatioElevated ? `부채비율 ${L.debtRatioElevated}%를 넘어 1.5점이 빠지는 구간` : `부채비율 ${L.debtRatioElevated}% 이하라 감점 없는 구간`);
     if (avg > L.avgRateHigh) parts.push(`평균 금리 ${L.avgRateHigh}%를 넘어 1점이 더 빠지는 구간`);
     return [
-      `대출 ${c.fmt(loan)}은 지금 자산 ${c.fmt(c.totalValue)}의 ${ratio.toFixed(0)}%(보증금 제외), 1년 이자(추정)는 ${c.fmt(interest)}(평균 ${avg.toFixed(1)}%)예요.`,
-      `${parts.join(", ")}이에요.`,
+      `대출 ${c.fmt(loan)}은 지금 자산의 ${ratio.toFixed(0)}%예요(보증금 제외).`,
+      `1년 이자(추정) ${c.fmt(interest)}(평균 ${avg.toFixed(1)}%)이에요. ${parts.join(", ")}이에요.`,
     ];
   }
   if (axis.key === "diversification") {
