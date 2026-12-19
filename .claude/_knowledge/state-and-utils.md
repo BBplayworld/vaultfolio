@@ -139,6 +139,10 @@ X-Ray 페이지 초기 축 지정. `initialAxis: XrayAxis | null` · `setInitial
 
 ## 유틸 함수
 
+### report/performance-dots.ts (`src/lib/report/performance-dots.ts`, 5.268 #595) — 성적표 점 그래픽 값 계산
+- 순수 함수(저장·서버 접근 0): `dotCount(pct,k)`(0은 없음·0이 아니면 최소 1·100 상한)·`chooseDotStep(rates)`(k ∈ {1,2,5}, 결과 점 ≤ 100, 500% 초과 `over`)·`boardDots(netPct, profitPct, interestPct, k)`(`{base, lit, off, ring}`)·`snapshotProfitRate(s)`((breakdown 합 − cost.total) ÷ cost.total, 필드 없음·cost ≤ 0은 null)·`monthlyProfitTrend(snapshots, 이번 달)`(확정월 12칸)·`trendScale`·`trendDots`(절대 눈금 d)·`meterDots(score)`. 소비 = `views/activity/dot-viz.tsx`·`asset-report-view.tsx`.
+- `views/activity/report-tab.ts`: 기본 칸 `grade`(5.268), `aimGrowTab()` = 점검 칸으로 열기(허브 due·홈 점검 차례 팁), `resetReportTab()` = 성적표 칸. `APP_FEATURES` `report`는 `beforeNavigate: resetReportTab`.
+
 ### 보관본 복원(5.249 #538) — `asset-storage.ts` · `asset/archive-preview.ts` · `stores/restore-flow-store.ts`
 - `ArchiveEntry.reason?: string`(`ArchiveReason` 10종: sync-remove·sync-confirm·sync-edit·sync-routine·connect·import·share·tab-merge·migration·restore). `preserveLocalRawBeforeReplace(kind, reason)`·`applyImportedPayload({reason?})`(가져오기만 `"import"` 명시, pull은 함수 안에서 파생). 알 수 없는 reason은 `archiveReasonLabel`이 kind 기준 라벨로 대체. 새 보관 항목 `at`은 `nextArchiveAt`으로 항상 유일·단조 증가
 - `restoreArchivedEntry(at): RestoreResult` — 교환(고른 보관본 제거 + 지금 상태 risk `restore` 추가, 단일 `writeArchive`) → 실물 → 본 키(`setMainKeyRaw`) → extras(share_owner_id 제외, 보관본에 없으면 삭제) → 스냅샷 3종 병합(장기 아카이브는 30일 밖 행 이관 뒤 **지금 저장된 아카이브**와 병합, 5.252 #553). 아카이브 쓰기 실패는 throw → `write-failed` 되돌리기, 끝에 `restoredAsExpected`(본 키·실물 원문 일치 + 보관본·복원 전 일별 행이 일별 또는 아카이브에 존재) 확인 뒤에만 `ok`(5.253 #551). 되돌리기까지 실패하면 `지금 상태` 보관본과 고른 보관본을 둘 다 남긴다. `getArchiveEvictionAt(removeAt?)`(밀림 판정 = 확인창 조건), `isArchiveEntryReadable`, `downloadArchivedRaw(at)`, `readImportFile(file)`(파싱만), `onArchiveSaved(fn)`(알림 구독, 등록 전 발생분은 큐 → 등록 시 방출, 같은 reason 1회)

@@ -483,6 +483,7 @@ export interface CauseBarRow {
   estimated?: boolean;     // 행 이름 뒤 `추정` 배지(그룹 배지가 없을 때만)
   hint?: string;           // 행 이름 뒤 도움말(InfoHint summary)
   hintBody?: ReactNode;    // 도움말 본문(연 기간 행 입출금 안내)
+  total?: boolean;         // 합계 행(성적표 접힘 A, #595) — 위 헤어라인 + 이름 굵게. 없으면 종전
 }
 // 행 열 = 이름 | 트랙 | 금액 | 쉐브론. 금액 열 폭은 블록 안 모든 행이 같은 값(`--cause-amt`, CauseBarRows가 가장 긴 금액으로 정함)이라
 // 행마다 트랙 폭이 같다(ui R5 — 100% 막대 끝 = 다른 행 트랙 끝). md 이상 트랙 상한 24rem + 왼쪽 정렬(ui R3·R4 — 금액이 트랙 바로 옆),
@@ -507,7 +508,7 @@ export function causeBarWidth(amount: number, max: number): number {
  * 행 이름 줄바꿈 자리(5.194 #401 B, C114) — 괄호 묶음(`1~10월(기록 전)` → `1~10월` | `(기록 전)`) 또는 마지막 띄어쓰기(`기록 안 된` | `변화`)에서만 꺾는다.
  * `기록 전`은 2어절 한 묶음(`10월` | `기록 전`). 꼬리(tail)는 ⓘ와 한 nowrap 묶음이라 괄호 안 줄바꿈·ⓘ 홀로 남기가 없다. 꺾을 자리가 없으면 head는 빈 문자열
  */
-const CAUSE_LABEL_KEEP_TAILS = ["기록 전"] as const;
+const CAUSE_LABEL_KEEP_TAILS = ["기록 전", "남긴 돈"] as const;
 export function splitCauseLabel(label: string): { head: string; sep: "" | " "; tail: string } {
   const paren = /^(.+?)(\([^()]*\))$/.exec(label);
   if (paren) return { head: paren[1], sep: "", tail: paren[2] };
@@ -529,10 +530,10 @@ function CauseBarLine({ row, max, groupEstimated, estimatedLabel, i, animate = t
       data-key={row.key}
       data-value={row.amount}
       data-width={width}
-      className={`${CAUSE_GRID} ${animate ? "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300" : ""}`}
+      className={`${CAUSE_GRID}${row.total ? " mt-1 border-t border-border/40 pt-1" : ""} ${animate ? "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300" : ""}`}
       style={animate ? { animationDelay: `${Math.min(i, 5) * 40}ms`, animationFillMode: "backwards" } : undefined}
     >
-      <span className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-sm text-muted-foreground">
+      <span className={`flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-sm ${row.total ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
         <span className="min-w-0 break-keep">
           {head && <span className="whitespace-nowrap max-[360px]:whitespace-normal">{head}</span>}
           {head && (sep === " " ? " " : <wbr />)}

@@ -266,6 +266,16 @@
 - **입력·가져오기 창 공용 셸(5.238, `ModalShell`)**: 머리(제목 + 닫기 X `size-10`) 고정 · 본문만 스크롤 · 푸터 sticky(`h-10` 버튼, 저장 `brand`·취소 `secondary`, 테두리 버튼 0) · 높이 `calc(100dvh-48px)` 이하 · 하단 인셋 `var(--sa-bottom, env(safe-area-inset-bottom))`(측정 훅). 작은 화면·키보드(375×377)에서도 스크롤 없이 저장 버튼이 보여야 한다. FAB 시트도 같은 규칙(머리 고정·본문 스크롤·모바일 X 40px). `dialog.tsx` 기본값은 건드리지 않는다
 - **장식 강조 3색 단색(5.238 #512)**: `--accent-blue/sky/yellow/red` = `MAIN_PALETTE` [0][9][3][1] 동일 값(vitest 동기화). 다크 한정·단색 면만(그라데이션·blur 0): 순자산 Hero 상단 2px 막대, 잠금 링·PIN 점. 빨강은 잠금 화면 한정(금액 화면 0), 베이스·의미색·도넛 조각 diff 0
 
+### 5.2 점 그래픽 패턴 (5.268 #595 — DotBoard · BrailleAxis · DotMeter, 코드 [dot-viz.tsx](../../src/app/(main)/_components/views/activity/dot-viz.tsx))
+
+> 결과가 주인공인 점 그래픽. CSS div 점만(라이브러리 0), 정보는 항상 옆 텍스트·`role="img"` `aria-label`이 정본, 점은 `aria-hidden` 장식.
+
+- **DotBoard** — 25열 격자. 넣은 돈 점은 작고 흐리게(칸 40%·`bg-foreground/20`·행 12px), 결과 점은 크고 전 명도(칸 85%·`bg-current`·행 13px, 이익 `ASSET_THEME.profit`·손실 `ASSET_THEME.loss`), 이자 점은 작은 점(34%·`/12`). 손실은 채운 점이 아니라 **빈 원**(테두리 1.8px)이 넣은 돈 점 끝을 교체한다(판 크기 불변). 색 없이도 큰 점/빈 원/작은 점으로 구분.
+- **눈금 k** — 점 1개 = 넣은 돈의 k%, k ∈ {1, 2, 5}: 결과 점이 100개 이하가 되는 가장 작은 값. 라벨 줄이 `넣은 돈 N점 · 1점 = k%`를 항상 말한다. 반올림 round, 0이 아니면 최소 1점, 0%는 점 없음·무채색.
+- **BrailleAxis** — 12열(1열 = 1개월)·점 8px(꺼진 위치 `scale-[.45]` 흐린 점)·행 피치 11px. 0% 기준선(`bg-foreground/35` 1px) 위 이익(빨강)·아래 손실(파랑). 절대 눈금 d ∈ {0.5,1,2,5,10,20,50,100}%p 중 위+아래 행 ≤ 6인 가장 작은 값(`점 1개 = d%p` 표시). 값이 없는 달은 흐린 빈 열, 유효 월 3개 미만이면 섹션 전체 숨김.
+- **DotMeter** — 점 10개, 켜진 점 `bg-foreground/88`·꺼진 `/14`·잠정 켜진 점 `/45`. 손익색·주황 사용 0(등급은 손익이 아님). 390 이하 점 8px, 360 미만은 라벨·점수 윗줄 + 점 아랫줄.
+- **모션** — 켜진 점만 `motion-safe:animate-in fade-in zoom-in-50 duration-300`, `animation-delay = min(순번,40)×22ms`. 입력 값이 바뀐 때만 재생(재마운트·탭 왕복·접힘 토글에서는 정적), reduced-motion 정적, `transition: all` 금지.
+
 ## 6. 모션 · 인터랙션 폴리시 (UI 디테일 폴리시 체크리스트)
 
 > framer-motion 미사용 → **CSS 전환 + `tw-animate-css`**, **`motion-safe`로 reduced-motion 대응**.
