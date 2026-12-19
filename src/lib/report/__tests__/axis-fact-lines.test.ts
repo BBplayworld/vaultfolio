@@ -159,3 +159,27 @@ describe("D2·D1 (5.269 qa)", () => {
     expect(l[0]).not.toMatch(/건전|높음/);
   });
 });
+
+describe("R1·R2 (5.269 CEO)", () => {
+  it("divUnknown(noBand) 레버리지: 평가어 0, 지금 자산 N원의 N%, 구간 문장 없음", () => {
+    const g = computeAssetGrade(inputs({ coverage: { value: 0, ready: false } }));
+    const ax = g.axes.find((a) => a.key === "leverage")!;
+    const l = axisFactLines(ax, ctx({ noBand: true }));
+    expect(l.length).toBe(2);
+    expect(l[0]).toContain("지금 자산 523,560,000원의 41%예요(보증금 제외)");
+    expect(l[1]).toContain("1년 이자(추정)");
+    for (const t of l) { expect(FORBIDDEN.test(t)).toBe(false); expect(t).not.toMatch(/구간|건전|높음/); }
+  });
+  it("환율 몫이 반올림해 0.0%면 시세·환율 괄호 생략", () => {
+    const g = computeAssetGrade(inputs());
+    const ax = g.axes.find((a) => a.key === "earningQuality")!;
+    const tiny = axisFactLines(ax, ctx({ currencyGain: 10_000 }))[0];
+    expect(tiny).not.toContain("환율");
+    const real = axisFactLines(ax, ctx({ currencyGain: 3_000_000, totalProfit: 38_260_000 }))[0];
+    expect(real).toContain("환율 +0.6%");
+  });
+  it("뷰: divUnknown여도 레버리지는 noBand 문장을 쓴다(소스 가드)", () => {
+    const src = readFileSync(path.join(process.cwd(), "src/app/(main)/_components/views/activity/asset-report-view.tsx"), "utf-8");
+    expect(src).toContain("noBand: divUnknown");
+  });
+});

@@ -739,7 +739,7 @@ export function AssetReportView() {
                             {(() => {
                               // 5.269 — 근거 금액 문장(원장과 같은 값). 배당 실패·측정불가·잠정이면 현행 문구 그대로
                               const noBreak = (t: string) => splitNoBreak(t).map((x, i) => (x.nb ? <span key={i} className="whitespace-nowrap">{x.t}</span> : x.t));
-                              const lines = divUnknown || (axis.pending && axis.key !== "leverage") ? [] : axisFactLines(axis, { fmt: formatPriceByMode, D, P, totalProfit: summary.totalProfit, currencyGain: summary.stockCurrencyGain, totalValue: summary.totalValue });
+                              const lines = (divUnknown && axis.key !== "leverage") || (axis.pending && axis.key !== "leverage") ? [] : axisFactLines(axis, { noBand: divUnknown, fmt: formatPriceByMode, D, P, totalProfit: summary.totalProfit, currencyGain: summary.stockCurrencyGain, totalValue: summary.totalValue });
                               if (axis.key === "earningQuality" && divFailed > 0) return <p className={`${CAPTION} text-pretty break-keep`}>{DIVIDEND_FETCH_FAILED_MESSAGE}</p>;
                               return lines.length > 0
                                 ? (

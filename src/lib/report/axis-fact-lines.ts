@@ -9,6 +9,7 @@ export interface AxisLineCtx {
   totalProfit: number;             // 시세 몫(환차 제외)
   currencyGain: number;            // 환율 몫
   totalValue: number;              // 지금 자산
+  noBand?: boolean;                // 시세·배당 조회 실패 잠정: 레버리지 점수 구간 문장 생략
 }
 
 const sp = (v: number, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(d)}%`;
@@ -33,7 +34,7 @@ export function axisFactLines(axis: AxisScore, c: AxisLineCtx): string[] {
     const sources = Array.isArray(f.sources) ? f.sources : [];
     const div = num(f.dividendAnnual) ?? 0;
     const first = c.D > 0
-      ? `평가손익 ${m(c.P)}은 넣은 돈 대비 ${sp((c.P / c.D) * 100)}예요${Math.round(c.currencyGain) !== 0 ? `(시세 ${sp((c.totalProfit / c.D) * 100)}, 환율 ${sp((c.currencyGain / c.D) * 100)})` : ""}.`
+      ? `평가손익 ${m(c.P)}은 넣은 돈 대비 ${sp((c.P / c.D) * 100)}예요${(c.currencyGain / c.D * 100).toFixed(1).replace(/^-/, "") !== "0.0" ? `(시세 ${sp((c.totalProfit / c.D) * 100)}, 환율 ${sp((c.currencyGain / c.D) * 100)})` : ""}.`
       : `평가손익은 ${m(c.P)}이에요.`;
     return [first, sources.length > 0 ? `수익 원천은 ${sources.join("·")} ${sources.length}가지${div > 0 ? `, 올해 배당 ${c.fmt(div)}` : ""}예요.` : "아직 플러스 수익 원천이 없어요."];
   }
@@ -43,6 +44,12 @@ export function axisFactLines(axis: AxisScore, c: AxisLineCtx): string[] {
     if (loan <= 0) return ["대출이 없어 이 축은 5점이에요."];
     const ratio = num(f.debtRatio), avg = num(f.avgRate), interest = num(f.annualInterest);
     if (ratio === null || avg === null || interest === null) return [];
+    if (c.noBand) {
+      return [
+        `대출 ${c.fmt(loan)}은 지금 자산 ${c.fmt(c.totalValue)}의 ${ratio.toFixed(0)}%예요(보증금 제외).`,
+        `1년 이자(추정) ${c.fmt(interest)}(평균 ${avg.toFixed(1)}%)이에요.`,
+      ];
+    }
     const L = GRADE_THRESHOLDS.leverage;
     const parts: string[] = [];
     parts.push(ratio > L.debtRatioHigh ? `부채비율 ${L.debtRatioHigh}%를 넘어 3점이 빠지는 구간` : ratio > L.debtRatioElevated ? `부채비율 ${L.debtRatioElevated}%를 넘어 1.5점이 빠지는 구간` : `부채비율 ${L.debtRatioElevated}% 이하라 감점 없는 구간`);
