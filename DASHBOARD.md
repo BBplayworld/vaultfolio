@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-20 04:05 KST** · 운영 최신 **v5.266** · 지난 기록: [archive/DASHBOARD-2026-12-18.md](archive/DASHBOARD-2026-12-18.md)
+> **마지막 갱신: 2026-12-20 07:55 KST** · 운영 최신 **v5.266** · 지난 기록: [archive/DASHBOARD-2026-12-18.md](archive/DASHBOARD-2026-12-18.md)
 
 ## 🟥 대표님 할 일
 - **5.269 머지 승인 (PR #602, #599 성적표 항목 정리 + #601 수익 원천 판정 수정)** — 성적표 맨 아래가 `넣은 돈 + 평가손익 − 빌린 돈 = 순자산`(홈과 같은 값)으로 끝나고, 5축 펼침에 금액 근거 문장. 해외 보유자 일부 등급 ±0.5 변동 가능(과거 기록 불변). qa·UI·CEO 통과(f73a9f60). 데모: https://secretasset-git-issue-5269-bbplayworlds-projects.vercel.app/?ga-optout=1&demo=1 · 전후 스크린샷 issues/5.269-599-report-items-audit/screenshots/qa602-beforeafter-*. 기본값: 무응답이면 반영 안 함, 1/12까지 무응답이면 #601만 5.270으로. 목표 ≤12/26.
