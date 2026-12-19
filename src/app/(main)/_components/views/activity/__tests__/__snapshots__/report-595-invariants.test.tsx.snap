@@ -1,0 +1,85 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`등급 골든 6종 — computeAssetGrade 입력→출력 고정(성적표 화면 변경과 무관) > 기본(대출·배당·해외 일부) 1`] = `
+{
+  "overall": 4.5,
+  "scores": [
+    5,
+    3.5,
+    5,
+    3.5,
+    5,
+  ],
+  "tier": "platinum",
+}
+`;
+
+exports[`등급 골든 6종 — computeAssetGrade 입력→출력 고정(성적표 화면 변경과 무관) > 무자산 1`] = `
+{
+  "overall": 4,
+  "scores": [
+    null,
+    3,
+    5,
+    3.5,
+    null,
+  ],
+  "tier": "gold",
+}
+`;
+
+exports[`등급 골든 6종 — computeAssetGrade 입력→출력 고정(성적표 화면 변경과 무관) > 배당 대기 중·커버리지 미확정 1`] = `
+{
+  "overall": 4,
+  "scores": [
+    5,
+    2.5,
+    5,
+    3.5,
+    5,
+  ],
+  "tier": "gold",
+}
+`;
+
+exports[`등급 골든 6종 — computeAssetGrade 입력→출력 고정(성적표 화면 변경과 무관) > 부채 없음 1`] = `
+{
+  "overall": 4.5,
+  "scores": [
+    5,
+    3.5,
+    5,
+    3.5,
+    5,
+  ],
+  "tier": "platinum",
+}
+`;
+
+exports[`등급 골든 6종 — computeAssetGrade 입력→출력 고정(성적표 화면 변경과 무관) > 손실 1`] = `
+{
+  "overall": 4,
+  "scores": [
+    5,
+    2.5,
+    5,
+    3.5,
+    5,
+  ],
+  "tier": "gold",
+}
+`;
+
+exports[`등급 골든 6종 — computeAssetGrade 입력→출력 고정(성적표 화면 변경과 무관) > 해외 비중 큼 1`] = `
+{
+  "overall": 4.5,
+  "scores": [
+    5,
+    4,
+    5,
+    2.5,
+    5,
+  ],
+  "tier": "platinum",
+}
+`;

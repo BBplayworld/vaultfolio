@@ -30,7 +30,7 @@ vi.mock("../../../layout/navigation/navigation-context", () => ({ useAssetNaviga
 // Radix Collapsible은 닫힘이면 내용을 마운트하지 않는다 — 패널 안 값 대조를 위해 항상 렌더
 vi.mock("@/components/ui/collapsible", () => ({
   Collapsible: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  CollapsibleTrigger: ({ children }: { children: React.ReactNode }) => <button>{children}</button>,
+  CollapsibleTrigger: ({ children, ...p }: { children: React.ReactNode; "data-testid"?: string }) => <button data-testid={p["data-testid"]}>{children}</button>,
   CollapsibleContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 vi.mock("../performance-hub", () => ({ useDividendAnnualTotals: () => ({ isLoading: false, failedCount: 0, annualTotal: 0 }) }));
@@ -43,24 +43,27 @@ const render = (debt: number, seg = false) => {
   return renderToStaticMarkup(<AssetReportView />); };
 
 describe("성적표 요약/펼침(5.108)", () => {
-  it("부채 있음: 남긴 돈 2줄 + 검산 캡션 + 입구 1개, 3기준·계산 근거·대출별 이자는 접힘 패널 안(삭제 0)", () => {
+  it("부채 있음: 접힘 B(내 돈·빌린 돈) 안에 두 줄·검산·계산 근거·대출별 이자, 접힘 A·점 판 있음, 옛 3기준 표 삭제(5.268)", () => {
     const html = render(20_000_000);
-    expect(html).toContain("실투자금 · 내 돈");
-    expect(html).toContain("레버리지 · 빌린 돈");
-    expect(html).toContain("실투자금 + 레버리지 = 모든 자산");
-    expect(html).toContain("넣은 돈·이자 · 계산 근거");
-    expect(html).not.toContain("레버리지 계산 근거 · 대출 상세");
-    const panel = html.slice(html.indexOf("넣은 돈·이자 · 계산 근거"));
-    for (const t of ["모든 자산", "실투자금", "레버리지", "넣은 돈", "이자·연", "계산 근거", "대출별 이자"]) expect(panel).toContain(t);
-    expect(html.match(/>남긴 돈</g)).toHaveLength(1); // 계산 근거 행만 남음(3기준 표의 남긴 돈 열은 제거)
+    expect(html).toContain('data-testid="report-split-trigger"');
+    expect(html).toContain("내 돈·빌린 돈으로 나눠 보기");
+    const panel = html.slice(html.indexOf('data-testid="report-split-trigger"'));
+    for (const t of ["실투자금 · 내 돈", "레버리지 · 빌린 돈", "실투자금 + 레버리지 = 모든 자산", "계산 근거", "대출별 이자", "빌린 돈 몫", "넣은 돈 "]) expect(panel).toContain(t);
+    expect(html).not.toContain("넣은 돈·이자 · 계산 근거");
+    expect(html).not.toContain("이자·연");
+    expect(html).not.toContain("3가지 기준");
+    expect(html).toContain('data-testid="perf-hero"');
+    expect(html).toContain('data-testid="report-how-trigger"'); // 이자 > 0
   });
-  it("부채 0: 2줄·검산 캡션 없음, 입구는 '넣은 돈·이자', 모든 자산 행만", () => {
+  it("부채 0: 접힘 A·B 없음, 모든 자산 판만, 옛 입구 `넣은 돈·이자` 없음", () => {
     const html = render(0);
-    expect(html).not.toContain("실투자금 · 내 돈");
+    expect(html).not.toContain('data-testid="report-split-trigger"');
+    expect(html).not.toContain('data-testid="report-how-trigger"');
     expect(html).not.toContain("실투자금 + 레버리지");
-    expect(html).toContain("넣은 돈·이자");
+    expect(html).not.toContain("넣은 돈·이자");
     expect(html).not.toContain("계산 근거");
     expect(html).toContain("모든 자산");
+    expect(html).toContain('data-testid="perf-hero"');
   });
   it("5축: 칩 제거, 5줄 모두 접힘(aria-expanded=false·패널 inert), 이유·행동은 패널 안에 유지", () => {
     const html = render(0);
@@ -85,7 +88,7 @@ describe("성적표 요약/펼침(5.108)", () => {
   });
   it("testId는 기존 것 + 5.125 ui.md 7절이 정한 것(grow-*·report-section-title·axis-link-*)뿐", () => {
     const ids = new Set([...render(20_000_000).matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1]));
-    for (const id of ids) expect(/^(fx-exposure|benchmark|networth|grow-|report-section-title$|report-panel-|report-tab|report-grade-hint$|axis-link-)/.test(id)).toBe(true);
+    for (const id of ids) expect(/^(fx-exposure|benchmark|networth|grow-|report-section-title$|report-panel-|report-tab|report-grade-hint$|axis-link-|report-summary|perf-|trend-|grade-bar-|grade-score-|grade-tier$|report-trend|report-how-|report-split-|cause-)/.test(id)).toBe(true);
   });
   it("6차 — 화면 제목 `자산 성적표·불리기`, 주식이 없으면 세그먼트 없이 성적표 칸이 보인다(hidden 아님)", () => {
     const html = render(0);
@@ -104,11 +107,12 @@ describe("성적표 요약/펼침(5.108)", () => {
     expect(plain).toMatch(/data-testid="report-section-title"[^>]*>자산 성적표</);
     expect(plain).not.toContain('data-testid="report-grade-hint"');
   });
-  it("5.126 p2 — 투입 대비 성과 ⓘ의 `실투자금(내 돈)과`·`레버리지(빌린 돈)는`은 닫는 괄호와 조사가 갈리지 않는 묶음(C114, 글자 그대로)", () => {
+  it("5.268 — 투입 대비 성과 ⓘ는 2문단, 접힘 표 마지막 행은 `빌린 돈 몫`(nowrap) + `남긴 돈`", () => {
     const src = readFileSync(path.resolve(__dirname, "../asset-report-view.tsx"), "utf8");
-    expect(src).toContain('<span className="whitespace-nowrap"><span className="font-semibold text-foreground">실투자금</span>(내 돈)과</span>');
-    expect(src).toContain('<span className="whitespace-nowrap"><span className="font-semibold text-foreground">레버리지</span>(빌린 돈)는</span>');
-    // ui-review(C25·C114): 셋째 문단 가운뎃점 낱말이 줄 머리·줄 끝에서 갈리지 않게(1280 `부동산` / `·코인의`, 320·390 `주식·` / `코인만`)
-    expect(src).toContain('<span className="whitespace-nowrap">부동산·코인의</span> 1년 수익을 잴 수 없어 <span className="whitespace-nowrap">주식·코인만</span> 담은');
+    expect(src).toContain("모든 자산은 대출 이자를 낸 뒤 남긴 돈이고, 주식은 지금 가진 종목의 평가손익이에요.");
+    expect(src).toContain("막대는 넣은 돈을 기준으로 얼마를 더했는지 보여줘요. 아래 추이는 월 결산에 기록된 달만 그려요.");
+    expect(src).toContain('<span className="whitespace-nowrap">빌린 돈 몫</span> 남긴 돈');
+    expect(src).not.toContain("넣은 현금");
+    expect(src).not.toMatch(/어떻게 나왔나[\s\S]{0,40}(왜|원인)/);
   });
 });

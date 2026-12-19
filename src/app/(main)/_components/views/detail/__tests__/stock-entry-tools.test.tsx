@@ -154,11 +154,11 @@ describe("다른 입구 유지 — 제거된 타일의 목적지는 그대로 �
     // ① 성과 허브 셋째 카드 → 성적표(기본 칸 = 내 자산 점검)
     const hub = src("activity/performance-hub.tsx");
     expect(hub).toContain('data-testid="hub-card-report"');
-    expect(hub).toContain('onClick={() => { resetReportTab(); go("report"); }}');
+    expect(hub).toContain('onClick={() => { if (grow.kind === "due") aimGrowTab(); else resetReportTab(); go("report"); }}');
     // ② 홈 팁 점검 차례 → 내 자산 점검
     const tip = src("home/home-tip-box.tsx");
     expect(tip).toContain('track("feature_use", { category: "home_tip_due" })');
-    expect(tip).toMatch(/category: "home_tip_due" \}\);\s*resetReportTab\(\);\s*navigate\(\{ type: "activity", tab: "report" \}\)/);
+    expect(tip).toMatch(/category: "home_tip_due" \}\);\s*aimGrowTab\(\);\s*navigate\(\{ type: "activity", tab: "report" \}\)/);
     // ③④ GrowDueEntry(at=row·head) → 그 종목 한 장
     const entry = src("activity/grow-due-entry.tsx");
     expect(entry).toContain("aimGrowStockView(labelKey)");

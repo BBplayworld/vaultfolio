@@ -22,7 +22,12 @@ import type { ProfitRefResponse } from "@/app/api/finance/profit/route";
 import { normalizeTicker } from "@/lib/finance/finance-service";
 import { InfoHint } from "../../layout/ui/info-hint";
 import { computeBreakdown } from "@/lib/xray/stock-xray";
-import { groupStocksByTicker, mergeStockGroup } from "../detail/asset-detail-tabs";
+import { computeStockTotals, groupStocksByTicker, mergeStockGroup } from "../detail/asset-detail-tabs";
+import { CauseBarRows, type CauseBarRow } from "./change-hero";
+import { PerformanceSummary } from "./performance-summary";
+import { TrendCard } from "./trend-card";
+import { AxisBar, AxisScore, TierEntrance } from "./grade-bars";
+import { monthlyProfitTrend, TREND_MIN_MONTHS, validTrendCount } from "@/lib/report/performance-dots";
 import { useAssetNavigation } from "../../layout/navigation/navigation-context";
 import { PromptPreviewDialog } from "../../layout/ui/prompt-preview-dialog";
 import { track } from "@/lib/analytics/ga";
@@ -45,21 +50,13 @@ import { kstTodayString } from "@/lib/asset/import-inherit";
 export const zeroSafe = (v: number, digits = 0) => (Math.abs(v) < 0.5 * 10 ** -digits ? 0 : v);
 export const signPrefix = (v: number, digits = 0) => (zeroSafe(v, digits) > 0 ? "+" : "");
 /**
- * 투입 대비 성과 결론 1줄 — 위에서부터 처음 맞는 줄(5.203 #424).
- * 이자 있음은 현행 4구간 그대로. 이자 0이면 '이자' 언급 없이, 남긴 돈 0이면 '변동 없음'.
+ * 투입 대비 성과 결론 1줄 — 사실 문장만(5.268 #595, 평가어·5%/15% 구간 폐지: 크기는 점 개수와 %가 말한다).
+ * 이자가 있으면 '이자'를 말하고, 남긴 돈 0이면 '변동 없음'.
  */
 export function conclusionText(allNet: number, allNetRate: number | null, annualInterest: number): string {
-  if (annualInterest > 0) {
-    if (allNetRate === null || allNetRate < 0) return "이자를 빼면 아직 손실이에요.";
-    if (allNetRate < 5) return "이자를 내고 소폭 남기고 있어요.";
-    if (allNetRate < 15) return "이자를 내고도 꾸준히 남기고 있어요.";
-    return "투입 대비 아주 좋은 성과예요.";
-  }
+  if (annualInterest > 0) return allNetRate === null || allNetRate < 0 ? "이자를 빼면 넣은 돈보다 줄었어요." : "이자를 내고도 넣은 돈보다 늘었어요.";
   if (allNetRate === null || Math.round(allNet) === 0) return "아직 늘거나 줄어든 돈이 없어요.";
-  if (allNetRate < 0) return "아직 손실이에요.";
-  if (allNetRate < 5) return "소폭 남기고 있어요.";
-  if (allNetRate < 15) return "꾸준히 남기고 있어요.";
-  return "투입 대비 아주 좋은 성과예요.";
+  return allNetRate < 0 ? "넣은 돈보다 줄었어요." : "넣은 돈보다 늘었어요.";
 }
 
 function Signed({ value, className = "" }: { value: number; className?: string }) {
@@ -162,6 +159,7 @@ export function AssetReportView() {
   const [promptOpen, setPromptOpen] = useState(false);
   // 레버리지 근거·대출 상세는 기본 접힘 — 결론(이자 내고 남는 돈)까지 시선이 빨리 닿게
   const [leverageDetailOpen, setLeverageDetailOpen] = useState(false);
+  const [howOpen, setHowOpen] = useState(false); // 접힘 A `모든 자산, 어떻게 나왔나`(5.268)
   const [openAxes, setOpenAxes] = useState<Set<AxisKey>>(() => new Set()); // 5축 줄 펼침(5.108 C5) — 기본 전부 접힘, 다중 펼침
 
   // 배당 (성과 허브·배당 차트와 동일 쿼리 키 → 캐시 공유)
@@ -248,6 +246,20 @@ export function AssetReportView() {
   const debtNetRate = debt > 0 ? (debtNet / debt) * 100 : null;
   const debtRatioOfCost = summary.totalCost > 0 ? (debt / summary.totalCost) * 100 : 0;
 
+  // ── 투입 대비 성과 입력(5.268 #595 v5) — 값은 위 요약·computeStockTotals(KRW 고정, 상세 › 주식 `전체` 헤더와 같은 값)를 그대로 쓴다 ──
+  const stockTotals = computeStockTotals(assetData.stocks, exchangeRates);
+  const hasStockLine = stockTotals.totalCost > 0;
+  // 주식만 보유(값 같음): 두 줄이 같은 숫자라 한 줄로 합친다 — 비주식 자산 0·이자 0·환차 0
+  const stockOnly = hasStockLine && Math.abs(summary.totalCost - stockTotals.totalCost) < 1 && Math.abs(allNet - stockTotals.totalProfit) < 1;
+  // 접힘 A 3행 — 평가손익 − 연간 이자 = 이자 내고 남긴 돈. 이자 행은 평가손익과 남긴 돈의 차이로 만들어 반올림해도 세 행이 맞는다
+  const howNet = Math.round(allNet);
+  const howProfit = Math.round(summary.totalProfit);
+  const howRows: CauseBarRow[] = [
+    { key: "profit", label: "모든 자산 평가손익", amount: howProfit },
+    { key: "interest", label: "연간 이자", amount: -(howProfit - howNet) },
+    { key: "net", label: "= 이자 내고 남긴 돈", amount: howNet, total: true },
+  ];
+
   // 환노출 (분산 축 입력)
   const fxExposures = useMemo(
     () => computeFxExposure(assetData, exchangeRates, summary.totalValue),
@@ -275,6 +287,10 @@ export function AssetReportView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [snapshotVersion],
   );
+
+  // 월 결산 점자 추이 — 확정월만(이번 달 제외), 저장 변경 0·읽기 전용
+  const trendMonths = useMemo(() => monthlyProfitTrend(monthlySnapshots, kstTodayString().substring(0, 7)), [monthlySnapshots]);
+  const trendShown = validTrendCount(trendMonths) >= TREND_MIN_MONTHS;
 
   // 기록 스트릭·기록률 (습관 축 입력 — 30일 원본 + 장기 아카이브에서 파생)
   const todayStr = kstTodayString();
@@ -380,75 +396,6 @@ export function AssetReportView() {
       ? <span className="flex flex-wrap justify-center gap-x-1 tabular-nums"><span className="whitespace-nowrap">장기 보유 {growStatus.keep} ·</span><span className="whitespace-nowrap">점검 대상 {growStatus.check}</span></span>
       : `${growStatus.count}${growStatus.unit} · 정하기 전`;
 
-  // ── 투입 대비 성과 3기준 행 — 모바일 세로 스택과 sm+ 표가 같은 소스를 쓰도록 한 번만 정의 ──
-  // interest: null이면 "—"(이자 미부과), 그 외엔 연간 이자(음수 표기)
-  const perfRows: { key: string; title: string; desc: string; cost: string; interest: number | null; value: ReactNode }[] = [
-    {
-      key: "all",
-      title: "모든 자산",
-      desc: "부동산·주식·코인·현금 · 부채 포함",
-      cost: formatShortCurrency(summary.totalCost),
-      interest: report.annualInterest > 0 ? report.annualInterest : null,
-      value: (
-        <div className="text-right">
-          <p className="text-sm font-bold tabular-nums"><Signed value={Math.round(allNet)} /></p>
-          {allNetRate !== null && (
-            <p className={`text-sm font-semibold tabular-nums ${getProfitLossColor(zeroSafe(allNetRate, 1))}`}>
-              {signPrefix(allNetRate, 1)}{zeroSafe(allNetRate, 1).toFixed(1)}%
-            </p>
-          )}
-        </div>
-      ),
-    },
-    // 실투자금·레버리지 — 부채가 있을 때만(무부채면 모든 자산과 동일해 중복).
-    // 수익은 자본 비중대로 귀속하고 이자는 전부 빌린 돈이 져, 두 행의 합이 '모든 자산'과 정확히 맞는다.
-    ...(debt > 0
-      ? [
-        {
-          key: "equity",
-          title: "실투자금",
-          desc: "부채 뺀 내 돈",
-          cost: formatShortCurrency(report.equity),
-          interest: null, // 내 돈에는 이자가 붙지 않는다
-          value: (
-            <div className="text-right">
-              <p className="text-sm font-bold tabular-nums"><Signed value={Math.round(equityNet)} /></p>
-              {equityNetRate !== null && (
-                <p className={`text-sm font-semibold tabular-nums ${getProfitLossColor(zeroSafe(equityNetRate, 1))}`}>
-                  {signPrefix(equityNetRate, 1)}{zeroSafe(equityNetRate, 1).toFixed(1)}%
-                </p>
-              )}
-            </div>
-          ),
-        },
-        {
-          key: "leverage",
-          title: "레버리지",
-          desc: "빌린 돈 · 대출+보증금",
-          cost: formatShortCurrency(debt),
-          interest: report.annualInterest > 0 ? report.annualInterest : null,
-          value: (
-            <div className="text-right">
-              <p className="text-sm font-bold tabular-nums"><Signed value={Math.round(debtNet)} /></p>
-              {debtNetRate !== null && (
-                <p className={`text-sm font-semibold tabular-nums ${getProfitLossColor(zeroSafe(debtNetRate, 1))}`}>
-                  {signPrefix(debtNetRate, 1)}{zeroSafe(debtNetRate, 1).toFixed(1)}%
-                </p>
-              )}
-            </div>
-          ),
-        },
-      ]
-      : []),
-  ];
-
-  // 이자 열 — 값 유무에 따라 부채색/muted 전환 (그리드·스택 공용)
-  const renderInterest = (v: number | null) => (
-    <span className={`text-sm tabular-nums text-right ${v !== null ? ASSET_THEME.liability : "text-muted-foreground/70"}`}>
-      {v !== null ? `−${formatShortCurrency(Math.round(v))}` : "—"}
-    </span>
-  );
-
   // 축별 액션 링크 (관련 화면 이동)
   const axisNavigate = (key: AxisKey) => {
     if (key === "diversification") navigate({ type: "detail", tab: "stocks-xray" });
@@ -490,8 +437,8 @@ export function AssetReportView() {
             {showSegment && (
               <div data-testid="report-tabs" role="tablist" aria-label="화면 칸" className={`grid grid-cols-2 gap-1 rounded-xl bg-muted/70 ${SEGMENT_TRACK_DARK} p-1`}>
                 {([
-                  { value: "grow" as const, title: "내 자산 점검", sub: growSub },
                   { value: "grade" as const, title: "자산 성적표", sub: <><span className="text-foreground">{tierLabel(grade.tier)}</span> <span className="tabular-nums">{grade.overall.toFixed(1)}점</span></> },
+                  { value: "grow" as const, title: "내 자산 점검", sub: growSub },
                 ]).map((t) => (
                   <button
                     key={t.value}
@@ -516,7 +463,7 @@ export function AssetReportView() {
             </div>
 
             {/* ── 자산 성적표 칸 — 기존 구획 그대로 옮김(6차, 렌더 diff 0). 숨겨도 마운트 유지(등급 기록·세그먼트 값) ── */}
-            <div hidden={shownTab !== "grade"} data-testid="report-panel-grade" className="space-y-4">
+            <div hidden={shownTab !== "grade"} data-testid="report-panel-grade" className="space-y-5">
 
             {/* ── 자산 성적표 구획 제목 — 세그먼트가 보이면 둘째 칸 머리와 같은 낱말이라 제목 줄을 빼고 ⓘ만 Hero 오른쪽 위에 둔다(문구 그대로) ── */}
             {!showSegment && (
@@ -527,142 +474,68 @@ export function AssetReportView() {
               </div>
             )}
 
-            {/* ── 등급 Hero: 트로피 티어 + 종합 별점 ── */}
-            <div className="relative rounded-xl bg-card dark:shadow-xs p-5 sm:p-6 text-center space-y-3 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-500">
-              {showSegment && <span data-testid="report-grade-hint" className="absolute right-3 top-3 inline-flex">{gradeHint}</span>}
-              <Trophy className={`mx-auto size-14 sm:size-16 ${tierStyle.color} ${tierStyle.shadow}`} strokeWidth={1.75} />
-              <div>
-                <p className="text-2xl font-bold text-foreground">{tierLabel(grade.tier)}</p>
-                <div className="mt-1.5 flex items-center justify-center gap-2">
-                  <StarRating score={grade.overall} size="lg" />
-                  <span className="text-lg font-bold tabular-nums text-foreground">{grade.overall.toFixed(1)}</span>
-                </div>
-                {gradeDelta && gradeDelta.overallDiff !== 0 && (
-                  <p className="mt-1 text-sm tabular-nums">
-                    <span className={`font-semibold ${getProfitLossColor(gradeDelta.overallDiff)}`}>
-                      {gradeDelta.overallDiff > 0 ? "▲" : "▼"} {Math.abs(gradeDelta.overallDiff).toFixed(1)}
-                    </span>
-                    <span className="text-muted-foreground"> {formatAttributionDate(gradeDelta.baseDate)} 대비</span>
-                  </p>
-                )}
-                {gradeDelta?.tierChange && (
-                  <p className={`mt-0.5 text-sm font-semibold ${gradeDelta.tierChange === "up" ? "text-foreground" : "text-muted-foreground"}`}>
-                    {gradeDelta.tierChange === "up" ? `${tierLabel(grade.tier)} 승급!` : "등급이 내려갔어요"}
-                  </p>
-                )}
-                <p className={`${CAPTION} mt-1 tabular-nums`}>{gradeCountCaption(grade)}</p>
-              </div>
-              <p className={`${CAPTION} text-pretty break-keep`}>{TIER_SUMMARY[grade.tier]}</p>
-            </div>
-
-            {/* ── 투입 대비 성과 — 넣은 돈 + 레버리지를 3기준(모든 자산/실투자금/금융투자 레버리지) 한 표로 통합 ── */}
-            <div className={SECTION}>
-              <SectionHeader
-                icon={Wallet}
-                title="투입 대비 성과"
-                badge={<span className="rounded bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground shrink-0">3가지 기준</span>}
-              >
-                <InfoHint summary="투입 자본을 '내 돈'과 '빌린 돈'으로 나눠, 각각 얼마를 남겼는지 비교해요.">
-                  <p className="text-pretty break-keep"><span className="font-semibold text-foreground">모든 자산</span>: 부동산·주식·코인·현금 전부. 넣은 돈에는 대출·보증금으로 마련한 돈도 포함됩니다.</p>
-                  <p className="text-pretty break-keep"><span className="whitespace-nowrap"><span className="font-semibold text-foreground">실투자금</span>(내 돈)과</span> <span className="whitespace-nowrap"><span className="font-semibold text-foreground">레버리지</span>(빌린 돈)는</span> 평가손익을 <span className="font-semibold text-foreground">자본 비중대로 나눠</span> 귀속하고, <span className="font-semibold text-foreground">이자는 전부 빌린 돈이 부담</span>합니다. 그래서 두 줄을 더하면 모든 자산과 정확히 같아집니다.</p>
-                  <p className="text-pretty break-keep">수익은 <span className="font-semibold text-foreground">매입 후 누적</span>인데 이자는 <span className="font-semibold text-foreground">연간</span>이라, 오래 보유했을수록 레버리지가 유리하게 보입니다. 계산 근거의 <span className="font-semibold text-foreground">금융자산·연간</span>은 <span className="whitespace-nowrap">부동산·코인의</span> 1년 수익을 잴 수 없어 <span className="whitespace-nowrap">주식·코인만</span> 담은 별점용 보조 지표입니다.</p>
+            {/* ── 투입 대비 성과(5.268 #595 v5): 요약(카운트업·흐름 막대·원장) → 접힘 2개. 월 결산 추이는 아래 별도 카드 ── */}
+            <div className={SECTION} data-testid="report-summary">
+              <SectionHeader icon={Wallet} title="투입 대비 성과">
+                <InfoHint summary="모든 자산은 이자를 낸 뒤 남긴 돈, 주식은 지금 가진 종목의 평가손익이에요.">
+                  <p className="text-pretty break-keep">모든 자산은 대출 이자를 낸 뒤 남긴 돈이고, 주식은 지금 가진 종목의 평가손익이에요.</p>
+                  <p className="text-pretty break-keep">막대는 넣은 돈을 기준으로 얼마를 더했는지 보여줘요. 아래 추이는 월 결산에 기록된 달만 그려요.</p>
                 </InfoHint>
               </SectionHeader>
 
-              {/* 결론 먼저(§11) — 가장 종합적인 '모든 자산' 기준으로 투입 대비 성과를 한 줄 평가 */}
-              <div className="rounded-lg bg-muted/30 px-3 py-3 space-y-0.5">
-                <p className={CAPTION}>이자 내고 남긴 돈 · 모든 자산 기준</p>
-                <p className="flex items-baseline gap-2 flex-wrap">
-                  <Signed value={Math.round(allNet)} className="text-xl md:text-2xl font-bold" />
-                  {allNetRate !== null && (
-                    <span className={`text-base font-bold tabular-nums ${getProfitLossColor(zeroSafe(allNetRate, 1))}`}>
-                      ({signPrefix(allNetRate, 1)}{zeroSafe(allNetRate, 1).toFixed(1)}%)
-                    </span>
-                  )}
-                </p>
-                <p className={`${CAPTION} text-pretty`}>
-                  {conclusionText(allNet, allNetRate, report.annualInterest)}
-                </p>
-              </div>
+              <PerformanceSummary
+                all={{ cost: summary.totalCost, profit: summary.totalProfit, interest: report.annualInterest, net: allNet }}
+                stock={hasStockLine && !stockOnly ? { cost: stockTotals.totalCost, profit: stockTotals.totalProfit, interest: 0, net: stockTotals.totalProfit } : null}
+                merged={stockOnly}
+                fxNote={Math.round(summary.stockCurrencyGain) !== 0}
+                factAll={conclusionText(allNet, allNetRate, report.annualInterest)}
+                factStock={conclusionText(stockTotals.totalProfit, stockTotals.totalProfitRate, 0)}
+              />
 
-              {/* 실투자금·레버리지 남긴 돈 2줄(5.108 C3) — 모든 자산 남긴 돈은 위 결론 상자가 정본 */}
-              {debt > 0 && (
-                <div className="space-y-2">
-                  {([
-                    { key: "equity", label: "실투자금 · 내 돈", net: equityNet, rate: equityNetRate },
-                    { key: "leverage", label: "레버리지 · 빌린 돈", net: debtNet, rate: debtNetRate },
-                  ] as const).map((r) => (
-                    <div key={r.key} className="flex items-baseline justify-between gap-3 rounded-lg bg-muted/30 px-3 py-2.5">
-                      <span className="shrink-0 whitespace-nowrap text-sm font-medium text-foreground">{r.label}</span>
-                      <span className="flex flex-col items-end whitespace-nowrap text-right sm:flex-row sm:items-baseline sm:gap-x-1.5">
-                        <Signed value={Math.round(r.net)} className="text-sm font-bold" />
-                        {r.rate !== null && (
-                          <span className={`text-sm font-semibold tabular-nums ${getProfitLossColor(zeroSafe(r.rate, 1))}`}>
-                            ({signPrefix(r.rate, 1)}{zeroSafe(r.rate, 1).toFixed(1)}%)
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+              {/* 접힘 A — 평가손익 − 연간 이자 = 이자 내고 남긴 돈(이자가 있을 때) */}
+              {report.annualInterest > 0 && !stockOnly && (
+                <Collapsible open={howOpen} onOpenChange={setHowOpen}>
+                  <CollapsibleTrigger data-testid="report-how-trigger" className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 text-sm font-medium text-foreground">
+                    <span>모든 자산, 어떻게 나왔나</span>
+                    <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${howOpen ? "rotate-180" : ""}`} />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="space-y-2 pt-3">
+                    <CauseBarRows rows={howRows} total={howNet} groupEstimated={false} keepOrder still />
+                    <p className="text-2xs text-muted-foreground text-pretty break-keep">평가손익은 산 뒤 누적, 연간 이자는 1년 기준이에요</p>
+                  </CollapsibleContent>
+                </Collapsible>
               )}
 
-              {/* 합계 검산 — 수식만 남긴다(산문 설명 없이도 두 행을 더하면 맞는다는 게 읽힌다) */}
-              {debt > 0 && <p className={CAPTION}>실투자금 + 레버리지 = 모든 자산</p>}
-
-              {/* 넣은 돈·이자 · 계산 근거 · 대출 상세 (입구 1개, 5.108 C4) — 부채 0이어도 표시 */}
-              {(
-                <Collapsible open={leverageDetailOpen} onOpenChange={setLeverageDetailOpen} className="rounded-lg bg-muted/30">
-                  <CollapsibleTrigger className="flex w-full items-center justify-between px-3 py-3 text-sm font-semibold text-foreground">
-                    <span>{debt > 0 ? "넣은 돈·이자 · 계산 근거" : "넣은 돈·이자"}</span>
-                    <ChevronDown className={`size-4 text-muted-foreground transition-transform duration-200 ${leverageDetailOpen ? "rotate-180" : ""}`} />
+              {/* 접힘 B — 내 돈·빌린 돈으로 나눠 보기(부채가 있을 때). 계산 근거 표·대출별 이자는 종전 그대로 */}
+              {debt > 0 && (
+                <Collapsible open={leverageDetailOpen} onOpenChange={setLeverageDetailOpen}>
+                  <CollapsibleTrigger data-testid="report-split-trigger" className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 text-sm font-medium text-foreground">
+                    <span>내 돈·빌린 돈으로 나눠 보기</span>
+                    <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${leverageDetailOpen ? "rotate-180" : ""}`} />
                   </CollapsibleTrigger>
-                  <CollapsibleContent className="px-3 pb-3 pt-4 space-y-5 border-t border-border dark:border-border/40">
-                    <div className="space-y-3">
-                    {/* 3기준 × (넣은 돈·이자) — 남긴 돈은 위 결론·2줄이 정본(5.108 C3) — 모바일은 기준별 세로 스택(4열 그리드는 금액 폭에 밀려 라벨이 붕괴) */}
-                    <div className="space-y-2 sm:hidden">
-                      {perfRows.map((r) => (
-                        <div key={r.key} className="rounded-lg bg-muted/30 px-3 py-2.5 space-y-1.5">
-                          <div>
-                            <p className="text-sm font-medium text-foreground break-keep">{r.title}</p>
-                            <p className="text-sm text-muted-foreground/70 text-pretty break-keep">{r.desc}</p>
-                          </div>
-                          <div className="space-y-1">
-                            <div className="flex items-baseline justify-between gap-3">
-                              <span className="text-sm text-muted-foreground shrink-0">넣은 돈</span>
-                              <span className="text-sm tabular-nums text-foreground text-right">{r.cost}</span>
-                            </div>
-                            <div className="flex items-baseline justify-between gap-3">
-                              <span className="text-sm text-muted-foreground shrink-0">이자·연</span>
-                              {renderInterest(r.interest)}
-                            </div>
-                          </div>
+                  <CollapsibleContent className="space-y-3 pt-3">
+                    <div className="space-y-2">
+                      {([
+                        { key: "equity", label: "실투자금 · 내 돈", cost: report.equity, net: equityNet, rate: equityNetRate },
+                        { key: "leverage", label: "레버리지 · 빌린 돈", cost: debt, net: debtNet, rate: debtNetRate },
+                      ] as const).map((r) => (
+                        <div key={r.key} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded-lg bg-muted/30 px-3 py-2.5">
+                          <span className="min-w-0">
+                            <span className="block whitespace-nowrap text-sm font-medium text-foreground">{r.label}</span>
+                            <span className="block text-2xs text-muted-foreground tabular-nums">넣은 돈 <span className="whitespace-nowrap">{formatPriceByMode(Math.round(r.cost))}</span></span>
+                          </span>
+                          <span className="ml-auto flex flex-col items-end whitespace-nowrap text-right">
+                            <Signed value={Math.round(r.net)} className="text-sm font-bold" />
+                            {r.rate !== null && (
+                              <span className={`text-sm font-semibold tabular-nums ${getProfitLossColor(zeroSafe(r.rate, 1))}`}>
+                                ({signPrefix(r.rate, 1)}{zeroSafe(r.rate, 1).toFixed(1)}%)
+                              </span>
+                            )}
+                          </span>
                         </div>
                       ))}
                     </div>
-
-                    {/* sm+ — 컬럼 대조 표min-w는 자연 폭 이상으로 둬야 가로 스크롤이 실제로 동작 */}
-                    <div className="hidden sm:block overflow-x-auto -mx-1 px-1">
-                      <div className="grid grid-cols-[1fr_auto_auto] items-baseline gap-x-5 gap-y-2.5 min-w-[360px]">
-                        <span className="text-sm text-muted-foreground">기준</span>
-                        <span className="text-sm text-muted-foreground text-right">넣은 돈</span>
-                        <span className="text-sm text-muted-foreground text-right">이자·연</span>
-                        <div className="col-span-3 h-px bg-border/40" />
-
-                        {perfRows.map((r) => (
-                          <Fragment key={r.key}>
-                            <div>
-                              <p className="text-sm font-medium text-foreground break-keep">{r.title}</p>
-                              <p className="text-sm text-muted-foreground/70 text-pretty break-keep">{r.desc}</p>
-                            </div>
-                            <span className="text-sm tabular-nums text-foreground text-right">{r.cost}</span>
-                            {renderInterest(r.interest)}
-                          </Fragment>
-                        ))}
-                      </div>
-                    </div>
-                    </div>
-                    {debt > 0 && (
+                    <p className="text-2xs text-muted-foreground">실투자금 + 레버리지 = 모든 자산</p>
                     <div className={`space-y-5 ${ASSET_THEME.dividerAccent} pt-4`}>
                     {/* 그룹 1 — 두 관점을 같은 항목명으로 2열 대조.
                         동일한 7단계 계산(빌린돈÷투입원가=비율, 수익×비율=몫수익, 몫수익−이자=남긴돈)을
@@ -682,7 +555,7 @@ export function AssetReportView() {
                           ["수익", signed(summary.totalProfit), signed(totalFinReturn), true],
                           ["레버리지 몫 수익", signed(debtShare), signed(leveragedReturn), true],
                           ["연간 이자", `−${money(report.annualInterest)}`, `−${money(report.annualInterestInvest)}`, false],
-                          ["남긴 돈", signed(debtNet), signed(netLeverage), true],
+                          ["빌린 돈 몫 남긴 돈", signed(debtNet), signed(netLeverage), true],
                         ];
                         const ready = annualOn && interestCompareReady && !kisUnavailable;
                         const pendingLabel = kisUnavailable ? "점검 중" : divFailed > 0 ? "—" : "불러오는 중…";
@@ -699,7 +572,7 @@ export function AssetReportView() {
                               const finReady = !needsKis || ready; // 조회가 필요 없는 값은 즉시 노출
                               return (
                                 <div key={label} className={`space-y-1 ${groupStart ? `${ASSET_THEME.dividerAccent} pt-3` : ""}${last ? "border-t border-border dark:border-border/40 pt-2.5" : ""}`}>
-                                  <p className={`text-sm text-muted-foreground break-keep${last ? " font-medium" : ""}`}>{label}</p>
+                                  <p className={`text-sm text-muted-foreground break-keep${last ? " font-medium" : ""}`}>{last ? <><span className="whitespace-nowrap">빌린 돈 몫</span> 남긴 돈</> : label}</p>
                                   <div className={`grid ${annualOn ? "grid-cols-2" : "grid-cols-1"} gap-x-3`}>
                                     <span className="flex min-w-0 items-baseline gap-1.5">
                                       <span className={SCOPE_MAIN}>전체·누적</span>
@@ -760,10 +633,44 @@ export function AssetReportView() {
                       </div>
                     )}
                     </div>
-                    )}
                   </CollapsibleContent>
                 </Collapsible>
               )}
+            </div>
+
+            {/* ── 월 결산 추이(5.268 #595 v5) — 확정월 3개 이상일 때만 ── */}
+            {trendShown && <TrendCard months={trendMonths} />}
+
+            {/* ── 등급 Hero: 트로피 티어 + 종합 별점 ── */}
+            <div className="relative rounded-xl bg-card dark:shadow-xs p-5 sm:p-6 text-center space-y-3">
+              {showSegment && <span data-testid="report-grade-hint" className="absolute right-3 top-3 inline-flex">{gradeHint}</span>}
+              <TierEntrance sig={`${grade.tier}|${grade.overall}`}>
+              <div className="space-y-3">
+              <Trophy className={`mx-auto size-14 sm:size-16 ${tierStyle.color} ${tierStyle.shadow}`} strokeWidth={1.75} />
+              <div>
+                <p className="text-2xl font-bold text-foreground">{tierLabel(grade.tier)}</p>
+                <div className="mt-1.5 flex items-center justify-center gap-2">
+                  <StarRating score={grade.overall} size="lg" />
+                  <span className="text-lg font-bold tabular-nums text-foreground">{grade.overall.toFixed(1)}</span>
+                </div>
+                {gradeDelta && gradeDelta.overallDiff !== 0 && (
+                  <p className="mt-1 text-sm tabular-nums">
+                    <span className={`font-semibold ${getProfitLossColor(gradeDelta.overallDiff)}`}>
+                      {gradeDelta.overallDiff > 0 ? "▲" : "▼"} {Math.abs(gradeDelta.overallDiff).toFixed(1)}
+                    </span>
+                    <span className="text-muted-foreground"> {formatAttributionDate(gradeDelta.baseDate)} 대비</span>
+                  </p>
+                )}
+                {gradeDelta?.tierChange && (
+                  <p className={`mt-0.5 text-sm font-semibold ${gradeDelta.tierChange === "up" ? "text-foreground" : "text-muted-foreground"}`}>
+                    {gradeDelta.tierChange === "up" ? `${tierLabel(grade.tier)} 승급!` : "등급이 내려갔어요"}
+                  </p>
+                )}
+                <p className={`${CAPTION} mt-1 tabular-nums`}>{gradeCountCaption(grade)}</p>
+              </div>
+              <p className={`${CAPTION} text-pretty break-keep`}>{TIER_SUMMARY[grade.tier]}</p>
+              </div>
+              </TierEntrance>
             </div>
 
             {/* ── 5축 측정 — 대주제 섹션으로 묶어 개별 축 카드들이 흩어져 보이지 않게 ── */}
@@ -785,8 +692,7 @@ export function AssetReportView() {
                   return (
                     <div
                       key={axis.key}
-                      className="rounded-lg bg-muted/30 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300"
-                      style={{ animationDelay: `${idx * 60}ms` }}
+                      className="rounded-lg bg-muted/30"
                     >
                       <button
                         type="button"
@@ -797,12 +703,15 @@ export function AssetReportView() {
                           if (next.has(axis.key)) next.delete(axis.key); else next.add(axis.key);
                           return next;
                         })}
-                        className="tap-row flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150"
+                        className="tap-row flex min-h-12 w-full max-[400px]:flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150"
                       >
                         <span className="flex items-center gap-2 min-w-0">
                           <Icon className="size-4 text-primary shrink-0 max-[390px]:hidden" />
                           <span className="text-sm md:text-base font-bold text-foreground whitespace-nowrap">{axis.label}</span>
                           {axis.pending && <span className="text-xs text-muted-foreground shrink-0">잠정</span>}
+                        </span>
+                        <span className="max-[400px]:order-last max-[400px]:basis-full">
+                          <AxisBar id={axis.key} index={idx} label={axis.label} score={divUnknown ? null : axis.score} pending={!!axis.pending} />
                         </span>
                         <span className="flex items-center gap-1.5 shrink-0">
                           {d ? (
@@ -810,16 +719,10 @@ export function AssetReportView() {
                               {d > 0 ? "▲" : "▼"}{Math.abs(d).toFixed(1)}
                             </span>
                           ) : null}
-                          {/* 값이 없는 축의 빈 별은 320에서 제목 폭을 빼앗아 3줄로 쌓이게 해 숨긴다(숫자·'측정불가'가 그 자리를 설명) */}
-                          {divUnknown || axis.score === null ? (
-                            <span className="contents max-[360px]:hidden"><StarRating score={null} tight /></span>
-                          ) : (
-                            <StarRating score={axis.score} tight />
-                          )}
                           {divUnknown ? (
                             <span className="text-sm font-semibold text-muted-foreground w-7 text-right">—</span>
                           ) : axis.score !== null ? (
-                            <span className="text-sm font-bold tabular-nums text-foreground w-7 text-right">{axis.score.toFixed(1)}</span>
+                            <AxisScore id={axis.key} index={idx} score={axis.score} />
                           ) : (
                             <span className="text-sm font-semibold text-muted-foreground min-w-14 whitespace-nowrap text-right">측정불가</span>
                           )}

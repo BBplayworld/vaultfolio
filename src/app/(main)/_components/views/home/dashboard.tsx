@@ -25,6 +25,7 @@ import { ChevronRight, ChevronDown, ChevronUp, Trophy } from "lucide-react";
 import { tierLabel } from "@/lib/report/asset-grade";
 import { TIER_STYLE } from "../activity/asset-report-view";
 import { computeAttributionView, weekToday } from "../activity/week-attribution";
+import { resetReportTab } from "../activity/report-tab";
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
 import type { ReactNode } from "react";
 import { displayShareWidths, MIN_DONUT_PCT } from "@/lib/report/min-share";
@@ -1060,7 +1061,7 @@ export function Dashboard() {
                   composeSlot={composeKind ? <HomeCompose kind={composeKind} /> : undefined}
                   nudgeSlot={<InstallNudge />}
                   grade={latestGrade}
-                  onGradeClick={() => navigate({ type: "activity", tab: "report" })}
+                  onGradeClick={() => { resetReportTab(); navigate({ type: "activity", tab: "report" }); }}
                   market={market}
                   marketLine={marketLine}
                   onMarketOpen={MARKET_COMPARE_ENABLED ? () => {

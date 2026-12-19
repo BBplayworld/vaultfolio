@@ -139,6 +139,12 @@ X-Ray 페이지 초기 축 지정. `initialAxis: XrayAxis | null` · `setInitial
 
 ## 유틸 함수
 
+### report/performance-dots.ts · performance-flow.ts (`src/lib/report/`, 5.268 #595 v5) — 성적표 값·모션 계산
+- 순수 함수(저장·서버 접근 0). `performance-dots.ts`: `snapshotProfitAmount(s)`(breakdown 합 − cost.total, 없으면 null)·`snapshotProfitRate(s)`(÷ cost.total × 100)·`monthlyProfitTrend(snapshots, currentMonth)`(직전 12개월 `{month, rate, amount}`, 이번 달 제외)·`validTrendCount`·`TREND_MIN_MONTHS`(3).
+- `performance-flow.ts`: `flowScale`·`flowStates(d, S, stage)`(흐름 막대 구간)·`ledgerRows(d, mode, merged)`·`niceStep`·`trendAxis(values)`(y축 눈금)·`tickLabel`·`monotonePath`·`labelIndexes`·`axisFill`.
+- `views/activity/perf-motion-kit.ts`: `loadMotion()`(동적 import 캐시)·`playedRegistry`(모듈 메모리, 같은 값 재생 안 함)·`usePlayOnce`·`countUp`·`spring`·`prefersReducedMotion`.
+- `views/activity/report-tab.ts`: 기본 칸 `grade`(5.268), `aimGrowTab()` = 점검 칸으로 열기(허브 due·홈 점검 차례 팁), `resetReportTab()` = 성적표 칸. `APP_FEATURES` `report`는 `beforeNavigate: resetReportTab`.
+
 ### 보관본 복원(5.249 #538) — `asset-storage.ts` · `asset/archive-preview.ts` · `stores/restore-flow-store.ts`
 - `ArchiveEntry.reason?: string`(`ArchiveReason` 10종: sync-remove·sync-confirm·sync-edit·sync-routine·connect·import·share·tab-merge·migration·restore). `preserveLocalRawBeforeReplace(kind, reason)`·`applyImportedPayload({reason?})`(가져오기만 `"import"` 명시, pull은 함수 안에서 파생). 알 수 없는 reason은 `archiveReasonLabel`이 kind 기준 라벨로 대체. 새 보관 항목 `at`은 `nextArchiveAt`으로 항상 유일·단조 증가
 - `restoreArchivedEntry(at): RestoreResult` — 교환(고른 보관본 제거 + 지금 상태 risk `restore` 추가, 단일 `writeArchive`) → 실물 → 본 키(`setMainKeyRaw`) → extras(share_owner_id 제외, 보관본에 없으면 삭제) → 스냅샷 3종 병합(장기 아카이브는 30일 밖 행 이관 뒤 **지금 저장된 아카이브**와 병합, 5.252 #553). 아카이브 쓰기 실패는 throw → `write-failed` 되돌리기, 끝에 `restoredAsExpected`(본 키·실물 원문 일치 + 보관본·복원 전 일별 행이 일별 또는 아카이브에 존재) 확인 뒤에만 `ok`(5.253 #551). 되돌리기까지 실패하면 `지금 상태` 보관본과 고른 보관본을 둘 다 남긴다. `getArchiveEvictionAt(removeAt?)`(밀림 판정 = 확인창 조건), `isArchiveEntryReadable`, `downloadArchivedRaw(at)`, `readImportFile(file)`(파싱만), `onArchiveSaved(fn)`(알림 구독, 등록 전 발생분은 큐 → 등록 시 방출, 같은 reason 1회)
