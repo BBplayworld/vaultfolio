@@ -119,3 +119,19 @@ export function labelIndexes(n: number, max = 5): number[] {
 
 /** 5축 막대 채움 비율(0~1) — 점수 ÷ 5 */
 export const axisFill = (score: number | null): number => (score === null ? 0 : Math.max(0, Math.min(1, score / 5)));
+
+/**
+ * x축 월 라벨 — 실제 x 간격 기준. 첫·마지막은 항상, 그 사이는 앞 라벨·마지막 라벨과 minGap(viewBox 단위) 이상 떨어진 것만(겹침 0).
+ * 첫 라벨은 start·마지막은 end 앵커라 두 끝은 안쪽으로 자란다.
+ */
+export function labelIndexesByX(xs: readonly number[], minGap = 36): number[] {
+  const n = xs.length;
+  if (n === 0) return [];
+  if (n === 1) return [0];
+  const out = [0];
+  for (let i = 1; i < n - 1; i++) {
+    if (xs[i] - xs[out[out.length - 1]] >= minGap && xs[n - 1] - xs[i] >= minGap) out.push(i);
+  }
+  out.push(n - 1);
+  return out;
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { axisFill, flowScale, flowStates, labelIndexes, ledgerRows, monotonePath, niceStep, tickLabel, trendAxis } from "../performance-flow";
+import { axisFill, flowScale, flowStates, labelIndexes, labelIndexesByX, ledgerRows, monotonePath, niceStep, tickLabel, trendAxis } from "../performance-flow";
 
 const d = { cost: 100_000_000, profit: 12_000_000, interest: 1_000_000, net: 11_000_000 };
 
@@ -125,5 +125,27 @@ describe("곡선·x축 글자·5축 채움 (5.268 v5)", () => {
     expect(axisFill(null)).toBe(0);
     expect(axisFill(7)).toBe(1);
     expect(axisFill(-1)).toBe(0);
+  });
+});
+
+describe("x축 월 라벨 간격 (5.268 v5)", () => {
+  const T = { l: 36, r: 10, w: 326 };
+  const col = (c: number) => T.l + ((T.w - T.l - T.r) * c) / 11;
+  const run = (cols: number[]) => { const xs = cols.map(col); return { xs, idx: labelIndexesByX(xs) }; };
+  it.each([
+    [3, [9, 10, 11]], [4, [8, 9, 10, 11]], [6, [6, 7, 8, 9, 10, 11]], [12, Array.from({ length: 12 }, (_, i) => i)],
+  ])("개수 %i: 첫·끝 포함, 인접 라벨 간격 ≥ 36", (_n, cols) => {
+    const { xs, idx } = run(cols);
+    expect(idx[0]).toBe(0);
+    expect(idx[idx.length - 1]).toBe(xs.length - 1);
+    for (let i = 1; i < idx.length; i++) expect(xs[idx[i]] - xs[idx[i - 1]]).toBeGreaterThanOrEqual(36);
+  });
+  it("4개월 붙은 달은 가운데를 건너뛴다(8·9·10·11월 → 8월·11월)", () => {
+    expect(run([8, 9, 10, 11]).idx).toEqual([0, 3]);
+  });
+  it("넓게 떨어진 달은 모두 표시, 빈 입력·1개 안전", () => {
+    expect(run([0, 4, 8, 11]).idx).toEqual([0, 1, 2, 3]);
+    expect(labelIndexesByX([])).toEqual([]);
+    expect(labelIndexesByX([10])).toEqual([0]);
   });
 });

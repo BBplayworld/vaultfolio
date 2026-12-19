@@ -7,7 +7,7 @@ import { useId, useRef, useState, type PointerEvent } from "react";
 import { TrendingUp } from "lucide-react";
 import { ASSET_THEME } from "@/config/theme";
 import type { TrendMonth } from "@/lib/report/performance-dots";
-import { labelIndexes, monotonePath, tickLabel, trendAxis } from "@/lib/report/performance-flow";
+import { labelIndexesByX, monotonePath, tickLabel, trendAxis } from "@/lib/report/performance-flow";
 import { SECTION, SectionHeader } from "../../layout/ui/report-section";
 import { groupDigits, signChar, spring, usePlayOnce } from "./perf-motion-kit";
 
@@ -117,7 +117,7 @@ export function TrendCard({ months }: { months: readonly TrendMonth[] }) {
             ))}
           </g>
           <g aria-hidden>
-            {labelIndexes(n).map((i) => (
+            {labelIndexesByX(xs).map((i) => (
               <text key={pts[i].month} x={xs[i]} y={T.h - 6} fontSize="10" textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} className="fill-muted-foreground/80">{monthNo(pts[i].month)}</text>
             ))}
           </g>
