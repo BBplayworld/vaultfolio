@@ -19,7 +19,7 @@ function Row({ id, value, label, amount, amountClass = "text-foreground", total,
   const inner = (
     <>
       <span aria-hidden className={`size-2 rounded-full ${dot}`} />
-      <span className={`flex items-center gap-1 text-sm whitespace-nowrap ${total ? "font-bold text-foreground" : "text-muted-foreground"}`}>
+      <span className={`flex min-w-0 items-center gap-1 text-sm ${asButton ? "" : "whitespace-nowrap"} ${total ? "font-bold text-foreground" : "text-muted-foreground"}`}>
         {label}
         {asButton && <ChevronDown aria-hidden className={`size-3.5 motion-safe:transition-transform motion-safe:duration-200 ${asButton.open ? "rotate-180" : ""}`} />}
       </span>
@@ -29,7 +29,7 @@ function Row({ id, value, label, amount, amountClass = "text-foreground", total,
       </span>
     </>
   );
-  const cls = `grid min-h-10 w-full grid-cols-[12px_1fr_auto] items-center gap-2 text-left ${first ? "" : "border-t border-border/40"}`;
+  const cls = `grid min-h-10 w-full grid-cols-[12px_1fr_auto] items-center gap-2 text-left ${first ? "" : total ? "border-t border-foreground/20" : "border-t border-border/40"}`;
   return asButton
     ? <button type="button" data-testid={id} data-value={value} aria-expanded={asButton.open} onClick={asButton.onClick} className={`${cls} outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/50`}>{inner}</button>
     : <div data-testid={id} data-value={value} className={cls}>{inner}</div>;
@@ -56,7 +56,7 @@ export function MineFold({ rows, loans }: { rows: MineRows; loans: LoanItem[] })
           {hasInterest && (
             <>
               <p className="mt-2 border-t border-border/60 pt-2 text-2xs text-muted-foreground">1년 이자 빼면</p>
-              <Row first id="mine-row-interest" value={-rows.interest} label="− 1년 대출 이자(추정)" amount={money(-rows.interest)}
+              <Row first id="mine-row-interest" value={-rows.interest} label="− 1년 이자(추정)" amount={money(-rows.interest)}
                 dot="bg-foreground/30" asButton={loans.length > 0 ? { open: loansOpen, onClick: () => setLoansOpen((v) => !v) } : undefined} />
               {loans.length > 0 && (
                 <div className={`grid motion-safe:transition-[grid-template-rows] motion-safe:duration-200 ${loansOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`} {...(loansOpen ? {} : { inert: true, "aria-hidden": true })}>
