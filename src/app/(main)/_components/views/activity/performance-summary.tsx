@@ -85,7 +85,15 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
   const flowTo = (m: MotionLib, dd: FlowInput, stage: FlowStage, reduced: boolean) => {
     const st = flowStates(dd, S, stage);
     const els = segEls();
-    const ps = (Object.keys(st) as (keyof FlowStates)[]).map((k) => els[k] ? hold(m.animate(els[k]!, { left: `${st[k].left}%`, width: `${st[k].width}%`, opacity: st[k].opacity }, spring(reduced, 0.65, 0.12))).finished : Promise.resolve());
+    // motion은 요소별 마지막 값을 기억해, setDirect·showRowsDirect가 inline으로 바꿔 둔 값과 어긋나면 `기억값 → 같은 목표`로 보고 아무것도 그리지 않는다(행 탭·다시 보기 빈 원장 원인).
+    // 그래서 시작값을 DOM inline에서 읽어 [시작, 목표] 키프레임으로 명시한다. 시작 = 목표면 애니메이션 없이 넘어간다.
+    const ps = (Object.keys(st) as (keyof FlowStates)[]).map((k) => {
+      const el = els[k]; if (!el) return Promise.resolve();
+      const from = { left: parseFloat(el.style.left) || 0, width: parseFloat(el.style.width) || 0, opacity: el.style.opacity === "" ? 1 : parseFloat(el.style.opacity) };
+      const to = st[k];
+      if (Math.abs(from.left - to.left) < 0.01 && Math.abs(from.width - to.width) < 0.01 && Math.abs(from.opacity - to.opacity) < 0.01) return Promise.resolve();
+      return hold(m.animate(el, { left: [`${from.left}%`, `${to.left}%`], width: [`${from.width}%`, `${to.width}%`], opacity: [from.opacity, to.opacity] }, spring(reduced, 0.65, 0.12))).finished;
+    });
     const b = flowStates(dd, S, 4).base.width;
     if (refs.mark.current) refs.mark.current.style.left = `${b}%`;
     if (refs.markL.current) refs.markL.current.style.left = `${b}%`;
@@ -94,7 +102,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
   const reveal = (m: MotionLib, i: number, reduced: boolean, g?: number) => {
     const el = rowEls()[i]; if (!el) return Promise.resolve();
     const v = el.querySelector<HTMLElement>("[data-countup]");
-    const run = hold(m.animate(el, { opacity: 1, y: 0 }, spring(reduced, 0.45, 0.1))).finished;
+    const run = hold(m.animate(el, { opacity: [0, 1], y: [6, 0] }, spring(reduced, 0.45, 0.1))).finished;
     // 순자산(주식 탭은 평가손익) 행 값만 0.9초 카운트업 — 끝에서 최종 글자 대입
     if (v && v.dataset.final && !reduced) {
       const to = Number(v.dataset.amount); const final = v.dataset.final;

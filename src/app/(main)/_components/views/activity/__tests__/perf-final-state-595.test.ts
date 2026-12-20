@@ -116,3 +116,18 @@ describe("5.269 qa D6 — 재생 경로 경쟁에서도 최종 상태", () => {
     expect(src).toContain("await hero;\n    }).catch(() => {}).finally(() => finalizeIf(g));");
   });
 });
+
+describe("5.269 UI v3 — 행 탭·다시 보기 빈 원장(motion 기억값 불일치) 방지", () => {
+  const src = readFileSync(path.resolve(__dirname, "../performance-summary.tsx"), "utf8");
+  it("행 등장·막대 이동은 [시작, 목표] 키프레임으로 명시한다(inline으로 바꾼 값과 motion 기억값이 달라도 그려진다)", () => {
+    expect(src).toContain("opacity: [0, 1], y: [6, 0]");
+    expect(src).toContain("left: [`${from.left}%`, `${to.left}%`]");
+    expect(src).toContain("width: [`${from.width}%`, `${to.width}%`]");
+    // 단일 목표값 형태(기억값 → 같은 값이면 무동작)로 되돌아가지 않는다
+    expect(src).not.toContain("{ opacity: 1, y: 0 }");
+    expect(src).not.toMatch(/left: `\$\{st\[k\]\.left\}%`, width/);
+  });
+  it("시작 = 목표인 구간은 애니메이션 없이 넘어간다(변화 없는 단계가 스프링 시간을 먹지 않음)", () => {
+    expect(src).toContain("return Promise.resolve();\n      return hold(m.animate(el, { left: [");
+  });
+});
