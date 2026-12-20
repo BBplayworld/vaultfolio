@@ -2,6 +2,8 @@
 // 시작일 당일 현금 기록을 createdAt(KST 날짜) > 시작일인 것만 포함. 결산·성적표·월 행·레거시 시작점은 main과 같다.
 // D=2026-11-25(수), D+1=11-26(목). 주식 20주×100만 고정, 환율 고정.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { computeAttributionView } from "@/app/(main)/_components/views/activity/week-attribution";
 import { snapOf, summaryOf } from "@/app/(main)/_components/views/activity/__tests__/week-fixtures";
 import { computeAttributionBetween } from "../asset-report";
@@ -111,5 +113,52 @@ describe("createdAt 없는 옛 기록·레거시 시작점·결산은 종전과 
     const between = computeAttributionBetween(prevM, currM, EH, l, RATES, true)!;
     expect(between.incomeEffect).toBe(M);
     expect(between.startDayGated).toBeUndefined();
+  });
+});
+
+describe("#557 일요일자 월 행 시작점 보정(최소안) — 평일 월 행·date 없는 레거시 월 행은 diff 0", () => {
+  const SUN = "2026-11-29"; // 일요일
+  beforeEach(() => { vi.setSystemTime(new Date("2026-11-30T03:00:00Z")); }); // 월요일(KST 12:00)
+  const EH2 = { ...EH, [SUN]: RATES, "2026-11-30": RATES };
+  const sundayDep = (l = data(M, [dep(M, SUN, "2026-11-29T14:00:00+09:00")])) => l;
+  const v2 = (live: AssetData, monthly: MonthlyAssetSnapshot[], since: string) =>
+    computeAttributionView({ assetData: live, rates: RATES, summary: summaryOf(live, RATES), daily: [], monthly, exchangeHistory: EH2, sinceDate: since });
+
+  it("일요일 편집(월 행 date=일요일, 편집값 포함) 뒤 월요일 Hero: 그날 입금이 원인에 한 번 더 나오지 않는다(원인 0·합계=Δ순자산)", () => {
+    const l = sundayDep();
+    const monthly = [{ ...snapOf(l, RATES, SUN), month: "2026-11" } as unknown as MonthlyAssetSnapshot];
+    const v = v2(l, monthly, SUN)!;
+    expect(v.attr.startDayGated).toBe(true);
+    expect(v.attr.incomeEffect).toBe(0);
+    expect(v.records).toHaveLength(0);
+    expect(sum(v)).toBe(v.attr.deltaNet);
+    expect(v.attr.deltaNet).toBe(0);
+  });
+  it("일요일 이후(createdAt이 월요일)에 입력한 소급 기록은 포함된다(P1 유지)", () => {
+    const l = data(M, [dep(M, SUN, "2026-11-30T09:00:00+09:00")]);
+    const monthly = [{ ...snapOf(data(0), RATES, SUN), month: "2026-11" } as unknown as MonthlyAssetSnapshot];
+    const v = v2(l, monthly, SUN)!;
+    expect(v.attr.incomeEffect).toBe(M);
+    expect(sum(v)).toBe(v.attr.deltaNet);
+  });
+  it("평일자 월 행(date=수요일)은 종전대로 보정 안 함(diff 0)", () => {
+    const l = data(M, [dep(M, D, "2026-11-25T14:00:00+09:00")]);
+    const monthly = [{ ...snapOf(data(0), RATES, D), month: "2026-11" } as unknown as MonthlyAssetSnapshot];
+    const v = view(l, [], D, monthly)!;
+    expect(v.attr.startDayGated).toBeUndefined();
+    expect(v.attr.incomeEffect).toBe(M);
+  });
+  it("date 없는 레거시 월 행(월말 폴백 날짜가 일요일이어도) 보정 안 함", () => {
+    const l = data(M, [dep(M, "2027-01-31", "2027-01-31T14:00:00+09:00")]);
+    const { date: _drop, ...rest } = snapOf(data(0), RATES, "2027-01-31");
+    void _drop;
+    const monthly = [{ ...rest, month: "2027-01" } as unknown as MonthlyAssetSnapshot];
+    const v = computeAttributionView({ assetData: l, rates: RATES, summary: summaryOf(l, RATES), daily: [], monthly, exchangeHistory: { ...EH2, "2027-01-31": RATES }, sinceDate: "2027-01-31" });
+    if (v) expect(v.attr.startDayGated).toBeUndefined();
+  });
+  it("소스: 일요일 월 행 조건은 date가 있고 일요일일 때만", () => {
+    const src = readFileSync(path.resolve(__dirname, "../asset-report.ts"), "utf8");
+    expect(src).toContain("(prev as MonthlyAssetSnapshot).date !== undefined && isSundayDateStr(prev._date)");
+    expect(src).toContain("(!prev._isMonthly || sundayMonthlyStart)");
   });
 });

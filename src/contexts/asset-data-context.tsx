@@ -199,11 +199,14 @@ export function withCurrentYearAuto(yearly: YearlyNetAsset[], year: number, netA
   return yearly.map(y => (y.year === year ? { ...y, netAsset } : y));
 }
 
-// 편집 디바운스 1회의 기록 갱신(#252·#550) — 오늘 일별 행이 갱신됐을 때만 이번 달 월 행을 쓴다(같은 차단 조건: 같은 날·평일·잠금/체험/preview 아님).
-// monthNetAsset이 null이 아니면 호출부가 올해 '자동' 항목을 맞춘다
+// 편집 디바운스 1회의 기록 갱신(#252·#550·#557) — 오늘 일별 행이 갱신됐을 때만 이번 달 월 행을 쓴다(같은 차단 조건: 같은 날·잠금/체험/preview 아님).
+// 일요일은 일별 행을 건드리지 않고(토요일자 행, 그날 등록이 Hero에서 사라지는 것 방지) **월 행·올해 '자동' 항목만** 갱신한다 —
+// 말일이 일요일이어도 그날 편집값이 다음 달·다음 해 결산 끝값에 남는다. 월요일 Hero 중복은 asset-report 일요일자 월 행 시작일 보정이 막는다.
+// monthNetAsset이 null이 아니면 호출부가 올해 '자동' 항목을 맞춘다. 일요일은 daily=false여도 monthNetAsset으로 쓰기 여부를 판단한다
 export function refreshAfterEdit(o: Parameters<typeof tryRefreshTodayRow>[0]): { daily: boolean; monthNetAsset: number | null } {
   const daily = tryRefreshTodayRow(o);
-  if (!daily || !o.last) return { daily, monthNetAsset: null };
+  if (!o.last || o.blocked || o.last.date !== o.todayStr) return { daily, monthNetAsset: null };
+  if (!daily && !isSundayDateStr(o.todayStr)) return { daily, monthNetAsset: null };
   return { daily, monthNetAsset: refreshCurrentMonthRow(o.data, o.rates, o.last.refMap, o.todayStr) };
 }
 
@@ -1181,7 +1184,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
         data: getAssetData(),
         rates: exchangeRatesRef.current,
       });
-      if (!daily) return;
+      if (!daily && monthNetAsset === null) return;
       if (monthNetAsset !== null) {
         // 올해 '자동' 항목 — 값이 바뀔 때만 저장 1회(진입 저장의 년도별 업서트와 같은 방식). 편집 신호는 쏘지 않는다(같은 편집 push에 실림)
         try {
