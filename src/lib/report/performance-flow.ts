@@ -3,9 +3,9 @@
 
 /**
  * 흐름 막대·원장 입력(5.269 B′) — cost = 넣은 돈(D), profit = 평가손익(P), net = 큰 금액(= P)
- * interest = 1년 이자(추정), afterInterest = P − I(이자 줄), debt = 원장 `− 빌린 돈` 표시값, netAsset = 원장 `= 순자산`(홈과 같은 값)
+ * interest = 1년 이자(추정), afterInterest = P − I(이자 뺀 평가손익), asset = 원장 `= 지금 자산`, loan = `− 대출`, deposit = `− 받은 보증금`(표시값, 0이면 행 없음), netAsset = `= 순자산`(홈과 같은 값)
  */
-export interface FlowInput { cost: number; profit: number; interest: number; net: number; afterInterest?: number; debt?: number; netAsset?: number }
+export interface FlowInput { cost: number; profit: number; interest: number; net: number; afterInterest?: number; asset?: number; loan?: number; deposit?: number; netAsset?: number }
 
 /** 두 기준(모든 자산·주식)이 같은 눈금을 쓰도록 — 넣은 돈 100% + 최대 이익률(최소 8%)의 폭 S */
 export function flowScale(ratesPct: readonly number[]): number {
@@ -14,8 +14,8 @@ export function flowScale(ratesPct: readonly number[]): number {
 
 export interface FlowSeg { left: number; width: number; opacity: number }
 export interface FlowStates { base: FlowSeg; gain: FlowSeg; loss: FlowSeg }
-/** 1 넣은 돈 → 2 평가손익(막대는 여기까지). 3 빌린 돈·4 순자산은 원장 행만 나타나고 막대는 그대로 */
-export type FlowStage = 0 | 1 | 2 | 3 | 4;
+/** 1 넣은 돈 → 2 평가손익(막대는 여기까지). 3 지금 자산·4 대출·5 받은 보증금·6 순자산은 원장 행만 나타나고 막대는 그대로 */
+export type FlowStage = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 const seg = (left = 0, width = 0, opacity = 1): FlowSeg => ({ left, width, opacity });
 
@@ -33,11 +33,12 @@ export function flowStates(d: FlowInput, S: number, stage: FlowStage): FlowState
   return out;
 }
 
-export interface LedgerRow { key: "base" | "gain" | "debt" | "net"; label: string; amount: number; stage: 1 | 2 | 3 | 4; total?: boolean }
+export interface LedgerRow { key: "base" | "gain" | "asset" | "loan" | "deposit" | "net"; label: string; amount: number; stage: 1 | 2 | 3 | 4 | 5 | 6; total?: boolean }
 
 /**
- * 원장 행 — 모든 자산(병합 포함): 넣은 돈 / + 평가손익 / − 빌린 돈(대출·보증금, 0이면 없음) / = 순자산(홈과 같은 값). 주식 탭: 넣은 돈 / 평가손익
- * 빌린 돈 행 = 넣은 돈 + 평가손익 − 순자산으로 만들어(반올림 오차 흡수) 세 줄이 항상 맞는다.
+ * 원장 행 — 모든 자산(병합 포함): 넣은 돈 / + 평가손익 / = 지금 자산(소계) / − 대출 / − 받은 보증금 / = 순자산(홈과 같은 값).
+ * 대출·받은 보증금이 둘 다 0이면 소계·두 행 없이 3행. 주식 탭: 넣은 돈 / 평가손익
+ * 표시값은 basis에서 차이 형태로 만들어(반올림 오차 흡수) 1 + 2 = 3, 3 − 4 − 5 = 6이 원 단위로 항상 맞는다.
  */
 export function ledgerRows(d: FlowInput, mode: "all" | "stock", merged = false): LedgerRow[] {
   const rows: LedgerRow[] = [{ key: "base", label: "넣은 돈", amount: d.cost, stage: 1 }];
@@ -46,8 +47,12 @@ export function ledgerRows(d: FlowInput, mode: "all" | "stock", merged = false):
     return rows;
   }
   rows.push({ key: "gain", label: d.profit < 0 ? "− 평가손익" : "+ 평가손익", amount: d.profit, stage: 2 });
-  if (d.debt !== undefined && d.debt !== 0) rows.push({ key: "debt", label: "− 빌린 돈(대출·보증금)", amount: -d.debt, stage: 3 });
-  if (d.netAsset !== undefined) rows.push({ key: "net", label: "= 순자산", amount: d.netAsset, stage: 4, total: true });
+  const hasLoan = d.loan !== undefined && d.loan !== 0;
+  const hasDeposit = d.deposit !== undefined && d.deposit !== 0;
+  if ((hasLoan || hasDeposit) && d.asset !== undefined) rows.push({ key: "asset", label: "= 지금 자산", amount: d.asset, stage: 3, total: true });
+  if (hasLoan) rows.push({ key: "loan", label: "− 대출", amount: -(d.loan ?? 0), stage: 4 });
+  if (hasDeposit) rows.push({ key: "deposit", label: "− 받은 보증금", amount: -(d.deposit ?? 0), stage: 5 });
+  if (d.netAsset !== undefined) rows.push({ key: "net", label: "= 순자산", amount: d.netAsset, stage: 6, total: true });
   return rows;
 }
 

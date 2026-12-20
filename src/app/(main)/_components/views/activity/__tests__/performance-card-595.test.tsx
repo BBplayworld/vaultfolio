@@ -84,22 +84,28 @@ describe("투입 대비 성과 카드 B′ (5.269)", () => {
     expect(html).toContain('data-testid="perf-flow-track"');
   });
 
-  it("원장 4행: 넣은 돈 + 평가손익 − 빌린 돈 = 순자산(홈 Hero와 같은 summary.netAsset, 원 단위)", () => {
+  it("원장: 넣은 돈 / + 평가손익 / = 지금 자산 / − 대출 / = 순자산 — 항등식 2개(홈 Hero와 같은 summary.netAsset, 원 단위)", () => {
     const { html } = render(mixed);
     expect(v(html, "base")).toBe(90_000_000);
     expect(v(html, "gain")).toBe(12_000_000);
-    expect(v(html, "debt")).toBe(-20_000_000);
+    expect(v(html, "asset")).toBe(102_000_000);
+    expect(v(html, "loan")).toBe(-20_000_000);
     expect(v(html, "net")).toBe(82_000_000);
-    expect(v(html, "base") + v(html, "gain") + v(html, "debt")).toBe(v(html, "net"));
-    expect(html).not.toContain('data-testid="perf-ledger-row-int"');
-    expect(html).toContain("= 순자산");
-    expect(html).toContain("− 빌린 돈");
-    expect(html).toContain("대출·보증금");
+    expect(v(html, "base") + v(html, "gain")).toBe(v(html, "asset"));
+    expect(v(html, "asset") + v(html, "loan")).toBe(v(html, "net"));
+    expect(html).not.toContain('data-testid="perf-ledger-row-deposit"');
+    expect(html).not.toContain('data-testid="perf-ledger-row-debt"');
+    const ledger = html.slice(html.indexOf('data-testid="perf-ledger-row-base"'), html.indexOf('data-testid="perf-replay"'));
+    expect(ledger).toContain("= 지금 자산");
+    expect(ledger).toContain("− 대출");
+    expect(ledger).toContain("= 순자산");
+    expect(ledger).not.toContain("빌린 돈");
   });
 
   it("빌린 돈 0이면 원장 3행(넣은 돈 + 평가손익 = 순자산)", () => {
     const { html } = render({ stocks: [stock(1000, 50_000, 60_000)], cash: 40_000_000, profit: 12_000_000 });
-    expect(html).not.toContain('data-testid="perf-ledger-row-debt"');
+    expect(html).not.toContain('data-testid="perf-ledger-row-loan"');
+    expect(html).not.toContain('data-testid="perf-ledger-row-asset"');
     expect(v(html, "base") + v(html, "gain")).toBe(v(html, "net"));
   });
 
@@ -110,19 +116,14 @@ describe("투입 대비 성과 카드 B′ (5.269)", () => {
     expect(html.slice(html.indexOf('data-testid="perf-hero"'), html.indexOf('data-testid="perf-flow-track"'))).not.toContain("orange");
   });
 
-  it("이자 사실 1줄(이자 > 0): 1년 이자(추정)을 빼면 M — 이자 0이면 없음, 사실 문장은 이자 낸 뒤(M) 기준", () => {
+  it("히어로 아래 문장 0줄: 이자 문장·결론 문장·판 종목 줄 없음(모든 자산 탭), 안내는 ⓘ", () => {
     const { html } = render(mixed);
-    expect(html).toContain('data-testid="perf-fact-interest"');
-    expect(html).toContain("1년 이자(추정)");
-    expect(html).toContain("이자를 내고도 넣은 돈보다 늘었어요.");
-    const none = render({ stocks: [stock(1000, 50_000, 60_000)], cash: 40_000_000, profit: 12_000_000 }).html;
-    expect(none).not.toContain('data-testid="perf-fact-interest"');
-  });
-
-  it("defs 줄(`판 종목·배당은 빠져 있어요`)은 항상, 환차 있을 때만 `해외는 환율 변동 포함`", () => {
-    expect(render(mixed).html).toContain("판 종목·배당은 빠져 있어요");
-    expect(render({ ...mixed, fxGain: 0 }).html).not.toContain("해외는 환율 변동 포함");
-    expect(render({ ...mixed, fxGain: 123_456 }).html).toContain("해외는 환율 변동 포함");
+    expect(html).not.toContain('data-testid="perf-fact-interest"');
+    expect(html).not.toContain("이자를 내고도");
+    expect(html).not.toContain("빠져 있어요");
+    expect(html).not.toContain('data-testid="perf-fact-excluded"');
+    const src = readFileSync(path.resolve(__dirname, "../asset-report-view.tsx"), "utf8");
+    expect(src).toContain("판 종목·배당을 뺀 값이고, 해외는 환율 변동이 포함돼요");
   });
 
   it("화면 기준 D·P: 환차가 있으면 넣은 돈 −fx, 평가손익 +fx(합·순자산 불변)", () => {
@@ -131,7 +132,7 @@ describe("투입 대비 성과 카드 B′ (5.269)", () => {
     // 요약 원가가 환차만큼 커져도(현재 환율 원가) 화면 넣은 돈은 매입 환율 기준 그대로, 평가손익은 환차만큼 늘어난다
     expect(v(fx, "base")).toBe(v(base, "base"));
     expect(v(fx, "gain")).toBe(v(base, "gain") + 2_000_000);
-    expect(v(fx, "base") + v(fx, "gain") + v(fx, "debt")).toBe(v(fx, "net"));
+    expect(v(fx, "asset") + v(fx, "loan")).toBe(v(fx, "net"));
   });
 
   it("주식만 보유(값 같음, 국내·해외 모두): 탭 없이 한 줄, 같은 원장 3행, 해외만이어도 병합", () => {
@@ -146,7 +147,9 @@ describe("투입 대비 성과 카드 B′ (5.269)", () => {
     const fx = (1400 - 1300) * 10 * 100; // stockCurrencyGain
     const r = render({ stocks: [us], fxGain: fx, profit: st.totalProfit - fx });
     expect(r.html).not.toContain('data-testid="perf-mode-stock"');
-    expect(r.html).toContain("지금 가진 종목의 산 값 대비");
+    expect(r.html).toContain('data-testid="perf-fact-excluded"');
+    expect(r.html).toContain("판 종목·배당 제외");
+    expect(r.html).toContain("해외는 환율 포함");
   });
 
   it("주식 없음·상장폐지만: 탭 없음", () => {
@@ -159,21 +162,22 @@ describe("투입 대비 성과 카드 B′ (5.269)", () => {
     const src = readFileSync(path.resolve(__dirname, "../asset-report-view.tsx"), "utf8");
     expect(src).toContain("{ cost: stockTotals.totalCost, profit: stockTotals.totalProfit, interest: 0, net: stockTotals.totalProfit }");
     expect(src).toContain("computeBasis(summary, report.annualInterest)");
-    expect(src).toContain("factStock={conclusionText(stockTotals.totalProfit, stockTotals.totalProfitRate, 0)}");
-    expect(readFileSync(path.resolve(__dirname, "../performance-summary.tsx"), "utf8")).toContain("해외는 환율 변동 포함");
+    expect(src).not.toContain("factStock=");
+    expect(src).not.toContain("factAll=");
+    expect(readFileSync(path.resolve(__dirname, "../performance-summary.tsx"), "utf8")).toContain("해외는 환율 포함");
   });
 
-  it("분모 표기 없는 % 0 — 알약 `넣은 돈 대비`, 접힘 B `내 돈 대비`·`빌린 돈 대비`, 계산 근거 `대출 비율(넣은 돈 대비)`", () => {
+  it("분모 표기 없는 % 0 — 알약 `넣은 돈 대비`, 접힘 B `내 돈 대비`·`대출·받은 보증금 대비`, 계산 근거 `대출 비율(넣은 돈 대비)`", () => {
     const { html } = render(mixed);
     expect(html.match(/data-testid="perf-pill-denom"/g)).toHaveLength(1);
     const panel = html.slice(html.indexOf('data-testid="report-split-trigger"'));
     expect(panel).toContain("내 돈 대비");
-    expect(panel).toContain("빌린 돈 대비");
+    expect(panel).toContain("대출·받은 보증금 대비");
     expect(panel).toContain("대출 비율(넣은 돈 대비)");
   });
 
-  it("접힘 B 항등식 문구: 내 돈 + 빌린 돈 = 넣은 돈, 내 돈 + 평가손익 = 순자산", () => {
-    expect(render(mixed).html).toContain("내 돈 + 빌린 돈 = 넣은 돈, 내 돈 + 평가손익 = 순자산");
+  it("접힘 B 항등식 문구: 내 돈 + 대출·받은 보증금 = 넣은 돈, 내 돈 + 평가손익 = 순자산", () => {
+    expect(render(mixed).html).toContain("내 돈 + 대출·받은 보증금 = 넣은 돈, 내 돈 + 평가손익 = 순자산");
   });
 
   it("% 알약 줄: 알약·`넣은 돈 대비` 같은 줄 items-center, 알약에 자체 세로 여백 없음, 낱말 leading-none(세로 중심 정렬)", () => {
@@ -228,16 +232,18 @@ describe("투입 대비 성과 카드 B′ (5.269)", () => {
     expect(html).not.toContain('data-testid="report-trend"');
   });
 
-  it("접힘 A: 평가손익 − 연간 이자 = 이자 내고 남긴 돈(고정 순서), 이자 0이면 없음", () => {
+  it("접힘 A: 1년 이자 빼고 보기 — 평가손익 − 1년 대출 이자(추정) = 이자 뺀 평가손익(고정 순서, 설명 0), 이자 0이면 없음", () => {
     const { html } = render(mixed);
-    expect(html).toContain("모든 자산, 어떻게 나왔나");
+    expect(html).toContain("1년 이자 빼고 보기");
+    expect(html).toContain("− 1년 대출 이자"); expect(html).toContain("(추정)");
+    expect(html).toContain("= 이자 뺀"); expect(html).toContain(">평가손익<");
     const rows = [...html.matchAll(/data-testid="cause-row" data-key="(\w+)" data-value="(-?\d+)"/g)].map((m) => [m[1], Number(m[2])] as const);
     expect(rows.map((r) => r[0])).toEqual(["profit", "interest", "net"]);
     expect(rows[0][1] + rows[1][1]).toBe(rows[2][1]);
     expect(rows[2][1]).toBe(11_000_000);
-    expect(html).toContain("평가손익은 산 뒤 누적, 연간 이자는 1년 기준이에요");
+    expect(html).not.toContain("평가손익은 산 뒤 누적");
     const nodebt = render({ stocks: [stock(1000, 50_000, 60_000)], cash: 40_000_000, profit: 12_000_000 }).html;
-    expect(nodebt).not.toContain("모든 자산, 어떻게 나왔나");
+    expect(nodebt).not.toContain("1년 이자 빼고 보기");
   });
 
   it("5축 막대: 5줄, 막대 채움 = 점수 ÷ 5, 등급 요약 testid", () => {

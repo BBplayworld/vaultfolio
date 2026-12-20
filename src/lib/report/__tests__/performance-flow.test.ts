@@ -45,31 +45,36 @@ describe("흐름 막대 구간 (5.269 B′: 막대는 넣은 돈 → 평가손�
 });
 
 describe("원장 행 (5.269 B′)", () => {
-  const all = { cost: 482_300_000, profit: 41_260_000, interest: 9_120_000, net: 41_260_000, debt: 212_000_000, netAsset: 311_560_000 };
-  it("모든 자산: 넣은 돈 / + 평가손익 / − 빌린 돈 / = 순자산 — 합이 맞는다", () => {
+  const all = { cost: 482_300_000, profit: 41_260_000, interest: 9_120_000, net: 41_260_000, asset: 523_560_000, loan: 200_000_000, deposit: 12_000_000, netAsset: 311_560_000 };
+  it("모든 자산: 넣은 돈 / + 평가손익 / = 지금 자산 / − 대출 / − 받은 보증금 / = 순자산 — 항등식 2개", () => {
     const r = ledgerRows(all, "all");
-    expect(r.map((x) => x.key)).toEqual(["base", "gain", "debt", "net"]);
-    expect(r[0].amount + r[1].amount + r[2].amount).toBe(r[3].amount);
-    expect(r[2].label).toBe("− 빌린 돈(대출·보증금)");
-    expect(r[3].label).toBe("= 순자산");
+    expect(r.map((x) => x.key)).toEqual(["base", "gain", "asset", "loan", "deposit", "net"]);
+    expect(r.map((x) => x.label)).toEqual(["넣은 돈", "+ 평가손익", "= 지금 자산", "− 대출", "− 받은 보증금", "= 순자산"]);
+    expect(r[0].amount + r[1].amount).toBe(r[2].amount);
+    expect(r[2].amount + r[3].amount + r[4].amount).toBe(r[5].amount);
   });
-  it("빌린 돈 0이면 3행(넣은 돈 + 평가손익 = 순자산)", () => {
-    const r = ledgerRows({ cost: 200, profit: 10, interest: 0, net: 10, debt: 0, netAsset: 210 }, "all");
+  it("0원 행은 숨긴다: 대출만이면 보증금 행 없음, 보증금만이면 대출 행 없음", () => {
+    expect(ledgerRows({ ...all, deposit: 0, loan: 212_000_000 }, "all").map((x) => x.key)).toEqual(["base", "gain", "asset", "loan", "net"]);
+    expect(ledgerRows({ ...all, loan: 0, deposit: 212_000_000 }, "all").map((x) => x.key)).toEqual(["base", "gain", "asset", "deposit", "net"]);
+  });
+  it("빚 0이면 3행(넣은 돈 + 평가손익 = 순자산), 소계 행 없음", () => {
+    const r = ledgerRows({ cost: 200, profit: 10, interest: 0, net: 10, asset: 210, loan: 0, deposit: 0, netAsset: 210 }, "all");
     expect(r.map((x) => x.key)).toEqual(["base", "gain", "net"]);
     expect(r[0].amount + r[1].amount).toBe(r[2].amount);
   });
-  it("자본잠식(순자산 < 0)도 식이 성립, 옛 키(int) 없음", () => {
-    const r = ledgerRows({ cost: 100, profit: -10, interest: 1, net: -10, debt: 150, netAsset: -60 }, "all");
-    expect(r.map((x) => x.key)).toEqual(["base", "gain", "debt", "net"]);
-    expect(r[0].amount + r[1].amount + r[2].amount).toBe(-60);
+  it("자본잠식(순자산 < 0)도 식이 성립, 옛 키(int·debt) 없음", () => {
+    const r = ledgerRows({ cost: 100, profit: -10, interest: 1, net: -10, asset: 90, loan: 150, deposit: 0, netAsset: -60 }, "all");
+    expect(r.map((x) => x.key)).toEqual(["base", "gain", "asset", "loan", "net"]);
+    expect(r[2].amount + r[3].amount).toBe(-60);
     expect(r.map((x) => x.key)).not.toContain("int");
-      });
+    expect(r.map((x) => x.key)).not.toContain("debt");
+  });
   it("주식 탭: 넣은 돈 / 평가손익 두 줄", () => {
     const r = ledgerRows({ cost: 100, profit: 20, interest: 0, net: 20 }, "stock");
     expect(r.map((x) => [x.key, x.label])).toEqual([["base", "넣은 돈"], ["gain", "평가손익"]]);
   });
   it("병합(주식만): 모든 자산 원장과 같은 3~4행", () => {
-    const r = ledgerRows({ cost: 100, profit: 20, interest: 0, net: 20, debt: 0, netAsset: 120 }, "all", true);
+    const r = ledgerRows({ cost: 100, profit: 20, interest: 0, net: 20, asset: 120, loan: 0, deposit: 0, netAsset: 120 }, "all", true);
     expect(r.map((x) => x.key)).toEqual(["base", "gain", "net"]);
   });
 });

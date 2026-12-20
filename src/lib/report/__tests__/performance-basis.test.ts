@@ -39,10 +39,18 @@ describe.each(scenarios)("%s", (_n, d) => {
     expect(Math.abs(b.D + b.P - b.L - s.netAsset)).toBeLessThan(1e-6);
     expect(b.N).toBe(s.netAsset);
   });
-  it("원장: 마지막 행 = round(순자산), 빌린 돈 행은 차이 계산이라 세 줄이 맞고 실제 빌린 돈과 ±1원", () => {
-    expect(b.ledger.net).toBe(Math.round(s.netAsset));
-    expect(b.ledger.base + b.ledger.gain - b.ledger.debt).toBe(b.ledger.net);
-    expect(Math.abs(b.ledger.debt - Math.round(b.L))).toBeLessThanOrEqual(1);
+  it("원장 항등식: 1 + 2 = 3, 3 − 4 − 5 = 6(원 단위), 마지막 행 = round(순자산)", () => {
+    const l = b.ledger;
+    expect(l.net).toBe(Math.round(s.netAsset));
+    expect(l.base + l.gain).toBe(l.asset);
+    if (b.hasDebt) {
+      expect(l.asset - l.loan - l.deposit).toBe(l.net);
+      expect(Math.abs(l.loan + l.deposit - Math.round(b.L))).toBeLessThanOrEqual(1);
+      if (s.loanBalance > 0) expect(Math.abs(l.loan - Math.round(s.loanBalance))).toBeLessThanOrEqual(1);
+      if (s.tenantDepositTotal > 0) expect(Math.abs(l.deposit - Math.round(s.tenantDepositTotal))).toBeLessThanOrEqual(1);
+    } else {
+      expect(Math.abs(l.asset - l.net)).toBeLessThanOrEqual(1);
+    }
   });
   it("내 돈 E = D − L, E + P = N(±1원), 내 돈 몫 + 빌린 돈 몫 = P, 이자 뒤 합 = M", () => {
     expect(b.E).toBeCloseTo(b.D - b.L, 6);

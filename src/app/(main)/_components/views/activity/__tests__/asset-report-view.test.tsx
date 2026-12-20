@@ -43,12 +43,12 @@ const render = (debt: number, seg = false) => {
   return renderToStaticMarkup(<AssetReportView />); };
 
 describe("성적표 요약/펼침(5.108)", () => {
-  it("부채 있음: 접힘 B(내 돈·빌린 돈) 안에 두 줄·검산·계산 근거·대출별 이자, 접힘 A·점 판 있음, 옛 3기준 표 삭제(5.268)", () => {
+  it("부채 있음: 접힘 B(내 돈·대출) 안에 두 줄·검산·계산 근거·대출별 이자, 접힘 A·점 판 있음, 옛 3기준 표 삭제(5.268)", () => {
     const html = render(20_000_000);
     expect(html).toContain('data-testid="report-split-trigger"');
-    expect(html).toContain("내 돈·빌린 돈으로 나눠 보기");
+    expect(html).toContain("내 돈·대출로 나눠 보기");
     const panel = html.slice(html.indexOf('data-testid="report-split-trigger"'));
-    for (const t of ["내 돈", "빌린 돈", "내 돈 + 빌린 돈 = 넣은 돈, 내 돈 + 평가손익 = 순자산", "내 돈 대비", "빌린 돈 대비", "대출 비율(넣은 돈 대비)", "계산 근거", "대출별 이자", "빌린 돈 몫", "넣은 돈 "]) expect(panel).toContain(t);
+    for (const t of ["내 돈", "대출·받은 보증금", "내 돈 + 대출·받은 보증금 = 넣은 돈, 내 돈 + 평가손익 = 순자산", "내 돈 대비", "대출·받은 보증금 대비", "대출 비율(넣은 돈 대비)", "계산 근거", "대출별 이자", "대출·받은 보증금 몫", "넣은 돈 "]) expect(panel).toContain(t);
     expect(panel).not.toContain("실투자금");
     expect(html).not.toContain("넣은 돈·이자 · 계산 근거");
     expect(html).not.toContain("이자·연");
@@ -108,11 +108,11 @@ describe("성적표 요약/펼침(5.108)", () => {
     expect(plain).toMatch(/data-testid="report-section-title"[^>]*>자산 성적표</);
     expect(plain).not.toContain('data-testid="report-grade-hint"');
   });
-  it("5.268 — 투입 대비 성과 ⓘ는 2문단, 접힘 표 마지막 행은 `빌린 돈 몫`(nowrap) + `남긴 돈`", () => {
+  it("5.268 — 투입 대비 성과 ⓘ 문단, 접힘 표 마지막 행은 `대출·받은 보증금 몫`(nowrap) + `남긴 돈`", () => {
     const src = readFileSync(path.resolve(__dirname, "../asset-report-view.tsx"), "utf8");
-    expect(src).toContain("모든 자산은 넣은 돈에 평가손익을 더하고 빌린 돈을 빼면 순자산이에요(홈과 같은 값). 주식은 지금 가진 종목의 평가손익이에요.");
+    expect(src).toContain("넣은 돈 + 평가손익 = 지금 자산이고, 대출·받은 보증금을 빼면 순자산이에요(홈과 같은 값).");
     expect(src).toContain("막대는 넣은 돈을 기준으로 얼마를 더했는지 보여줘요. 아래 추이는 월 결산에 기록된 달만 그려요.");
-    expect(src).toContain('<span className="whitespace-nowrap">빌린 돈 몫</span> 남긴 돈');
+    expect(src).toContain('<span className="whitespace-nowrap">대출·받은 보증금 몫</span> 남긴 돈');
     expect(src).not.toContain("넣은 현금");
     expect(src).not.toMatch(/어떻게 나왔나[\s\S]{0,40}(왜|원인)/);
   });

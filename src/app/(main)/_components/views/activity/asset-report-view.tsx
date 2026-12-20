@@ -252,9 +252,9 @@ export function AssetReportView() {
   const howNet = Math.round(M);
   const howProfit = Math.round(P);
   const howRows: CauseBarRow[] = [
-    { key: "profit", label: "모든 자산 평가손익", amount: howProfit },
-    { key: "interest", label: "연간 이자", amount: -(howProfit - howNet) },
-    { key: "net", label: "= 이자 낸 뒤", amount: howNet, total: true },
+    { key: "profit", label: "평가손익", amount: howProfit },
+    { key: "interest", label: "− 1년 대출 이자(추정)", amount: -(howProfit - howNet) },
+    { key: "net", label: "= 이자 뺀 평가손익", amount: howNet, total: true },
   ];
 
   // 환노출 (분산 축 입력)
@@ -474,31 +474,29 @@ export function AssetReportView() {
             {/* ── 투입 대비 성과(5.268 #595 v5): 요약(카운트업·흐름 막대·원장) → 접힘 2개. 월 결산 추이는 아래 별도 카드 ── */}
             <div className={SECTION} data-testid="report-summary">
               <SectionHeader icon={Wallet} title="투입 대비 성과">
-                <InfoHint summary="모든 자산은 넣은 돈에 평가손익을 더하고 빌린 돈을 빼면 순자산이에요. 주식은 지금 가진 종목의 평가손익이에요.">
-                  <p className="text-pretty break-keep">모든 자산은 넣은 돈에 평가손익을 더하고 빌린 돈을 빼면 순자산이에요(홈과 같은 값). 주식은 지금 가진 종목의 평가손익이에요.</p>
+                <InfoHint summary="넣은 돈 + 평가손익 = 지금 자산이고, 대출·받은 보증금을 빼면 순자산이에요.">
+                  <p className="text-pretty break-keep">넣은 돈 + 평가손익 = 지금 자산이고, 대출·받은 보증금을 빼면 순자산이에요(홈과 같은 값).</p>
+                  <p className="text-pretty break-keep">평가손익은 판 종목·배당을 뺀 값이고, 해외는 환율 변동이 포함돼요. 1년 이자(추정)는 누적 평가손익과 기간이 달라 따로 빼 볼 수 있어요.</p>
                   <p className="text-pretty break-keep">막대는 넣은 돈을 기준으로 얼마를 더했는지 보여줘요. 아래 추이는 월 결산에 기록된 달만 그려요.</p>
                 </InfoHint>
               </SectionHeader>
 
               <PerformanceSummary
-                all={{ cost: basis.ledger.base, profit: basis.ledger.gain, interest: I, net: P, afterInterest: M, debt: basis.hasDebt ? basis.ledger.debt : 0, netAsset: basis.ledger.net }}
+                all={{ cost: basis.ledger.base, profit: basis.ledger.gain, interest: I, net: P, afterInterest: M, asset: basis.ledger.asset, loan: basis.ledger.loan, deposit: basis.ledger.deposit, netAsset: basis.ledger.net }}
                 stock={hasStockLine && !stockOnly ? { cost: stockTotals.totalCost, profit: stockTotals.totalProfit, interest: 0, net: stockTotals.totalProfit } : null}
                 merged={stockOnly}
                 fxNote={Math.round(summary.stockCurrencyGain) !== 0}
-                factAll={conclusionText(M, basis.afterInterestRate, I)}
-                factStock={conclusionText(stockTotals.totalProfit, stockTotals.totalProfitRate, 0)}
               />
 
-              {/* 접힘 A — 평가손익 − 연간 이자 = 이자 내고 남긴 돈(이자가 있을 때) */}
-              {report.annualInterest > 0 && !stockOnly && (
+              {/* 접힘 A — 1년 이자 빼고 보기: 평가손익 − 1년 대출 이자(추정) = 이자 뺀 평가손익(대출·이자가 있을 때만, 설명 문장 0) */}
+              {summary.loanBalance > 0 && report.annualInterest > 0 && !stockOnly && (
                 <Collapsible open={howOpen} onOpenChange={setHowOpen}>
                   <CollapsibleTrigger data-testid="report-how-trigger" className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 text-sm font-medium text-foreground">
-                    <span>모든 자산, 어떻게 나왔나</span>
+                    <span>1년 이자 빼고 보기</span>
                     <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${howOpen ? "rotate-180" : ""}`} />
                   </CollapsibleTrigger>
                   <CollapsibleContent className="space-y-2 pt-3">
                     <CauseBarRows rows={howRows} total={howNet} groupEstimated={false} keepOrder still />
-                    <p className="text-2xs text-muted-foreground text-pretty break-keep">평가손익은 산 뒤 누적, 연간 이자는 1년 기준이에요</p>
                   </CollapsibleContent>
                 </Collapsible>
               )}
@@ -507,14 +505,14 @@ export function AssetReportView() {
               {L > 0 && (
                 <Collapsible open={leverageDetailOpen} onOpenChange={setLeverageDetailOpen}>
                   <CollapsibleTrigger data-testid="report-split-trigger" className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 text-sm font-medium text-foreground">
-                    <span>내 돈·빌린 돈으로 나눠 보기</span>
+                    <span>내 돈·대출로 나눠 보기</span>
                     <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${leverageDetailOpen ? "rotate-180" : ""}`} />
                   </CollapsibleTrigger>
                   <CollapsibleContent className="space-y-3 pt-3">
                     <div className="space-y-2">
                       {([
                         { key: "equity", label: "내 돈", cost: E, net: equityNet, rate: equityNetRate, basis: "내 돈 대비" },
-                        { key: "leverage", label: "빌린 돈", cost: L, net: debtNet, rate: debtNetRate, basis: "빌린 돈 대비" },
+                        { key: "leverage", label: "대출·받은 보증금", cost: L, net: debtNet, rate: debtNetRate, basis: "대출·받은 보증금 대비" },
                       ] as const).map((r) => (
                         <div key={r.key} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded-lg bg-muted/30 px-3 py-2.5">
                           <span className="min-w-0">
@@ -532,7 +530,7 @@ export function AssetReportView() {
                         </div>
                       ))}
                     </div>
-                    <p data-testid="report-split-identity" className="text-2xs text-muted-foreground text-pretty break-keep">내 돈 + 빌린 돈 = 넣은 돈, 내 돈 + 평가손익 = 순자산</p>
+                    <p data-testid="report-split-identity" className="text-2xs text-muted-foreground text-pretty break-keep">내 돈 + 대출·받은 보증금 = 넣은 돈, 내 돈 + 평가손익 = 순자산</p>
                     <div className={`space-y-5 ${ASSET_THEME.dividerAccent} pt-4`}>
                     {/* 그룹 1 — 두 관점을 같은 항목명으로 2열 대조.
                         동일한 7단계 계산(빌린돈÷투입원가=비율, 수익×비율=몫수익, 몫수익−이자=남긴돈)을
@@ -546,13 +544,13 @@ export function AssetReportView() {
                         // [항목, 전체·누적, 금융자산·연간, KIS 시세 조회가 필요한 값인지]
                         // 잔액·원가·비율·이자는 즉시 계산되는 값이라 조회를 기다릴 이유가 없다(행별로 가린다).
                         const rows: [string, string, string, boolean][] = [
-                          ["빌린 돈", money(L), money(report.investLoanBalance), false],
+                          ["대출·받은 보증금", money(L), money(report.investLoanBalance), false],
                           ["투입 원가", money(D), money(report.financialInvestCost), false],
                           ["대출 비율(넣은 돈 대비)", `${debtRatioOfCost.toFixed(0)}%`, `${(report.investLeverageRatio * 100).toFixed(0)}%`, false],
                           ["수익", signed(P), signed(totalFinReturn), true],
                           ["레버리지 몫 수익", signed(debtShare), signed(leveragedReturn), true],
                           ["연간 이자", `−${money(I)}`, `−${money(report.annualInterestInvest)}`, false],
-                          ["빌린 돈 몫 남긴 돈", signed(debtNet), signed(netLeverage), true],
+                          ["대출·받은 보증금 몫 남긴 돈", signed(debtNet), signed(netLeverage), true],
                         ];
                         const ready = annualOn && interestCompareReady && !kisUnavailable;
                         const pendingLabel = kisUnavailable ? "점검 중" : divFailed > 0 ? "—" : "불러오는 중…";
@@ -569,7 +567,7 @@ export function AssetReportView() {
                               const finReady = !needsKis || ready; // 조회가 필요 없는 값은 즉시 노출
                               return (
                                 <div key={label} className={`space-y-1 ${groupStart ? `${ASSET_THEME.dividerAccent} pt-3` : ""}${last ? "border-t border-border dark:border-border/40 pt-2.5" : ""}`}>
-                                  <p className={`text-sm text-muted-foreground break-keep${last ? " font-medium" : ""}`}>{last ? <><span className="whitespace-nowrap">빌린 돈 몫</span> 남긴 돈</> : label}</p>
+                                  <p className={`text-sm text-muted-foreground break-keep${last ? " font-medium" : ""}`}>{last ? <><span className="whitespace-nowrap">대출·받은 보증금 몫</span> 남긴 돈</> : label}</p>
                                   <div className={`grid ${annualOn ? "grid-cols-2" : "grid-cols-1"} gap-x-3`}>
                                     <span className="flex min-w-0 items-baseline gap-1.5">
                                       <span className={SCOPE_MAIN}>전체·누적</span>

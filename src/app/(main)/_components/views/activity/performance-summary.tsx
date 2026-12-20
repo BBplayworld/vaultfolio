@@ -36,11 +36,9 @@ interface Props {
   merged: boolean;
   /** 해외 환차 있음 — `해외는 환율 변동 포함` */
   fxNote: boolean;
-  factAll: string;
-  factStock: string;
 }
 
-export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factStock }: Props) {
+export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<PerfMode>("all");
   const effMode: PerfMode = merged || !stock ? "all" : mode;
@@ -51,9 +49,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
   const net = Math.round(d.net);
   const heroText = `${signChar(net)}${groupDigits(net)}`;
   const kicker = "평가손익";
-  const showInterest = effMode === "all" && !merged && d.interest > 0 && d.afterInterest !== undefined;
-  const fact = effMode === "all" ? factAll : factStock;
-  const sig = [all.cost, all.profit, all.interest, all.debt ?? "-", all.netAsset ?? "-", stock?.cost ?? "-", stock?.profit ?? "-", merged].join("|");
+  const sig = [all.cost, all.profit, all.interest, all.loan ?? "-", all.deposit ?? "-", all.netAsset ?? "-", stock?.cost ?? "-", stock?.profit ?? "-", merged].join("|");
 
   const refs = {
     big: useRef<HTMLSpanElement>(null), pill: useRef<HTMLSpanElement>(null), thumb: useRef<HTMLSpanElement>(null),
@@ -116,7 +112,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
   const playFlow = async (m: MotionLib, dd: FlowInput, rr: ReturnType<typeof ledgerRows>, upTo: FlowStage, g: number, reduced: boolean) => {
     showRowsDirect(false); setDirect(flowStates(dd, S, 0));
     if (refs.netGlow.current) refs.netGlow.current.style.opacity = "0";
-    for (let st = 1 as FlowStage; st <= 4; st = (st + 1) as FlowStage) {
+    for (let st = 1 as FlowStage; st <= 6; st = (st + 1) as FlowStage) {
       if (g !== gen.current) return;
       const idx = rr.findIndex((r) => r.stage === st);
       if (idx < 0) continue;
@@ -124,7 +120,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
       await Promise.all([flowTo(m, dd, st, reduced), reveal(m, idx, reduced, g)]);
       if (!reduced) await wait(st === 1 ? 120 : 260);
     }
-    if (g === gen.current && upTo >= 4) pulse(m, dd, reduced);
+    if (g === gen.current && upTo >= 6) pulse(m, dd, reduced);
   };
   /** 재생 상태와 무관하게 최종 상태로 고정 — 진행 중 재생을 끊고(gen↑·애니메이션 취소) 막대·원장·금액·%를 최신 값으로 대입 */
   const applyFinal = () => {
@@ -153,7 +149,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
   const phase = usePlayOnce(rootRef, "perf-summary", sig, async (m) => {
     const g = ++gen.current; const reduced = false;
     if (rootRef.current) m.animate(rootRef.current, { opacity: [0, 1], y: [16, 0] }, spring(reduced, 0.6, 0.12));
-    await Promise.all([playHero(m, d, g, reduced), playFlow(m, d, rows, 4, g, reduced)]);
+    await Promise.all([playHero(m, d, g, reduced), playFlow(m, d, rows, 6, g, reduced)]);
     if (g !== gen.current) applyFinal(); // 재생 중 값이 바뀌어 끊겼으면 최신 값으로 고정
   });
 
@@ -194,7 +190,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
     const reduced = prefersReducedMotion();
     const g = ++gen.current;
     if (reduced) { setDirect(flowStates(d, S, 4)); showRowsDirect(true); setSettled(true); return; }
-    loadMotion().then((m) => Promise.all([playHero(m, d, g, false), playFlow(m, d, rows, 4, g, false)]));
+    loadMotion().then((m) => Promise.all([playHero(m, d, g, false), playFlow(m, d, rows, 6, g, false)]));
   };
   const replayTo = (stage: FlowStage) => {
     const reduced = prefersReducedMotion(); const g = ++gen.current;
@@ -245,16 +241,12 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
           <span data-testid="perf-pill-denom" className="text-xs leading-none text-muted-foreground whitespace-nowrap">넣은 돈 대비</span>
           </div>
         )}
-        <p className="mt-3 text-sm text-muted-foreground text-pretty break-keep">{fact}</p>
-        {showInterest && (
-          <p data-testid="perf-fact-interest" className="mt-1 text-xs text-muted-foreground text-pretty break-keep tabular-nums">
-            1년 이자(추정) {formatPriceByMode(Math.round(d.interest))}을 <span className="whitespace-nowrap">빼면 {(d.afterInterest ?? 0) < 0 ? "−" : ""}{formatPriceByMode(Math.abs(Math.round(d.afterInterest ?? 0)))}이에요</span>
+        {/* 모든 자산 탭은 문장 0줄(안내는 ⓘ). 주식(병합 포함)만 정의가 다른 값이라 1줄 유지 */}
+        {(merged || effMode === "stock") && (
+          <p data-testid="perf-fact-excluded" className="mt-3 text-xs leading-relaxed text-muted-foreground text-pretty break-keep">
+            판 종목·배당 제외{fxNote && <> · <span className="whitespace-nowrap">해외는 환율 포함</span></>}
           </p>
         )}
-        <p data-testid="perf-fact-excluded" className="mt-1 text-2xs leading-relaxed text-muted-foreground/80 text-pretty break-keep">
-          {merged ? "지금 가진 종목의 산 값 대비 · 판 종목·배당 제외" : effMode === "stock" ? "산 값 대비 · 판 종목·배당 제외" : "판 종목·배당은 빠져 있어요"}
-          {fxNote && <> · <span className="whitespace-nowrap">해외는 환율 변동 포함</span></>}
-        </p>
       </div>
 
       <div>
@@ -271,19 +263,15 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
 
         <div ref={refs.ledger} role="list" className="mt-4 flex flex-col">
           {rows.map((r, i) => {
-            const dot = r.key === "base" ? "bg-foreground/30" : r.key === "debt" ? "" : r.key === "net" ? "bg-foreground/60" : `${r.amount < 0 ? ASSET_THEME.loss : ASSET_THEME.profit} bg-current`;
+            const dot = r.key === "base" ? "bg-foreground/30" : r.key === "net" || r.key === "asset" ? "bg-foreground/60" : r.key === "loan" || r.key === "deposit" ? "bg-foreground/30" : `${r.amount < 0 ? ASSET_THEME.loss : ASSET_THEME.profit} bg-current`;
             return (
               <button key={`${effMode}-${r.key}`} type="button" role="listitem" data-row data-testid={`perf-ledger-row-${r.key}`} data-value={Math.round(r.amount)} onClick={() => replayTo(r.stage as FlowStage)}
                 className={`grid min-h-10 w-full grid-cols-[12px_1fr_auto] items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-colors hover:bg-foreground/5 ${i > 0 ? "border-t border-border/40" : ""}`}>
-                <span aria-hidden className={`size-2 rounded-full ${dot}`} style={r.key === "debt" ? { background: "repeating-linear-gradient(135deg, color-mix(in srgb, var(--foreground) 30%, transparent) 0 2px, transparent 2px 4px)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--foreground) 30%, transparent)" } : undefined} />
-                <span className={`text-sm ${r.total ? "font-bold text-foreground" : "text-muted-foreground"}`}>
-                  {r.key === "debt"
-                    ? <span className="flex flex-wrap items-baseline gap-x-1.5"><span className="whitespace-nowrap">− 빌린 돈</span><span className="text-2xs font-normal text-muted-foreground/80">대출·보증금</span></span>
-                    : r.label}
-                </span>
+                <span aria-hidden className={`size-2 rounded-full ${dot}`} />
+                <span className={`text-sm whitespace-nowrap ${r.total ? "font-bold text-foreground" : "text-muted-foreground"}`}>{r.label}</span>
                 {(() => {
-                  const text = r.key === "base" ? `${groupDigits(r.amount)}원` : r.key === "net" ? `${r.amount < 0 ? "−" : ""}${groupDigits(r.amount)}원` : rowAmount(r.amount);
-                  const counted = r.total; // 순자산 행(주식 탭은 평가손익 행)만 카운트업
+                  const text = r.key === "base" ? `${groupDigits(r.amount)}원` : r.key === "net" || r.key === "asset" ? `${r.amount < 0 ? "−" : ""}${groupDigits(r.amount)}원` : rowAmount(r.amount);
+                  const counted = r.key === "net" || (r.total && r.key === "gain"); // 순자산 행(주식 탭은 평가손익 행)만 카운트업
                   return (
                     <span {...(counted ? { "data-countup": "", "data-amount": Math.round(r.amount), "data-final": text } : {})}
                       className={`whitespace-nowrap text-sm tabular-nums ${r.key === "net" ? `font-bold ${ASSET_THEME.importantText}` : r.total ? "font-bold text-foreground" : "font-semibold text-foreground"}`}>{text}</span>
