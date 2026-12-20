@@ -63,12 +63,14 @@ describe("재생 중 값 변경 처리(소스 구조)", () => {
   });
 });
 
-describe("5.269 v3 UI 검수 — 넣은 돈 눈금·라벨 최종 상태, 소계·순자산 구분선", () => {
+describe("5.269 v3 UI 검수 — 넣은 돈 눈금·라벨 항상 보임, 소계·순자산 구분선", () => {
   const src = readFileSync(path.resolve(__dirname, "../performance-summary.tsx"), "utf8");
-  it("setDirect는 최종 상태에서 눈금 .55·라벨 1로 복원하고, 재생 시작 직전에만 숨긴다", () => {
-    expect(src).toContain('refs.mark.current.style.opacity = marksVisible ? "0.55" : "0"');
-    expect(src).toContain('refs.markL.current.style.opacity = marksVisible ? "1" : "0"');
-    expect(src).toContain("setDirect(flowStates(dd, S, 0), false)");
+  it("넣은 돈 눈금·라벨은 어떤 재생에서도 숨기지 않는다 — opacity 대입·애니메이션 코드 0, 위치(left)만", () => {
+    expect(src).not.toMatch(/refs\.mark(L)?\.current[^\n]*opacity/);
+    expect(src).not.toContain("marksVisible");
+    expect(src).not.toMatch(/animate\(refs\.mark/);
+    expect(src).toContain("refs.mark.current.style.left");
+    expect(src).toContain("refs.markL.current.style.left");
     expect(src).toContain("setDirect(flowStates(L.d, L.S, 4)); showRowsDirect(true)");
   });
   it("= 지금 자산·= 순자산 행 위 구분선만 foreground/20", () => {

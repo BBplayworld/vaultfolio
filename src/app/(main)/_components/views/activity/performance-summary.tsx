@@ -66,16 +66,16 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
   // ── 명령형 헬퍼 ──
   const segEls = () => ({ base: refs.base.current, gain: refs.gain.current, loss: refs.loss.current });
   const rowEls = () => Array.from(refs.ledger.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []);
-  const setDirect = (st: FlowStates, marksVisible = true) => {
+  const setDirect = (st: FlowStates) => {
     const els = segEls();
     (Object.keys(st) as (keyof FlowStates)[]).forEach((k) => {
       const el = els[k]; if (!el) return;
       el.style.left = `${st[k].left}%`; el.style.width = `${st[k].width}%`; el.style.opacity = String(st[k].opacity);
     });
     const b = st.base.width || flowStates(d, S, 4).base.width;
-    // 넣은 돈 눈금·라벨은 최종 상태에서 보인다(눈금 .55·라벨 1) — 재생 시작 직전만 숨김
-    if (refs.mark.current) { refs.mark.current.style.left = `${b}%`; refs.mark.current.style.opacity = marksVisible ? "0.55" : "0"; }
-    if (refs.markL.current) { refs.markL.current.style.left = `${b}%`; refs.markL.current.style.opacity = marksVisible ? "1" : "0"; }
+    // 넣은 돈 눈금·라벨은 어떤 재생에서도 숨기지 않는다(opacity 대입·애니메이션 0) — 위치만 새 넣은 돈 끝으로
+    if (refs.mark.current) refs.mark.current.style.left = `${b}%`;
+    if (refs.markL.current) refs.markL.current.style.left = `${b}%`;
   };
   const showRowsDirect = (visible: boolean) => rowEls().forEach((el) => {
     el.style.opacity = visible ? "1" : "0"; el.style.transform = visible ? "none" : "translateY(6px)";
@@ -87,8 +87,8 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
     const els = segEls();
     const ps = (Object.keys(st) as (keyof FlowStates)[]).map((k) => els[k] ? hold(m.animate(els[k]!, { left: `${st[k].left}%`, width: `${st[k].width}%`, opacity: st[k].opacity }, spring(reduced, 0.65, 0.12))).finished : Promise.resolve());
     const b = flowStates(dd, S, 4).base.width;
-    if (refs.mark.current) { refs.mark.current.style.left = `${b}%`; ps.push(hold(m.animate(refs.mark.current, { opacity: stage >= 2 ? 0.55 : 0 }, { duration: reduced ? 0 : 0.3 })).finished); }
-    if (refs.markL.current) { refs.markL.current.style.left = `${b}%`; ps.push(hold(m.animate(refs.markL.current, { opacity: stage >= 2 ? 1 : 0 }, { duration: reduced ? 0 : 0.3 })).finished); }
+    if (refs.mark.current) refs.mark.current.style.left = `${b}%`;
+    if (refs.markL.current) refs.markL.current.style.left = `${b}%`;
     return Promise.all(ps);
   };
   const reveal = (m: MotionLib, i: number, reduced: boolean, g?: number) => {
@@ -112,7 +112,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
   /** 흐름 처음부터(또는 upTo 단계까지) */
   const playFlow = async (m: MotionLib, dd: FlowInput, rr: ReturnType<typeof ledgerRows>, upTo: FlowStage, g: number, reduced: boolean) => {
     if (g !== gen.current) return; // 이미 다른 재생·최종 고정이 이긴 뒤라면 DOM을 건드리지 않는다(눈금·행이 숨은 채 남는 경쟁 방지)
-    showRowsDirect(false); setDirect(flowStates(dd, S, 0), false);
+    showRowsDirect(false); setDirect(flowStates(dd, S, 0));
     if (refs.netGlow.current) refs.netGlow.current.style.opacity = "0";
     for (let st = 1 as FlowStage; st <= 6; st = (st + 1) as FlowStage) {
       if (g !== gen.current) return;
