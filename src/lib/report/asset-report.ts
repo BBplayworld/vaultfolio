@@ -5,7 +5,7 @@
 
 import { cashLinkId } from "@/lib/trade/linked-record";
 import { resyncInflowDate } from "@/lib/asset/resync/apply";
-import { kstTodayString } from "@/lib/asset/import-inherit";
+import { kstTodayString, isSundayDateStr } from "@/lib/asset/import-inherit";
 import { assetIdRegisteredDate, DIVIDEND_CAUSE_LABEL } from "./settlement";
 import { deriveBaseSnapshot, type PositionLike, type TxLike } from "@/lib/trade/trade-utils";
 import type { AssetData, AssetSummary, DailyAssetSnapshot, MonthlyAssetSnapshot } from "@/types/asset";
@@ -815,7 +815,11 @@ function resolveAttribution(
   const toDate = curr._display;
 
   const bothEnriched = isFullyEnriched(prev) && isFullyEnriched(curr);
-  const startGate = startDayGate && bothEnriched && !prev._isMonthly; // 월 행은 편집 때 갱신되지 않아 보정 대상 아님
+  // 월 행은 평일엔 편집 때 갱신되지 않아 보정 대상 아님. 단 일요일자 월 행(실제 캡처일 date가 일요일, #557)은 일요일 편집값을 담으므로
+  // 일별 행과 같이 '그날 행이 닫힌 뒤 입력된 기록'만 포함한다 — 월요일 Hero 시작점이 그 월 행일 때 일요일 입력이 원인에 한 번 더 나오는 것 방지.
+  // date 없는 레거시 월 행(_date가 월말 폴백)은 종전대로 보정 안 함(평일 동작 diff 0)
+  const sundayMonthlyStart = !!prev._isMonthly && (prev as MonthlyAssetSnapshot).date !== undefined && isSundayDateStr(prev._date);
+  const startGate = startDayGate && bothEnriched && (!prev._isMonthly || sundayMonthlyStart);
 
   // 기간 내 현금 순유입(입금−출금, KRW 환산) — 월급·목돈 등을 saving에서 분리
   const incomeEffect = reflectedCashInflow(assetData, prev._date, curr._date, rates, isFirstSegment, startGate);

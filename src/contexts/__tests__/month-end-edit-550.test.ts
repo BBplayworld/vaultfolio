@@ -153,13 +153,54 @@ describe("#550 편집 뒤 이번 달 월 행·올해 '자동' 항목", () => {
     expect(assetSaves).toBe(saves);
   });
 
-  it("일요일(11/29) 편집: 일별·월 행·연도 항목 바이트 동일(main과 같음)", () => {
+  it("일요일(11/29) 편집(#557): 일별 행·assetData 바이트 동일, 월 행·올해 '자동' 항목만 편집 뒤 값(date=일요일, grade 보존)", () => {
     clock("2026-11-29T15:00");
     entrySave();
     const before = records();
     editCash(99_000_000);
+    const edited = netOf(state);
+    const r = afterEdit();
+    expect(r).toEqual({ daily: false, monthNetAsset: edited });
+    expect(records().daily).toBe(before.daily); // 토요일자 일별 행은 바이트 동일
+    expect(monthRow("2026-11")).toMatchObject({ netAsset: edited, date: "2026-11-29" });
+    expect(yearItem(2026)).toEqual({ year: 2026, netAsset: edited, note: "자동" });
+  });
+
+  it("말일이 일요일(2027-01-31) 편집 → 2/1 진입: 1월 결산 끝값·연 결산 '자동' 항목 = 편집값", () => {
+    clock("2027-01-31T21:00");
+    entrySave();
+    editCash(41_000_000);
+    const edited = netOf(state);
+    expect(afterEdit().monthNetAsset).toBe(edited);
+    const janRow = JSON.stringify(monthRow("2027-01"));
+    expect(JSON.parse(janRow)).toMatchObject({ netAsset: edited, date: "2027-01-31" });
+    clock("2027-02-02T09:00");
+    last = null;
+    entrySave();
+    expect(JSON.stringify(monthRow("2027-01"))).toBe(janRow); // 다음 달 진입 저장은 지난달 행을 건드리지 않는다
+    expect(yearItem(2027)?.note).toBe("자동");
+  });
+
+  it("일요일 편집도 차단·세션 저장 전·월 행 없음·수동 연 항목이면 쓰기 0(월 행 없으면 만들지 않음)", () => {
+    clock("2026-11-29T15:00");
+    entrySave();
+    editCash(99_000_000);
+    const before = records();
+    expect(afterEdit(true)).toEqual({ daily: false, monthNetAsset: null });
+    last = null;
     expect(afterEdit()).toEqual({ daily: false, monthNetAsset: null });
     expect(records()).toEqual(before);
+    last = { date: "2026-11-29", refMap: REF };
+    st.m.set(MONTHLY, JSON.stringify(readMonthly().filter((s) => s.month !== "2026-11")));
+    const b2 = records();
+    expect(afterEdit()).toEqual({ daily: false, monthNetAsset: null });
+    expect(records()).toEqual(b2);
+    // 수동 정정 항목은 덮지 않는다
+    entrySave();
+    persist({ ...state, yearlyNetAssets: [{ year: 2026, netAsset: 123, note: "직접 입력" }] });
+    editCash(50_000_000);
+    afterEdit();
+    expect(state.yearlyNetAssets).toEqual([{ year: 2026, netAsset: 123, note: "직접 입력" }]);
   });
 
   it.each([
