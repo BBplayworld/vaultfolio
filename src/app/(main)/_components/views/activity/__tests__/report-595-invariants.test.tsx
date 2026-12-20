@@ -23,7 +23,7 @@ describe("기본 칸·입구 도착 칸(세션 메모리만)", () => {
     setReportTab("grow");
     expect(getReportTab()).toBe("grow");
   });
-  it("허브(차례 없음)·홈 트로피·기능 안내 = resetReportTab → 성적표, 이전에 고른 점검 칸도 되돌린다", () => {
+  it("허브(차례 유무 무관)·홈 트로피·기능 안내 = resetReportTab → 성적표, 이전에 고른 점검 칸도 되돌린다", () => {
     setReportTab("grow");
     resetReportTab();
     expect(getReportTab()).toBe("grade");
@@ -35,8 +35,8 @@ describe("기본 칸·입구 도착 칸(세션 메모리만)", () => {
     aimGrowStockView("AAPL");
     expect([getReportTab(), getGrowView()]).toEqual(["grow", "stock"]);
   });
-  it("입구 4곳 소스: 허브 due만 점검, 홈 트로피·기능 안내는 reset, 홈 팁 due는 aimGrowTab", () => {
-    expect(read(`${V}activity/performance-hub.tsx`)).toContain('if (grow.kind === "due") aimGrowTab(); else resetReportTab(); go("report");');
+  it("입구 4곳 소스: 허브·홈 트로피·기능 안내는 reset, 홈 팁 due는 aimGrowTab", () => {
+    expect(read(`${V}activity/performance-hub.tsx`)).toContain('onClick={() => { resetReportTab(); go("report"); }}');
     expect(read(`${V}home/dashboard.tsx`)).toContain('onGradeClick={() => { resetReportTab(); navigate({ type: "activity", tab: "report" }); }}');
     expect(read(`${V}home/home-tip-box.tsx`)).toMatch(/aimGrowTab\(\);[^\n]*\n\s*navigate\(\{ type: "activity", tab: "report" \}\)/);
     expect(read(`${V}activity/grow-due-entry.tsx`)).toContain("aimGrowStockView(labelKey);");

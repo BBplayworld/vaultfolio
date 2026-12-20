@@ -151,10 +151,10 @@ describe("다른 입구 유지 — 제거된 타일의 목적지는 그대로 �
     const tools = src("detail/stock-tools.tsx");
     expect(tools).not.toContain("aimGrowStockView");
     expect(tools).not.toContain('tab: "report"');
-    // ① 성과 허브 셋째 카드 → 성적표(기본 칸 = 내 자산 점검)
+    // ① 성과 허브 셋째 카드 → 성적표(항상 기본 칸 = 자산 성적표, 5.269)
     const hub = src("activity/performance-hub.tsx");
     expect(hub).toContain('data-testid="hub-card-report"');
-    expect(hub).toContain('onClick={() => { if (grow.kind === "due") aimGrowTab(); else resetReportTab(); go("report"); }}');
+    expect(hub).toContain('onClick={() => { resetReportTab(); go("report"); }}');
     // ② 홈 팁 점검 차례 → 내 자산 점검
     const tip = src("home/home-tip-box.tsx");
     expect(tip).toContain('track("feature_use", { category: "home_tip_due" })');
