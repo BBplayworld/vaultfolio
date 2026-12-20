@@ -700,6 +700,12 @@ function shrinkArchive(list: ArchiveEntry[], protectNewest = true): ArchiveEntry
   return null;
 }
 
+/** 이전 일상 보관 1건만 뺀다(없으면 null) — risk 보관본은 건드리지 않는다 */
+function shrinkRoutineOnly(list: ArchiveEntry[]): ArchiveEntry[] | null {
+  const i = list.findIndex((e) => kindOf(e) === "routine");
+  return i >= 0 ? list.filter((_, k) => k !== i) : null;
+}
+
 /** 새 보관 항목의 at — 기존 항목보다 항상 뒤(같은 ms에 만들어도 at이 겹치지 않는다: 복원·알림이 at으로 항목을 가리킨다) */
 function nextArchiveAt(list: ArchiveEntry[]): string {
   const latest = list.reduce((m, e) => (typeof e.at === "string" && e.at > m ? e.at : m), "");
@@ -753,14 +759,15 @@ function pushArchive(r: LocalRaw, kind: ArchiveKind = "risk", reason?: ArchiveRe
   return writeArchive(next) ? "added" : false;
 }
 
-function writeArchive(list: ArchiveEntry[]): boolean {
+/** noEvict: 쓰기가 용량으로 실패해도 risk 보관본은 빼지 않는다(일상 보관만 줄인다) — 보관본 복원의 '더하기·빼기' 쓰기(#556) */
+function writeArchive(list: ArchiveEntry[], noEvict = false): boolean {
   let next = list;
   for (;;) {
     try {
       localStorage.setItem(STORAGE_KEYS.assetDataArchive, JSON.stringify({ v: 1, entries: next }));
       return true;
     } catch {
-      const shrunk = shrinkArchive(next);
+      const shrunk = noEvict ? shrinkRoutineOnly(next) : shrinkArchive(next);
       if (!shrunk) return false;
       next = shrunk;
     }
@@ -801,10 +808,17 @@ export function setItemRelievingArchive(key: string, value: string): void {
 // 교체 작업(pull·가져오기·보관본 복원)이 진행되는 동기 구간 동안, 그 작업이 만든 교체 직전 risk 보관본의 at(#551, C219).
 // 이 보관본은 교체로 사라지는 항목의 유일한 사본이라, 같은 작업의 쓰기가 용량을 비우려고 지우면 안 된다. 구간 밖에서는 null(현행 '정상 저장 우선').
 let protectedArchiveAt: string | null = null;
+// 보관본 복원의 2단계 교환(#556) 동안 보호할 보관본 at 집합 — 고른 보관본·방금 더한 '지금 상태'·그 시점의 모든 risk 보관본. 이 구간의 쓰기는 일상 보관만 줄일 수 있다
+let protectedArchiveSet: string[] | null = null;
 
 /** 용량 부족 때 보관을 한 칸 줄인 목록. 다 비웠으면 [], 더 줄일 수 없으면 null */
 function reliefStep(entries: ArchiveEntry[]): ArchiveEntry[] | null {
   if (entries.length === 0) return null;
+  if (protectedArchiveSet !== null) {
+    const set = protectedArchiveSet;
+    const dropSet = entries.find((e) => !set.includes(e.at) && kindOf(e) === "routine") ?? entries.find((e) => !set.includes(e.at));
+    return dropSet ? entries.filter((e) => e !== dropSet) : null;
+  }
   const keep = protectedArchiveAt === null ? undefined : entries.find((e) => e.at === protectedArchiveAt);
   if (!keep) return shrinkArchive(entries, false) ?? [];
   // 보호 중 — 보호 항목을 뺀 나머지에서만: 이전 일상 보관 → 오래된 위험 보관 순. 나머지가 없으면 더 줄이지 않는다
@@ -888,11 +902,11 @@ export function isArchiveEntryReadable(e: ArchiveEntry): boolean {
 }
 
 /**
- * 보관본(at)으로 바꾼다(5.249, #538). 본 키는 setMainKeyRaw 한 곳으로 원문 그대로 쓴다.
- * 순서: ① 교환 — 고른 보관본을 목록에서 빼고 지금 상태(reason restore, risk)를 더해 **한 번의 writeArchive**로 쓴다.
+ * 보관본(at)으로 바꾼다(5.249, #538, 5.270 #556: 더하기 → 검증 → 빼기 2단계). 본 키는 setMainKeyRaw 한 곳으로 원문 그대로 쓴다.
+ * 순서: ① 더하기 — 지금 상태(reason restore, risk)를 목록에 **더하기만** 한다(고른 보관본·기존 risk는 그대로, 임시 최대 4칸, 슬롯·용량 정리 없음).
  * 못 쓰면(내려받기도 안 했으면) 아무 키도 건드리지 않고 preserve-failed(S6). ② 실물 ③ 본 키 ④ 이름표·분류 표시·종가 기준·닉네임(보관본에 없으면 삭제, share_owner_id 제외)
- * ⑤ 스냅샷 3종은 병합(같은 날짜는 보관본, 보관본 이후 날짜는 현재 유지).
- * 쓰기 중 실패하면 지금 상태 원문을 되돌려 놓고 보관 목록도 원래대로 되돌린다(최선 노력).
+ * ⑤ 스냅샷 3종은 병합(같은 날짜는 보관본, 보관본 이후 날짜는 현재 유지). ⑥ 검증(`restoredAsExpected`) 뒤에만 빼기 — 쓰기 직전에 다시 읽은 목록에서 고른 보관본만 빼고 3칸·용량에 맞춘다.
+ * 빼기 쓰기가 실패해도 복원은 성공(4칸이 남을 뿐 손실 0, 다음 pushArchive가 정리). 쓰기 중 실패하면 지금 상태 원문을 되돌려 놓고 방금 더한 항목만 목록에서 뺀다(최선 노력).
  */
 export function restoreArchivedEntry(at: string): RestoreResult {
   if (typeof window === "undefined") return { ok: false, reason: "not-found" };
@@ -906,13 +920,15 @@ export function restoreArchivedEntry(at: string): RestoreResult {
   const backup: ArchiveEntry | null = hasCurrent
     ? { at: nextArchiveAt(list), kind: "risk", reason: "restore", main: raw.main, physical: raw.physical, ...(Object.keys(raw.extras).length > 0 ? { extras: raw.extras } : {}) }
     : null;
-  let next = list.filter((e) => e !== entry);
-  if (backup) next = trimRiskSlots(fitArchiveSize([...next, backup]), true);
-  if (!writeArchive(next)) {
-    if (rawDownloadedFor !== rawFingerprint(raw)) return { ok: false, reason: "preserve-failed" };
+  let added = false; // 더하기 쓰기가 성공했는가(실패했지만 내려받기를 마친 경우 false)
+  if (backup) {
+    added = writeArchive([...list, backup], true);
+    if (!added && rawDownloadedFor !== rawFingerprint(raw)) return { ok: false, reason: "preserve-failed" };
   }
 
   protectedArchiveAt = backup?.at ?? null; // 방금 더한 '지금 상태' 보관본은 이 복원의 쓰기가 줄이지 않는다(#551)
+  // 교환 중에는 고른 보관본·방금 더한 것·그 시점의 모든 risk 보관본을 용량 압박(setItemRelievingArchive)으로도 줄이지 않는다(#556)
+  protectedArchiveSet = [...list.filter((e) => kindOf(e) === "risk").map((e) => e.at), entry.at, ...(backup ? [backup.at] : [])];
   try {
     // 실물: 분리 키 먼저 → 본 키(실패하면 본 키는 그대로인 순서 유지)
     if (entry.physical) setItemRelievingArchive(STORAGE_KEYS.physicalAssets, entry.physical);
@@ -926,10 +942,9 @@ export function restoreArchivedEntry(at: string): RestoreResult {
       else localStorage.removeItem(k);
     }
     restoreSnapshots(raw, extras);
-    // 복원 결과를 확인한 뒤에만 성공으로 끝낸다 — 어긋나면 아래에서 원래 상태와 보관 목록(고른 보관본 포함)을 되돌린다(#551)
+    // 복원 결과를 확인한 뒤에만 성공으로 끝낸다 — 어긋나면 아래에서 원래 상태로 되돌리고 방금 더한 항목만 뺀다(#551)
     if (!restoredAsExpected(entry, raw)) throw new Error("복원 결과가 보관본과 달라요");
     markMainSeen();
-    return { ok: true, backupAt: backup?.at ?? null };
   } catch {
     let reverted = false;
     try {
@@ -938,12 +953,24 @@ export function restoreArchivedEntry(at: string): RestoreResult {
       for (const k of ARCHIVED_EXTRA_KEYS) { if (raw.extras[k] !== undefined) localStorage.setItem(k, raw.extras[k]); else if (k !== STORAGE_KEYS.shareOwnerId) localStorage.removeItem(k); }
       reverted = true;
     } catch { /* 되돌리기도 실패하면 보관 목록에 지금 상태가 남아 있다 */ }
-    // 되돌렸으면 보관 목록도 원래대로. 되돌리지 못했으면 '지금 상태' 보관본을 지우지 않고 고른 보관본만 다시 더한다(둘 다 남긴다, #551)
-    try { writeArchive(reverted || !backup ? list : [...list, backup]); } catch { /* 최선 노력 */ }
-    return { ok: false, reason: "write-failed" };
-  } finally {
+    // 되돌렸으면 방금 더한 항목만 뺀다(쓰기 직전에 다시 읽은 목록 기준 — 그사이 다른 쓰기가 더한 항목 보존). 되돌리지 못했으면 둘 다 남긴다(#551)
+    if (reverted && backup && added) {
+      try { writeArchive(readArchive().filter((e) => e.at !== backup.at), true); } catch { /* 최선 노력 — 실패하면 항목이 하나 더 남을 뿐 손실 0 */ }
+    }
     protectedArchiveAt = null;
+    protectedArchiveSet = null;
+    return { ok: false, reason: "write-failed" };
   }
+  // ⑥ 빼기 — 검증이 끝난 뒤에만. 쓰기 직전에 다시 읽은 목록에서 고른 보관본만 빼고 3칸·용량에 맞춘다. 실패해도 복원은 성공(다음 pushArchive가 정리)
+  protectedArchiveAt = null;
+  protectedArchiveSet = null;
+  try {
+    if (!backup || added) {
+      const cur = readArchive().filter((e) => e.at !== entry.at);
+      writeArchive(trimRiskSlots(fitArchiveSize(cur), true), true);
+    }
+  } catch { /* 4칸이 남을 뿐 손실 0 */ }
+  return { ok: true, backupAt: backup?.at ?? null };
 }
 
 /** 복원 결과 확인 — 본 키·실물이 보관본 원문과 같고, 보관본·복원 전의 일별 행이 모두 일별 또는 장기 아카이브에 있다 */
@@ -1092,7 +1119,7 @@ export function shouldSkipSnapshotWrites(): boolean {
 let emptyPushAllowed = false;
 export function allowEmptyPush(): void { emptyPushAllowed = true; }
 /** 테스트 전용 */
-export function __resetStorageGuardsForTest(): void { emptyPushAllowed = false; rawDownloadedFor = null; protectedArchiveAt = null; archiveNotified.clear(); archiveEventQueue = []; archiveListener = null; }
+export function __resetStorageGuardsForTest(): void { emptyPushAllowed = false; rawDownloadedFor = null; protectedArchiveAt = null; protectedArchiveSet = null; archiveNotified.clear(); archiveEventQueue = []; archiveListener = null; }
 
 /** "모든 데이터 삭제"에서 보관본 키(본 키 복사·롤링 보관)를 함께 지운다(이 키들은 clearAssetData의 접두 삭제 밖) */
 export function clearAssetDataUnreadableCopy(): void {
