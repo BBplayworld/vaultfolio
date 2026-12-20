@@ -882,10 +882,15 @@ export function onArchiveSaved(fn: (e: ArchiveSavedEvent) => void): () => void {
  */
 export function getArchiveEvictionAt(removeAt?: string): string | null {
   try {
-    if (!hasAnyRaw(collectLocalRaw())) return null;
+    const raw = collectLocalRaw();
+    if (!hasAnyRaw(raw)) return null;
     const list = readArchive().filter((e) => e.at !== removeAt);
-    const risks = list.filter((e) => kindOf(e) === "risk");
-    return risks.length + 1 > ARCHIVE_MAX ? risks[0].at : null;
+    // 5.271 #605: 슬롯 수(ARCHIVE_MAX)뿐 아니라 합계 150만 자(ARCHIVE_MAX_CHARS) 초과로 밀리는 경우도 같은 규칙으로 판정 — 실제 정리(fitArchiveSize·trimRiskSlots)와 같은 함수를 쓴다
+    const incoming: ArchiveEntry = { at: nextArchiveAt(list), kind: "risk", main: raw.main, physical: raw.physical, ...(Object.keys(raw.extras).length > 0 ? { extras: raw.extras } : {}) };
+    const after = trimRiskSlots(fitArchiveSize([...list, incoming]), true);
+    const kept = new Set(after.map((e) => e.at));
+    const evicted = list.find((e) => kindOf(e) === "risk" && !kept.has(e.at));
+    return evicted ? evicted.at : null;
   } catch {
     return null;
   }
