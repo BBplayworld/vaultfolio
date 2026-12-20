@@ -36,14 +36,17 @@ interface Props {
   merged: boolean;
   /** 해외 환차 있음 — `해외는 환율 변동 포함` */
   fxNote: boolean;
+  /** 모드(모든 자산·주식)가 바뀌면 알린다 — 접힘 등 화면 쪽이 모드에 맞춰 보이게 */
+  onModeChange?: (m: PerfMode) => void;
 }
 
-export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
+export function PerformanceSummary({ all, stock, merged, fxNote, onModeChange }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<PerfMode>("all");
   const effMode: PerfMode = merged || !stock ? "all" : mode;
   const d = effMode === "all" ? all : stock!;
   const S = useMemo(() => flowScale([all.cost > 0 ? (all.profit / all.cost) * 100 : 0, stock && stock.cost > 0 ? (stock.profit / stock.cost) * 100 : 0]), [all, stock]);
+  useEffect(() => { onModeChange?.(effMode); }, [effMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = ledgerRows(d, effMode, merged);
   const rate = rateOf(d);
   const net = Math.round(d.net);

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { computeAssetCost, computeNetAsset } from "@/contexts/asset-data-context";
 import { buildAssetReport } from "../asset-report";
-import { computeBasis } from "../performance-basis";
+import { computeBasis, mineRows } from "../performance-basis";
 import { computeStockTotals } from "@/app/(main)/_components/views/detail/asset-detail-tabs";
 import type { AssetData, AssetSummary, Stock } from "@/types/asset";
 
@@ -51,6 +51,15 @@ describe.each(scenarios)("%s", (_n, d) => {
     } else {
       expect(Math.abs(l.asset - l.net)).toBeLessThanOrEqual(1);
     }
+  });
+  it("내 돈 기준 접힘 행: 항등식 3개 원 단위, 순자산 = 원장 = 홈, 내 돈 = 넣은 돈 − 대출 − 받은 보증금", () => {
+    const m = mineRows(b);
+    expect(m.net).toBe(Math.round(s.netAsset));
+    expect(m.equity + m.gain).toBe(m.net); // 4 + 5 = 6
+    expect(m.gain - m.interest).toBe(m.after); // 5 − 7 = 8
+    if (b.hasDebt) expect(m.base - m.loan - m.deposit).toBe(m.equity); // 1 − 2 − 3 = 4
+    expect(m.gain).toBe(b.ledger.gain);
+    expect(m.gainRate === null || m.equity > 0).toBe(true);
   });
   it("내 돈 E = D − L, E + P = N(±1원), 내 돈 몫 + 빌린 돈 몫 = P, 이자 뒤 합 = M", () => {
     expect(b.E).toBeCloseTo(b.D - b.L, 6);

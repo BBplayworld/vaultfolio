@@ -183,3 +183,17 @@ describe("R1·R2 (5.269 CEO)", () => {
     expect(src).toContain("noBand: divUnknown");
   });
 });
+
+describe("5축 레버리지 펼침 투자 대출 4행(5.269 대표 수정 2차) — 소스 연결·낱말·조건", () => {
+  const src = readFileSync(path.join(process.cwd(), "src/app/(main)/_components/views/activity/asset-report-view.tsx"), "utf-8");
+  it("낱말 4개·testId 4개, 옛 `남긴 돈`·`금융자산·연간` 없음, main과 같은 값 변수 사용", () => {
+    for (const t of ["투자 대출(부동산 담보 제외)", "1년 투자 수익 몫", "− 투자 대출 이자(추정)", "= 이자 뺀 투자 수익 몫", "grade-leverage-invest-${k}", "report.investLoanBalance", "leveragedReturn", "report.annualInterestInvest", "netLeverage"]) expect(src).toContain(t);
+    expect(src).not.toContain('>금융자산·연간<');
+    expect(src).not.toContain("몫 남긴 돈\"");
+  });
+  it("투자 대출·원가 0이거나 수익 조회 전·실패면 행 숨김(빈 값·불러오는 중 행 없음)", () => {
+    expect(src).toContain("const investRowsReady = report.investLoanBalance > 0 && report.financialInvestCost > 0 && interestCompareReady && !kisUnavailable;");
+    expect(src).toContain('axis.key === "leverage" && investRowsReady');
+    expect(src).not.toContain("불러오는 중…");
+  });
+});

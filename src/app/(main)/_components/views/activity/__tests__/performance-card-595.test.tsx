@@ -112,7 +112,7 @@ describe("투입 대비 성과 카드 B′ (5.269)", () => {
   it("순자산은 숫자 글자만 주황 — 큰 금액·알약·막대·점에는 주황 0", () => {
     const { html } = render(mixed);
     const orange = html.match(/[^>]*text-orange-[^>]*>/g) ?? [];
-    expect(orange.length).toBe(1);
+    expect(orange.length).toBe(2); // 원장 `= 순자산` + 접힘 `= 순자산`(같은 값·숫자 글자만)
     expect(html.slice(html.indexOf('data-testid="perf-hero"'), html.indexOf('data-testid="perf-flow-track"'))).not.toContain("orange");
   });
 
@@ -167,17 +167,12 @@ describe("투입 대비 성과 카드 B′ (5.269)", () => {
     expect(readFileSync(path.resolve(__dirname, "../performance-summary.tsx"), "utf8")).toContain("해외는 환율 포함");
   });
 
-  it("분모 표기 없는 % 0 — 알약 `넣은 돈 대비`, 접힘 B `내 돈 대비`·`대출·받은 보증금 대비`, 계산 근거 `대출 비율(넣은 돈 대비)`", () => {
+  it("분모 표기 없는 % 0 — 알약 `넣은 돈 대비`, 접힘 `내 돈 대비`(평가손익·이자 뺀 평가손익 두 곳)", () => {
     const { html } = render(mixed);
     expect(html.match(/data-testid="perf-pill-denom"/g)).toHaveLength(1);
-    const panel = html.slice(html.indexOf('data-testid="report-split-trigger"'));
-    expect(panel).toContain("내 돈 대비");
-    expect(panel).toContain("대출·받은 보증금 대비");
-    expect(panel).toContain("대출 비율(넣은 돈 대비)");
-  });
-
-  it("접힘 B 항등식 문구: 내 돈 + 대출·받은 보증금 = 넣은 돈, 내 돈 + 평가손익 = 순자산", () => {
-    expect(render(mixed).html).toContain("내 돈 + 대출·받은 보증금 = 넣은 돈, 내 돈 + 평가손익 = 순자산");
+    const panel = html.slice(html.indexOf('data-testid="report-mine-trigger"'));
+    expect(panel.match(/내 돈 대비/g)!.length).toBeGreaterThanOrEqual(2);
+    for (const id of ["mine-row-gain", "mine-row-after"]) expect(panel.slice(panel.indexOf(`data-testid="${id}"`), panel.indexOf(`data-testid="${id}"`) + 700)).toMatch(/[+−]\d+\.\d%<\/span>|내 돈 대비/);
   });
 
   it("% 알약 줄: 알약·`넣은 돈 대비` 같은 줄 items-center, 알약에 자체 세로 여백 없음, 낱말 leading-none(세로 중심 정렬)", () => {
@@ -232,18 +227,30 @@ describe("투입 대비 성과 카드 B′ (5.269)", () => {
     expect(html).not.toContain('data-testid="report-trend"');
   });
 
-  it("접힘 A: 1년 이자 빼고 보기 — 평가손익 − 1년 대출 이자(추정) = 이자 뺀 평가손익(고정 순서, 설명 0), 이자 0이면 없음", () => {
+  it("내 돈 기준으로 보기: 행 8개·항등식 3개 원 단위·순자산 = 원장 = 홈, 설명 문장 0, 이자 0이면 이자 묶음 없음", () => {
     const { html } = render(mixed);
-    expect(html).toContain("1년 이자 빼고 보기");
-    expect(html).toContain("− 1년 대출 이자"); expect(html).toContain("(추정)");
-    expect(html).toContain("= 이자 뺀"); expect(html).toContain(">평가손익<");
-    const rows = [...html.matchAll(/data-testid="cause-row" data-key="(\w+)" data-value="(-?\d+)"/g)].map((m) => [m[1], Number(m[2])] as const);
-    expect(rows.map((r) => r[0])).toEqual(["profit", "interest", "net"]);
-    expect(rows[0][1] + rows[1][1]).toBe(rows[2][1]);
-    expect(rows[2][1]).toBe(11_000_000);
-    expect(html).not.toContain("평가손익은 산 뒤 누적");
-    const nodebt = render({ stocks: [stock(1000, 50_000, 60_000)], cash: 40_000_000, profit: 12_000_000 }).html;
-    expect(nodebt).not.toContain("1년 이자 빼고 보기");
+    const mv = (k: string) => attr(html, "data-value", `mine-row-${k}`);
+    expect(html).toContain("내 돈 기준으로 보기");
+    expect(html).toContain("1년 이자 빼면");
+    expect([...html.matchAll(/data-testid="mine-row-(\w+)"/g)].map((m) => m[1])).toEqual(["base", "loan", "equity", "gain", "net", "interest", "after"]);
+    expect(mv("base")).toBe(90_000_000);
+    expect(mv("loan")).toBe(-20_000_000);
+    expect(mv("equity") ).toBe(70_000_000);
+    expect(mv("base") + mv("loan")).toBe(mv("equity")); // 1 − 2 − 3 = 4
+    expect(mv("equity") + mv("gain")).toBe(mv("net")); // 4 + 5 = 6
+    expect(mv("net")).toBe(v(html, "net")); // 원장 순자산 = 접힘 순자산(홈과 같은 값)
+    expect(mv("gain") + mv("interest")).toBe(mv("after")); // 5 − 7 = 8
+    expect(mv("after")).toBe(11_000_000);
+    expect(html).toContain("+17.1% 내 돈 대비"); // 12M ÷ 70M
+    const none = render({ stocks: [stock(1000, 50_000, 60_000)], cash: 40_000_000, profit: 12_000_000 }).html;
+    expect(none).not.toContain('data-testid="report-mine-trigger"');
+  });
+
+  it("주식 탭에서는 접힘 DOM 0(소스 조건) — 모드를 화면 쪽이 안다", () => {
+    const src = readFileSync(path.resolve(__dirname, "../asset-report-view.tsx"), "utf8");
+    expect(src).toContain('perfMode === "all" && !stockOnly && (basis.hasDebt || mine.interest > 0)');
+    expect(src).toContain("onModeChange={setPerfMode}");
+    expect(readFileSync(path.resolve(__dirname, "../performance-summary.tsx"), "utf8")).toContain("onModeChange?.(effMode)");
   });
 
   it("5축 막대: 5줄, 막대 채움 = 점수 ÷ 5, 등급 요약 testid", () => {
@@ -318,10 +325,10 @@ describe("모션 재생 조건(5.268 qa D1) — 같은 값 재마운트·접힘 
       expect(readFileSync(path.resolve(__dirname, f), "utf8"), f).not.toContain("animate-in");
     }
   });
-  it("접힘 A 행은 진입 모션 없음(still), 접힘 B 넣은 돈 금액은 nowrap, 접힘 A 본문은 카드 폭(서브박스 밖)", () => {
-    const src = readFileSync(path.resolve(__dirname, "../asset-report-view.tsx"), "utf8");
-    expect(src).toContain("keepOrder still");
-    expect(src).toContain('넣은 돈 중 <span className="whitespace-nowrap">');
-    expect(src).toMatch(/<CollapsibleContent className="space-y-2 pt-3">\s*<CauseBarRows/);
+  it("내 돈 기준 접힘·5축 새 행은 정적(motion 호출·카운트업 없음), 이자 행은 40px 히트 버튼", () => {
+    const m = readFileSync(path.resolve(__dirname, "../mine-fold.tsx"), "utf8");
+    for (const t of ["loadMotion", "countUp", "data-countup", "motion/react"]) expect(m).not.toContain(t);
+    expect(m).toContain("min-h-10");
+    expect(m).toContain("mine-loan-item");
   });
 });

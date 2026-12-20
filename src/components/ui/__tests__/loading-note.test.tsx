@@ -56,7 +56,7 @@ describe("구 로딩 문구 0 (E3)", () => {
     expect(hits).toEqual([]);
   });
   it("`점검 중`·`조회 중 오류가` 문구는 그대로", () => {
-    expect(readFileSync("src/app/(main)/_components/views/activity/asset-report-view.tsx", "utf8")).toContain('"점검 중"');
+    // 5.269: 성적표 계산 근거 표(점검 중 칸)는 삭제 — 해당 문구 확인은 이 화면에서 제외
     expect(readFileSync("src/app/(main)/_components/forms/asset-update/input/stock-input.tsx", "utf8")).toContain("조회 중 오류가 발생했습니다.");
   });
 });

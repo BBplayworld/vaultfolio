@@ -43,23 +43,21 @@ const render = (debt: number, seg = false) => {
   return renderToStaticMarkup(<AssetReportView />); };
 
 describe("성적표 요약/펼침(5.108)", () => {
-  it("부채 있음: 접힘 B(내 돈·대출) 안에 두 줄·검산·계산 근거·대출별 이자, 접힘 A·점 판 있음, 옛 3기준 표 삭제(5.268)", () => {
+  it("부채 있음: 접힘 `내 돈 기준으로 보기`(8행 정적·설명 0), 옛 접힘 A·B·계산 근거 표 삭제", () => {
     const html = render(20_000_000);
-    expect(html).toContain('data-testid="report-split-trigger"');
-    expect(html).toContain("내 돈 기준으로 나눠 보기");
-    const panel = html.slice(html.indexOf('data-testid="report-split-trigger"'));
-    for (const t of ["내 돈", "대출·받은 보증금", "내 돈 + 대출·받은 보증금 = 넣은 돈, 내 돈 + 평가손익 = 순자산", "내 돈 대비", "대출·받은 보증금 대비", "대출 비율(넣은 돈 대비)", "계산 근거", "대출별 이자", "대출·받은 보증금 몫", "넣은 돈 "]) expect(panel).toContain(t);
-    expect(panel).not.toContain("실투자금");
-    expect(html).not.toContain("넣은 돈·이자 · 계산 근거");
-    expect(html).not.toContain("이자·연");
+    expect(html).toContain('data-testid="report-mine-trigger"');
+    expect(html).toContain("내 돈 기준으로 보기");
+    const panel = html.slice(html.indexOf('data-testid="report-mine-trigger"'));
+    for (const t of ["mine-row-base", "mine-row-loan", "mine-row-equity", "mine-row-gain", "mine-row-net", "mine-row-interest", "mine-row-after", "1년 이자 빼면", "내 돈 대비"]) expect(panel).toContain(t);
+    for (const t of ["report-how-trigger", "report-split-trigger", "report-split-identity", "계산 근거", "전체·누적", "금융자산·연간", "연간 이자 총합", "연간 지표 제외", "부동산 연결", "대출별 이자", "빌린 돈", "내 돈 + 대출·받은 보증금 = 넣은 돈"]) expect(html).not.toContain(t);
+    expect(html).not.toContain("실투자금");
     expect(html).not.toContain("3가지 기준");
     expect(html).toContain('data-testid="perf-hero"');
-    expect(html).toContain('data-testid="report-how-trigger"'); // 이자 > 0
   });
   it("부채 0: 접힘 A·B 없음, 모든 자산 판만, 옛 입구 `넣은 돈·이자` 없음", () => {
     const html = render(0);
-    expect(html).not.toContain('data-testid="report-split-trigger"');
-    expect(html).not.toContain('data-testid="report-how-trigger"');
+    expect(html).not.toContain('data-testid="report-mine-trigger"');
+    
     expect(html).not.toContain("실투자금 + 레버리지");
     expect(html).not.toContain("넣은 돈·이자");
     expect(html).not.toContain("계산 근거");
@@ -89,7 +87,7 @@ describe("성적표 요약/펼침(5.108)", () => {
   });
   it("testId는 기존 것 + 5.125 ui.md 7절이 정한 것(grow-*·report-section-title·axis-link-*)뿐", () => {
     const ids = new Set([...render(20_000_000).matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1]));
-    for (const id of ids) expect(/^(fx-exposure|benchmark|networth|grow-|report-section-title$|report-panel-|report-tab|report-grade-hint$|axis-link-|report-summary|perf-|trend-|axis-fact-|grade-detail-|grade-bar-|grade-score-|grade-tier$|report-trend|report-how-|report-split-|cause-)/.test(id)).toBe(true);
+    for (const id of ids) expect(/^(fx-exposure|benchmark|networth|grow-|report-section-title$|report-panel-|report-tab|report-grade-hint$|axis-link-|report-summary|perf-|trend-|axis-fact-|grade-detail-|grade-bar-|grade-score-|grade-tier$|report-trend|report-mine-|mine-|grade-leverage-invest|cause-)/.test(id)).toBe(true);
   });
   it("6차 — 화면 제목 `자산 성적표·불리기`, 주식이 없으면 세그먼트 없이 성적표 칸이 보인다(hidden 아님)", () => {
     const html = render(0);
@@ -108,12 +106,11 @@ describe("성적표 요약/펼침(5.108)", () => {
     expect(plain).toMatch(/data-testid="report-section-title"[^>]*>자산 성적표</);
     expect(plain).not.toContain('data-testid="report-grade-hint"');
   });
-  it("5.268 — 투입 대비 성과 ⓘ 문단, 접힘 표 마지막 행은 `대출·받은 보증금 몫`(nowrap) + `남긴 돈`", () => {
+  it("5.268 — 투입 대비 성과 ⓘ 문단, 옛 접힘 A·B 코드 0", () => {
     const src = readFileSync(path.resolve(__dirname, "../asset-report-view.tsx"), "utf8");
     expect(src).toContain("넣은 돈 + 평가손익 = 지금 자산이고, 대출·받은 보증금을 빼면 순자산이에요(홈과 같은 값).");
     expect(src).toContain("막대는 넣은 돈을 기준으로 얼마를 더했는지 보여줘요. 아래 추이는 월 결산에 기록된 달만 그려요.");
-    expect(src).toContain('<span className="whitespace-nowrap">대출·받은 보증금 몫</span> 남긴 돈');
+    for (const t of ["report-how-trigger", "report-split-", "SCOPE_MAIN", "연간 이자 총합", "howRows"]) expect(src).not.toContain(t);
     expect(src).not.toContain("넣은 현금");
-    expect(src).not.toMatch(/어떻게 나왔나[\s\S]{0,40}(왜|원인)/);
-  });
+});
 });

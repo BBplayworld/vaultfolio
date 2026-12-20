@@ -55,3 +55,25 @@ export function computeBasis(s: S, annualInterest: number): PerfBasis {
     debtRatioOfCost: D > 0 ? (L / D) * 100 : 0,
   };
 }
+
+/**
+ * `내 돈 기준으로 보기` 접힘 행 값(5.269 대표 수정 2차) — 원장과 같은 반올림 규칙, 원 단위로 항등식 3개가 맞는다.
+ *   1 넣은 돈 − 2 대출 − 3 받은 보증금 = 4 내 돈 / 4 + 5 평가손익 = 6 순자산(홈과 같은 값) / 5 − 7 1년 이자 = 8 이자 뺀 평가손익
+ * 내 돈은 순자산 − 평가손익으로 만든다(빚 행이 있으면 원장 항등식과 같아 넣은 돈 − 대출 − 받은 보증금과 일치).
+ */
+export interface MineRows {
+  base: number; loan: number; deposit: number; equity: number; gain: number; net: number; interest: number; after: number;
+  /** % 분모 = 내 돈(0 이하이면 null) */
+  gainRate: number | null; afterRate: number | null;
+}
+export function mineRows(b: PerfBasis): MineRows {
+  const { base, gain, net, loan, deposit } = b.ledger;
+  const equity = net - gain;
+  const interest = Math.round(b.I);
+  const after = gain - interest;
+  return {
+    base, loan, deposit, equity, gain, net, interest, after,
+    gainRate: equity > 0 ? (gain / equity) * 100 : null,
+    afterRate: equity > 0 ? (after / equity) * 100 : null,
+  };
+}
