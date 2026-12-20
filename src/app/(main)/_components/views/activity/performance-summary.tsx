@@ -111,6 +111,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
   const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
   /** 흐름 처음부터(또는 upTo 단계까지) */
   const playFlow = async (m: MotionLib, dd: FlowInput, rr: ReturnType<typeof ledgerRows>, upTo: FlowStage, g: number, reduced: boolean) => {
+    if (g !== gen.current) return; // 이미 다른 재생·최종 고정이 이긴 뒤라면 DOM을 건드리지 않는다(눈금·행이 숨은 채 남는 경쟁 방지)
     showRowsDirect(false); setDirect(flowStates(dd, S, 0), false);
     if (refs.netGlow.current) refs.netGlow.current.style.opacity = "0";
     for (let st = 1 as FlowStage; st <= 6; st = (st + 1) as FlowStage) {
@@ -136,6 +137,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
   };
   const [settled, setSettled] = useState(() => prefersReducedMotion() || playedRegistry.has("perf-summary"));
   const playHero = async (m: MotionLib, dd: FlowInput, g: number, reduced: boolean) => {
+    if (g !== gen.current) return;
     setSettled(false);
     const alive = () => g === gen.current;
     const nn = Math.round(dd.net); const rt = rateOf(dd);
@@ -175,7 +177,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
       for (let i = 0; i < rows.length; i++) { if (g !== gen.current) return; await reveal(m, i, false, g); }
       if (g === gen.current) pulse(m, d, false);
       await hero;
-    });
+    }).catch(() => {}).finally(() => finalizeIf(g));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effMode]);
 

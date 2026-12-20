@@ -96,6 +96,21 @@ describe("5.269 qa D3·D4 — 행 탭 재생도 끝/끊김에서 최종 상태, 
   it("원장 위 간격 mt-3(D4 높이), 접힘 A 음수 금액은 − 글자(still 전용)", () => {
     expect(src).toContain('ref={refs.ledger} role="list" className="mt-3 flex flex-col"');
     const ch = readFileSync(path.resolve(__dirname, "../change-hero.tsx"), "utf8");
-    expect(ch).toContain('animate ? signed(row.amount) : signed(row.amount).replace(/^-/, "−")');
+    expect(ch).toContain('minusSign ? signed(row.amount).replace(/^-/, "−") : signed(row.amount)');
+    expect(ch).toContain("animate={!still} minusSign={still}");
+    expect(ch).toContain("i={0} animate={false} />)}"); // 접힌 외 N개 목록은 minusSign 미전달
+  });
+});
+
+describe("5.269 qa D6 — 재생 경로 경쟁에서도 최종 상태", () => {
+  const src = readFileSync(path.resolve(__dirname, "../performance-summary.tsx"), "utf8");
+  it("이미 밀린 재생(g ≠ gen)은 DOM 초기화·잠정 표시를 건드리지 않는다", () => {
+    const pf = src.slice(src.indexOf("const playFlow = async"), src.indexOf("const applyFinal"));
+    expect(pf.indexOf("if (g !== gen.current) return;")).toBeLessThan(pf.indexOf("showRowsDirect(false)"));
+    const ph = src.slice(src.indexOf("const playHero = async"), src.indexOf("await Promise.all([\n      countUp"));
+    expect(ph.indexOf("if (g !== gen.current) return;")).toBeLessThan(ph.indexOf("setSettled(false)"));
+  });
+  it("모드 전환 재생도 끝·실패에서 finalizeIf로 최종 상태", () => {
+    expect(src).toContain("await hero;\n    }).catch(() => {}).finally(() => finalizeIf(g));");
   });
 });
