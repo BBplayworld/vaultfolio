@@ -3,6 +3,7 @@
 마지막 갱신: 2026-12-14 16:00 KST — 운영 **v5.258**(main ab6654b, #580 신규 첫 주 결산 안내=실제 열리는 날·월 탭·주식 월 탭 기본 달 허브와 맞춤 +#576 부분 0주 수정·상단 탭 40px, CEO 승인 risk:medium·운영 스모크 PASS). 직전: v5.257(6b449c4, #577 매수·매도↔현금·대출 함께 기록, 대표 승인 risk:high·스모크 PASS), v5.256(#576), v5.255(#574). 열린 릴리스 없음.
 
 ## 최신 (2026-12-18 14:45)
+- (2026-12-21 02:45) 5.270 머지 [#5.268] 23be9f6b·경계 02:42:13 KST·Vercel production success, 운영 스모크 진행 중. 다음: #556·#557 done → #603(5.271) spec·tech-review·구현. 별건 소건: getArchiveEvictionAt 150만 자 안내 불일치(risk:low) 등록 필요. 2/1 이후 #557 운영 1월 결산 확인.
 - (2026-12-21 02:20) 5.270 PR #604 draft head 6c247002(CI·Vercel success, vitest 7045, 저장 키·스키마 diff 0). qa 실측 진행 중(#556 medium 유지 조건). PR 구독.
 - (2026-12-21 01:53 정기) 열린 릴리스 5.270 = #557 + #556, 브랜치 issue-5.270(main 86c3692c) 생성·status:development, developer 구현 착수(tech-review·CEO 판정대로: #557 최소안, #556 교환 2단계 1~4). 다음: PR draft → qa(#556 medium 유지 조건 실측) → CEO 머지 판단.
 - (2026-12-20 20:30) #603 CEO 최종 확정(카운트업 Hero 8곳·실제 기준값만·펼침 240/180ms·펄스 제거). 다음: ui.md R-2 정합·proto 갱신 → spec·tech-review → 5.270 머지 후 5.271 구현.
