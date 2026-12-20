@@ -117,7 +117,7 @@ export function StockBarChart({ items, total }: {
         {items.map(({ stock, value: v, color }, idx) => {
           const pct = (v / total) * 100;
           return (
-            <div key={stock.id} className="flex items-center justify-center overflow-hidden motion-safe:transition-[width]" style={{ width: `${displayShareWidths(items.map((b) => b.value), { total: total })[idx]}%`, backgroundColor: color }} title={`${stock.name}: ${pct.toFixed(1)}%`}>
+            <div key={stock.id} className="flex items-center justify-center overflow-hidden" style={{ width: `${displayShareWidths(items.map((b) => b.value), { total: total })[idx]}%`, backgroundColor: color }} title={`${stock.name}: ${pct.toFixed(1)}%`}>
               {/* 바 내부 % 텍스트 제거 — 밝은 배경 위 흰글씨 저대비 방지. %는 아래 범례에서 크게 표기 */}
             </div>
           );
@@ -405,6 +405,7 @@ export function StockSummaryHeader({ totalValue, totalProfit, totalProfitRate, c
     <DetailSummaryHeader
       label="총 주식 평가금액"
       value={totalValue}
+      countUp={{ id: `detail:stocks:${currency}`, snapshotKey: currency === "KRW" ? "stocks" : undefined }}
       valueClass={ASSET_THEME.text.default}
       formatFull={fmtFull}
       formatShort={fmt}
@@ -751,7 +752,7 @@ function SubStockCard({ stock, idx, onDelete, exchangeRates, totalValue, onViewT
         <div className={`flex items-center gap-1 sm:gap-2 px-1.5 sm:px-3 py-2 ${ASSET_THEME.subCardHeader}`}>
           <CollapsibleTrigger asChild>
             <button className="tap-row flex items-center gap-2 sm:gap-3 flex-1 min-w-0 text-left">
-              <ChevronDown className={`size-3.5 sm:size-4 text-muted-foreground flex-shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+              <ChevronDown className={`size-3.5 sm:size-4 text-muted-foreground flex-shrink-0 tap-chev ${open ? "rotate-180" : ""}`} />
               <div className={`${ASSET_THEME.cardInfoLeft} min-w-0`}>
                 <div className={ASSET_THEME.cardInfoTitle}>
                   <span className={`${ASSET_THEME.cardInfoName} truncate !line-clamp-1`}>{label}</span>
@@ -801,7 +802,7 @@ function SubStockCard({ stock, idx, onDelete, exchangeRates, totalValue, onViewT
   );
 }
 
-export function StockCard({ stock, color, pct, currentVal, profit, profitRate, isForeign, krwMul, currencyGain, currencyGainRate, linkedLoans, onDelete, onDeleteGroup, categoryLabels, defaultOpen = false, onFirstInteract, isFirstVisit = false, subItems, exchangeRates = { USD: 1, JPY: 1 }, totalValue = 0, groupItems, marketMap, screenshotMode = false, shotBig = false, maskFn, displayCurrency = "KRW", todayChip, decision }: StockCardProps) {
+export function StockCard({ stock, color, pct, currentVal, profit, profitRate, isForeign, krwMul, currencyGain, currencyGainRate, linkedLoans, onDelete, onDeleteGroup, categoryLabels, defaultOpen = false, onFirstInteract, subItems, exchangeRates = { USD: 1, JPY: 1 }, totalValue = 0, groupItems, marketMap, screenshotMode = false, shotBig = false, maskFn, displayCurrency = "KRW", todayChip, decision }: StockCardProps) {
   const [open, setOpen] = useState(defaultOpen);
   const usdRate = exchangeRates.USD;
   const [splitOpen, setSplitOpen] = useState(false);
@@ -879,12 +880,12 @@ export function StockCard({ stock, color, pct, currentVal, profit, profitRate, i
             <CollapsibleTrigger asChild>
               <button className={ASSET_THEME.cardTriggerButton}>
                 <StockRowHeader stock={stock} color={color} pct={pct} currentVal={currentVal} profit={profit} profitRate={profitRate} categoryLabels={categoryLabels} displayCurrency={displayCurrency} usdRate={usdRate} todayChip={todayChip} decision={decision?.kind} />
-                <ChevronDown className={`size-3.5 sm:size-4 text-muted-foreground flex-shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+                <ChevronDown className={`size-3.5 sm:size-4 text-muted-foreground flex-shrink-0 tap-chev ${open ? "rotate-180" : ""}`} />
               </button>
             </CollapsibleTrigger>
           </div>
           <div className="h-0.5 w-full bg-muted dark:mx-4 dark:mb-3 dark:w-auto dark:rounded-full dark:overflow-hidden">
-            <div className={`h-full motion-safe:transition-[width]${isFirstVisit ? " animate-pulse" : ""}`} style={{ width: `${pct}%`, backgroundColor: color }} />
+            <div className="h-full" style={{ width: `${pct}%`, backgroundColor: color }} />
           </div>
           {!open && (
             <div className="h-1.5 bg-muted/20 dark:hidden" />
@@ -1048,11 +1049,11 @@ export function StockCategorySection({
               {barShown.map(({ stock, value: v, color }, idx) => {
                 const pct = (v / totalValue) * 100;
                 return (
-                  <div key={stock.id} className="overflow-hidden motion-safe:transition-[width]" style={{ width: `${barWidths[idx]}%`, backgroundColor: color }} title={`${stock.name}: ${pct.toFixed(1)}%`} />
+                  <div key={stock.id} className="overflow-hidden" style={{ width: `${barWidths[idx]}%`, backgroundColor: color }} title={`${stock.name}: ${pct.toFixed(1)}%`} />
                 );
               })}
               {barRest.length > 0 && restPct > 0 && (
-                <div className="overflow-hidden motion-safe:transition-[width]" style={{ width: `${barWidths[barShown.length]}%`, backgroundColor: ETC_COLOR }} title={`그 외: ${restPct.toFixed(1)}%`} />
+                <div className="overflow-hidden" style={{ width: `${barWidths[barShown.length]}%`, backgroundColor: ETC_COLOR }} title={`그 외: ${restPct.toFixed(1)}%`} />
               )}
             </div>
             <div data-testid={screenshotMode ? undefined : "stock-legend"} className={screenshotMode ? ASSET_THEME_SHOT.legendGrid : "grid grid-cols-2 sm:grid-cols-4 gap-x-4 max-[360px]:gap-x-2 gap-y-2 px-2"}>

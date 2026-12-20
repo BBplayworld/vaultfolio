@@ -193,11 +193,12 @@ describe("탭 적용 범위 (#362)", () => {
     expect(src("stock-tab.tsx")).not.toContain('data-testid="stock-category-row"');
   });
 
-  it("카드 하단 막대 4곳 — transition-all 0건, motion-safe:transition-[width]", () => {
+  it("카드 하단 막대 4곳 — transition-all 0건, width 전환 0(5.271 #603)", () => {
     for (const f of ["cash-tab.tsx", "crypto-tab.tsx", "loan-tab.tsx", "real-estate-tab.tsx"]) {
       const s = src(f);
       expect(s, f).not.toContain("transition-all");
-      expect(s, f).toContain('className="h-full motion-safe:transition-[width]"');
+      expect(s, f).toContain('className="h-full"');
+      expect(s, f).not.toContain("transition-[width]");
     }
   });
 });

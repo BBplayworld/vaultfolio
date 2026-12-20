@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 import { formatCurrency, formatShortCurrency, getPriceLayout, formatPriceByMode } from "@/lib/number-utils";
+import { CountUp } from "@/components/ui/count-up";
+import { useDetailCountFrom, type SnapshotCountKey } from "@/lib/count-from";
 import { ASSET_THEME, ASSET_THEME_SHOT, ASSET_THEME_SHOT_BIG, getProfitLossColor } from "@/config/theme";
 
 interface DetailSummaryHeaderProps {
@@ -22,6 +24,8 @@ interface DetailSummaryHeaderProps {
   shotBig?: boolean;
   // 박스 맨 아래 각주 슬롯(#309 주식 '언제 시세') — 없으면 DOM 0, 다른 탭 불변
   footnote?: ReactNode;
+  // 핵심 금액 카운트업(5.271 #603) — 없으면 현행 DOM 그대로. id=세션 1회 키, snapshotKey=필터 없는 합계일 때만(마지막 일별 스냅샷 항목), 없으면 직전 본 값
+  countUp?: { id: string; snapshotKey?: SnapshotCountKey; from?: number | null };
 }
 
 // 상세 탭 헤더 — 5개 탭(주식/부동산/암호화폐/현금/대출) 공통.
@@ -37,7 +41,11 @@ export function DetailSummaryHeader({
   screenshotMode = false,
   shotBig = false,
   footnote,
+  countUp,
 }: DetailSummaryHeaderProps) {
+  const cf = useDetailCountFrom(countUp?.id ?? "", value, countUp?.snapshotKey);
+  const masked = formatFull(123456).includes("•");
+  const countOn = !!countUp && !screenshotMode && !masked;
   const { primary, secondary } = getPriceLayout(value, formatFull, formatShort);
   const shotTok = shotBig ? ASSET_THEME_SHOT_BIG : ASSET_THEME_SHOT;
   const valueSizeCls = screenshotMode ? shotTok.summaryValue : "text-2xl font-bold tabular-nums break-all leading-tight";
@@ -55,7 +63,9 @@ export function DetailSummaryHeader({
       </div>
       <div className="mt-1 flex flex-col gap-0.5">
         <p className={`${valueSizeCls} ${valueClass}`}>
-          {primary}
+          {countOn ? (
+            <CountUp value={value} from={countUp?.from !== undefined ? countUp.from : cf.from} once={cf.once} playKey={countUp!.id} format={(v) => getPriceLayout(v, formatFull, formatShort).primary} />
+          ) : primary}
         </p>
         {secondary && (
           <p className={`${labelCls} text-muted-foreground font-medium tabular-nums break-all leading-tight`}>

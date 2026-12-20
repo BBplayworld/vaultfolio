@@ -62,7 +62,7 @@ function LoanCard({ loan, pct, color, typeLabel, dDay, linkedRealEstate, linkedS
           </CollapsibleTrigger>
         </div>
         <div className="h-0.5 w-full bg-muted dark:mx-4 dark:mb-3 dark:w-auto dark:rounded-full dark:overflow-hidden">
-          <div className="h-full motion-safe:transition-[width]" style={{ width: `${pct}%`, backgroundColor: color }} />
+          <div className="h-full" style={{ width: `${pct}%`, backgroundColor: color }} />
         </div>
         {!open && <div className="h-1.5 bg-muted/20 dark:hidden" />}
         <CollapsibleContent>
@@ -274,6 +274,7 @@ export function LoanTab() {
         <DetailSummaryHeader
           label="총 대출 잔액"
           value={filteredTotal}
+          countUp={{ id: `detail:loans:${activeCategory}`, snapshotKey: activeCategory === "all" ? "loans" : undefined }}
           valueClass={ASSET_THEME.text.default}
           inline={filteredAnnualInterest > 0 ? (
             <span className="text-sm md:text-base">

@@ -1,5 +1,6 @@
 "use client";
 
+import { foldMotion } from "@/lib/fold-motion";
 import { hasHeldItems, replacedWithin } from "@/lib/asset/asset-storage";
 import { useReplaceDates } from "@/hooks/use-replace-dates";
 import { kstWindowStartMonth } from "@/lib/asset/kst-period";
@@ -578,7 +579,7 @@ export function AssetReportView() {
                         id={panelId}
                         data-testid={`grade-detail-${idx}`}
                         {...(open ? {} : { inert: true, "aria-hidden": true })}
-                        className={`grid ease-out motion-safe:transition-[grid-template-rows] motion-safe:duration-200 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+                        className={`grid motion-safe:transition-[grid-template-rows,opacity] ${foldMotion(open)} ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
                       >
                         <div className="min-h-0 overflow-hidden">
                           <div className="space-y-2 px-3 pb-3">

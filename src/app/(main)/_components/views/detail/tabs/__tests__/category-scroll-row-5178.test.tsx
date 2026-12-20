@@ -51,10 +51,11 @@ describe("주식 줄 이관", () => {
 });
 
 describe("physical-tab 막대", () => {
-  it("transition-all 0, motion-safe:transition-[width]", () => {
+  it("transition-all 0, width 전환 0(5.271 #603)", () => {
     const s = src("physical-tab.tsx");
     expect(s).not.toContain("transition-all");
-    expect(s).toContain('className="h-full motion-safe:transition-[width]"');
+    expect(s).toContain('className="h-full"');
+    expect(s).not.toContain("transition-[width]");
   });
 });
 

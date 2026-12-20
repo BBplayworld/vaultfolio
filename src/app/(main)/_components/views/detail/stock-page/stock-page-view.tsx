@@ -30,7 +30,7 @@ import { InlineSelector } from "../../../layout/ui/inline-selector";
 import { SECTION } from "../../../layout/ui/report-section";
 import { toHash, useAssetNavigation } from "../../../layout/navigation/navigation-context";
 import { BODY_ENTER } from "../../activity/change-hero";
-import { formatCurrencyDisplay } from "../asset-detail-tabs";
+import { formatCurrencyDisplay, formatByDisplayCurrency } from "../asset-detail-tabs";
 import { formatPriceByCurrency } from "@/lib/number-utils";
 import { fmtDot, PriceChart } from "./price-chart";
 import { useStockLabelsRead } from "@/hooks/use-stock-labels";
@@ -48,6 +48,8 @@ import { TRANSACTION_RETENTION_YEARS } from "@/lib/trade/trade-utils";
 import { track } from "@/lib/analytics/ga";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
 import type { Stock } from "@/types/asset";
+import { CountUp } from "@/components/ui/count-up";
+import { useDetailCountFrom } from "@/lib/count-from";
 
 const RANGE_OPTIONS: { value: PriceRange; label: string; testId: string }[] = [
   { value: "1y", label: "1년", testId: "stock-page-range-1y" },
@@ -210,6 +212,8 @@ export function StockPageBody({ target, labelStore }: { target: NonNullable<Retu
     () => buildStockGroupHead(groupStocks, exchangeRates, target.displayCurrency),
     [groupStocks, exchangeRates, target.displayCurrency],
   );
+  // 평가금액 카운트업(5.271 #603) — 이 페이지에 전일 종가 값이 없어 기준 = 이 세션에서 직전에 본 같은 종목 값(없으면 모션 0)
+  const valueFrom = useDetailCountFrom(`stock:${target.groupStockIds.join(",")}:${target.displayCurrency}`, head.currentVal);
 
   // 내 결정(#245) — 점검 칸 주식 보기와 같은 행(티커 전체·원화 기준)을 이름표 키로 찾아 읽기만 한다. 이름표를 읽기 전·미정 종목은 아무것도 그리지 않는다
   const decisionRow = useMemo(() => {
@@ -319,7 +323,7 @@ export function StockPageBody({ target, labelStore }: { target: NonNullable<Retu
             <Badge key={l} variant="outline" className={`${ASSET_THEME.categoryBox} text-2xs py-0 leading-tight`}>{l}</Badge>
           ))}
         </div>
-        <p data-testid="stock-page-value" className="mt-1 text-2xl font-bold tabular-nums leading-tight text-foreground">{head.valueText}</p>
+        <p data-testid="stock-page-value" className="mt-1 text-2xl font-bold tabular-nums leading-tight text-foreground"><CountUp value={head.currentVal} from={valueFrom.from} once={false} playKey={`stock:${target.groupStockIds.join(",")}`} format={(v) => formatByDisplayCurrency(v, target.displayCurrency, exchangeRates.USD)} /></p>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="text-sm text-muted-foreground">내 수익</span>
           <span data-testid="stock-page-profit" className={`text-base font-semibold tabular-nums ${head.colorClass}`}>

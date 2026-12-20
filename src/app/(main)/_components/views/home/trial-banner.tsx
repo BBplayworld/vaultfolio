@@ -1,5 +1,6 @@
 "use client";
 
+import { foldMotion } from "@/lib/fold-motion";
 /**
  * 체험 모드(#59) 공통 표시 — 체험 페이지의 "예시" 표기 정본 1곳. page.tsx 마지막 return 첫 자식(전 화면 공통, #249).
  * 상단 sticky 1줄: 가림 면(하단 탭과 같은 bg-background/95 backdrop-blur-md) + 카드 48px. 화면 전환에 재마운트 없음(key 래퍼 밖).
@@ -95,7 +96,7 @@ export function TrialBanner({ viewKey = "" }: { viewKey?: string } = {}) {
             role="region"
             aria-label="외부 브라우저 이동 방법"
             {...(guideOpen ? {} : { inert: true })}
-            className={`grid ease-out motion-safe:transition-[grid-template-rows,opacity,visibility] motion-safe:duration-300 ${guideOpen ? "grid-rows-[1fr] opacity-100 visible" : "grid-rows-[0fr] opacity-0 invisible"}`}
+            className={`grid motion-safe:transition-[grid-template-rows,opacity,visibility] ${foldMotion(guideOpen)} ${guideOpen ? "grid-rows-[1fr] opacity-100 visible" : "grid-rows-[0fr] opacity-0 invisible"}`}
           >
             <div className="min-h-0 overflow-hidden">
               <div className="max-h-[calc(100dvh-7.5rem)] overflow-y-auto overscroll-contain px-1 pt-3 text-left break-keep">

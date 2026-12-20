@@ -63,7 +63,7 @@ function CashCard({ item, value, pct, color, typeLabel, linkedLoans, onDelete }:
           </CollapsibleTrigger>
         </div>
         <div className="h-0.5 w-full bg-muted dark:mx-4 dark:mb-3 dark:w-auto dark:rounded-full dark:overflow-hidden">
-          <div className="h-full motion-safe:transition-[width]" style={{ width: `${pct}%`, backgroundColor: color }} />
+          <div className="h-full" style={{ width: `${pct}%`, backgroundColor: color }} />
         </div>
         {!open && <div className="h-1.5 bg-muted/20 dark:hidden" />}
         <CollapsibleContent>
@@ -210,7 +210,7 @@ export function CashTab() {
         <CardTitle className={PAGE_TITLE}>현금</CardTitle>
       </CardHeader>
       <CardContent className={`space-y-4 ${ASSET_THEME.contentPad}`}>
-        <DetailSummaryHeader label="총 현금성 자산" value={displayValue} valueClass={ASSET_THEME.text.default} />
+        <DetailSummaryHeader label="총 현금성 자산" value={displayValue} valueClass={ASSET_THEME.text.default} countUp={{ id: `detail:cash:${activeCategory}`, snapshotKey: activeCategory === "all" ? "cash" : undefined }} />
 
         {/* 통화별 외화 노출 — 환율이 움직일 때 얼마가 흔들리는가 */}
         {fxCash.length > 0 && (
