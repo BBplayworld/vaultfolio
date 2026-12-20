@@ -275,6 +275,8 @@ interface AssetDataContextType {
   isDataLoaded: boolean;
   isSharePending: boolean;
   snapshotVersion: number;
+  /** 이번 세션 첫 시세 갱신 사슬(환율→주식→코인→스냅샷)이 끝났는가(5.271 #603) — 홈 순자산 카운트업 시작 신호. 사슬이 없으면 false 유지 */
+  priceSyncSettled: boolean;
   exchangeRates: { USD: number; JPY: number };
   exchangeRateDate: string;
   updateExchangeRate: (currency: "USD" | "JPY", rate: number, date?: string) => void;
@@ -555,6 +557,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
 
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [snapshotVersion, setSnapshotVersion] = useState(0);
+  const [priceSyncSettled, setPriceSyncSettled] = useState(false);
   // 지난 접속(마지막 스냅샷 저장일) — 마운트 시 1회 캡처 후 세션 내 고정
   // (saveSnapshots가 오늘 날짜를 덮어써도 이 값은 유지)
   const [previousVisitDate, setPreviousVisitDate] = useState<string | null>(null);
@@ -1106,6 +1109,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       }
     } finally {
       priceChainBusyRef.current--;
+      if (priceChainBusyRef.current === 0) setPriceSyncSettled(true);
     }
   }, [initAssetData, syncTodayExchangeRate, syncTodayStockPrices, syncTodayCryptoPrices, saveSnapshots]);
 
@@ -1126,6 +1130,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
           await saveSnapshots(finalData, exchangeRatesRef.current);
         } finally {
           priceChainBusyRef.current--;
+          if (priceChainBusyRef.current === 0) setPriceSyncSettled(true);
         }
       };
       void doSync();
@@ -2204,6 +2209,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
         isDataLoaded,
         isSharePending,
         snapshotVersion,
+        priceSyncSettled,
         dataResetVersion,
         exchangeRates,
         exchangeRateDate,

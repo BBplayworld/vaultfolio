@@ -9,6 +9,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playedRegistry, prefersReducedMotion } from "@/app/(main)/_components/views/activity/perf-motion-kit";
 
 export const COUNT_UP_MS = 800;
+/** 시세 갱신 완료 신호가 마운트 뒤 이 시간 안에 오면 굴리고, 넘기면 굴림 없이 최종값만(저장값 위에서 굴린 뒤 실시세로 다시 튀는 이중 변화 방지) */
+export const COUNT_UP_SETTLE_MS = 1500;
+
+/** 완료 신호 시점이 시작 창 안인가(순수) */
+export const withinSettleWindow = (mountedAt: number, now: number, windowMs: number = COUNT_UP_SETTLE_MS): boolean => now - mountedAt <= windowMs;
 
 /** cubic-bezier(.16,1,.3,1) 이징 — 뉴턴법 근사(성적표 motion ease와 같은 곡선) */
 export function countUpEase(t: number): number {
@@ -42,7 +47,7 @@ export function lerpCount(from: number, to: number, t: number): number {
  * 표시 값을 돌려준다. 첫 렌더·비활성·기준값 없음·재진입은 항상 `to`.
  * playKey당 세션 1회만 from→to로 굴리고, 굴리는 도중 to가 바뀌면 끝값만 최신으로 따라간다.
  */
-export function useCountUp({ to, from, enabled, playKey, once = true }: { to: number; from?: number | null; enabled: boolean; playKey: string; once?: boolean }): { value: number; playing: boolean } {
+export function useCountUp({ to, from, enabled, playKey, once = true, armed = true }: { to: number; from?: number | null; enabled: boolean; playKey: string; once?: boolean; armed?: boolean }): { value: number; playing: boolean } {
   const [state, setState] = useState<{ v: number; playing: boolean }>({ v: to, playing: false });
   const toRef = useRef(to);
   toRef.current = to;
@@ -50,8 +55,13 @@ export function useCountUp({ to, from, enabled, playKey, once = true }: { to: nu
   const hasStart = start !== null;
   const sig = `${Math.round(from ?? NaN)}>${Math.round(to)}`;
 
+  // armed=false인 동안은 저장값을 정적으로 보이고 굴리지 않는다. armed가 되는 시점이 마운트 뒤 1.5s를 넘었으면 굴림 생략
+  const mountedAt = useRef(0);
+  useLayoutEffect(() => { mountedAt.current = performance.now(); }, []);
+
   useLayoutEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !armed) return;
+    if (!withinSettleWindow(mountedAt.current, performance.now())) return;
     if (start === null || prefersReducedMotion() || (once ? playedRegistry.has(playKey) : playedRegistry.isPlayed(playKey, sig))) return;
     setState({ v: start, playing: true });
     let raf = 0;
@@ -66,7 +76,7 @@ export function useCountUp({ to, from, enabled, playKey, once = true }: { to: nu
     return () => { cancelAnimationFrame(raf); setState((s) => (s.playing ? { v: toRef.current, playing: false } : s)); };
     // 시작값은 진입 시점 1회만 판정한다(이후 값 갱신은 따라가기만)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, hasStart]);
+  }, [enabled, hasStart, armed]);
 
   return { value: state.playing ? state.v : to, playing: state.playing };
 }
@@ -75,13 +85,26 @@ export function useCountUp({ to, from, enabled, playKey, once = true }: { to: nu
  * 금액 `<span>` — 폭은 최종 문자열을 보이지 않게 깔아 고정하고(굴러도 줄바꿈·폭 변화 0), 굴리는 쪽은 aria-hidden,
  * 스크린 리더에는 최종 금액만 1회(sr-only). 기준값이 없거나 재진입이면 모션 없이 최종값(재진입은 opacity 150ms 정착).
  */
-export function CountUp({ value, from, enabled = true, playKey, once, format, className }: {
-  value: number; from?: number | null; enabled?: boolean; playKey: string; once?: boolean; format: (v: number) => string; className?: string;
+export function CountUp({ value, from, enabled = true, playKey, once, armed, format, className, onPlaying }: {
+  value: number; from?: number | null; enabled?: boolean; playKey: string; once?: boolean; armed?: boolean; format: (v: number) => string; className?: string;
+  /** 굴림 시작·종료 알림 — 홈 변동 줄이 굴림 중 숨었다가 종료 시 따라 나타나는 데 쓴다 */
+  onPlaying?: (playing: boolean) => void;
 }) {
-  const { value: shown, playing } = useCountUp({ to: value, from, enabled, playKey, once });
+  const { value: shown, playing } = useCountUp({ to: value, from, enabled, playKey, once, armed });
   const final = format(value);
+  useLayoutEffect(() => { onPlaying?.(playing); }, [playing, onPlaying]);
+  // 굴림이 아닌 값 변경(재진입·시세 도착 등)은 숫자를 즉시 바꾸지 않고 opacity 150ms로 정착(12-06 규칙) — 첫 마운트는 그대로
+  const [fadeKey, setFadeKey] = useState(() => (enabled && playedRegistry.has(playKey) ? 1 : 0));
+  const prevValue = useRef(value);
+  useEffect(() => {
+    if (prevValue.current !== value && enabled && !playing) setFadeKey((k) => k + 1);
+    prevValue.current = value;
+  }, [value, enabled, playing]);
   // 굴리지 않을 땐 부모 요소 안의 텍스트 그대로(래퍼 0 → 캡처·공유·기존 마크업 diff 0)
-  if (!enabled || !playing) return className ? <span className={className}>{final}</span> : <>{final}</>;
+  if (!enabled || !playing) {
+    if (enabled && fadeKey > 0) return <span key={fadeKey} data-count-fade="" className={`motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150 ${className ?? ""}`}>{final}</span>;
+    return className ? <span className={className}>{final}</span> : <>{final}</>;
+  }
   return (
     <span className={`relative inline-grid ${className ?? ""}`} data-count-up="playing">
       <span aria-hidden className="invisible col-start-1 row-start-1">{final}</span>

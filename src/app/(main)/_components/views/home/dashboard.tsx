@@ -393,6 +393,7 @@ export function NetAssetSummaryBox({
   priceAsOf,
   staggerIn,
   countUpNet,
+  countUpArmed,
   composeSlot,
   nudgeSlot,
   showLegend = false,
@@ -429,12 +430,16 @@ export function NetAssetSummaryBox({
   staggerIn?: boolean;
   /** 순자산 카운트업(5.271 #603) — 홈 첫 진입 1회만 true. 시작값 = 변동 줄과 같은 기준(netAsset − deltaNet). 웰컴·인증카드는 넘기지 않아 diff 0 */
   countUpNet?: boolean;
+  /** 시세 갱신 사슬 완료(`priceSyncSettled`) — true가 되는 때가 마운트 뒤 1.5s 안이면 굴리고, 넘기면 최종값만 */
+  countUpArmed?: boolean;
 }) {
   // Hero·총액은 전액 표기(formatPriceByMode) — 도넛 라벨·범례·막대는 폭 제약상 축약 유지
   const hasRightSide = totalAsset !== undefined && totalLiability !== undefined;
   // 보류 중(#534 M2)·구간 안에 복원/불러오기로 통째로 바꿈(#542): 순자산만 남기고 증감·원인 줄 숨김(C220)
   const change = hasHeldItems() || changeProp?.replaced ? null : changeProp;
   const [causeOpen, setCauseOpen] = useState(false);
+  // 순자산 굴림 중에는 변동 줄을 숨겼다가(레이아웃 유지) 끝나면 180ms로 따라 나타낸다(5.271 #603). 굴림이 없으면 처음부터 보인다
+  const [counting, setCounting] = useState(false);
   const hasCause = !!change && !change.negligible && (!!change.sentence || change.estimated);
   // 가장 큰 원인 1줄(4.90 B) — 원인이 있으면 쉐브론 대신 이 줄이 펼침 입구. 원인 0개(예측만)는 현행 쉐브론 유지
   const top = hasCause && change ? pickTopCause(change.causes) : null;
@@ -495,7 +500,7 @@ export function NetAssetSummaryBox({
           <div className="mt-1">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <p className={`text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight ${ASSET_THEME.importantText}`}>
-                <CountUp value={netAsset} from={change && !change.negligible ? netAsset - change.deltaNet : null} enabled={!!countUpNet && !screenshotMode} playKey="home:net" format={formatPriceByMode} />
+                <CountUp value={netAsset} from={change && !change.negligible ? netAsset - change.deltaNet : null} enabled={!!countUpNet && !screenshotMode} armed={countUpArmed} onPlaying={setCounting} playKey="home:net" format={formatPriceByMode} />
               </p>
               {change && change.negligible && (
                 // 만원 미만 변동은 원 단위 금액·"+0만원" 원인이 깨져 보여, 정합되게 "변동 없음"으로 대체
@@ -503,7 +508,7 @@ export function NetAssetSummaryBox({
               )}
               {change && !change.negligible && (
                 // 금액·%는 각각 한 덩어리(금액·단위 분리 방지), 좁은 폭에선 flex-wrap으로 %·라벨이 다음 행(#4.36)
-                <span className={`inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums ${getProfitLossColor(change.deltaNet)}`}>
+                <span className={`inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums ${getProfitLossColor(change.deltaNet)}${countUpNet && !screenshotMode ? ` motion-safe:transition-opacity motion-safe:duration-[180ms] ${counting ? "opacity-0" : "opacity-100"}` : ""}`}>
                   <span className="whitespace-nowrap">{formatHeroDelta(change.deltaNet)}</span>
                   {change.pct !== null && <span className="text-sm font-bold ml-1 whitespace-nowrap">({formatHeroPct(change.pct)})</span>}
                   {/* 라벨·쉐브론은 한 덩어리 — 쉐브론만 다음 줄에 떨어지지 않게(#4.36 ui-review R1) */}
@@ -979,7 +984,7 @@ export function Dashboard() {
   useEffect(() => { homeEntered = true; }, []);
   const [activeDetailTab, setActiveDetailTab] = useState("");
   const [nickname] = useNickname();
-  const { assetData, getAssetSummary } = useAssetData();
+  const { assetData, getAssetSummary, priceSyncSettled } = useAssetData();
   const { navigate } = useAssetNavigation();
   const summary = getAssetSummary();
   // Hero 통합 등락 — 지난 접속일 종가 → 실시간 현재 (원인분해 포함)
@@ -1077,6 +1082,7 @@ export function Dashboard() {
                   priceAsOf={priceAsOf}
                   staggerIn={staggerPlay}
                   countUpNet={staggerPlay}
+                  countUpArmed={priceSyncSettled}
                 />
 
                 {/* col-2: 세부 분포 탭 콘텐츠 */}
