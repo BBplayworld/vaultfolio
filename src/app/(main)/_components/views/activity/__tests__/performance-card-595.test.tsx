@@ -246,6 +246,17 @@ describe("투입 대비 성과 카드 B′ (5.269)", () => {
     expect(none).not.toContain('data-testid="report-mine-trigger"');
   });
 
+  it("D8 — 평가손익이 음수면 접힘 행 라벨은 `− 평가손익`(원장과 같은 규칙), 부호와 값이 모순되지 않는다", () => {
+    const loss = render({ stocks: [stock(1000, 50_000, 45_000)], cash: 40_000_000, debt: 20_000_000, profit: -5_000_000 }).html;
+    const panel = loss.slice(loss.indexOf('data-testid="mine-row-gain"'), loss.indexOf('data-testid="mine-row-net"'));
+    expect(panel).toContain("− 평가손익");
+    expect(panel).not.toContain("+ 평가손익");
+    expect(panel).toMatch(/−[\d,]+원/);
+    const src = readFileSync(path.resolve(__dirname, "../mine-fold.tsx"), "utf8");
+    expect(src).toContain('label={rows.gain < 0 ? "− 평가손익" : "+ 평가손익"}');
+    expect(src).toContain('label="= 이자 뺀 평가손익"'); // `=` 접두는 부호가 아니라 합계 표시
+  });
+
   it("주식 탭에서는 접힘 DOM 0(소스 조건) — 모드를 화면 쪽이 안다", () => {
     const src = readFileSync(path.resolve(__dirname, "../asset-report-view.tsx"), "utf8");
     expect(src).toContain('perfMode === "all" && !stockOnly && (basis.hasDebt || mine.interest > 0)');

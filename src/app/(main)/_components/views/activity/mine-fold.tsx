@@ -51,7 +51,7 @@ export function MineFold({ rows, loans }: { rows: MineRows; loans: LoanItem[] })
           {rows.loan !== 0 && <Row id="mine-row-loan" value={-rows.loan} label="− 대출" amount={money(-rows.loan)} />}
           {rows.deposit !== 0 && <Row id="mine-row-deposit" value={-rows.deposit} label="− 받은 보증금" amount={money(-rows.deposit)} />}
           <Row id="mine-row-equity" value={rows.equity} label="= 내 돈" amount={money(rows.equity)} total dot="bg-foreground/60" />
-          <Row id="mine-row-gain" value={rows.gain} label="+ 평가손익" amount={money(rows.gain, true)} amountClass={tone(rows.gain)} dot={`${tone(rows.gain)} bg-current`} sub={rows.gainRate !== null ? `${rate(rows.gainRate)} 내 돈 대비` : undefined} />
+          <Row id="mine-row-gain" value={rows.gain} label={rows.gain < 0 ? "− 평가손익" : "+ 평가손익"} amount={money(rows.gain, true)} amountClass={tone(rows.gain)} dot={`${tone(rows.gain)} bg-current`} sub={rows.gainRate !== null ? `${rate(rows.gainRate)} 내 돈 대비` : undefined} />
           <Row id="mine-row-net" value={rows.net} label="= 순자산" amount={money(rows.net)} amountClass={`font-bold ${ASSET_THEME.importantText}`} total dot="bg-foreground/60" />
           {hasInterest && (
             <>
