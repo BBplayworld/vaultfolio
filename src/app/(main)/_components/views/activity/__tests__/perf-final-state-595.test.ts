@@ -62,3 +62,16 @@ describe("재생 중 값 변경 처리(소스 구조)", () => {
     expect(read("../trend-card.tsx")).toContain("usePlayOnce(rootRef, \"trend-card\"");
   });
 });
+
+describe("5.269 v3 UI 검수 — 넣은 돈 눈금·라벨 최종 상태, 소계·순자산 구분선", () => {
+  const src = readFileSync(path.resolve(__dirname, "../performance-summary.tsx"), "utf8");
+  it("setDirect는 최종 상태에서 눈금 .55·라벨 1로 복원하고, 재생 시작 직전에만 숨긴다", () => {
+    expect(src).toContain('refs.mark.current.style.opacity = marksVisible ? "0.55" : "0"');
+    expect(src).toContain('refs.markL.current.style.opacity = marksVisible ? "1" : "0"');
+    expect(src).toContain("setDirect(flowStates(dd, S, 0), false)");
+    expect(src).toContain("setDirect(flowStates(L.d, L.S, 4)); showRowsDirect(true)");
+  });
+  it("= 지금 자산·= 순자산 행 위 구분선만 foreground/20", () => {
+    expect(src).toContain('r.key === "asset" || r.key === "net" ? "border-t border-foreground/20" : "border-t border-border/40"');
+  });
+});

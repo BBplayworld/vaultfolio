@@ -505,7 +505,7 @@ export function AssetReportView() {
               {L > 0 && (
                 <Collapsible open={leverageDetailOpen} onOpenChange={setLeverageDetailOpen}>
                   <CollapsibleTrigger data-testid="report-split-trigger" className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 text-sm font-medium text-foreground">
-                    <span>내 돈·대출로 나눠 보기</span>
+                    <span>내 돈 기준으로 나눠 보기</span>
                     <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${leverageDetailOpen ? "rotate-180" : ""}`} />
                   </CollapsibleTrigger>
                   <CollapsibleContent className="space-y-3 pt-3">

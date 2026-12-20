@@ -66,15 +66,16 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
   // ── 명령형 헬퍼 ──
   const segEls = () => ({ base: refs.base.current, gain: refs.gain.current, loss: refs.loss.current });
   const rowEls = () => Array.from(refs.ledger.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []);
-  const setDirect = (st: FlowStates) => {
+  const setDirect = (st: FlowStates, marksVisible = true) => {
     const els = segEls();
     (Object.keys(st) as (keyof FlowStates)[]).forEach((k) => {
       const el = els[k]; if (!el) return;
       el.style.left = `${st[k].left}%`; el.style.width = `${st[k].width}%`; el.style.opacity = String(st[k].opacity);
     });
     const b = st.base.width || flowStates(d, S, 4).base.width;
-    if (refs.mark.current) refs.mark.current.style.left = `${b}%`;
-    if (refs.markL.current) refs.markL.current.style.left = `${b}%`;
+    // 넣은 돈 눈금·라벨은 최종 상태에서 보인다(눈금 .55·라벨 1) — 재생 시작 직전만 숨김
+    if (refs.mark.current) { refs.mark.current.style.left = `${b}%`; refs.mark.current.style.opacity = marksVisible ? "0.55" : "0"; }
+    if (refs.markL.current) { refs.markL.current.style.left = `${b}%`; refs.markL.current.style.opacity = marksVisible ? "1" : "0"; }
   };
   const showRowsDirect = (visible: boolean) => rowEls().forEach((el) => {
     el.style.opacity = visible ? "1" : "0"; el.style.transform = visible ? "none" : "translateY(6px)";
@@ -110,7 +111,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
   const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
   /** 흐름 처음부터(또는 upTo 단계까지) */
   const playFlow = async (m: MotionLib, dd: FlowInput, rr: ReturnType<typeof ledgerRows>, upTo: FlowStage, g: number, reduced: boolean) => {
-    showRowsDirect(false); setDirect(flowStates(dd, S, 0));
+    showRowsDirect(false); setDirect(flowStates(dd, S, 0), false);
     if (refs.netGlow.current) refs.netGlow.current.style.opacity = "0";
     for (let st = 1 as FlowStage; st <= 6; st = (st + 1) as FlowStage) {
       if (g !== gen.current) return;
@@ -266,7 +267,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
             const dot = r.key === "base" ? "bg-foreground/30" : r.key === "net" || r.key === "asset" ? "bg-foreground/60" : r.key === "loan" || r.key === "deposit" ? "bg-foreground/30" : `${r.amount < 0 ? ASSET_THEME.loss : ASSET_THEME.profit} bg-current`;
             return (
               <button key={`${effMode}-${r.key}`} type="button" role="listitem" data-row data-testid={`perf-ledger-row-${r.key}`} data-value={Math.round(r.amount)} onClick={() => replayTo(r.stage as FlowStage)}
-                className={`grid min-h-10 w-full grid-cols-[12px_1fr_auto] items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-colors hover:bg-foreground/5 ${i > 0 ? "border-t border-border/40" : ""}`}>
+                className={`grid min-h-10 w-full grid-cols-[12px_1fr_auto] items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-colors hover:bg-foreground/5 ${i > 0 ? (r.key === "asset" || r.key === "net" ? "border-t border-foreground/20" : "border-t border-border/40") : ""}`}>
                 <span aria-hidden className={`size-2 rounded-full ${dot}`} />
                 <span className={`text-sm whitespace-nowrap ${r.total ? "font-bold text-foreground" : "text-muted-foreground"}`}>{r.label}</span>
                 {(() => {

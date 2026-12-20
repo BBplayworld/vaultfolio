@@ -46,7 +46,7 @@ describe("성적표 요약/펼침(5.108)", () => {
   it("부채 있음: 접힘 B(내 돈·대출) 안에 두 줄·검산·계산 근거·대출별 이자, 접힘 A·점 판 있음, 옛 3기준 표 삭제(5.268)", () => {
     const html = render(20_000_000);
     expect(html).toContain('data-testid="report-split-trigger"');
-    expect(html).toContain("내 돈·대출로 나눠 보기");
+    expect(html).toContain("내 돈 기준으로 나눠 보기");
     const panel = html.slice(html.indexOf('data-testid="report-split-trigger"'));
     for (const t of ["내 돈", "대출·받은 보증금", "내 돈 + 대출·받은 보증금 = 넣은 돈, 내 돈 + 평가손익 = 순자산", "내 돈 대비", "대출·받은 보증금 대비", "대출 비율(넣은 돈 대비)", "계산 근거", "대출별 이자", "대출·받은 보증금 몫", "넣은 돈 "]) expect(panel).toContain(t);
     expect(panel).not.toContain("실투자금");
