@@ -181,8 +181,10 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
       if (g !== gen.current) return;
       if (t) m.animate(t, { x: effMode === "all" ? "0%" : "100%" }, spring(false, 0.4, 0.12));
       const hero = playHero(m, d, g, false);
-      await flowTo(m, d, 4, false);
+      // 막대 모핑과 행 순차 등장을 동시에 시작(첫 행이 막대 끝을 기다리지 않는다)
+      const bar = flowTo(m, d, 4, false);
       for (let i = 0; i < rows.length; i++) { if (g !== gen.current) return; await reveal(m, i, false, g); }
+      await bar;
       if (g === gen.current) pulse(m, d, false);
       await hero;
     }).catch(() => {}).finally(() => finalizeIf(g));

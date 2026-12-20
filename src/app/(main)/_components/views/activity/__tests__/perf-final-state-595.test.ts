@@ -131,3 +131,15 @@ describe("5.269 UI v3 — 행 탭·다시 보기 빈 원장(motion 기억값 불
     expect(src).toContain("return Promise.resolve();\n      return hold(m.animate(el, { left: [");
   });
 });
+
+describe("5.269 qa D7 — 모드 전환: 막대 모핑과 행 등장 동시 시작", () => {
+  const src = readFileSync(path.resolve(__dirname, "../performance-summary.tsx"), "utf8");
+  it("flowTo를 await하기 전에 reveal 루프가 시작된다", () => {
+    const fn = src.slice(src.indexOf("const bar = flowTo(m, d, 4, false);"), src.indexOf("await hero;"));
+    expect(fn).toContain("const bar = flowTo(m, d, 4, false);");
+    expect(fn.indexOf("await reveal(m, i, false, g)")).toBeGreaterThan(-1);
+    expect(fn).not.toContain("await flowTo(m, d, 4, false)");
+    expect(fn.indexOf("const bar")).toBeLessThan(fn.indexOf("await reveal"));
+    expect(fn).toContain("await bar;");
+  });
+});
