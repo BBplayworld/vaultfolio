@@ -59,7 +59,8 @@ section.sec{max-width:840px;margin:0 auto 40px}
 @media (prefers-reduced-motion:no-preference){
  .acc.before .body{transition:grid-template-rows 300ms ease-out,opacity 300ms ease-out}
  .acc.before .ch{transition:transform 200ms ease}
- .acc.after .body{transition:grid-template-rows 240ms cubic-bezier(.2,.8,.2,1),opacity 240ms cubic-bezier(.2,.8,.2,1)}
+ .acc.after .body{transition:grid-template-rows 180ms cubic-bezier(.4,0,.6,1),opacity 180ms cubic-bezier(.4,0,.6,1)}
+ .acc.after.open .body{transition:grid-template-rows 240ms cubic-bezier(.2,.8,.2,1),opacity 240ms cubic-bezier(.2,.8,.2,1)}
  .acc.after .ch{transition:transform 300ms cubic-bezier(.34,1.56,.64,1)}
 }
 .acc.open .ch{transform:rotate(180deg)}
@@ -74,7 +75,7 @@ section.sec{max-width:840px;margin:0 auto 40px}
 
 <!-- ① 순자산 카운트업 -->
 <section class="sec" id="s1">
- <header><div><h2>① 홈 순자산 카운트업</h2><p class="why">전: 값이 즉시 표시 · 후: 지난 접속일 종가 → 현재 0.8s, 변동 줄은 끝난 뒤 180ms로 정착 (첫 홈 1회)</p></div><button class="btn brand" data-replay="s1">다시 보기</button></header>
+ <header><div><h2>① 홈 순자산 카운트업</h2><p class="why">전: 값이 즉시 표시 · 후: 변동 줄과 같은 기준값(지난 접속일 종가) → 현재 0.8s, 변동 줄은 끝난 뒤 180ms로 정착 (시세 확정 후 첫 홈 1회)</p></div><button class="btn brand" data-replay="s1">다시 보기</button></header>
  <div class="pair">
   <div class="col"><div class="tag">전 <i>정적</i></div><div class="frame"><div class="card"><div class="lab">순자산</div><div class="net" data-final="636704000">636,704,000원</div><div class="delta"><span>+1,820,000원</span><span class="s">(+0.3%)</span><span class="m">전일 대비</span></div></div></div></div>
   <div class="col"><div class="tag">후 <i>0.8s · ease [.16,1,.3,1]</i></div><div class="frame"><div class="card"><div class="lab">순자산</div><div class="net" id="cnt" data-from="634884000" data-final="636704000" aria-label="순자산 636,704,000원">634,884,000원</div><div class="delta" id="dl"><span>+1,820,000원</span><span class="s">(+0.3%)</span><span class="m">전일 대비</span></div></div></div></div>
@@ -93,22 +94,22 @@ section.sec{max-width:840px;margin:0 auto 40px}
 
 <!-- ③ 펼침·쉐브론 -->
 <section class="sec" id="s3">
- <header><div><h2>③ 펼침 · 쉐브론</h2><p class="why">전: 높이 300ms ease-out + 쉐브론 200ms ease · 후: 높이 240ms (.2,.8,.2,1) + 쉐브론 300ms 스프링</p></div><button class="btn brand" data-replay="s3">다시 보기</button></header>
+ <header><div><h2>③ 펼침 · 쉐브론</h2><p class="why">전: 열림·닫힘 모두 300ms ease-out + 쉐브론 200ms · 후: 열림 240ms (.2,.8,.2,1) / 닫힘 180ms (.4,0,.6,1) + 쉐브론 300ms 스프링. 목록 카드는 즉시</p></div><button class="btn brand" data-replay="s3">다시 보기</button></header>
  <div class="pair">
   <div class="col"><div class="tag">전 <i>300ms + 200ms</i></div><div class="frame"><div class="acc before" data-acc></div></div></div>
-  <div class="col"><div class="tag">후 <i>240ms + tap-chev 스프링</i></div><div class="frame"><div class="acc after" data-acc></div></div></div>
+  <div class="col"><div class="tag">후 <i>열림 240 · 닫힘 180 + tap-chev</i></div><div class="frame"><div class="acc after" data-acc></div></div></div>
  </div>
- <p class="note" style="text-align:center">제목 줄을 눌러 직접 열고 닫아 보세요. 두 쪽을 번갈아 눌러 속도·끝 반동 차이를 비교합니다.</p>
+ <p class="note" style="text-align:center">제목 줄을 눌러 직접 열고 닫아 보세요. 후는 열 때 240ms, 닫을 때 180ms로 더 빠릅니다(단일 패널 규칙).</p>
 </section>
 
 <!-- ④ 상세 하위 페이지 Hero -->
 <section class="sec" id="s4">
- <header><div><h2>④ 상세 하위 페이지 (주식 탭 Hero)</h2><p class="why">전: 값 즉시 · 후: 총 주식 평가금액이 직전에 본 값(없으면 90%)에서 0.8s 굴러 멈추고, 평가손익 줄이 따라 등장. 행·비중은 가만히</p></div><button class="btn brand" data-replay="s4">다시 보기</button></header>
+ <header><div><h2>④ 상세 하위 페이지 (주식 탭 Hero)</h2><p class="why">전: 값 즉시 · 후: 총 주식 평가금액이 마지막 일별 스냅샷 값에서 0.8s 굴러 멈추고, 평가손익 줄이 따라 등장. 행·비중은 가만히(기준값이 없으면 숫자 모션 없이 opacity 150ms)</p></div><button class="btn brand" data-replay="s4">다시 보기</button></header>
  <div class="pair">
   <div class="col"><div class="tag">전 <i>정적</i></div><div class="frame" data-det="before"></div></div>
   <div class="col"><div class="tag">후 <i>0.8s · 굴리는 숫자 1개</i></div><div class="frame" data-det="after"></div></div>
  </div>
- <p class="note" style="text-align:center">후: 시작값 = 세션 내 직전 값 → 없으면 최종값의 90%. 종료 때만 평가손익 줄 opacity 180ms. 아래 종목 행 금액·비중은 움직이지 않습니다.</p>
+ <p class="note" style="text-align:center">후: 시작값 = 마지막 일별 스냅샷의 같은 항목 값(실제 기준값만). 종료 때만 평가손익 줄 opacity 180ms. 아래 종목 행(목록)은 움직이지 않습니다.</p>
 </section>
 
 <script>
