@@ -3,6 +3,7 @@
 마지막 갱신: 2026-12-14 16:00 KST — 운영 **v5.258**(main ab6654b, #580 신규 첫 주 결산 안내=실제 열리는 날·월 탭·주식 월 탭 기본 달 허브와 맞춤 +#576 부분 0주 수정·상단 탭 40px, CEO 승인 risk:medium·운영 스모크 PASS). 직전: v5.257(6b449c4, #577 매수·매도↔현금·대출 함께 기록, 대표 승인 risk:high·스모크 PASS), v5.256(#576), v5.255(#574). 열린 릴리스 없음.
 
 ## 최신 (2026-12-18 14:45)
+- (2026-12-21 07:53 정기) 5.271 PR #606 head 6c9c0c4c(ui 편차 ②③ 수정: priceSyncSettled 후 1.5s 창 1회 굴림, opacity 150, 변동 줄 180 정착; CI·Vercel success). QA(한도로 중단 → 재개)·UI 재검수 진행. 다음: CEO 머지 판단.
 - (2026-12-21 04:00) 5.271 PR #606 draft head 828a9489(CI·Vercel success, vitest 7069, 저장 diff 0). 개발 편차 3건(종목 기준값=세션 직전 값, 홈 시세 확정 대기·1.5s 생략 미구현, 재진입 opacity·변동 줄 정착 미구현) → ui-review·qa 실측 후 CEO 판정.
 - (2026-12-21 03:30) 열린 릴리스 5.271 = #603 + #605, 브랜치 issue-5.271(main 23be9f6b), 폴더 issues/5.271-603-home-motion/. tech-review 완료(risk:medium) → developer 구현 착수.
 - (2026-12-21 03:05) 5.270 운영 스모크 PASS, #556·#557 done·closed. 소건 #605(확인창 150만 자 안내, risk:low) 등록. 열린 릴리스 없음 → 5.271 = #603(+#605) 착수: developer tech-review.
