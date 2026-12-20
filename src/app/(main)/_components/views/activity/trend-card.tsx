@@ -16,7 +16,7 @@ const monthNo = (ym: string) => `${Number(ym.split("-")[1])}월`;
 const toneClass = (v: number) => (v > 0 ? ASSET_THEME.profit : v < 0 ? ASSET_THEME.loss : "text-foreground");
 const rateText = (v: number) => `${signChar(v)}${Math.abs(v).toFixed(1)}%`;
 
-export function TrendCard({ months }: { months: readonly TrendMonth[] }) {
+export function TrendCard({ months, fx = false }: { months: readonly TrendMonth[]; fx?: boolean }) {
   const uid = useId().replace(/:/g, "");
   const rootRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -69,21 +69,20 @@ export function TrendCard({ months }: { months: readonly TrendMonth[] }) {
   const onUp = () => { down.current = false; };
 
   if (n < 1) return null;
-  const aria = `월 결산 모든 자산 평가손익률(이자 전), ${monthNo(pts[0].month)} ${rateText(pts[0].rate)}에서 ${monthNo(pts[n - 1].month)} ${rateText(pts[n - 1].rate)}까지 ${n}개월`;
+  const aria = `모든 자산 월말 평가손익률(이자 전, 그달 넣은 돈 대비), ${monthNo(pts[0].month)} ${rateText(pts[0].rate)}에서 ${monthNo(pts[n - 1].month)} ${rateText(pts[n - 1].rate)}까지 ${n}개월`;
   const tipLeft = Math.min(Math.max((xs[cur] / T.w) * 100, 8), 92);
 
   return (
     <div ref={rootRef} data-testid="report-trend" data-months={n} className={SECTION} style={idle ? { opacity: 0 } : undefined}>
-      <SectionHeader icon={TrendingUp} title="월 결산 추이">
-        <span className="text-2xs font-medium text-muted-foreground">모든 자산 평가손익(이자 전)</span>
-      </SectionHeader>
+      <SectionHeader icon={TrendingUp} title="월 결산 추이" />
+      <p data-testid="trend-sub" data-fx={fx ? "1" : "0"} className="-mt-2 text-2xs text-muted-foreground">모든 자산 월말 평가손익 · 이자 전{fx ? " · 환율 변동 제외" : ""}</p>
       <div>
         <p data-testid="trend-readout-amount" data-value={Math.round(p.amount)} style={{ fontSize: 28 }} className={`font-bold leading-[1.15] tracking-tight tabular-nums whitespace-nowrap ${toneClass(p.amount)}`}>
           {signChar(p.amount)}{groupDigits(p.amount)}원
         </p>
         <div className="mt-1.5 flex h-6 items-center gap-2">
           <span data-testid="trend-readout-rate" data-value={Math.round(p.rate * 10) / 10} className={`inline-flex h-6 items-center rounded-full px-2 text-sm font-bold leading-none tabular-nums ${toneClass(p.rate)}`} style={{ background: "color-mix(in srgb, currentColor 12%, transparent)" }}>{rateText(p.rate)}</span>
-          <span className="text-xs leading-none text-muted-foreground">{monthNo(p.month)}</span>
+          <span className="text-xs leading-none text-muted-foreground">{monthNo(p.month)} · 그달 넣은 돈 대비</span>
         </div>
       </div>
       <div ref={boxRef} data-testid="trend-chart" className="relative mt-1 select-none" style={{ touchAction: "pan-y" }}>

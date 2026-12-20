@@ -518,8 +518,8 @@ export function splitCauseLabel(label: string): { head: string; sep: "" | " "; t
   return i > 0 ? { head: label.slice(0, i), sep: " ", tail: label.slice(i + 1) } : { head: "", sep: "", tail: label };
 }
 
-function CauseBarLine({ row, max, groupEstimated, estimatedLabel, i, animate = true }: {
-  row: CauseBarRow; max: number; groupEstimated: boolean; estimatedLabel?: string; i: number; animate?: boolean;
+function CauseBarLine({ row, max, groupEstimated, estimatedLabel, i, animate = true, minusSign = false }: {
+  row: CauseBarRow; max: number; groupEstimated: boolean; estimatedLabel?: string; i: number; animate?: boolean; minusSign?: boolean;
 }) {
   const width = causeBarWidth(row.amount, max);
   const tone = getProfitLossColor(row.amount);
@@ -547,7 +547,7 @@ function CauseBarLine({ row, max, groupEstimated, estimatedLabel, i, animate = t
       <span aria-hidden className={`block h-1.5 overflow-hidden rounded-full bg-foreground/8 ${tone}`}>
         <span className="block h-full rounded-full bg-current opacity-85" style={{ width: `${width}%` }} />
       </span>
-      <span className={`whitespace-nowrap text-right text-sm font-bold tabular-nums ${tone}`}>{signed(row.amount)}</span>
+      <span className={`whitespace-nowrap text-right text-sm font-bold tabular-nums ${tone}`}>{minusSign ? signed(row.amount).replace(/^-/, "−") : signed(row.amount)}</span>
       <span aria-hidden />
     </div>
   );
@@ -578,7 +578,7 @@ export function CauseBarRows({ rows, total, groupEstimated, estimatedLabel, keep
   const amtWidth = causeAmountWidth([...ordered.map((r) => signed(r.amount)), ...(folded ? [restSum === 0 ? formatPriceByMode(0) : signed(restSum)] : [])]);
   return (
     <div data-testid="cause-rows" style={{ "--cause-amt": amtWidth } as React.CSSProperties}>
-      {top.map((r, i) => <CauseBarLine key={r.key} row={r} max={max} groupEstimated={groupEstimated} estimatedLabel={estimatedLabel} i={i} animate={!still} />)}
+      {top.map((r, i) => <CauseBarLine key={r.key} row={r} max={max} groupEstimated={groupEstimated} estimatedLabel={estimatedLabel} i={i} animate={!still} minusSign={still} />)}
       {folded && (
         <>
           <div

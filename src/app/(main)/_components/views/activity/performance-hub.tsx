@@ -20,7 +20,7 @@ import { useLatestAssetGrade } from "@/hooks/use-latest-asset-grade";
 import { tierLabel } from "@/lib/report/asset-grade";
 import { hasHeldItems } from "@/lib/asset/asset-storage";
 import { formatHeroPct } from "@/lib/report/hero-cause-display";
-import { aimGrowTab, resetReportTab } from "./report-tab";
+import { resetReportTab } from "./report-tab";
 import { readDailySnapshots, readMonthlySnapshots } from "@/lib/asset/snapshot-storage";
 import { monthlyLogEntryCount } from "@/lib/report/monthly-log";
 import type { SettlementWindow } from "@/lib/report/settlement";
@@ -192,7 +192,7 @@ export function PerformanceHub() {
                   : "장기 보유·점검 대상 정하기"}
             </span>
           )}
-          onClick={() => { if (grow.kind === "due") aimGrowTab(); else resetReportTab(); go("report"); }} // 허브는 한 입구 — 점검 차례가 있으면 점검 칸, 그 밖에는 기본 칸(자산 성적표, 5.268)
+          onClick={() => { resetReportTab(); go("report"); }} // 허브는 한 입구 — 점검 차례가 있어도 항상 기본 칸(자산 성적표, 5.269 대표 지시)
         />
         </div>
       </div>

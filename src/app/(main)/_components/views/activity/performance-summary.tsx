@@ -7,6 +7,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { RotateCcw } from "lucide-react";
 import { ASSET_THEME } from "@/config/theme";
+import { formatPriceByMode } from "@/lib/number-utils";
 import { flowScale, flowStates, ledgerRows, type FlowInput, type FlowStage, type FlowStates } from "@/lib/report/performance-flow";
 import { countUp, groupDigits, loadMotion, playedRegistry, prefersReducedMotion, signChar, spring, usePlayOnce, type MotionLib } from "./perf-motion-kit";
 
@@ -24,7 +25,6 @@ const SEG_BG: Record<keyof FlowStates, CSSProperties> = {
   base: { background: "linear-gradient(90deg, color-mix(in srgb, var(--foreground) 16%, transparent), color-mix(in srgb, var(--foreground) 30%, transparent))" },
   gain: { background: "linear-gradient(90deg, color-mix(in srgb, currentColor 75%, transparent), currentColor)" },
   loss: { background: "linear-gradient(90deg, color-mix(in srgb, currentColor 75%, transparent), currentColor)" },
-  int: { background: "repeating-linear-gradient(135deg, color-mix(in srgb, var(--foreground) 30%, transparent) 0 3px, transparent 3px 7px)" },
 };
 const segStyle = (k: keyof FlowStates, s: FlowStates[keyof FlowStates]): CSSProperties => ({ ...SEG_BG[k], left: `${s.left}%`, width: `${s.width}%`, opacity: s.opacity });
 
@@ -36,27 +36,27 @@ interface Props {
   merged: boolean;
   /** 해외 환차 있음 — `해외는 환율 변동 포함` */
   fxNote: boolean;
-  factAll: string;
-  factStock: string;
+  /** 모드(모든 자산·주식)가 바뀌면 알린다 — 접힘 등 화면 쪽이 모드에 맞춰 보이게 */
+  onModeChange?: (m: PerfMode) => void;
 }
 
-export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factStock }: Props) {
+export function PerformanceSummary({ all, stock, merged, fxNote, onModeChange }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<PerfMode>("all");
   const effMode: PerfMode = merged || !stock ? "all" : mode;
   const d = effMode === "all" ? all : stock!;
   const S = useMemo(() => flowScale([all.cost > 0 ? (all.profit / all.cost) * 100 : 0, stock && stock.cost > 0 ? (stock.profit / stock.cost) * 100 : 0]), [all, stock]);
+  useEffect(() => { onModeChange?.(effMode); }, [effMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = ledgerRows(d, effMode, merged);
   const rate = rateOf(d);
   const net = Math.round(d.net);
   const heroText = `${signChar(net)}${groupDigits(net)}`;
-  const kicker = effMode === "all" && !merged ? "이자 내고 남긴 돈" : "평가손익";
-  const fact = effMode === "all" ? factAll : factStock;
-  const sig = [all.cost, all.profit, all.interest, stock?.cost ?? "-", stock?.profit ?? "-", merged].join("|");
+  const kicker = "평가손익";
+  const sig = [all.cost, all.profit, all.interest, all.loan ?? "-", all.deposit ?? "-", all.netAsset ?? "-", stock?.cost ?? "-", stock?.profit ?? "-", merged].join("|");
 
   const refs = {
     big: useRef<HTMLSpanElement>(null), pill: useRef<HTMLSpanElement>(null), thumb: useRef<HTMLSpanElement>(null),
-    base: useRef<HTMLDivElement>(null), gain: useRef<HTMLDivElement>(null), loss: useRef<HTMLDivElement>(null), int: useRef<HTMLDivElement>(null),
+    base: useRef<HTMLDivElement>(null), gain: useRef<HTMLDivElement>(null), loss: useRef<HTMLDivElement>(null),
     mark: useRef<HTMLDivElement>(null), markL: useRef<HTMLDivElement>(null), netGlow: useRef<HTMLDivElement>(null), ledger: useRef<HTMLDivElement>(null),
   };
   const gen = useRef(0);
@@ -67,7 +67,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
   const init = useRef<FlowStates>(flowStates(d, S, 4)).current; // JSX 초기값 고정 — 이후는 명령형
 
   // ── 명령형 헬퍼 ──
-  const segEls = () => ({ base: refs.base.current, gain: refs.gain.current, loss: refs.loss.current, int: refs.int.current });
+  const segEls = () => ({ base: refs.base.current, gain: refs.gain.current, loss: refs.loss.current });
   const rowEls = () => Array.from(refs.ledger.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []);
   const setDirect = (st: FlowStates) => {
     const els = segEls();
@@ -76,20 +76,43 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
       el.style.left = `${st[k].left}%`; el.style.width = `${st[k].width}%`; el.style.opacity = String(st[k].opacity);
     });
     const b = st.base.width || flowStates(d, S, 4).base.width;
+    // 넣은 돈 눈금·라벨은 어떤 재생에서도 숨기지 않는다(opacity 대입·애니메이션 0) — 위치만 새 넣은 돈 끝으로
     if (refs.mark.current) refs.mark.current.style.left = `${b}%`;
     if (refs.markL.current) refs.markL.current.style.left = `${b}%`;
   };
-  const showRowsDirect = (visible: boolean) => rowEls().forEach((el) => { el.style.opacity = visible ? "1" : "0"; el.style.transform = visible ? "none" : "translateY(6px)"; });
+  const showRowsDirect = (visible: boolean) => rowEls().forEach((el) => {
+    el.style.opacity = visible ? "1" : "0"; el.style.transform = visible ? "none" : "translateY(6px)";
+    const v = el.querySelector<HTMLElement>("[data-countup]");
+    if (v && visible && v.dataset.final) v.textContent = v.dataset.final; // 카운트업 중이던 값도 최종 글자로
+  });
   const flowTo = (m: MotionLib, dd: FlowInput, stage: FlowStage, reduced: boolean) => {
     const st = flowStates(dd, S, stage);
     const els = segEls();
-    const ps = (Object.keys(st) as (keyof FlowStates)[]).map((k) => els[k] ? hold(m.animate(els[k]!, { left: `${st[k].left}%`, width: `${st[k].width}%`, opacity: st[k].opacity }, spring(reduced, 0.65, 0.12))).finished : Promise.resolve());
+    // motion은 요소별 마지막 값을 기억해, setDirect·showRowsDirect가 inline으로 바꿔 둔 값과 어긋나면 `기억값 → 같은 목표`로 보고 아무것도 그리지 않는다(행 탭·다시 보기 빈 원장 원인).
+    // 그래서 시작값을 DOM inline에서 읽어 [시작, 목표] 키프레임으로 명시한다. 시작 = 목표면 애니메이션 없이 넘어간다.
+    const ps = (Object.keys(st) as (keyof FlowStates)[]).map((k) => {
+      const el = els[k]; if (!el) return Promise.resolve();
+      const from = { left: parseFloat(el.style.left) || 0, width: parseFloat(el.style.width) || 0, opacity: el.style.opacity === "" ? 1 : parseFloat(el.style.opacity) };
+      const to = st[k];
+      if (Math.abs(from.left - to.left) < 0.01 && Math.abs(from.width - to.width) < 0.01 && Math.abs(from.opacity - to.opacity) < 0.01) return Promise.resolve();
+      return hold(m.animate(el, { left: [`${from.left}%`, `${to.left}%`], width: [`${from.width}%`, `${to.width}%`], opacity: [from.opacity, to.opacity] }, spring(reduced, 0.65, 0.12))).finished;
+    });
     const b = flowStates(dd, S, 4).base.width;
-    if (refs.mark.current) { refs.mark.current.style.left = `${b}%`; ps.push(hold(m.animate(refs.mark.current, { opacity: stage >= 2 ? 0.55 : 0 }, { duration: reduced ? 0 : 0.3 })).finished); }
-    if (refs.markL.current) { refs.markL.current.style.left = `${b}%`; ps.push(hold(m.animate(refs.markL.current, { opacity: stage >= 2 ? 1 : 0 }, { duration: reduced ? 0 : 0.3 })).finished); }
+    if (refs.mark.current) refs.mark.current.style.left = `${b}%`;
+    if (refs.markL.current) refs.markL.current.style.left = `${b}%`;
     return Promise.all(ps);
   };
-  const reveal = (m: MotionLib, i: number, reduced: boolean) => { const el = rowEls()[i]; return el ? hold(m.animate(el, { opacity: 1, y: 0 }, spring(reduced, 0.45, 0.1))).finished : Promise.resolve(); };
+  const reveal = (m: MotionLib, i: number, reduced: boolean, g?: number) => {
+    const el = rowEls()[i]; if (!el) return Promise.resolve();
+    const v = el.querySelector<HTMLElement>("[data-countup]");
+    const run = hold(m.animate(el, { opacity: [0, 1], y: [6, 0] }, spring(reduced, 0.45, 0.1))).finished;
+    // 순자산(주식 탭은 평가손익) 행 값만 0.9초 카운트업 — 끝에서 최종 글자 대입
+    if (v && v.dataset.final && !reduced) {
+      const to = Number(v.dataset.amount); const final = v.dataset.final;
+      void countUp(m, v, to, (x) => `${to < 0 ? "−" : ""}${groupDigits(x)}원`, { delay: 0.1, duration: 0.9, reduced, alive: () => g === undefined || g === gen.current }).then(() => { if (g === undefined || g === gen.current) v.textContent = final; });
+    }
+    return run;
+  };
   const pulse = (m: MotionLib, dd: FlowInput, reduced: boolean) => {
     const el = refs.netGlow.current; if (!el || reduced) return;
     const st = flowStates(dd, S, 4); const s = dd.net >= 0 ? st.gain : st.loss;
@@ -99,17 +122,18 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
   const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
   /** 흐름 처음부터(또는 upTo 단계까지) */
   const playFlow = async (m: MotionLib, dd: FlowInput, rr: ReturnType<typeof ledgerRows>, upTo: FlowStage, g: number, reduced: boolean) => {
+    if (g !== gen.current) return; // 이미 다른 재생·최종 고정이 이긴 뒤라면 DOM을 건드리지 않는다(눈금·행이 숨은 채 남는 경쟁 방지)
     showRowsDirect(false); setDirect(flowStates(dd, S, 0));
     if (refs.netGlow.current) refs.netGlow.current.style.opacity = "0";
-    for (let st = 1 as FlowStage; st <= 4; st = (st + 1) as FlowStage) {
+    for (let st = 1 as FlowStage; st <= 6; st = (st + 1) as FlowStage) {
       if (g !== gen.current) return;
       const idx = rr.findIndex((r) => r.stage === st);
       if (idx < 0) continue;
       if (st > upTo) break;
-      await Promise.all([flowTo(m, dd, st, reduced), reveal(m, idx, reduced)]);
+      await Promise.all([flowTo(m, dd, st, reduced), reveal(m, idx, reduced, g)]);
       if (!reduced) await wait(st === 1 ? 120 : 260);
     }
-    if (g === gen.current && upTo >= 4) pulse(m, dd, reduced);
+    if (g === gen.current && upTo >= 6) pulse(m, dd, reduced);
   };
   /** 재생 상태와 무관하게 최종 상태로 고정 — 진행 중 재생을 끊고(gen↑·애니메이션 취소) 막대·원장·금액·%를 최신 값으로 대입 */
   const applyFinal = () => {
@@ -124,6 +148,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
   };
   const [settled, setSettled] = useState(() => prefersReducedMotion() || playedRegistry.has("perf-summary"));
   const playHero = async (m: MotionLib, dd: FlowInput, g: number, reduced: boolean) => {
+    if (g !== gen.current) return;
     setSettled(false);
     const alive = () => g === gen.current;
     const nn = Math.round(dd.net); const rt = rateOf(dd);
@@ -138,7 +163,7 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
   const phase = usePlayOnce(rootRef, "perf-summary", sig, async (m) => {
     const g = ++gen.current; const reduced = false;
     if (rootRef.current) m.animate(rootRef.current, { opacity: [0, 1], y: [16, 0] }, spring(reduced, 0.6, 0.12));
-    await Promise.all([playHero(m, d, g, reduced), playFlow(m, d, rows, 4, g, reduced)]);
+    await Promise.all([playHero(m, d, g, reduced), playFlow(m, d, rows, 6, g, reduced)]);
     if (g !== gen.current) applyFinal(); // 재생 중 값이 바뀌어 끊겼으면 최신 값으로 고정
   });
 
@@ -159,11 +184,13 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
       if (g !== gen.current) return;
       if (t) m.animate(t, { x: effMode === "all" ? "0%" : "100%" }, spring(false, 0.4, 0.12));
       const hero = playHero(m, d, g, false);
-      await flowTo(m, d, 4, false);
-      for (let i = 0; i < rows.length; i++) { if (g !== gen.current) return; await reveal(m, i, false); }
+      // 막대 모핑과 행 순차 등장을 동시에 시작(첫 행이 막대 끝을 기다리지 않는다)
+      const bar = flowTo(m, d, 4, false);
+      for (let i = 0; i < rows.length; i++) { if (g !== gen.current) return; await reveal(m, i, false, g); }
+      await bar;
       if (g === gen.current) pulse(m, d, false);
       await hero;
-    });
+    }).catch(() => {}).finally(() => finalizeIf(g));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effMode]);
 
@@ -175,17 +202,30 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
     applyFinal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
+  /** 재생이 끝났거나 끊겨도 최종 상태(막대·눈금·원장 행·금액·히어로)를 보장 — gen은 올리지 않는다(진행 중 다른 재생을 끊지 않음) */
+  const finalizeIf = (g: number) => {
+    if (g !== gen.current) return;
+    anims.current.forEach((a) => a.cancel?.()); anims.current = [];
+    const L = latest.current;
+    setDirect(flowStates(L.d, L.S, 4)); showRowsDirect(true);
+    if (refs.big.current) refs.big.current.textContent = L.heroText;
+    if (refs.pill.current && L.rate !== null) refs.pill.current.textContent = rateText(L.rate);
+    if (refs.netGlow.current) refs.netGlow.current.style.opacity = "0";
+    setSettled(true);
+  };
+  /** 처음부터 다시 재생 — 진행 중인 재생·애니메이션은 먼저 끊고(연속 탭 OK), 끝(또는 실패)에서 최종 상태로 고정 */
   const replay = () => {
     const reduced = prefersReducedMotion();
     const g = ++gen.current;
+    anims.current.forEach((a) => a.cancel?.()); anims.current = [];
     if (reduced) { setDirect(flowStates(d, S, 4)); showRowsDirect(true); setSettled(true); return; }
-    loadMotion().then((m) => Promise.all([playHero(m, d, g, false), playFlow(m, d, rows, 4, g, false)]));
+    loadMotion()
+      .then((m) => Promise.all([playHero(m, d, g, false), playFlow(m, d, rows, 6, g, false)]))
+      .catch(() => {})
+      .finally(() => finalizeIf(g));
   };
-  const replayTo = (stage: FlowStage) => {
-    const reduced = prefersReducedMotion(); const g = ++gen.current;
-    if (reduced) return;
-    loadMotion().then((m) => playFlow(m, d, rows, stage, g, false));
-  };
+  /** 원장 행 탭 = 흐름 다시 보기와 같은 전체 재생(중간에서 멈춰 행이 숨은 채 남지 않게) */
+  const replayTo = () => replay();
   useEffect(() => () => { gen.current++; }, []);
 
   const t = toneOf(d.net);
@@ -220,18 +260,20 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
           <span ref={refs.big} aria-hidden>{heroText}</span>
           <span aria-hidden className="ml-1 font-bold opacity-80" style={{ fontSize: ".5em" }}>원</span>
         </div>
-        <span className="sr-only">{`${kicker} ${heroText}원${rate !== null ? `, ${rateText(rate)}` : ""}`}</span>
+        <span className="sr-only">{`${kicker} ${heroText}원${rate !== null ? `, 넣은 돈 대비 ${rateText(rate)}` : ""}`}</span>
         {rate !== null && (
-          <div data-testid="perf-hero-pill" aria-hidden className={`mt-2 inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-base font-bold leading-none tabular-nums motion-safe:transition-colors motion-safe:duration-500 ${settled ? toneClass(d.net) : "text-muted-foreground"}`} style={tint(12)}>
+          <div data-testid="perf-pill-row" className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div data-testid="perf-hero-pill" aria-hidden className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-base font-bold leading-none tabular-nums motion-safe:transition-colors motion-safe:duration-500 ${settled ? toneClass(d.net) : "text-muted-foreground"}`} style={tint(12)}>
             <i className="text-2xs not-italic leading-none">{d.net > 0 ? "▲" : d.net < 0 ? "▼" : ""}</i>
             <span ref={refs.pill} className="leading-none">{rateText(rate)}</span>
           </div>
+          <span data-testid="perf-pill-denom" className="text-xs leading-none text-muted-foreground whitespace-nowrap">넣은 돈 대비</span>
+          </div>
         )}
-        <p className="mt-3 text-sm text-muted-foreground text-pretty break-keep">{fact}</p>
-        {(effMode === "stock" || merged) && (
-          <p className="mt-1 text-2xs leading-relaxed text-muted-foreground/80 text-pretty break-keep">
-            {merged ? "지금 가진 종목의 산 값 대비 · 판 종목·배당 제외" : "산 값 대비 · 판 종목·배당 제외"}
-            {fxNote && effMode === "stock" && <><br />해외는 환율 변동 포함</>}
+        {/* 모든 자산 탭은 문장 0줄(안내는 ⓘ). 주식(병합 포함)만 정의가 다른 값이라 1줄 유지 */}
+        {(merged || effMode === "stock") && (
+          <p data-testid="perf-fact-excluded" className="mt-3 text-xs leading-relaxed text-muted-foreground text-pretty break-keep">
+            판 종목·배당 제외{fxNote && <> · <span className="whitespace-nowrap">해외는 환율 포함</span></>}
           </p>
         )}
       </div>
@@ -242,22 +284,28 @@ export function PerformanceSummary({ all, stock, merged, fxNote, factAll, factSt
             <div ref={refs.base} className="absolute inset-y-0 text-foreground" style={segStyle("base", init.base)} />
             <div ref={refs.gain} className={`absolute inset-y-0 ${ASSET_THEME.profit}`} style={segStyle("gain", init.gain)} />
             <div ref={refs.loss} className={`absolute inset-y-0 ${ASSET_THEME.loss}`} style={segStyle("loss", init.loss)} />
-            <div ref={refs.int} className="absolute inset-y-0" style={segStyle("int", init.int)} />
           </div>
           <div ref={refs.netGlow} aria-hidden className={`pointer-events-none absolute top-[18px] h-8 rounded-xl opacity-0 ${toneClass(d.net)}`} style={{ boxShadow: "0 0 22px 2px color-mix(in srgb, currentColor 50%, transparent)" }} />
           <div ref={refs.mark} aria-hidden className="absolute top-3.5 h-10 w-0.5 -translate-x-px rounded-sm bg-foreground" style={{ left: `${init.base.width}%`, opacity: 0.55 }} />
           <div ref={refs.markL} aria-hidden className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-2xs text-muted-foreground" style={{ left: `${init.base.width}%` }}>넣은 돈</div>
         </div>
 
-        <div ref={refs.ledger} role="list" className="mt-4 flex flex-col">
+        <div ref={refs.ledger} role="list" className="mt-3 flex flex-col">
           {rows.map((r, i) => {
-            const dot = r.key === "base" ? "bg-foreground/30" : r.key === "int" ? "" : `${r.amount < 0 ? ASSET_THEME.loss : ASSET_THEME.profit} bg-current`;
+            const dot = r.key === "base" ? "bg-foreground/30" : r.key === "net" || r.key === "asset" ? "bg-foreground/60" : r.key === "loan" || r.key === "deposit" ? "bg-foreground/30" : `${r.amount < 0 ? ASSET_THEME.loss : ASSET_THEME.profit} bg-current`;
             return (
-              <button key={`${effMode}-${r.key}`} type="button" role="listitem" data-row data-testid={`perf-ledger-row-${r.key}`} data-value={Math.round(r.amount)} onClick={() => replayTo(r.stage as FlowStage)}
-                className={`grid min-h-10 w-full grid-cols-[12px_1fr_auto] items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-colors hover:bg-foreground/5 ${i > 0 ? "border-t border-border/40" : ""}`}>
-                <span aria-hidden className={`size-2 rounded-full ${dot}`} style={r.key === "int" ? { background: "repeating-linear-gradient(135deg, color-mix(in srgb, var(--foreground) 30%, transparent) 0 2px, transparent 2px 4px)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--foreground) 30%, transparent)" } : undefined} />
-                <span className={`text-sm ${r.total ? "font-bold text-foreground" : "text-muted-foreground"}`}>{r.label}</span>
-                <span className={`text-sm tabular-nums ${r.total ? `font-bold ${toneClass(r.amount)}` : "font-semibold text-foreground"}`}>{r.key === "base" ? `${groupDigits(r.amount)}원` : rowAmount(r.amount)}</span>
+              <button key={`${effMode}-${r.key}`} type="button" role="listitem" data-row data-testid={`perf-ledger-row-${r.key}`} data-value={Math.round(r.amount)} onClick={replayTo}
+                className={`grid min-h-10 w-full grid-cols-[12px_1fr_auto] items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-colors hover:bg-foreground/5 ${i > 0 ? (r.key === "asset" || r.key === "net" ? "border-t border-foreground/20" : "border-t border-border/40") : ""}`}>
+                <span aria-hidden className={`size-2 rounded-full ${dot}`} />
+                <span className={`text-sm whitespace-nowrap ${r.total ? "font-bold text-foreground" : "text-muted-foreground"}`}>{r.label}</span>
+                {(() => {
+                  const text = r.key === "base" ? `${groupDigits(r.amount)}원` : r.key === "net" || r.key === "asset" ? `${r.amount < 0 ? "−" : ""}${groupDigits(r.amount)}원` : rowAmount(r.amount);
+                  const counted = r.key === "net" || (r.total && r.key === "gain"); // 순자산 행(주식 탭은 평가손익 행)만 카운트업
+                  return (
+                    <span {...(counted ? { "data-countup": "", "data-amount": Math.round(r.amount), "data-final": text } : {})}
+                      className={`whitespace-nowrap text-sm tabular-nums ${r.key === "net" ? `font-bold ${ASSET_THEME.importantText}` : r.total ? "font-bold text-foreground" : "font-semibold text-foreground"}`}>{text}</span>
+                  );
+                })()}
               </button>
             );
           })}

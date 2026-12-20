@@ -1,8 +1,11 @@
 // 성적표 모션 시안 v5(5.268 #595) — 화면에 쓰는 순수 계산. 저장·서버 접근 0.
 // 흐름 막대 구간·원장 행·월 결산 추이 축(y축 % 눈금)·단조 3차 곡선·5축 막대 폭.
 
-/** 흐름 막대 입력 — 넣은 돈(cost)·평가손익(profit)·연간 이자(interest)·이자 낸 뒤 남긴 돈(net) */
-export interface FlowInput { cost: number; profit: number; interest: number; net: number }
+/**
+ * 흐름 막대·원장 입력(5.269 B′) — cost = 넣은 돈(D), profit = 평가손익(P), net = 큰 금액(= P)
+ * interest = 1년 이자(추정), afterInterest = P − I(이자 뺀 평가손익), asset = 원장 `= 지금 자산`, loan = `− 대출`, deposit = `− 받은 보증금`(표시값, 0이면 행 없음), netAsset = `= 순자산`(홈과 같은 값)
+ */
+export interface FlowInput { cost: number; profit: number; interest: number; net: number; afterInterest?: number; asset?: number; loan?: number; deposit?: number; netAsset?: number }
 
 /** 두 기준(모든 자산·주식)이 같은 눈금을 쓰도록 — 넣은 돈 100% + 최대 이익률(최소 8%)의 폭 S */
 export function flowScale(ratesPct: readonly number[]): number {
@@ -10,50 +13,46 @@ export function flowScale(ratesPct: readonly number[]): number {
 }
 
 export interface FlowSeg { left: number; width: number; opacity: number }
-export interface FlowStates { base: FlowSeg; gain: FlowSeg; loss: FlowSeg; int: FlowSeg }
-/** 1 넣은 돈 → 2 평가손익 → 3 이자 → 4 이자 낸 뒤 남긴 돈 */
-export type FlowStage = 0 | 1 | 2 | 3 | 4;
+export interface FlowStates { base: FlowSeg; gain: FlowSeg; loss: FlowSeg }
+/** 1 넣은 돈 → 2 평가손익(막대는 여기까지). 3 지금 자산·4 대출·5 받은 보증금·6 순자산은 원장 행만 나타나고 막대는 그대로 */
+export type FlowStage = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 const seg = (left = 0, width = 0, opacity = 1): FlowSeg => ({ left, width, opacity });
 
-/** 단계별 구간 위치·폭(트랙 폭 대비 %) */
+/** 단계별 구간 위치·폭(트랙 폭 대비 %, 음수 폭·트랙 밖 0) */
 export function flowStates(d: FlowInput, S: number, stage: FlowStage): FlowStates {
-  const f = (v: number) => (d.cost > 0 ? Math.max(0, ((v / d.cost) * 100) / S) * 100 : 0);
+  const f = (v: number) => (d.cost > 0 ? Math.min(100, Math.max(0, ((v / d.cost) * 100) / S) * 100) : 0);
   const b = f(d.cost);
-  const profitUp = d.profit > 0;
-  const gain = profitUp ? f(d.profit) : 0;
-  const lossP = d.profit < 0 ? f(-d.profit) : 0;
-  const intUp = profitUp ? f(Math.min(d.interest, d.profit)) : 0;
-  const intDown = d.profit <= 0 ? f(d.interest) : 0;
-  const netGain = d.net > 0 ? f(d.net) : 0;
-  const netLoss = d.net < 0 ? f(-d.net) : 0;
-  const out: FlowStates = { base: seg(0, stage >= 1 ? b : 0), gain: seg(b, 0), loss: seg(b, 0), int: seg(b, 0, 0) };
-  if (stage >= 2 && stage < 4) {
-    if (profitUp) out.gain = seg(b, gain);
-    else out.loss = seg(b - (stage === 3 ? lossP + intDown : lossP), stage === 3 ? lossP + intDown : lossP);
-  }
-  if (stage === 3 && d.interest > 0) {
-    out.int = profitUp ? seg(b + gain - intUp, intUp, 1) : seg(b - lossP - intDown, intDown, 1);
-  }
-  if (stage === 4) {
-    if (d.net > 0) out.gain = seg(b, netGain);
-    else if (d.net < 0) out.loss = seg(b - netLoss, netLoss);
+  const gain = d.profit > 0 ? Math.min(f(d.profit), 100 - b) : 0;
+  const lossP = d.profit < 0 ? Math.min(f(-d.profit), b) : 0;
+  const out: FlowStates = { base: seg(0, stage >= 1 ? b : 0), gain: seg(b, 0), loss: seg(b, 0) };
+  if (stage >= 2) {
+    if (d.profit > 0) out.gain = seg(b, gain);
+    else if (d.profit < 0) out.loss = seg(b - lossP, lossP);
   }
   return out;
 }
 
-export interface LedgerRow { key: "base" | "gain" | "int" | "net"; label: string; amount: number; stage: 1 | 2 | 3 | 4; total?: boolean }
+export interface LedgerRow { key: "base" | "gain" | "asset" | "loan" | "deposit" | "net"; label: string; amount: number; stage: 1 | 2 | 3 | 4 | 5 | 6; total?: boolean }
 
-/** 원장 행 — 모든 자산: 넣은 돈 / ± 평가손익 / − 연간 이자(있을 때) / = 이자 내고 남긴 돈. 주식: 넣은 돈 / 평가손익 */
+/**
+ * 원장 행 — 모든 자산(병합 포함): 넣은 돈 / + 평가손익 / = 지금 자산(소계) / − 대출 / − 받은 보증금 / = 순자산(홈과 같은 값).
+ * 대출·받은 보증금이 둘 다 0이면 소계·두 행 없이 3행. 주식 탭: 넣은 돈 / 평가손익
+ * 표시값은 basis에서 차이 형태로 만들어(반올림 오차 흡수) 1 + 2 = 3, 3 − 4 − 5 = 6이 원 단위로 항상 맞는다.
+ */
 export function ledgerRows(d: FlowInput, mode: "all" | "stock", merged = false): LedgerRow[] {
   const rows: LedgerRow[] = [{ key: "base", label: "넣은 돈", amount: d.cost, stage: 1 }];
   if (mode === "stock" && !merged) {
-    rows.push({ key: "net", label: "평가손익", amount: d.net, stage: 4, total: true });
+    rows.push({ key: "gain", label: "평가손익", amount: d.profit, stage: 2, total: true });
     return rows;
   }
   rows.push({ key: "gain", label: d.profit < 0 ? "− 평가손익" : "+ 평가손익", amount: d.profit, stage: 2 });
-  if (d.interest > 0) rows.push({ key: "int", label: "− 연간 이자", amount: -d.interest, stage: 3 });
-  rows.push({ key: "net", label: merged ? "= 평가손익" : "= 이자 내고 남긴 돈", amount: d.net, stage: 4, total: true });
+  const hasLoan = d.loan !== undefined && d.loan !== 0;
+  const hasDeposit = d.deposit !== undefined && d.deposit !== 0;
+  if ((hasLoan || hasDeposit) && d.asset !== undefined) rows.push({ key: "asset", label: "= 지금 자산", amount: d.asset, stage: 3, total: true });
+  if (hasLoan) rows.push({ key: "loan", label: "− 대출", amount: -(d.loan ?? 0), stage: 4 });
+  if (hasDeposit) rows.push({ key: "deposit", label: "− 받은 보증금", amount: -(d.deposit ?? 0), stage: 5 });
+  if (d.netAsset !== undefined) rows.push({ key: "net", label: "= 순자산", amount: d.netAsset, stage: 6, total: true });
   return rows;
 }
 

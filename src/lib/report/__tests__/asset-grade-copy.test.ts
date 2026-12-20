@@ -126,7 +126,7 @@ describe("금지 단어 0(AC-13)", () => {
     expect(card).not.toMatch(/formatPriceByMode|모든 자산|투입 대비|산 날부터|pctText|weights|computeStockTotals/);
     expect(card.match(/getProfitLossColor\(/g)).toBeNull(); // 손익 금액 줄은 화면 안 결론 카드로 옮겼다
     expect(card).toContain("primaryClassName={ASSET_THEME.text.default}"); // 큰 값 숫자는 본문색, 등급 낱말만 등급 색
-    expect(card).toContain('onClick={() => { if (grow.kind === "due") aimGrowTab(); else resetReportTab(); go("report"); }}'); // 5.268: 점검 차례가 있으면 점검 칸, 그 밖에는 기본 칸(자산 성적표)
+    expect(card).toContain('onClick={() => { resetReportTab(); go("report"); }}'); // 5.269: 점검 차례가 있어도 허브는 항상 기본 칸(자산 성적표)
   });
   it("새 소식 1줄·기능 목록 이름", () => {
     const entry = WHATS_NEW.find((e) => e.id === "20261117-01")!;
