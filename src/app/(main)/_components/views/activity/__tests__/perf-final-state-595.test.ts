@@ -75,3 +75,27 @@ describe("5.269 v3 UI 검수 — 넣은 돈 눈금·라벨 최종 상태, 소계
     expect(src).toContain('r.key === "asset" || r.key === "net" ? "border-t border-foreground/20" : "border-t border-border/40"');
   });
 });
+
+describe("5.269 qa D3·D4 — 행 탭 재생도 끝/끊김에서 최종 상태, 높이, 접힘 A 마이너스", () => {
+  const src = readFileSync(path.resolve(__dirname, "../performance-summary.tsx"), "utf8");
+  it("다시 보기·행 탭은 진행 중 재생을 끊고 시작하며, 끝·실패 어느 쪽이든 finalizeIf로 최종 상태 고정", () => {
+    const fn = src.slice(src.indexOf("const replay = () => {"), src.indexOf("useEffect(() => () => { gen.current++; }"));
+    expect(fn).toContain("const g = ++gen.current");
+    expect(fn).toContain("anims.current.forEach((a) => a.cancel?.())");
+    expect(fn).toContain(".catch(() => {})");
+    expect(fn).toContain(".finally(() => finalizeIf(g))");
+    expect(fn).toContain("const replayTo = () => replay()");
+    expect(src).toContain("onClick={replayTo}");
+    const fin = src.slice(src.indexOf("const finalizeIf"), src.indexOf("/** 처음부터 다시 재생"));
+    for (const t of ["if (g !== gen.current) return", "setDirect(flowStates(L.d, L.S, 4))", "showRowsDirect(true)", "refs.big.current.textContent = L.heroText", "setSettled(true)"]) expect(fin).toContain(t);
+  });
+  it("reduced-motion 탭도 최종 상태를 즉시 대입", () => {
+    const fn = src.slice(src.indexOf("const replay = () => {"), src.indexOf("const replayTo"));
+    expect(fn).toMatch(/if \(reduced\) \{ setDirect\(flowStates\(d, S, 4\)\); showRowsDirect\(true\); setSettled\(true\); return; \}/);
+  });
+  it("원장 위 간격 mt-3(D4 높이), 접힘 A 음수 금액은 − 글자(still 전용)", () => {
+    expect(src).toContain('ref={refs.ledger} role="list" className="mt-3 flex flex-col"');
+    const ch = readFileSync(path.resolve(__dirname, "../change-hero.tsx"), "utf8");
+    expect(ch).toContain('animate ? signed(row.amount) : signed(row.amount).replace(/^-/, "−")');
+  });
+});

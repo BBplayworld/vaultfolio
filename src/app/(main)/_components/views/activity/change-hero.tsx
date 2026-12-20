@@ -547,7 +547,7 @@ function CauseBarLine({ row, max, groupEstimated, estimatedLabel, i, animate = t
       <span aria-hidden className={`block h-1.5 overflow-hidden rounded-full bg-foreground/8 ${tone}`}>
         <span className="block h-full rounded-full bg-current opacity-85" style={{ width: `${width}%` }} />
       </span>
-      <span className={`whitespace-nowrap text-right text-sm font-bold tabular-nums ${tone}`}>{signed(row.amount)}</span>
+      <span className={`whitespace-nowrap text-right text-sm font-bold tabular-nums ${tone}`}>{animate ? signed(row.amount) : signed(row.amount).replace(/^-/, "−")}</span>
       <span aria-hidden />
     </div>
   );

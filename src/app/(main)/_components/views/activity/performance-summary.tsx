@@ -187,17 +187,30 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
     applyFinal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
+  /** 재생이 끝났거나 끊겨도 최종 상태(막대·눈금·원장 행·금액·히어로)를 보장 — gen은 올리지 않는다(진행 중 다른 재생을 끊지 않음) */
+  const finalizeIf = (g: number) => {
+    if (g !== gen.current) return;
+    anims.current.forEach((a) => a.cancel?.()); anims.current = [];
+    const L = latest.current;
+    setDirect(flowStates(L.d, L.S, 4)); showRowsDirect(true);
+    if (refs.big.current) refs.big.current.textContent = L.heroText;
+    if (refs.pill.current && L.rate !== null) refs.pill.current.textContent = rateText(L.rate);
+    if (refs.netGlow.current) refs.netGlow.current.style.opacity = "0";
+    setSettled(true);
+  };
+  /** 처음부터 다시 재생 — 진행 중인 재생·애니메이션은 먼저 끊고(연속 탭 OK), 끝(또는 실패)에서 최종 상태로 고정 */
   const replay = () => {
     const reduced = prefersReducedMotion();
     const g = ++gen.current;
+    anims.current.forEach((a) => a.cancel?.()); anims.current = [];
     if (reduced) { setDirect(flowStates(d, S, 4)); showRowsDirect(true); setSettled(true); return; }
-    loadMotion().then((m) => Promise.all([playHero(m, d, g, false), playFlow(m, d, rows, 6, g, false)]));
+    loadMotion()
+      .then((m) => Promise.all([playHero(m, d, g, false), playFlow(m, d, rows, 6, g, false)]))
+      .catch(() => {})
+      .finally(() => finalizeIf(g));
   };
-  const replayTo = (stage: FlowStage) => {
-    const reduced = prefersReducedMotion(); const g = ++gen.current;
-    if (reduced) return;
-    loadMotion().then((m) => playFlow(m, d, rows, stage, g, false));
-  };
+  /** 원장 행 탭 = 흐름 다시 보기와 같은 전체 재생(중간에서 멈춰 행이 숨은 채 남지 않게) */
+  const replayTo = () => replay();
   useEffect(() => () => { gen.current++; }, []);
 
   const t = toneOf(d.net);
@@ -262,11 +275,11 @@ export function PerformanceSummary({ all, stock, merged, fxNote }: Props) {
           <div ref={refs.markL} aria-hidden className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-2xs text-muted-foreground" style={{ left: `${init.base.width}%` }}>넣은 돈</div>
         </div>
 
-        <div ref={refs.ledger} role="list" className="mt-4 flex flex-col">
+        <div ref={refs.ledger} role="list" className="mt-3 flex flex-col">
           {rows.map((r, i) => {
             const dot = r.key === "base" ? "bg-foreground/30" : r.key === "net" || r.key === "asset" ? "bg-foreground/60" : r.key === "loan" || r.key === "deposit" ? "bg-foreground/30" : `${r.amount < 0 ? ASSET_THEME.loss : ASSET_THEME.profit} bg-current`;
             return (
-              <button key={`${effMode}-${r.key}`} type="button" role="listitem" data-row data-testid={`perf-ledger-row-${r.key}`} data-value={Math.round(r.amount)} onClick={() => replayTo(r.stage as FlowStage)}
+              <button key={`${effMode}-${r.key}`} type="button" role="listitem" data-row data-testid={`perf-ledger-row-${r.key}`} data-value={Math.round(r.amount)} onClick={replayTo}
                 className={`grid min-h-10 w-full grid-cols-[12px_1fr_auto] items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-colors hover:bg-foreground/5 ${i > 0 ? (r.key === "asset" || r.key === "net" ? "border-t border-foreground/20" : "border-t border-border/40") : ""}`}>
                 <span aria-hidden className={`size-2 rounded-full ${dot}`} />
                 <span className={`text-sm whitespace-nowrap ${r.total ? "font-bold text-foreground" : "text-muted-foreground"}`}>{r.label}</span>
