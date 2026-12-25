@@ -51,7 +51,7 @@ function Bar({ side, items, delay }: { side: "start" | "end"; items: MonthCompos
             key={it.key}
             data-testid={`composition-seg-${side}-${it.key}`}
             data-ratio={ratio}
-            className={`flex items-center justify-center overflow-hidden whitespace-nowrap text-xs font-semibold tabular-nums motion-safe:transition-[width] motion-safe:duration-300 ${idx > 0 ? "shadow-[-2px_0_0_0_var(--card)]" : ""}`}
+            className={`flex items-center justify-center overflow-hidden whitespace-nowrap text-xs font-semibold tabular-nums motion-safe:duration-300 ${idx > 0 ? "shadow-[-2px_0_0_0_var(--card)]" : ""}`}
             style={{ width: `${width}%`, backgroundColor: color, color: pickOnColor(color) }}
           >
             {width >= 11 ? `${pct}%` : null}

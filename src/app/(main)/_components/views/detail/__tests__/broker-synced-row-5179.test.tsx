@@ -111,11 +111,11 @@ describe("BrokerRow 메타 줄(dot-wrap)", () => {
 });
 
 describe("코인 거래소별 행 DOM 불변", () => {
-  // 5.238 #517: 누름 클래스(active:scale→tap tap-row) 교체로 길이·해시 갱신(렌더 구조 불변). 5.192 R3: 손익 토큰 라이트 rose/blue-600→700만 바뀐 마크업의 해시(600으로 되돌리면 main 21bd696 해시 b5188dca…와 같음을 확인)
+  // 5.271 #603: 펼침 길이 상수(foldMotion) 교체로 길이·해시 갱신(렌더 구조 불변). 5.238 #517: 누름 클래스(active:scale→tap tap-row) 교체로 길이·해시 갱신(렌더 구조 불변). 5.192 R3: 손익 토큰 라이트 rose/blue-600→700만 바뀐 마크업의 해시(600으로 되돌리면 main 21bd696 해시 b5188dca…와 같음을 확인)
   it("ExchangeTotalsBlock 정적 마크업 sha256 = main 21bd696과 같다(손익 토큰 5.192 값)", () => {
     const html = renderToStaticMarkup(<ExchangeTotalsBlock crypto={FIXTURE} />);
-    expect(html).toHaveLength(10129);
-    expect(createHash("sha256").update(html).digest("hex")).toBe("6dc38271c0d814bf92152ea53522b435297e5905467b6f07598ec0c52eb7a2b9");
+    expect(html).toHaveLength(10167);
+    expect(createHash("sha256").update(html).digest("hex")).toBe("673c43ab30bd612ea2c66f8b655324dd4915959aa333de7bb119c6189dc008eb");
   });
 });
 

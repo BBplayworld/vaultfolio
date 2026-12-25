@@ -1,5 +1,6 @@
 "use client";
 
+import { foldMotion } from "@/lib/fold-motion";
 // 상세·암호화폐 '거래소별' 접기 블록(#325, 5.163) — 읽기 전용(맞추기 버튼 없음). 열림 상태는 useState만(저장 키 0).
 // 행은 주식 증권사별(5.160)의 BrokerRow를 그대로 쓴다. 값은 computeExchangeTotals(헤더와 같은 모집단·같은 표시값).
 import { useId, useMemo, useState } from "react";
@@ -52,7 +53,7 @@ export function ExchangeTotalsBlock({ crypto }: { crypto: Crypto[] }) {
         data-testid="exchange-totals-panel"
         data-state={open ? "open" : "closed"}
         {...(open ? {} : { inert: true, "aria-hidden": true })}
-        className={`grid ease-out motion-safe:transition-[grid-template-rows,opacity,visibility] motion-safe:duration-300 ${open ? "grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}
+        className={`grid motion-safe:transition-[grid-template-rows,opacity,visibility] ${foldMotion(open)} ${open ? "grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}
       >
         <div className="min-h-0 overflow-hidden">
           <div className="divide-y divide-border px-4 pb-2 dark:divide-border/30">

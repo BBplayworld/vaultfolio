@@ -54,7 +54,7 @@ export function ShareBarLegend({ items, total, max = 4, scope }: ShareBarLegendP
               key={it.id}
               data-testid="share-bar-seg"
               data-pct={pct}
-              className="overflow-hidden motion-safe:transition-[width]"
+              className="overflow-hidden"
               style={{ width: `${widths[idx]}%`, backgroundColor: it.color }}
               title={`${it.name}: ${pct}%`}
             />
@@ -65,7 +65,7 @@ export function ShareBarLegend({ items, total, max = 4, scope }: ShareBarLegendP
             key="__rest"
             data-testid="share-bar-seg"
             data-pct={restPct}
-            className="overflow-hidden motion-safe:transition-[width]"
+            className="overflow-hidden"
             style={{ width: `${widths[shown.length]}%`, backgroundColor: SHARE_BAR_REST_COLOR }}
             title={`그 외 ${rest.length}개: ${restPct}%`}
           />

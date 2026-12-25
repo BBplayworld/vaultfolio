@@ -81,7 +81,7 @@ function RealEstateCard({ item, profit, profitRate, pct, color, typeLabel, linke
           </CollapsibleTrigger>
         </div>
         <div className="h-0.5 w-full bg-muted dark:mx-4 dark:mb-3 dark:w-auto dark:rounded-full dark:overflow-hidden">
-          <div className="h-full motion-safe:transition-[width]" style={{ width: `${pct}%`, backgroundColor: color }} />
+          <div className="h-full" style={{ width: `${pct}%`, backgroundColor: color }} />
         </div>
         {!open && <div className="h-1.5 bg-muted/20 dark:hidden" />}
         <CollapsibleContent>
@@ -316,6 +316,7 @@ export function RealEstateTab() {
         <DetailSummaryHeader
           label="총 부동산 평가금액"
           value={displayValue}
+          countUp={{ id: `detail:realEstate:${activeCategory}`, snapshotKey: activeCategory === "all" ? "realEstate" : undefined }}
           valueClass={ASSET_THEME.text.default}
           inline={<ProfitMetric label="평가손익" profit={displayProfit} cost={displayCost} decimals={1} />}
         />

@@ -1,5 +1,6 @@
 "use client";
 
+import { foldMotion } from "@/lib/fold-motion";
 import { MARKET_COMPARE_ENABLED } from "@/config/market-compare";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,6 +32,8 @@ import type { ReactNode } from "react";
 import { displayShareWidths, MIN_DONUT_PCT } from "@/lib/report/min-share";
 import { hasHeldItems, hasReplacedSince } from "@/lib/asset/asset-storage";
 import { pickTopCause, weekTrendDisplay, weekTrendTitle } from "@/lib/report/home-today";
+import { CountUp } from "@/components/ui/count-up";
+import { useHomeNetPin, HOME_NET_KEY } from "@/hooks/use-home-net-pin";
 import { formatHeroDelta, formatHeroPct, heroCauseTexts, heroPct } from "@/lib/report/hero-cause-display";
 import { marketLineState, type MarketLineState } from "@/lib/finance/market-compare";
 import { CauseMarketSegment, MarketLine, causeMarketText, useMarketEntryValue, type MarketEntryValue } from "../activity/market-entry-line";
@@ -62,7 +65,7 @@ export function SectionBar({ items, total }: { items: { key: string; label: stri
         {items.map(({ key, label, value, color }, idx) => {
           const pct = (value / total) * 100;
           return (
-            <div key={key} className="flex items-center justify-center overflow-hidden transition-[width]" style={{ width: `${displayShareWidths(items.map((b) => b.value), { total })[idx]}%`, backgroundColor: color }} title={`${label}: ${pct.toFixed(1)}%`}>
+            <div key={key} className="flex items-center justify-center overflow-hidden" style={{ width: `${displayShareWidths(items.map((b) => b.value), { total })[idx]}%`, backgroundColor: color }} title={`${label}: ${pct.toFixed(1)}%`}>
               {/* 바 내부 % 텍스트 제거 — 밝은 배경 위 흰글씨 저대비 방지. %는 아래 범례에서 크게 표기 */}
             </div>
           );
@@ -287,7 +290,7 @@ function MyStockLine({ value, underFold }: { value: MyStockLineValue; underFold:
       data-screenshot-hide
       inert={!on}
       aria-hidden={on ? undefined : true}
-      className={`-mx-4 grid motion-safe:transition-[grid-template-rows,opacity,margin] motion-safe:duration-200 ease-out ${shown ? `${underFold ? "mt-0" : "mt-2.5"} -mb-4 grid-rows-[1fr] opacity-100` : "mt-0 mb-0 grid-rows-[0fr] opacity-0"}`}
+      className={`-mx-4 grid motion-safe:transition-[grid-template-rows,opacity,margin] ${foldMotion(shown)} ${shown ? `${underFold ? "mt-0" : "mt-2.5"} -mb-4 grid-rows-[1fr] opacity-100` : "mt-0 mb-0 grid-rows-[0fr] opacity-0"}`}
     >
       <div className="min-h-0 overflow-hidden">
         <button
@@ -299,9 +302,9 @@ function MyStockLine({ value, underFold }: { value: MyStockLineValue; underFold:
         >
           {on ? (
             <>
-              <span className="min-w-0 truncate text-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">{pick.name}</span>
-              <span className="shrink-0 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">{pick.label}</span>
-              <span data-testid="home-my-stock-rate" data-sign={pick.sign} className={`shrink-0 font-semibold tabular-nums motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200 ${getProfitLossColor(pick.sign === "up" ? 1 : -1)}`}>{pick.rateText}</span>
+              <span className="min-w-0 truncate text-foreground">{pick.name}</span>
+              <span className="shrink-0">{pick.label}</span>
+              <span data-testid="home-my-stock-rate" data-sign={pick.sign} className={`shrink-0 font-semibold tabular-nums ${getProfitLossColor(pick.sign === "up" ? 1 : -1)}`}>{pick.rateText}</span>
               {/* 꼬리 칸 — 남은 폭에 `외 N종목`이 안 들어가면 둘째 줄로 넘겨 잘라 쉐브론만 남긴다(꼬리 먼저 숨김 → 그다음 이름 말줄임, JS 측정 0) */}
               <span className="-ml-1 flex h-5 min-w-4 flex-1 flex-row-reverse flex-wrap content-start justify-end overflow-hidden">
                 <ChevronRight aria-hidden className="my-0.5 size-4 shrink-0" />
@@ -390,6 +393,8 @@ export function NetAssetSummaryBox({
   myStock,
   priceAsOf,
   staggerIn,
+  countUpNet,
+  countUpArmed,
   composeSlot,
   nudgeSlot,
   showLegend = false,
@@ -424,12 +429,29 @@ export function NetAssetSummaryBox({
   priceAsOf?: PriceAsOfLineValue | null;
   /** 홈 첫 진입 stagger(#517) — 분포 블록(세그먼트·도넛·범례)만 순차 진입, 히어로는 즉시. 웰컴·인증카드는 넘기지 않아 diff 0 */
   staggerIn?: boolean;
+  /** 순자산 카운트업(5.271 #603) — 홈 첫 진입 1회만 true. 시작값 = 변동 줄과 같은 기준(netAsset − deltaNet). 웰컴·인증카드는 넘기지 않아 diff 0 */
+  countUpNet?: boolean;
+  /** 시세 갱신 사슬 완료(`priceSyncSettled`) — true가 되는 때가 마운트 뒤 1.5s 안이면 굴리고, 넘기면 최종값만 */
+  countUpArmed?: boolean;
 }) {
   // Hero·총액은 전액 표기(formatPriceByMode) — 도넛 라벨·범례·막대는 폭 제약상 축약 유지
   const hasRightSide = totalAsset !== undefined && totalLiability !== undefined;
   // 보류 중(#534 M2)·구간 안에 복원/불러오기로 통째로 바꿈(#542): 순자산만 남기고 증감·원인 줄 숨김(C220)
-  const change = hasHeldItems() || changeProp?.replaced ? null : changeProp;
+  // 홈 첫 진입 순자산 고정(5.271 #603 H1~H9): 시세 확정 전까지 Hero 순자산·변동 줄·도넛 중앙만 저장값 유지, 확정 순간 1회 굴림
+  const heroRef = useRef<HTMLDivElement>(null);
+  const pinOn = !!countUpNet && !screenshotMode;
+  const pin = useHomeNetPin({ enabled: pinOn, settled: !!countUpArmed, netAsset, change: changeProp, activeTab, heroRef });
+  const changeSrc = pin.phase === "pinned" || pin.phase === "roll" ? pin.pinnedChange : changeProp;
+  const change = hasHeldItems() || changeSrc?.replaced ? null : changeSrc;
   const [causeOpen, setCauseOpen] = useState(false);
+  // 순자산 굴림 중에는 변동 줄을 숨겼다가(레이아웃 유지) 끝나면 180ms로 따라 나타낸다(5.271 #603). 굴림이 없으면 처음부터 보인다
+  const [counting, setCounting] = useState(false);
+  const sawCount = useRef(false);
+  const onCounting = (p: boolean) => {
+    setCounting(p);
+    if (p) sawCount.current = true;
+    else if (sawCount.current) { sawCount.current = false; pin.onRollEnd(); }
+  };
   const hasCause = !!change && !change.negligible && (!!change.sentence || change.estimated);
   // 가장 큰 원인 1줄(4.90 B) — 원인이 있으면 쉐브론 대신 이 줄이 펼침 입구. 원인 0개(예측만)는 현행 쉐브론 유지
   const top = hasCause && change ? pickTopCause(change.causes) : null;
@@ -458,7 +480,7 @@ export function NetAssetSummaryBox({
 
   return (
     <div className="space-y-4">
-      <div className={`relative flex flex-col rounded-lg ${ASSET_THEME.primary.bgLight} px-4 py-4`}>
+      <div ref={heroRef} className={`relative flex flex-col rounded-lg ${ASSET_THEME.primary.bgLight} px-4 py-4`}>
         {/* 상단 좌측 2px 단색 막대(다크 한정, 장식) — 파랑 60·하늘 25·노랑 15. 금액 줄과 분리된 면, 빨강 없음 */}
         <div data-testid="hero-accent-bar" aria-hidden="true" className="pointer-events-none absolute top-0 left-4 hidden h-0.5 w-10 overflow-hidden rounded-full dark:flex">
           <span className="h-full w-[60%] bg-[var(--accent-blue)]" />
@@ -490,7 +512,7 @@ export function NetAssetSummaryBox({
           <div className="mt-1">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <p className={`text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight ${ASSET_THEME.importantText}`}>
-                {formatPriceByMode(netAsset)}
+                <CountUp value={pin.phase === "pinned" ? pin.pinnedNet : netAsset} from={pin.phase === "roll" ? pin.pinnedNet : null} enabled={pinOn} armed={pin.phase === "roll"} onPlaying={onCounting} playKey={HOME_NET_KEY} format={formatPriceByMode} />
               </p>
               {change && change.negligible && (
                 // 만원 미만 변동은 원 단위 금액·"+0만원" 원인이 깨져 보여, 정합되게 "변동 없음"으로 대체
@@ -498,7 +520,7 @@ export function NetAssetSummaryBox({
               )}
               {change && !change.negligible && (
                 // 금액·%는 각각 한 덩어리(금액·단위 분리 방지), 좁은 폭에선 flex-wrap으로 %·라벨이 다음 행(#4.36)
-                <span className={`inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums ${getProfitLossColor(change.deltaNet)}`}>
+                <span className={`inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums ${getProfitLossColor(change.deltaNet)}${countUpNet && !screenshotMode ? ` motion-safe:transition-opacity motion-safe:duration-[180ms] ${counting ? "opacity-0" : "opacity-100"}` : ""}`}>
                   <span className="whitespace-nowrap">{formatHeroDelta(change.deltaNet)}</span>
                   {change.pct !== null && <span className="text-sm font-bold ml-1 whitespace-nowrap">({formatHeroPct(change.pct)})</span>}
                   {/* 라벨·쉐브론은 한 덩어리 — 쉐브론만 다음 줄에 떨어지지 않게(#4.36 ui-review R1) */}
@@ -516,7 +538,7 @@ export function NetAssetSummaryBox({
                       aria-label="변동 원인 보기"
                       className="tap tap-icon ml-1 -my-2 p-2 text-muted-foreground hover:text-foreground"
                     >
-                      <ChevronDown className={`size-3.5 transition-transform duration-200 ${causeOpen ? "rotate-180" : ""}`} />
+                      <ChevronDown className={`size-3.5 tap-chev ${causeOpen ? "rotate-180" : ""}`} />
                     </button>
                   )}
                   </span>
@@ -547,7 +569,7 @@ export function NetAssetSummaryBox({
                   // 히트 40px(py-2.5)는 음수 마진으로 레이아웃 높이 20px 유지, 접힘 상태에서는 마진도 함께 전환(변동 줄과 간격 8px). 좌우 히트 확장(after:-inset-x-4)을 위해 x축은 클리핑하지 않는다
                   <div
                     inert={open}
-                    className={`grid motion-safe:transition-[grid-template-rows,opacity,margin] motion-safe:duration-200 ease-out ${open ? "grid-rows-[0fr] opacity-0" : "-mt-2.5 -mb-2.5 grid-rows-[1fr] opacity-100"}`}
+                    className={`grid motion-safe:transition-[grid-template-rows,opacity,margin] ${foldMotion(!open)} ${open ? "grid-rows-[0fr] opacity-0" : "-mt-2.5 -mb-2.5 grid-rows-[1fr] opacity-100"}`}
                   >
                     <div className="min-h-0 overflow-y-clip">
                       <button
@@ -580,7 +602,7 @@ export function NetAssetSummaryBox({
                   aria-label="변동 원인"
                   tabIndex={-1}
                   inert={!open}
-                  className={`grid outline-none motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 ease-out ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+                  className={`grid outline-none motion-safe:transition-[grid-template-rows,opacity] ${foldMotion(open)} ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
                 >
                   <div className="min-h-0 overflow-hidden">
                     <div className="space-y-1 pt-1">
@@ -651,7 +673,7 @@ export function NetAssetSummaryBox({
 
       <AssetDonutChart
         items={treemapData}
-        netAsset={netAsset}
+        netAsset={pin.phase === "pinned" || counting ? pin.pinnedNet : netAsset}
         activeTab={activeTab}
         onSegmentClick={onSegmentClick}
         screenshotMode={screenshotMode}
@@ -974,7 +996,7 @@ export function Dashboard() {
   useEffect(() => { homeEntered = true; }, []);
   const [activeDetailTab, setActiveDetailTab] = useState("");
   const [nickname] = useNickname();
-  const { assetData, getAssetSummary } = useAssetData();
+  const { assetData, getAssetSummary, priceSyncSettled } = useAssetData();
   const { navigate } = useAssetNavigation();
   const summary = getAssetSummary();
   // Hero 통합 등락 — 지난 접속일 종가 → 실시간 현재 (원인분해 포함)
@@ -1071,6 +1093,8 @@ export function Dashboard() {
                   myStock={myStock}
                   priceAsOf={priceAsOf}
                   staggerIn={staggerPlay}
+                  countUpNet={staggerPlay}
+                  countUpArmed={priceSyncSettled}
                 />
 
                 {/* col-2: 세부 분포 탭 콘텐츠 */}

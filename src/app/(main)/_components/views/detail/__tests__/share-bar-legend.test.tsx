@@ -77,10 +77,10 @@ describe("ShareBarLegend 글자·색·클래스 규약", () => {
     expect(legendOf(html)).toMatch(/^data-testid="share-legend" data-scope="crypto" class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 max-\[360px\]:gap-x-2 gap-y-2 px-2"/);
     expect(html).toContain('<span class="text-sm text-foreground truncate min-w-0" title="항목1">항목1</span>');
   });
-  it("바에 transition-all 0, 폭 전환은 motion-safe:transition-[width]", () => {
+  it("바에 transition-all 0, 폭 전환 0(5.271 #603 제거)", () => {
     const html = render(mk([5, 4, 3, 2, 1]));
     expect(barOf(html)).not.toContain("transition-all");
-    expect(count(barOf(html), /motion-safe:transition-\[width\]/g)).toBe(4);
+    expect(count(barOf(html), /transition-\[width\]/g)).toBe(0);
   });
   it("assignColors 순위색 — 같은 값 계좌 여러 개도 색이 겹치지 않는다(최대 항목 = MAIN_PALETTE[0])", () => {
     const html = render(mk([2_000_000, 2_000_000, 4_000_000, 2_000_000]));

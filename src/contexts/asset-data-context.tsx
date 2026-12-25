@@ -275,6 +275,8 @@ interface AssetDataContextType {
   isDataLoaded: boolean;
   isSharePending: boolean;
   snapshotVersion: number;
+  /** 이번 세션 첫 시세 갱신 사슬(환율→주식→코인→스냅샷)이 끝났는가(5.271 #603) — 홈 순자산 카운트업 시작 신호. 사슬이 없으면 false 유지 */
+  priceSyncSettled: boolean;
   exchangeRates: { USD: number; JPY: number };
   exchangeRateDate: string;
   updateExchangeRate: (currency: "USD" | "JPY", rate: number, date?: string) => void;
@@ -555,6 +557,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
 
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [snapshotVersion, setSnapshotVersion] = useState(0);
+  const [priceSyncSettled, setPriceSyncSettled] = useState(false);
   // 지난 접속(마지막 스냅샷 저장일) — 마운트 시 1회 캡처 후 세션 내 고정
   // (saveSnapshots가 오늘 날짜를 덮어써도 이 값은 유지)
   const [previousVisitDate, setPreviousVisitDate] = useState<string | null>(null);
@@ -1066,10 +1069,11 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     lastSnapshotRef.current = null; // 열기·pull·복원 직후엔 오늘 행 재계산 금지 — 아래 saveSnapshots 성공 때 다시 켠다
     initAssetData(data);
     setIsDataLoaded(true);
-    if (!hasAssets) return;
+    // 시세 사슬이 돌지 않는 종료(자산 없음·게이트/앱 잠금 차단)도 '완료'로 알린다(5.271 #603 H3 — 신호 없음 해소)
+    if (!hasAssets) { setPriceSyncSettled(true); return; }
     // 전체화면 게이트(인앱 게이트·앱 잠금) 활성 시 오늘자 환율·시세·스냅샷 자동 동기화 차단
     // (데이터 로드는 위에서 완료). 호출처 7곳을 개별 방어하는 것보다 여기 한 곳이 안전하다.
-    if (isBackgroundWorkBlocked()) return;
+    if (isBackgroundWorkBlocked()) { setPriceSyncSettled(true); return; }
     priceChainBusyRef.current++;
     try {
       await new Promise<void>(r => setTimeout(r, INITIAL_SYNC_DELAY_MS));
@@ -1106,6 +1110,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       }
     } finally {
       priceChainBusyRef.current--;
+      if (priceChainBusyRef.current === 0) setPriceSyncSettled(true);
     }
   }, [initAssetData, syncTodayExchangeRate, syncTodayStockPrices, syncTodayCryptoPrices, saveSnapshots]);
 
@@ -1126,6 +1131,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
           await saveSnapshots(finalData, exchangeRatesRef.current);
         } finally {
           priceChainBusyRef.current--;
+          if (priceChainBusyRef.current === 0) setPriceSyncSettled(true);
         }
       };
       void doSync();
@@ -2204,6 +2210,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
         isDataLoaded,
         isSharePending,
         snapshotVersion,
+        priceSyncSettled,
         dataResetVersion,
         exchangeRates,
         exchangeRateDate,
