@@ -33,7 +33,6 @@ import { displayShareWidths, MIN_DONUT_PCT } from "@/lib/report/min-share";
 import { hasHeldItems, hasReplacedSince } from "@/lib/asset/asset-storage";
 import { pickTopCause, weekTrendDisplay, weekTrendTitle } from "@/lib/report/home-today";
 import { CountUp } from "@/components/ui/count-up";
-import { useHomeNetPin, HOME_NET_KEY } from "@/hooks/use-home-net-pin";
 import { formatHeroDelta, formatHeroPct, heroCauseTexts, heroPct } from "@/lib/report/hero-cause-display";
 import { marketLineState, type MarketLineState } from "@/lib/finance/market-compare";
 import { CauseMarketSegment, MarketLine, causeMarketText, useMarketEntryValue, type MarketEntryValue } from "../activity/market-entry-line";
@@ -394,7 +393,7 @@ export function NetAssetSummaryBox({
   priceAsOf,
   staggerIn,
   countUpNet,
-  countUpArmed,
+  countUpSeq,
   composeSlot,
   nudgeSlot,
   showLegend = false,
@@ -431,27 +430,38 @@ export function NetAssetSummaryBox({
   staggerIn?: boolean;
   /** 순자산 카운트업(5.271 #603) — 홈 첫 진입 1회만 true. 시작값 = 변동 줄과 같은 기준(netAsset − deltaNet). 웰컴·인증카드는 넘기지 않아 diff 0 */
   countUpNet?: boolean;
-  /** 시세 갱신 사슬 완료(`priceSyncSettled`) — true가 되는 때가 마운트 뒤 1.5s 안이면 굴리고, 넘기면 최종값만 */
-  countUpArmed?: boolean;
+  /** 시세 사슬 완료 횟수(`priceSyncSeq`) — 증가할 때마다 대기 중인 굴림을 즉시 flush(5.272 #607 R2) */
+  countUpSeq?: number;
 }) {
   // Hero·총액은 전액 표기(formatPriceByMode) — 도넛 라벨·범례·막대는 폭 제약상 축약 유지
   const hasRightSide = totalAsset !== undefined && totalLiability !== undefined;
   // 보류 중(#534 M2)·구간 안에 복원/불러오기로 통째로 바꿈(#542): 순자산만 남기고 증감·원인 줄 숨김(C220)
-  // 홈 첫 진입 순자산 고정(5.271 #603 H1~H9): 시세 확정 전까지 Hero 순자산·변동 줄·도넛 중앙만 저장값 유지, 확정 순간 1회 굴림
+  // 홈 순자산 굴림(5.272 #607 R1~R10): 마운트는 저장값 정적, 값이 바뀌면 대기 → flush(사슬 완료 | 1.2s 무변화 | 4s) 때 현재 표시값→최신값 1회.
+  // 변동 줄·도넛 중앙은 굴림이 끝나는 시점에 함께 확정(대기·굴림 중에는 직전 확정 기준 유지 — 3값 같은 기준)
   const heroRef = useRef<HTMLDivElement>(null);
-  const pinOn = !!countUpNet && !screenshotMode;
-  const pin = useHomeNetPin({ enabled: pinOn, settled: !!countUpArmed, netAsset, change: changeProp, activeTab, heroRef });
-  const changeSrc = pin.phase === "pinned" || pin.phase === "roll" ? pin.pinnedChange : changeProp;
+  const rollOn = !!countUpNet && !screenshotMode;
+  const [offscreen, setOffscreen] = useState(false);
+  useEffect(() => {
+    if (!rollOn || typeof IntersectionObserver === "undefined" || !heroRef.current) return;
+    const io = new IntersectionObserver((es) => { for (const e of es) setOffscreen(!e.isIntersecting); });
+    io.observe(heroRef.current);
+    return () => io.disconnect();
+  }, [rollOn]);
+  const [committed, setCommitted] = useState({ net: netAsset, change: changeProp });
+  const latestChange = useRef(changeProp);
+  latestChange.current = changeProp;
+  const flushChange = useRef(changeProp);
+  const [rolling, setRolling] = useState(false);
+  const onFlush = () => { flushChange.current = latestChange.current; };
+  const onCommit = (net: number, how: "rolled" | "instant" | "same") => setCommitted({ net, change: how === "rolled" ? flushChange.current : latestChange.current });
+  // 값은 같고 변동 문구만 바뀐 경우(대기·굴림 없음) 보조 값을 따라 맞춘다
+  useEffect(() => {
+    if (rollOn && !rolling && Math.round(committed.net) === Math.round(netAsset) && committed.change !== changeProp) setCommitted({ net: committed.net, change: changeProp });
+  }, [rollOn, rolling, committed, netAsset, changeProp]);
+  const changeSrc = rollOn ? committed.change : changeProp;
   const change = hasHeldItems() || changeSrc?.replaced ? null : changeSrc;
   const [causeOpen, setCauseOpen] = useState(false);
   // 순자산 굴림 중에는 변동 줄을 숨겼다가(레이아웃 유지) 끝나면 180ms로 따라 나타낸다(5.271 #603). 굴림이 없으면 처음부터 보인다
-  const [counting, setCounting] = useState(false);
-  const sawCount = useRef(false);
-  const onCounting = (p: boolean) => {
-    setCounting(p);
-    if (p) sawCount.current = true;
-    else if (sawCount.current) { sawCount.current = false; pin.onRollEnd(); }
-  };
   const hasCause = !!change && !change.negligible && (!!change.sentence || change.estimated);
   // 가장 큰 원인 1줄(4.90 B) — 원인이 있으면 쉐브론 대신 이 줄이 펼침 입구. 원인 0개(예측만)는 현행 쉐브론 유지
   const top = hasCause && change ? pickTopCause(change.causes) : null;
@@ -512,7 +522,7 @@ export function NetAssetSummaryBox({
           <div className="mt-1">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <p className={`text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight ${ASSET_THEME.importantText}`}>
-                <CountUp value={pin.phase === "pinned" ? pin.pinnedNet : netAsset} from={pin.phase === "roll" ? pin.pinnedNet : null} enabled={pinOn} armed={pin.phase === "roll"} onPlaying={onCounting} playKey={HOME_NET_KEY} format={formatPriceByMode} />
+                <CountUp value={netAsset} enabled={rollOn} instant={offscreen} defKey={activeTab} flushSeq={countUpSeq} onRolling={setRolling} onFlush={onFlush} onCommit={onCommit} playKey="home:net" format={formatPriceByMode} />
               </p>
               {change && change.negligible && (
                 // 만원 미만 변동은 원 단위 금액·"+0만원" 원인이 깨져 보여, 정합되게 "변동 없음"으로 대체
@@ -520,7 +530,7 @@ export function NetAssetSummaryBox({
               )}
               {change && !change.negligible && (
                 // 금액·%는 각각 한 덩어리(금액·단위 분리 방지), 좁은 폭에선 flex-wrap으로 %·라벨이 다음 행(#4.36)
-                <span className={`inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums ${getProfitLossColor(change.deltaNet)}${countUpNet && !screenshotMode ? ` motion-safe:transition-opacity motion-safe:duration-[180ms] ${counting ? "opacity-0" : "opacity-100"}` : ""}`}>
+                <span className={`inline-flex flex-wrap gap-y-0.5 items-center text-base font-bold tabular-nums ${getProfitLossColor(change.deltaNet)}${rollOn ? ` motion-safe:transition-opacity motion-safe:duration-[180ms] ${rolling ? "opacity-0" : "opacity-100"}` : ""}`}>
                   <span className="whitespace-nowrap">{formatHeroDelta(change.deltaNet)}</span>
                   {change.pct !== null && <span className="text-sm font-bold ml-1 whitespace-nowrap">({formatHeroPct(change.pct)})</span>}
                   {/* 라벨·쉐브론은 한 덩어리 — 쉐브론만 다음 줄에 떨어지지 않게(#4.36 ui-review R1) */}
@@ -673,7 +683,7 @@ export function NetAssetSummaryBox({
 
       <AssetDonutChart
         items={treemapData}
-        netAsset={pin.phase === "pinned" || counting ? pin.pinnedNet : netAsset}
+        netAsset={rollOn ? committed.net : netAsset}
         activeTab={activeTab}
         onSegmentClick={onSegmentClick}
         screenshotMode={screenshotMode}
@@ -996,7 +1006,7 @@ export function Dashboard() {
   useEffect(() => { homeEntered = true; }, []);
   const [activeDetailTab, setActiveDetailTab] = useState("");
   const [nickname] = useNickname();
-  const { assetData, getAssetSummary, priceSyncSettled } = useAssetData();
+  const { assetData, getAssetSummary, priceSyncSeq } = useAssetData();
   const { navigate } = useAssetNavigation();
   const summary = getAssetSummary();
   // Hero 통합 등락 — 지난 접속일 종가 → 실시간 현재 (원인분해 포함)
@@ -1093,8 +1103,8 @@ export function Dashboard() {
                   myStock={myStock}
                   priceAsOf={priceAsOf}
                   staggerIn={staggerPlay}
-                  countUpNet={staggerPlay}
-                  countUpArmed={priceSyncSettled}
+                  countUpNet
+                  countUpSeq={priceSyncSeq}
                 />
 
                 {/* col-2: 세부 분포 탭 콘텐츠 */}

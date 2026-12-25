@@ -280,7 +280,7 @@
 ## 6. 모션 · 인터랙션 폴리시 (UI 디테일 폴리시 체크리스트)
 
 > **Motion(`motion` 패키지)은 자산 성적표 화면에 한해 허용(대표 승인 2026-12-19)** — 동적 import(성적표가 그려질 때만 번들 로드)·reduced-motion이면 duration 0·카운트업 없이 최종값. 그 외 화면은 **CSS 전환 + `tw-animate-css`**, **`motion-safe`로 reduced-motion 대응**.
-> **핵심 금액 카운트업·펼침 길이(5.271 #603, CEO 확정)** — 카운트업은 홈 순자산 + 상세 6화면 Hero(`DetailSummaryHeader countUp`) + 종목 평가금액 8곳만, 화면당 1개·0.8s `cubic-bezier(.16,1,.3,1)`(성적표 1.1s와 같은 곡선). 시작값은 실제 기준값만(홈 = `netAsset − deltaNet`, 상세 = 오늘 이전 마지막 일별 스냅샷 같은 항목, 필터 중·실물·종목 = 세션 직전 값), 없으면 모션 0. 캡처·공유·금액 숨김·reduced-motion은 첫 렌더가 최종값(래퍼 0). 단일 패널 펼침(홈 원인 패널·내 종목 슬롯·증권사/거래소 합계·체험 배너·성적표 접힘)은 `foldMotion(open)` = 열림 240ms `(.2,.8,.2,1)` / 닫힘 180ms `(.4,0,.6,1)` + opacity, 목록 카드(Radix)는 즉시·쉐브론 `tap-chev`. 비중 막대 `transition-[width]`·첫 방문 막대 `animate-pulse`는 제거.
+> **핵심 금액 카운트업·펼침 길이(5.271 #603, CEO 확정)** — 카운트업은 홈 순자산 + 상세 6화면 Hero(`DetailSummaryHeader countUp`) + 종목 평가금액 8곳만, 화면당 1개·`cubic-bezier(.16,1,.3,1)`(성적표와 같은 곡선). 5.272 #607: 값이 바뀔 때마다 대기→flush(시세 사슬 완료 | 2.5s 무변화 | 4s)로 현재 표시값→최신값 굴림(세션 첫 0.8s·이후 0.6s·굴림 중엔 이어서), Hero 숫자 opacity 갱신 폐지(번쩍임 0), 폭은 구간 최장 문자열로 고정, 정의 전환·캡처·reduced-motion·화면 밖은 즉시 교체, 숨김 소진 없음(복귀 시 굴림). 시작값은 실제 기준값만(홈 = `netAsset − deltaNet`, 상세 = 오늘 이전 마지막 일별 스냅샷 같은 항목, 필터 중·실물·종목 = 세션 직전 값), 없으면 모션 0. 캡처·공유·금액 숨김·reduced-motion은 첫 렌더가 최종값(래퍼 0). 단일 패널 펼침(홈 원인 패널·내 종목 슬롯·증권사/거래소 합계·체험 배너·성적표 접힘)은 `foldMotion(open)` = 열림 240ms `(.2,.8,.2,1)` / 닫힘 180ms `(.4,0,.6,1)` + opacity, 목록 카드(Radix)는 즉시·쉐브론 `tap-chev`. 비중 막대 `transition-[width]`·첫 방문 막대 `animate-pulse`는 제거.
 > 정적 사전 페인트 조각은 서버/클라 공용 조각을 재사용하고 ENTER는 생략한다(`welcome-intro.tsx`, #4.61) — 조각→본 화면 교체 시 같은 위치·불투명 1.0, 아래 새로 붙는 요소만 ENTER.
 
 - **`transition: all` 금지** → `transition-[color,box-shadow,transform]` 등 **변하는 속성만 명시**(레이아웃 thrash 방지).

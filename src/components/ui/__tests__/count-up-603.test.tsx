@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CountUp, COUNT_UP_MS, countUpEase, lerpCount, resolveCountFrom } from "../count-up";
+import { CountUp, stillText, COUNT_UP_MS, countUpEase, lerpCount, resolveCountFrom } from "../count-up";
 import { FOLD_CLOSE_MS, FOLD_OPEN_MS, foldMotion } from "@/lib/fold-motion";
 import { countFromSession, snapshotCountFrom } from "@/lib/count-from";
 import type { DailyAssetSnapshot } from "@/types/asset";
@@ -140,55 +140,74 @@ describe("적용 범위 — 카운트업은 Hero 8곳만, 캡처·공유·마스
     expect(s).toContain("const countOn = !!countUp && !screenshotMode && !masked");
     expect(s).toContain('includes("•")');
   });
-  it("홈 Hero: 첫 홈 1회(countUpNet=staggerPlay)·캡처 제외, 시작값은 화면에 떠 있던 저장값(변동 기준값 아님)", () => {
+  it("홈 Hero(5.272 #607): 항상 켜짐(홈 이탈·재진입·복귀 모두 같은 경로)·캡처 제외, 마운트는 저장값 정적(진입 굴림 from 없음)", () => {
     const d = src(`${V}/home/dashboard.tsx`);
-    expect(d).toContain("countUpNet={staggerPlay}");
-    expect(d).toContain("const pinOn = !!countUpNet && !screenshotMode;");
-    expect(d).toContain('from={pin.phase === "roll" ? pin.pinnedNet : null}');
-    expect(d).not.toContain("netAsset - change.deltaNet : null");
+    expect(d).toContain("const rollOn = !!countUpNet && !screenshotMode;");
+    expect(d).toContain("<CountUp value={netAsset} enabled={rollOn} instant={offscreen} defKey={activeTab} flushSeq={countUpSeq}");
+    expect(d).not.toContain("from={");
+    expect(d).toContain("countUpSeq={priceSyncSeq}");
   });
   it("필터 중 상세 Hero·실물은 스냅샷 대신 직전 값(④)", () => {
     expect(src(`${V}/detail/tabs/cash-tab.tsx`)).toContain('snapshotKey: activeCategory === "all" ? "cash" : undefined');
     expect(src(`${V}/detail/tabs/physical-tab.tsx`)).not.toContain("snapshotKey");
-    expect(src(`${V}/detail/tabs/stock-tab.tsx`)).toContain('snapshotKey: currency === "KRW" ? "stocks" : undefined');
+    expect(src(`${V}/detail/tabs/stock-tab.tsx`)).toContain('snapshotKey: currency === "KRW" && (countKey ?? "all") === "all" ? "stocks" : undefined');
   });
 });
 
-describe("CountUp — 완료 신호 전 정적·값 변경 opacity(5.271 수정)", () => {
-  it("armed=false(시세 완료 전)이면 기준값이 있어도 저장값 정적 표시, 래퍼 0", () => {
-    expect(renderToStaticMarkup(<CountUp value={1000} from={900} armed={false} playKey="t6" format={fmt} />)).toBe("1,000원");
-  });
-  it("소스: armed 전에는 굴리지 않고, 굴림 중 값이 바뀌어도 끝값만 따라간다(굴림 이후 값 변화 0). 1.5s 창은 없다", () => {
+describe("CountUp(5.272) — 소스 가드: opacity 갱신 폐지·진입 판정 1회·즉시 교체", () => {
+  it("Hero 숫자 opacity 갱신(fade)·armed·10초 창이 없다", () => {
     const s = src("components/ui/count-up.tsx");
-    expect(s).toContain("if (!enabled || !armed) return;");
-    expect(s).toContain("toRef.current");
-    expect(s).not.toContain("withinSettleWindow");
+    expect(s).not.toContain("animate-in");
+    expect(s).not.toContain("armed");
+    expect(s).not.toContain("HOME_SETTLE_MS");
+    expect(src("lib/count-roller.ts")).not.toContain("opacity");
   });
-  it("소스: 굴림이 아닌 값 변경·재진입은 opacity 150ms(motion-safe), 굴림 직전 값 교체는 제외", () => {
+  it("진입 판정은 마운트 1회, 정의 전환·instant는 즉시 교체(R7)", () => {
     const s = src("components/ui/count-up.tsx");
-    expect(s).toContain("motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150");
-    expect(s).toContain("prevValue.current !== value");
-    expect(s).toContain("!willPlay");
+    expect(s).toContain("r.rollFrom(from)");
+    expect(s).toContain("r.defSwitch()");
+    expect(s).toContain("r.setInstant(off)");
+    expect(s).toContain("prefersReducedMotion()");
   });
-});
-
-describe("회귀 — 진입 시 판정 1회, 필터·통화 전환은 굴림 0(5.271 QA 재현: 스냅샷=현재값 진입 후 칩 전환)", () => {
-  it("훅: 시작 판정은 armed 첫 true에서 1회(decidedRef)이고 굴림 여부와 무관, 끝까지 재생한 뒤에는 되살리지 않는다", () => {
-    const s = src("components/ui/count-up.tsx");
-    expect(s).toContain("if (decidedRef.current) return;");
-    expect(s).toContain("decidedRef.current = true;");
-    expect(s).toContain("if (!finished) decidedRef.current = false;");
-    expect(s).toContain("!decided && armed !== false"); // 판정 뒤 값 교체는 굴림 직전 예외 없이 opacity 150ms
-  });
-  it("상세 헤더: 필터·통화 전환으로 id·기준값이 달라져도 CountUp 판정은 재실행 0(진입 시 from은 useState 초기값 1회)", () => {
-    const h = src("lib/count-from.ts");
-    expect(h).toContain("const [init] = useState(");
-    const d = src(`${V}/detail/detail-summary-header.tsx`);
-    expect(d).toContain("once={cf.once}");
-  });
-  it("D1 홈 변동 줄: 굴림 중에도 저장 문구(pinnedChange), 종료 뒤 확정 문구로 180ms 정착", () => {
+  it("D1/R6 홈: 변동 줄·도넛은 확정(committed) 기준, 굴림 중 변동 줄 opacity-0·종료 180ms", () => {
     const d = src(`${V}/home/dashboard.tsx`);
-    expect(d).toContain('pin.phase === "pinned" || pin.phase === "roll" ? pin.pinnedChange : changeProp');
+    expect(d).toContain("const changeSrc = rollOn ? committed.change : changeProp;");
+    expect(d).toContain("netAsset={rollOn ? committed.net : netAsset}");
+    expect(d).toContain('rolling ? "opacity-0" : "opacity-100"');
     expect(d).toContain("motion-safe:duration-[180ms]");
+  });
+  it("R8: 숨김은 소진하지 않는다(visibility 복귀 시 대기→flush), 복귀·재갱신 사슬 종료도 신호", () => {
+    expect(src("components/ui/count-up.tsx")).toContain("r.visible()");
+    const c = src("contexts/asset-data-context.tsx");
+    expect(c).toContain("try { await resumePriceSyncInner(); } finally { setPriceSyncSeq((n) => n + 1); }");
+    expect(c).toContain("if (!hasAssets) { setPriceSyncSeq((n) => n + 1); return; }");
+  });
+});
+
+describe("F1 수정 — 대기(pending) 중 표시값 불변(렌더 레벨)", () => {
+  it("활성 상태에서 목표가 먼저 바뀌어도(value=새 목표) 표시는 엔진 표시값(직전 확정값) 그대로", () => {
+    expect(stillText({ enabled: true, shown: 1000, value: 1300, format: fmt })).toBe("1,000원");
+    expect(stillText({ enabled: true, shown: 1000, value: 1500, format: fmt })).toBe("1,000원");
+  });
+  it("비활성(캡처·마스크·공유)은 목표값 그대로", () => {
+    expect(stillText({ enabled: false, shown: 1000, value: 1300, format: fmt })).toBe("1,300원");
+  });
+  it("정적(대기 아님)에서는 shown===value라 같은 문자열", () => {
+    expect(stillText({ enabled: true, shown: 1300, value: 1300, format: fmt })).toBe("1,300원");
+  });
+  it("소스: useRoller는 rolling일 때만 shown을 쓰던 분기를 갖지 않는다(대기 중에도 엔진 값)", () => {
+    const s = src("components/ui/count-up.tsx");
+    expect(s).not.toContain("shown: rolling ? shown : o.to");
+    expect(s).toContain("shown: o.enabled ? shown : o.to");
+    expect(s).toContain("stillText({ enabled, shown, value, format })");
+  });
+});
+
+describe("F2 수정 — 주식 분류 칩은 정의 키(5.272 R7)", () => {
+  it("소스: 상세·주식 Hero id에 분류 칩이 들어가고(전체일 때만 스냅샷 기준), defKey 전환은 defSwitch", () => {
+    const t = src(`${V}/detail/tabs/stock-tab.tsx`);
+    expect(t).toContain('id: `detail:stocks:${countKey ?? "all"}:${currency}`');
+    expect(t).toContain("countKey={activeCategory}");
+    expect(src("components/ui/count-up.tsx")).toContain("r.defSwitch()");
   });
 });
