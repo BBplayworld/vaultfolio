@@ -99,7 +99,7 @@ describe("H2·H3 연결 소스 가드", () => {
   const D = "app/(main)/_components/views/home/dashboard.tsx";
   it("Hero: 확정 전 순자산·변동 줄·도넛 중앙만 pin 값, 굴림 중 도넛은 저장값·종료 시 확정값", () => {
     const d = src(D);
-    expect(d).toContain('const changeSrc = pin.phase === "pinned" ? pin.pinnedChange : changeProp;');
+    expect(d).toContain('const changeSrc = pin.phase === "pinned" || pin.phase === "roll" ? pin.pinnedChange : changeProp;'); // D1: 굴림 중에도 저장 문구, 종료 후 확정 문구
     expect(d).toContain('value={pin.phase === "pinned" ? pin.pinnedNet : netAsset}');
     expect(d).toContain('from={pin.phase === "roll" ? pin.pinnedNet : null}');
     expect(d).toContain('netAsset={pin.phase === "pinned" || counting ? pin.pinnedNet : netAsset}');

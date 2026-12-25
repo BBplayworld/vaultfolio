@@ -441,7 +441,7 @@ export function NetAssetSummaryBox({
   const heroRef = useRef<HTMLDivElement>(null);
   const pinOn = !!countUpNet && !screenshotMode;
   const pin = useHomeNetPin({ enabled: pinOn, settled: !!countUpArmed, netAsset, change: changeProp, activeTab, heroRef });
-  const changeSrc = pin.phase === "pinned" ? pin.pinnedChange : changeProp;
+  const changeSrc = pin.phase === "pinned" || pin.phase === "roll" ? pin.pinnedChange : changeProp;
   const change = hasHeldItems() || changeSrc?.replaced ? null : changeSrc;
   const [causeOpen, setCauseOpen] = useState(false);
   // 순자산 굴림 중에는 변동 줄을 숨겼다가(레이아웃 유지) 끝나면 180ms로 따라 나타낸다(5.271 #603). 굴림이 없으면 처음부터 보인다

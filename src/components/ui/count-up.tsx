@@ -41,7 +41,7 @@ export function lerpCount(from: number, to: number, t: number): number {
  * 표시 값을 돌려준다. 첫 렌더·비활성·기준값 없음·재진입은 항상 `to`.
  * playKey당 세션 1회만 from→to로 굴리고, 굴리는 도중 to가 바뀌면 끝값만 최신으로 따라간다.
  */
-export function useCountUp({ to, from, enabled, playKey, once = true, armed = true }: { to: number; from?: number | null; enabled: boolean; playKey: string; once?: boolean; armed?: boolean }): { value: number; playing: boolean } {
+export function useCountUp({ to, from, enabled, playKey, once = true, armed = true }: { to: number; from?: number | null; enabled: boolean; playKey: string; once?: boolean; armed?: boolean }): { value: number; playing: boolean; decided: boolean } {
   const [state, setState] = useState<{ v: number; playing: boolean }>({ v: to, playing: false });
   const toRef = useRef(to);
   toRef.current = to;
@@ -50,25 +50,30 @@ export function useCountUp({ to, from, enabled, playKey, once = true, armed = tr
   const sig = `${Math.round(from ?? NaN)}>${Math.round(to)}`;
 
   // armed=false인 동안은 저장값을 정적으로 보이고 굴리지 않는다(시작 창 10초 판정은 호출부 useHomeNetPin)
+  // 시작 판정은 진입(armed가 처음 true가 되는 시점) 1회 — 굴림 여부와 무관하게 이후 필터·통화 전환으로 기준값이 달라져도 다시 굴리지 않는다(5.271 회귀 수정)
+  const decidedRef = useRef(false);
   useLayoutEffect(() => {
     if (!enabled || !armed) return;
+    if (decidedRef.current) return;
+    decidedRef.current = true;
     if (start === null || prefersReducedMotion() || (once ? playedRegistry.has(playKey) : playedRegistry.isPlayed(playKey, sig))) return;
     setState({ v: start, playing: true });
     let raf = 0;
+    let finished = false;
     const t0 = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, (now - t0) / COUNT_UP_MS);
-      if (t >= 1) { playedRegistry.mark(playKey, sig); setState({ v: toRef.current, playing: false }); return; }
+      if (t >= 1) { finished = true; playedRegistry.mark(playKey, sig); setState({ v: toRef.current, playing: false }); return; }
       setState({ v: lerpCount(start, toRef.current, t), playing: true });
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
-    return () => { cancelAnimationFrame(raf); setState((s) => (s.playing ? { v: toRef.current, playing: false } : s)); };
+    return () => { cancelAnimationFrame(raf); if (!finished) decidedRef.current = false; setState((s) => (s.playing ? { v: toRef.current, playing: false } : s)); };
     // 시작값은 진입 시점 1회만 판정한다(이후 값 갱신은 따라가기만)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, hasStart, armed]);
 
-  return { value: state.playing ? state.v : to, playing: state.playing };
+  return { value: state.playing ? state.v : to, playing: state.playing, decided: decidedRef.current };
 }
 
 /**
@@ -80,13 +85,13 @@ export function CountUp({ value, from, enabled = true, playKey, once, armed, for
   /** 굴림 시작·종료 알림 — 홈 변동 줄이 굴림 중 숨었다가 종료 시 따라 나타나는 데 쓴다 */
   onPlaying?: (playing: boolean) => void;
 }) {
-  const { value: shown, playing } = useCountUp({ to: value, from, enabled, playKey, once, armed });
+  const { value: shown, playing, decided } = useCountUp({ to: value, from, enabled, playKey, once, armed });
   const final = format(value);
   useLayoutEffect(() => { onPlaying?.(playing); }, [playing, onPlaying]);
   // 굴림이 아닌 값 변경(재진입·시세 도착 등)은 숫자를 즉시 바꾸지 않고 opacity 150ms로 정착(12-06 규칙) — 첫 마운트는 그대로
   const [fadeKey, setFadeKey] = useState(() => (enabled && playedRegistry.has(playKey) ? 1 : 0));
   const prevValue = useRef(value);
-  const willPlay = enabled && armed !== false && resolveCountFrom(from, value) !== null && !playedRegistry.has(playKey);
+  const willPlay = enabled && !decided && armed !== false && resolveCountFrom(from, value) !== null && !playedRegistry.has(playKey);
   useEffect(() => {
     if (prevValue.current !== value && enabled && !playing && !willPlay) setFadeKey((k) => k + 1);
     prevValue.current = value;

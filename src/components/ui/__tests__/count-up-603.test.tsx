@@ -171,3 +171,24 @@ describe("CountUp — 완료 신호 전 정적·값 변경 opacity(5.271 수정)
     expect(s).toContain("!willPlay");
   });
 });
+
+describe("회귀 — 진입 시 판정 1회, 필터·통화 전환은 굴림 0(5.271 QA 재현: 스냅샷=현재값 진입 후 칩 전환)", () => {
+  it("훅: 시작 판정은 armed 첫 true에서 1회(decidedRef)이고 굴림 여부와 무관, 끝까지 재생한 뒤에는 되살리지 않는다", () => {
+    const s = src("components/ui/count-up.tsx");
+    expect(s).toContain("if (decidedRef.current) return;");
+    expect(s).toContain("decidedRef.current = true;");
+    expect(s).toContain("if (!finished) decidedRef.current = false;");
+    expect(s).toContain("!decided && armed !== false"); // 판정 뒤 값 교체는 굴림 직전 예외 없이 opacity 150ms
+  });
+  it("상세 헤더: 필터·통화 전환으로 id·기준값이 달라져도 CountUp 판정은 재실행 0(진입 시 from은 useState 초기값 1회)", () => {
+    const h = src("lib/count-from.ts");
+    expect(h).toContain("const [init] = useState(");
+    const d = src(`${V}/detail/detail-summary-header.tsx`);
+    expect(d).toContain("once={cf.once}");
+  });
+  it("D1 홈 변동 줄: 굴림 중에도 저장 문구(pinnedChange), 종료 뒤 확정 문구로 180ms 정착", () => {
+    const d = src(`${V}/home/dashboard.tsx`);
+    expect(d).toContain('pin.phase === "pinned" || pin.phase === "roll" ? pin.pinnedChange : changeProp');
+    expect(d).toContain("motion-safe:duration-[180ms]");
+  });
+});
