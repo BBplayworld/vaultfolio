@@ -140,11 +140,12 @@ describe("적용 범위 — 카운트업은 Hero 8곳만, 캡처·공유·마스
     expect(s).toContain("const countOn = !!countUp && !screenshotMode && !masked");
     expect(s).toContain('includes("•")');
   });
-  it("홈 Hero: 첫 홈 1회(countUpNet=staggerPlay)·캡처 제외·변동 없음이면 기준값 null", () => {
+  it("홈 Hero: 첫 홈 1회(countUpNet=staggerPlay)·캡처 제외, 시작값은 화면에 떠 있던 저장값(변동 기준값 아님)", () => {
     const d = src(`${V}/home/dashboard.tsx`);
     expect(d).toContain("countUpNet={staggerPlay}");
-    expect(d).toContain("enabled={!!countUpNet && !screenshotMode}");
-    expect(d).toContain("change && !change.negligible ? netAsset - change.deltaNet : null");
+    expect(d).toContain("const pinOn = !!countUpNet && !screenshotMode;");
+    expect(d).toContain('from={pin.phase === "roll" ? pin.pinnedNet : null}');
+    expect(d).not.toContain("netAsset - change.deltaNet : null");
   });
   it("필터 중 상세 Hero·실물은 스냅샷 대신 직전 값(④)", () => {
     expect(src(`${V}/detail/tabs/cash-tab.tsx`)).toContain('snapshotKey: activeCategory === "all" ? "cash" : undefined');
@@ -153,40 +154,20 @@ describe("적용 범위 — 카운트업은 Hero 8곳만, 캡처·공유·마스
   });
 });
 
-describe("시세 갱신 완료 신호 연동 · 값 변경 opacity · 변동 줄 정착(5.271 수정)", () => {
-  it("withinSettleWindow — 마운트 뒤 1.5s 이내 완료만 굴림, 넘기면 생략", async () => {
-    const { withinSettleWindow, COUNT_UP_SETTLE_MS } = await import("../count-up");
-    expect(COUNT_UP_SETTLE_MS).toBe(1500);
-    expect(withinSettleWindow(1000, 1000)).toBe(true);
-    expect(withinSettleWindow(1000, 2500)).toBe(true);
-    expect(withinSettleWindow(1000, 2501)).toBe(false);
-  });
-  it("armed=false(시세 완료 전)이면 기준값이 있어도 첫 렌더·이후 모두 저장값 정적 표시", () => {
+describe("CountUp — 완료 신호 전 정적·값 변경 opacity(5.271 수정)", () => {
+  it("armed=false(시세 완료 전)이면 기준값이 있어도 저장값 정적 표시, 래퍼 0", () => {
     expect(renderToStaticMarkup(<CountUp value={1000} from={900} armed={false} playKey="t6" format={fmt} />)).toBe("1,000원");
   });
-  it("소스: 훅은 armed·창 판정 전에는 굴리지 않고, 굴림 중 값이 바뀌어도 끝값만 따라간다(굴림 이후 값 변화 0)", () => {
+  it("소스: armed 전에는 굴리지 않고, 굴림 중 값이 바뀌어도 끝값만 따라간다(굴림 이후 값 변화 0). 1.5s 창은 없다", () => {
     const s = src("components/ui/count-up.tsx");
     expect(s).toContain("if (!enabled || !armed) return;");
-    expect(s).toContain("withinSettleWindow(mountedAt.current, performance.now())");
     expect(s).toContain("toRef.current");
+    expect(s).not.toContain("withinSettleWindow");
   });
-  it("소스: 굴림이 아닌 값 변경·재진입은 opacity 150ms(motion-safe), 숫자 즉시 교체 0", () => {
+  it("소스: 굴림이 아닌 값 변경·재진입은 opacity 150ms(motion-safe), 굴림 직전 값 교체는 제외", () => {
     const s = src("components/ui/count-up.tsx");
     expect(s).toContain("motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150");
     expect(s).toContain("prevValue.current !== value");
-  });
-  it("컨텍스트: 기존 시세 사슬 종료(priceChainBusyRef 0)에서만 priceSyncSettled=true, 저장 0", () => {
-    const c = src("contexts/asset-data-context.tsx");
-    expect(c.match(/if \(priceChainBusyRef\.current === 0\) setPriceSyncSettled\(true\)/g)).toHaveLength(2);
-    expect(c).toContain("priceSyncSettled,");
-  });
-  it("홈 Hero: armed=priceSyncSettled, 변동 줄은 굴림 중 opacity-0(레이아웃 유지)·종료 시 180ms, 캡처·첫 홈 외에는 클래스 0", () => {
-    const d = src(`${V}/home/dashboard.tsx`);
-    expect(d).toContain("armed={countUpArmed}");
-    expect(d).toContain("countUpArmed={priceSyncSettled}");
-    expect(d).toContain("onPlaying={setCounting}");
-    expect(d).toContain('counting ? "opacity-0" : "opacity-100"');
-    expect(d).toContain("motion-safe:transition-opacity motion-safe:duration-[180ms]");
-    expect(d).toContain("countUpNet && !screenshotMode ?");
+    expect(s).toContain("!willPlay");
   });
 });

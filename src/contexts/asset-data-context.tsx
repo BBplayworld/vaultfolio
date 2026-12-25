@@ -1069,10 +1069,11 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     lastSnapshotRef.current = null; // 열기·pull·복원 직후엔 오늘 행 재계산 금지 — 아래 saveSnapshots 성공 때 다시 켠다
     initAssetData(data);
     setIsDataLoaded(true);
-    if (!hasAssets) return;
+    // 시세 사슬이 돌지 않는 종료(자산 없음·게이트/앱 잠금 차단)도 '완료'로 알린다(5.271 #603 H3 — 신호 없음 해소)
+    if (!hasAssets) { setPriceSyncSettled(true); return; }
     // 전체화면 게이트(인앱 게이트·앱 잠금) 활성 시 오늘자 환율·시세·스냅샷 자동 동기화 차단
     // (데이터 로드는 위에서 완료). 호출처 7곳을 개별 방어하는 것보다 여기 한 곳이 안전하다.
-    if (isBackgroundWorkBlocked()) return;
+    if (isBackgroundWorkBlocked()) { setPriceSyncSettled(true); return; }
     priceChainBusyRef.current++;
     try {
       await new Promise<void>(r => setTimeout(r, INITIAL_SYNC_DELAY_MS));

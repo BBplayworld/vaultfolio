@@ -9,12 +9,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playedRegistry, prefersReducedMotion } from "@/app/(main)/_components/views/activity/perf-motion-kit";
 
 export const COUNT_UP_MS = 800;
-/** 시세 갱신 완료 신호가 마운트 뒤 이 시간 안에 오면 굴리고, 넘기면 굴림 없이 최종값만(저장값 위에서 굴린 뒤 실시세로 다시 튀는 이중 변화 방지) */
-export const COUNT_UP_SETTLE_MS = 1500;
-
-/** 완료 신호 시점이 시작 창 안인가(순수) */
-export const withinSettleWindow = (mountedAt: number, now: number, windowMs: number = COUNT_UP_SETTLE_MS): boolean => now - mountedAt <= windowMs;
-
 /** cubic-bezier(.16,1,.3,1) 이징 — 뉴턴법 근사(성적표 motion ease와 같은 곡선) */
 export function countUpEase(t: number): number {
   if (t <= 0) return 0;
@@ -55,13 +49,9 @@ export function useCountUp({ to, from, enabled, playKey, once = true, armed = tr
   const hasStart = start !== null;
   const sig = `${Math.round(from ?? NaN)}>${Math.round(to)}`;
 
-  // armed=false인 동안은 저장값을 정적으로 보이고 굴리지 않는다. armed가 되는 시점이 마운트 뒤 1.5s를 넘었으면 굴림 생략
-  const mountedAt = useRef(0);
-  useLayoutEffect(() => { mountedAt.current = performance.now(); }, []);
-
+  // armed=false인 동안은 저장값을 정적으로 보이고 굴리지 않는다(시작 창 10초 판정은 호출부 useHomeNetPin)
   useLayoutEffect(() => {
     if (!enabled || !armed) return;
-    if (!withinSettleWindow(mountedAt.current, performance.now())) return;
     if (start === null || prefersReducedMotion() || (once ? playedRegistry.has(playKey) : playedRegistry.isPlayed(playKey, sig))) return;
     setState({ v: start, playing: true });
     let raf = 0;
@@ -96,9 +86,11 @@ export function CountUp({ value, from, enabled = true, playKey, once, armed, for
   // 굴림이 아닌 값 변경(재진입·시세 도착 등)은 숫자를 즉시 바꾸지 않고 opacity 150ms로 정착(12-06 규칙) — 첫 마운트는 그대로
   const [fadeKey, setFadeKey] = useState(() => (enabled && playedRegistry.has(playKey) ? 1 : 0));
   const prevValue = useRef(value);
+  const willPlay = enabled && armed !== false && resolveCountFrom(from, value) !== null && !playedRegistry.has(playKey);
   useEffect(() => {
-    if (prevValue.current !== value && enabled && !playing) setFadeKey((k) => k + 1);
+    if (prevValue.current !== value && enabled && !playing && !willPlay) setFadeKey((k) => k + 1);
     prevValue.current = value;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, enabled, playing]);
   // 굴리지 않을 땐 부모 요소 안의 텍스트 그대로(래퍼 0 → 캡처·공유·기존 마크업 diff 0)
   if (!enabled || !playing) {

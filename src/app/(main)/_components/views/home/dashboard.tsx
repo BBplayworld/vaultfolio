@@ -33,6 +33,7 @@ import { displayShareWidths, MIN_DONUT_PCT } from "@/lib/report/min-share";
 import { hasHeldItems, hasReplacedSince } from "@/lib/asset/asset-storage";
 import { pickTopCause, weekTrendDisplay, weekTrendTitle } from "@/lib/report/home-today";
 import { CountUp } from "@/components/ui/count-up";
+import { useHomeNetPin, HOME_NET_KEY } from "@/hooks/use-home-net-pin";
 import { formatHeroDelta, formatHeroPct, heroCauseTexts, heroPct } from "@/lib/report/hero-cause-display";
 import { marketLineState, type MarketLineState } from "@/lib/finance/market-compare";
 import { CauseMarketSegment, MarketLine, causeMarketText, useMarketEntryValue, type MarketEntryValue } from "../activity/market-entry-line";
@@ -436,10 +437,21 @@ export function NetAssetSummaryBox({
   // Hero·총액은 전액 표기(formatPriceByMode) — 도넛 라벨·범례·막대는 폭 제약상 축약 유지
   const hasRightSide = totalAsset !== undefined && totalLiability !== undefined;
   // 보류 중(#534 M2)·구간 안에 복원/불러오기로 통째로 바꿈(#542): 순자산만 남기고 증감·원인 줄 숨김(C220)
-  const change = hasHeldItems() || changeProp?.replaced ? null : changeProp;
+  // 홈 첫 진입 순자산 고정(5.271 #603 H1~H9): 시세 확정 전까지 Hero 순자산·변동 줄·도넛 중앙만 저장값 유지, 확정 순간 1회 굴림
+  const heroRef = useRef<HTMLDivElement>(null);
+  const pinOn = !!countUpNet && !screenshotMode;
+  const pin = useHomeNetPin({ enabled: pinOn, settled: !!countUpArmed, netAsset, change: changeProp, activeTab, heroRef });
+  const changeSrc = pin.phase === "pinned" ? pin.pinnedChange : changeProp;
+  const change = hasHeldItems() || changeSrc?.replaced ? null : changeSrc;
   const [causeOpen, setCauseOpen] = useState(false);
   // 순자산 굴림 중에는 변동 줄을 숨겼다가(레이아웃 유지) 끝나면 180ms로 따라 나타낸다(5.271 #603). 굴림이 없으면 처음부터 보인다
   const [counting, setCounting] = useState(false);
+  const sawCount = useRef(false);
+  const onCounting = (p: boolean) => {
+    setCounting(p);
+    if (p) sawCount.current = true;
+    else if (sawCount.current) { sawCount.current = false; pin.onRollEnd(); }
+  };
   const hasCause = !!change && !change.negligible && (!!change.sentence || change.estimated);
   // 가장 큰 원인 1줄(4.90 B) — 원인이 있으면 쉐브론 대신 이 줄이 펼침 입구. 원인 0개(예측만)는 현행 쉐브론 유지
   const top = hasCause && change ? pickTopCause(change.causes) : null;
@@ -468,7 +480,7 @@ export function NetAssetSummaryBox({
 
   return (
     <div className="space-y-4">
-      <div className={`relative flex flex-col rounded-lg ${ASSET_THEME.primary.bgLight} px-4 py-4`}>
+      <div ref={heroRef} className={`relative flex flex-col rounded-lg ${ASSET_THEME.primary.bgLight} px-4 py-4`}>
         {/* 상단 좌측 2px 단색 막대(다크 한정, 장식) — 파랑 60·하늘 25·노랑 15. 금액 줄과 분리된 면, 빨강 없음 */}
         <div data-testid="hero-accent-bar" aria-hidden="true" className="pointer-events-none absolute top-0 left-4 hidden h-0.5 w-10 overflow-hidden rounded-full dark:flex">
           <span className="h-full w-[60%] bg-[var(--accent-blue)]" />
@@ -500,7 +512,7 @@ export function NetAssetSummaryBox({
           <div className="mt-1">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <p className={`text-2xl md:text-3xl font-bold tabular-nums break-all leading-tight ${ASSET_THEME.importantText}`}>
-                <CountUp value={netAsset} from={change && !change.negligible ? netAsset - change.deltaNet : null} enabled={!!countUpNet && !screenshotMode} armed={countUpArmed} onPlaying={setCounting} playKey="home:net" format={formatPriceByMode} />
+                <CountUp value={pin.phase === "pinned" ? pin.pinnedNet : netAsset} from={pin.phase === "roll" ? pin.pinnedNet : null} enabled={pinOn} armed={pin.phase === "roll"} onPlaying={onCounting} playKey={HOME_NET_KEY} format={formatPriceByMode} />
               </p>
               {change && change.negligible && (
                 // 만원 미만 변동은 원 단위 금액·"+0만원" 원인이 깨져 보여, 정합되게 "변동 없음"으로 대체
@@ -661,7 +673,7 @@ export function NetAssetSummaryBox({
 
       <AssetDonutChart
         items={treemapData}
-        netAsset={netAsset}
+        netAsset={pin.phase === "pinned" || counting ? pin.pinnedNet : netAsset}
         activeTab={activeTab}
         onSegmentClick={onSegmentClick}
         screenshotMode={screenshotMode}
