@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CountUp, stillText, COUNT_UP_MS, countUpEase, lerpCount, resolveCountFrom } from "../count-up";
+import { ROLL_FIRST_MS } from "@/lib/count-roller";
+import { CountUp, stillText, countUpEase, lerpCount, resolveCountFrom } from "../count-up";
 import { FOLD_CLOSE_MS, FOLD_OPEN_MS, foldMotion } from "@/lib/fold-motion";
 import { countFromSession, snapshotCountFrom } from "@/lib/count-from";
 import type { DailyAssetSnapshot } from "@/types/asset";
@@ -39,7 +40,7 @@ describe("countUpEase·lerpCount", () => {
   it("lerpCount 양끝은 정확히 from·to, 길이 0.8s", () => {
     expect(lerpCount(10, 110, 0)).toBe(10);
     expect(lerpCount(10, 110, 1)).toBe(110);
-    expect(COUNT_UP_MS).toBe(800);
+    expect(ROLL_FIRST_MS).toBe(800);
   });
 });
 

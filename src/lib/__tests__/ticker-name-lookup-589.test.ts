@@ -69,3 +69,17 @@ describe("#589 연결·저장 형식·다른 화면 회귀", () => {
     expect(read("app/(main)/_components/forms/trade/trade-input.tsx")).not.toContain("reopenSignal");
   });
 });
+
+describe("5.273 #609 검색 실패는 0건과 분리", () => {
+  const src = read("app/(main)/_components/forms/asset-update/input/stock-input.tsx");
+  it("!res.ok·예외는 searchFailed → 오류 토스트, 0건 문구(NAME_MISS)는 판정 none일 때만", () => {
+    expect(src).toContain("searchFailed = true");
+    expect(src).toMatch(/if \(searchFailed\) \{\s*setLookupState\("failed"\);\s*toast\.error\("조회 중 오류가 발생했습니다\."\)/);
+    expect(src).not.toMatch(/searchFailed[\s\S]{0,120}setNameMiss\(true\)/);
+  });
+  it("조회 단추 접근 이름 `종목 조회`, 실패 줄 testid·data-state", () => {
+    expect(src).toContain('aria-label="종목 조회"');
+    expect(src).toContain('data-testid="stock-lookup-btn"');
+    expect(src).toContain('data-testid="stock-lookup-fail-line"');
+  });
+});

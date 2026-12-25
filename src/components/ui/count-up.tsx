@@ -10,7 +10,6 @@ import { playedRegistry, prefersReducedMotion } from "@/app/(main)/_components/v
 import { createRoller, rollSession, resolveCountFrom, countUpEase, lerpCount, ROLL_FIRST_MS } from "@/lib/count-roller";
 
 export { resolveCountFrom, countUpEase, lerpCount };
-export const COUNT_UP_MS = ROLL_FIRST_MS;
 
 type Roller = ReturnType<typeof createRoller>;
 

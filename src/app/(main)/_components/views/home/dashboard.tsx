@@ -25,6 +25,7 @@ import { useAssetNavigation } from "../../layout/navigation/navigation-context";
 import { ChevronRight, ChevronDown, ChevronUp, Trophy } from "lucide-react";
 import { tierLabel } from "@/lib/report/asset-grade";
 import { TIER_STYLE } from "../activity/asset-report-view";
+import { WaveGap, periodBarsFloor, formatAxisFloor } from "../activity/period-bars";
 import { computeAttributionView, weekToday } from "../activity/week-attribution";
 import { resetReportTab } from "../activity/report-tab";
 import { useDividendTxIds } from "@/hooks/use-cash-tx-tags";
@@ -842,13 +843,13 @@ export function WeekTrendCard({ snapshots }: { snapshots: DailyAssetSnapshot[] }
     );
   }
 
-  const maxVal = Math.max(...snapshots.map((s) => s.netAsset));
-  const minVal = Math.min(...snapshots.map((s) => s.netAsset));
-  // 베이스라인을 최소값보다 약간 아래로 — 최소값 막대도 보이게 + 작은 변동 시각 대비 강화
-  const baseVal = minVal - (maxVal - minVal) * 0.15;
-  const range = maxVal - baseVal || 1;
-  // 막대 높이 범위 확장: 8 ~ 72px (정확한 비례, 반올림 X)
-  const MIN_BAR = 8;
+  // 축은 자산 변화 › 주(PeriodBars)와 같은 규칙 — 최솟값 < 최댓값 50%면 0부터, 아니면 잘라 최솟값 막대 ~35%(5.273 #610)
+  const nets = snapshots.map((s) => s.netAsset);
+  const maxVal = Math.max(...nets);
+  const floor = periodBarsFloor(nets);
+  const cut = floor > 0;
+  const span = maxVal - floor;
+  const MIN_BAR = cut ? 14 : 8; // 자를 때는 물결 틈이 최솟값 막대를 먹지 않도록
   const MAX_BAR = 72;
 
   // 기록 2개 이상이면 카드 전체가 자산 변화 › 전체·주로 가는 버튼(4.90 C). 0·1개는 안내만(비버튼)
@@ -875,19 +876,24 @@ export function WeekTrendCard({ snapshots }: { snapshots: DailyAssetSnapshot[] }
         <p data-testid="home-week-title" className="text-sm font-semibold text-muted-foreground">{weekTrendTitle(snapshots)}</p>
         {clickable && <ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-muted-foreground" />}
       </div>
+      {cut && (
+        <p data-testid="home-week-axis-floor" data-floor={floor} className="text-2xs text-muted-foreground tabular-nums break-keep text-pretty">
+          높이 = 순자산(<span className="whitespace-nowrap font-semibold text-foreground">{formatAxisFloor(floor)}</span>부터)
+        </p>
+      )}
       {snapshots.length === 1 && (
         <p className="text-sm text-muted-foreground text-pretty">하루 더 쌓이면 날짜별 변화를 비교할 수 있어요.</p>
       )}
       <div className="flex gap-1">
         {snapshots.map((snap, i) => {
           const isLast = i === snapshots.length - 1;
-          // 값에 정확히 비례한 높이 (반올림 없이) — 어제보다 작으면 막대도 무조건 더 낮음
-          const heightPx = MIN_BAR + ((snap.netAsset - baseVal) / range) * (MAX_BAR - MIN_BAR);
+          // 같은 축(floor~max) 위 비례 — 최댓값 72px, 순자산이 크면 막대도 크거나 같다(단조)
+          const heightPx = span <= 0 ? MAX_BAR : Math.max(MIN_BAR, Math.max(0, snap.netAsset - floor) / span * MAX_BAR);
           const dow = weekdayKo(snap.date);
 
           return (
             <div key={snap.date} className="flex-1 min-w-0 flex flex-col items-center gap-0.5 relative">
-              <div className="w-full flex flex-col items-center" style={{ height: MAX_BAR + 24 }}>
+              <div className="relative w-full flex flex-col items-center" style={{ height: MAX_BAR + 24 }}>
                 <div style={{ flex: 1 }} />
                 {/* 640 미만은 원 없는 11px 한 줄(4.96): <375 tiny / 375~639 기본 / 640 이상 기존 표기.
                     값·날짜는 차트 옆 라벨 — 768~1279(2열이 시작되는 1024 포함)에서 한 줄에 들어가도록 text-xs(#215 R4).
@@ -897,6 +903,7 @@ export function WeekTrendCard({ snapshots }: { snapshots: DailyAssetSnapshot[] }
                 <span className="hidden text-sm md:text-xs font-bold whitespace-nowrap text-foreground leading-none mb-1 sm:inline">{/* 1억 미만은 앱 표준 `3,172만원`(formatShortCurrency) — 백만원 단위 표기 불일치 해소(#254) */}{Math.abs(snap.netAsset) < 100000000 ? formatShortCurrency(snap.netAsset) : formatShortCurrencyDecimal(snap.netAsset)}</span>
                 {/* 순자산 막대 = 주황 1색·불투명(5.192 A3, 5.191 C5와 같음). 오늘은 x 라벨 굵기로만 구분 */}
                 <div className={`w-full rounded-t-sm bg-current ${ASSET_THEME.important}`} style={{ height: heightPx }} />
+                {cut && <span data-testid="home-week-wave" className="contents"><WaveGap /></span>}
               </div>
               <span className={`text-center text-2xs min-[375px]:text-xs ${isLast ? "font-bold text-foreground" : "text-muted-foreground"}`}>
                 <span className="block md:inline whitespace-nowrap tabular-nums">{snap.date.slice(5)}</span>

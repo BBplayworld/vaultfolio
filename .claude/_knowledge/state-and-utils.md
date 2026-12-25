@@ -1320,7 +1320,7 @@ computePriceChange(points) → % | null
 - `settlementWindowName(w, today)` — (5.191) 날짜 구간 이름 제거: range도 `N월`(이번 달이면 `inProgress`), settled `N월 결산`. 결산 Hero·허브 카드 설명·홈 결산 팁이 같은 함수(C65). 홈 팁 range 제목 = `N월 변화를 볼 수 있어요`
 - `resolveDayHero(view, yesterday, endNet)` — (5.191) `title: "오늘"` + `range`(`어제 → 지금`/`M/D 기록 → 지금`) + `startDate`
 - `buildWeekBarPoints(records, today, heroStart, maxWeeks=8)`(week-attribution.ts) — 주별 막대 지난 칸: 경계 today−7k 이하·7일 창 안 가장 최근 기록, k=1은 Hero 시작점, 창이 비면 건너뜀. 기록 = 30일 원본 + 장기 아카이브(`readDailyArchive`, 읽기만)
-- `periodBarsFloor(values)`·`periodBarHeight(net, floor, max)`·`formatAxisFloor(floor)`·`periodBarLabel(diff)`(period-bars.tsx) — 잘린 축 시작·단조 높이·범례 축 값·막대 라벨
+- `periodBarsFloor(values)`·`periodBarHeight(net, floor, max)`·`formatAxisFloor(floor)`·`periodBarLabel(diff)`(period-bars.tsx) — 잘린 축 시작·단조 높이·범례 축 값·막대 라벨 홈 `WeekTrendCard`(5.273)가 `periodBarsFloor`·`formatAxisFloor`·`WaveGap`(export)을 재사용.
 - `causeBarWidth(amount, max)`·`orderMonthCauses(rows)`(change-hero.tsx) — 원인 막대 길이(최소 3%)·|금액| 순 안정 정렬(제네릭)
 - `yearCauseRows(model)`(year-settlement-block.tsx) — 연 원인 평탄화(순유입·불어난 돈 하위 줄·대출·기록 안 된 변화·`1~9월(기록 전)`), 계산 0
 - `buildMonthlyBars(log, today, monthly, firstRecord?)`(monthly-log-block.tsx) — 월별 막대 칸(증감 = buildMonthlyLogChanges). 이름·ariaName = 그 달 `settlementWindowName(resolveSettlementWindow(...))`(5.193, 결산 Hero와 같은 이름 + 진행 중이면 `· 진행 중`)

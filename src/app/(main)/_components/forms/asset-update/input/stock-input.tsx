@@ -227,18 +227,24 @@ function StockForm({ editData, onClose }: StockFormProps) {
     }
     setIsFetchingPrice(true);
     let decision: ReturnType<typeof decideNameLookup> = { kind: "none" };
+    let searchFailed = false; // 검색 호출 실패(!ok·예외·오프라인)는 0건과 분리(5.273 #609)
     try {
       const res = await fetch(`/api/ticker-search?q=${encodeURIComponent(ticker.trim())}&market=${searchMarket}`);
       if (res.ok) {
         const data = await res.json();
         decision = decideNameLookup(ticker, (data.results ?? []) as { ticker: string; name: string }[]);
+      } else {
+        searchFailed = true;
       }
     } catch {
-      // 검색 실패는 0건과 같이 처리
+      searchFailed = true;
     } finally {
       setIsFetchingPrice(false);
     }
-    if (decision.kind === "select") {
+    if (searchFailed) {
+      setLookupState("failed");
+      toast.error("조회 중 오류가 발생했습니다.");
+    } else if (decision.kind === "select") {
       selectResult(decision.result);
     } else if (decision.kind === "ambiguous") {
       setReopenSignal((n) => n + 1);
@@ -338,6 +344,8 @@ function StockForm({ editData, onClose }: StockFormProps) {
               variant="brand"
               className="h-9 px-3"
               disabled={isFetchingPrice}
+              aria-label="종목 조회"
+              data-testid="stock-lookup-btn"
               onClick={() => { void handleLookup(); }}
             >
               {isFetchingPrice ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
@@ -361,7 +369,7 @@ function StockForm({ editData, onClose }: StockFormProps) {
                   <Input placeholder={getNamePlaceholder()} {...field} />
                 </FormControl>
                 {lookupState === "failed" && (
-                  <FormDescription className={`text-sm break-keep text-pretty ${ASSET_THEME.warningText}`}>{nameMiss ? NAME_MISS_LINE : "조회 실패 — 직접 입력해 주세요."}</FormDescription>
+                  <FormDescription data-testid="stock-lookup-fail-line" data-state={nameMiss ? "miss" : "error"} className={`text-sm break-keep text-pretty ${ASSET_THEME.warningText}`}>{nameMiss ? NAME_MISS_LINE : "조회 실패 — 직접 입력해 주세요."}</FormDescription>
                 )}
                 <FormMessage />
               </FormItem>
