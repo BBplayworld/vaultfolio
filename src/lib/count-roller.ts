@@ -34,6 +34,8 @@ export const ROLL_FIRST_MS = 800;
 export const ROLL_NEXT_MS = 600;
 export const ROLL_IDLE_MS = 2500;
 export const ROLL_MAX_WAIT_MS = 4000;
+/** 정의 전환(필터·통화) 직후 이 시간 안에 늦게 도착하는 값(비동기 필터 계산)은 굴림 없이 즉시 교체 */
+export const ROLL_DEF_GRACE_MS = 600;
 
 let sessionRolled = false;
 /** 세션에서 굴림이 한 번이라도 있었는가(첫 굴림 0.8s, 이후 0.6s) — 모듈 메모리, 저장 0 */
@@ -65,6 +67,7 @@ export function createRoller(d: RollerDeps, initial: number) {
   let pending = false;
   let anim: { id: unknown; from: number; to: number; t0: number; dur: number } | null = null;
   let instant = false;
+  let graceUntil = 0;
 
   const clearTimers = () => {
     if (idleT !== null) d.clearTimer(idleT);
@@ -118,7 +121,7 @@ export function createRoller(d: RollerDeps, initial: number) {
     /** 목표가 바뀌었다 */
     setTarget(v: number) {
       target = v;
-      if (instant) { stopAnim(); clearTimers(); show(v); d.onCommit(v, "instant"); return; }
+      if (instant || d.now() < graceUntil) { stopAnim(); clearTimers(); show(v); d.onCommit(v, "instant"); return; }
       if (!anim && !pending && same(shown, v)) { show(v); d.onCommit(v, "same"); return; }
       schedule();
     },
@@ -133,6 +136,8 @@ export function createRoller(d: RollerDeps, initial: number) {
     },
     /** R7 즉시 교체 — 정의 전환·캡처·reduced-motion·화면 밖. 진행 중 대기·굴림을 취소하고 현재 목표를 바로 보인다 */
     instantShow() { stopAnim(); clearTimers(); show(target); d.onCommit(target, "instant"); },
+    /** R7 정의 전환(필터·통화·달러·숨김) — 즉시 교체 + 직후 짧은 유예 동안 도착하는 값도 즉시 교체 */
+    defSwitch() { this.instantShow(); graceUntil = d.now() + ROLL_DEF_GRACE_MS; },
     /** instant 모드 — 켜져 있는 동안 목표 변화는 모두 즉시 교체 */
     setInstant(v: boolean) { instant = v; if (v) this.instantShow(); },
     /** R8 복귀 — 숨김 동안 바뀐 값은 복귀 직후 대기 → flush */

@@ -150,7 +150,7 @@ describe("적용 범위 — 카운트업은 Hero 8곳만, 캡처·공유·마스
   it("필터 중 상세 Hero·실물은 스냅샷 대신 직전 값(④)", () => {
     expect(src(`${V}/detail/tabs/cash-tab.tsx`)).toContain('snapshotKey: activeCategory === "all" ? "cash" : undefined');
     expect(src(`${V}/detail/tabs/physical-tab.tsx`)).not.toContain("snapshotKey");
-    expect(src(`${V}/detail/tabs/stock-tab.tsx`)).toContain('snapshotKey: currency === "KRW" ? "stocks" : undefined');
+    expect(src(`${V}/detail/tabs/stock-tab.tsx`)).toContain('snapshotKey: currency === "KRW" && (countKey ?? "all") === "all" ? "stocks" : undefined');
   });
 });
 
@@ -165,7 +165,7 @@ describe("CountUp(5.272) — 소스 가드: opacity 갱신 폐지·진입 판정
   it("진입 판정은 마운트 1회, 정의 전환·instant는 즉시 교체(R7)", () => {
     const s = src("components/ui/count-up.tsx");
     expect(s).toContain("r.rollFrom(from)");
-    expect(s).toContain("r.instantShow()");
+    expect(s).toContain("r.defSwitch()");
     expect(s).toContain("r.setInstant(off)");
     expect(s).toContain("prefersReducedMotion()");
   });
@@ -200,5 +200,14 @@ describe("F1 수정 — 대기(pending) 중 표시값 불변(렌더 레벨)", ()
     expect(s).not.toContain("shown: rolling ? shown : o.to");
     expect(s).toContain("shown: o.enabled ? shown : o.to");
     expect(s).toContain("stillText({ enabled, shown, value, format })");
+  });
+});
+
+describe("F2 수정 — 주식 분류 칩은 정의 키(5.272 R7)", () => {
+  it("소스: 상세·주식 Hero id에 분류 칩이 들어가고(전체일 때만 스냅샷 기준), defKey 전환은 defSwitch", () => {
+    const t = src(`${V}/detail/tabs/stock-tab.tsx`);
+    expect(t).toContain('id: `detail:stocks:${countKey ?? "all"}:${currency}`');
+    expect(t).toContain("countKey={activeCategory}");
+    expect(src("components/ui/count-up.tsx")).toContain("r.defSwitch()");
   });
 });

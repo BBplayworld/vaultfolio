@@ -381,7 +381,7 @@ export function StockRowItem({ stock, color, pct, currentVal, profit, profitRate
 }
 
 // 주식 요약 헤더
-export function StockSummaryHeader({ totalValue, totalProfit, totalProfitRate, currencyGain, maskFn, screenshotMode = false, shotBig = false, displayCurrency, onDisplayCurrencyChange, usdRate = 1, disableUsd = false, todayChip, priceAsOf }: {
+export function StockSummaryHeader({ totalValue, totalProfit, totalProfitRate, currencyGain, maskFn, screenshotMode = false, shotBig = false, displayCurrency, onDisplayCurrencyChange, usdRate = 1, disableUsd = false, todayChip, priceAsOf, countKey }: {
   totalValue: number;
   totalProfit: number;
   totalProfitRate: number;
@@ -396,6 +396,8 @@ export function StockSummaryHeader({ totalValue, totalProfit, totalProfitRate, c
   todayChip?: TodayChipView | null;
   /** '언제 시세' 줄(#309) — 상세 주식 탭만 넘긴다(인증카드 DOM 0) */
   priceAsOf?: PriceAsOfLineValue | null;
+  /** 굴림 정의 키 — 분류 칩(전체·국내·해외…). 바뀌면 굴림 없이 즉시 교체(5.272 R7) */
+  countKey?: string;
 }) {
   const currency = displayCurrency ?? "KRW";
   const fmtFull = maskFn ?? ((v: number) => formatByDisplayCurrency(v, currency, usdRate, "full"));
@@ -405,7 +407,7 @@ export function StockSummaryHeader({ totalValue, totalProfit, totalProfitRate, c
     <DetailSummaryHeader
       label="총 주식 평가금액"
       value={totalValue}
-      countUp={{ id: `detail:stocks:${currency}`, snapshotKey: currency === "KRW" ? "stocks" : undefined }}
+      countUp={{ id: `detail:stocks:${countKey ?? "all"}:${currency}`, snapshotKey: currency === "KRW" && (countKey ?? "all") === "all" ? "stocks" : undefined }}
       valueClass={ASSET_THEME.text.default}
       formatFull={fmtFull}
       formatShort={fmt}
@@ -1347,6 +1349,7 @@ export function StockTab({ labelStore, showSoldOut = true }: { labelStore?: { la
           disableUsd={!hasForeignStock}
           todayChip={todayChip}
           priceAsOf={priceAsOf}
+          countKey={activeCategory}
         />
 
         {/* 내 주식 도구 타일(X-Ray 1개, 4.83·5.170·5.171 — 인증카드 제외) */}

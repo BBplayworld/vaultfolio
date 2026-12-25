@@ -75,7 +75,7 @@ export function useRoller(o: UseRollerOpts): { shown: number; rolling: boolean }
 
   useLayoutEffect(() => {
     if (first.current) return;
-    r.instantShow();
+    r.defSwitch();
   }, [o.defKey, r]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const seq = useRef(o.flushSeq ?? 0);

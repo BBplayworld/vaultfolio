@@ -1,6 +1,6 @@
 // #607(5.272) 홈 순자산 굴림 R1~R10 — 순수 엔진을 가짜 타이머로 검증(rAF는 16ms 타이머로 대체)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRoller, rollSession, ROLL_FIRST_MS, ROLL_IDLE_MS, ROLL_MAX_WAIT_MS, ROLL_NEXT_MS } from "../count-roller";
+import { createRoller, rollSession, ROLL_DEF_GRACE_MS, ROLL_FIRST_MS, ROLL_IDLE_MS, ROLL_MAX_WAIT_MS, ROLL_NEXT_MS } from "../count-roller";
 
 let hidden = false;
 let log: { shown: number[]; rolling: boolean[]; commits: [number, string][]; flushes: number[] };
@@ -217,5 +217,36 @@ describe("R2 + R4 합성 — 중형 시나리오(배치 5개 + 코인 지터, �
     const n = log.shown.length;
     vi.advanceTimersByTime(20_000);
     expect(log.shown.length).toBe(n);
+  });
+});
+
+describe("R7 정의 전환 직후 늦게 도착하는 값(비동기 필터 계산) — 5.272 QA F2", () => {
+  it("defSwitch 직후 유예 안에 도착한 값은 대기·굴림 없이 즉시 교체", () => {
+    const r = make(1000);
+    r.setTarget(1000); // 전환 렌더에서 아직 이전 값
+    r.defSwitch();
+    vi.advanceTimersByTime(100);
+    r.setTarget(700);  // 늦게 도착한 새 정의 값
+    expect(r.shown).toBe(700);
+    expect(r.pending).toBe(false);
+    expect(r.rolling).toBe(false);
+    expect(log.rolling).toEqual([]);
+    vi.advanceTimersByTime(10_000);
+    expect(r.shown).toBe(700);
+  });
+  it("유예가 지난 뒤의 일반 변화는 다시 대기→flush 굴림", () => {
+    const r = make(1000);
+    r.defSwitch();
+    vi.advanceTimersByTime(ROLL_DEF_GRACE_MS + 50);
+    r.setTarget(1500);
+    expect(r.shown).toBe(1000);
+    expect(r.pending).toBe(true);
+  });
+  it("굴림 중 정의 전환은 굴림을 취소하고 새 목표를 바로 보인다", () => {
+    const r = make(1000);
+    r.setTarget(2000); r.flush(); vi.advanceTimersByTime(200);
+    r.setTarget(500); r.defSwitch();
+    expect(r.shown).toBe(500);
+    expect(r.rolling).toBe(false);
   });
 });
