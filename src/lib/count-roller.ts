@@ -1,5 +1,5 @@
 // 값 갱신 굴림 엔진(5.272 #607, CEO R1~R10) — 순수(시계·타이머 주입), React 없음. `components/ui/count-up.tsx`가 감싼다.
-// 목표값이 바뀌면 표시값을 바로 바꾸지 않고 '대기'로 두었다가, (시세 사슬 완료 | 마지막 변화 뒤 1.2s 무변화 | 첫 대기 변화 뒤 4s) 중
+// 목표값이 바뀌면 표시값을 바로 바꾸지 않고 '대기'로 두었다가, (시세 사슬 완료 | 마지막 변화 뒤 2.5s 무변화 | 첫 대기 변화 뒤 4s) 중
 // 먼저 오는 때 '현재 표시값 → 최신 목표'로 1회 굴린다. 굴림 중 새 flush는 현재 화면 값에서 이어서 굴린다(점프 0).
 
 /** cubic-bezier(.16,1,.3,1) 이징 — 뉴턴법 근사(성적표 motion ease와 같은 곡선) */
@@ -32,7 +32,7 @@ export function lerpCount(from: number, to: number, t: number): number {
 
 export const ROLL_FIRST_MS = 800;
 export const ROLL_NEXT_MS = 600;
-export const ROLL_IDLE_MS = 1200;
+export const ROLL_IDLE_MS = 2500;
 export const ROLL_MAX_WAIT_MS = 4000;
 
 let sessionRolled = false;

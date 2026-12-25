@@ -55,7 +55,11 @@ describe("R2 대기·합치기(flush 조건 3종)", () => {
     expect(log.flushes).toEqual([1250]); // flush 1회, 최신 목표만
     expect(Math.max(...log.shown)).toBeLessThanOrEqual(1250); // 1300 같은 중간값으로 굴러가지 않는다
   });
-  it("② 마지막 변화 뒤 1.2s 무변화 → flush", () => {
+  it("CEO 후속 결정: idle 대기는 2.5s(배치 간격 1s+응답 지연에도 합쳐지도록), 상한 4s", () => {
+    expect(ROLL_IDLE_MS).toBe(2500);
+    expect(ROLL_MAX_WAIT_MS).toBe(4000);
+  });
+  it("② 마지막 변화 뒤 2.5s 무변화 → flush", () => {
     const r = make(1000);
     r.setTarget(1100); vi.advanceTimersByTime(ROLL_IDLE_MS - 10);
     expect(log.flushes).toEqual([]);
@@ -64,7 +68,7 @@ describe("R2 대기·합치기(flush 조건 3종)", () => {
   });
   it("③ 변화가 계속 이어져도 첫 대기 변화 뒤 4s에는 flush(Hero 지연 상한)", () => {
     const r = make(1000);
-    for (let i = 1; i <= 8; i++) { r.setTarget(1000 + i * 10); vi.advanceTimersByTime(900); } // 900ms마다 변화 → idle 1.2s에 걸리지 않음
+    for (let i = 1; i <= 8; i++) { r.setTarget(1000 + i * 10); vi.advanceTimersByTime(900); } // 900ms마다 변화 → idle 2.5s에 걸리지 않음
     expect(log.flushes.length).toBeGreaterThanOrEqual(1);
     expect(log.flushes[0]).toBeLessThanOrEqual(1000 + 5 * 10); // 4s 부근 목표
     expect(ROLL_MAX_WAIT_MS).toBe(4000);
