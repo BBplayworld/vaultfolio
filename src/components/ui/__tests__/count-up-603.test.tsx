@@ -140,12 +140,12 @@ describe("적용 범위 — 카운트업은 Hero 8곳만, 캡처·공유·마스
     expect(s).toContain("const countOn = !!countUp && !screenshotMode && !masked");
     expect(s).toContain('includes("•")');
   });
-  it("홈 Hero: 첫 홈 1회(countUpNet=staggerPlay)·캡처 제외, 시작값은 화면에 떠 있던 저장값(변동 기준값 아님)", () => {
+  it("홈 Hero(5.272 #607): 항상 켜짐(홈 이탈·재진입·복귀 모두 같은 경로)·캡처 제외, 마운트는 저장값 정적(진입 굴림 from 없음)", () => {
     const d = src(`${V}/home/dashboard.tsx`);
-    expect(d).toContain("countUpNet={staggerPlay}");
-    expect(d).toContain("const pinOn = !!countUpNet && !screenshotMode;");
-    expect(d).toContain('from={pin.phase === "roll" ? pin.pinnedNet : null}');
-    expect(d).not.toContain("netAsset - change.deltaNet : null");
+    expect(d).toContain("const rollOn = !!countUpNet && !screenshotMode;");
+    expect(d).toContain("<CountUp value={netAsset} enabled={rollOn} instant={offscreen} defKey={activeTab} flushSeq={countUpSeq}");
+    expect(d).not.toContain("from={");
+    expect(d).toContain("countUpSeq={priceSyncSeq}");
   });
   it("필터 중 상세 Hero·실물은 스냅샷 대신 직전 값(④)", () => {
     expect(src(`${V}/detail/tabs/cash-tab.tsx`)).toContain('snapshotKey: activeCategory === "all" ? "cash" : undefined');
@@ -154,41 +154,32 @@ describe("적용 범위 — 카운트업은 Hero 8곳만, 캡처·공유·마스
   });
 });
 
-describe("CountUp — 완료 신호 전 정적·값 변경 opacity(5.271 수정)", () => {
-  it("armed=false(시세 완료 전)이면 기준값이 있어도 저장값 정적 표시, 래퍼 0", () => {
-    expect(renderToStaticMarkup(<CountUp value={1000} from={900} armed={false} playKey="t6" format={fmt} />)).toBe("1,000원");
-  });
-  it("소스: armed 전에는 굴리지 않고, 굴림 중 값이 바뀌어도 끝값만 따라간다(굴림 이후 값 변화 0). 1.5s 창은 없다", () => {
+describe("CountUp(5.272) — 소스 가드: opacity 갱신 폐지·진입 판정 1회·즉시 교체", () => {
+  it("Hero 숫자 opacity 갱신(fade)·armed·10초 창이 없다", () => {
     const s = src("components/ui/count-up.tsx");
-    expect(s).toContain("if (!enabled || !armed) return;");
-    expect(s).toContain("toRef.current");
-    expect(s).not.toContain("withinSettleWindow");
+    expect(s).not.toContain("animate-in");
+    expect(s).not.toContain("armed");
+    expect(s).not.toContain("HOME_SETTLE_MS");
+    expect(src("lib/count-roller.ts")).not.toContain("opacity");
   });
-  it("소스: 굴림이 아닌 값 변경·재진입은 opacity 150ms(motion-safe), 굴림 직전 값 교체는 제외", () => {
+  it("진입 판정은 마운트 1회, 정의 전환·instant는 즉시 교체(R7)", () => {
     const s = src("components/ui/count-up.tsx");
-    expect(s).toContain("motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150");
-    expect(s).toContain("prevValue.current !== value");
-    expect(s).toContain("!willPlay");
+    expect(s).toContain("r.rollFrom(from)");
+    expect(s).toContain("r.instantShow()");
+    expect(s).toContain("r.setInstant(off)");
+    expect(s).toContain("prefersReducedMotion()");
   });
-});
-
-describe("회귀 — 진입 시 판정 1회, 필터·통화 전환은 굴림 0(5.271 QA 재현: 스냅샷=현재값 진입 후 칩 전환)", () => {
-  it("훅: 시작 판정은 armed 첫 true에서 1회(decidedRef)이고 굴림 여부와 무관, 끝까지 재생한 뒤에는 되살리지 않는다", () => {
-    const s = src("components/ui/count-up.tsx");
-    expect(s).toContain("if (decidedRef.current) return;");
-    expect(s).toContain("decidedRef.current = true;");
-    expect(s).toContain("if (!finished) decidedRef.current = false;");
-    expect(s).toContain("!decided && armed !== false"); // 판정 뒤 값 교체는 굴림 직전 예외 없이 opacity 150ms
-  });
-  it("상세 헤더: 필터·통화 전환으로 id·기준값이 달라져도 CountUp 판정은 재실행 0(진입 시 from은 useState 초기값 1회)", () => {
-    const h = src("lib/count-from.ts");
-    expect(h).toContain("const [init] = useState(");
-    const d = src(`${V}/detail/detail-summary-header.tsx`);
-    expect(d).toContain("once={cf.once}");
-  });
-  it("D1 홈 변동 줄: 굴림 중에도 저장 문구(pinnedChange), 종료 뒤 확정 문구로 180ms 정착", () => {
+  it("D1/R6 홈: 변동 줄·도넛은 확정(committed) 기준, 굴림 중 변동 줄 opacity-0·종료 180ms", () => {
     const d = src(`${V}/home/dashboard.tsx`);
-    expect(d).toContain('pin.phase === "pinned" || pin.phase === "roll" ? pin.pinnedChange : changeProp');
+    expect(d).toContain("const changeSrc = rollOn ? committed.change : changeProp;");
+    expect(d).toContain("netAsset={rollOn ? committed.net : netAsset}");
+    expect(d).toContain('rolling ? "opacity-0" : "opacity-100"');
     expect(d).toContain("motion-safe:duration-[180ms]");
+  });
+  it("R8: 숨김은 소진하지 않는다(visibility 복귀 시 대기→flush), 복귀·재갱신 사슬 종료도 신호", () => {
+    expect(src("components/ui/count-up.tsx")).toContain("r.visible()");
+    const c = src("contexts/asset-data-context.tsx");
+    expect(c).toContain("try { await resumePriceSyncInner(); } finally { setPriceSyncSeq((n) => n + 1); }");
+    expect(c).toContain("if (!hasAssets) { setPriceSyncSeq((n) => n + 1); return; }");
   });
 });

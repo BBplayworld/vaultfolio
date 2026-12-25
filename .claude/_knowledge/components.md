@@ -53,8 +53,8 @@ _components/
 
 ---
 
-### CountUp · useCountUp (`src/components/ui/count-up.tsx`, 5.271 #603)
-핵심 금액 Hero 8곳 전용 카운트업. `<CountUp value from enabled playKey once format className?>` — 첫 렌더·비활성·기준값 없음·같음은 래퍼 없이 최종 문자열, 굴릴 때만 폭 고정용 `invisible` 최종 문자열 + `aria-hidden` 굴림 + `sr-only` 최종값. rAF만(0.8s), `playedRegistry` 재사용. 시작값 판정 `resolveCountFrom`, 이징 `countUpEase`. 상세는 `DetailSummaryHeader`의 `countUp={{ id, snapshotKey? }}` prop(없으면 현행 DOM), 홈 Hero는 `countUpNet`, 종목 페이지는 `useDetailCountFrom`+`<CountUp>`.
+### CountUp · useRoller (`src/components/ui/count-up.tsx` + `src/lib/count-roller.ts`, 5.271 #603 → 5.272 #607)
+핵심 금액 Hero 8곳 전용 굴림. `<CountUp value from enabled playKey once defKey flushSeq instant format onRolling onFlush onCommit>` — 첫 렌더·비활성·즉시 교체는 래퍼 없이 최종 문자열, 굴릴 때만 폭 고정용 `invisible`(굴림 구간 최장 문자열, 줄어들지 않음) + `aria-hidden` 굴림 + `sr-only` 최종값. 값이 바뀌면 대기→flush(사슬 완료·1.2s·4s)에서 현재 표시값→최신값 굴림, Hero opacity 갱신 없음(번쩍임 0), 정의 전환(`defKey`)·캡처·reduced-motion·화면 밖은 즉시 교체. 상세는 `DetailSummaryHeader countUp` prop, 홈 Hero는 `countUpNet`·`countUpSeq`(변동 줄·도넛은 굴림 종료 시 확정), 종목 페이지는 `useDetailCountFrom`+`<CountUp>`.
 
 ### AssetPageTabs (`layout/navigation/asset-page-tabs.tsx`) — drill-down 라우터
 

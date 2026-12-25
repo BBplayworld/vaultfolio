@@ -323,7 +323,7 @@ export function StockPageBody({ target, labelStore }: { target: NonNullable<Retu
             <Badge key={l} variant="outline" className={`${ASSET_THEME.categoryBox} text-2xs py-0 leading-tight`}>{l}</Badge>
           ))}
         </div>
-        <p data-testid="stock-page-value" className="mt-1 text-2xl font-bold tabular-nums leading-tight text-foreground"><CountUp value={head.currentVal} from={valueFrom.from} once={false} playKey={`stock:${target.groupStockIds.join(",")}`} format={(v) => formatByDisplayCurrency(v, target.displayCurrency, exchangeRates.USD)} /></p>
+        <p data-testid="stock-page-value" className="mt-1 text-2xl font-bold tabular-nums leading-tight text-foreground"><CountUp value={head.currentVal} from={valueFrom.from} once={false} playKey={`stock:${target.groupStockIds.join(",")}`} defKey={`stock:${target.groupStockIds.join(",")}:${target.displayCurrency}`} format={(v) => formatByDisplayCurrency(v, target.displayCurrency, exchangeRates.USD)} /></p>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="text-sm text-muted-foreground">내 수익</span>
           <span data-testid="stock-page-profit" className={`text-base font-semibold tabular-nums ${head.colorClass}`}>

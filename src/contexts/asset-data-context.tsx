@@ -275,8 +275,8 @@ interface AssetDataContextType {
   isDataLoaded: boolean;
   isSharePending: boolean;
   snapshotVersion: number;
-  /** 이번 세션 첫 시세 갱신 사슬(환율→주식→코인→스냅샷)이 끝났는가(5.271 #603) — 홈 순자산 카운트업 시작 신호. 사슬이 없으면 false 유지 */
-  priceSyncSettled: boolean;
+  /** 시세 갱신 사슬(환율→주식→코인→스냅샷) 완료 횟수(5.272 #607) — 성공·실패·중단·차단 모두 +1, 홈 순자산 굴림 flush 신호 */
+  priceSyncSeq: number;
   exchangeRates: { USD: number; JPY: number };
   exchangeRateDate: string;
   updateExchangeRate: (currency: "USD" | "JPY", rate: number, date?: string) => void;
@@ -557,7 +557,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
 
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [snapshotVersion, setSnapshotVersion] = useState(0);
-  const [priceSyncSettled, setPriceSyncSettled] = useState(false);
+  const [priceSyncSeq, setPriceSyncSeq] = useState(0);
   // 지난 접속(마지막 스냅샷 저장일) — 마운트 시 1회 캡처 후 세션 내 고정
   // (saveSnapshots가 오늘 날짜를 덮어써도 이 값은 유지)
   const [previousVisitDate, setPreviousVisitDate] = useState<string | null>(null);
@@ -1070,10 +1070,10 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     initAssetData(data);
     setIsDataLoaded(true);
     // 시세 사슬이 돌지 않는 종료(자산 없음·게이트/앱 잠금 차단)도 '완료'로 알린다(5.271 #603 H3 — 신호 없음 해소)
-    if (!hasAssets) { setPriceSyncSettled(true); return; }
+    if (!hasAssets) { setPriceSyncSeq((n) => n + 1); return; }
     // 전체화면 게이트(인앱 게이트·앱 잠금) 활성 시 오늘자 환율·시세·스냅샷 자동 동기화 차단
     // (데이터 로드는 위에서 완료). 호출처 7곳을 개별 방어하는 것보다 여기 한 곳이 안전하다.
-    if (isBackgroundWorkBlocked()) { setPriceSyncSettled(true); return; }
+    if (isBackgroundWorkBlocked()) { setPriceSyncSeq((n) => n + 1); return; }
     priceChainBusyRef.current++;
     try {
       await new Promise<void>(r => setTimeout(r, INITIAL_SYNC_DELAY_MS));
@@ -1110,7 +1110,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       }
     } finally {
       priceChainBusyRef.current--;
-      if (priceChainBusyRef.current === 0) setPriceSyncSettled(true);
+      if (priceChainBusyRef.current === 0) setPriceSyncSeq((n) => n + 1);
     }
   }, [initAssetData, syncTodayExchangeRate, syncTodayStockPrices, syncTodayCryptoPrices, saveSnapshots]);
 
@@ -1131,7 +1131,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
           await saveSnapshots(finalData, exchangeRatesRef.current);
         } finally {
           priceChainBusyRef.current--;
-          if (priceChainBusyRef.current === 0) setPriceSyncSettled(true);
+          if (priceChainBusyRef.current === 0) setPriceSyncSeq((n) => n + 1);
         }
       };
       void doSync();
@@ -1143,7 +1143,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
   // 호출 전에 칸을 먼저 비교하고, 바뀐 단계만 silent로 1회 부른다. 칸이 같으면 어떤 함수도 부르지 않는다
   // (syncTodayStockPrices는 진입만으로 abort·dataResetVersion 증가를 일으키므로 사전 판정이 필수).
   // 같은 복귀에서 pull이 오면 initAndSync가 epoch를 올려 이쪽 응답을 버린다(최신 우선, 저장은 최신본 병합 C44).
-  const resumePriceSync = useCallback(async () => {
+  const resumePriceSyncInner = useCallback(async () => {
     const latest = getAssetData();
     if (!hasAnyAssets(latest)) return;
     const plan = planPriceResync({
@@ -1168,6 +1168,10 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     if (stockSyncEpochRef.current !== myEpoch) return;
     await saveSnapshots(getAssetData(), exchangeRatesRef.current, { silent: true });
   }, [syncTodayExchangeRate, syncTodayStockPrices, syncTodayCryptoPrices, saveSnapshots]);
+  // 복귀·재갱신 사슬 종료도 완료 신호로 알린다(5.272 #607 R8) — 대기 중인 홈 굴림 flush
+  const resumePriceSync = useCallback(async () => {
+    try { await resumePriceSyncInner(); } finally { setPriceSyncSeq((n) => n + 1); }
+  }, [resumePriceSyncInner]);
 
   useEffect(() => {
     if (!isDataLoaded) return;
@@ -2210,7 +2214,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
         isDataLoaded,
         isSharePending,
         snapshotVersion,
-        priceSyncSettled,
+        priceSyncSeq,
         dataResetVersion,
         exchangeRates,
         exchangeRateDate,
