@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-25 (5.273)
+### 홈 7일 막대 잘린 축 표시 + 주식 조회 실패 분리 + 잔재 정리 (#610·#609, risk:low)
+- #610: 홈 `WeekTrendCard`가 자산 변화 › 주와 같은 축 규칙(`periodBarsFloor`·`formatAxisFloor`)을 쓴다. 최솟값 < 최댓값 50%면 0부터, 아니면 최솟값 막대 ~35%. 15% 보정 삭제·최댓값 72px. 자를 때만 범례 `높이 = 순자산(N억부터)`(`home-week-axis-floor`)와 물결 틈(`WaveGap` export 재사용, `home-week-wave`). 자르지 않으면 카드 높이 불변.
+- #609: 주식 추가 이름 조회에서 검색 호출 실패(`!res.ok`·예외·오프라인)를 0건과 분리 — 오류 토스트 `조회 중 오류가 발생했습니다.` + 기존 줄 `조회 실패 — 직접 입력해 주세요.`(`stock-lookup-fail-line` data-state miss/error). 조회 단추 `aria-label="종목 조회"`(`stock-lookup-btn`). 1건 자동 선택 규칙 불변.
+- 정리: `isFirstVisit` prop·`COUNT_UP_MS` 별칭 제거. 저장 키·스키마·서버 전송·GA 변경 0.
+
 ## 2026-12-25 (5.272)
 ### 홈 순자산 굴림 보정 — 값이 바뀌면 굴림(#607, risk:medium)
 - 대표 지적 '값이 달라도 굴림 없음·번쩍임만' 원인: 10초 창 초과(종목 15개 이상 시 자주)와 갱신 후 opacity 150만 있던 설계. 5.271의 10초 창·고정·1회 소진을 폐기하고 `lib/count-roller.ts` 엔진으로 교체(대기→flush 2.5s·4s·사슬 완료 신호, 굴림 중 이어 굴림, hidden 소진 없음, Hero opacity 갱신 제거). 저장·서버 0.

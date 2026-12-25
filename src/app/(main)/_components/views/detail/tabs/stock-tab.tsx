@@ -469,7 +469,6 @@ interface StockCardProps {
   categoryLabels: string[];
   defaultOpen?: boolean;
   onFirstInteract?: () => void;
-  isFirstVisit?: boolean;
   subItems?: Stock[];
   exchangeRates?: { USD: number; JPY: number };
   totalValue?: number;
@@ -1404,7 +1403,6 @@ export function StockTab({ labelStore, showSoldOut = true }: { labelStore?: { la
                 categoryLabels={categoryLabels}
                 defaultOpen={isFirst && !hasInteracted}
                 onFirstInteract={isFirst && !hasInteracted ? handleFirstInteract : undefined}
-                isFirstVisit={isFirst && !hasInteracted}
                 subItems={groupItems.length > 1 || (groupItems.length > 0 && !!groupItems[0]?.broker) ? visibleSubItems(groupItems) : undefined}
                 groupItems={groupItems}
                 exchangeRates={exchangeRates}

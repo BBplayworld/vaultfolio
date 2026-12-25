@@ -84,7 +84,7 @@ function ariaOf(b: PeriodBar, held = false): string {
 }
 
 // 물결 틈 — '잘린 막대' 표시. 카드색 선이라 막대를 가로지르는 틈처럼 보인다
-function WaveGap() {
+export function WaveGap() {
   return (
     <svg aria-hidden viewBox="0 0 26 6" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-[7px] h-1.5 w-full">
       <path d="M0 3 Q3.25 0 6.5 3 T13 3 T19.5 3 T26 3" fill="none" stroke="var(--card)" strokeWidth="2.5" />
