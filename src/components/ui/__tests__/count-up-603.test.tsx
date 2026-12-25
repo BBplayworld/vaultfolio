@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CountUp, COUNT_UP_MS, countUpEase, lerpCount, resolveCountFrom } from "../count-up";
+import { CountUp, stillText, COUNT_UP_MS, countUpEase, lerpCount, resolveCountFrom } from "../count-up";
 import { FOLD_CLOSE_MS, FOLD_OPEN_MS, foldMotion } from "@/lib/fold-motion";
 import { countFromSession, snapshotCountFrom } from "@/lib/count-from";
 import type { DailyAssetSnapshot } from "@/types/asset";
@@ -181,5 +181,24 @@ describe("CountUp(5.272) — 소스 가드: opacity 갱신 폐지·진입 판정
     const c = src("contexts/asset-data-context.tsx");
     expect(c).toContain("try { await resumePriceSyncInner(); } finally { setPriceSyncSeq((n) => n + 1); }");
     expect(c).toContain("if (!hasAssets) { setPriceSyncSeq((n) => n + 1); return; }");
+  });
+});
+
+describe("F1 수정 — 대기(pending) 중 표시값 불변(렌더 레벨)", () => {
+  it("활성 상태에서 목표가 먼저 바뀌어도(value=새 목표) 표시는 엔진 표시값(직전 확정값) 그대로", () => {
+    expect(stillText({ enabled: true, shown: 1000, value: 1300, format: fmt })).toBe("1,000원");
+    expect(stillText({ enabled: true, shown: 1000, value: 1500, format: fmt })).toBe("1,000원");
+  });
+  it("비활성(캡처·마스크·공유)은 목표값 그대로", () => {
+    expect(stillText({ enabled: false, shown: 1000, value: 1300, format: fmt })).toBe("1,300원");
+  });
+  it("정적(대기 아님)에서는 shown===value라 같은 문자열", () => {
+    expect(stillText({ enabled: true, shown: 1300, value: 1300, format: fmt })).toBe("1,300원");
+  });
+  it("소스: useRoller는 rolling일 때만 shown을 쓰던 분기를 갖지 않는다(대기 중에도 엔진 값)", () => {
+    const s = src("components/ui/count-up.tsx");
+    expect(s).not.toContain("shown: rolling ? shown : o.to");
+    expect(s).toContain("shown: o.enabled ? shown : o.to");
+    expect(s).toContain("stillText({ enabled, shown, value, format })");
   });
 });

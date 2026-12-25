@@ -90,8 +90,12 @@ export function useRoller(o: UseRollerOpts): { shown: number; rolling: boolean }
   }, [r]);
 
   useEffect(() => { first.current = false; }, []);
-  return { shown: rolling ? shown : o.to, rolling };
+  // 대기(pending)·굴림 중에는 항상 엔진의 표시값(저장값 유지, 목표로 앞질러 바뀌지 않는다 — R2·R5). 정적 상태에서는 shown === to
+  return { shown: o.enabled ? shown : o.to, rolling };
 }
+
+/** 정적·대기 상태에서 화면에 보일 문자열(순수) — 활성이면 엔진 표시값(대기 중 직전 확정값), 비활성이면 목표값. 목표로 앞질러 바뀌지 않는다(R2·R5) */
+export const stillText = (o: { enabled: boolean; shown: number; value: number; format: (v: number) => string }): string => (o.enabled ? o.format(o.shown) : o.format(o.value));
 
 /**
  * 금액 `<span>` — 굴리지 않을 땐 부모 요소 안의 텍스트 그대로(래퍼 0 → 캡처·공유·기존 마크업 diff 0).
@@ -113,7 +117,9 @@ export function CountUp({ value, from, enabled = true, playKey, once, defKey, fl
   const cur = format(shown);
   if (!rolling) widest.current = "";
   else for (const s of [cur, final]) if (s.length > widest.current.length) widest.current = s;
-  if (!enabled || !rolling) return className ? <span className={className}>{final}</span> : <>{final}</>;
+  // 굴림이 아닌 정적·대기 상태: 엔진 표시값(대기 중에는 직전 확정값)을 그대로 — 목표값으로 먼저 바뀌지 않는다
+  const still = stillText({ enabled, shown, value, format });
+  if (!enabled || !rolling) return className ? <span className={className}>{still}</span> : <>{still}</>;
   return (
     <span className={`relative inline-grid ${className ?? ""}`} data-count-up="playing">
       <span aria-hidden className="invisible col-start-1 row-start-1">{widest.current}</span>
