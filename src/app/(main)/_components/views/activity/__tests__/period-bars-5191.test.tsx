@@ -35,6 +35,12 @@ describe("축 시작·높이", () => {
   it("최솟값 < 최댓값 50%면 0부터", () => {
     expect(periodBarsFloor([100_000_000, 300_000_000])).toBe(0);
     expect(periodBarsFloor([-5, 300])).toBe(0);
+    // 5.273: 값이 모두 같거나 기록 1개면 자르지 않는다(범례·물결 0), 막대는 꽉 찬 높이
+    expect(periodBarsFloor([547_000_000, 547_000_000, 547_000_000])).toBe(0);
+    expect(periodBarsFloor([547_000_000])).toBe(0);
+    expect(periodBarHeight(547_000_000, 0, 547_000_000)).toBe(100);
+    // 근접 값은 그대로 자른다
+    expect(periodBarsFloor([547_000_000, 550_000_000])).toBe(540_000_000);
   });
   it("높이 순서 = 순자산 순서(모든 쌍), 최소 6px", () => {
     const floor = periodBarsFloor(nets);

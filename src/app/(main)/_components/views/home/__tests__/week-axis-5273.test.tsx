@@ -36,5 +36,13 @@ describe("5.273 #610 홈 7일 막대 축", () => {
     const html = renderToStaticMarkup(<WeekTrendCard snapshots={[snap("2026-12-24", 5e8), snap("2026-12-25", 5e8)]} />);
     expect(heights(html)).toEqual([72, 72]);
     expect(html).not.toContain("NaN");
+    expect(html).not.toContain("home-week-axis-floor"); // 5.273: 동일값은 범례·물결 0
+    expect(html).not.toContain("home-week-wave");
+  });
+  it("기록 1개: 범례·물결 없이 72px", () => {
+    const html = renderToStaticMarkup(<WeekTrendCard snapshots={[snap("2026-12-25", 5.47e8)]} />);
+    expect(html).not.toContain("home-week-axis-floor");
+    expect(html).not.toContain("home-week-wave");
+    expect(heights(html)).toEqual([72]);
   });
 });

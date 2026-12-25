@@ -42,14 +42,14 @@ const EOK = 1e8;
 const FLOOR_UNIT = 1e7;    // 축 시작 반올림 단위 0.1억
 
 /**
- * 축 시작값(원). 최솟값이 최댓값의 50% 미만(또는 0 이하)이면 0부터(자르지 않음).
+ * 축 시작값(원). 최솟값이 최댓값의 50% 미만(또는 0 이하)·값이 모두 같으면 0부터(자르지 않음).
  * 아니면 가장 낮은 막대가 약 35% 높이가 되도록 min − (max − min)/3 을 0.1억 단위로 내림.
  */
 export function periodBarsFloor(values: readonly number[]): number {
   if (values.length === 0) return 0;
   const max = Math.max(...values);
   const min = Math.min(...values);
-  if (min <= 0 || max <= 0 || min < max * 0.5) return 0;
+  if (min <= 0 || max <= 0 || min === max || min < max * 0.5) return 0; // 값이 모두 같으면(기록 1개 포함) 자를 이유가 없다 — 0부터
   const raw = min - (max - min) / 3;
   const floor = Math.floor(raw / FLOOR_UNIT) * FLOOR_UNIT;
   return floor > 0 && floor < min ? floor : 0;
