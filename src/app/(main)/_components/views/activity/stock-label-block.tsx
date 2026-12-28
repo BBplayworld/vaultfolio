@@ -77,11 +77,22 @@ function ZeroBar({ value, scale, className, fill, zeroTick = false }: { value: n
 
 // ─── ① 종합 카드 ────────────────────────────────────────────────────
 
+// 5.276 R2: 묶음 줄 `금액 · %` — 금액(손익색)을 % 앞에. 조각별 nowrap(320에서 조각 단위로만 줄이 바뀐다). 시세 없으면 `—`
+function AmountRate({ profit, rate }: { profit: number; rate: number | null }) {
+  if (rate === null) return <span className="text-muted-foreground">—</span>;
+  return (
+    <>
+      <b data-testid="grow-summary-amount" data-profit={Math.round(profit)} className={`whitespace-nowrap font-bold ${pctTone(rate)}`}>{wonText(profit)}</b>{" "}
+      <b className={`whitespace-nowrap font-bold ${pctTone(rate)}`}>{pctText(rate)}</b>
+    </>
+  );
+}
+
 function KeepLine({ s }: { s: BoardSummary["keep"] }) {
   if (s.count === 0) return <span className="text-muted-foreground">아직 없어요</span>;
   return (
     <>
-      {s.count}종목 {s.rate === null ? <span className="text-muted-foreground">—</span> : <b className={`font-bold ${pctTone(s.rate)}`}>{pctText(s.rate)}</b>}
+      {s.count}종목 <AmountRate profit={s.profit} rate={s.rate} />
       {/* 5.191: 평단 아래 종목이 있을 때만 덧붙인다(없음 문구 삭제) */}
       {s.low > 0 && <><span aria-hidden className="text-muted-foreground"> · </span>{s.low === s.count ? <><b className="font-bold">모두</b> 평단 아래</> : <><b className="font-bold">{s.low}종목</b> 평단 아래</>}</>}
     </>

@@ -97,12 +97,14 @@ describe("① 종합 카드", () => {
   // 5.191 1차: `2종목 +15.4%`, 평단 아래 종목이 있을 때만 `· K종목 평단 아래`/`· 모두 평단 아래`
   it("장기 보유 행 — `N종목 ±x%` + 평단 아래 수(있을 때만), 손익색은 %에만", () => {
     const keep = (t: string) => ({ [t]: { label: "keep" as const, labeledAt: day(40), at: day(40) } });
-    expect(dd(render(SIX, mk({ ...keep("BBB"), ...keep("CCC") })), "grow-summary-keep")).toMatch(/^2종목 \+\d+\.\d%$/);
-    expect(dd(render(SIX, mk({ ...keep("AAA"), ...keep("BBB") })), "grow-summary-keep")).toMatch(/^2종목 [+-]?\d+\.\d% · 1종목 평단 아래$/);
-    expect(dd(render(SIX, mk({ ...keep("AAA"), ...keep("FFF") })), "grow-summary-keep")).toMatch(/^2종목 -\d+\.\d% · 모두 평단 아래$/);
+    expect(dd(render(SIX, mk({ ...keep("BBB"), ...keep("CCC") })), "grow-summary-keep")).toMatch(/^2종목 \+[\d,]+원 \+\d+\.\d%$/);
+    expect(dd(render(SIX, mk({ ...keep("AAA"), ...keep("BBB") })), "grow-summary-keep")).toMatch(/^2종목 [+-]?[\d,]+원 [+-]?\d+\.\d% · 1종목 평단 아래$/);
+    expect(dd(render(SIX, mk({ ...keep("AAA"), ...keep("FFF") })), "grow-summary-keep")).toMatch(/^2종목 -[\d,]+원 -\d+\.\d% · 모두 평단 아래$/);
     const html = render(SIX, mk({ ...keep("AAA"), ...keep("BBB") }));
     const keepDd = html.match(/<dd data-testid="grow-summary-keep"[^>]*>(.*?)<\/dd>/)![1];
-    expect(keepDd.match(/class="[^"]*text-(rose|blue)-/g)).toHaveLength(1);
+    expect(keepDd.match(/class="[^"]*text-(rose|blue)-/g)).toHaveLength(2); // 5.276 R2: 금액·% 조각 둘(같은 손익색)
+    expect(keepDd).toContain('data-testid="grow-summary-amount"');
+    expect(keepDd.indexOf("grow-summary-amount")).toBeLessThan(keepDd.search(/\d\.\d%/));
   });
   it("5.191 2차: 카드 `점검 대상` 줄 삭제(위 칸 `점검 차례 N개`·묶음 `점검 대상 N`·행 `점검 차례`와 중복)", () => {
     const chk = (t: string, d: number) => ({ [t]: { label: "check" as const, labeledAt: day(d), at: day(d) } });

@@ -400,11 +400,18 @@ describe("카드 라벨 행·묶음 안 순서(5차)", () => {
   it("오래 둘은 늘 수익률 꼴(Σ손익 ÷ Σ원가)과 산 날보다 낮은 수, 점검할은 점검 차례 수. 정한 것이 0이면 first", () => {
     const rows = buildBoardRows(STOCKS, RATES, mk({ K1: keep(OLD), K2: keep(NEW), K3: keep(OLD), C1: { label: "check", labeledAt: OLD, at: OLD } }, 3), NOW);
     const s = boardSummary(rows);
-    expect(s.keep).toEqual({ count: 3, rate: expect.closeTo(((-10 + 50 + 20) / 300) * 100, 6), low: 1 });
-    expect(s.check).toEqual({ count: 1, due: 1 });
+    expect(s.keep).toMatchObject({ count: 3, rate: expect.closeTo(((-10 + 50 + 20) / 300) * 100, 6), low: 1 });
+    expect(s.check).toMatchObject({ count: 1, due: 1 });
     expect(s.first).toBe(false);
     expect(boardSummary(buildBoardRows(STOCKS, RATES, mk(), NOW)).first).toBe(true);
     expect(countDueRows(rows)).toBe(3); // K1·K3 12개월 + C1 주기
+  });
+  it("5.276 R2: 묶음 줄 금액 합(장기 보유+점검 대상+정하지 않음) = 주식 평가손익(원 단위), 개수 합 = 행 수", () => {
+    const rows = buildBoardRows(STOCKS, RATES, mk({ K1: keep(OLD), K2: keep(NEW), C1: { label: "check", labeledAt: OLD, at: OLD } }, 3), NOW);
+    const s = boardSummary(rows);
+    expect(s.none.count).toBeGreaterThan(0);
+    expect(Math.round(s.keep.profit + s.check.profit + s.none.profit)).toBe(Math.round(boardTotal(STOCKS, RATES, rows).profit));
+    expect(s.keep.count + s.check.count + s.none.count).toBe(rows.length);
   });
   it("점검 차례 → 오래 가진 순. 오래 둘 점검 차례 안에서만 산 날보다 낮은 행 먼저(이분, 크기 순 아님)", () => {
     const rows = buildBoardRows(STOCKS, RATES, mk({ K1: keep(OLD), K2: keep(OLD), K3: keep(NEW) }), NOW);
