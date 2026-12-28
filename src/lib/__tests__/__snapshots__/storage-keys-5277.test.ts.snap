@@ -1,0 +1,36 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`로컬 저장 키 집합(5.277 기준선) > 키 집합 스냅샷 — 이 릴리스에서 추가·삭제 0 1`] = `
+[
+  "secretasset.asset_data_archive",
+  "secretasset.asset_data_unreadable",
+  "secretasset.cash_tx_tags",
+  "secretasset.physical_assets",
+  "secretasset.stock_labels",
+  "secretasset_asset_data",
+  "secretasset_asset_refresh",
+  "secretasset_backup",
+  "secretasset_collapsible_used",
+  "secretasset_daily_archive",
+  "secretasset_daily_snapshots",
+  "secretasset_exchange_history",
+  "secretasset_exchange_last_sync_date",
+  "secretasset_exchange_rate",
+  "secretasset_feature_usage",
+  "secretasset_finance_api_error_count",
+  "secretasset_ga_flags",
+  "secretasset_gemini_usage",
+  "secretasset_last_visit_date",
+  "secretasset_monthly_snapshots",
+  "secretasset_nickname",
+  "secretasset_notice_seen",
+  "secretasset_onboarding_wizard_status",
+  "secretasset_profit_basis",
+  "secretasset_share_owner_id",
+  "secretasset_stock_display_currency",
+  "secretasset_stock_markets",
+  "secretasset_sync",
+  "secretasset_tax_notice",
+  "secretasset_tutorial_status",
+]
+`;
