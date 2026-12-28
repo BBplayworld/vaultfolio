@@ -7,7 +7,7 @@ import { trackPwaLaunch, trackScreen, trackThemeMode } from "@/lib/analytics/ga"
 import { useStockPageStore } from "@/stores/stock-page-store";
 import { isTrialMode } from "@/lib/trial/trial-mode";
 
-export type DetailTab = "hub" | "stocks" | "stocks-xray" | "stocks-trades" | "stocks-item" | "real-estate" | "physical" | "crypto" | "crypto-transactions" | "cash" | "cash-transactions" | "loans" | "loan-transactions";
+export type DetailTab = "hub" | "stocks" | "stocks-xray" | "stocks-forum" | "stocks-trades" | "stocks-item" | "real-estate" | "physical" | "crypto" | "crypto-transactions" | "cash" | "cash-transactions" | "loans" | "loan-transactions";
 // change-market = 자산 변화 하위 화면 '시장과 비교'(#132)
 export type ActivityTab = "hub" | "change" | "change-market" | "dividend" | "report";
 
@@ -30,7 +30,7 @@ export type AssetView =
   | { type: "detail"; tab: DetailTab }
   | { type: "activity"; tab: ActivityTab; init?: ChangeInit };
 
-const DETAIL_TABS: readonly DetailTab[] = ["hub", "stocks", "stocks-xray", "stocks-trades", "stocks-item", "real-estate", "physical", "crypto", "crypto-transactions", "cash", "cash-transactions", "loans", "loan-transactions"];
+const DETAIL_TABS: readonly DetailTab[] = ["hub", "stocks", "stocks-xray", "stocks-forum", "stocks-trades", "stocks-item", "real-estate", "physical", "crypto", "crypto-transactions", "cash", "cash-transactions", "loans", "loan-transactions"];
 const ACTIVITY_TABS: readonly ActivityTab[] = ["hub", "change", "change-market", "dividend", "report"];
 
 // 자산 변화 › 전체·주 방문 집계 키(홈 팁 `주간 변화 원인`·`새` 표시가 읽는다). 탭 전환·init 진입 두 경로가 같은 키로 기록(4.83)
@@ -174,7 +174,7 @@ export function getBackLabel(view: AssetView, stockPageOrigin?: "stocks" | "mark
   if (view.type === "activity" && view.tab === "report" && reportFromDetail) return "뒤로";
   // 종목 한 장(#157) — 시장 비교에서 들어왔으면 중립 라벨
   if (view.type === "detail" && view.tab === "stocks-item") return stockPageOrigin === "market-compare" ? "뒤로" : "주식";
-  if (view.type === "detail" && (view.tab === "stocks-xray" || view.tab === "stocks-trades")) return "주식";
+  if (view.type === "detail" && (view.tab === "stocks-xray" || view.tab === "stocks-forum" || view.tab === "stocks-trades")) return "주식";
   if (view.type === "detail" && view.tab === "cash-transactions") return "현금";
   if (view.type === "detail" && view.tab === "loan-transactions") return "대출";
   if (view.type === "detail" && view.tab === "crypto-transactions") return "암호화폐";
@@ -487,8 +487,8 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
         navigate({ type: "detail", tab: "crypto" });
         return;
       }
-      // X-Ray는 진입 경로가 다양(주식탭 하위·성적표 딥링크 등) → 실제 진입 경로로 되돌리는 history pop
-      if (view.tab === "stocks-xray") {
+      // X-Ray·종목 이야기는 진입 경로가 다양(주식탭 하위·성적표 딥링크 등) → 실제 진입 경로로 되돌리는 history pop
+      if (view.tab === "stocks-xray" || view.tab === "stocks-forum") {
         if (typeof window !== "undefined" && window.history.length > 1) {
           window.history.back();
           return;

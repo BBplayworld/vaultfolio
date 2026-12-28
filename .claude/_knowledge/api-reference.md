@@ -112,6 +112,10 @@ GET /api/finance/market-index?period=daily|weekly|monthly&basis=sameBusinessDay|
 
 ---
 
+### GET /api/forum/feed (5.277 #616 1-a)
+종목 이야기 읽기. 질의·body·헤더 값을 읽지 않는다(사용자 종목·기기·IP 0). 응답 `{paused, today:[≤3 글], latest:{ticker:글}(≤30)}`, `Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=60`. env `FORUM_AI_ENABLED=off` → `paused:true` 빈 응답, preview → 예시 글(fixture, 저장소 미조회), 저장소 장애 → 503 `private, no-store`(기기는 상태 6 `feed 오류`).
+### GET·POST /api/forum/cron (5.277 #616)
+`CRON_SECRET` 인증, 운영(`VERCEL_ENV=production`)만(preview·로컬 403). GET = 수동 생성 1회, POST `{action:"pause"|"resume"|"review"(date)|"delete"(id)}` 운영 조작. 스케줄은 새 슬롯 없이 `/api/push/cron/kr`(KST 16:00) 푸시 완료 뒤 `after()`로 부착(`src/lib/forum/run.ts` `runForumAfterPush`, 예외 전부 삼킴).
 ### GET /api/finance/price-history (#4.81 #157)
 종목 한 장 가격 흐름 — 수정주가 종가 시계열.
 
