@@ -123,7 +123,7 @@ describe("runForumCron", () => {
   it("검사 실패 → 재시도 1회, 또 실패하면 그 페르소나 0건(LLM 호출 ≤6)", async () => {
     const a = baseDeps(st, { generate: async () => ({ ...GOOD(0), issue: "지금 저평가 구간이라 3분기 실적 발표 전후가 관심" }) });
     const r = await runForumCron(a.deps);
-    expect(r).toEqual({ status: "ran", posts: 0, llmCalls: 6 });
+    expect(r).toEqual({ status: "ran", posts: 0, llmCalls: 4 }); // 폐기 3회에 이른 페르소나에서 그날 중단(B안)
     expect(await getDayIds(st, TODAY)).toHaveLength(0);
     const stat = await st.forumGet<{ ok: number; rejected: Record<string, number> }>(K.stat(TODAY));
     expect(stat?.ok).toBe(0);
@@ -161,14 +161,31 @@ describe("runForumCron", () => {
     const sat = Date.parse("2026-12-26T07:10:00Z");
     expect(await runForumCron(baseDeps(st, { now: () => sat, deadlineAt: sat + 60_000 }).deps)).toEqual({ status: "skipped", reason: "holiday" });
   });
-  it("점검 누락 fail-closed — 직전 영업일 글이 있고 점검 기록이 없으면 정지, 기록하면 재개 가능", async () => {
+  it("review 기록이 없어도 생성은 멈추지 않는다(B안: fail-closed 제거)", async () => {
     const prev = prevBusinessDay(TODAY);
     await st.forumSet(K.stat(prev), { ok: 2, rejected: {}, angles: [] }, 100);
-    expect(await runForumCron(baseDeps(st).deps)).toEqual({ status: "skipped", reason: "review-missing" });
-    expect(await isPaused(st)).toBe(true);
-    await st.forumDel(K.paused);
-    await markReview(st, prev);
     expect(await runForumCron(baseDeps(st).deps)).toMatchObject({ status: "ran", posts: 3 });
+    expect(await isPaused(st)).toBe(false);
+    await markReview(st, prev); // 선택 기능 — 기록해도 동작 불변
+  });
+  it("자동 정지 — 그날 폐기 3회(6회 중)면 그날 중단, 2영업일 연속이면 autopause, 재개 날짜가 정지 날짜보다 뒤면 재개", async () => {
+    const bad = () => ({ generate: async () => ({ ...GOOD(0), issue: "지금 저평가 구간" }) });
+    const prev = prevBusinessDay(TODAY);
+    await st.forumSet(K.stat(prev), { ok: 0, rejected: { timetrade: 3 }, angles: [] }, 100);
+    const r = await runForumCron(baseDeps(st, bad()).deps);
+    expect(r).toMatchObject({ status: "ran", posts: 0 });
+    expect((r as { llmCalls: number }).llmCalls).toBeLessThan(6);
+    expect(await st.forumGet(K.autopause)).toBe(TODAY);
+    // 다음 영업일: 정지 유지, 재개 날짜 미설정·같은 날 → 생성 0
+    const nextMs = Date.parse("2027-01-04T07:10:00Z"); // 다음 영업일(12/31·1/1 휴장)
+    const nd = (extra: object = {}) => baseDeps(st, { now: () => nextMs, deadlineAt: nextMs + 60_000, ...extra });
+    expect(await runForumCron(nd().deps)).toEqual({ status: "skipped", reason: "paused" });
+    expect(await runForumCron(nd({ resumeAfter: TODAY }).deps)).toEqual({ status: "skipped", reason: "paused" });
+    expect(await runForumCron(nd({ resumeAfter: "2026-12-31" }).deps)).toMatchObject({ status: "ran" });
+  });
+  it("그날만 나쁜 날(전날 정상)이면 autopause 없음", async () => {
+    await runForumCron(baseDeps(st, { generate: async () => ({ ...GOOD(0), issue: "지금 저평가 구간" }) }).deps);
+    expect(await st.forumGet(K.autopause)).toBeNull();
   });
   it("저장 키는 forum:ai: 접두뿐이고 전부 TTL(35일 이하)이 있다", async () => {
     await runForumCron(baseDeps(st).deps);
@@ -198,6 +215,16 @@ describe("저장·feed·삭제", () => {
     expect(Object.keys(f.latest).sort()).toEqual(["000660", "005930"]);
     await st.forumSet(K.paused, "1", 10);
     expect(await readFeed(st, "2026-12-30")).toEqual({ paused: true, today: [], latest: {} });
+  });
+  it("숨김 ID는 today·latest에서 제외, 자동 정지면 feed paused", async () => {
+    const st = memStore();
+    await savePost(st, mkPost("2026-12-29", "daon", "005930"));
+    await savePost(st, mkPost("2026-12-29", "haram", "000660"));
+    const f = await readFeed(st, "2026-12-30", ["2026-12-29-daon"]);
+    expect(f.today.map((p) => p.id)).toEqual(["2026-12-29-haram"]);
+    expect(Object.keys(f.latest)).toEqual(["000660"]);
+    await st.forumSet(K.autopause, "2026-12-29", 10);
+    expect((await readFeed(st, "2026-12-30")).paused).toBe(true);
   });
   it("하루 4번째 글은 저장되지 않는다", async () => {
     const st = memStore();

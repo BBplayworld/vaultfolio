@@ -87,6 +87,30 @@ describe("API 라우트", () => {
     const { GET } = await import("@/app/api/forum/feed/route");
     expect(await (await GET()).json()).toEqual({ paused: true, today: [], latest: {} });
   });
+  it("feed: 코드 상수 FORUM_AI_ON=false → paused:true·저장소 미조회, cron 라우트 생성 0(B안)", async () => {
+    vi.doMock("@/config/forum-ops", () => ({ FORUM_AI_ON: false, FORUM_HIDDEN_POST_IDS: [], FORUM_AI_RESUME_AFTER: null }));
+    store.cur = new Proxy({}, { get() { throw new Error("읽으면 안 됨"); } });
+    const { GET } = await import("@/app/api/forum/feed/route");
+    expect(await (await GET()).json()).toEqual({ paused: true, today: [], latest: {} });
+    const { forumEnabled } = await import("../run");
+    expect(forumEnabled()).toBe(false);
+    process.env.VERCEL_ENV = "production"; process.env.CRON_SECRET = "s"; process.env.GEMINI_API_KEY = "k";
+    store.cur = mem().st;
+    const { runForumAfterPush } = await import("../run");
+    expect(await runForumAfterPush(new Request("http://x", { headers: { authorization: "Bearer s" } }), Date.now())).toEqual({ status: "skipped", reason: "off" });
+    vi.doUnmock("@/config/forum-ops");
+  });
+  it("feed: FORUM_HIDDEN_POST_IDS의 글은 응답에서 빠진다(운영 상수 1줄)", async () => {
+    vi.doMock("@/config/forum-ops", () => ({ FORUM_AI_ON: true, FORUM_HIDDEN_POST_IDS: ["2026-12-29-daon"], FORUM_AI_RESUME_AFTER: null }));
+    await savePost(store.cur as ForumStorage, post());
+    vi.useFakeTimers(); vi.setSystemTime(new Date("2026-12-30T03:00:00Z"));
+    const { GET } = await import("@/app/api/forum/feed/route");
+    const body = await (await GET()).json();
+    vi.useRealTimers();
+    expect(body.today).toEqual([]);
+    expect(body.latest).toEqual({});
+    vi.doUnmock("@/config/forum-ops");
+  });
   it("feed: Redis paused 키 → paused:true", async () => {
     await (store.cur as ForumStorage).forumSet(K.paused, "1", 10);
     const { GET } = await import("@/app/api/forum/feed/route");

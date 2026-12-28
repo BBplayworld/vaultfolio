@@ -1,5 +1,6 @@
 // 종목 이야기 서버 저장(#616 1-a, spec 3.1) — `forum:ai:*`만. 값은 글·날짜 목록·통계뿐이고 사용자 종목·기기·IP·LLM 입출력 본문 로그는 저장하지 않는다.
 import type { ICacheStorage } from "@/lib/cache-storage";
+import { FORUM_AI_RESUME_AFTER } from "@/config/forum-ops";
 import { MAX_POSTS_PER_DAY, POST_TTL_SEC } from "./constants";
 import type { ForumDayStat, ForumPost } from "./types";
 
@@ -10,6 +11,7 @@ export const K = {
   day: (date: string) => `forum:ai:day:${date}`,
   latest: "forum:ai:latest",
   paused: "forum:ai:paused",
+  autopause: "forum:ai:autopause", // 값 = 자동 정지가 걸린 날짜(KST), TTL 35일
   lock: (date: string) => `forum:ai:lock:${date}`,
   stat: (date: string) => `forum:ai:stat:${date}`,
   review: (date: string) => `forum:ai:review:${date}`,
@@ -23,6 +25,15 @@ const dateOfId = (id: string): string => id.slice(0, 10);
 
 export async function isPaused(st: ForumStorage): Promise<boolean> {
   return (await st.forumGet<string>(K.paused)) === "1";
+}
+/** 자동 정지 — 걸린 날짜가 있고, 재개 날짜(FORUM_AI_RESUME_AFTER)가 그보다 뒤가 아니면 정지 */
+export async function isAutoPaused(st: ForumStorage, resumeAfter: string | null = FORUM_AI_RESUME_AFTER): Promise<boolean> {
+  const d = await st.forumGet<string>(K.autopause);
+  if (!d) return false;
+  return !(resumeAfter && resumeAfter > d);
+}
+export async function setAutoPause(st: ForumStorage, date: string): Promise<void> {
+  await st.forumSet(K.autopause, date, POST_TTL_SEC);
 }
 export async function setPaused(st: ForumStorage, on: boolean): Promise<void> {
   if (on) await st.forumSet(K.paused, "1", POST_TTL_SEC); // 무TTL 키 0 — 정지는 35일 안에 CEO가 재개하거나 갱신
@@ -97,22 +108,22 @@ export async function hasReview(st: ForumStorage, date: string): Promise<boolean
 }
 
 /** feed — 가장 최근 글이 있는 날(최대 10일 전까지)의 글 + 종목별 최신 */
-export async function readFeed(st: ForumStorage, today: string): Promise<{ paused: boolean; today: ForumPost[]; latest: Record<string, ForumPost> }> {
-  const paused = await isPaused(st);
+export async function readFeed(st: ForumStorage, today: string, hidden: readonly string[] = []): Promise<{ paused: boolean; today: ForumPost[]; latest: Record<string, ForumPost> }> {
+  const paused = (await isPaused(st)) || (await isAutoPaused(st));
   if (paused) return { paused: true, today: [], latest: {} };
   let todayPosts: ForumPost[] = [];
   for (let i = 0; i < 10; i++) {
     const d = new Date(Date.parse(`${today}T00:00:00Z`) - i * DAY_MS).toISOString().slice(0, 10);
     const ids = await getDayIds(st, d);
     if (ids.length > 0) {
-      todayPosts = (await Promise.all(ids.map((id) => getPost(st, id)))).filter((p): p is ForumPost => !!p);
+      todayPosts = (await Promise.all(ids.map((id) => getPost(st, id)))).filter((p): p is ForumPost => !!p && !hidden.includes(p.id));
       if (todayPosts.length > 0) break;
     }
   }
   const map = (await st.forumGet<Record<string, string>>(K.latest)) ?? {};
   const posts = await Promise.all(Object.values(map).slice(0, LATEST_MAX).map((id) => getPost(st, id)));
   const latest: Record<string, ForumPost> = {};
-  for (const p of posts) if (p) latest[p.ticker] = p;
+  for (const p of posts) if (p && !hidden.includes(p.id)) latest[p.ticker] = p;
   const order = ["daon", "haram", "gaon"];
   todayPosts.sort((a, b) => order.indexOf(a.persona) - order.indexOf(b.persona));
   return { paused: false, today: todayPosts, latest };

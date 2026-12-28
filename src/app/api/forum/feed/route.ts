@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCacheStorage } from "@/lib/cache-storage";
+import { FORUM_HIDDEN_POST_IDS } from "@/config/forum-ops";
 import { kstDate } from "@/lib/forum/cron";
 import { fixtureFeed } from "@/lib/forum/fixtures";
 import { forumEnabled } from "@/lib/forum/run";
@@ -17,8 +18,8 @@ export async function GET() {
   try {
     const today = kstDate(Date.now());
     if (!forumEnabled()) return NextResponse.json({ paused: true, today: [], latest: {} }, { headers: OK_HEADERS });
-    if (process.env.VERCEL_ENV === "preview") return NextResponse.json(fixtureFeed(today), { headers: OK_HEADERS });
-    const feed = await readFeed(getCacheStorage(), today);
+    if (process.env.VERCEL_ENV === "preview") return NextResponse.json({ ...fixtureFeed(today), today: fixtureFeed(today).today.filter((p) => !FORUM_HIDDEN_POST_IDS.includes(p.id)) }, { headers: OK_HEADERS });
+    const feed = await readFeed(getCacheStorage(), today, FORUM_HIDDEN_POST_IDS);
     return NextResponse.json(feed, { headers: OK_HEADERS });
   } catch {
     return NextResponse.json({ error: "feed unavailable" }, { status: 503, headers: NO_STORE });

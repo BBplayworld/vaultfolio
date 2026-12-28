@@ -4,7 +4,7 @@ import { isKrBusinessDay } from "@/lib/finance/kr-holidays";
 import { ANGLES, MAX_LLM_CALLS_PER_DAY, MAX_POSTS_PER_DAY, MIN_TIME_BUDGET_MS, PERSONA_ORDER, TOPICS, FORUM_MODEL, pickIndexes } from "./constants";
 import type { LlmGenerate } from "./generate";
 import { buildLlmInput } from "./prompt";
-import { getDayIds, getPost, getStat, hasReview, isPaused, K, postId, recordStat, savePost, setPaused, type ForumStorage } from "./store";
+import { getDayIds, getPost, getStat, isAutoPaused, isPaused, K, postId, recordStat, savePost, setAutoPause, type ForumStorage } from "./store";
 import type { ForumPost, PersonaId } from "./types";
 import { validateDraft } from "./validate";
 
@@ -14,11 +14,12 @@ export interface ForumCronDeps {
   generate: LlmGenerate;
   reserve: () => Promise<boolean>; // reserveGeminiCalls(1) 통과 여부 — 시간당·일 전역 한도 공유
   now?: () => number;
+  resumeAfter?: string | null; // 자동 정지 재개 날짜(기본 FORUM_AI_RESUME_AFTER)
   deadlineAt: number; // 이 시각까지 함수가 살아 있어야 한다(ms epoch, 시작 + maxDuration)
 }
 
 export type ForumCronResult =
-  | { status: "skipped"; reason: "off" | "paused" | "holiday" | "time" | "locked" | "full" | "review-missing" }
+  | { status: "skipped"; reason: "off" | "paused" | "holiday" | "time" | "locked" | "full" }
   | { status: "ran"; posts: number; llmCalls: number };
 
 const DAY_MS = 86_400_000;
@@ -42,19 +43,11 @@ export async function runForumCron(deps: ForumCronDeps): Promise<ForumCronResult
   const clock = deps.now ?? Date.now;
   const today = kstDate(clock());
   if (!deps.enabled) return { status: "skipped", reason: "off" };
-  if (await isPaused(st)) return { status: "skipped", reason: "paused" };
+  if ((await isPaused(st)) || (await isAutoPaused(st, deps.resumeAfter))) return { status: "skipped", reason: "paused" };
   if (!isKrBusinessDay(new Date(`${today}T00:00:00Z`))) return { status: "skipped", reason: "holiday" };
   if (deps.deadlineAt - clock() < MIN_TIME_BUDGET_MS) {
     await recordStat(st, today, { rejected: "time" });
     return { status: "skipped", reason: "time" };
-  }
-
-  // 점검 누락 fail-closed(7.2) — 직전 영업일에 글이 올라갔는데 운영 표본 점검 기록이 없으면 생성하지 않고 정지
-  const prev = prevBusinessDay(today);
-  const prevStat = await getStat(st, prev);
-  if (prevStat && prevStat.ok > 0 && !(await hasReview(st, prev))) {
-    await setPaused(st, true);
-    return { status: "skipped", reason: "review-missing" };
   }
 
   if ((await st.acquireLock(K.lock(today), 86_400)) === null) return { status: "skipped", reason: "locked" };
@@ -69,6 +62,7 @@ export async function runForumCron(deps: ForumCronDeps): Promise<ForumCronResult
   let calls = 0;
   let posts = 0;
   let quotaStop = false;
+  let qualityRej = 0;
   for (const persona of PERSONA_ORDER) {
     if (saved >= MAX_POSTS_PER_DAY || quotaStop) break;
     if (deps.deadlineAt - clock() < MIN_TIME_BUDGET_MS) { await recordStat(st, today, { rejected: "time" }); break; }
@@ -92,7 +86,11 @@ export async function runForumCron(deps: ForumCronDeps): Promise<ForumCronResult
         continue;
       }
       const v = validateDraft(draft, { persona, name: topic.name });
-      if (!v.ok) { await recordStat(st, today, { rejected: v.code }); continue; }
+      if (!v.ok) {
+        await recordStat(st, today, { rejected: v.code });
+        qualityRej += 1;
+        continue;
+      }
       const d = draft as { issue: string; pros: [string, string]; cons: [string, string]; question: string };
       const post: ForumPost = {
         v: 1, id: postId(today, persona), persona: persona as PersonaId, ticker: topic.ticker, name: topic.name, date: today, angle,
@@ -105,22 +103,22 @@ export async function runForumCron(deps: ForumCronDeps): Promise<ForumCronResult
       }
       break;
     }
+    if (qualityRej >= BAD_DAY_REJECTS) break; // 그날 폐기가 시도의 절반 이상 — 그날 남은 생성 중단
   }
-  await pauseOnHighReject(st, today);
+  await autoPauseOnBadDays(st, today);
   return { status: "ran", posts, llmCalls: calls };
 }
 
-/** 3영업일 연속 폐기율 >50%면 정지(7.2) — 빈 날이 이어지는 것도 품질 문제 */
-async function pauseOnHighReject(st: ForumStorage, today: string): Promise<void> {
-  let d = today;
-  for (let i = 0; i < 3; i++) {
-    const s = await getStat(st, d);
-    if (!s) return;
-    // 시간·한도·LLM 장애는 품질 문제가 아니라 제외한다
-    const rej = Object.entries(s.rejected).reduce((a, [k, n]) => (k === "time" || k === "quota" || k === "llm" ? a : a + n), 0);
-    const total = rej + s.ok;
-    if (total === 0 || rej / total <= 0.5) return;
-    d = prevBusinessDay(d);
-  }
-  await setPaused(st, true);
+/** 그날 품질 폐기(시간·한도·LLM 장애 제외)가 하루 호출 상한의 절반(6회 중 3회) 이상이면 나쁜 날 */
+export const BAD_DAY_REJECTS = Math.ceil(MAX_LLM_CALLS_PER_DAY / 2);
+export function isBadDay(s: { rejected: Record<string, number> } | null): boolean {
+  if (!s) return false;
+  const rej = Object.entries(s.rejected).reduce((a, [k, n]) => (k === "time" || k === "quota" || k === "llm" ? a : a + n), 0);
+  return rej >= BAD_DAY_REJECTS;
+}
+
+/** 나쁜 날이 2영업일 연속이면 자동 정지(`forum:ai:autopause={date}`) — 재개는 FORUM_AI_RESUME_AFTER 날짜 변경 PR */
+async function autoPauseOnBadDays(st: ForumStorage, today: string): Promise<void> {
+  if (!isBadDay(await getStat(st, today))) return;
+  if (isBadDay(await getStat(st, prevBusinessDay(today)))) await setAutoPause(st, today);
 }
