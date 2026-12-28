@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ko" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#616 v2 · 1-a 시안 (A′)</title><style>
+:root{--bg:#0a0c12;--card:#171a23;--card2:#20242f;--fg:#f4f5f7;--muted:#9aa0ad;--line:rgba(255,255,255,.09);--brand:#5a6ec8;--onbrand:#fff;--warn:#f5a524;--info:#2f9bd6;--shadow:0 1px 2px rgba(0,0,0,.4);--trk:#2b3040}
+[data-theme=light]{--bg:#f3f4f7;--card:#fff;--card2:#eef0f5;--fg:#12141a;--muted:#667085;--line:rgba(0,0,0,.09);--brand:#4b5fc0;--warn:#b45309;--info:#0f7fb8;--shadow:0 1px 2px rgba(16,24,40,.08),0 1px 8px rgba(16,24,40,.05);--trk:#e3e6ee}
+*{box-sizing:border-box}html,body{margin:0}body{background:#05060a;color:var(--fg);font:15px/1.5 -apple-system,"Pretendard","Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+[data-theme=light] body{background:#dfe2ea}
+.nav{position:sticky;top:0;z-index:9;display:flex;gap:6px;padding:8px 12px;background:#000c;backdrop-filter:blur(6px);flex-wrap:wrap}
+.nav a,.nav button{font:600 12px system-ui;color:#fff;background:#2a2f3d;border:0;border-radius:8px;padding:8px 12px;text-decoration:none;cursor:pointer;min-height:36px}
+.wrap{padding:16px;max-width:1400px;margin:0 auto}
+h2{font:700 15px system-ui;margin:24px 0 4px;color:#fff}[data-theme=light] h2{color:#111}
+.note{font-size:12px;color:#9aa0ad;margin:0 0 12px;max-width:900px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(358px,390px));align-items:start}
+.cap{font:700 11px system-ui;color:#9aa0ad;margin:0 0 6px}
+.phone{background:var(--bg);border-radius:20px;padding:14px 14px 18px;width:100%;max-width:390px;color:var(--fg);position:relative;overflow:hidden}
+.bar{display:flex;align-items:center;gap:8px;font:700 17px system-ui;margin:2px 0 12px}.bar svg{width:22px;height:22px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+.card.pl{padding:14px}
+.h{display:flex;align-items:center;gap:8px;font:700 16px/1.3 system-ui}.h .more{margin-left:auto;color:var(--muted);font:500 13px system-ui;display:flex;align-items:center;gap:2px}
+.ico{width:20px;height:20px;color:var(--muted);flex:none}
+.m{color:var(--muted);font-size:13px}.s{font-size:14px}
+.info{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--info);color:var(--info);font:700 11px system-ui;flex:none}
+.dist{margin:12px 0 4px}.dist .t{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;background:none}
+.dist .t i{display:block;height:100%}.d1{background:color-mix(in srgb,var(--fg) 82%,transparent)}.d2{background:color-mix(in srgb,var(--fg) 45%,transparent)}.d3{background:color-mix(in srgb,var(--fg) 20%,transparent)}
+.dist .l{display:flex;justify-content:space-between;font-size:13px;margin-top:6px;color:var(--muted)}.dist .l b{color:var(--fg);font-weight:700}
+.dist .l span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}.dist .l .a:before{background:color-mix(in srgb,var(--fg) 82%,transparent)}.dist .l .b:before{background:color-mix(in srgb,var(--fg) 45%,transparent)}.dist .l .c:before{background:color-mix(in srgb,var(--fg) 20%,transparent)}
+.post{padding:12px 0;border-top:1px solid var(--line)}.post:first-of-type{border-top:0}
+.post .a{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.post .a b{color:var(--fg);font-weight:600}
+.post p{margin:6px 0 0;font-size:15px;line-height:1.5;text-wrap:pretty}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:99px;background:var(--card2);color:var(--fg);padding:3px 9px;font:600 12px system-ui;white-space:nowrap}
+.pill.line{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);font-weight:500}
+.ai{display:inline-flex;align-items:center;gap:3px;border-radius:6px;background:var(--fg);color:var(--bg);padding:1px 6px;font:800 11px system-ui;letter-spacing:.02em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:14px;border:0;font:700 15px system-ui;cursor:pointer;background:var(--brand);color:var(--onbrand);transition:background-color 150ms,color 150ms,opacity 150ms}
+.btn.ghost{background:var(--card2);color:var(--fg)}.btn.full{width:100%}
+.btn[aria-disabled=true]{background:var(--card2);color:var(--muted);cursor:not-allowed}
+.btn.sm{min-height:40px;font-size:14px;padding:0 14px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .n{font-weight:700}.row .r{margin-left:auto;color:var(--muted);font-size:13px;text-align:right}
+.disc{color:var(--muted);font-size:12.5px;display:flex;gap:6px;align-items:center}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg3 button,.chips button{background:var(--card2);color:var(--fg);border:0;border-radius:12px;min-height:44px;font:600 15px system-ui;cursor:pointer;box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow 150ms,background-color 150ms}
+.seg3 button[aria-pressed=true],.chips button[aria-pressed=true]{background:color-mix(in srgb,var(--brand) 18%,var(--card2));box-shadow:inset 0 0 0 1.5px var(--brand)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:40px;padding:0 12px;font-size:14px;border-radius:99px}
+.lab{font:700 13px system-ui;color:var(--muted);margin:14px 0 6px;display:flex;justify-content:space-between}
+.sheet{background:var(--card);border-radius:24px 24px 0 0;margin:0 -14px -18px;padding:10px 16px 18px;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 10px;opacity:.9;background:color-mix(in srgb,var(--fg) 25%,transparent)}
+.ta{position:relative;background:var(--card2);border-radius:14px;min-height:96px}
+.ta textarea,.ta .mir{font:15px/1.5 -apple-system,"Pretendard","Noto Sans KR",system-ui,sans-serif;padding:12px;width:100%;min-height:96px;border:0;margin:0;white-space:pre-wrap;word-break:break-all;letter-spacing:0}
+.ta textarea{position:relative;background:transparent;color:transparent;caret-color:var(--fg);resize:none;outline:0;z-index:2;display:block}
+.ta .mir{position:absolute;inset:0;color:var(--fg);z-index:1;pointer-events:none}
+.ta:focus-within,.ta.bad{box-shadow:inset 0 0 0 1.5px var(--brand)}.ta.bad{box-shadow:inset 0 0 0 1.5px var(--warn)}
+.mir .bad{text-decoration:underline wavy var(--warn);text-underline-offset:4px;text-decoration-thickness:1.5px;animation:ulin 150ms cubic-bezier(.2,.8,.2,1)}
+@keyframes ulin{from{text-decoration-color:transparent}to{text-decoration-color:var(--warn)}}
+.why{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 180ms cubic-bezier(.2,.8,.2,1),opacity 150ms}
+.why>div{overflow:hidden}.why.on{grid-template-rows:1fr;opacity:1}
+.why p{margin:8px 0 0;font-size:13.5px;color:var(--warn);display:flex;gap:6px;align-items:flex-start;text-wrap:pretty}
+.fact{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:14px;margin:10px 0}.fact .k{color:var(--muted)}.fact .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.rng{height:6px;border-radius:3px;background:var(--trk);position:relative;margin-top:6px}.rng i{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;background:var(--fg);transform:translateX(-50%)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.two>div{background:var(--card2);border-radius:12px;padding:10px;font-size:13.5px;line-height:1.45;text-wrap:pretty}.two b{display:block;font:700 12px system-ui;color:var(--muted);margin-bottom:4px}
+.tg{font:700 12px system-ui;color:var(--muted);margin:12px 0 0}
+.sk{height:12px;border-radius:6px;background:var(--card2);margin:10px 0;animation:sk 1.4s ease-in-out infinite}
+@keyframes sk{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}.why,.btn,.seg3 button,.chips button{transition:none}.mir .bad{animation:none}}
+.react{display:flex;gap:6px;margin-top:8px}.react button{flex:1;min-height:40px;border:0;border-radius:12px;background:var(--card2);color:var(--fg);font:600 13.5px system-ui}
+.hid{background:var(--card2);border-radius:14px;padding:12px;color:var(--muted);font-size:14px;display:flex;gap:8px;align-items:flex-start}
+.tool{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}.tool button{font:600 12px system-ui;border:0;border-radius:8px;padding:8px 10px;background:#2a2f3d;color:#fff;cursor:pointer;min-height:36px}
+.menu .item{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}.menu .item:first-child{border-top:0}
+.sel{background:var(--card2);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:8px;font-weight:700}
+.seg2{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:14px;padding:4px;box-shadow:var(--shadow);margin-bottom:12px}.seg2 span{text-align:center;padding:10px;border-radius:10px;font-weight:600;color:var(--muted)}.seg2 .on{background:var(--card2);color:var(--fg)}
+
+.view-enter{animation:ve 280ms cubic-bezier(.2,.8,.2,1)}@keyframes ve{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.scr[hidden]{display:none}
+.tabbar{display:flex;align-items:center;justify-content:space-around;background:var(--card);border-radius:20px;margin:14px -4px -6px;padding:6px 4px;box-shadow:var(--shadow);min-height:60px}
+.tabbar .t{display:grid;justify-items:center;gap:2px;font:600 11px system-ui;color:var(--muted);min-width:56px;min-height:48px;align-content:center;cursor:pointer}
+.tabbar .t.on{color:var(--fg)}.tabbar .t svg{width:22px;height:22px}
+.fab{width:44px;height:44px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font:700 22px system-ui}
+.pr{display:flex;gap:10px;align-items:center}
+.av{width:32px;height:32px;display:grid;place-items:center;flex:none;background:var(--card2);color:var(--fg);border-radius:9px;font:800 12px system-ui}
+.av.h{border-radius:50%;background:color-mix(in srgb,var(--fg) 14%,var(--card2))}
+.aipost{padding:12px 0;border-top:1px solid var(--line)}.aipost:first-of-type{border-top:0}
+.nm{font:700 14px/1.3 system-ui}.nm .v{color:var(--muted);font-weight:500}
+.q{font-weight:600;margin:8px 0 2px;text-wrap:pretty}.end{font-size:12.5px;color:var(--muted);margin-top:6px}
+.ro{display:flex;gap:8px;align-items:center;background:var(--card2);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--muted);margin:8px 0}
+.pill.ai{background:var(--fg);color:var(--bg)}
+.metric{font-size:12px;color:#9aa0ad;margin:6px 0 0}
+
+.tool2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.tool2 .tile{width:100%}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:64px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);padding:12px;text-align:left;border:0;color:var(--fg);font:inherit;cursor:pointer;transition:transform 150ms cubic-bezier(.2,.8,.2,1)}
+.tile:active{transform:scale(.97)}.tile .n{display:flex;align-items:center;gap:6px;width:100%;font:600 14px system-ui;white-space:nowrap}.tile .n svg:last-child{margin-left:auto}.tile .n svg{width:16px;height:16px}
+.tile .v{font-size:14px;line-height:1.35;color:var(--muted);word-break:keep-all}
+.full{grid-column:1/3}
+.fold{position:absolute;left:0;right:0;border-top:1.5px dashed var(--warn);pointer-events:none;z-index:5}.fold span{position:absolute;right:6px;top:-18px;font:700 11px system-ui;color:var(--warn);background:var(--bg);padding:0 4px;border-radius:4px}
+.chart{height:208px;border-radius:12px;position:relative;overflow:hidden}.chart svg{width:100%;height:100%}
+.lnk{display:flex;align-items:center;justify-content:space-between;min-height:48px;border-top:1px solid var(--line);margin:0 -16px;padding:0 16px;font:500 14px system-ui}
+.view-enter{animation:ve 280ms cubic-bezier(.2,.8,.2,1)}@keyframes ve{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.scr[hidden]{display:none}
+.pr{display:flex;gap:10px;align-items:center}
+.av{width:32px;height:32px;display:grid;place-items:center;flex:none;background:var(--card2);color:var(--fg);border-radius:9px;font:800 12px system-ui}
+.aipost{padding:12px 0;border-top:1px solid var(--line)}.aipost:first-of-type{border-top:0}
+.nm{font:700 14px/1.3 system-ui}.nm .v{color:var(--muted);font-weight:500}
+.q{font-weight:600;margin:8px 0 2px;text-wrap:pretty}.end{font-size:12.5px;color:var(--muted);margin-top:6px}
+.ro{display:flex;gap:8px;align-items:center;background:var(--card2);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--muted);margin:8px 0}
+.facts{font-size:13px;color:var(--muted);margin-top:4px}
+.nav{z-index:20}
+</style></head><body>
+<div class="nav"><a href="#t">① 도구 타일</a><a href="#p">② 종목 한 장 위치</a><a href="#s">③ 1-a 상태 5종</a><a href="#r">④ 방·표시·규칙</a><button id="th">다크/라이트</button></div>
+<div class="wrap" id="app"></div>
+<script>
+
+
+const S=(p)=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const IC={chat:S('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),chev:S('<path d="M9 6l6 6-6 6"/>'),back:S('<path d="M15 6l-6 6 6 6"/>'),flag:S('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),eye:S('<path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.5 4.5 9 6-.2.6-1 1.9-2.4 3.2M6.7 7.7C4.6 9 3.3 10.9 3 12c.5 1.5 4 6 9 6 1.3 0 2.5-.3 3.6-.8"/>'),spark:S('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'),warn:S('<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>'),x:S('<path d="M6 6l12 12M18 6L6 18"/>')};
+const ii='<span class="info">i</span>';
+const AI='<span class="ai">AI</span>';
+const DISC='<div class="disc">'+'투자 권유가 아닌 개인 의견이에요</div>';
+const hdr=(t,x='')=>`<div class="bar">${IC.back}${t}${x}</div>`;
+const dist=(a,b,c)=>{const n=a+b+c;return n<5?`<div class="m" style="margin:10px 0 2px" data-testid="forum-dist-hidden">의견 ${n}개 · 5개부터 분포를 보여 줘요</div>`:`<div class="dist" data-testid="forum-dist"><div class="t" role="img" aria-label="긍정 ${a}, 중립 ${b}, 부정 ${c}"><i class="d1" style="width:${a/n*100}%"></i><i class="d2" style="width:${b/n*100}%"></i><i class="d3" style="width:${c/n*100}%"></i></div><div class="l"><span class="a">긍정 <b>${a}</b></span><span class="b">중립 <b>${b}</b></span><span class="c">부정 <b>${c}</b></span></div></div>`};
+const post=(nick,when,view,tags,term,body,ai)=>`<div class="post" data-testid="forum-post"><div class="a">${ai?AI:''}<b>${nick}</b>${ai?'<span>가상 관심 종목 기반</span>':''}<span>· ${when}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="pill">${view}</span>${tags.map(t=>`<span class="pill line">${t}</span>`).join('')}<span class="pill line">${term}</span></div><p>${body}</p></div>`;
+const ph=(x)=>`<div class="phone">${x}</div>`;
+const cell=(c,x)=>`<div><p class="cap">${c}</p>${ph(x)}</div>`;
+const stockPage=(blk)=>`<div class="bar">${IC.back}삼성전자 <span class="m" style="font-weight:500">005930</span></div><div class="card"><div class="m">현재가</div><div style="font:800 28px system-ui">71,400원</div><div class="m" style="margin-top:4px">전일 대비 +1.7% · 52주 범위 안 위치 68%</div></div>${blk}`;
+const block=(inner)=>`<div class="card" data-testid="forum-block"><div class="h">${IC.chat}이 종목 이야기<span class="more">전체 보기 ${IC.chev}</span></div>${inner}</div>`;
+const postsTwo=post('느긋한 수달','2시간 전','긍정',['배당','업황'],'1~3년','배당을 꾸준히 늘려 온 점이 오래 들고 있는 이유예요.')+post('차분한 오리','어제','중립',['밸류에이션 체감'],'몇 달','지금 가격이 어떤 의미인지 아직 잘 모르겠어요. 보유하신 분들은 어떻게 보세요?');
+const aiPin=(hide)=>`<div class="post" data-testid="forum-ai-pin" style="background:var(--card2);border-radius:14px;padding:12px;border-top:0;margin-bottom:8px"><div class="a">${AI}<b>오늘의 쟁점</b><span>가상 관심 종목 기반</span></div><p style="font-weight:600">메모리 업황과 배당 정책, 어떻게 보세요?</p><p class="m" style="margin-top:4px">전일 대비 +1.7% · 최근 배당 361원 · 올해 같은 기간 코스피 +8.2%</p></div>`;
+
+
+const PHONE=(id,inner)=>`<div class="phone" id="${id}" style="position:relative">${inner}</div>`;
+const cellp=(c,x)=>`<div><p class="cap">${c}</p>${x}</div>`;
+const scr=(n,inner,hide)=>`<div class="scr" data-s="${n}" ${hide?'hidden':''}>${inner}</div>`;
+const VIEW={다온:'배당',하람:'실적',가온:'업황'};
+const AIB=(who)=>`<div class="pr"><span class="av" aria-hidden="true">AI</span><div><div class="nm">${AI} ${who}<span class="v"> · 가상 투자자</span></div><div class="m">관점: ${VIEW[who]} · 오늘</div></div></div>`;
+const aiItem=(who,stock,q,facts)=>`<div class="aipost" data-testid="forum-ai-post">${AIB(who)}<div class="q"><span class="m" style="font-weight:600">${stock} · 오늘의 쟁점</span><br>${q}</div><div class="facts" data-testid="forum-facts">${facts}</div><div class="end">AI가 쓴 글이에요</div></div>`;
+const FACT='전일 대비 +1.7% · 52주 범위 안 68% · 최근 배당 361원';
+const MSG=IC.chat;
+const RO='<div class="ro" data-testid="forum-readonly">'+IC.eye.replace('class="ico"','class="ico" style="width:18px;height:18px"')+'<span>지금은 읽기만 할 수 있어요. 사람 글쓰기는 준비 중이에요.</span></div>';
+const tileX=`<button class="tile" data-testid="stock-tool-xray"><span class="n"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="1.8"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/></svg>X-Ray 분석${IC.chev}</span><span class="v">주식 · 42%</span></button>`;
+const tileF=(sub,go)=>`<button class="tile" data-testid="stock-tool-forum" ${go?'data-go="room"':''}><span class="n">${MSG.replace('class="ico"','class="ico" style="color:var(--brand)"')}종목 이야기${IC.chev}</span><span class="v">${sub}</span></button>`;
+const sum=`<div class="card" style="padding:14px"><div class="m">주식 합계</div><div style="font:800 24px system-ui">172,400,000원</div><div class="m" style="margin-top:2px">평가손익 +12,170,000원 · +7.6%</div></div>`;
+const rows=`<div class="card pl"><div class="row"><div><div class="n">삼성전자</div><div class="m">1,200주</div></div><div class="r">71,400원</div></div><div class="row"><div><div class="n">SK하이닉스</div><div class="m">300주</div></div><div class="r">214,500원</div></div></div>`;
+const detailCur=hdr('상세 · 주식')+sum+`<div class="tool2"><div class="full">${tileX}</div></div>`+rows;
+const detailNew=hdr('상세 · 주식')+sum+`<div class="tool2" data-testid="stock-tools">${tileX}${tileF('AI 쟁점 3곳',1)}</div>`+rows;
+const chartSvg=`<svg viewBox="0 0 340 208" preserveAspectRatio="none"><path d="M0 150 L40 140 L80 160 L120 120 L160 130 L200 90 L240 100 L280 70 L340 60" fill="none" stroke="var(--fg)" stroke-width="2" opacity=".85"/></svg>`;
+const headCard=`<div class="card" style="padding:14px"><div style="font:600 16px system-ui">삼성전자</div><div style="font:800 24px system-ui;margin:4px 0">85,680,000원</div><div style="display:flex"><span style="font:600 15px system-ui">+498만원 +16.7%</span><span class="m" style="margin-left:auto">총 1,200주</span></div></div>`;
+const chartCard=`<div class="card" style="padding:16px 16px 0"><div style="display:flex;align-items:center;min-height:40px"><b style="font-size:14px">1년 주가 등락 <span class="m">+12.4%</span></b><span class="m" style="margin-left:auto">1년 | 5년</span></div><div class="chart" style="margin-top:12px;background:var(--card2)">${chartSvg}</div><div class="m" style="margin:12px 0 10px;font-size:12px">매수를 기록하면 산 날이 점으로 표시돼요</div><div class="lnk">최근 3년 거래 12건${IC.chev}</div><div class="lnk">올해 배당 지급 361,000원 · 다음 지급 4월${IC.chev}</div></div>`;
+const blockA=(inner)=>`<div class="card" data-testid="forum-block" data-screenshot-hide><div class="h">${MSG}이 종목 이야기<span class="more" data-go="room">전체 보기 ${IC.chev}</span></div>${inner}</div>`;
+const B1=blockA(RO+aiItem('다온','삼성전자','배당 정책과 업황, 어떻게 보세요?',FACT)+`<div class="m" style="margin-top:6px">${DISC}</div>`);
+const pageTop=(blk)=>hdr('삼성전자')+headCard+chartCard+blk;
+const room=(extra)=>`<div class="bar"><span data-go="back" style="cursor:pointer;display:flex">${IC.back}</span>종목 이야기</div>${extra||''}${RO}<div class="card pl"><div class="m" style="font-weight:700;margin-bottom:4px">오늘의 쟁점</div>${aiItem('다온','삼성전자','배당 정책과 업황, 어떻게 보세요?',FACT)}${aiItem('하람','SK하이닉스','실적 발표 전후, 무엇을 보세요?','전일 대비 −0.4% · 52주 범위 안 41%')}${aiItem('가온','현대차','환율과 판매 흐름, 어떻게 보세요?','전일 대비 +0.8% · 최근 배당 2,000원')}</div><div class="card pl"><div class="m" style="font-weight:700">내 종목 방</div>${[['삼성전자','AI 쟁점 1'],['SK하이닉스','AI 쟁점 1'],['Apple','아직 AI 쟁점 없음']].map(r=>`<div class="row"><div class="n">${r[0]}</div><div class="r">${r[1]}</div>${IC.chev}</div>`).join('')}</div><div class="m" style="margin:2px 4px">${DISC}</div>`;
+const RULES=`<div class="card" data-testid="forum-rules"><div class="h">종목 이야기는 이렇게 읽어요</div><ol style="margin:12px 0;padding-left:20px;display:grid;gap:8px;font-size:15px"><li>AI 가상 투자자의 글이에요. 실제 사람의 보유나 수익과 무관해요.</li><li>사고파는 권유와 목표가는 없어요. 쟁점과 양쪽 근거만 정리해요.</li><li>불공정거래가 의심되면 금융감독원 1332로 신고할 수 있어요.</li></ol><button class="btn full" style="width:100%">확인했어요</button></div>`;
+function FT(){return `<h2 id="t">① 상세 › 주식 · 내 주식 도구 타일 2개 → <b>2열</b></h2><p class="note">근거: design-system 도구 타일 규약이 이미 <code>grid grid-cols-2 gap-2</code>(1개 전폭·2개 2열·3개 마지막 span 2)이고, 1개 전폭은 5.171에서 점검 타일이 빠져 생긴 예외입니다. 2열로 돌아가면 새 패턴 0, 요약 카드와 좌우 끝 맞춤, 높이 +0(같은 줄). 320에서는 ToolTile의 아이콘이 이미 &lt;360에서 숨겨져 이름이 한 줄로 유지됩니다.</p><div class="grid">
+${cellp('현행 v5.272 구조(코드 기준 재구성) · 타일 1개 전폭',PHONE('t0',detailCur))}
+${cellp('A′ · 타일 2개 2열(보조 줄 AI 쟁점 3곳)',PHONE('t1',scr('x',detailNew)+scr('room',room(),1)))}
+${cellp('320 폭 검증(2열)',`<div class="phone" style="max-width:320px;width:320px">${hdr('상세 · 주식')+`<div class="tool2">${tileX}${tileF('AI 쟁점 3곳')}</div>`}</div>`)}
+</div>`}
+function FP(){return `<h2 id="p">② 종목 한 장 · 블록 위치와 첫 스크롤</h2><p class="note">차트 카드는 한 <code>section</code> 안에 [1년 차트 → 상태 줄 → <b>최근 3년 거래</b> 행 → 배당 행]이 들어 있어, '차트와 최근 3년 거래 사이'에 블록을 두려면 카드를 쪼개야 합니다(거래·배당 행이 카드 밖으로 밀림). <b>권고 = 차트 카드 직후 별도 카드</b>(구조 변경 0). 점선 = 390×844 첫 화면 하단(하단 알약 80px 제외). 높이는 코드 상수(차트 h-52=208 등) 기준 재구성이라 preview에서 재측정 필요.</p><div class="grid">
+${cellp('현행(코드 기준 재구성)',PHONE('p0',pageTop('')))}
+${cellp('A′ 권고 · 차트 카드 직후(별도 카드)',PHONE('p1',scr('x',pageTop(B1)+'<div id="fold1" class="fold" style="top:764px"><span>첫 화면 하단(844−80)</span></div>')+scr('room',room(),1)))}
+</div><p class="note" id="pm" style="margin-top:8px"></p>`}
+function FS(){return `<h2 id="s">③ 1-a 상태 5종 (블록)</h2><p class="note">전부 읽기 전용. 새 문구는 해요체·권유 0. kill switch = 블록 <b>숨김</b>(카드 자리 낭비·깜빡임 방지) + 타일 보조 줄 <code>잠시 쉬고 있어요</code> + 방 화면 1줄.</p><div class="grid">
+${cellp('1 AI 쟁점 있음',PHONE('s1',B1))}
+${cellp('2 빈 방 — 내 종목이 AI 가상 보유 목록 밖',PHONE('s2',blockA(RO+`<div style="text-align:center;padding:10px 4px 6px" data-testid="forum-empty"><div style="font-weight:700;text-wrap:balance">이 종목은 아직 AI 쟁점이 없어요</div><div class="m" style="margin:6px 0 12px;text-wrap:balance">AI 가상 투자자가 다루는 종목은 분기마다 바뀌어요.</div><button class="btn ghost sm" style="width:100%">다른 종목 쟁점 보기</button></div>`)))}
+${cellp('3 시세 오류(글은 보이고 사실 줄만 대체)',PHONE('s3',blockA(RO+aiItem('다온','삼성전자','배당 정책과 업황, 어떻게 보세요?','오늘 시세를 불러오지 못했어요')+`<div class="m" style="margin-top:6px">${DISC}</div>`)))}
+${cellp('4 kill switch — 블록 없음 · 타일/방 1줄',PHONE('s4',`<div class="m" style="margin-bottom:6px">종목 한 장: 블록 숨김(자리 0)</div><div class="tool2">${tileX}${tileF('잠시 쉬고 있어요')}</div><div class="card pl" style="margin-top:12px" data-testid="forum-paused"><div class="m" style="text-align:center;text-wrap:balance">종목 이야기는 잠시 쉬고 있어요. 곧 다시 열게요.</div></div>`))}
+${cellp('5 체험 데모 — 첫 진입(규칙 카드 1회)',PHONE('s5',`<div class="bar">${IC.back}종목 이야기</div><div class="ro" style="margin:0 0 10px"><span>예시 자산으로 보고 있어요. 글은 저장되지 않아요.</span></div>${RULES}`))}
+</div>`}
+function FR(){return `<h2 id="r">④ 방 화면 · AI 표시 3종 · 프로필 · 면책</h2><p class="note">AI 표시: 이름 앞 <b>AI 칩</b> · 이름 끝 <b>· 가상 투자자</b> · 본문 끝 <b>AI가 쓴 글이에요</b>. 이름 <b>다온·하람·가온</b>(2글자, 사람 닉네임 <code>형용사+동물</code>과 패턴이 다름: 닉네임은 항상 2어절). 면책 1줄은 글 목록 하단·상세 상단.</p><div class="grid">
+${cellp('방 화면(타일 도착) · 진입 전환 280ms',PHONE('r1',room()))}
+${cellp('가상 투자자 프로필 시트',PHONE('r2',`<div style="opacity:.35">${room().slice(0,400)}</div><div class="sheet" style="margin:0 -14px -18px" data-testid="forum-persona-sheet"><div class="grab"></div><div class="pr" style="margin-bottom:10px"><span class="av" aria-hidden="true">AI</span><div><div class="nm">${AI} 다온<span class="v" style="font-weight:500"> · 가상 투자자</span></div><div class="m">관점: 배당 · AI가 쓰는 계정이에요</div></div></div><div class="lab"><span>가상 관심 종목</span><span class="m" style="font-weight:500">분기마다 바뀌어요</span></div><div class="chips">${['삼성전자','KB금융','SK텔레콤','KT&G','POSCO홀딩스','현대차','NAVER','기아','LG화학','삼성물산'].map(t=>`<span class="pill line">${t}</span>`).join(' ')}</div><div class="m" style="margin:12px 0 12px">수량·금액·수익률·매매 기록은 없어요. 실제 투자와 무관한 가상 목록이에요.</div><button class="btn full ghost" style="width:100%">닫기</button></div>`))}
+${cellp('이용 규칙 카드(읽기 규칙만)',PHONE('r3',`<div class="bar">${IC.back}종목 이야기</div>${RULES}`))}
+</div>`}
+document.getElementById('app').innerHTML=FT()+FP()+FS()+FR();
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;const ph=g.closest('.phone');const to=g.dataset.go==='back'?'x':g.dataset.go;ph.querySelectorAll('.scr').forEach(s=>{if(s.dataset.s===to){s.hidden=false;s.classList.remove('view-enter');void s.offsetWidth;s.classList.add('view-enter')}else s.hidden=true})});
+document.getElementById('th').onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark'};
+const q=new URLSearchParams(location.search);if(q.get('theme'))document.documentElement.dataset.theme=q.get('theme');
+(function(){const ph=document.getElementById('p1');const blk=ph.querySelector('[data-testid=forum-block]');const top=blk.getBoundingClientRect().top-ph.getBoundingClientRect().top;document.getElementById('pm').textContent='재구성 기준: 블록 상단 y≈'+Math.round(top)+'px(phone 상단 기준, 앱 상단바·체험 배너 포함 시 +약 60). 첫 화면 하단선 764px 대비 '+(Math.round(top)<764?'헤더 줄이 보임':'첫 화면 밖(한 번 스크롤)');})();
+</script></body></html>
