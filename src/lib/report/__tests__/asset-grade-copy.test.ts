@@ -116,13 +116,13 @@ describe("금지 단어 0(AC-13)", () => {
     const card = hub.slice(hub.indexOf('data-testid="hub-card-report"'));
     for (const w of FORBIDDEN) expect(visibleText(card), w).not.toContain(w);
     // 6차(11/18): 메뉴 통합 — 제목·설명, 큰 값 = 성적표가 기록한 최신 등급(재계산 없음), 둘째 줄 = 점검 차례 수(불리기 화면과 같은 boardStatus)
-    expect(card).toContain('title="자산 성적표·불리기"');
-    expect(card).toContain('description="성적표와 내 자산 점검을 한곳에서"'); // #242(5.127) 칸 이름 `내 자산 점검`
+    expect(card).toContain('title="자산 성적표"'); // 5.276 #600 D1·D3: `불리기` 제거, 설명 줄 삭제
+    expect(card).not.toContain("description=");
     expect(hub).toContain("const latestGrade = useLatestAssetGrade();");
     expect(card).toContain("{tierLabel(latestGrade.tier)}");
     expect(hub).toContain("growStatus(buildGrowBoards(assetData, exchangeRates, labels, growNow))"); // #242: 전 종류 합(세그먼트와 같은 함수)
-    expect(visibleText(card)).toContain("점검 차례 <span");
-    expect(visibleText(card)).toContain("장기 보유·점검 대상 정하기");
+    expect(visibleText(card)).toContain("내 자산 점검 · 차례 <span"); // 5.276 D3: 둘째 줄 앞에 칸 이름
+    expect(visibleText(card)).toContain("내 자산 점검 · 정하기 전");
     expect(card).not.toMatch(/formatPriceByMode|모든 자산|투입 대비|산 날부터|pctText|weights|computeStockTotals/);
     expect(card.match(/getProfitLossColor\(/g)).toBeNull(); // 손익 금액 줄은 화면 안 결론 카드로 옮겼다
     expect(card).toContain("primaryClassName={ASSET_THEME.text.default}"); // 큰 값 숫자는 본문색, 등급 낱말만 등급 색
@@ -133,8 +133,8 @@ describe("금지 단어 0(AC-13)", () => {
     expect(entry.title).toBe("성과에 '자산 성적표·불리기'가 생겼어요");
     expect(entry.featureId).toBe("report");
     const feature = APP_FEATURES.find((f) => f.id === "report")!;
-    expect(feature.title).toBe("자산 성적표·불리기");
-    expect(feature.description).toBe("성과 탭에서 종합 등급을 보고, 주식·코인·부동산·실물을 장기 보유·점검 대상으로 나눠 기록해요.");
+    expect(feature.title).toBe("자산 성적표"); // 5.276 D1
+    expect(feature.description).toBe("성과 탭에서 종합 등급을 보고, 내 자산 점검에서 주식·코인·부동산·실물을 장기 보유·점검 대상으로 나눠 기록해요.");
     expect(feature.target).toEqual({ type: "activity", tab: "report" });
     for (const w of FORBIDDEN) expect(`${entry.title}${entry.body}${feature.title}${feature.description}`, w).not.toContain(w);
   });
@@ -180,9 +180,11 @@ describe("재설계 3차 금지어·금지 형식", () => {
     expect(body).toBe("종합 등급과 종목 점검을 한곳에서 보고, 장기 보유·점검 대상은 내가 정해요");
     expect([...body].length).toBeLessThanOrEqual(48);
   });
-  it("화면 제목 도움말은 1문단(a2fb703)", () => {
-    expect(hint).toContain('<InfoHint summary="내 기준을 기록하고 내가 점검하는 화면이에요.">');
-    expect(hint.match(/<p /g)).toHaveLength(1);
+  it("5.276 D2: 화면 제목줄 삭제 — 옛 제목 ⓘ의 첫 문장은 점검 칸 종합 카드 ⓘ 첫 줄로", () => {
+    expect(view).not.toContain('data-testid="grow-title"');
+    expect(view).not.toContain('data-testid="grow-hint"');
+    const raw = read("stock-label-block.tsx");
+    expect(raw.match(/data-testid="grow-intro"[^>]*>내 기준을 기록하고 내가 점검하는 화면이에요\.<\/p>/g)).toHaveLength(2); // 주식·코인 보기
   });
   it("점수 기준표 ⓘ: 5개 구간을 HOLD_SCORE_BANDS에서 그리고, 측정 중 경계·같은 잣대 근거를 적는다", () => {
     const raw = read("stock-label-block.tsx");
@@ -191,7 +193,8 @@ describe("재설계 3차 금지어·금지 형식", () => {
     expect(scoreHint).toContain("측정 중");
     expect(scoreHint).toContain("연 환산");
     expect(scoreHint.match(/<p className="text-pretty break-keep">/g)).toHaveLength(4); // 6차: 점수·측정 중 + 정한 날·점검일 대비 정의 + 묶음 ≠ 보유 기간
-    expect(scoreHint).toContain("5점 만점");
+    expect(scoreHint).toContain("5칸으로 나타낸"); // 5.276 D7: 점수 → 칸
+    expect(scoreHint).not.toMatch(/\d점/);
     expect(scoreHint).toContain("장기 보유·점검 대상은 내가 정한 묶음이에요. 보유 기간과는 따로예요.");
     expect(scoreHint).toContain("정한 날 대비는 장기 보유·점검 대상으로 정한 날의 가격부터, 점검일 대비는 마지막으로 그대로 두기를 누른 날의 가격부터 지금까지예요.");
     // 괄호 뒤 조사로 줄이 끊기지 않게 문장에 괄호를 쓰지 않는다(C114) — JSX 표현식을 뺀 글자만 본다
@@ -329,7 +332,7 @@ describe("재설계 6차 — 옛 낱말 0건, 새 용어·정의 문장", () => 
     ["블록", visibleText(read("stock-label-block.tsx"))],
     ["판 값", visibleText(readFileSync(path.resolve(__dirname, "../../asset/grow-board.ts"), "utf8"))],
     ["허브 카드", visibleText(hub.slice(hub.indexOf('data-testid="hub-card-report"')))],
-    ["화면 제목·도움말", view.slice(view.indexOf('data-testid="grow-title"'), view.indexOf("</CardTitle>"))],
+    ["점검 칸 종합 ⓘ", read("stock-label-block.tsx").slice(read("stock-label-block.tsx").indexOf('data-testid="grow-intro"'), read("stock-label-block.tsx").indexOf('data-testid="grow-intro"') + 200)],
     ["세그먼트", visibleText(view.slice(view.indexOf('data-testid="report-tabs"'), view.indexOf('data-testid="report-panel-grade"')))],
     ["세그먼트 둘째 줄", visibleText(view.slice(view.indexOf("const growSub"), view.indexOf("const growSub") + 800))],
     ["새 소식", `${entry.title}${entry.body}`],
@@ -338,9 +341,15 @@ describe("재설계 6차 — 옛 낱말 0건, 새 용어·정의 문장", () => 
   it.each(R6_OLD)("'%s' 0건", (w) => {
     for (const [name, text] of texts) expect(text, `${name}: ${w}`).not.toContain(w);
   });
-  it("행 점수는 `N점`(옛 `점수 N` 꼴 0건), 기준은 목록 머리 1줄 `점수 5점 만점`", () => {
-    for (const [name, text] of texts) expect(text, name).not.toMatch(/점수 (\$\{|\d(?!점))/);
-    expect(texts[0][1]).toContain("/5점"); // 5.191: 행 `N/5점`, 목록 머리 캡션 삭제
+  it("5.276 D7: 행 점수는 5칸 점(`N/5점` 0건) + 낭독 `기준 5개 중 N개`", () => {
+    expect(texts[0][1]).not.toContain("/5점");
+    expect(texts[0][1]).toContain("기준 5개 중");
+  });
+  it("5.276 D1: 사용자에게 보이는 `불리기` 0곳 — 과거 새 소식 20261117-01 1건만 허용(기록 보존)", () => {
+    const visible = [view, hub, read("stock-label-block.tsx"), read("grow-pick-panel.tsx")].map((t) => visibleText(t));
+    for (const t of visible) expect(t).not.toContain("불리기");
+    expect(`${feature.title}${feature.description}`).not.toContain("불리기");
+    for (const e of WHATS_NEW) if (e.id !== "20261117-01") expect(`${e.title}${e.body ?? ""}`, e.id).not.toContain("불리기");
   });
   it("새 용어가 정해진 자리에 있다 — 묶음·버튼·수익률 정의", () => {
     const block = texts[0][1];

@@ -5,11 +5,11 @@ import { hasHeldItems, replacedWithin } from "@/lib/asset/asset-storage";
 import { useReplaceDates } from "@/hooks/use-replace-dates";
 import { kstWindowStartMonth } from "@/lib/asset/kst-period";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Trophy, Sprout, Star, TrendingUp, Sparkles, Banknote, PieChart, Globe2, Repeat, ChevronRight, ChevronDown, Wallet, type LucideIcon } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Trophy, Star, TrendingUp, Sparkles, Banknote, PieChart, Globe2, Repeat, ChevronRight, ChevronDown, Wallet, type LucideIcon } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { formatPriceByMode, formatShortCurrency } from "@/lib/number-utils";
-import { ASSET_THEME, getProfitLossColor, PAGE_TITLE, SEGMENT_TRACK_DARK, SEGMENT_ON_DARK, SEGMENT_PRESS } from "@/config/theme";
+import { ASSET_THEME, getProfitLossColor, SEGMENT_TRACK_DARK, SEGMENT_ON_DARK, SEGMENT_PRESS } from "@/config/theme";
 import { buildAssetReport, computeFxExposure, formatAttributionDate } from "@/lib/report/asset-report";
 import { buildFxExposureLines } from "@/lib/report/composition";
 import { computeAssetGrade, tierLabel, diffGrade, toSnapshotGrade, GRADE_THRESHOLDS, type AxisKey, type GradeTier } from "@/lib/report/asset-grade";
@@ -352,7 +352,7 @@ export function AssetReportView() {
   const hasAssets = summary.totalValue > 0;
   const tierStyle = TIER_STYLE[grade.tier];
 
-  // ── 세그먼트 2칸(6차 ①): 내 자산 점검 | 자산 성적표. 블록과 같은 저장소 값(store)으로 둘째 줄을 그린다 ──
+  // ── 세그먼트 2칸(6차 ①): 자산 성적표 | 내 자산 점검(5.268 #595부터 성적표가 첫째·기본 칸). 블록과 같은 저장소 값(store)으로 둘째 줄을 그린다 ──
   // #242: 주식·코인·부동산·실물 중 하나라도 있으면 열린다. 둘째 줄 수는 전 종류 합(허브 셋째 카드와 같은 함수)
   const growStore = useStockLabels();
   const [growNow] = useState(() => Date.now());
@@ -402,17 +402,7 @@ export function AssetReportView() {
 
   return (
     <Card className={`min-w-0 ${ASSET_THEME.contentCard}`}>
-      <CardHeader className={ASSET_THEME.contentPad}>
-        <CardTitle className={`flex items-center gap-2 ${PAGE_TITLE}`}>
-          <Sprout className="size-5 text-primary" />
-          <span data-testid="grow-title">자산 성적표·불리기</span>
-          <span data-testid="grow-hint" data-screenshot-hide className="inline-flex">
-            <InfoHint summary="내 기준을 기록하고 내가 점검하는 화면이에요.">
-              <p className="text-pretty break-keep">내 자산 점검에서는 장기 보유·점검 대상과 다시 볼 조건을 내가 정하고, 자산 성적표에서는 종합 등급을 봐요. 앱은 내 기록에서 나온 숫자만 보여 주고, 종목을 골라 주지 않아요.</p>
-            </InfoHint>
-          </span>
-        </CardTitle>
-      </CardHeader>
+      {/* 5.276 #600 D2: 화면 제목줄(`자산 성적표·불리기`)을 없애고 세그먼트가 제목 역할 — 이름은 `자산 성적표`·`내 자산 점검` 2개만 */}
       <CardContent className={`space-y-4 min-w-0 ${ASSET_THEME.contentPad} motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500`}>
         {!hasAssets ? (
           <p className={`${CAPTION} py-10 text-center`}>자산을 등록하면 성적표가 계산됩니다.</p>
@@ -420,7 +410,14 @@ export function AssetReportView() {
           <>
             {/* ── 세그먼트 2칸(6차) — 두 칸의 결론 값이 첫 화면 맨 위에 보인다. 주식·코인·부동산·실물이 하나도 없으면 성적표만 ── */}
             {showSegment && (
-              <div data-testid="report-tabs" role="tablist" aria-label="화면 칸" className={`grid grid-cols-2 gap-1 rounded-xl bg-muted/70 ${SEGMENT_TRACK_DARK} p-1`}>
+              <div data-testid="report-tabs" role="tablist" aria-label="화면 칸" className={`relative grid grid-cols-2 gap-1 rounded-xl bg-muted/70 ${SEGMENT_TRACK_DARK} p-1`}>
+                {/* 5.276 D4: 선택 면이 260ms로 미끄러진다(translateX, 펼침과 같은 곡선). 나가는 칸 페이드 없음·재마운트 없음. reduced-motion이면 즉시 */}
+                <span
+                  aria-hidden
+                  data-testid="report-tab-thumb"
+                  data-pos={shownTab}
+                  className={`pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.75rem)/2)] rounded-lg bg-card ${SEGMENT_ON_DARK} shadow-sm motion-safe:transition-transform motion-safe:duration-[260ms] motion-safe:ease-[cubic-bezier(.2,.8,.2,1)] ${shownTab === "grow" ? "translate-x-[calc(100%+0.25rem)]" : "translate-x-0"}`}
+                />
                 {([
                   { value: "grade" as const, title: "자산 성적표", sub: <><span className="text-foreground">{tierLabel(grade.tier)}</span> <span className="tabular-nums">{grade.overall.toFixed(1)}점</span></> },
                   { value: "grow" as const, title: "내 자산 점검", sub: growSub },
@@ -433,7 +430,7 @@ export function AssetReportView() {
                     data-kind={t.value === "grow" ? growStatus.kind : undefined}
                     aria-selected={shownTab === t.value}
                     onClick={() => chooseTab(t.value)}
-                    className={`flex min-h-12 flex-col items-center justify-center rounded-lg px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${SEGMENT_PRESS} ${shownTab === t.value ? `bg-card ${SEGMENT_ON_DARK} shadow-sm text-foreground` : "text-muted-foreground hover:bg-background/50"}`}
+                    className={`relative z-10 flex min-h-12 flex-col items-center justify-center rounded-lg px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-colors motion-safe:duration-200 ${SEGMENT_PRESS} ${shownTab === t.value ? "text-foreground" : "text-muted-foreground hover:bg-background/50"}`}
                   >
                     <span className="text-sm font-bold">{t.title}</span>
                     <span className="text-xs text-muted-foreground">{t.sub}</span>
@@ -443,12 +440,12 @@ export function AssetReportView() {
             )}
 
             {/* ── 내 자산 점검 칸(#239·#242) — 숨겨도 마운트는 유지(묶음 순서·펼침 상태 보존) ── */}
-            <div hidden={shownTab !== "grow"} data-testid="report-panel-grow">
+            <div hidden={shownTab !== "grow"} data-testid="report-panel-grow" className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
               <StockLabelBlock store={growStore} />
             </div>
 
             {/* ── 자산 성적표 칸 — 기존 구획 그대로 옮김(6차, 렌더 diff 0). 숨겨도 마운트 유지(등급 기록·세그먼트 값) ── */}
-            <div hidden={shownTab !== "grade"} data-testid="report-panel-grade" className="space-y-5">
+            <div hidden={shownTab !== "grade"} data-testid="report-panel-grade" className="space-y-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
 
             {/* ── 자산 성적표 구획 제목 — 세그먼트가 보이면 둘째 칸 머리와 같은 낱말이라 제목 줄을 빼고 ⓘ만 Hero 오른쪽 위에 둔다(문구 그대로) ── */}
             {!showSegment && (

@@ -69,9 +69,9 @@ describe("① 종합 카드", () => {
     expect(Number(attr(card, "data-profit"))).toBe(Math.round(t.totalProfit));
     expect(attr(card, "data-rate")).toBe(`${t.totalProfitRate > 0 ? "+" : ""}${t.totalProfitRate.toFixed(1)}%`);
     expect(card).toMatch(/text-rose-|text-blue-/);
-    // 5.191 2차: 머리 `평단 대비 수익`, 종목 수는 ⓘ
-    expect(text(html)).toContain("평단 대비 수익");
-    expect(text(html)).not.toContain("평단 대비 수익 · 내 주식");
+    // 5.276 D5: 머리 `주식 평가손익`(상세 › 주식 헤더와 같은 이름), 종목 수는 ⓘ
+    expect(text(html)).toContain("주식 평가손익");
+    expect(text(html)).not.toContain("평단 대비 수익 ·");
     expect(readFileSync(path.resolve(__dirname, "../stock-label-block.tsx"), "utf8")).toContain("내 주식 {rows.length}종목의 합이에요."); // ⓘ 팝오버 안
   });
   it("시세 없는 종목이 있으면 합계 대신 안내, 기준 4칸 숨김, 그 행은 —", () => {
@@ -97,12 +97,14 @@ describe("① 종합 카드", () => {
   // 5.191 1차: `2종목 +15.4%`, 평단 아래 종목이 있을 때만 `· K종목 평단 아래`/`· 모두 평단 아래`
   it("장기 보유 행 — `N종목 ±x%` + 평단 아래 수(있을 때만), 손익색은 %에만", () => {
     const keep = (t: string) => ({ [t]: { label: "keep" as const, labeledAt: day(40), at: day(40) } });
-    expect(dd(render(SIX, mk({ ...keep("BBB"), ...keep("CCC") })), "grow-summary-keep")).toMatch(/^2종목 \+\d+\.\d%$/);
-    expect(dd(render(SIX, mk({ ...keep("AAA"), ...keep("BBB") })), "grow-summary-keep")).toMatch(/^2종목 [+-]?\d+\.\d% · 1종목 평단 아래$/);
-    expect(dd(render(SIX, mk({ ...keep("AAA"), ...keep("FFF") })), "grow-summary-keep")).toMatch(/^2종목 -\d+\.\d% · 모두 평단 아래$/);
+    expect(dd(render(SIX, mk({ ...keep("BBB"), ...keep("CCC") })), "grow-summary-keep")).toMatch(/^2종목 \+[\d,]+원 \+\d+\.\d%$/);
+    expect(dd(render(SIX, mk({ ...keep("AAA"), ...keep("BBB") })), "grow-summary-keep")).toMatch(/^2종목 [+-]?[\d,]+원 [+-]?\d+\.\d% · 1종목 평단 아래$/);
+    expect(dd(render(SIX, mk({ ...keep("AAA"), ...keep("FFF") })), "grow-summary-keep")).toMatch(/^2종목 -[\d,]+원 -\d+\.\d% · 모두 평단 아래$/);
     const html = render(SIX, mk({ ...keep("AAA"), ...keep("BBB") }));
     const keepDd = html.match(/<dd data-testid="grow-summary-keep"[^>]*>(.*?)<\/dd>/)![1];
-    expect(keepDd.match(/class="[^"]*text-(rose|blue)-/g)).toHaveLength(1);
+    expect(keepDd.match(/class="[^"]*text-(rose|blue)-/g)).toHaveLength(2); // 5.276 R2: 금액·% 조각 둘(같은 손익색)
+    expect(keepDd).toContain('data-testid="grow-summary-amount"');
+    expect(keepDd.indexOf("grow-summary-amount")).toBeLessThan(keepDd.search(/\d\.\d%/));
   });
   it("5.191 2차: 카드 `점검 대상` 줄 삭제(위 칸 `점검 차례 N개`·묶음 `점검 대상 N`·행 `점검 차례`와 중복)", () => {
     const chk = (t: string, d: number) => ({ [t]: { label: "check" as const, labeledAt: day(d), at: day(d) } });
@@ -128,10 +130,10 @@ describe("① 종합 카드", () => {
   it("수익률 열은 목록 공통 폭 변수 — 행마다 막대 시작 x 동일(5.232), 줄바꿈 없음(#254)", () => {
     const html = render(SIX, mk({}));
     const btn = html.match(/<button[^>]*data-testid="grow-row-toggle"[^>]*>/)![0];
-    expect(btn).toContain("_var(--rate-w)_0.875rem]");
+    // 5.276 D6: 주식 행은 막대 없이 우측 열(금액 위·% 아래)이 내용 폭(auto) — 코인·부동산 행은 종전 공통 폭 변수
+    expect(btn).toContain("grid-cols-[minmax(0,1fr)_auto_0.875rem]");
     expect(btn).toContain("--rate-w:");
-    expect(btn).not.toContain("auto)");
-    expect(html).toContain("justify-self-end whitespace-nowrap");
+    expect(html.match(/data-testid="grow-row-amount"[^>]*class="[^"]*whitespace-nowrap/)).not.toBeNull();
     expect(html.match(/data-testid="grow-row-rate"[^>]*class="[^"]*whitespace-nowrap/)).not.toBeNull();
   });
   it("기준 4칸 균등 버튼, 기본은 모두 닫힘(패널 없음). 묶음이 1개뿐인 축은 숨긴다(P2-7)", () => {
@@ -164,9 +166,9 @@ describe("② 내 종목", () => {
     const aaa = html.match(/<li data-testid="grow-row" data-key="t:AAA"[\s\S]*?<\/li>/)![0];
     expect(aaa).not.toMatch(/destructive|amber|orange|주의|badge/);
   });
-  it("행 2줄: `기간 · N/5점`(정한 날 대비는 펼친 화면, 5.191), 오른쪽 `점검 차례`, 모든 행 끝 `›`", () => {
+  it("행 2줄: `기간 · 점 칸`(5.276 D7, 정한 날 대비는 펼친 화면, 5.191), 오른쪽 `점검 차례`, 모든 행 끝 `›`", () => {
     const aaa = text(html.match(/<li data-testid="grow-row" data-key="t:AAA"[\s\S]*?<\/li>/)![0]);
-    expect(aaa).toMatch(/^종목 AAA-50\.0%2년 2개월·1\/5점점검 차례/);
+    expect(aaa).toMatch(/^종목 AAA-3,000원-50\.0%2년 2개월·기준 5개 중 1개점검 차례/);
     expect(html).not.toContain("grow-row-since");
     expect(text(html.match(/<li data-testid="grow-row" data-key="t:EEE"[\s\S]*?<\/li>/)![0])).toContain("1개월·측정 중");
     expect(html.match(/data-testid="grow-row-toggle"/g)).toHaveLength(6);
@@ -327,7 +329,45 @@ describe("6차 — 기준 패널·정한 날 표시", () => {
   });
   it("행 2줄은 `기간 · N/5점`만(정한 날 대비는 펼친 화면 맨 위, 5.191)", () => {
     const none = text(render(SIX, mk({ BBB: { label: "keep", labeledAt: day(40), at: day(40) } })).match(/<li data-testid="grow-row" data-key="t:BBB"[\s\S]*?<\/li>/)![0]);
-    expect(none).toMatch(/1년 4개월·5\/5점$/);
+    expect(none).toMatch(/1년 4개월·기준 5개 중 5개$/); // 5.276 D7: 점 칸 낭독
     expect(none).not.toMatch(/—|정한 날|오늘 정함/);
+  });
+});
+
+describe("5.276 #600 D5~D7 — 평가손익 이름·행 금액·묶음 금액·점 칸", () => {
+  const html = render(SIX, mk({}));
+  const rates = { USD: 1400, JPY: 9 };
+  it("종합 카드 이름 `주식 평가손익`, 값 = 상세 › 주식 헤더와 같은 공용 함수(원 단위)", () => {
+    expect(text(html)).toContain("주식 평가손익");
+    const total = html.match(/<p data-testid="grow-total"[^>]*>/)![0];
+    expect(Number(attr(total, "data-profit"))).toBe(Math.round(computeStockTotals(SIX, rates).totalProfit));
+  });
+  it("종목 행: 금액(손익색) 위 · % 아래, 수익률 막대 없음, 금액 합 = 종합 손익", () => {
+    const amounts = [...html.matchAll(/data-testid="grow-row-amount" data-profit="(-?\d+)"/g)].map((m) => Number(m[1]));
+    expect(amounts).toHaveLength(6);
+    expect(amounts.reduce((a, b) => a + b, 0)).toBeCloseTo(Math.round(computeStockTotals(SIX, rates).totalProfit), -1);
+    const aaa = html.match(/<li data-testid="grow-row" data-key="t:AAA"[\s\S]*?<\/li>/)![0];
+    expect(aaa).not.toContain("grow-zero-tick");
+    expect(aaa.indexOf("grow-row-amount")).toBeLessThan(aaa.indexOf("grow-row-rate"));
+  });
+  it("묶음 행에 금액이 보이고 묶음 금액 합 = 전체(모든 기준 축)", () => {
+    const rows = buildBoardRows(SIX, rates, mk({}), Date.now());
+    const scale = boardScale(rows.map((r) => r.rate ?? 0));
+    const total = { count: rows.length, profit: computeStockTotals(SIX, rates).totalProfit, rate: computeStockTotals(SIX, rates).totalProfitRate };
+    const groups = buildAxisGroups("hold", rows);
+    const out = renderToStaticMarkup(<AxisPanel axis="hold" groups={groups} total={total} scale={scale} filterKey={null} onGroup={() => {}} />);
+    expect(out.match(/data-testid="grow-group-amount"/g)).toHaveLength(groups.length);
+    expect(groups.reduce((s, g) => s + Math.round(g.profit), 0)).toBeCloseTo(Math.round(total.profit), -1);
+  });
+  it("점 칸 개수 = 점수, `N/5점`·`N점` 문자열 0, 낭독 `기준 5개 중 N개`", () => {
+    const dots = [...html.matchAll(/<li data-testid="grow-row" data-key="t:(\w+)"[\s\S]*?<\/li>/g)].map((m) => m[0]);
+    for (const li of dots) {
+      const m = li.match(/data-testid="grow-row-score" data-state="score" data-score="(\d)"/);
+      if (!m) continue;
+      expect(li.match(/data-on="true"/g) ?? []).toHaveLength(Number(m[1]));
+      expect(li.match(/data-on="(true|false)"/g)).toHaveLength(5);
+      expect(text(li)).toContain(`기준 5개 중 ${m[1]}개`);
+    }
+    expect(text(html)).not.toMatch(/\d\/5점|\d점/);
   });
 });

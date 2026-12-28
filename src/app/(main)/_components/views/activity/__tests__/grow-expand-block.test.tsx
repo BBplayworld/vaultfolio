@@ -180,7 +180,7 @@ describe("`내 선택` 패널(AC-5·5b·5c·6)", () => {
       expect(r.match(/<i data-on=/g)).toHaveLength(Number(attr(r, "data-n")));
       expect(r.match(/<i data-on="true"/g) ?? []).toHaveLength(Number(attr(r, "data-up")));
     }
-    expect(html.match(/data-testid="grow-pick-tally"/g)).toHaveLength(4); // 세 행 + 매수 행. 주석 줄에는 막대가 없다
+    expect(html.match(/data-testid="grow-pick-tally"/g)).toHaveLength(5); // 세 행 + 내 조건 닿음 행(5.276 D8) + 매수 행. 집계 전 행은 점선 칸이라 막대 testId 없음
     expect(html).not.toMatch(/data-testid="grow-pick-tally"[^>]*(rose|blue)/);
   });
   it("주석 줄 — 막대 없이 그대로 두기·바꾸기와 같은 세로선 안, n ≤ 두 행의 합. 늘 `오름 m번`/`오름 없음`", () => {
@@ -188,17 +188,17 @@ describe("`내 선택` 패널(AC-5·5b·5c·6)", () => {
     expect(rail).toContain("before:bg-foreground/22");
     expect([...rail.matchAll(/data-kind="(\w+)"/g)].map((m) => m[1])).toEqual(["same", "move"]);
     const hit = rail.match(/<button[^>]*data-testid="grow-pick-hit"[\s\S]*?<\/button>/)![0];
-    expect(text(hit)).toBe("위 두 가지 중 내 조건에 닿아 점검 3번 ·오름 2번");
-    expect(hit).not.toContain("grow-pick-tally");
+    expect(text(hit)).toBe("내 조건 닿음3번오름 2번"); // 5.276 D8: 문장 → 항목 행
+    expect(hit).toContain("grow-pick-tally");
     expect(Number(attr(hit, "data-n"))).toBeLessThanOrEqual(pick.rows.same.n + pick.rows.move.n);
     // 조건에 닿은 점검이 없으면 주석 줄도 세로선도 없다
     const none = renderToStaticMarkup(<PickPanel pick={{ ...pick, hit: { n: 0, up: 0, keys: [] } }} filter={null} onFilter={() => {}} />);
     expect(none).not.toMatch(/grow-pick-hit|before:bg-foreground/);
     const all = renderToStaticMarkup(<PickPanel pick={{ ...pick, hit: { n: 2, up: 2, keys: [] } }} filter={null} onFilter={() => {}} />);
-    expect(inner(all, "grow-pick-hit", "button")).toBe("위 두 가지 중 내 조건에 닿아 점검 2번 ·오름 2번"); // `모두 오름`을 쓰지 않는다
+    expect(inner(all, "grow-pick-hit", "button")).toBe("내 조건 닿음2번오름 2번"); // `모두 오름`을 쓰지 않는다
   });
   it("안내 줄은 K ≥ 1일 때만, 매수 행은 구분선 아래. 0번인 행은 그리지 않는다", () => {
-    expect(inner(html, "grow-pick-late")).toBe("30일이 안 된 기록 1번은 아직 넣지 않았어요");
+    expect(inner(html, "grow-pick-late")).toBe("집계 전1번30일 미만"); // 5.276 D8: 문장 → 항목 행
     expect(html.indexOf("grow-pick-late")).toBeLessThan(html.indexOf("h-px bg-border"));
     expect(html.indexOf("h-px bg-border")).toBeLessThan(html.indexOf("grow-pick-buy"));
     expect(inner(html, "grow-pick-buy", "button")).toBe("이 앱에 기록한매수 12건오름 9건");
@@ -235,8 +235,8 @@ describe("코인 보기(AC-10~13)", () => {
     const total = tag(html, "grow-total")!;
     expect(Number(attr(total, "data-profit"))).toBe(Math.round(profit));
     expect(attr(total, "data-rate")).toBe(`${profit > 0 ? "+" : ""}${((profit / cost) * 100).toFixed(1)}%`);
-    expect(text(html)).toContain("평단 대비 수익");
-    expect(text(html)).not.toContain("평단 대비 수익 · 내 코인");
+    expect(text(html)).toContain("코인 평가손익"); // 5.276 D5
+    expect(text(html)).not.toContain("평단 대비 수익 ·");
     expect(html).not.toMatch(/grow-next-dividend|grow-axes|배당/);
     expect(text(html)).toContain("내 코인");
     expect(text(html)).not.toContain("점수 5점 만점"); // 5.191 캡션 삭제(ⓘ)
@@ -247,7 +247,7 @@ describe("코인 보기(AC-10~13)", () => {
     const html = render({ crypto: [btc(), btc({ id: "e", symbol: "ETH", name: "이더리움", quantity: 2, averagePrice: 4_000_000, currentPrice: 4_400_000, purchaseDate: ago(60) })] }, mk({ "c:BTC": it0("check", 70, 132_000_000) }));
     const rows = [...html.matchAll(/<li data-testid="grow-row"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
     expect(rows.map((r) => [attr(r, "data-key"), attr(r, "data-kind"), attr(r, "data-ticker")])).toEqual([["c:BTC", "crypto", "c:BTC"], ["c:ETH", "crypto", "c:ETH"]]);
-    expect(text(rows[0])).toMatch(/^비트코인\+16\.7%1년 1개월·\d\/5점$/);
+    expect(text(rows[0])).toMatch(/^비트코인\+16\.7%1년 1개월·기준 5개 중 \d개$/); // 5.276 D7: 점 칸(낭독 문장)
     expect(text(rows[1])).toBe("이더리움+10.0%1개월·측정 중");
     expect(rows[1]).not.toContain("grow-row-since");
   });
@@ -408,8 +408,8 @@ describe("세그먼트·허브(AC-19·20) — 칸 이름 `내 자산 점검`, �
   const hub = readFileSync(path.resolve(__dirname, "../performance-hub.tsx"), "utf8");
   it("칸 이름·도움말·허브 설명이 같은 낱말이고 옛 이름 `종목 점검`이 화면 문자열에 없다", () => {
     expect(view).toContain('{ value: "grow" as const, title: "내 자산 점검", sub: growSub }');
-    expect(view).toContain("내 자산 점검에서는 장기 보유·점검 대상과 다시 볼 조건을 내가 정하고");
-    expect(hub).toContain('description="성적표와 내 자산 점검을 한곳에서"');
+    expect(readFileSync(path.resolve(__dirname, "../stock-label-block.tsx"), "utf8")).toContain("내 기준을 기록하고 내가 점검하는 화면이에요."); // 5.276 D2: 옛 제목 ⓘ 첫 문장이 종합 카드 ⓘ로
+    expect(hub).toContain("내 자산 점검 · 정하기 전"); // 5.276 D3
     for (const src of [view, hub]) expect(src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\s\/\/ .*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "")).not.toContain("종목 점검");
   });
   it("세그먼트 수 = 허브 수 — 둘 다 growStatus(buildGrowBoards(...)), 단위도 같은 값(unit)", () => {

@@ -364,21 +364,31 @@ export interface BoardSummary {
   /** 오래 둘·점검할을 하나도 정하지 않음 — 카드 라벨 2행 대신 안내 1줄 */
   first: boolean;
   /** 오래 둘 — 수익률은 Σ손익 ÷ Σ원가(늘 수익률 꼴). 시세 없는 행이 있으면 null. low = 산 날보다 낮은 행 수 */
-  keep: { count: number; rate: number | null; low: number };
+  keep: { count: number; rate: number | null; low: number; profit: number };
   /** 점검할 — due = 점검 차례 수 */
-  check: { count: number; due: number };
+  check: { count: number; due: number; profit: number; rate: number | null };
+  /** 정하지 않음 — 5.276 R2: 묶음 금액 합 = 주식 평가손익(세 묶음 합) */
+  none: { count: number; profit: number; rate: number | null };
 }
 
 /** 종합 카드 라벨 행 값 — 개수·수익률만(종목명 없음). 값과 무관하게 같은 두 축이 늘 나온다 */
 export function boardSummary(rows: BoardRow[]): BoardSummary {
   const keep = rows.filter((r) => r.labelState === "keep");
   const check = rows.filter((r) => r.labelState === "check");
+  const none = rows.filter((r) => r.labelState !== "keep" && r.labelState !== "check");
   const cost = keep.reduce((s, r) => s + r.cost, 0);
   const profit = keep.reduce((s, r) => s + r.profit, 0);
+  // 같은 행 손익 합(묶음 행 buildAxisGroups와 같은 값) — 새 계산 아님. 수익률은 Σ손익 ÷ Σ원가
+  const part = (rs: BoardRow[]) => {
+    const c = rs.reduce((s, r) => s + r.cost, 0);
+    const p = rs.reduce((s, r) => s + r.profit, 0);
+    return { profit: p, rate: rs.length > 0 && rs.every((r) => r.priced) && c > 0 ? (p / c) * 100 : null };
+  };
   return {
     first: keep.length + check.length === 0,
-    keep: { count: keep.length, rate: keep.length > 0 && keep.every((r) => r.priced) && cost > 0 ? (profit / cost) * 100 : null, low: keep.filter((r) => r.rate !== null && ROUND1(r.rate) < 0).length },
-    check: { count: check.length, due: check.filter((r) => r.due).length },
+    keep: { count: keep.length, rate: keep.length > 0 && keep.every((r) => r.priced) && cost > 0 ? (profit / cost) * 100 : null, low: keep.filter((r) => r.rate !== null && ROUND1(r.rate) < 0).length, profit },
+    check: { count: check.length, due: check.filter((r) => r.due).length, ...part(check) },
+    none: { count: none.length, ...part(none) },
   };
 }
 

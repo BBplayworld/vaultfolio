@@ -97,7 +97,7 @@ export function StockPageEntry({ stock, groupItems, displayCurrency, exchangeRat
   const head = buildStockGroupHead(groupItems, exchangeRates, displayCurrency);
   const ticker = normalizeTicker(head.merged).toUpperCase();
   const flow = !!ticker && groupItems.some(hasPriceFlow);
-  const q = usePriceHistory(ticker, "1y", open && flow && !screenshotMode, { retryOnMount: false });
+  const q = usePriceHistory(ticker, "1y", open && flow && !screenshotMode, { retryOnMount: false, heldPrice: head.merged.currentPrice });
   const avg = head.averagePrice > 0 ? head.averagePrice : null;
   const rowFlow = buildRowFlow(flow, q);
   // 현재가 = 아래 `현재가` 칸(StockDetailGrid)과 같은 값·같은 formatter — 문자열이 같아야 한다(C65)

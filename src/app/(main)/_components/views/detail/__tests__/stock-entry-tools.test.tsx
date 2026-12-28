@@ -318,7 +318,7 @@ describe("종목 이름 줄 입구", () => {
   });
   it("요청 조건: open && 가격 흐름 있음 && 캡처 아님일 때만, 행 쿼리는 retryOnMount:false", () => {
     entry([stock({})]);
-    expect(h.priceCalls[0]).toEqual(["005930", "1y", true, { retryOnMount: false }]);
+    expect(h.priceCalls[0]).toEqual(["005930", "1y", true, { retryOnMount: false, heldPrice: 80000 }]);
     h.priceCalls = [];
     entry([stock({})], { open: false });
     expect(h.priceCalls[0][2]).toBe(false);

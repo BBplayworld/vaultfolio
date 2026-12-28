@@ -3,6 +3,8 @@
 // 종목 한 장(#157) 가격 흐름 조회 — react-query 메모리만(저장 0). 요청 값은 ticker·range 둘뿐.
 import { useQuery } from "@tanstack/react-query";
 import type { PriceHistory, PriceRange } from "@/lib/finance/price-history";
+import { isTrialMode } from "@/lib/trial/trial-mode";
+import { anchorPriceHistoryToHeldPrice } from "@/lib/finance/trial-price-anchor";
 
 export function buildPriceHistoryUrl(ticker: string, range: PriceRange): string {
   const qs = new URLSearchParams({ ticker, range });
@@ -28,6 +30,8 @@ export async function requestPriceHistory(ticker: string, range: PriceRange, sig
 // 종목 한 장은 `다시 시도` 버튼의 명시적 refetch가 있어 기본값(true)을 그대로 쓴다
 export interface PriceHistoryOptions {
   retryOnMount?: boolean;
+  /** 체험 전용(5.276 #617) — 보유 현재가. 체험일 때만 이력 끝값을 이 값으로 옮긴다(캐시·요청은 그대로, 읽을 때만 변환). 운영·preview는 무시 */
+  heldPrice?: number;
 }
 
 export function priceHistoryQueryOptions(ticker: string, range: PriceRange, enabled: boolean, opts: PriceHistoryOptions = {}) {
@@ -37,6 +41,7 @@ export function priceHistoryQueryOptions(ticker: string, range: PriceRange, enab
     enabled: enabled && !!ticker,
     staleTime: 30 * 60 * 1000,
     retry: false,
+    ...(opts.heldPrice !== undefined && isTrialMode() ? { select: (h: PriceHistory) => anchorPriceHistoryToHeldPrice(h, opts.heldPrice) } : {}),
     ...(opts.retryOnMount === undefined ? {} : { retryOnMount: opts.retryOnMount }),
   };
 }

@@ -232,8 +232,8 @@ export function StockPageBody({ target, labelStore }: { target: NonNullable<Retu
   const [range, setRange] = useState<PriceRange>("1y");
   const [visited5y, setVisited5y] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const q1 = usePriceHistory(ticker, "1y", flow);
-  const q5 = usePriceHistory(ticker, "5y", flow && visited5y);
+  const q1 = usePriceHistory(ticker, "1y", flow, { heldPrice: head.merged.currentPrice }); // 체험만 끝값을 데모 현재가로(5.276 #617)
+  const q5 = usePriceHistory(ticker, "5y", flow && visited5y, { heldPrice: head.merged.currentPrice });
   const q = range === "1y" ? q1 : q5;
 
   const changeRange = useCallback((next: PriceRange) => {

@@ -172,8 +172,7 @@ export function PerformanceHub() {
         <div data-testid="hub-card-report">
         <KpiCard
           icon={Sprout}
-          title="자산 성적표·불리기"
-          description="성적표와 내 자산 점검을 한곳에서"
+          title="자산 성적표"
           // 큰 값 = 등급(등급 낱말만 등급 색, 숫자는 본문색). 성적표를 아직 연 적 없으면 행동 문구
           primary={!hasAssets ? undefined : (
             <span data-testid="hub-report-primary" data-tier={latestGrade?.tier ?? ""} className="whitespace-nowrap">
@@ -187,9 +186,10 @@ export function PerformanceHub() {
             <span data-testid="hub-report-secondary" data-kind="empty" className="text-muted-foreground">자산 등록 후 볼 수 있어요</span>
           ) : !labelsReady || grow.kind === "empty" ? null : (
             <span data-testid="hub-report-secondary" data-kind={grow.kind} data-due={grow.due} className="whitespace-nowrap text-muted-foreground tabular-nums">
-              {grow.kind === "due" ? <>점검 차례 <span className="font-semibold text-indigo-600 dark:text-indigo-200">{grow.due}{grow.unit}</span></>
-                : grow.kind === "labeled" ? `장기 보유 ${grow.keep} · 점검 대상 ${grow.check}`
-                  : "장기 보유·점검 대상 정하기"}
+              {/* 5.276 #600 D3: 둘째 줄 앞에 칸 이름(`내 자산 점검`)을 붙인다 — 누르면 성적표 칸(12/20 결정 유지) */}
+              {grow.kind === "due" ? <>내 자산 점검 · 차례 <span className="font-semibold text-indigo-600 dark:text-indigo-200">{grow.due}{grow.unit}</span></>
+                : grow.kind === "labeled" ? `내 자산 점검 · 장기 보유 ${grow.keep} · 점검 대상 ${grow.check}`
+                  : "내 자산 점검 · 정하기 전"}
             </span>
           )}
           onClick={() => { resetReportTab(); go("report"); }} // 허브는 한 입구 — 점검 차례가 있어도 항상 기본 칸(자산 성적표, 5.269 대표 지시)
