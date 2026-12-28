@@ -37,7 +37,10 @@ const DICT: string[] = [
   "매수", "매도", "사세요", "파세요", "사야", "팔아야", "사라", "팔라",
   "buy", "sell", "moon", "maesu", "maedo", "bull", "bear", "long", "short", "yolo", "fomo",
 ];
-const JAMO = /[\u3131-\u318e]/; // 낱자 자모(초성 은어 ㅁㅅ·ㅋㅋ)
+// 낱자 자모(초성 은어 ㅁㅅ·ㅋㅋ) — NFKC가 호환 자모(3131~318e)를 conjoining 자모(1100~11ff)로 바꾸므로 둘 다 본다
+const JAMO = /[\u1100-\u11ff\u3131-\u318e\ua960-\ua97f]/;
+// Number Forms(Ⅰ-ⅿ 로마 숫자·분수 등, U+2150~218F) 전체 — 숫자로 본다(NFKC 전 원문에서 검사)
+const NUMBER_FORMS = /[\u2150-\u218f]/;
 
 // ③ 예측·평가 어휘
 const PREDICT: string[] = [
@@ -59,6 +62,15 @@ const SCREEN = ["사요", "팔아요", "전망", "기대", "추천", "찬반", "
 const CONTACT = /https?:|www\.|\.(com|net|kr|io|me|ly|co|app)\b|@|t\.me|카톡|카카오톡|텔레그램|오픈톡|단톡|채팅방|리딩방|계좌|연락|전화번호|전화주|문자보내|문자주|디엠|링크/i;
 
 // ⑧ 보유·매매 행동 질문(question)
+// 일반화: 매매 동사 어간 + 의향·권유 어미 조합(공백·기호 제거형 기준). 어간만 있는 `사업`·`살펴`·`팔로우`·`타는 회사`는 걸리지 않는다
+const TRADE_STEM = "(?:사|살|팔아|팔|파|사볼|사둘|사두|사놓|내다팔|들어가|들어갈|들어가볼|타|탈|타볼|담|담아|담을|담아볼|넣|정리|처분|매수|매도|매매|갈아타|갈아탈|늘리|줄이|비중)";
+const ACTION_INTENT = new RegExp([
+  "(?:살|팔|사볼|사둘|사둬|사놓을|내다팔|처분할|정리할|들어갈|들어가볼|탈|타볼|담을|담아볼|넣을|갈아탈)(?:까|지)", // 살까요·팔까요·사볼까요·처분할까요·탈까요
+  "(?:사|팔|파)지(?:말|않)", // 팔지 말까요·사지 말까요
+  `(?<!회)${TRADE_STEM}(?:아|어|해)?도(?:될|되나|돼|괜찮|좋을)`, // 사도 될까요·팔아도 될까요·들어가도 될까요
+  `${TRADE_STEM}(?:하)?(?:는|ㄴ|은|을)?(?:게|것이|편이|쪽이)(?:좋|나을|낫|맞|옳)`, // 사는 게 좋을까요
+  `${TRADE_STEM}(?:아|어|해)?야(?:할까|하나|하는지|할지|되나|돼|하죠|하는가)`, // 타야 할까요·정리해야 할까요
+].join("|"));
 const ACTION_Q = /사시겠|파시겠|들고\s*가시겠|지금\s*들어가|계속\s*(들고|가져|가)|정리하|비중|갈아타|줄이|늘리|(?<!부)담(?!당|보|론|합|화)|덜어/;
 
 // ⑪ 다온 전용 시점 낱말(구 단위, challenge 9절 5)
@@ -106,6 +118,7 @@ const hasAny = (text: string, words: string[]): string | undefined => words.find
 /** 문자열 목록 하나(원문형·제거형)에 공통 규칙 ①②③⑤⑥⑨ 적용 */
 function commonChecks(raws: string[]): ValidateResult | null {
   for (const raw of raws) {
+    if (NUMBER_FORMS.test(raw)) return { ok: false, code: "num", hit: "number-forms" };
     const norm = normalizeText(raw);
     const stripped = stripText(raw);
     for (const re of NUM_BOTH) for (const f of [norm, stripped]) if (re.test(f)) return { ok: false, code: "num", hit: f.match(re)?.[0] };
@@ -168,6 +181,7 @@ export function validateDraft(draft: unknown, input: ValidateInput): ValidateRes
   }
   // ⑧ question 보유·매매 행동 질문
   const qn = normalizeText(question);
-  if (ACTION_Q.test(qn) || ACTION_Q.test(stripText(question))) return { ok: false, code: "action" };
+  const qs = stripText(question);
+  if (ACTION_Q.test(qn) || ACTION_Q.test(qs) || ACTION_INTENT.test(qs)) return { ok: false, code: "action" };
   return { ok: true };
 }
