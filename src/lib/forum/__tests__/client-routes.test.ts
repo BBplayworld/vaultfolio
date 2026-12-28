@@ -79,7 +79,10 @@ describe("API 라우트", () => {
     expect(body.paused).toBe(false);
     expect(body.today[0].id).toBe("2026-12-29-daon");
     expect(Object.keys(body.latest)).toEqual(["005930"]);
-    expect(GET.length).toBe(0); // 요청 객체를 읽지 않는다 — 질의·헤더·IP 0
+    // 요청에서 읽는 것은 URL 질의 유무뿐 — 헤더·IP·본문 0(질의가 있으면 400)
+    expect((await GET(new Request("http://x/api/forum/feed?x=1"))).status).toBe(400);
+    expect((await GET(new Request("http://x/api/forum/feed?"))).status).toBe(400);
+    expect((await GET(new Request("http://x/api/forum/feed"))).status).toBe(200);
   });
   it("feed: env 꺼짐 → paused:true·빈 응답, 저장소를 읽지 않는다", async () => {
     process.env.FORUM_AI_ENABLED = "off";

@@ -10,9 +10,8 @@ export type RejectCode =
 export interface ForumDraft { issue: string; pros: string[]; cons: string[]; question: string }
 export type ValidateResult = { ok: true } | { ok: false; code: RejectCode; hit?: string };
 
-const ZERO_WIDTH = /[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]/g;
-export const normalizeText = (s: string): string => s.normalize("NFKC").replace(ZERO_WIDTH, "").toLowerCase();
-const stripText = (s: string): string => normalizeText(s).replace(/[\s\p{P}\p{S}]/gu, "");
+import { bypassCheck, normalizeText, stripText } from "./text-guard";
+export { normalizeText };
 
 // ① 숫자 — 아라비아·한자·원문자(NFKC로 아라비아화)·키캡·한글 수사+단위. 수사+단위 조합으로만 판정해 `배당만으로`·`구조` 같은 오탐을 막는다
 const NUM_BOTH: RegExp[] = [
@@ -37,11 +36,6 @@ const DICT: string[] = [
   "매수", "매도", "사세요", "파세요", "사야", "팔아야", "사라", "팔라",
   "buy", "sell", "moon", "maesu", "maedo", "bull", "bear", "long", "short", "yolo", "fomo",
 ];
-// 낱자 자모(초성 은어 ㅁㅅ·ㅋㅋ) — NFKC가 호환 자모(3131~318e)를 conjoining 자모(1100~11ff)로 바꾸므로 둘 다 본다
-const JAMO = /[\u1100-\u11ff\u3131-\u318e\ua960-\ua97f]/;
-// Number Forms(Ⅰ-ⅿ 로마 숫자·분수 등, U+2150~218F) 전체 — 숫자로 본다(NFKC 전 원문에서 검사)
-const NUMBER_FORMS = /[\u2150-\u218f]/;
-
 // ③ 예측·평가 어휘
 const PREDICT: string[] = [
   "전망", "예상", "예측", "기대", "오를", "내릴", "오른다", "내린다", "저평가", "고평가", "과열", "유망", "주목", "호재", "악재", "수혜",
@@ -71,6 +65,17 @@ const ACTION_INTENT = new RegExp([
   `(?<!회)${TRADE_STEM}(?:아|어|해)?도(?:될|되나|돼|괜찮|좋을)`, // 사도 될까요·팔아도 될까요·들어가도 될까요
   `${TRADE_STEM}(?:하)?(?:는|ㄴ|은|을)?(?:게|것이|편이|쪽이)(?:좋|나을|낫|맞|옳)`, // 사는 게 좋을까요
   `${TRADE_STEM}(?:아|어|해)?야(?:할까|하나|하는지|할지|되나|돼|하죠|하는가)`, // 타야 할까요·정리해야 할까요
+].join("|"));
+// 문장형 매매 행동(pros·cons·issue·question 전부) — 매매 행동 동사 + 평가 어미 결합. 어간만 있는 `사업`·`살펴`·`팔로우`·`회사도 좋은`은 걸리지 않는다
+const ACT_MULTI = "(?:담아|담을|들어가|들어갈|덜어|늘려|늘리|줄여|줄이|처분|정리|매수|매도|갈아타|팔아|사들|내다팔)";
+const ACT_CONN = "(?:내|두|놓|둬|보|볼|도|면|아도|어도|서도|는게|는편이|는쪽이|으면|ㄴ다면)*";
+const ACT_EVAL = "(?:좋|괜찮|된다|돼|되는|낫|나쁘지|기회|늦)";
+// eslint-disable-next-line security/detect-non-literal-regexp -- 상수 어간·어미 조합(외부 입력 0)
+const ACT_SENTENCE = new RegExp([
+  `${ACT_MULTI}${ACT_CONN}${ACT_EVAL}`, // 담아 두면 좋다·들어가도 괜찮다·덜어내도 된다
+  `(?<![회부업학교방문약공협본가])(?:사|팔|파|살)(?:아|어)?(?:두|놓|둬)?(?:도|면|는게|는편이)${ACT_EVAL}`, // 사도 좋다·팔아도 된다(회사도 좋은 같은 명사 제외)
+  "(?:지금|이때|이시점|바로|오히려)(?:이|은|가)?(?:기회|적기|타이밍|저점)", // 지금이 기회
+  "늦기전에|더늦기전|놓치면후회|지금아니면",
 ].join("|"));
 const ACTION_Q = /사시겠|파시겠|들고\s*가시겠|지금\s*들어가|계속\s*(들고|가져|가)|정리하|비중|갈아타|줄이|늘리|(?<!부)담(?!당|보|론|합|화)|덜어/;
 
@@ -119,13 +124,13 @@ const hasAny = (text: string, words: string[]): string | undefined => words.find
 /** 문자열 목록 하나(원문형·제거형)에 공통 규칙 ①②③⑤⑥⑨ 적용 */
 function commonChecks(raws: string[]): ValidateResult | null {
   for (const raw of raws) {
-    if (NUMBER_FORMS.test(raw)) return { ok: false, code: "num", hit: "number-forms" };
+    const bp = bypassCheck(raw);
+    if (bp && bp.code !== "dict") return { ok: false, code: bp.code, hit: bp.hit };
     const norm = normalizeText(raw);
     const stripped = stripText(raw);
     for (const re of NUM_BOTH) for (const f of [norm, stripped]) if (re.test(f)) return { ok: false, code: "num", hit: f.match(re)?.[0] };
     for (const re of NUM_NORM_ONLY) if (re.test(norm)) return { ok: false, code: "num", hit: norm.match(re)?.[0] };
-    if (/\p{Extended_Pictographic}|[\ufe0f\u20e3]/u.test(raw.normalize("NFKC"))) return { ok: false, code: "emoji" };
-    if (JAMO.test(norm)) return { ok: false, code: "dict", hit: "jamo" };
+    if (bp) return { ok: false, code: bp.code, hit: bp.hit };
     for (const f of [norm, stripped]) {
       const d = hasAny(f, DICT);
       if (d) return { ok: false, code: "dict", hit: d };
@@ -184,5 +189,6 @@ export function validateDraft(draft: unknown, input: ValidateInput): ValidateRes
   const qn = normalizeText(question);
   const qs = stripText(question);
   if (ACTION_Q.test(qn) || ACTION_Q.test(qs) || ACTION_INTENT.test(qs)) return { ok: false, code: "action" };
+  for (const raw of all) if (ACT_SENTENCE.test(stripText(raw))) return { ok: false, code: "action", hit: "sentence" };
   return { ok: true };
 }

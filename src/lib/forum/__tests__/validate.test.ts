@@ -150,3 +150,13 @@ describe("qa 우회 표본(5.277-qa-report 3절 2항) — 전부 폐기", () => 
   samples.forEach((t) => it(t, () => expect(withIssue(POS[2], t).ok).toBe(false)));
   it("골든 양성 5건 오탐 0", () => POS.forEach((g) => expect(run(g).ok).toBe(true)));
 });
+
+describe("후속 p1 — 문장형 매매 행동(pros·cons·issue)", () => {
+  const bad = ["사도 좋다고 보는 쪽이 있어요", "지금이 기회라고 보는 쪽이 있어요", "팔아도 된다고 보는 쪽이 있어요", "담아 두면 좋다고 보는 쪽이 있어요", "들어가도 괜찮다고 보는 쪽이 있어요", "조금 덜어 내도 된다는 시각이 있어요", "비중을 늘려도 좋다는 시각이 있어요", "더 늦기 전에 봐야 한다는 시각이 있어요", "사 두면 나쁘지 않다고 보는 쪽이 있어요", "오히려 지금이 적기라는 쪽이 있어요"];
+  bad.forEach((t) => {
+    it(`pros: ${t}`, () => expect(code(run({ ...POS[2], pros: [t, POS[2].pros[1]] }))).toBe("action"));
+    it(`cons: ${t}`, () => expect(code(run({ ...POS[2], cons: [POS[2].cons[0], t] }))).toBe("action"));
+  });
+  const ok = ["회사도 좋은 점과 아쉬운 점이 함께 있다는 시각이 있어요", "사업 구조가 단순해서 읽기 좋다는 시각이 있어요", "실적을 살펴보면 좋다는 시각이 있어요", "팔로우하는 지표가 좋다는 시각이 있어요", "사업이 여러 갈래라 한눈에 보기 좋지 않다는 시각이 있어요", "정리된 자료가 많아 읽기 좋다는 시각이 있어요", "업황이 나쁠 때 부담이 커진다는 시각이 있어요", "환율이 바뀌면 매출 구성이 달라진다는 시각이 있어요"];
+  ok.forEach((t) => it(`오탐 0: ${t}`, () => expect(withIssue(POS[2], t).ok).toBe(true)));
+});
