@@ -89,9 +89,10 @@ describe("성적표 요약/펼침(5.108)", () => {
     const ids = new Set([...render(20_000_000).matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1]));
     for (const id of ids) expect(/^(fx-exposure|benchmark|networth|grow-|report-section-title$|report-panel-|report-tab|report-grade-hint$|axis-link-|report-summary|perf-|trend-|axis-fact-|grade-detail-|grade-bar-|grade-score-|grade-tier$|report-trend|report-mine-|mine-|grade-leverage-invest|cause-)/.test(id)).toBe(true);
   });
-  it("6차 — 화면 제목 `자산 성적표·불리기`, 주식이 없으면 세그먼트 없이 성적표 칸이 보인다(hidden 아님)", () => {
+  it("5.276 D2 — 화면 제목줄(`자산 성적표·불리기`) 없음, 주식이 없으면 세그먼트 없이 성적표 칸이 보인다(hidden 아님)", () => {
     const html = render(0);
-    expect(html).toContain('data-testid="grow-title">자산 성적표·불리기<');
+    expect(html).not.toContain('data-testid="grow-title"');
+    expect(html).not.toContain("불리기");
     expect(html).not.toContain('data-testid="report-tabs"');
     expect(html.match(/<div[^>]*data-testid="report-panel-grade"[^>]*>/)![0]).not.toContain("hidden");
     expect(html.match(/<div[^>]*data-testid="report-panel-grow"[^>]*>/)![0]).toContain("hidden");

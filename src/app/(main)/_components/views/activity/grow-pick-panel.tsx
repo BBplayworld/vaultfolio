@@ -210,17 +210,32 @@ export function PickPanel({ pick, filter, onFilter }: { pick: PickResult; filter
                   aria-pressed={filter === "hit"}
                   aria-label={`위 두 가지 중 내 조건에 닿아 점검 ${hit.n}번, ${pickTextOf(pickUpText(hit, "번", true))}, ${FILTER_HINT}`}
                   onClick={() => onFilter("hit")}
-                  className={`tap-row relative flex w-full flex-wrap gap-x-1 rounded-md py-1.5 text-left text-xs text-muted-foreground tabular-nums outline-none after:absolute after:inset-x-0 after:-inset-y-1.5 focus-visible:ring-2 focus-visible:ring-ring/50 ${filter === "hit" ? "bg-foreground/9" : ""}`}
+                  className={`tap-row ${ROW_COLS} ${ROW_BTN} min-h-10 ${filter === "hit" ? "bg-foreground/9" : "hover:bg-muted/40"}`}
                 >
-                  {/* 가운뎃점 뒤에서만 줄이 바뀐다 */}
-                  <span className="whitespace-nowrap">위 두 가지 중 내 조건에 닿아 점검 <b className="font-semibold text-foreground">{hit.n}번</b> <span aria-hidden>·</span></span>
-                  <span className="whitespace-nowrap"><Parts parts={pickUpText(hit, "번", true)} bold="font-semibold text-foreground" /></span>
+                  {/* 5.276 #600 D8: 문장 → 항목 행(정함·그대로 두기와 같은 구조) */}
+                  <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap">
+                    <span className="text-sm font-semibold">내 조건 닿음</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{hit.n}번</span>
+                  </span>
+                  <Tally n={hit.n} up={hit.up} scale={scale} />
+                  <span className="whitespace-nowrap text-right text-sm tabular-nums"><Parts parts={pickUpText(hit, "번", true)} /></span>
                 </button>
               )}
             </div>
           )}
           {pick.late > 0 && (
-            <p data-testid="grow-pick-late" data-n={pick.late} className="pt-0.5 pb-1.5 text-xs text-muted-foreground tabular-nums break-keep">30일이 안 된 기록 {pick.late}번은 아직 넣지 않았어요</p>
+            <div data-testid="grow-pick-late" data-n={pick.late} className={`${ROW_COLS} min-h-10 text-muted-foreground`}>
+              <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap">
+                <span className="text-sm font-semibold">집계 전</span>
+                <span className="text-xs tabular-nums">{pick.late}번</span>
+              </span>
+              <span aria-hidden className="flex h-2 min-w-0 gap-0.5">
+                {Array.from({ length: Math.min(pick.late, 8) }, (_, i) => (
+                  <i key={i} className="block h-2 flex-none rounded-[2px] border border-dashed border-foreground/30" style={{ width: `calc((100% - ${(scale - 1) * 2}px) / ${scale})` }} />
+                ))}
+              </span>
+              <span className="whitespace-nowrap text-right text-sm">30일 미만</span>
+            </div>
           )}
         </>
       )}

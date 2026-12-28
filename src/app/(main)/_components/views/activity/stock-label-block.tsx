@@ -1,6 +1,6 @@
 "use client";
 
-// 자산 성적표·불리기(#239, 5.125 재설계 6차)의 내 자산 점검 칸 — ① 종합 카드(평단 대비 수익 · 라벨 행 · 기준 4칸 + 막대 패널) ② 내 종목(장기 보유·점검 대상·정하지 않음 묶음 + 점검 한 장).
+// 자산 성적표·불리기(#239, 5.125 재설계 6차)의 내 자산 점검 칸 — ① 종합 카드(평가손익 · 라벨 행 · 기준 4칸 + 막대 패널) ② 내 종목(장기 보유·점검 대상·정하지 않음 묶음 + 점검 한 장).
 // #242(5.127): 보기 3종(주식 / 코인 / 부동산·실물)을 종류 줄로 바꾼다. 코인은 주식과 같은 카드·행·조건, 부동산·실물은 카드·막대·점수·±% 조건 없이 목록 + 값 구획.
 //  카드 넷째 라벨 행 `내 선택`(grow-pick.ts)과 펼침 패널은 주식·코인 보기에만 있다. 새 요소는 grow-pick-panel.tsx
 // 앱은 내 기록에서 나온 사실(손익·보유 기간·분류)과 내가 정한 조건만 보여 주고, 종목을 고르거나 권하지 않는다.
@@ -104,7 +104,7 @@ export function AxisPanel({ axis, groups, total, scale, filterKey, onGroup }: {
   const [moreGroups, setMoreGroups] = useState(false);
   const visible = moreGroups || groups.length <= VISIBLE_GROUPS + 1 ? groups : groups.slice(0, VISIBLE_GROUPS);
   const hidden = groups.length - visible.length;
-  const cols = "grid grid-cols-[6.25rem_minmax(0,1fr)_4.25rem] gap-x-2 max-[360px]:grid-cols-[5.5rem_minmax(0,1fr)_4rem]";
+  const cols = "grid grid-cols-[6.25rem_minmax(0,1fr)_5.5rem] gap-x-2 max-[360px]:grid-cols-[5rem_minmax(0,1fr)_5.25rem]";
   return (
     <div data-testid="grow-groups" data-axis={axis} className="border-t border-border pt-1 dark:border-border/40">
       <div data-testid="grow-group-total" data-rate={pctText(total.rate)} data-profit={Math.round(total.profit)} className={`${cols} min-h-13 items-center py-1.5`}>
@@ -114,8 +114,8 @@ export function AxisPanel({ axis, groups, total, scale, filterKey, onGroup }: {
         </span>
         <ZeroBar value={total.rate} scale={scale} className="h-2.5" fill="bg-foreground/40" zeroTick />
         <span className="text-right tabular-nums">
-          <span className={`block text-base font-bold ${pctTone(total.rate)}`}>{pctText(total.rate)}</span>
-          <span className="block text-xs text-muted-foreground">{wonText(total.profit)}</span>
+          <span className={`block whitespace-nowrap text-sm font-bold ${pctTone(total.rate)}`}>{wonText(total.profit)}</span>
+          <span className={`block text-xs ${pctTone(total.rate)}`}>{pctText(total.rate)}</span>
         </span>
       </div>
       <ul>
@@ -130,7 +130,7 @@ export function AxisPanel({ axis, groups, total, scale, filterKey, onGroup }: {
                 data-rate={pctText(g.rate)}
                 data-profit={Math.round(g.profit)}
                 aria-pressed={on}
-                aria-label={`${g.label} ${g.count}종목 ${pctText(g.rate)}, 누르면 아래 종목을 이 묶음으로 걸러요`}
+                aria-label={`${g.label} ${g.count}종목 ${wonText(g.profit)} ${pctText(g.rate)}, 누르면 아래 종목을 이 묶음으로 걸러요`}
                 onClick={() => onGroup(g)}
                 className={`tap-row ${cols} -mx-2 min-h-13 w-[calc(100%+1rem)] items-center rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 ${on ? "bg-foreground/8" : "hover:bg-muted/40"}`}
               >
@@ -140,7 +140,8 @@ export function AxisPanel({ axis, groups, total, scale, filterKey, onGroup }: {
                 </span>
                 <ZeroBar value={g.rate} scale={scale} className="h-2.5" zeroTick />
                 <span className="text-right tabular-nums">
-                  <span className={`block text-base font-bold ${pctTone(g.rate)}`}>{pctText(g.rate)}</span>
+                  <span data-testid="grow-group-amount" className={`block whitespace-nowrap text-sm font-bold ${pctTone(g.rate)}`}>{wonText(g.profit)}</span>
+                  <span className={`block text-xs ${pctTone(g.rate)}`}>{pctText(g.rate)}</span>
                 </span>
               </button>
             </li>
@@ -452,6 +453,20 @@ export function rateColWidth(rows: { rate: number | null }[]): string {
   return n <= 6 ? "3.625rem" : `${n}ch`;
 }
 
+/** 5.276 D7: 점수 표기 `N/5점` → 5칸 점(내 선택 칸 막대와 같은 칩 모양). 5축 `N점`과 단위를 분리한다. 낭독은 `기준 5개 중 N개` */
+function ScoreDots({ score }: { score: number }) {
+  return (
+    <>
+      <span aria-hidden data-testid="grow-score-dots" className="inline-flex gap-0.5">
+        {Array.from({ length: 5 }, (_, i) => (
+          <i key={i} data-on={i < score ? "true" : "false"} className={`block size-1.5 rounded-[2px] ${i < score ? "bg-foreground/60" : "bg-foreground/14"}`} />
+        ))}
+      </span>
+      <span className="sr-only">기준 5개 중 {score}개</span>
+    </>
+  );
+}
+
 function BoardRowItem({ row, scale, rateW, open, onToggle, children }: {
   row: BoardRow;
   rateW: string;
@@ -468,10 +483,17 @@ function BoardRowItem({ row, scale, rateW, open, onToggle, children }: {
   if (row.score.state !== "none") {
     meta.push({
       key: "score",
-      node: <span data-testid="grow-row-score" data-state={row.score.state} data-score={row.score.state === "score" ? row.score.score : ""}>{row.score.state === "score" ? `${row.score.score}/5점` : "측정 중"}</span>,
+      node: <span data-testid="grow-row-score" data-state={row.score.state} data-score={row.score.state === "score" ? row.score.score : ""} className="inline-flex items-center gap-1">
+        {row.score.state === "score" ? <ScoreDots score={row.score.score} /> : "측정 중"}
+      </span>,
     });
   }
   // 5.191: 정한 날 대비 %는 펼친 화면 맨 위 한 줄로, 뺌 표시는 이력으로(행 둘째 줄 = 보유 기간 · 점수)
+  // 5.276 D6: 주식 행은 금액(손익색) 위·수익률 아래, 수익률 막대 삭제. 코인·부동산·실물 행은 현행 그대로
+  const stockRow = row.kind === "stock" && row.rate !== null;
+  const amountLabel = stockRow ? `, ${wonText(row.profit)}` : "";
+  const dueNode = row.due ? <span data-testid="grow-row-due" className={`whitespace-nowrap text-right text-xs ${DUE_TEXT}`}>점검 차례</span> : null;
+  const metaNode = meta.map((p, i) => <span key={p.key} className="contents">{i > 0 && <span aria-hidden>·</span>}<span className="whitespace-nowrap">{p.node}</span></span>);
   return (
     <li data-testid="grow-row" data-key={row.key} data-kind={row.kind} data-ticker={row.labelKey ?? ""} data-label={row.labelState} data-due={row.due ? "true" : "false"}>
       <button
@@ -479,21 +501,38 @@ function BoardRowItem({ row, scale, rateW, open, onToggle, children }: {
         data-testid="grow-row-toggle"
         aria-expanded={open}
         aria-controls={sheetId}
-        aria-label={`${row.name}, 보유 ${row.holdText}, ${own ? "매입가 대비" : "평단 대비 수익률"} ${row.rate === null ? "없음" : pctText(row.rate)}${row.due ? ", 점검 차례" : ""}`}
+        aria-label={`${row.name}, 보유 ${row.holdText}, ${own ? "매입가 대비" : "평단 대비 수익률"} ${row.rate === null ? "없음" : pctText(row.rate)}${amountLabel}${row.due ? ", 점검 차례" : ""}`}
         onClick={onToggle}
         style={{ "--rate-w": rateW } as React.CSSProperties}
-        className={`tap-row -mx-2 grid w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_4.5rem_var(--rate-w)_0.875rem] items-center gap-x-2 gap-y-0.5 px-2 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 max-[360px]:grid-cols-[minmax(0,1fr)_3rem_var(--rate-w)_0.875rem] ${open ? "rounded-t-lg bg-foreground/6" : "rounded-lg hover:bg-muted/40"}`}
+        className={`tap-row -mx-2 grid w-[calc(100%+1rem)] ${stockRow ? "grid-cols-[minmax(0,1fr)_auto_0.875rem]" : "grid-cols-[minmax(0,1fr)_4.5rem_var(--rate-w)_0.875rem] max-[360px]:grid-cols-[minmax(0,1fr)_3rem_var(--rate-w)_0.875rem]"} items-center gap-x-2 gap-y-0.5 px-2 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-[background-color] motion-safe:duration-150 ${open ? "rounded-t-lg bg-foreground/6" : "rounded-lg hover:bg-muted/40"}`}
       >
-        <span className={`min-w-0 text-sm font-semibold text-foreground text-pretty break-keep ${own ? "col-span-2" : ""}`}>{row.name}</span>
-        {own ? null : row.rate === null ? <span /> : <ZeroBar value={row.rate} scale={scale} className="h-2" />}
-        <span data-testid="grow-row-rate" data-rate={row.rate === null ? "" : pctText(row.rate)} className={`justify-self-end whitespace-nowrap text-right text-base font-bold tabular-nums ${row.rate === null ? "text-muted-foreground" : pctTone(row.rate)}`}>
-          {row.rate === null ? (own ? "" : "—") : pctText(row.rate)}
-        </span>
-        <ChevronRight aria-hidden className={`size-3.5 self-center text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-90" : ""}`} />
-        <span className={`flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-muted-foreground tabular-nums ${row.due ? "col-span-2" : "col-span-3"}`}>
-          {meta.map((p, i) => <span key={p.key} className="contents">{i > 0 && <span aria-hidden>·</span>}<span className="whitespace-nowrap">{p.node}</span></span>)}
-        </span>
-        {row.due && <span data-testid="grow-row-due" className={`whitespace-nowrap text-right text-xs ${DUE_TEXT}`}>점검 차례</span>}
+        {stockRow ? (
+          <>
+            <span className="min-w-0 text-sm font-semibold text-foreground text-pretty break-keep">{row.name}</span>
+            <span className="row-span-2 flex flex-col items-end tabular-nums">
+              <span data-testid="grow-row-amount" data-profit={Math.round(row.profit)} className={`whitespace-nowrap text-base font-bold ${pctTone(row.rate!)}`}>{wonText(row.profit)}</span>
+              <span data-testid="grow-row-rate" data-rate={pctText(row.rate!)} className={`whitespace-nowrap text-xs ${pctTone(row.rate!)}`}>{pctText(row.rate!)}</span>
+            </span>
+            <ChevronRight aria-hidden className={`size-3.5 self-center text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-90" : ""}`} />
+            <span className="flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-muted-foreground tabular-nums">
+              {metaNode}
+              {dueNode && <span className="ml-auto pl-1">{dueNode}</span>}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className={`min-w-0 text-sm font-semibold text-foreground text-pretty break-keep ${own ? "col-span-2" : ""}`}>{row.name}</span>
+            {own ? null : row.rate === null ? <span /> : <ZeroBar value={row.rate} scale={scale} className="h-2" />}
+            <span data-testid="grow-row-rate" data-rate={row.rate === null ? "" : pctText(row.rate)} className={`justify-self-end whitespace-nowrap text-right text-base font-bold tabular-nums ${row.rate === null ? "text-muted-foreground" : pctTone(row.rate)}`}>
+              {row.rate === null ? (own ? "" : "—") : pctText(row.rate)}
+            </span>
+            <ChevronRight aria-hidden className={`size-3.5 self-center text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 ${open ? "rotate-90" : ""}`} />
+            <span className={`flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-muted-foreground tabular-nums ${row.due ? "col-span-2" : "col-span-3"}`}>
+              {metaNode}
+            </span>
+            {dueNode}
+          </>
+        )}
       </button>
       {/* 행 버튼과 같은 폭(-mx-2)은 접힘 래퍼에 준다 — overflow-hidden 안쪽에 두면 좌우가 잘린다 */}
       <div id={sheetId} {...(open ? {} : { inert: true, "aria-hidden": true })} className={`-mx-2 ${FOLD} motion-safe:duration-200 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
@@ -723,15 +762,18 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
       {view !== "own" && (
       <section data-testid="grow-total-card" className={`min-w-0 ${SECTION}`}>
         <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-          <span>평단 대비 수익</span>
+          <span data-testid="grow-total-label">{view === "crypto" ? "코인 평가손익" : "주식 평가손익"}</span>
           <span data-screenshot-hide className="inline-flex">
             {view === "stock" ? (
               <InfoHint summary="판 종목의 손익은 넣지 않아요.">
+                {/* 5.276 D2: 옛 화면 제목 옆 ⓘ의 첫 문장을 점검 칸 종합 카드 ⓘ 첫 줄로 옮겼다 */}
+                <p data-testid="grow-intro" className="text-pretty break-keep">내 기준을 기록하고 내가 점검하는 화면이에요.</p>
                 <p data-testid="grow-total-count" className="text-pretty break-keep tabular-nums">내 주식 {rows.length}종목의 합이에요.</p>
                 <p className="text-pretty break-keep">수익률은 평단 대비예요. 지금 가격이 내가 산 평균 가격보다 얼마나 오르내렸는지예요. 상세 › 주식 &apos;전체&apos;의 손익과 같은 값이에요.</p>
               </InfoHint>
             ) : (
               <InfoHint summary="판 코인의 손익은 넣지 않아요.">
+                <p data-testid="grow-intro" className="text-pretty break-keep">내 기준을 기록하고 내가 점검하는 화면이에요.</p>
                 <p data-testid="grow-total-count" className="text-pretty break-keep tabular-nums">내 코인 {rows.length}종목의 합이에요.</p>
                 <p className="text-pretty break-keep">수익률은 평단 대비예요. 지금 가격이 내가 산 평균 가격보다 얼마나 오르내렸는지예요. 상세 › 암호화폐의 평가손익과 같은 값이에요.</p>
               </InfoHint>
@@ -826,16 +868,16 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
               </span>
             ) : (
             <span data-testid="grow-score-hint" data-screenshot-hide className="inline-flex">
-              <InfoHint summary="%는 평단 대비 수익률, 점수는 보유 기간 대비 수익을 5점 만점으로 매긴 거예요.">
+              <InfoHint summary="%는 평단 대비 수익률, 칸은 보유 기간 대비 수익을 5칸으로 나타낸 거예요.">
                 {/* 괄호 뒤 조사 금지(C114), 팝오버 높이를 줄이려 기준표는 한 문단 */}
-                <p className="text-pretty break-keep">평단 대비 수익률을 1년 기준 연 환산 수익률로 바꿔 매겨요. 오래 가진 종목과 최근에 산 종목을 같은 잣대로 보기 위해서예요.</p>
-                {/* 구간표 — 2열 격자(5점|4점 / 3점|2점 / 1점), 칸 높이 같음, 가운뎃점 없음(ui-review 재검수) */}
+                <p className="text-pretty break-keep">평단 대비 수익률을 1년 기준 연 환산 수익률로 바꿔 칸을 채워요. 오래 가진 종목과 최근에 산 종목을 같은 잣대로 보기 위해서예요.</p>
+                {/* 구간표 — 2열 격자(5칸|4칸 / 3칸|2칸 / 1칸), 칸 높이 같음, 가운뎃점 없음(ui-review 재검수) */}
                 <ul data-testid="grow-score-bands" className="grid grid-cols-2 gap-x-3 gap-y-0.5 tabular-nums">
                   {HOLD_SCORE_BANDS.map((b) => (
-                    <li key={b.score} className="whitespace-nowrap">{b.score}점 {b.min === null ? "0% 미만" : `${b.min}% 이상`}</li>
+                    <li key={b.score} className="whitespace-nowrap">{b.score}칸 {b.min === null ? "0% 미만" : `${b.min}% 이상`}</li>
                   ))}
                 </ul>
-                <p className="text-pretty break-keep">측정 중은 보유 기간이 {Math.round(SCORE_MIN_DAYS / 30.5)}개월이 안 된 종목이에요. 짧게 가진 종목일수록 몇 달의 변동이 점수에 크게 반영돼요. 보유 기간은 처음 매수한 날부터 세요. 구간은 자산 성적표 장기 순자산 성장과 같아요.</p>
+                <p className="text-pretty break-keep">측정 중은 보유 기간이 {Math.round(SCORE_MIN_DAYS / 30.5)}개월이 안 된 종목이에요. 짧게 가진 종목일수록 몇 달의 변동이 칸에 크게 반영돼요. 보유 기간은 처음 매수한 날부터 세요. 구간은 자산 성적표 장기 순자산 성장과 같아요.</p>
                 <p className="text-pretty break-keep">정한 날 대비는 장기 보유·점검 대상으로 정한 날의 가격부터, 점검일 대비는 마지막으로 그대로 두기를 누른 날의 가격부터 지금까지예요.</p>
                 <p className="text-pretty break-keep">장기 보유·점검 대상은 내가 정한 묶음이에요. 보유 기간과는 따로예요.</p>
               </InfoHint>
@@ -844,7 +886,7 @@ function GrowViewPanel({ view, rows, store, now, onPickOpen }: {
           </SectionHeader>
           {view === "own" && <span className="whitespace-nowrap text-sm text-muted-foreground">{text.right}</span>}
         </div>
-        {/* 행 2줄 `N점`·`측정 중`의 기준을 목록 머리에서 바로(qa 권고, 상세는 ⓘ). 좁은 폭에서는 어절 단위로 감긴다. 부동산·실물은 점수가 없다 */}
+        {/* 행 2줄 점 칸·`측정 중`의 기준을 목록 머리에서 바로(qa 권고, 상세는 ⓘ). 좁은 폭에서는 어절 단위로 감긴다. 부동산·실물은 점수가 없다 */}
         {view === "own" && summary.first && <p data-testid="grow-guide" className="text-sm text-pretty break-keep">{text.guide}</p>}
         <div data-testid="grow-buckets" className="flex flex-col gap-3">
           {buckets.map((b) => (
