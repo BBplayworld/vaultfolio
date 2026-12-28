@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#600 성과 허브·점검 칸 시안</title>
+<style>
+:root{--bg:#0a0c12;--card:#171a23;--card2:#20242f;--fg:#f4f5f7;--muted:#9aa0ad;--line:rgba(255,255,255,.08);--profit:#ff6384;--brand:#5a6ec8;--acc:#b9c1ff;--orange:#ff8a00;--info:#2f9bd6;--shadow:0 1px 2px rgba(0,0,0,.4);--trk:#2b3040;--pip:#8a90a0;--pipoff:#323848;--cardbg:#171a23}
+[data-theme=light]{--bg:#f3f4f7;--card:#fff;--card2:#eef0f5;--fg:#12141a;--muted:#667085;--line:rgba(0,0,0,.08);--profit:#e03257;--brand:#4b5fc0;--acc:#4b5fc0;--orange:#e87500;--info:#0f7fb8;--shadow:0 1px 2px rgba(16,24,40,.08),0 1px 8px rgba(16,24,40,.05);--trk:#e3e6ee;--pip:#6b7280;--pipoff:#d5d9e3}
+*{box-sizing:border-box}html,body{margin:0}body{background:#05060a;color:var(--fg);font:15px/1.45 -apple-system,"Pretendard","Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+[data-theme=light] body{background:#dfe2ea}
+.nav{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:8px 12px;background:#000c;backdrop-filter:blur(6px);flex-wrap:wrap}
+.nav a,.nav button{font:600 12px system-ui;color:#fff;background:#2a2f3d;border:0;border-radius:8px;padding:8px 12px;text-decoration:none;cursor:pointer;min-height:36px}
+.nav a.on{background:var(--brand)}
+.wrap{padding:16px;max-width:1280px;margin:0 auto}
+h2{font:700 15px system-ui;margin:20px 0 4px;color:#fff}.note{font-size:12px;color:#9aa0ad;margin:0 0 12px}
+[data-theme=light] h2{color:#111}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(358px,390px));align-items:start}
+.cap{font:700 11px system-ui;color:#9aa0ad;margin:0 0 6px;letter-spacing:.02em}
+.cap b{color:var(--orange)}
+.phone{background:var(--bg);border-radius:20px;padding:16px;width:100%;max-width:390px;color:var(--fg)}
+.sec-h{font:700 20px/1.2 system-ui;margin:4px 0 12px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+.hub{display:block;width:100%;text-align:left;color:inherit;border:0;font:inherit;cursor:pointer;transition:transform 120ms cubic-bezier(.2,.8,.2,1)}
+.hub:active{transform:scale(.98)}
+.hub-top{display:flex;gap:12px;align-items:flex-start}
+.ico{width:24px;height:24px;color:var(--muted);flex:none;margin-top:1px}
+.hub-t{font-weight:700;font-size:17px;line-height:1.25}.hub-s{color:var(--muted);font-size:14px}
+.chev{margin-left:auto;color:var(--muted);width:20px;height:20px;flex:none}
+.hub-v{font:700 26px/1.2 system-ui;margin:14px 0 2px 36px;font-variant-numeric:tabular-nums}
+.hub-l{margin-left:36px;color:var(--muted);font-size:14px}.hub-l b{color:var(--fg);font-weight:700}.hub-l .a{color:var(--acc);font-weight:700}
+.dot{margin:0 4px}
+.neg{opacity:.55}
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:16px;padding:4px;box-shadow:var(--shadow)}
+.seg .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);background:var(--card2);border-radius:12px;transition:transform 260ms cubic-bezier(.2,.8,.2,1)}
+.seg[data-v=grow] .ind{transform:translateX(100%)}
+.seg button{position:relative;z-index:1;background:none;border:0;color:var(--muted);font:600 15px/1.25 system-ui;padding:9px 4px;min-height:48px;cursor:pointer;transition:color 200ms}
+.seg button small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.seg button[aria-selected=true]{color:var(--fg)}
+.pan{margin-top:12px}.pan>div{transition:opacity 150ms cubic-bezier(.4,0,.6,1)}
+.pan [hidden]{display:none}.pan .out{opacity:0}
+.ttl{display:flex;align-items:center;gap:10px;font:700 21px/1.2 system-ui;margin:6px 0 14px}
+.info{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--info);color:var(--info);font:700 12px system-ui;flex:none}
+.tabs{display:flex;gap:6px;margin:12px 0}.tabs span{padding:8px 14px;border-radius:99px;color:var(--muted);font-weight:600}.tabs .on{background:var(--card2);color:var(--fg)}
+.lbl{color:var(--muted);font-size:14px;display:flex;align-items:center;gap:8px}
+.big{font:800 34px/1.15 system-ui;color:var(--profit);font-variant-numeric:tabular-nums;letter-spacing:-.01em}.big small{font:700 18px system-ui;margin-left:6px}
+.kv{display:flex;align-items:baseline;gap:14px;margin-top:8px;font-size:15px}.kv .k{color:var(--muted);width:64px;flex:none;font-size:14px}.kv .p{color:var(--profit);font-weight:700}
+.pos{color:var(--profit)}
+.grp{margin-top:14px;display:grid;gap:12px}
+.g{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline}
+.g .n{font-weight:600}.g .n small{color:var(--muted);font-weight:500;margin-left:6px;font-size:13px}
+.g .v{font-weight:700;color:var(--profit);text-align:right;font-variant-numeric:tabular-nums}.g .v small{font-size:13px;margin-left:6px}
+.g .bar{grid-column:1/3;height:4px;border-radius:2px;background:var(--trk);overflow:hidden}.g .bar i{display:block;height:100%;background:var(--profit);border-radius:2px}
+.sel{background:var(--card2);border-radius:14px;padding:14px;margin-top:12px}
+.sel h4{margin:0 0 10px;font:600 14px system-ui;color:var(--muted);display:flex;align-items:center;gap:8px}
+.pr{display:grid;grid-template-columns:104px 1fr auto;align-items:center;gap:10px;padding:7px 0;font-size:15px}
+.pr .n{font-weight:700}.pr .n small{color:var(--muted);font-weight:500;margin-left:4px}
+.pr.sub{padding-left:12px;position:relative}.pr.sub:before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;border-radius:2px;background:var(--pipoff)}
+.pr .r{text-align:right;font-weight:500}.pr .r b{font-weight:800}
+.pr.mut{color:var(--muted)}.pr.mut .n{font-weight:600}
+.pips{display:flex;gap:3px}.pips i{width:12px;height:8px;border-radius:2px;background:var(--pip)}.pips i.o{background:var(--pipoff)}
+.axes{display:flex;justify-content:space-between;background:var(--card2);border-radius:14px;padding:12px 14px;margin-top:12px;color:var(--muted);font-weight:600;font-size:14px}
+.row{display:grid;grid-template-columns:1fr auto 16px;gap:2px 10px;align-items:center;padding:11px 0}
+.row .n{font-weight:700;font-size:16px}.row .s{color:var(--muted);font-size:14px;display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}.row .s>*{white-space:nowrap}
+.row .rt{text-align:right;font-variant-numeric:tabular-nums}.row .rt b{display:block;font-size:16px;color:var(--profit)}.row .rt span{font-size:13px;color:var(--profit);opacity:.9}
+.row .rate{display:flex;align-items:center;gap:8px;color:var(--profit);font-weight:700;font-size:20px;grid-row:1/3;grid-column:2}
+.row .bar{width:72px;height:6px;background:var(--trk);border-radius:3px;overflow:hidden}.row .bar i{display:block;height:100%;background:var(--profit)}
+.due{color:var(--acc);font-weight:700;font-size:14px}
+.chip{display:inline-block;color:var(--acc);font-weight:700;font-size:13px}
+.bk{display:flex;align-items:center;gap:8px;font:600 14px system-ui;color:var(--muted);margin:14px 0 2px}.bk:before{content:"";width:10px;height:10px;border-radius:50%;background:var(--pip)}.bk.o:before{background:none;border:2px solid var(--pip)}
+.row+.row{border-top:0}
+.sk{height:120px;border-radius:20px;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;color:var(--muted);font-size:13px}
+.legend{font-size:12px;color:#9aa0ad;margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){.seg .ind,.pan>div,.hub{transition:none}}
+.only .phone{max-width:none}
+</style></head><body>
+<div class="nav" id="nav">
+ <a href="#s1">1 허브 카드</a><a href="#s2">2 화면 머리</a><a href="#s3">3 점검 칸</a>
+ <button id="th">다크/라이트</button><button id="vw">현행 숨김</button>
+</div>
+<div class="wrap" id="app"></div>
+<script>
+const I={sprout:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 21v-8M12 13c0-4-3-6-7-6 0 4 3 6 7 6zM12 11c0-3 2-5 6-5 0 3-2 5-6 5z"/></svg>',chev:'<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',coin:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.6-1 1.4-2.5 1.8-2.5.8-2.5 1.8 1 1.5 2.5 1.5 2.5-.5 2.5-1.5"/></svg>'};
+const ii='<span class="info">i</span>';
+const pips=(n,t=5)=>`<span class="pips" aria-hidden="true">${Array.from({length:t},(_,i)=>`<i class="${i<n?'':'o'}"></i>`).join('')}</span>`;
+const hubCard=(title,desc,line,cur)=>`<button class="card hub" data-testid="hub-card-report"><div class="hub-top">${I.sprout}<div><div class="hub-t">${title}</div>${desc?`<div class="hub-s" data-testid="hub-report-desc">${desc}</div>`:''}</div>${I.chev}</div><div class="hub-v" data-testid="hub-report-primary">골드 4.0점</div><div class="hub-l" data-testid="hub-report-secondary">${line}</div></button>`;
+const L={A:'<span>내 자산 점검</span><span class="dot">·</span><span class="a">차례 4개</span>',B:'내 자산 점검<span class="dot">·</span>장기 보유 <b>2</b><span class="dot">·</span>점검 대상 <b>2</b>',C:'내 자산 점검<span class="dot">·</span>정하기 전'};
+const dividend=`<div class="card"><div class="hub-top">${I.coin}<div><div class="hub-t">배당</div><div class="hub-s">올해 배당 (지급 + 예상)</div></div>${I.chev}</div><div class="hub-v">4,323,283원</div><div class="hub-l">지급 <b>3,523,054원</b><span class="dot">·</span>예상 <b>800,229원</b></div></div>`;
+const phone=(inner)=>`<div class="phone">${inner}</div>`;
+const cell=(cap,inner)=>`<div><p class="cap">${cap}</p>${phone(inner)}</div>`;
+function s1(){
+ const D='성적표와 내 자산 점검을 한곳에서';
+ const rows=[['A','점검 차례 있음'],['B','정함(차례 0)'],['C','정하기 전']];
+ let h=`<h2 id="s1">시안 1 · 허브 셋째 카드 — 상태 3 × 설명 줄 유/무</h2><p class="note">제목 <b>자산 성적표</b>(도착 칸과 같은 이름). 둘째 줄은 칸 이름 접두. 권고 = <b>설명 줄 없음</b>(둘째 줄이 두 칸의 존재를 이미 말함, 카드 −22px).</p><div class="grid">`;
+ h+=`<div class="cur"><p class="cap">현행(운영 v5.272)</p>${phone(`<div class="sec-h">성과</div>`+`<button class="card hub"><div class="hub-top">${I.sprout}<div><div class="hub-t">자산 성적표·불리기</div><div class="hub-s">성적표와 내 자산 점검을 한곳에서</div></div>${I.chev}</div><div class="hub-v">골드 4.0점</div><div class="hub-l">점검 차례 <b class="a" style="color:var(--acc)">4개</b></div></button>`)}</div>`;
+ for(const [k,n] of rows){
+  h+=cell(`상태 ${k} · ${n} · 설명 줄 있음`,hubCard('자산 성적표',D,L[k]));
+  h+=cell(`상태 ${k} · ${n} · <b>설명 줄 없음(권고)</b>`,hubCard('자산 성적표','',L[k]));
+ }
+ h+=`</div><p class="legend">값 줄 `+`「골드 4.0점」은 실사용 값(체험은 등급 미기록으로 「등급 보기」). 강조색은 「차례 N개」 수치 1곳만(brand 계열 acc). 카드 전체가 성적표를 열고, 둘째 줄은 안내이며 별도 누름 영역이 아니다(도착 칸 12/20 결정 유지).</p>`;
+ return h}
+function seg(v){return `<div class="seg" data-v="${v}" role="tablist" data-testid="report-tabs"><span class="ind"></span><button role="tab" aria-selected="${v=='grade'}" data-t="grade" data-testid="report-tab-grade">자산 성적표<small>골드 4.0점</small></button><button role="tab" aria-selected="${v=='grow'}" data-t="grow" data-testid="report-tab-grow">내 자산 점검<small>점검 차례 4개</small></button></div>`}
+const panels=`<div class="pan"><div data-p="grade"><div class="sk">성적표 칸 (변경 없음)</div></div><div data-p="grow" hidden><div class="sk" style="color:var(--fg)">내 자산 점검 칸</div></div></div>`;
+function s2(){
+ const trial='<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-radius:20px"><span style="white-space:nowrap;font-size:14px"><b>예시 자산</b> <span style="color:var(--muted);font-size:12px">저장되지 않아요</span></span><span style="background:var(--brand);color:#fff;border-radius:14px;padding:9px 12px;font-weight:600;font-size:13px;white-space:nowrap">내 자산으로 시작 →</span></div>';
+ const cur=`${trial}<div class="ttl" data-testid="grow-title">${I.sprout}자산 성적표·불리기 ${ii}</div>${seg('grade')}${panels}`;
+ const a1=`${trial}${seg('grade')}${panels}`;
+ const a2=`${trial}<div class="ttl" data-testid="report-title">${I.sprout}성적표·점검 ${ii}</div>${seg('grade')}${panels}`;
+ return `<h2 id="s2">시안 2 · 화면 머리 — 현행 / 안 1 / 안 2 + 세그먼트 전환 모션</h2><p class="note">세그먼트를 눌러 보세요. 선택 면은 translateX 260ms <code>cubic-bezier(.2,.8,.2,1)</code>, 본문은 opacity 150ms 교차(이동 0). 안 1 = 제목줄 삭제(머리 높이 −39px), 안 2 = 「성적표·점검」 유지. 권고 = <b>안 1</b>.</p><div class="grid"><div class="cur"><p class="cap">현행(운영) — 이름 3개</p>${phone(cur)}</div>${cell('<b>안 1 (권고)</b> — 세그먼트가 제목',a1)}${cell('안 2 — 「성적표·점검」',a2)}</div><p class="legend" id="m2">머리 높이: 현행 / 안 1 / 안 2 = <span id="hh"></span></p>`}
+const g=(n,sub,v,p,w)=>`<div class="g"><div class="n">${n}<small>${sub}</small></div><div class="v">${v}<small>${p}</small></div><div class="bar"><i style="width:${w}%"></i></div></div>`;
+const row=(n,age,sc,rate,amt,due,cur)=>cur?`<div class="row"><div><div class="n">${n}</div><div class="s">${age} · ${sc}/5점</div></div><div class="rate">${rate}</div><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>${due?`<div class="due" style="grid-column:2;text-align:right">점검 차례</div>`:''}</div>`:
+`<div class="row" data-testid="grow-row"><div><div class="n">${n}</div><div class="s">${age}<span>·</span>${pips(sc)}<span class="sr" style="position:absolute;left:-9999px">기준 5개 중 ${sc}개</span>${due?'<span class="due">점검 차례</span>':''}</div></div><div class="rt"><b data-testid="grow-row-amount">${amt}</b><span data-testid="grow-row-rate">${rate}</span></div><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>`;
+function s3(){
+ const hd=(cur)=>`<div class="tabs"><span class="on">주식</span><span>코인</span><span>부동산·실물</span></div>`;
+ const tot=(cur)=>`<div class="card"><div class="lbl">${cur?'평단 대비 수익':'평가손익'} ${ii}</div><div class="big" data-testid="grow-total">+1,217만원<small>+16.9%</small></div>${cur?`<div class="kv"><span class="k">장기 보유</span><span>2종목 <span class="p">+15.4%</span></span></div><div class="kv"><span class="k">내 선택</span><span>6번 중 <b>5번</b> 오름</span></div>`:`<div class="grp" data-testid="grow-groups">${g('장기 보유','2종목','+594만원','+15.4%',49)}${g('점검 대상','2종목','+431만원','+28.6%',35)}${g('정하지 않음','2종목','+192만원','+14.0%',16)}</div><div class="kv" style="margin-top:14px"><span class="k">내 선택</span><span>6번 중 <b>5번</b> 오름</span></div>`}
+ <div class="sel" data-testid="grow-pick-panel"><h4>선택한 날 가격보다 오른 횟수 ${ii}</h4>
+ <div class="pr"><div class="n">정함<small>3번</small></div>${pips(2,3)}<div class="r">오름 <b>2번</b></div></div>
+ <div class="pr sub"><div class="n">그대로 두기<small>2번</small></div>${pips(2,2)}<div class="r">모두 오름</div></div>
+ <div class="pr sub"><div class="n">바꾸기<small>1번</small></div>${pips(1,1)}<div class="r">오름 <b>1번</b></div></div>
+ ${cur?`<p style="margin:8px 0 0;color:var(--muted);font-size:14px">위 두 가지 중 내 조건에 닿아 점검 <b style="color:var(--fg)">1번</b> · 오름 <b style="color:var(--fg)">1번</b></p><p style="margin:6px 0 0;color:var(--muted);font-size:14px">30일이 안 된 기록 1번은 아직 넣지 않았어요</p>`:
+ `<div class="pr sub" data-testid="grow-pick-hit"><div class="n">내 조건 닿음<small>1번</small></div>${pips(1,1)}<div class="r">오름 <b>1번</b></div></div><div class="pr mut" data-testid="grow-pick-late"><div class="n">집계 전<small>1번</small></div><span class="pips" aria-hidden="true"><i class="o" style="background:none;border:1px dashed var(--pip)"></i></span><div class="r">30일 미만</div></div>`}
+ <div class="pr" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px"><div class="n" style="font-weight:500;line-height:1.2"><span style="color:var(--muted);font-size:13px">이 앱에 기록한</span><br>매수<small>5건</small></div>${pips(5,5)}<div class="r">모두 오름</div></div></div>
+ <div class="axes"><span>보유 기간</span><span>ETF·개별</span><span>핵심 분야</span><span>시가총액</span></div></div>`;
+ const list=(cur)=>`<div class="card"><div class="lbl" style="font:700 18px system-ui;color:var(--fg)">내 종목 ${ii}</div>
+ <div class="bk">장기 보유 <span style="font-weight:500">2</span></div>
+ ${row('TIGER 미국S&P500','2년 2개월',3,'+16.7%','+498만원',1,cur)}${row('삼성전자','1년 8개월',3,'+14.8%','+96만원',0,cur)}
+ <div class="bk">점검 대상 <span style="font-weight:500">2</span></div>
+ ${row('SK하이닉스','7개월',5,'+26.7%','+224만원',1,cur)}${row('Apple','6개월',5,'+30.3%','+207만원',1,cur)}
+ <div class="bk o">정하지 않음 <span style="font-weight:500">2</span></div>
+ ${row('KODEX 200','9개월',4,'+8.8%','+71만원',0,cur)}${row('NVIDIA','5개월',2,'+26.1%','+121만원',0,cur)}</div>`;
+ return `<h2 id="s3">시안 3 · 점검 칸(주식) — 항목 4건</h2><p class="note">① 이름 <b>평가손익</b>(값 동일, 정본은 상세 › 주식 헤더) + 묶음별 금액(axisGroups 재사용 확인 시, 아니면 줄 삭제) ② 행 <b>금액 · %</b> ③ 점수 <b>5칸 점 표기 + sr 문장</b>(「3/5점」 폐기, 5축 「N점」과 분리) ④ <b>내 선택</b> 문장 2줄 → 항목 행 2개. 금액·비율은 예시.</p>
+ <div class="grid"><div class="cur"><p class="cap">현행(운영)</p>${phone(hd()+tot(1)+list(1))}</div><div><p class="cap"><b>제안</b></p>${phone(hd()+tot(0)+list(0))}</div></div>
+ <p class="legend">행 오른쪽 = 금액(손익색, 16px bold) 위 / 수익률 13px 아래. 현행의 수익률 막대는 금액이 들어오며 중복이라 삭제(묶음별 기여 막대가 그 역할). 점검 차례는 이름 아래 줄 오른쪽이 아닌 줄 끝에 둬 우측 열을 금액에 비움.</p>`}
+const app=document.getElementById('app');
+function render(){app.innerHTML=s1()+s2()+s3();bind();meas()}
+function bind(){document.querySelectorAll('.seg').forEach(sg=>{sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.t;sg.dataset.v=t;sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));const pan=sg.parentElement.querySelector('.pan');const cur=pan.querySelector('[data-p]:not([hidden])');if(cur.dataset.p===t)return;
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){cur.hidden=true;pan.querySelector(`[data-p=${t}]`).hidden=false;return}
+ cur.classList.add('out');setTimeout(()=>{cur.hidden=true;cur.classList.remove('out');const n=pan.querySelector(`[data-p=${t}]`);n.classList.add('out');n.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.remove('out')))},150)})})}
+function meas(){const p=[...document.querySelector('#s2 ~ .grid').querySelectorAll('.phone')];const h=p.map(x=>{const s=x.querySelector('.seg');return Math.round(s.getBoundingClientRect().bottom-x.getBoundingClientRect().top)});const e=document.getElementById('hh');if(e)e.textContent=h.join(' / ')+' px (phone 상단~세그먼트 하단)'}
+document.getElementById('th').onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark'};
+document.getElementById('vw').onclick=e=>{const o=document.body.classList.toggle('only');document.querySelectorAll('.cur').forEach(c=>c.style.display=o?'none':'');e.target.textContent=o?'현행 보임':'현행 숨김'};
+const q=new URLSearchParams(location.search);if(q.get('theme'))document.documentElement.dataset.theme=q.get('theme');
+render();if(q.get('only')){document.getElementById('vw').click()}
+</script></body></html>
