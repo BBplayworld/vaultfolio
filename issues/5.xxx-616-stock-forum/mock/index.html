@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#616 종목 이야기 1차 시안</title>
+<style>
+:root{--bg:#0a0c12;--card:#171a23;--card2:#20242f;--fg:#f4f5f7;--muted:#9aa0ad;--line:rgba(255,255,255,.09);--brand:#5a6ec8;--onbrand:#fff;--warn:#f5a524;--info:#2f9bd6;--shadow:0 1px 2px rgba(0,0,0,.4);--trk:#2b3040}
+[data-theme=light]{--bg:#f3f4f7;--card:#fff;--card2:#eef0f5;--fg:#12141a;--muted:#667085;--line:rgba(0,0,0,.09);--brand:#4b5fc0;--warn:#b45309;--info:#0f7fb8;--shadow:0 1px 2px rgba(16,24,40,.08),0 1px 8px rgba(16,24,40,.05);--trk:#e3e6ee}
+*{box-sizing:border-box}html,body{margin:0}body{background:#05060a;color:var(--fg);font:15px/1.5 -apple-system,"Pretendard","Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+[data-theme=light] body{background:#dfe2ea}
+.nav{position:sticky;top:0;z-index:9;display:flex;gap:6px;padding:8px 12px;background:#000c;backdrop-filter:blur(6px);flex-wrap:wrap}
+.nav a,.nav button{font:600 12px system-ui;color:#fff;background:#2a2f3d;border:0;border-radius:8px;padding:8px 12px;text-decoration:none;cursor:pointer;min-height:36px}
+.wrap{padding:16px;max-width:1400px;margin:0 auto}
+h2{font:700 15px system-ui;margin:24px 0 4px;color:#fff}[data-theme=light] h2{color:#111}
+.note{font-size:12px;color:#9aa0ad;margin:0 0 12px;max-width:900px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(358px,390px));align-items:start}
+.cap{font:700 11px system-ui;color:#9aa0ad;margin:0 0 6px}
+.phone{background:var(--bg);border-radius:20px;padding:14px 14px 18px;width:100%;max-width:390px;color:var(--fg);position:relative;overflow:hidden}
+.bar{display:flex;align-items:center;gap:8px;font:700 17px system-ui;margin:2px 0 12px}.bar svg{width:22px;height:22px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+.card.pl{padding:14px}
+.h{display:flex;align-items:center;gap:8px;font:700 16px/1.3 system-ui}.h .more{margin-left:auto;color:var(--muted);font:500 13px system-ui;display:flex;align-items:center;gap:2px}
+.ico{width:20px;height:20px;color:var(--muted);flex:none}
+.m{color:var(--muted);font-size:13px}.s{font-size:14px}
+.info{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--info);color:var(--info);font:700 11px system-ui;flex:none}
+.dist{margin:12px 0 4px}.dist .t{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;background:none}
+.dist .t i{display:block;height:100%}.d1{background:color-mix(in srgb,var(--fg) 82%,transparent)}.d2{background:color-mix(in srgb,var(--fg) 45%,transparent)}.d3{background:color-mix(in srgb,var(--fg) 20%,transparent)}
+.dist .l{display:flex;justify-content:space-between;font-size:13px;margin-top:6px;color:var(--muted)}.dist .l b{color:var(--fg);font-weight:700}
+.dist .l span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}.dist .l .a:before{background:color-mix(in srgb,var(--fg) 82%,transparent)}.dist .l .b:before{background:color-mix(in srgb,var(--fg) 45%,transparent)}.dist .l .c:before{background:color-mix(in srgb,var(--fg) 20%,transparent)}
+.post{padding:12px 0;border-top:1px solid var(--line)}.post:first-of-type{border-top:0}
+.post .a{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.post .a b{color:var(--fg);font-weight:600}
+.post p{margin:6px 0 0;font-size:15px;line-height:1.5;text-wrap:pretty}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:99px;background:var(--card2);color:var(--fg);padding:3px 9px;font:600 12px system-ui;white-space:nowrap}
+.pill.line{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);font-weight:500}
+.ai{display:inline-flex;align-items:center;gap:3px;border-radius:6px;background:var(--fg);color:var(--bg);padding:1px 6px;font:800 11px system-ui;letter-spacing:.02em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:14px;border:0;font:700 15px system-ui;cursor:pointer;background:var(--brand);color:var(--onbrand);transition:background-color 150ms,color 150ms,opacity 150ms}
+.btn.ghost{background:var(--card2);color:var(--fg)}.btn.full{width:100%}
+.btn[aria-disabled=true]{background:var(--card2);color:var(--muted);cursor:not-allowed}
+.btn.sm{min-height:40px;font-size:14px;padding:0 14px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .n{font-weight:700}.row .r{margin-left:auto;color:var(--muted);font-size:13px;text-align:right}
+.disc{color:var(--muted);font-size:12.5px;display:flex;gap:6px;align-items:center}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg3 button,.chips button{background:var(--card2);color:var(--fg);border:0;border-radius:12px;min-height:44px;font:600 15px system-ui;cursor:pointer;box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow 150ms,background-color 150ms}
+.seg3 button[aria-pressed=true],.chips button[aria-pressed=true]{background:color-mix(in srgb,var(--brand) 18%,var(--card2));box-shadow:inset 0 0 0 1.5px var(--brand)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:40px;padding:0 12px;font-size:14px;border-radius:99px}
+.lab{font:700 13px system-ui;color:var(--muted);margin:14px 0 6px;display:flex;justify-content:space-between}
+.sheet{background:var(--card);border-radius:24px 24px 0 0;margin:0 -14px -18px;padding:10px 16px 18px;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 10px;opacity:.9;background:color-mix(in srgb,var(--fg) 25%,transparent)}
+.ta{position:relative;background:var(--card2);border-radius:14px;min-height:96px}
+.ta textarea,.ta .mir{font:15px/1.5 -apple-system,"Pretendard","Noto Sans KR",system-ui,sans-serif;padding:12px;width:100%;min-height:96px;border:0;margin:0;white-space:pre-wrap;word-break:break-all;letter-spacing:0}
+.ta textarea{position:relative;background:transparent;color:transparent;caret-color:var(--fg);resize:none;outline:0;z-index:2;display:block}
+.ta .mir{position:absolute;inset:0;color:var(--fg);z-index:1;pointer-events:none}
+.ta:focus-within,.ta.bad{box-shadow:inset 0 0 0 1.5px var(--brand)}.ta.bad{box-shadow:inset 0 0 0 1.5px var(--warn)}
+.mir .bad{text-decoration:underline wavy var(--warn);text-underline-offset:4px;text-decoration-thickness:1.5px;animation:ulin 150ms cubic-bezier(.2,.8,.2,1)}
+@keyframes ulin{from{text-decoration-color:transparent}to{text-decoration-color:var(--warn)}}
+.why{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 180ms cubic-bezier(.2,.8,.2,1),opacity 150ms}
+.why>div{overflow:hidden}.why.on{grid-template-rows:1fr;opacity:1}
+.why p{margin:8px 0 0;font-size:13.5px;color:var(--warn);display:flex;gap:6px;align-items:flex-start;text-wrap:pretty}
+.fact{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:14px;margin:10px 0}.fact .k{color:var(--muted)}.fact .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.rng{height:6px;border-radius:3px;background:var(--trk);position:relative;margin-top:6px}.rng i{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;background:var(--fg);transform:translateX(-50%)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.two>div{background:var(--card2);border-radius:12px;padding:10px;font-size:13.5px;line-height:1.45;text-wrap:pretty}.two b{display:block;font:700 12px system-ui;color:var(--muted);margin-bottom:4px}
+.tg{font:700 12px system-ui;color:var(--muted);margin:12px 0 0}
+.sk{height:12px;border-radius:6px;background:var(--card2);margin:10px 0;animation:sk 1.4s ease-in-out infinite}
+@keyframes sk{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}.why,.btn,.seg3 button,.chips button{transition:none}.mir .bad{animation:none}}
+.react{display:flex;gap:6px;margin-top:8px}.react button{flex:1;min-height:40px;border:0;border-radius:12px;background:var(--card2);color:var(--fg);font:600 13.5px system-ui}
+.hid{background:var(--card2);border-radius:14px;padding:12px;color:var(--muted);font-size:14px;display:flex;gap:8px;align-items:flex-start}
+.tool{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}.tool button{font:600 12px system-ui;border:0;border-radius:8px;padding:8px 10px;background:#2a2f3d;color:#fff;cursor:pointer;min-height:36px}
+.menu .item{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}.menu .item:first-child{border-top:0}
+.sel{background:var(--card2);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:8px;font-weight:700}
+.seg2{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:14px;padding:4px;box-shadow:var(--shadow);margin-bottom:12px}.seg2 span{text-align:center;padding:10px;border-radius:10px;font-weight:600;color:var(--muted)}.seg2 .on{background:var(--card2);color:var(--fg)}
+</style></head><body>
+<div class="nav"><a href="#a">입구 3곳</a><a href="#b">종목 방</a><a href="#c">글 쓰기</a><a href="#d">글 상세</a><a href="#e">목록·빈 방</a><a href="#f">규칙·신고·숨김</a><button id="th">다크/라이트</button></div>
+<div class="wrap" id="app"></div>
+<script>
+const S=(p)=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const IC={chat:S('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),chev:S('<path d="M9 6l6 6-6 6"/>'),back:S('<path d="M15 6l-6 6 6 6"/>'),flag:S('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),eye:S('<path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.5 4.5 9 6-.2.6-1 1.9-2.4 3.2M6.7 7.7C4.6 9 3.3 10.9 3 12c.5 1.5 4 6 9 6 1.3 0 2.5-.3 3.6-.8"/>'),spark:S('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'),warn:S('<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>'),x:S('<path d="M6 6l12 12M18 6L6 18"/>')};
+const ii='<span class="info">i</span>';
+const AI='<span class="ai">AI</span>';
+const DISC='<div class="disc">'+'투자 권유가 아닌 개인 의견이에요</div>';
+const hdr=(t,x='')=>`<div class="bar">${IC.back}${t}${x}</div>`;
+const dist=(a,b,c)=>{const n=a+b+c;return n<5?`<div class="m" style="margin:10px 0 2px" data-testid="forum-dist-hidden">의견 ${n}개 · 5개부터 분포를 보여 줘요</div>`:`<div class="dist" data-testid="forum-dist"><div class="t" role="img" aria-label="긍정 ${a}, 중립 ${b}, 부정 ${c}"><i class="d1" style="width:${a/n*100}%"></i><i class="d2" style="width:${b/n*100}%"></i><i class="d3" style="width:${c/n*100}%"></i></div><div class="l"><span class="a">긍정 <b>${a}</b></span><span class="b">중립 <b>${b}</b></span><span class="c">부정 <b>${c}</b></span></div></div>`};
+const post=(nick,when,view,tags,term,body,ai)=>`<div class="post" data-testid="forum-post"><div class="a">${ai?AI:''}<b>${nick}</b>${ai?'<span>가상 관심 종목 기반</span>':''}<span>· ${when}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="pill">${view}</span>${tags.map(t=>`<span class="pill line">${t}</span>`).join('')}<span class="pill line">${term}</span></div><p>${body}</p></div>`;
+const ph=(x)=>`<div class="phone">${x}</div>`;
+const cell=(c,x)=>`<div><p class="cap">${c}</p>${ph(x)}</div>`;
+const stockPage=(blk)=>`<div class="bar">${IC.back}삼성전자 <span class="m" style="font-weight:500">005930</span></div><div class="card"><div class="m">현재가</div><div style="font:800 28px system-ui">71,400원</div><div class="m" style="margin-top:4px">전일 대비 +1.7% · 52주 범위 안 위치 68%</div></div>${blk}`;
+const block=(inner)=>`<div class="card" data-testid="forum-block"><div class="h">${IC.chat}이 종목 이야기<span class="more">전체 보기 ${IC.chev}</span></div>${inner}</div>`;
+const postsTwo=post('느긋한 수달','2시간 전','긍정',['배당','업황'],'1~3년','배당을 꾸준히 늘려 온 점이 오래 들고 있는 이유예요.')+post('차분한 오리','어제','중립',['밸류에이션 체감'],'몇 달','지금 가격이 어떤 의미인지 아직 잘 모르겠어요. 보유하신 분들은 어떻게 보세요?');
+const aiPin=(hide)=>`<div class="post" data-testid="forum-ai-pin" style="background:var(--card2);border-radius:14px;padding:12px;border-top:0;margin-bottom:8px"><div class="a">${AI}<b>오늘의 쟁점</b><span>가상 관심 종목 기반</span></div><p style="font-weight:600">메모리 업황과 배당 정책, 어떻게 보세요?</p><p class="m" style="margin-top:4px">전일 대비 +1.7% · 최근 배당 361원 · 올해 같은 기간 코스피 +8.2%</p></div>`;
+function A(){return `<h2 id="a">입구 3곳</h2><p class="note">① 종목 한 장 아래 <b>이 종목 이야기</b> 블록(분포 있음 / 표본 5 미만 / 빈 방) ② 상세 › 주식 행 펼침 1줄 입구(의견이 있는 종목만) ③ 더보기 <b>종목 이야기</b> 메뉴 행. 손익 빨강·파랑 미사용, 분포는 글자색 농도 3단 + 글자 라벨(색 의존 0).</p><div class="grid">
+${cell('① 종목 한 장 · 분포 있음(표본 ≥5)',stockPage(block(dist(6,3,2)+postsTwo+`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost sm" style="flex:1">전체 보기</button><button class="btn sm" style="flex:1" data-testid="forum-write-btn">글 쓰기</button></div>`)))}
+${cell('① 종목 한 장 · 표본 5 미만',stockPage(block(dist(2,1,0)+postsTwo.split('<div class="post"')[0]+'<div class="post"'+postsTwo.split('<div class="post"')[1]+`<button class="btn sm full" style="margin-top:8px">글 쓰기</button>`)))}
+${cell('① 종목 한 장 · 빈 방(AI 쟁점만)',stockPage(block(aiPin()+`<div class="m" style="text-align:center;padding:6px 0 10px;text-wrap:balance" data-testid="forum-empty">아직 사람 글이 없어요. 이 종목을 어떻게 보는지 먼저 남겨 보세요.</div><button class="btn sm full">첫 글 쓰기</button>`)))}
+${cell('② 상세 › 주식 행 펼침 1줄 입구',`<div class="bar">상세 · 주식</div><div class="card pl"><div style="display:flex;align-items:center"><div><div class="n" style="font-weight:700;font-size:16px">삼성전자</div><div class="m">2년 8개월 · 71,400원</div></div><div style="margin-left:auto;text-align:right"><b>+498만원</b><div class="m">+16.7%</div></div></div><div style="border-top:1px solid var(--line);margin:12px 0 0;padding-top:10px;display:flex;align-items:center;gap:8px;min-height:40px" data-testid="forum-entry-row">${IC.chat}<span class="s">이 종목 이야기 <b>의견 11개</b></span><span style="margin-left:auto">${IC.chev}</span></div></div>`)}
+${cell('③ 더보기 › 종목 이야기',`<div class="bar">더보기</div><div class="card menu"><div class="item"><span class="s">새 소식</span><span style="margin-left:auto">${IC.chev}</span></div><div class="item" data-testid="forum-menu-row">${IC.chat}<span style="font-weight:600">종목 이야기</span><span class="m" style="margin-left:6px">내 종목 3</span><span style="margin-left:auto">${IC.chev}</span></div><div class="item"><span class="s">설정</span><span style="margin-left:auto">${IC.chev}</span></div></div>`)}
+</div>`}
+function B(){return `<h2 id="b">종목 방 (V1·V4)</h2><p class="note">맨 위 AI <b>오늘의 쟁점</b> 고정 글 1개(AI 배지 + 가상 관심 종목 기반), 그 아래 사람 글. 면책은 글 상단 1줄.</p><div class="grid">
+${cell('종목 방 · 분포 + AI 쟁점 + 글',hdr('삼성전자 이야기')+`<div class="card pl">${dist(6,3,2)}<div class="m" style="margin-top:8px">${DISC.replace('disc','disc')}</div></div>${aiPin()}<div class="card pl">${postsTwo}</div><button class="btn full" style="margin-top:4px">글 쓰기</button>`)}
+${cell('종목 방 · 글 목록 끝(처음 규칙 카드 없음)',hdr('삼성전자 이야기')+`<div class="card pl">${post('느긋한 수달','2시간 전','긍정',['배당','업황'],'1~3년','배당을 꾸준히 늘려 온 점이 오래 들고 있는 이유예요.')+post('고요한 사슴','3일 전','부정',['환율','걱정되는 점'],'몇 달','환율이 어떻게 영향을 주는지 궁금해요.')+post('차분한 오리','어제','중립',['밸류에이션 체감'],'몇 달','어떻게 보세요?')}</div>`)}
+</div>`}
+function C(){const tags=['실적','배당','업황','밸류에이션 체감','환율','금리','지배구조','신사업','오래 들고 있는 이유','걱정되는 점'];
+return `<h2 id="c">글 쓰기 시트 (V2) — 금지 표현 즉시 차단</h2><p class="note">텍스트 칸에 직접 입력해 보세요. 금지 표현은 낱말에 물결 밑줄 + 등록 비활성 + 이유 1줄이 150~180ms에 나타납니다. 아래 버튼은 시안용 입력 도우미입니다.</p>
+<div class="tool"><button data-fill="">비우기</button><button data-fill="배당이 꾸준해서 오래 들고 있어요.">정상 문장</button><button data-fill="지금 사세요, 목표가는 말 안 해도 알죠.">금지 표현(사세요·목표가)</button><button data-fill="평단 71,000원에 300주 들고 있어요.">금액·수량 패턴</button><button data-fill="자세한 건 텔레그램에서 얘기해요.">외부 유도</button></div>
+<div class="grid"><div><p class="cap">글 쓰기 시트 (인터랙티브)</p><div class="phone" style="min-height:760px"><div style="opacity:.35;pointer-events:none">${hdr('삼성전자 이야기')}<div class="card pl" style="height:200px"></div></div>
+<div class="sheet" style="position:absolute;left:14px;right:14px;bottom:0;margin:0" data-testid="forum-write-sheet"><div class="grab"></div><div style="display:flex;align-items:center;margin-bottom:4px"><div class="h">글 쓰기</div><span style="margin-left:auto">${IC.x}</span></div>
+<div class="sel"><span>삼성전자</span><span class="m" style="font-weight:500">005930</span><span class="m" style="margin-left:auto;font-weight:500">내 목록에서 고른 종목</span></div>
+<div class="lab"><span>이 종목, 어떻게 보세요?</span></div><div class="seg3" id="view"><button aria-pressed="false" data-v="긍정">긍정</button><button aria-pressed="false" data-v="중립">중립</button><button aria-pressed="false" data-v="부정">부정</button></div>
+<div class="lab"><span>무엇을 보셨어요</span><span class="m" style="font-weight:500">1~3개</span></div><div class="chips" id="tags">${tags.map(t=>`<button aria-pressed="false">${t}</button>`).join('')}</div>
+<div class="lab"><span>얼마나 길게 보세요</span></div><div class="seg3" id="term"><button aria-pressed="false">몇 달</button><button aria-pressed="false">1~3년</button><button aria-pressed="false">3년 이상</button></div>
+<div class="lab"><span>이유 (선택)</span><span class="m" style="font-weight:500" id="cnt">0/200</span></div>
+<div class="ta" id="ta" data-testid="forum-reason"><div class="mir" id="mir"></div><textarea id="tx" maxlength="200" aria-describedby="why" placeholder="어떻게 보시는지 짧게 적어 주세요"></textarea></div>
+<div class="why" id="why" data-testid="forum-block-reason" role="status"><div><p>${IC.warn.replace('class="ico"','class="ico" style="width:16px;height:16px;margin-top:2px"')}<span id="whyt"></span></p></div></div>
+<div class="disc" style="margin:12px 0 10px">투자 권유가 아닌 개인 의견이에요</div>
+<button class="btn full" id="go" aria-disabled="true" data-testid="forum-submit">등록</button></div></div></div>
+${cell('상태 · 금지 표현이 있을 때(정지 화면)',sheetStatic())}</div>`}
+function sheetStatic(){return `<div style="opacity:.35">${hdr('삼성전자 이야기')}</div><div class="sheet" style="margin:0 -14px -18px"><div class="grab"></div><div class="h" style="margin-bottom:8px">글 쓰기</div><div class="seg3"><button aria-pressed="true">긍정</button><button aria-pressed="false">중립</button><button aria-pressed="false">부정</button></div><div class="lab"><span>이유 (선택)</span><span class="m" style="font-weight:500">22/200</span></div><div class="ta bad"><div class="mir"><span class="bad">지금 사세요</span>, <span class="bad">목표가</span>는 말 안 해도 알죠.</div><textarea readonly style="min-height:96px"></textarea></div><div class="why on"><div><p>${IC.warn.replace('class="ico"','class="ico" style="width:16px;height:16px;margin-top:2px"')}<span>‘사세요’, ‘목표가’는 권유로 읽혀서 등록할 수 없어요. 이 종목을 어떻게 보는지로 바꿔 적어 주세요.</span></p></div></div><div class="disc" style="margin:12px 0 10px">투자 권유가 아닌 개인 의견이에요</div><button class="btn full" aria-disabled="true">등록</button></div>`}
+const fact=`<div class="fact"><span class="k">전일 대비</span><span class="v">+1.7%</span><span class="k">52주 범위 안 위치</span><span class="v">68%</span></div><div class="rng" style="margin:-2px 0 10px"><i style="left:68%"></i></div><div class="fact"><span class="k">최근 배당</span><span class="v">주당 361원</span><span class="k">올해 같은 기간 코스피</span><span class="v">+8.2%</span></div>`;
+const aiCmt=`<div class="card pl" data-testid="forum-ai-comment"><div class="a" style="display:flex;gap:6px;align-items:center;font-size:13px">${AI}<b>AI가 정리한 오늘 사실</b></div>${fact}<div class="tg">배당</div><div class="two"><div><b>긍정 쪽에서 드는 근거</b>최근 몇 년간 배당이 이어졌어요.</div><div><b>걱정 쪽에서 드는 근거</b>업황에 따라 배당이 달라질 수 있어요.</div></div><div class="tg">업황</div><div class="two"><div><b>긍정 쪽에서 드는 근거</b>메모리 가격 흐름이 개선됐다는 보도가 있어요.</div><div><b>걱정 쪽에서 드는 근거</b>재고와 경쟁 환경을 걱정하는 시각이 있어요.</div></div><div class="m" style="margin-top:10px">AI는 의견을 내지 않아요. 앱의 시세와 공개된 사실만 정리해요.</div></div>`;
+function D(){return `<h2 id="d">글 상세 (V3) + AI 첫 댓글 상태</h2><p class="note">AI 첫 댓글 = 오늘자 사실 카드 + 태그별 <b>긍정 쪽 / 걱정 쪽 근거</b> 2열(입장 없음). AI 배지 반전 칩(색 0). 생성 중은 스켈레톤(motion-safe 1.4s opacity), 실패는 글은 남고 다시 불러오기.</p><div class="grid">
+${cell('글 상세 · AI 첫 댓글 있음',hdr('글')+`<div class="card pl">${DISC}${post('느긋한 수달','2시간 전','긍정',['배당','업황'],'1~3년','배당을 꾸준히 늘려 온 점이 오래 들고 있는 이유예요.')}<div class="react"><button>같은 생각 3</button><button>다른 생각 1</button><button>궁금해요 2</button></div><div style="text-align:right;margin-top:6px"><span class="m" style="display:inline-flex;gap:4px;align-items:center;min-height:40px">${IC.flag.replace('class="ico"','class="ico" style="width:16px;height:16px"')}신고</span></div></div>${aiCmt}<div class="card pl"><div class="post" style="border:0;padding-top:0"><div class="a"><b>고요한 사슴</b><span>· 1시간 전</span></div><p>저는 환율이 더 궁금해요.</p></div><button class="btn ghost full">댓글 쓰기</button></div>`)}
+${cell('상태 · AI 분석 생성 중',hdr('글')+`<div class="card pl">${DISC}${post('느긋한 수달','방금','긍정',['배당'],'1~3년','배당을 꾸준히 늘려 온 점이 오래 들고 있는 이유예요.')}</div><div class="card pl" data-testid="forum-ai-loading" aria-busy="true"><div style="display:flex;gap:6px;align-items:center;font-size:13px">${AI}<b>AI가 오늘 사실을 정리하고 있어요</b></div><div class="sk" style="width:90%"></div><div class="sk" style="width:70%"></div><div class="sk" style="width:80%"></div></div>`)}
+${cell('상태 · AI 분석 실패(글은 올라감)',hdr('글')+`<div class="card pl">${DISC}${post('느긋한 수달','방금','긍정',['배당'],'1~3년','배당을 꾸준히 늘려 온 점이 오래 들고 있는 이유예요.')}</div><div class="card pl" data-testid="forum-ai-failed"><div style="display:flex;gap:6px;align-items:center;font-size:13px">${AI}<b>오늘 사실 정리</b></div><div class="m" style="margin:8px 0 10px">지금은 정리를 불러오지 못했어요. 글은 잘 올라갔어요.</div><button class="btn ghost sm">다시 불러오기</button></div>`)}
+${cell('AI 정기 글 상세 · 오늘의 쟁점',hdr('글')+`<div class="card pl">${DISC}<div class="post" style="border:0"><div class="a">${AI}<b>오늘의 쟁점</b></div><div class="m" style="margin-top:2px">가상 관심 종목 기반 · 실제 사람의 보유와 무관해요</div><p style="font-weight:600;margin-top:8px">메모리 업황과 배당 정책, 어떻게 보세요?</p></div></div>${aiCmt.replace('AI가 정리한 오늘 사실','오늘 사실')}<button class="btn full">내 시각 남기기</button>`)}
+</div>`}
+function E(){return `<h2 id="e">더보기 › 종목 이야기 목록 · 빈 방 (V5)</h2><p class="note">내 종목 방(내 목록에서 고른 종목만) / 내가 쓴 글. 사람 글이 없는 방은 AI 쟁점만 있다고 정직하게 표기(가짜 활기 금지).</p><div class="grid">
+${cell('내 종목 방',hdr('종목 이야기')+`<div class="seg2"><span class="on">내 종목 방</span><span>내가 쓴 글</span></div><div class="card pl">${[['삼성전자','의견 11개','오늘 AI 쟁점'],['TIGER 미국S&P500','의견 6개','어제'],['SK하이닉스','의견 3개','3일 전'],['Apple','아직 사람 글 없음','오늘 AI 쟁점']].map(r=>`<div class="row"><div><div class="n">${r[0]}</div><div class="m">${r[1]}</div></div><div class="r">${r[2]}</div>${IC.chev}</div>`).join('')}</div>`)}
+${cell('내가 쓴 글 · 빈 상태',hdr('종목 이야기')+`<div class="seg2"><span>내 종목 방</span><span class="on">내가 쓴 글</span></div><div class="card" style="text-align:center;padding:28px 16px"><div class="m" style="text-wrap:balance">아직 쓴 글이 없어요. 내 종목 방에서 어떻게 보는지 남겨 보세요.</div><div class="m" style="margin-top:8px;text-wrap:balance">앱 데이터를 지우면 내 글을 지울 수 없어요.</div></div>`)}
+${cell('빈 방 (AI 쟁점만)',hdr('Apple 이야기')+aiPin().replace('메모리 업황과 배당 정책','신제품 주기와 서비스 매출').replace('전일 대비 +1.7% · 최근 배당 361원 · 올해 같은 기간 코스피 +8.2%','전일 대비 −0.4% · 최근 배당 주당 0.25달러')+`<div class="card" style="text-align:center;padding:22px 16px"><div style="font-weight:700;text-wrap:balance">아직 사람 글이 없어요</div><div class="m" style="margin:6px 0 14px;text-wrap:balance">이 종목을 어떻게 보는지 먼저 남겨 보세요.</div><button class="btn full">첫 글 쓰기</button></div>`)}
+</div>`}
+function F(){return `<h2 id="f">처음 1회 규칙 · 신고 · 숨김 (V6)</h2><p class="note">규칙 카드는 첫 글쓰기/첫 진입 1회(3줄, 확인 버튼 brand). 신고 사유 4종 선택. 신고 3건이면 자동 숨김: 다른 사람에게는 흐린 자리표시, 작성자에게는 안내.</p><div class="grid">
+${cell('처음 1회 이용 규칙',hdr('종목 이야기')+`<div class="card" data-testid="forum-rules"><div class="h">종목 이야기는 이렇게 써요</div><ol style="margin:12px 0 14px;padding-left:20px;display:grid;gap:8px;font-size:15px"><li>사고파는 권유와 목표가는 쓸 수 없어요.</li><li>금액·수량은 적지 않아요. 종목과 보는 시각만 남겨요.</li><li>이 기기에서만 내 글을 지울 수 있어요.</li></ol><button class="btn full">확인했어요</button></div>`)}
+${cell('신고 시트',`<div style="opacity:.35">${hdr('글')}</div><div class="sheet" style="margin:0 -14px -18px" data-testid="forum-report-sheet"><div class="grab"></div><div class="h" style="margin-bottom:10px">신고하기</div>${['권유·광고','욕설·비방','개인정보','기타'].map((t,i)=>`<label class="row" style="min-height:48px"><span class="s" style="font-weight:600">${t}</span><span style="margin-left:auto;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px ${i==0?'var(--brand)':'var(--line)'};display:grid;place-items:center">${i==0?'<i style="width:10px;height:10px;border-radius:50%;background:var(--brand)"></i>':''}</span></label>`).join('')}<div class="m" style="margin:8px 0 12px">신고가 쌓이면 글이 먼저 숨겨지고, 확인 뒤 복구되거나 지워져요.</div><button class="btn full">신고</button></div>`)}
+${cell('숨김 글 · 다른 사람 화면',hdr('삼성전자 이야기')+`<div class="card pl">${post('느긋한 수달','2시간 전','긍정',['배당'],'1~3년','배당을 꾸준히 늘려 온 점이에요.')}<div class="hid" data-testid="forum-hidden-post">${IC.eye}<span>신고가 쌓여 숨겨진 글이에요. 확인 뒤 다시 보일 수 있어요.</span></div></div>`)}
+${cell('숨김 글 · 작성자 화면',hdr('내가 쓴 글')+`<div class="card pl"><div class="hid" data-testid="forum-hidden-mine">${IC.eye}<span>내 글이 신고로 숨겨졌어요. 확인 뒤 다시 보이거나 지워져요.</span></div><div class="m" style="margin:10px 0 0;padding-left:28px">삼성전자 · 어제</div></div>`)}
+</div>`}
+document.getElementById('app').innerHTML=A()+B()+C()+D()+E()+F();
+const BAD=[['사세요','권유'],['파세요','권유'],['매수','권유'],['매도','권유'],['목표가','권유'],['손절','권유'],['익절','권유'],['리딩','권유'],['무조건','단정'],['확실','단정'],['몰빵','권유'],['급등','예측'],['텔레그램','외부 유도'],['오픈채팅','외부 유도'],['링크','외부 유도']];
+const NUM=/\d[\d,]*\s?(원|만원|억|주)/g;
+const tx=document.getElementById('tx'),mir=document.getElementById('mir'),why=document.getElementById('why'),whyt=document.getElementById('whyt'),go=document.getElementById('go'),ta=document.getElementById('ta'),cnt=document.getElementById('cnt');
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let viewSel=false;
+function check(){const v=tx.value;cnt.textContent=v.length+'/200';let hits=[];const re=new RegExp(BAD.map(b=>b[0]).join('|')+'|'+NUM.source,'g');
+ let out='',last=0,m;while((m=re.exec(v))){out+=esc(v.slice(last,m.index))+`<span class="bad">${esc(m[0])}</span>`;last=m.index+m[0].length;hits.push(m[0])}out+=esc(v.slice(last))+'\n';mir.innerHTML=out;
+ const bad=hits.length>0;ta.classList.toggle('bad',bad);why.classList.toggle('on',bad);
+ if(bad){const w=[...new Set(hits)];const money=w.some(h=>NUM.test(h)||/\d/.test(h));const words=w.filter(h=>!/\d/.test(h));
+  whyt.textContent=(words.length?'‘'+words.join('’, ‘')+'’는 권유로 읽혀서 ':'')+(money?(words.length?'금액·수량도 ':'금액·수량은 ')+'적을 수 없어요. ':'등록할 수 없어요. ')+'이 종목을 어떻게 보는지로 바꿔 적어 주세요.'}
+ const ok=!bad&&viewSel;go.setAttribute('aria-disabled',ok?'false':'true');go.textContent=bad?'등록할 수 없어요':'등록';}
+tx.addEventListener('input',check);
+document.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>{tx.value=b.dataset.fill;check()});
+document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#view button').forEach(x=>x.setAttribute('aria-pressed',x===b));viewSel=true;check()});
+document.querySelectorAll('#tags button').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')==='true';const n=document.querySelectorAll('#tags [aria-pressed=true]').length;if(!on&&n>=3)return;b.setAttribute('aria-pressed',!on)});
+document.querySelectorAll('#term button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#term button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+document.getElementById('th').onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark'};
+const q=new URLSearchParams(location.search);if(q.get('theme'))document.documentElement.dataset.theme=q.get('theme');
+document.getElementById('view').querySelector('button').click();document.querySelectorAll('#tags button')[1].click();document.querySelectorAll('#term button')[1].click();check();
+</script></body></html>
