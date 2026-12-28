@@ -25,7 +25,7 @@ import { pruneTransactions } from "@/lib/trade/trade-utils";
 import { pruneCashTransactions } from "@/lib/trade/cash-tx-utils";
 import { pruneLoanTransactions } from "@/lib/trade/loan-tx-utils";
 import { persistNickname, NICKNAME_EVENT } from "@/hooks/use-nickname";
-import { fetchProfitRef, recordTodayExchangeRate, mergeExchangeHistory, type ProfitBasis } from "@/lib/finance/profit-utils";
+import { fetchProfitRef, SNAPSHOT_PROFIT_BATCH_DELAY_MS, recordTodayExchangeRate, mergeExchangeHistory, type ProfitBasis } from "@/lib/finance/profit-utils";
 import { prunePeriodProfitCache } from "@/lib/finance/profit-cache-cleanup";
 import { isBackgroundWorkBlocked } from "@/lib/pwa/background-gate";
 import { isTrialMode } from "@/lib/trial/trial-mode";
@@ -903,6 +903,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
         refMap = await fetchProfitRef(tickerList, "daily", {
           signal: profitCtrl.signal,
           caller: "saveSnapshots",
+          batchDelayMs: SNAPSHOT_PROFIT_BATCH_DELAY_MS, // 오늘 행 저장만 500ms(5.275 #614) — 다른 profit 호출자는 기본 1000ms
           onKisUnavailable: () => { kisUnavailable = true; notifyKisUnavailableOnce(silent); },
         });
       } catch { /* 무시: 실패 시 실시간으로 폴백 */ }

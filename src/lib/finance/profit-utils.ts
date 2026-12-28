@@ -535,6 +535,8 @@ export function ratesForWindowEnd(
 // KIS rate limit 회피: 3개씩 묶어 1초 간격으로 순차 호출
 const PROFIT_BATCH_SIZE = 3;
 const PROFIT_BATCH_DELAY_MS = 1000;
+/** 오늘 행 저장(saveSnapshots) 경로 전용 배치 대기(5.275 #614) — 다른 호출자는 기본 1000ms 유지 */
+export const SNAPSHOT_PROFIT_BATCH_DELAY_MS = 500;
 
 interface FetchProfitRefOptions {
   // 배치 응답이 올 때마다 누적 결과를 콜백으로 전달 (점진 노출용)
@@ -553,6 +555,8 @@ interface FetchProfitRefOptions {
   onFailed?: () => void;
   // period === "asof" 전용 — 이 날짜(YYYY-MM-DD) 이하 마지막 종가. 서버로는 종목코드·날짜·basis만 나간다(5.256 #565)
   asOf?: string;
+  // 배치 사이 대기(ms). 미전달 시 PROFIT_BATCH_DELAY_MS(1000) — saveSnapshots만 짧게 전달(5.275 #614)
+  batchDelayMs?: number;
 }
 
 // 동일 cacheKey로 진행 중인 호출을 추적 — 두 호출자가 동시에 캐시 miss 시 한쪽만 fetch하고 결과 공유
@@ -610,7 +614,7 @@ export async function fetchProfitRef(
   period: ProfitPeriod,
   options: FetchProfitRefOptions = {},
 ): Promise<ProfitRefResponse> {
-  const { onProgress, onComplete, signal, caller = "unknown", basis = "kstAccessDay", onKisUnavailable, onFailed, asOf } = options;
+  const { onProgress, onComplete, signal, caller = "unknown", basis = "kstAccessDay", onKisUnavailable, onFailed, asOf, batchDelayMs = PROFIT_BATCH_DELAY_MS } = options;
   const cacheKey = getProfitCacheKey(tickers, period, basis, asOf);
   if (!signal) {
     console.warn(`[PROFIT][${caller}] signal 미전달 — 이 호출은 abort 불가`);
@@ -670,7 +674,7 @@ export async function fetchProfitRef(
     let retriesLeft = 1;
     for (let i = 0; i < tickerArr.length; i += PROFIT_BATCH_SIZE) {
       if (signal?.aborted) break;
-      if (i > 0) await sleepAbortable(PROFIT_BATCH_DELAY_MS);
+      if (i > 0) await sleepAbortable(batchDelayMs);
       if (signal?.aborted) break;
       const batchTickers = tickerArr.slice(i, i + PROFIT_BATCH_SIZE).join(",");
       try {
