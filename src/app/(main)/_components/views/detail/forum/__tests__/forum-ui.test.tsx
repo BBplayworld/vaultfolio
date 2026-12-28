@@ -145,13 +145,26 @@ describe("방 화면", () => {
     h.state = ready();
     const r = renderToStaticMarkup(<StockForumView />);
     expect(r.indexOf("forum-my-rooms")).toBeLessThan(r.indexOf("forum-today"));
-    expect([...r.matchAll(/data-testid="forum-ai-post" data-persona="(\w+)"/g)].map((m) => m[1]).slice(-3)).toEqual(["daon", "haram", "gaon"]);
+    const ids = [...r.matchAll(/data-testid="forum-ai-post" data-persona="(\w+)"/g)].map((m) => m[1]);
+    expect(ids).toHaveLength(3); // 방 1 + 오늘의 쟁점 2 — 같은 글 중복 0(F1)
     expect(text(r)).toContain(copy.DISCLAIMER);
     expect(text(r)).toContain(copy.SERVER_LINE);
     expect(text(r)).toContain(copy.READONLY_LINE);
     expect(text(r)).toContain(copy.ROOM_END_NOTE);
-    expect(r).toContain('data-testid="forum-mine-chip"'); // 삼성전자 글 = 내 종목 칩
+    const room = r.slice(r.indexOf("forum-my-rooms"), r.indexOf("forum-today"));
+    expect(room).not.toContain("forum-mine-chip"); // 내 종목 방 카드에 칩 없음(F1)
     expect(text(r)).not.toMatch(FORBIDDEN);
+  });
+  it("내 종목 방에 나온 글은 오늘의 쟁점에서 빠지고, 남는 글이 0이면 구획 제목까지 숨긴다(F1)", () => {
+    const f = fixtureFeed(TODAY);
+    const only = f.today.filter((p) => f.latest[p.ticker]?.id === p.id);
+    h.stocks = only.map((p, i) => st(String(i), p.ticker, { name: p.name }));
+    h.state = ready({ ...f, today: only });
+    const r = renderToStaticMarkup(<StockForumView />);
+    const pid = [...r.matchAll(/data-post-id="([^"]+)"/g)].map((m) => m[1]);
+    expect(new Set(pid).size).toBe(pid.length); // 같은 글 2회 0
+    expect(pid.length).toBeGreaterThan(0);
+    expect(r).not.toContain("forum-today");
   });
   it("내 종목 방 0행이면 안내 1줄만(구획 제목·빈 카드 0), 오늘의 쟁점은 그대로", () => {
     h.stocks = [st("1", "123456")];

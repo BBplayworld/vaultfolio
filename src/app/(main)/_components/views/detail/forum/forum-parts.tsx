@@ -69,7 +69,7 @@ export function PostCard({ post, today, open, instant, onToggle, onProfile, mine
   const expandable = !!onToggle;
   const motion = instant ? "" : open ? "motion-safe:duration-[240ms] ease-[cubic-bezier(.2,.8,.2,1)]" : "motion-safe:duration-[180ms] ease-[cubic-bezier(.4,0,.6,1)]";
   return (
-    <article data-testid={testId} data-persona={post.persona} className="flex flex-col gap-1.5 rounded-xl bg-card p-4 dark:shadow-sm">
+    <article data-testid={testId} data-persona={post.persona} data-post-id={post.id} className="flex flex-col gap-1.5 rounded-xl bg-card p-4 dark:shadow-sm">
       <div className="flex min-w-0 items-center justify-between gap-2">
         <PersonaLine persona={post.persona} onProfile={onProfile} />
         {mine && <span data-testid="forum-mine-chip" className="shrink-0 rounded-full border border-border px-2 py-0.5 text-2xs font-semibold text-muted-foreground">내 종목</span>}

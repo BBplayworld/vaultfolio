@@ -55,6 +55,8 @@ export function StockForumView() {
 
   const feed = state.status === "ready" ? state.feed : null;
   const mine = useMemo(() => (feed ? myRooms(assetData.stocks, feed) : []), [assetData.stocks, feed]);
+  // 내 종목 방에 이미 나온 글은 오늘의 쟁점에서 뺀다(같은 글 중복 노출 금지)
+  const todayRest = useMemo(() => (feed ? feed.today.filter((p) => !mine.some((m) => m.post.id === p.id)) : []), [feed, mine]);
   const mineTickers = useMemo(() => new Set(mine.map((m) => m.ticker)), [mine]);
 
   // 종목 한 장 블록에서 들어오면 그 종목 글을 애니메이션 없이 펼친 채(1회 소비)
@@ -101,7 +103,7 @@ export function StockForumView() {
                   return (
                     <div key={m.ticker} data-testid="forum-room-row" className="flex flex-col gap-1.5">
                       <p className="flex items-baseline justify-between gap-2 px-1 text-sm"><span className="min-w-0 truncate font-semibold">{m.name}</span><span className="shrink-0 text-xs text-muted-foreground">{roomRowLabel(m.post, today)}</span></p>
-                      <PostCard post={m.post} today={today} open={openKey === k} instant={instantKey === k} onToggle={() => toggle(k)} onProfile={openProfile} mine tail={tailFor(m.post)} />
+                      <PostCard post={m.post} today={today} open={openKey === k} instant={instantKey === k} onToggle={() => toggle(k)} onProfile={openProfile} tail={tailFor(m.post)} />
                     </div>
                   );
                 })}
@@ -112,10 +114,10 @@ export function StockForumView() {
             )}
           </section>
 
-          {feed.today.length > 0 && (
+          {todayRest.length > 0 && (
             <section data-testid="forum-today" aria-label="오늘의 쟁점" className="flex flex-col gap-2">
               <h3 className="text-xs font-semibold text-muted-foreground">오늘의 쟁점</h3>
-              {feed.today.map((p) => {
+              {todayRest.map((p) => {
                 const k = `today:${p.id}`;
                 const isMine = mineTickers.has(p.ticker);
                 return <PostCard key={p.id} post={p} today={today} open={openKey === k} onToggle={() => toggle(k)} onProfile={openProfile} mine={isMine} tail={tailFor(p)} />;
