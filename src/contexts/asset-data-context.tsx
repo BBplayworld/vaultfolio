@@ -1,5 +1,6 @@
 "use client";
 
+import { STOCK_BATCH_DELAY_MS, cryptoJitterMs } from "@/lib/finance/price-sync-timing";
 import { SHARE_UNDO_TOAST_ID, STALE_EXEMPT_TOAST_IDS, hasActionToast } from "@/lib/toast-ids";
 import { isValidFxRate, isValidExchangeResponse } from "@/lib/finance/fx-guard";
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
@@ -717,7 +718,7 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
       .sort((a, b) => (a.category === "foreign" ? -1 : 1) - (b.category === "foreign" ? -1 : 1));
 
     const BATCH_SIZE = 3;
-    const BATCH_DELAY_MS = 1 * 1000;
+    const BATCH_DELAY_MS = STOCK_BATCH_DELAY_MS;
 
     // stockMarkets가 비어있으면 오늘자 캐시가 있더라도 market 정보를 채우기 위해 재조회
     const hasMarketCache = (() => {
@@ -842,8 +843,8 @@ export function AssetDataProvider({ children }: { children: ReactNode }) {
     cryptoSyncAbortRef.current = controller;
     const isCanceled = () => myEpoch !== cryptoSyncEpochRef.current || controller.signal.aborted;
 
-    // 매시 정각 몰림(thundering herd) 분산 — 0~5초 지터
-    const jitter = Math.random() * 5000;
+    // 매시 정각 몰림(thundering herd) 분산 — 0~1.5초 지터(서버 락·최소 간격·슬롯 캐시가 흡수, 5.274)
+    const jitter = cryptoJitterMs();
     await new Promise<void>((resolve) => {
       const t = setTimeout(resolve, jitter);
       controller.signal.addEventListener("abort", () => { clearTimeout(t); resolve(); }, { once: true });

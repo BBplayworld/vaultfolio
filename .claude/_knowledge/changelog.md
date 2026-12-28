@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-26 (5.274)
+### 시세 사슬 단축 — 배치 대기 500ms·코인 지터 1.5s (#612, risk:medium)
+- 왜: 중형(15종목+코인) 시세 반영이 8~13s, 대형(40종목) 약 20s로 길어 굴림·번쩍임 창이 길었다. 서버 한도 조사(price-chain-prep) 결과 상류 호출량은 시간당 서로 다른 티커 수로 정해져 클라이언트 간격 단축의 KIS 총량 영향이 없고, 사용자당 약 27~36 req/분으로 IP 미스 경로 한도 60/분 아래다.
+- 변경: `lib/finance/price-sync-timing.ts`(`STOCK_BATCH_DELAY_MS=500`, `CRYPTO_JITTER_MAX_MS=1500`, `cryptoJitterMs`)를 `asset-data-context.tsx`가 사용. 배치 크기 3·시작 지연 1s·서버 라우트 불변. 기대: 중형 약 5~7.5s, 대형 약 12~13s.
+- 저장 키·스키마·서버 전송·GA 변경 0.
+
 ## 2026-12-25 (5.273)
 ### 홈 7일 막대 잘린 축 표시 + 주식 조회 실패 분리 + 잔재 정리 (#610·#609, risk:low)
 - #610: 홈 `WeekTrendCard`가 자산 변화 › 주와 같은 축 규칙(`periodBarsFloor`·`formatAxisFloor`)을 쓴다. 최솟값 < 최댓값 50%면 0부터, 아니면 최솟값 막대 ~35%. 15% 보정 삭제·최댓값 72px. 자를 때만 범례 `높이 = 순자산(N억부터)`(`home-week-axis-floor`)와 물결 틈(`WaveGap` export 재사용, `home-week-wave`). 자르지 않으면 카드 높이 불변.
