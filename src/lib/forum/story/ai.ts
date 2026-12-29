@@ -1,0 +1,184 @@
+// AI 참여(5.280 spec 4절) — 가상 투자자 글·첫 댓글·종합의 출력 검사와 실행. 모든 실행은 호출 쪽 try/catch로 격리한다(푸시·쓰기 응답에 영향 0).
+// 출력 검사 = 1-a ①~⑪(validateDraft) + 종목명 0 + 조정 동사 0 + 집계 0 + 작성자 지칭 0 + 입력과 12자 이상 연속 일치 0 + validateHumanText.
+import { sha256Hex } from "@/lib/cloud-sync/crypto";
+import { isKrBusinessDay } from "@/lib/finance/kr-holidays";
+import { MAX_LLM_CALLS_PER_DAY, MAX_POSTS_PER_DAY, MIN_TIME_BUDGET_MS, PERSONA_ORDER, PERSONA_SECTORS, PERSONA_TOPICS, ANGLES, pickIndexes } from "../constants";
+import type { PersonaId } from "../types";
+import { stripText } from "../text-guard";
+import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
+import { AI_OVERLAP_CHARS, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
+import { buildFirstInput, buildPostInput, buildSummaryInput, personaForTopic, type AiKind } from "./ai-prompt";
+import type { Drafter } from "./llm";
+import { isHidden, type OpsSets } from "./moderation";
+import { mutateSnapshot, readSnapshot, type StoryStorage } from "./store";
+import type { AiBody, SComment, SPost, StorySnapshot } from "./types";
+
+const ADJUST = /늘리|줄이|조정|비중을\s*(?:높|낮|키|줄|늘|올|내)|바꾸/;
+const AGGREGATE = /평균|순위|많이\s*담은|대부분|다수|비율|퍼센트|몇\s*명|가장\s*많/;
+const AUTHOR_REF = /글쓴이|작성자|닉네임|누군가는|어떤\s*분은|한\s*분은/;
+
+export type AiCheck = { ok: true; body: AiBody } | { ok: false; code: string };
+const strip = (s: string) => stripText(s);
+
+/** 입력과 12자 이상 연속 일치(공백·기호 제거 기준) — 권유 표현을 AI가 옮겨 퍼뜨리는 경로 차단 */
+export function overlapsInput(outputs: string[], inputs: string[]): boolean {
+  const hay = inputs.map(strip).join("\u0000");
+  for (const o of outputs.map(strip)) {
+    for (let i = 0; i + AI_OVERLAP_CHARS <= o.length; i++) if (hay.includes(o.slice(i, i + AI_OVERLAP_CHARS))) return true;
+  }
+  return false;
+}
+
+export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, inputs: string[]): AiCheck {
+  if (!draft || typeof draft !== "object") return { ok: false, code: "schema" };
+  const d = { ...(draft as Record<string, unknown>) };
+  let notes: string[] | undefined;
+  if (kind === "summary") {
+    const n = d.notes;
+    if (n !== undefined) {
+      if (!Array.isArray(n) || n.length < 1 || n.length > 3 || n.some((x) => typeof x !== "string" || !x.trim() || [...x].length > 60)) return { ok: false, code: "schema" };
+      notes = n as string[];
+    }
+    delete d.notes;
+  }
+  const v = validateDraft(d, { persona, name: "" });
+  if (!v.ok) return { ok: false, code: v.code };
+  const b = d as { issue: string; pros: string[]; cons: string[]; question: string };
+  const all = [b.issue, ...b.pros, ...b.cons, b.question, ...(notes ?? [])];
+  for (const t of all) {
+    if (stockNameHit(t)) return { ok: false, code: "name" };
+    const n = normalizeText(t);
+    if (ADJUST.test(n) || ADJUST.test(strip(t))) return { ok: false, code: "adjust" };
+    if (AGGREGATE.test(n) || AGGREGATE.test(strip(t))) return { ok: false, code: "aggregate" };
+    if (AUTHOR_REF.test(n) || AUTHOR_REF.test(strip(t))) return { ok: false, code: "author" };
+    if (!validateHumanText(t).ok) return { ok: false, code: "human" };
+  }
+  if (overlapsInput(all, inputs)) return { ok: false, code: "overlap" };
+  return { ok: true, body: { p: persona, issue: b.issue, pros: b.pros, cons: b.cons, question: b.question, ...(notes ? { notes } : {}) } };
+}
+
+export interface AiDeps {
+  st: StoryStorage;
+  ns: Ns;
+  draft: Drafter;
+  reserve: () => Promise<boolean>;
+  ops: OpsSets;
+  now: () => number;
+}
+/** 초안 1건 — 예약 → 호출 → 검사. 최대 2회 시도, 실패는 null(폐기) */
+async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: { calls: number }): Promise<AiBody | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null; // 한 번의 실행당 상한(전역은 forum 풀이 막는다)
+    if (!(await deps.reserve())) return null;
+    budget.calls += 1;
+    try {
+      const out = await deps.draft(kind, input);
+      const r = checkAiOutput(out, kind, persona, texts);
+      if (r.ok) return r.body;
+    } catch { /* 파싱·네트워크 실패는 폐기 */ }
+  }
+  return null;
+}
+const sectorsOf = (p: SPost): string[] => (p.attach?.kind === "sector" ? p.attach.buckets.map((b) => b.key) : []);
+const aiCommentId = async (pid: string) => `c-${(await sha256Hex(`ai-first|${pid}`)).slice(0, 12)}`;
+
+/** 사람 글의 AI 첫 댓글 1개(없을 때만). 글이 삭제·숨김이면 만들지 않는다 */
+export async function runFirstComment(deps: AiDeps, postId: string, budget = { calls: 0 }): Promise<boolean> {
+  const snap = await readSnapshot(deps.st, deps.ns);
+  const p = snap.posts.find((x) => x.id === postId);
+  if (!p || p.st !== "shown" || p.ai || !p.body || isHidden(snap, p.id, deps.now(), deps.ops)) return false;
+  const id = await aiCommentId(p.id);
+  if (snap.comments.some((c) => c.id === id)) return false;
+  const persona = personaForTopic(p.topic);
+  const input = buildFirstInput(p.topic, sectorsOf(p), p.body);
+  const ai = await makeDraft(deps, "first", persona, input, [p.body], budget);
+  if (!ai) return false;
+  return mutateSnapshot(deps.st, deps.ns, deps.now(), (s) => {
+    const cur = s.posts.find((x) => x.id === postId);
+    if (!cur || cur.st !== "shown" || s.comments.some((c) => c.id === id)) return false;
+    s.comments.push({ id, pid: postId, h: "ai", ai, at: deps.now(), st: "shown" });
+    return true;
+  });
+}
+
+const kstDate = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
+const ANCHOR = Date.parse("2026-01-01T00:00:00Z");
+export function businessDayNo(date: string): number {
+  let n = 0;
+  for (let t = ANCHOR; t <= Date.parse(`${date}T00:00:00Z`); t += 86_400_000) if (isKrBusinessDay(new Date(t))) n += 1;
+  return n;
+}
+
+/** 사람 댓글 ≥3인 글의 AI 종합(하루 1회 갱신). 입력 = 공개·검사 통과 본문과 사람 댓글(AI 댓글 제외) */
+export async function runSummaries(deps: AiDeps, budget = { calls: 0 }): Promise<number> {
+  const now = deps.now();
+  const today = kstDate(now);
+  const snap = await readSnapshot(deps.st, deps.ns);
+  let done = 0;
+  for (const p of snap.posts) {
+    if (done >= 20) break;
+    if (p.st !== "shown" || !p.body || p.ai || isHidden(snap, p.id, now, deps.ops)) continue;
+    const humans = snap.comments.filter((c) => c.pid === p.id && c.st === "shown" && c.body && !c.ai && !isHidden(snap, c.id, now, deps.ops)).sort((a, b) => a.at - b.at);
+    if (humans.length < SUMMARY_MIN_COMMENTS) continue;
+    const cur = snap.summaries[p.id];
+    const basis = humans.slice(-20).map((c) => c.id);
+    if (cur && kstDate(cur.at) === today) continue; // 하루 1회 — 오늘 이미 만들었으면 건너뛴다(삭제로 비노출된 종합은 cur가 지워져 있어 다음 실행에서 다시 만든다)
+    const input = buildSummaryInput(p.topic, sectorsOf(p), p.body, humans.map((c) => c.body as string));
+    const texts = [p.body, ...humans.map((c) => c.body as string)];
+    const ai = await makeDraft(deps, "summary", personaForTopic(p.topic), input, texts, budget);
+    if (!ai) continue;
+    const ok = await mutateSnapshot(deps.st, deps.ns, deps.now(), (s) => {
+      const live = new Set(s.comments.filter((c) => c.pid === p.id && c.st === "shown").map((c) => c.id));
+      const post = s.posts.find((x) => x.id === p.id);
+      if (!post || post.st !== "shown" || !basis.every((id) => live.has(id))) return false; // 그 사이 삭제된 댓글이 있으면 폐기
+      s.summaries[p.id] = { pid: p.id, ai, at: deps.now(), basis };
+      return true;
+    });
+    if (ok) done += 1;
+  }
+  return done;
+}
+
+/** 가상 투자자 글 — 영업일 1회, 하루 ≤3글. 입력은 {페르소나·주제·관심 분야 1개·날짜·각도}뿐(사용자 데이터 0) */
+export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget = { calls: 0 }): Promise<number> {
+  const now = deps.now();
+  const today = kstDate(now);
+  if (!isKrBusinessDay(new Date(`${today}T00:00:00Z`))) return 0;
+  const snap = await readSnapshot(deps.st, deps.ns);
+  if (snap.aiDay === today) return 0;
+  const no = businessDayNo(today);
+  const idx = pickIndexes(no);
+  const made: SPost[] = [];
+  for (const persona of PERSONA_ORDER) {
+    if (made.length >= MAX_POSTS_PER_DAY) break;
+    if (deadlineAt - deps.now() < MIN_TIME_BUDGET_MS) break;
+    const sectors = PERSONA_SECTORS[persona];
+    const topics = PERSONA_TOPICS[persona];
+    const sector = sectors[(idx.sector + PERSONA_ORDER.indexOf(persona)) % sectors.length];
+    const topic = topics[idx.topic % topics.length] as Topic;
+    const angle = ANGLES[persona][idx.angle];
+    const input = buildPostInput(persona, topic, sector, today, angle);
+    const ai = await makeDraft(deps, "post", persona, input, [], budget);
+    if (!ai) continue;
+    const id = (await sha256Hex(`ai-post|${today}|${persona}`)).slice(0, 32);
+    made.push({ id, h: "ai", topic, ai, sector, at: now + made.length, st: "shown" });
+  }
+  if (made.length === 0) return 0;
+  await mutateSnapshot(deps.st, deps.ns, deps.now(), (s: StorySnapshot) => {
+    for (const p of made) if (!s.posts.some((x) => x.id === p.id)) s.posts.push(p);
+    s.aiDay = today;
+  });
+  return made.length;
+}
+
+/** 첫 댓글이 빠진 최근 사람 글을 보충(가장 오래된 순 ≤5) — 쓰기 직후 after()가 실패했을 때의 재시도 */
+export async function runBackfill(deps: AiDeps, budget = { calls: 0 }): Promise<number> {
+  const now = deps.now();
+  const snap = await readSnapshot(deps.st, deps.ns);
+  const ids = new Set(snap.comments.filter((c) => c.ai).map((c) => c.pid));
+  const todo = snap.posts.filter((p) => p.st === "shown" && !p.ai && p.body && !ids.has(p.id) && now - p.at < 2 * 86_400_000 && now - p.at > 3 * 60_000).slice(0, 5);
+  let n = 0;
+  for (const p of todo) if (await runFirstComment(deps, p.id, budget)) n += 1;
+  return n;
+}
+export type { SComment };

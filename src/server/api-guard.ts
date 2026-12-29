@@ -291,7 +291,7 @@ export const RATIO_POOL = { name: "ratio", dailyLimit: 60 } as const;
 export const STOCK_TOTAL_POOL = { name: "stock-total", dailyLimit: 60 } as const;
 
 export interface GeminiPool {
-  name: "ratio" | "stock-total";
+  name: "ratio" | "stock-total" | "forum" | "forum-pv" | "forum-audit";
   dailyLimit: number;
 }
 

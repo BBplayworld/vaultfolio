@@ -33,8 +33,6 @@ import { BODY_ENTER } from "../../activity/change-hero";
 import { formatCurrencyDisplay, formatByDisplayCurrency } from "../asset-detail-tabs";
 import { formatPriceByCurrency } from "@/lib/number-utils";
 import { fmtDot, PriceChart } from "./price-chart";
-import { ForumBlock } from "../forum/forum-block";
-import { factsFromPoints } from "@/lib/forum/client";
 import { useStockLabelsRead } from "@/hooks/use-stock-labels";
 import { isStockLabelKey, type StockLabels } from "@/lib/asset/stock-labels";
 import { buildBoardRows } from "@/lib/asset/grow-board";
@@ -468,13 +466,6 @@ export function StockPageBody({ target, labelStore }: { target: NonNullable<Retu
         </div>
         <StockPageDividendRow stocks={groupStocks} />
       </section>
-
-      {/* 종목 이야기(5.277 #616) — 차트 카드 직후 별도 카드(구조 변경 0). 끄기·오류는 DOM 0 */}
-      {ticker && (
-        <div className={BODY_ENTER} style={{ animationDelay: "80ms", animationFillMode: "backwards" }}>
-          <ForumBlock ticker={ticker} domestic={groupStocks.some((s) => ["domestic", "isa", "irp", "pension"].includes(s.category))} facts={{ state: state === "error" ? "error" : state === "loading" ? "loading" : "ready", ...factsFromPoints(points) }} />
-        </div>
-      )}
     </div>
   );
 }

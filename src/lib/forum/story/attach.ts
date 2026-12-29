@@ -1,0 +1,67 @@
+// 구성 첨부(5.280 spec 3절) — 5% 구간화(기기)와 strict 검증(서버). 금액·수량·원래 비율은 이 모듈 밖으로 나가지 않는다.
+import { SECTOR_ENUM } from "@/lib/xray/classification-store";
+import { KR_CODES, KR_CODE_TO_NAME } from "@/lib/finance/kr-master";
+import { US_TICKERS, US_TICKER_TO_NAME } from "@/lib/finance/us-master";
+import { bucketize5, clipName } from "./bucket";
+import type { Attach, FeedAttach } from "./types";
+export { bucketize5 };
+
+export const SECTOR_KEYS: readonly string[] = SECTOR_ENUM.filter((s) => s !== "기타");
+
+const bad = (): never => { throw new Error("attach"); };
+const isPct5 = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 100 && n % 5 === 0;
+
+export const isSupportedTicker = (t: string): boolean => KR_CODES.has(t) || US_TICKERS.has(t);
+export function tickerName(t: string): string {
+  return clipName(KR_CODE_TO_NAME[t] ?? US_TICKER_TO_NAME[t] ?? t);
+}
+
+/** strict 검증 — 미지 키·number 위반(pct5 외)·합 ≠ 100·분야 1버킷은 throw */
+export function parseAttach(raw: unknown): Attach {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return bad();
+  const o = raw as Record<string, unknown>;
+  if (o.kind === "sector") {
+    if (Object.keys(o).some((k) => !["kind", "buckets", "otherPct5"].includes(k))) return bad();
+    if (!Array.isArray(o.buckets) || o.buckets.length < 2 || o.buckets.length > 3 || !isPct5(o.otherPct5)) return bad(); // 1버킷은 차단
+    const seen = new Set<string>();
+    const buckets = o.buckets.map((b) => {
+      if (!b || typeof b !== "object" || Object.keys(b).some((k) => k !== "key" && k !== "pct5")) return bad();
+      const { key, pct5 } = b as { key: unknown; pct5: unknown };
+      if (typeof key !== "string" || !SECTOR_KEYS.includes(key) || seen.has(key) || !isPct5(pct5) || pct5 < 5) return bad();
+      seen.add(key);
+      return { key, pct5 };
+    });
+    if (buckets.reduce((s, b) => s + b.pct5, 0) + (o.otherPct5 as number) !== 100) return bad();
+    return { kind: "sector", buckets, otherPct5: o.otherPct5 as number };
+  }
+  if (o.kind === "holdings") {
+    if (Object.keys(o).some((k) => !["kind", "items", "otherPct5"].includes(k))) return bad();
+    if (!Array.isArray(o.items) || o.items.length < 2 || o.items.length > 5) return bad();
+    const seen = new Set<string>();
+    const items = o.items.map((it) => {
+      if (!it || typeof it !== "object" || Object.keys(it).some((k) => k !== "ticker" && k !== "pct5")) return bad();
+      const { ticker, pct5 } = it as { ticker: unknown; pct5?: unknown };
+      if (typeof ticker !== "string" || !isSupportedTicker(ticker) || seen.has(ticker)) return bad();
+      seen.add(ticker);
+      if (pct5 !== undefined && (!isPct5(pct5) || pct5 < 5)) return bad();
+      return pct5 === undefined ? { ticker } : { ticker, pct5 };
+    });
+    const withPct = items.filter((i) => i.pct5 !== undefined).length;
+    if (withPct !== 0 && withPct !== items.length) return bad();
+    if (withPct === 0) {
+      if (o.otherPct5 !== undefined) return bad();
+      return { kind: "holdings", items };
+    }
+    if (!isPct5(o.otherPct5)) return bad();
+    if (items.reduce((s, i) => s + (i.pct5 ?? 0), 0) + (o.otherPct5 as number) !== 100) return bad();
+    return { kind: "holdings", items, otherPct5: o.otherPct5 as number };
+  }
+  return bad();
+}
+
+/** 응답 투영 — 종목 이름은 master에서 붙이고(24자 말줄임, 저장 0) */
+export function projectAttach(a: Attach | undefined): FeedAttach | undefined {
+  if (!a) return undefined;
+  if (a.kind === "sector") return a;
+  return { kind: "holdings", items: a.items.map((i) => ({ ticker: i.ticker, name: tickerName(i.ticker), ...(i.pct5 !== undefined ? { pct5: i.pct5 } : {}) })), ...(a.otherPct5 !== undefined ? { otherPct5: a.otherPct5 } : {}) };
+}

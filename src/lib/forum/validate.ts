@@ -122,7 +122,7 @@ function otherNameHit(text: string, ownName: string): string | undefined {
   for (const b of ETF_BRANDS) if (text.includes(b) && !own.includes(b)) return b;
   for (const n of allNames()) {
     if (!text.includes(n)) continue;
-    if (own.includes(n) || n.includes(own)) continue; // 입력 종목 자신
+    if (own && (own.includes(n) || n.includes(own))) continue; // 입력 종목 자신(own이 비면 모든 이름이 대상)
     return n;
   }
   return undefined;
@@ -215,4 +215,9 @@ export function validateHumanText(text: string): ValidateResult {
   if (TIME_WORDS.test(stripped) && TRADE_VERBS.test(stripped)) return { ok: false, code: "timetrade" };
   if (ACTION_Q.test(norm) || ACTION_Q.test(stripped) || ACTION_INTENT.test(stripped) || ACT_SENTENCE.test(stripped)) return { ok: false, code: "action" };
   return { ok: true };
+}
+
+/** 마스터 종목명·별칭·ETF 브랜드가 하나라도 들어 있으면 그 낱말(AI 출력 `종목명 0` 검사, 5.280) */
+export function stockNameHit(text: string): string | undefined {
+  return otherNameHit(stripText(text), "");
 }

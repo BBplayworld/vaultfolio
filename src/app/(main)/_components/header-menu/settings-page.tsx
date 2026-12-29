@@ -1,6 +1,6 @@
 "use client";
 
-import { clearForumIdentity } from "@/lib/forum/human/identity";
+import { clearForumIdentity } from "@/lib/forum/story/identity";
 import { useEffect, useState, useRef } from "react";
 import { track, trackThemeMode } from "@/lib/analytics/ga";
 import { Moon, RefreshCw, Trash2, ShieldCheck } from "lucide-react";

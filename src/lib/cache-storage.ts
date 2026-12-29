@@ -185,7 +185,7 @@ const localLocks = new Map<string, { owner: string; expiresAt: number }>();
 const localForum = new Map<string, { json: string; expiresAt: number }>();
 // 종목 이야기 저장 키는 `forum:ai:`(AI 글, 5.277)·`forum:u:`(사람 글, 5.279) 접두만 — 다른 기능 키와 섞이지 않게 막는다
 function assertForumKey(key: string): void {
-  if (!key.startsWith("forum:ai:") && !key.startsWith("forum:u:")) throw new Error("[cache-storage] forum 키는 forum:ai:·forum:u: 접두만 허용");
+  if (!/^forum:(ai|u|pv|audit):/.test(key)) throw new Error("[cache-storage] forum 키는 forum:ai:·u:·pv:·audit: 접두만 허용");
 }
 function randomToken(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;

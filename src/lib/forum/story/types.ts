@@ -1,0 +1,55 @@
+// 이야기 저장·응답 타입(5.280) — 수량·단가·금액·수익률·계좌·기기 id·IP를 담는 자리가 구조에 없다. 공개키는 저장하지 않고 짧은 해시 `h`만 둔다.
+import type { PersonaId } from "../types";
+import type { ReportReason, Topic } from "./constants";
+
+export interface SectorBucket { key: string; pct5: number }
+export type Attach =
+  | { kind: "sector"; buckets: SectorBucket[]; otherPct5: number }
+  | { kind: "holdings"; items: { ticker: string; pct5?: number }[]; otherPct5?: number };
+
+/** AI 구조 글(1-a 출력 형식) — issue·pros×2·cons×2·question, 종합은 notes ≤3 추가 */
+export interface AiBody { p: PersonaId; issue: string; pros: string[]; cons: string[]; question: string; notes?: string[] }
+
+export interface SPost {
+  id: string; // = threadId(32hex)
+  h: string; // 글(스레드) 키 공개키 SHA-256 앞 16바이트 hex. AI 글은 "ai"
+  topic: Topic;
+  body?: string;
+  attach?: Attach;
+  ai?: AiBody;
+  sector?: string; // AI 글의 관심 분야 이름
+  at: number;
+  st: "shown" | "deleted";
+}
+export interface SComment {
+  id: string; // `c-{12hex}`
+  pid: string;
+  h: string;
+  body?: string;
+  ai?: AiBody; // AI 첫 댓글
+  at: number;
+  st: "shown" | "deleted";
+}
+export interface SSummary { pid: string; ai: AiBody; at: number; basis: string[] } // basis = 종합에 쓰인 댓글 id
+export interface ClassifierStat { labelReject: number; labelOk: number; error: number }
+
+export interface StorySnapshot {
+  v: 1;
+  posts: SPost[];
+  comments: SComment[];
+  rec: Record<string, number[]>; // targetId → 신고 인정 시각(오름차순, ≤10). 신고 원문은 forum:{ns}:rep:{id}
+  keys: Record<string, number>; // 신고 키 h → 처음 나타난 시각
+  summaries: Record<string, SSummary>;
+  aiDay?: string; // 가상 투자자 글을 쓴 마지막 KST 날짜
+}
+
+// story-feed 응답 — sig·전체 공개키·신고 원문·키 장부 없음
+export interface FeedHolding { ticker: string; name: string; pct5?: number }
+export type FeedAttach =
+  | { kind: "sector"; buckets: SectorBucket[]; otherPct5: number }
+  | { kind: "holdings"; items: FeedHolding[]; otherPct5?: number };
+export interface FeedComment { id: string; h: string; body?: string; ai?: AiBody; at: number }
+export interface FeedPost { id: string; h: string; topic: Topic; body?: string; attach?: FeedAttach; ai?: AiBody; sector?: string; at: number; comments: FeedComment[]; summary?: { ai: AiBody; at: number } }
+export interface FeedStub { id: string; h: string; at: number; s: "hidden" | "deleted" }
+export interface StoryFeed { paused: boolean; writeOn: boolean; priority: boolean; posts: (FeedPost | FeedStub)[] }
+export type { ReportReason };
