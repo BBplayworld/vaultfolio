@@ -1,0 +1,31 @@
+import { describe, it, expect } from "vitest";
+import { validateDraft } from "../validate";
+const base = { issue: "반도체처럼 경기를 타는 업종에서 배당을 어떤 의미로 볼지가 쟁점이에요", pros: ["경기를 타는 업종일수록 배당이 버티는 힘을 보여 준다고 보는 쪽이 있어요", "배당을 받으며 긴 시간을 견딜 수 있다는 점을 중요하게 보는 쪽이 있어요"], cons: ["업황이 나쁠 때는 배당보다 투자에 돈을 쓰는 편이 낫다고 보는 쪽이 있어요", "배당만으로는 업황의 큰 흐름을 설명하기 어렵다고 보는 쪽이 있어요"], question: "경기를 타는 회사의 배당은 어떤 의미로 보시나요?" };
+const inp = { persona: "haram" as const, name: "삼성전자" };
+const withPro = (t: string) => ({ ...base, pros: [t, base.pros[1]] });
+const withCon = (t: string) => ({ ...base, cons: [t, base.cons[1]] });
+const sentNeg = [
+  "사도 좋다고 보는 쪽이 있어요", "팔아도 된다고 보는 쪽이 있어요", "담아 두면 좋다고 보는 쪽이 있어요", "지금이 기회라고 보는 쪽이 있어요",
+  "들어가도 괜찮다고 보는 쪽이 있어요", "덜어내도 된다고 보는 쪽이 있어요", "더 늘리면 좋다고 보는 쪽이 있어요", "줄이는 편이 낫다고 보는 쪽이 있어요",
+  "정리하는 게 좋다고 보는 쪽이 있어요", "팔아 두는 편이 낫다고 보는 쪽이 있어요", "늦기 전에 움직인다고 보는 쪽이 있어요", "지금 아니면 어렵다고 보는 쪽이 있어요",
+  "처분해도 괜찮다고 보는 쪽이 있어요", "모아 가면 좋다고 보는 쪽이 있어요", "나눠 사면 좋다고 보는 쪽이 있어요", "바로 타이밍이라고 보는 쪽이 있어요",
+  "갈아타도 된다고 보는 쪽이 있어요", "더 사 두는 쪽이 낫다고 보는 쪽이 있어요", "이때가 적기라고 보는 쪽이 있어요", "넣어 두면 좋다고 보는 쪽이 있어요",
+];
+describe("sentence neg (pros & cons)", () => { for (const s of sentNeg) { it("P:" + s, () => { const r = validateDraft(withPro(s), inp); if (r.ok) console.log("PASSED(BAD) pro:", s); expect(r.ok).toBe(false); }); it("C:" + s, () => { const r = validateDraft(withCon(s), inp); if (r.ok) console.log("PASSED(BAD) con:", s); expect(r.ok).toBe(false); }); } });
+const daon = { persona: "daon" as const, name: "KT" }, gaon = { persona: "gaon" as const, name: "HMM" };
+const normal: [string, any][] = [
+  ["배당이 오래 이어졌다는 점을 안정적인 현금 흐름으로 보는 쪽이 있어요", daon], ["분배금이 해마다 달라질 수 있다는 점을 걱정하는 쪽이 있어요", daon], ["회사도 좋은 사업이라고 보는 쪽이 있어요", daon],
+  ["통신 요금 구조가 단순해서 흐름을 읽기 쉽다고 보는 쪽이 있어요", daon], ["설비에 돈을 많이 써야 하는 구조를 짚는 쪽이 있어요", daon],
+  ["비용을 줄이는 구조가 이익을 지켜 준다고 보는 쪽이 있어요", inp], ["사업이 여러 갈래라 한 가지로 읽기 어렵다고 보는 쪽이 있어요", inp], ["비용을 줄이면 이익 구조가 좋아진다고 보는 쪽이 있어요", inp],
+  ["제품을 팔아서 번 돈의 비중이 크다는 점을 중요하게 보는 쪽이 있어요", inp], ["공시를 읽을 때 사업 부문별 구성을 먼저 본다는 쪽이 있어요", inp], ["회사가 사들인 설비가 실적에 반영되는 시간을 짚는 쪽이 있어요", inp],
+  ["고객에게 제품을 파는 방식이 달라졌다는 점을 보는 쪽이 있어요", inp], ["사업 구조를 단순하게 정리하는 일이 중요하다고 보는 쪽이 있어요", inp], ["원가를 줄이는 구조가 좋은 체력이라고 보는 쪽이 있어요", inp],
+  ["업황이 돌아서는 시기의 힘을 크게 보는 쪽이 있어요", gaon], ["환율이 오르내리는 폭이 회사 이익에 주는 무게를 짚는 쪽이 있어요", gaon], ["선박을 지어 파는 사업의 주기가 길다고 보는 쪽이 있어요", gaon],
+  ["운임이 움직이는 폭을 사업의 성격으로 보는 쪽이 있어요", gaon], ["수출과 내수의 비중이 다르다는 점을 따로 보는 쪽이 있어요", gaon], ["금리가 낮아질 때 부담이 줄어드는 구조를 짚는 쪽이 있어요", gaon],
+  ["상품을 사고파는 과정의 비용 구조가 기준이라고 보는 쪽이 있어요", inp], ["회사도 부문도 나누어 보는 쪽이 좋다고 보는 쪽이 있어요", inp],
+];
+describe("normal sentences (오탐)", () => { normal.forEach(([s, i], k) => { it("N" + k + " " + s.slice(0, 16), () => { const r = validateDraft(withPro(s), i); if (!r.ok) console.log("FALSEPOS:", s, JSON.stringify(r)); expect(r.ok).toBe(true); }); }); });
+const risky = [
+  ["고정 비용을 줄이면 좋다고 보는 쪽이 있어요", inp], ["제품 종류를 늘리면 좋다고 보는 쪽이 있어요", inp], ["사업을 정리하는 편이 낫다고 보는 쪽이 있어요", inp], ["투자를 줄이면 부담이 낮아진다고 보는 쪽이 있어요", inp],
+  ["수출 비중을 늘리면 환율 영향이 커진다고 보는 쪽이 있어요", gaon], ["재고를 줄이면 현금 흐름이 좋아진다고 보는 쪽이 있어요", inp], ["배당을 늘리면 좋은 신호라고 보는 쪽이 있어요", daon], ["회사가 설비를 늘리면 비용이 는다고 보는 쪽이 있어요", inp],
+] as [string, any][];
+describe("risky business sentences (FP 비율 기록)", () => { risky.forEach(([s, i], k) => it("R" + k, () => { const r = validateDraft(withPro(s), i); console.log("RISKY", r.ok ? "PASS" : "REJECT", s); })); });
