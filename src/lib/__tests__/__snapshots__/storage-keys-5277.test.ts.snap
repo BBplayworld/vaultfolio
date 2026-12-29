@@ -1,11 +1,10 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`로컬 저장 키 집합(5.277 기준선 + 5.279 1키) > 키 집합 스냅샷 — 이 릴리스에서 추가는 forumIdentity 1개 1`] = `
+exports[`로컬 저장 키 집합(5.277 기준선) > 키 집합 스냅샷 — 이 릴리스에서 추가·삭제 0 1`] = `
 [
   "secretasset.asset_data_archive",
   "secretasset.asset_data_unreadable",
   "secretasset.cash_tx_tags",
-  "secretasset.forum_identity",
   "secretasset.physical_assets",
   "secretasset.stock_labels",
   "secretasset_asset_data",

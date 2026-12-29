@@ -95,7 +95,7 @@ export interface ICacheStorage {
   // 범용 분산 락 — 획득 시 소유 토큰, 실패 시 null. 해제는 소유 토큰 일치 시에만(타 인스턴스 락 오해제 방지)
   acquireLock(key: string, ttlSec: number): Promise<string | null>;
   releaseLock(key: string, token: string): Promise<void>;
-  // 종목 이야기(#616) — `forum:ai:*`(AI 글)·`forum:u:*`(사람 글) 키만 허용. 값은 JSON, TTL 필수(무TTL 키 0). 사용자 값 0
+  // 종목 이야기(#616 1-a) AI 글 — `forum:ai:*` 키만 허용. 값은 JSON, TTL 필수(무TTL 키 0). 사용자 값 0
   forumGet<T>(key: string): Promise<T | null>;
   forumSet(key: string, value: unknown, ttlSec: number): Promise<void>;
   forumDel(key: string): Promise<void>;
@@ -183,9 +183,9 @@ const DIVIDEND_TTL_SEC = 30 * 24 * 3600; // 30일
 const localCounters = new Map<string, { count: number; expiresAt: number }>();
 const localLocks = new Map<string, { owner: string; expiresAt: number }>();
 const localForum = new Map<string, { json: string; expiresAt: number }>();
-// 종목 이야기 저장 키는 `forum:ai:`(AI 글, 5.277)·`forum:u:`(사람 글, 5.279) 접두만 — 다른 기능 키와 섞이지 않게 막는다
+// 종목 이야기 저장 키는 `forum:ai:` 접두만 — 다른 기능 키와 섞이지 않게 막는다(5.277)
 function assertForumKey(key: string): void {
-  if (!key.startsWith("forum:ai:") && !key.startsWith("forum:u:")) throw new Error("[cache-storage] forum 키는 forum:ai:·forum:u: 접두만 허용");
+  if (!key.startsWith("forum:ai:")) throw new Error("[cache-storage] forum 키는 forum:ai: 접두만 허용");
 }
 function randomToken(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;

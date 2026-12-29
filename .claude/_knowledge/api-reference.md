@@ -121,10 +121,6 @@ GET /api/finance/market-index?period=daily|weekly|monthly&basis=sameBusinessDay|
 - 점검: 공개 `GET /api/forum/feed`로 팀이 전수 확인, 기록은 memory `5.277-review-log.md`.
 ### GET·POST /api/forum/cron (5.277 #616) — 대표 비상용
 `CRON_SECRET` 인증, 운영(`VERCEL_ENV=production`)만(preview·로컬 403). GET = 수동 생성 1회, POST `{action:"pause"|"resume"|"review"(date, 선택)|"delete"(id)}`. 스케줄은 새 슬롯 없이 `/api/push/cron/kr`(KST 16:00) 푸시 완료 뒤 `after()`로 부착(`src/lib/forum/run.ts` `runForumAfterPush`, 예외 전부 삼킴).
-### POST /api/forum/write (5.279 #616 1-b A, 기본 꺼짐)
-body `{action: post|comment|report|delete, ticker, pub, sig, ts, ...}` strict(미지 키 거부·number는 `ts`뿐·≤2KB), 서명 `v1|action|ticker|ts|sha256(정규형 body, sig 제외)`, ±5분. 응답 `{ok, id?}`·실패 `{ok:false, code}`(낱말·입력 미반환). 순서: 출처·크기·L1 → preview 403 → `writeSwitchOn`(env ∧ `FORUM_WRITE_ON` ∧ `now<FORUM_WRITE_UNTIL`, 아니면 503 `write-off`, 저장소 읽기 0) → 스키마 → 서명·L2 → 락 아래 한도·저장. 쿠키·식별 헤더 0.
-### GET /api/forum/room-feed (5.279)
-질의 0(있으면 400), `s-maxage=60`. `{writeOn, priority, posts[]}` — 숨김·삭제 글은 본문 없는 stub(`s`), 댓글 글당 ≤20·합계 ≤600, sig·전체 공개키·신고 없음. 기기가 내 종목으로 거른다. 종목 이야기 화면에서만 호출(릴리스 B).
 ### GET /api/finance/price-history (#4.81 #157)
 종목 한 장 가격 흐름 — 수정주가 종가 시계열.
 

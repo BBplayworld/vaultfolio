@@ -435,7 +435,6 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - 👤 입구 2곳: 상세 › 주식 `내 주식 도구` 2열 둘째 타일(보조 `AI 쟁점 N곳`/`오늘의 쟁점 읽기`/`잠시 쉬고 있어요`/오류는 이름만) · 종목 한 장 차트 카드 직후 `이 종목 이야기` 블록(끄기·오류 DOM 0, question 0). 화면 `#detail/stocks-forum`: 규칙 카드(1회·1332) → 읽기 전용 줄 → 내 종목 방(0행이면 안내 1줄) → 오늘의 쟁점(다온·하람·가온) → 면책 → 서버 문구.
 - 👤 AI 표시 3종·면책 누락 0(블록·카드·펼친 글·프로필 시트), 390·1280 라이트·다크. 라벨 `오늘의 쟁점 · 오늘`/`최근 쟁점 · M/D 작성`, 사실 줄 `오늘 기준`(중립색). 체험 `예시 자산으로 보고 있어요. 예시 글이에요.`
 - 🤖 `lib/forum/__tests__`(출력 검사 골든·cron·저장·라우트·푸시 격리), `forum/__tests__/forum-ui`(렌더·저장 키 가드). 운영: 첫 2주 매일 공개 feed로 그날 글 전수 점검(기록 memory review-log), 푸시 cron 소요 3회 실측(Vercel 함수 로그), 끄기 = `forum-ops.ts` `FORUM_AI_ON=false` 배포 완료 즉시·숨김 `FORUM_HIDDEN_POST_IDS`.
-- 5.279 1-b 릴리스 A(서버 코어, 화면 0): 🤖 `lib/forum/human/__tests__`(서명·스키마·한도·신고 인정·자동 숨김·삭제 A2·정지 A3/A4·크기 예산 A6·라우트 기본 꺼짐·`writeAllowed` 데드맨 A9), `__tests__/forum-identity-5279.test.ts`(C218 6종·소스 단언 A1/A7/A8). 👤 qa: preview에서 홈·상세·주식 진입 시 `/api/forum/room-feed`·`write` 요청 0(Playwright 네트워크), `POST /api/forum/write`는 503 `write-off`, 쿠키·식별 헤더 0 캡처.
 
 ### F-HUB. 집중도·허브·대시보드
 - 👤 **상세 허브 설명 줄 제거(5.152 #302 B′)**: 상세 허브 6장(주식·부동산·암호화폐·현금·실물·대출)에 설명 줄(`국내·해외 보유 종목` 등 고정 문구) 없음 — 제목→금액→보조 줄 3단, 390 `?demo=1` 보유 5장 금액 줄이 첫 화면 안, 320 가로 넘침 0. 성과 허브 KpiCard 3장·`hub-change-rows` 설명 줄은 그대로(`KpiCard.description` 선택 항목)
