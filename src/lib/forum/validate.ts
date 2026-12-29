@@ -202,3 +202,17 @@ export function validateDraft(draft: unknown, input: ValidateInput): ValidateRes
   for (const raw of all) if (ACT_SENTENCE.test(stripText(raw))) return { ok: false, code: "action", hit: "sentence" };
   return { ok: true };
 }
+
+/**
+ * 사람 글 한마디·댓글 한마디 검사(1-b, 5.279 L1·L2 공용) — 공통 ①②③⑤⑥⑨(숫자·사전·예측·화면 금지·외부 유도·우회 문자) + 시점·매매 결합 + 문장형 매매 행동.
+ * AI용 1인칭(SELF)·사건 시점어(EVENT_TIME)·타 종목명 검사는 사람 글에 맞지 않아 쓰지 않는다. 걸린 낱말은 돌려주지 않는다(사유 코드만).
+ */
+export function validateHumanText(text: string): ValidateResult {
+  const c = commonChecks([text]);
+  if (c) return c.ok ? { ok: false, code: "dict" } : { ok: false, code: c.code };
+  const stripped = stripText(text);
+  const norm = normalizeText(text);
+  if (TIME_WORDS.test(stripped) && TRADE_VERBS.test(stripped)) return { ok: false, code: "timetrade" };
+  if (ACTION_Q.test(norm) || ACTION_Q.test(stripped) || ACTION_INTENT.test(stripped) || ACT_SENTENCE.test(stripped)) return { ok: false, code: "action" };
+  return { ok: true };
+}

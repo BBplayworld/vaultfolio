@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-30 (5.279)
+### 종목 이야기 1-b 릴리스 A — 서버 코어(#616, risk:high, 화면 변화 없음)
+- 서버: `POST /api/forum/write`(글·댓글·신고·삭제, 방 키 Ed25519 서명·strict 스키마·body ≤2KB·L2 `validateHumanText`), `GET /api/forum/room-feed`(질의 0, `s-maxage=60`, sig·전체 공개키 제외·방 해시 32hex), 저장 `forum:u:feed` 1키 스냅샷+락 `forum:u:w`.
+- 쓰기 기본 꺼짐: `FORUM_WRITE_ON=false`·`FORUM_WRITE_UNTIL=null`(데드맨 A9)·env `FORUM_WRITE_ENABLED=off`. 한도: 방 키 글 3·댓글 10·신고 10/일, 새 키 첫 24h 글 1, 전역 글 50·댓글 150·신규 키 글 20·신고 200. 신고는 키 24h 경과 + 서로 다른 키 3건이면 자동 숨김(정지 아님·우선 점검 표시), 작성자 삭제는 본문 즉시 제거.
+- 기기: `secretasset.forum_identity`(점 구분, 백업·동기화·공유 제외) + `lib/forum/human/identity`(HKDF 방 키·닉네임) — 키 생성 호출 경로 0, "모든 데이터 삭제"에서만 `clearForumIdentity()`. UI 0·1-a feed·push cron 변경 0.
+
 ## 2026-12-30 (5.278)
 ### 종목 이야기 검사 보강(내부, risk:medium)
 - 출력 검사: pros·cons·issue까지 `매매 행동 동사 + 평가 어미`(사도 좋다·담아 두면 좋다·지금이 기회) 폐기, 우회 차단(NFKC·자모·Number Forms·이모지)을 공용 `src/lib/forum/text-guard.ts`로 분리(동작 변화 0, 1-b 재사용). `/api/forum/feed`는 질의 문자열 요청 400(CDN 캐시 키 우회 차단), preview fixture도 숨김 ID를 latest에서 제외. 저장·스키마·서버 전송 변경 0.

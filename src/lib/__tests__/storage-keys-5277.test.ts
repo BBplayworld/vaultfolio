@@ -1,12 +1,14 @@
-// 5.277 #616 — 로컬 저장 키 집합 diff 0(종목 이야기는 새 키를 만들지 않는다, 규칙 카드 닫힘은 feature_usage.dismissedTipIds 재사용)
+// 5.277 #616 — 로컬 저장 키 집합 기준선. 5.279(1-b A)에서 `secretasset.forum_identity` 1키만 의도적으로 추가(C218 ⑥).
 import { describe, expect, it } from "vitest";
 import { LEGACY_KEYS, STORAGE_KEYS } from "../local-storage";
 
-describe("로컬 저장 키 집합(5.277 기준선)", () => {
-  it("STORAGE_KEYS·LEGACY_KEYS에 forum 키가 없다", () => {
-    expect(JSON.stringify([STORAGE_KEYS, LEGACY_KEYS])).not.toMatch(/forum/i);
+describe("로컬 저장 키 집합(5.277 기준선 + 5.279 1키)", () => {
+  it("forum 키는 STORAGE_KEYS의 forumIdentity 1개뿐이고 LEGACY_KEYS에는 없다", () => {
+    const hits = Object.entries(STORAGE_KEYS).filter(([k, v]) => /forum/i.test(k) || /forum/i.test(v));
+    expect(hits).toEqual([["forumIdentity", "secretasset.forum_identity"]]);
+    expect(JSON.stringify(LEGACY_KEYS)).not.toMatch(/forum/i);
   });
-  it("키 집합 스냅샷 — 이 릴리스에서 추가·삭제 0", () => {
+  it("키 집합 스냅샷 — 이 릴리스에서 추가는 forumIdentity 1개", () => {
     expect(Object.values(STORAGE_KEYS).sort()).toMatchSnapshot();
   });
 });
