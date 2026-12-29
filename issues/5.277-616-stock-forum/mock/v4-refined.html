@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="ko" data-theme="dark" data-acc="palette"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ko" data-theme="dark" data-acc="gold"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>#616 이야기 — 고도화 시안 v4 (모노 볼드 + 스크롤 모션)</title><style>
 :root{--bg:#f7f6f2;--fg:#0f0f10;--ink:#0f0f10;--muted:#5a5a55;--hair:rgba(15,15,16,.14);--card:#fff;--card2:#efeeea;--brand:#5b6fbf;--onfill:#fff;--bd:#0f0f10;--warn:#b45309;--sh:rgba(0,0,0,.35)}
 [data-theme=dark]{--bg:#0b0b0c;--fg:#f2f2ee;--ink:#f2f2ee;--muted:#a3a39c;--hair:rgba(242,242,238,.16);--card:#131314;--card2:#1c1c1e;--brand:#5b6fbf;--bd:rgba(242,242,238,.6);--warn:#f5a524}
+[data-acc=gold]{--pt:#f59e0b;--ptt:#b45309;--onfill:#000;--brand:#5b6fbf;--bg:#f4f4f2;--card:#fff;--card2:#ececea}[data-acc=gold][data-theme=dark]{--pt:#f59e0b;--ptt:#fbbf24;--onfill:#000;--bg:#0b0b0c;--card:#18181b;--card2:#232327;--brand:#5b6fbf}
 [data-acc=main],[data-acc=palette]{--pt:#5b6fbf;--ptt:#5b6fbf;--brand:#5b6fbf}[data-acc=main][data-theme=dark],[data-acc=palette][data-theme=dark]{--pt:#5b6fbf;--ptt:#a5b4fc;--brand:#5b6fbf}
 /* 색 = MAIN_PALETTE[0] brand 인디고 1색(신규 토큰 0). 글자색 다크 = indigo-300(기존 dark:text-indigo-300). 폐기: 올리브·틸·코코아 후보 */
 *{box-sizing:border-box}html,body{margin:0;height:100%}button{font-family:inherit;color:inherit}
@@ -92,11 +93,38 @@ body.static .rv{opacity:1;transform:none;transition:none}
 .e.ai{box-shadow:4px 4px 0 var(--tc,var(--pt))}
 .pm{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;margin-right:5px;font:900 11px system-ui;font-style:normal}
 .hd .aib{align-items:center}.cm .w .pm{margin-right:4px}
-[data-acc=palette] .s2{background:#c0625a;color:#000}[data-acc=palette] .s3{background:#8E8E93;color:#000}
+[data-acc=palette] .s2,[data-acc=gold] .s2{background:#c0625a;color:#000}[data-acc=palette] .s3,[data-acc=gold] .s3{background:#8E8E93;color:#000}
 .cm.ai{border-left-color:var(--pc,var(--pt))}
 .blk button[aria-pressed=true]{background:var(--tc,var(--pt));border-color:var(--tc,var(--pt));color:var(--tcx,var(--onfill))}
 .chips button[aria-pressed=true]{background:var(--pt);border-color:var(--pt);color:var(--onfill)}
 .blk button[style]{display:flex;align-items:center;justify-content:center;gap:8px}.blk button[style]:before{content:"";width:10px;height:10px;border-radius:3px;background:var(--tc);flex:none;box-shadow:0 0 0 1.5px var(--bg)}.blk button[style][aria-pressed=true]:before{box-shadow:0 0 0 1.5px var(--tcx)}
+/* v7 gold: 포인트 = 성적표 골드(amber 기존값: 면·선·그림자 #f59e0b, 글자 라이트 amber-700 #b45309 / 다크 amber-400 #fbbf24), 카드 = 테두리 없는 소프트 박스 */
+[data-acc=gold] .e{border:0;border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.07);overflow:hidden;margin-bottom:16px}
+[data-acc=gold][data-theme=dark] .e{box-shadow:0 0 0 1px rgba(255,255,255,.07),0 8px 24px rgba(0,0,0,.45)}
+[data-acc=gold] .e.ai{margin-right:0;background:linear-gradient(color-mix(in srgb,var(--tc,var(--pt)) 9%,var(--card)),var(--card) 70%);box-shadow:0 1px 2px rgba(0,0,0,.05),0 10px 28px color-mix(in srgb,var(--tc,var(--pt)) 28%,transparent)}
+[data-acc=gold][data-theme=dark] .e.ai{box-shadow:0 0 0 1px color-mix(in srgb,var(--tc,var(--pt)) 35%,transparent),0 10px 28px color-mix(in srgb,var(--tc,var(--pt)) 22%,transparent)}
+[data-acc=gold] .hd{border-bottom:0;min-height:0;padding:14px 16px 0;gap:8px;align-items:center;flex-wrap:wrap}
+[data-acc=gold] .hd .tp,[data-acc=gold] .hd .aib{border-radius:99px;padding:4px 11px;min-height:26px}
+[data-acc=gold] .hd .aib+.tp{border-radius:99px}
+[data-acc=gold] .hd .nm{padding:0;flex:1 1 auto}
+[data-acc=gold] .hd .mine{border-left:0;border-radius:99px;padding:3px 9px;background:color-mix(in srgb,var(--pt) 18%,transparent)}
+[data-acc=gold] .e p{margin:12px 16px 14px;line-height:1.6}
+[data-acc=gold] .cmp{margin:0 16px 16px}
+[data-acc=gold] .seg{height:46px;gap:3px;border-radius:14px}[data-acc=gold] .seg i{border-radius:10px}
+[data-acc=gold] .tags span{border:0;background:var(--card2);border-radius:99px;min-height:32px;padding:0 12px}
+[data-acc=gold] .dis{margin:-2px 16px 14px}
+[data-acc=gold] .ft{border-top:0;padding:0 16px 4px;min-height:48px}[data-acc=gold] .ft .go{color:var(--ptt)}
+[data-acc=gold] .note{border:0;border-radius:20px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.07);padding:16px}
+[data-acc=gold][data-theme=dark] .note{box-shadow:0 0 0 1px rgba(255,255,255,.07)}
+[data-acc=gold] .sum{border:0;border-radius:20px;overflow:hidden;margin-right:0;box-shadow:0 1px 2px rgba(0,0,0,.05),0 10px 28px rgba(245,158,11,.28)}
+[data-acc=gold][data-theme=dark] .sum{box-shadow:0 0 0 1px rgba(245,158,11,.35),0 10px 28px rgba(245,158,11,.18)}
+[data-acc=gold] .sum .h{border-radius:0;min-height:44px;padding:0 16px;background:color-mix(in srgb,var(--pt) 16%,var(--card));color:var(--fg)}[data-acc=gold] .sum .h span:first-child:before{content:"AI";display:inline-flex;align-items:center;background:var(--fg);color:var(--bg);border-radius:99px;padding:1px 8px;margin-right:8px;font:900 11px system-ui}[data-acc=gold] .sum .b{padding:12px 16px 6px}
+[data-acc=gold] .pvc{border-radius:24px}[data-acc=gold] .pvc .e{box-shadow:none;border-radius:18px;background:var(--card)}
+[data-acc=gold] .blk button,[data-acc=gold] .opt,[data-acc=gold] .rsn,[data-acc=gold] .ta,[data-acc=gold] .chips button,[data-acc=gold] .cin .f{border-radius:14px}
+[data-acc=gold] .vc div{border-radius:14px}[data-acc=gold] .sh{border-radius:24px 24px 0 0}
+[data-acc=gold] .vc .on{background:var(--pt);color:#000}
+[data-acc=gold] .empty .bx i{border-radius:8px}
+[data-alt=gold] .sf .btn:not([aria-disabled]){background:#f59e0b;color:#000}
 @media (prefers-reduced-motion:reduce){.rv,.rv.in,.view.enter,.sh,.ov,.fab,.newp button,.bar .ttl,.wbtn{transition:none;animation:none}.rv{opacity:1;transform:none}}
 </style></head><body>
 <div class="app" id="app">
@@ -110,15 +138,16 @@ body.static .rv{opacity:1;transform:none;transition:none}
 </div>
 <script>
 const q=new URLSearchParams(location.search);const H=document.documentElement;
-if(q.get('theme'))H.dataset.theme=q.get('theme');if(q.get('acc'))H.dataset.acc=q.get('acc');if(q.get('static'))document.body.classList.add('static');
+if(q.get('theme'))H.dataset.theme=q.get('theme');if(q.get('acc'))H.dataset.acc=q.get('acc');if(q.get('alt'))H.dataset.alt=q.get('alt');if(q.get('static'))document.body.classList.add('static');
 const I=(p,w=22)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const BACK=I('<path d="M15 18l-6-6 6-6"/>'),MORE=I('<circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/>'),XI=I('<path d="M6 6l12 12M18 6L6 18"/>'),SEND=I('<path d="M5 12l14-7-5 14-2-6z"/>'),PEN=I('<path d="M4 20l4-1 11-11-3-3L5 16z"/>',18),CH=I('<path d="M9 6l6 6-6 6"/>',16);
 const TABS=[['홈','<path d="M4 11l8-7 8 7v9H4z"/>'],['자산','<rect x="4" y="6" width="16" height="13" rx="3"/><path d="M4 10h16"/>'],['성과','<path d="M5 19V9M12 19V5M19 19v-8"/>'],['더보기','<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>']];
 $('tabs').innerHTML=TABS.map((t,i)=>`<div class="t${i==2?' on':''}">${I(t[1])}<span>${t[0]}</span></div>`).join('');
 function $(id){return document.getElementById(id)}
-const PAL=document.documentElement.dataset.acc=='palette';
+const ACC=document.documentElement.dataset.acc;const PAL=ACC=='palette'||ACC=='gold';
 const TC={'분야 구성':['#5b6fbf','#fff'],'지역·통화':['#2a9db5','#000'],'배당·현금 흐름':['#d6b72e','#000'],'금리':['#8860a8','#fff'],'환율':['#3a9e6e','#000'],'경기':['#c8854a','#000'],'산업 변화':['#7a6236','#fff'],'ETF·지수':['#4e5763','#fff']};
-const PERSONA={'다온':['#d6b72e','#000','다'],'하람':['#8860a8','#fff','하'],'가온':['#2a9db5','#000','가']};
+if(ACC=='gold'){TC['분야 구성']=['#f59e0b','#000'];TC['배당·현금 흐름']=['#5b6fbf','#fff']}
+const PERSONA={'다온':[ACC=='gold'?'#5b6fbf':'#d6b72e',ACC=='gold'?'#fff':'#000','다'],'하람':['#8860a8','#fff','하'],'가온':['#2a9db5','#000','가']};
 const tcs=t=>PAL&&TC[t]?`--tc:${TC[t][0]};--tcx:${TC[t][1]}`:'';
 const pmk=n=>PAL&&PERSONA[n]?`<i class="pm" style="background:${PERSONA[n][0]};color:${PERSONA[n][1]}">${PERSONA[n][2]}</i>`:'';
 const DH='투자 권유가 아닌 개인 의견이에요',DA='투자 권유가 아닌 AI의 논점 정리예요';
