@@ -64,6 +64,7 @@ export function parseAttach(raw: unknown): Attach {
 /** AI 글 투영 — ETF는 성격명(운용사명 0), 항목은 이름 가나다순(큰 비중 = 추천 오독 방지) */
 export function projectAiAttach(a: Attach | undefined): FeedAttach | undefined {
   const p = projectAttach(a);
+  if (p?.kind === "sector") return { ...p, buckets: [...p.buckets].sort((x, y) => x.key.localeCompare(y.key, "ko")) };
   if (!p || p.kind !== "holdings") return p;
   return { ...p, items: p.items.map((i) => ({ ...i, name: ETF_ALIAS[i.ticker] ?? i.name })).sort((x, y) => x.name.localeCompare(y.name, "ko")) };
 }

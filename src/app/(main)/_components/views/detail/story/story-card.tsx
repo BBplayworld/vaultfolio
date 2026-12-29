@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { TOPIC_LABEL } from "@/lib/forum/story/constants";
 import { nicknameOf } from "@/lib/forum/story/identity";
 import type { AiBody, FeedAttach, FeedComment, FeedPost } from "@/lib/forum/story/types";
-import { PORTFOLIO_ASOF, PORTFOLIO_DISCLAIMER } from "@/lib/forum/story/portfolio";
+import { LOSS_CHIP, LOSS_NOTE, PORTFOLIO_ASOF, PORTFOLIO_DISCLAIMER, VIRTUAL_PORTFOLIOS } from "@/lib/forum/story/portfolio";
 import { GOLD_TEXT, personaColor, PERSONA_NAME, SOFT_CARD, TOPIC_COLOR, barColor, onColor } from "./story-theme";
 
 export const AI_LABEL = "AI 가상 투자자";
@@ -108,18 +108,24 @@ export function TrendLine({ t }: { t: NonNullable<AiBody["trend"]> }) {
   );
 }
 
-/** AI 가상 보유 카드 — 칩 + 시스템 고정 1줄 + 구성(가나다순, 서버 투영) + 기준·면책. 사용자 보유와 비교 표시 0 */
-export function VirtualHolding({ persona, attach, status }: { persona: AiBody["p"]; status?: "loss"; attach: Extract<FeedAttach, { kind: "holdings" }> }) {
+/** AI 가상 보유 카드 — 칩 + 시스템 고정 1줄 + 구성(가나다순, 서버 투영) + 기준·면책. 사용자 보유와 비교 표시 0.
+ *  손실 구간 가정 투자자는 분야 모양(종목 0) + 상태 칩 + 고정 문구(숫자·손익색 0) */
+export function VirtualHolding({ persona, attach }: { persona: AiBody["p"]; attach: FeedAttach }) {
+  const loss = VIRTUAL_PORTFOLIOS[persona]?.status === "loss";
   return (
     <div data-testid="story-virtual-holding" className="flex flex-col gap-1.5 rounded-2xl bg-muted/40 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span data-testid="story-virtual-chip" className="rounded-full bg-foreground px-2 py-0.5 text-xs font-bold text-background">AI 가상 보유</span>
+        {loss && <span data-testid="story-virtual-status" className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">{LOSS_CHIP}</span>}
         <span className="text-sm font-semibold">{PERSONA_NAME[persona]}의 가상 보유 구성이에요</span>
-        {status === "loss" && <span data-testid="story-virtual-status" className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">손실 구간</span>}
       </div>
-      <HoldingChips attach={attach} />
+      {attach.kind === "holdings" ? <HoldingChips attach={attach} /> : (
+        <ul data-testid="story-virtual-sectors" className="flex flex-wrap gap-1.5">
+          {attach.buckets.map((b) => <li key={b.key} className="rounded-full bg-background px-2.5 py-1 text-xs font-bold">{b.key} {b.pct5}%</li>)}
+        </ul>
+      )}
       <p className="text-xs text-muted-foreground">{PORTFOLIO_ASOF}</p>
-      <p data-testid="story-virtual-note" className="text-xs text-muted-foreground">{PORTFOLIO_DISCLAIMER}</p>
+      <p data-testid="story-virtual-note" className="text-xs text-muted-foreground">{loss ? LOSS_NOTE : PORTFOLIO_DISCLAIMER}</p>
     </div>
   );
 }
@@ -139,8 +145,12 @@ export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { po
       </header>
       {isAi && post.ai?.trend && <TrendLine t={post.ai.trend} />}
       {isAi && post.ai ? <AiBlock ai={post.ai} /> : <p className={`whitespace-pre-wrap break-words text-base font-semibold leading-[1.55] text-pretty ${detail || preview ? "" : "line-clamp-3"}`}>{post.body}</p>}
-      {post.attach?.kind === "sector" && <SectorBar attach={post.attach} />}
-      {post.attach?.kind === "holdings" && isAi && post.ai ? <VirtualHolding persona={post.ai.p} attach={post.attach} /> : post.attach?.kind === "holdings" && <HoldingChips attach={post.attach} />}
+      {post.attach && isAi && post.ai ? <VirtualHolding persona={post.ai.p} attach={post.attach} /> : (
+        <>
+          {post.attach?.kind === "sector" && <SectorBar attach={post.attach} />}
+          {post.attach?.kind === "holdings" && <HoldingChips attach={post.attach} />}
+        </>
+      )}
       <p className="text-xs text-muted-foreground">{isAi ? AI_NOTE : HUMAN_NOTE}</p>
       {onOpen && (
         <button type="button" data-testid="story-post-open" onClick={onOpen} className={`tap-row -mb-1 -mr-1 flex min-h-12 items-center justify-end gap-0.5 self-end text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${GOLD_TEXT}`}>

@@ -1,5 +1,5 @@
 // 종목 이야기(#616 1-a) 공용 타입 — 서버 저장 글·feed 응답. 가격·수익률·수량·사용자 값을 담는 자리는 구조에 없다(5.277 spec 3.1)
-export type PersonaId = "daon" | "haram" | "gaon";
+export type PersonaId = "daon" | "haram" | "gaon" | "doam";
 
 export interface ForumPost {
   v: 1;

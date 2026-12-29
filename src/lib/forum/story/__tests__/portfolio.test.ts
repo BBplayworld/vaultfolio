@@ -6,7 +6,7 @@ import { isSupportedTicker, parseAttach, tickerName } from "../attach";
 import { ETF_ALIAS, LEVERAGE_RE, PORTFOLIO_PER_ITEM_PCT, PORTFOLIO_SIZE, VIRTUAL_PORTFOLIOS } from "../portfolio";
 
 describe("VIRTUAL_PORTFOLIOS", () => {
-  for (const [persona, p] of Object.entries(VIRTUAL_PORTFOLIOS)) {
+  for (const [persona, p] of Object.entries(VIRTUAL_PORTFOLIOS).filter(([, v]) => !v.sectors)) {
     it(`${persona}: 5종목·각 20%·중복 0·master 존재·레버리지 0`, () => {
       expect(p.items).toHaveLength(PORTFOLIO_SIZE);
       expect(PORTFOLIO_SIZE * PORTFOLIO_PER_ITEM_PCT).toBe(100);

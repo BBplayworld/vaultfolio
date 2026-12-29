@@ -2,14 +2,14 @@
 // 출력 검사 = 1-a ①~⑪(validateDraft) + 종목명 0 + 조정 동사 0 + 집계 0 + 작성자 지칭 0 + 입력과 12자 이상 연속 일치 0 + validateHumanText.
 import { sha256Hex } from "@/lib/cloud-sync/crypto";
 import { isKrBusinessDay } from "@/lib/finance/kr-holidays";
-import { MAX_LLM_CALLS_PER_DAY, MAX_POSTS_PER_DAY, MIN_TIME_BUDGET_MS, PERSONA_ORDER, PERSONA_SECTORS, PERSONA_TOPICS, ANGLES, pickIndexes } from "../constants";
+import { MAX_LLM_CALLS_PER_DAY, MAX_POSTS_PER_DAY, MIN_TIME_BUDGET_MS, PERSONA_ORDER, PERSONA_SECTORS, PERSONA_TOPICS, ANGLES, pickIndexes, restingPersona } from "../constants";
 import type { PersonaId } from "../types";
 import { stripText } from "../text-guard";
 import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
 import { AI_OVERLAP_CHARS, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
 import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, personaForTopic, type AiKind } from "./ai-prompt";
 import { PORTFOLIO_PER_ITEM_PCT, VIRTUAL_PORTFOLIOS } from "./portfolio";
-import { TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
+import { TREND_AVOID_DOAM, TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
 import type { Drafter } from "./llm";
 import { isHidden, type OpsSets } from "./moderation";
 import { mutateSnapshot, readSnapshot, type StoryStorage } from "./store";
@@ -101,14 +101,14 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
   return null;
 }
 /** 동향 1줄 — 공식 기관 제목 1건 → LLM 요약 → 검사(과거형 사실 1문장·숫자/URL/전망 0·원문 12자 일치 0). 최대 2회, 실패는 null(줄 생략) */
-async function makeTrend(deps: AiDeps, pick: TrendPick, budget: { calls: number }) {
+async function makeTrend(deps: AiDeps, pick: TrendPick, budget: { calls: number }, persona: PersonaId) {
   for (let attempt = 0; attempt < 2; attempt++) {
     if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null;
     if (!(await deps.reserve())) return null;
     budget.calls += 1;
     try {
       const out = (await deps.draft("trend", buildTrendInput(TREND_SOURCES[pick.inst].name, pick.item.title))) as { text?: unknown } | null;
-      const r = checkTrendText(out?.text, pick.item.title);
+      const r = checkTrendText(out?.text, pick.item.title, persona === "doam" ? TREND_AVOID_DOAM : undefined);
       if (r.ok) return toTrend(r.text, pick);
     } catch { /* 폐기 */ }
   }
@@ -184,7 +184,9 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget 
   const no = businessDayNo(today);
   const idx = pickIndexes(no);
   const made: SPost[] = [];
+  const rest = restingPersona(new Date(`${today}T00:00:00Z`).getUTCDay()); // 4명 중 요일별 1명이 쉰다(하루 3글)
   for (const persona of PERSONA_ORDER) {
+    if (persona === rest) continue;
     if (made.length >= MAX_POSTS_PER_DAY) break;
     if (deadlineAt - deps.now() < MIN_TIME_BUDGET_MS) break;
     const sectors = PERSONA_SECTORS[persona];
@@ -198,11 +200,14 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget 
     if (deps.trend) { // 동향은 가상 투자자 글에만 — 실패해도 글은 동향 줄 없이 게시
       try {
         const pick = await deps.trend(persona, deps.now());
-        const tr = pick ? await makeTrend(deps, pick, budget) : null;
+        const tr = pick ? await makeTrend(deps, pick, budget, persona) : null;
         if (tr) ai.trend = tr;
       } catch { /* 동향 생략 */ }
     }
-    const attach = { kind: "holdings" as const, items: VIRTUAL_PORTFOLIOS[persona].items.map((i) => ({ ticker: i.ticker, pct5: PORTFOLIO_PER_ITEM_PCT })), otherPct5: 0 };
+    const vp = VIRTUAL_PORTFOLIOS[persona];
+    const attach = vp.sectors
+      ? { kind: "sector" as const, buckets: vp.sectors.map((key) => ({ key, pct5: PORTFOLIO_PER_ITEM_PCT })), otherPct5: 0 } // 분야 모양(종목 0) — 서버가 만든 글이라 사용자 3분야 제한과 무관
+      : { kind: "holdings" as const, items: vp.items.map((i) => ({ ticker: i.ticker, pct5: PORTFOLIO_PER_ITEM_PCT })), otherPct5: 0 };
     const id = (await sha256Hex(`ai-post|${today}|${persona}`)).slice(0, 32);
     made.push({ id, h: "ai", topic, ai, sector, attach, at: now + made.length, st: "shown" });
   }

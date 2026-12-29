@@ -68,7 +68,7 @@ describe("동향 text 검사", () => {
 });
 
 describe("가상 투자자 글: 가상 구성 attach + 동향 줄", () => {
-  const T0 = Date.parse("2026-12-29T07:00:00Z");
+  const T0 = Date.parse("2026-12-24T07:00:00Z");
   const GOOD = { issue: "여러 회사를 묶은 상품에서 분배금을 어떻게 볼지가 쟁점이에요", pros: ["여러 회사의 배당이 모여 들어온다는 점을 안정감으로 보는 쪽이 있어요", "개별 회사 소식에 덜 흔들린다는 점을 중요하게 보는 쪽이 있어요"], cons: ["회사마다 사정이 달라 분배금이 해마다 들쭉날쭉하다고 보는 쪽이 있어요", "운용 보수가 분배금을 조금씩 줄인다는 점을 짚는 쪽이 있어요"], question: "묶음 상품의 분배금은 회사 배당과 어떻게 다르게 보시나요?" };
   const ops = { hidden: new Set<string>(), restored: new Set<string>() };
   const base = (st: ReturnType<typeof memStorage>, draft: (k: string, i: object) => Promise<unknown>, trend = true) => ({
@@ -108,6 +108,6 @@ describe("가상 투자자 글: 가상 구성 attach + 동향 줄", () => {
   });
   it("가상 구성과 동향 입력에 사용자 데이터 0(구성 상수·기관 제목뿐)", () => {
     expect(PORTFOLIO_DISCLAIMER).toContain("추천이 아니에요");
-    expect(Object.keys(VIRTUAL_PORTFOLIOS).sort()).toEqual(["daon", "gaon", "haram"]);
+    expect(Object.keys(VIRTUAL_PORTFOLIOS).sort()).toEqual(["daon", "doam", "gaon", "haram"]);
   });
 });

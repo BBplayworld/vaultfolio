@@ -5,11 +5,15 @@
 import type { PersonaId } from "../types";
 
 export interface VirtualHolding { ticker: string; /** ETF만: AI 카드에 보이는 상품 성격명 */ label?: string }
-export interface VirtualPortfolio { items: readonly VirtualHolding[]; /** 상태 칩 슬롯(예: 손실 구간) — 숫자 0, 값은 기획 확정 시 채운다 */ status?: "loss"; /** 관점·구성 철학 1줄(프로필용) */ note: string }
+export interface VirtualPortfolio { items: readonly VirtualHolding[]; /** 분야 모양 카드(종목 0) — 있으면 items는 비어 있다. 분야 이름은 X-ray 분류 이름 */ sectors?: readonly string[]; /** 상태 칩 슬롯(예: 손실 구간) — 숫자 0, 값은 기획 확정 시 채운다 */ status?: "loss"; /** 관점·구성 철학 1줄(프로필용) */ note: string }
 
 /** 기준 문구(카드 아래 1줄) */
 export const PORTFOLIO_ASOF = "기준: 2026년 4분기 공개 통계";
 export const PORTFOLIO_DISCLAIMER = "공개 통계로 만든 가상 구성이에요 · 실제 투자나 추천이 아니에요";
+/** 손실 구간 가정 투자자(도담) 전용 고정 문구 — 시점 때문에 손실 구간이라고 가정한 것이며 분야·종목 평가가 아니다(숫자·손익색 0) */
+export const LOSS_NOTE = "산 시점 때문에 손실 구간이라고 가정했어요 · 분야나 종목 평가가 아니에요";
+export const LOSS_CHIP = "손실 구간 가정";
+export const PROFILE_LINES: Record<PersonaId, string> = { daon: "오래 이어 가는 구성을 보는 투자자예요", haram: "실적과 사업 구조를 보는 투자자예요", gaon: "지수와 업종 주기를 보는 투자자예요", doam: "산 뒤 손실 구간에 있다고 가정한 투자자예요" };
 export const PORTFOLIO_PER_ITEM_PCT = 20;
 export const PORTFOLIO_SIZE = 5;
 
@@ -44,6 +48,13 @@ export const VIRTUAL_PORTFOLIOS: Record<PersonaId, VirtualPortfolio> = {
       { ticker: "012450" }, // 한화에어로스페이스
       { ticker: "035420" }, // NAVER
     ],
+  },
+  doam: {
+    note: "손실 구간·기준 점검형",
+    status: "loss",
+    items: [],
+    // 개인 보유·순매수 상위 분야(다른 투자자와 겹쳐도 됨, 최근 내린 분야로 고르지 않음). 종목 0
+    sectors: ["AI 및 반도체", "AI 및 소프트웨어", "ETF/펀드", "방산 및 우주항공", "자율주행 및 모빌리티"],
   },
 };
 

@@ -15,7 +15,7 @@ export const TREND_SOURCES: Record<TrendInst, TrendSource> = {
   fsc: { inst: "fsc", name: "금융위원회", url: null, host: "www.fsc.go.kr" },
 };
 /** 페르소나별 기관 우선순위 — 첫 번째로 유효한 최근 발표 1건을 쓴다 */
-export const TREND_PREF: Record<PersonaId, readonly TrendInst[]> = { daon: ["fsc", "bok", "fed"], haram: ["bok", "fsc", "fed"], gaon: ["fed", "bok", "fsc"] };
+export const TREND_PREF: Record<PersonaId, readonly TrendInst[]> = { daon: ["fsc", "bok", "fed"], haram: ["bok", "fsc", "fed"], gaon: ["fed", "bok", "fsc"], doam: ["fsc", "bok", "fed"] };
 
 export const TREND_MAX_AGE_DAYS = 14;
 export const TREND_MAX_CHARS = 60;
@@ -90,7 +90,9 @@ export const defaultTrendFetcher = (persona: PersonaId, now: number): Promise<Tr
 const PAST_END = /(?:았|었|였|했|렸|혔|겼|냈)어요\.?$/;
 const FORECAST = /전망|예상|예정|기대|것으로|할\s*것|될\s*것|보인다|전해|우려|가능성|예측/;
 /** 동향 text 검사 — 과거형 사실 1문장 ≤60자, 숫자·URL·전망·권유 0, 원문 제목과 12자 연속 일치 0 */
-export function checkTrendText(text: unknown, sourceTitle: string): { ok: true; text: string } | { ok: false; code: string } {
+/** 도담 동향은 분야·종목·시장 이야기를 붙이지 않는다(제도·일정 사실만) */
+export const TREND_AVOID_DOAM = /반도체|소프트웨어|ETF|펀드|방산|우주|자율주행|모빌리티|증시|주식|주가|코스피|나스닥/;
+export function checkTrendText(text: unknown, sourceTitle: string, avoid?: RegExp): { ok: true; text: string } | { ok: false; code: string } {
   if (typeof text !== "string") return { ok: false, code: "schema" };
   const t = text.normalize("NFC").trim();
   if (!t || [...t].length > TREND_MAX_CHARS) return { ok: false, code: "length" };
@@ -100,6 +102,7 @@ export function checkTrendText(text: unknown, sourceTitle: string): { ok: true; 
   if (/[.!?]\s*\S/.test(t.replace(/[.!?]$/, ""))) return { ok: false, code: "multi" };
   if (!PAST_END.test(t)) return { ok: false, code: "tense" };
   if (FORECAST.test(n)) return { ok: false, code: "forecast" };
+  if (avoid?.test(t)) return { ok: false, code: "scope" };
   const hay = stripText(sourceTitle), o = stripText(t);
   for (let i = 0; i + AI_OVERLAP_CHARS <= o.length; i++) if (hay.includes(o.slice(i, i + AI_OVERLAP_CHARS))) return { ok: false, code: "overlap" };
   return { ok: true, text: t.replace(/\.$/, "") };

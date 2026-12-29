@@ -5,7 +5,7 @@ import krEtfs from "@/lib/data/kr-etf-master.json";
 import type { PersonaId } from "./types";
 
 export type RejectCode =
-  | "schema" | "num" | "dict" | "predict" | "timetrade" | "screen" | "contact" | "name" | "action" | "emoji" | "balance" | "daon" | "persona" | "self" | "event" | "style" | "time" | "quota" | "llm";
+  | "schema" | "num" | "dict" | "predict" | "timetrade" | "screen" | "contact" | "name" | "action" | "emoji" | "balance" | "daon" | "doam" | "persona" | "self" | "event" | "style" | "time" | "quota" | "llm";
 
 export interface ForumDraft { issue: string; pros: string[]; cons: string[]; question: string }
 export type ValidateResult = { ok: true } | { ok: false; code: RejectCode; hit?: string };
@@ -89,6 +89,8 @@ const ACT_SENTENCE = new RegExp([
 const ACTION_Q = /사시겠|파시겠|들고\s*가시겠|지금\s*들어가|계속\s*(들고|가져|가)|정리하|비중|갈아타|줄이|늘리|(?<!부)담(?!당|보|론|합|화)|덜어/;
 
 // ⑪ 다온 전용 시점 낱말(구 단위, challenge 9절 5)
+/** 도담(손실 구간 가정) 전용 금지 낱말(대표 확정 12-29) — 회복·반등 전망, 공포·부추김. 공용이 아니라 도담 글에만 적용해 다른 글 과차단을 막는다 */
+export const DOAM_BAN = /본전|회복|반등|바닥|탈출|버티|만회|복구|더\s*사|추가로|기다리면|물렸|존버|폭락|패닉|공포|지금이라도|손실\s*확정|털고/;
 const DAON_TIME = /기준일|받으려면|놓치|배당락|권리락|락일|(기준일|배당락|락일|지급일|분배일|배당|분배)\s*전에/;
 
 // 페르소나 고유 금지
@@ -192,6 +194,7 @@ export function validateDraft(draft: unknown, input: ValidateInput): ValidateRes
     if (n) return { ok: false, code: "name", hit: n };
     if (SELF.test(norm)) return { ok: false, code: "self" };
     if (input.persona === "daon" && (DAON_TIME.test(norm) || DAON_TIME.test(stripped))) return { ok: false, code: "daon" };
+    if (input.persona === "doam" && (DOAM_BAN.test(norm) || DOAM_BAN.test(stripped))) return { ok: false, code: "doam" };
     if (input.persona === "haram" && HARAM_BAN.test(stripped)) return { ok: false, code: "persona" };
     if (input.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
   }

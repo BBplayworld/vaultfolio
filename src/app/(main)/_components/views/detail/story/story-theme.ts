@@ -10,9 +10,9 @@ export const STORY_GOLD = "#f59e0b";
 export const TOPIC_COLOR: Record<Topic, string> = {
   sector: STORY_GOLD, region: P(5), dividend: P(0), rate: P(6), fx: P(4), cycle: P(2), industry: P(8), etf: P(11),
 };
-export const PERSONA_COLOR: Record<PersonaId, string> = { daon: P(0), haram: P(6), gaon: P(5) };
+export const PERSONA_COLOR: Record<PersonaId, string> = { daon: P(0), haram: P(6), gaon: P(5), doam: P(11) };
 export const personaColor = (p: PersonaId): string => PERSONA_COLOR[p] ?? SHARE_ETC_COLOR; // 새 페르소나는 색 배정 전까지 중립 회색
-export const PERSONA_NAME: Record<PersonaId, string> = { daon: "다온", haram: "하람", gaon: "가온" };
+export const PERSONA_NAME: Record<PersonaId, string> = { daon: "다온", haram: "하람", gaon: "가온", doam: "도담" };
 /** 구성 막대 칸 색 — 1위 gold, 2위 빨강[1], 그 외 중립 회색(막대 칸 위 글자는 검정) */
 export const barColor = (rank: number): string => (rank === 0 ? STORY_GOLD : rank === 1 ? P(1) : SHARE_ETC_COLOR);
 export const onColor = (hex: string): string => pickDonutLabelColor(hex);
