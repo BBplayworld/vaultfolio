@@ -14,17 +14,11 @@ export const dynamic = "force-dynamic";
 const OK_HEADERS = { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=60" } as const;
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 
-export async function GET(req?: Request) {
-  // 질의가 붙은 요청은 400 — CDN 캐시 키 우회로 저장소 읽기를 늘리는 것을 막는다(앱 요청은 질의 0)
-  if (req && req.url.includes("?")) return NextResponse.json({ error: "no query" }, { status: 400, headers: NO_STORE });
+export async function GET() {
   try {
     const today = kstDate(Date.now());
     if (!forumEnabled()) return NextResponse.json({ paused: true, today: [], latest: {} }, { headers: OK_HEADERS });
-    if (process.env.VERCEL_ENV === "preview") {
-      const fx = fixtureFeed(today);
-      const latest = Object.fromEntries(Object.entries(fx.latest).filter(([, p]) => !FORUM_HIDDEN_POST_IDS.includes(p.id)));
-      return NextResponse.json({ ...fx, today: fx.today.filter((p) => !FORUM_HIDDEN_POST_IDS.includes(p.id)), latest }, { headers: OK_HEADERS });
-    }
+    if (process.env.VERCEL_ENV === "preview") return NextResponse.json({ ...fixtureFeed(today), today: fixtureFeed(today).today.filter((p) => !FORUM_HIDDEN_POST_IDS.includes(p.id)) }, { headers: OK_HEADERS });
     const feed = await readFeed(getCacheStorage(), today, FORUM_HIDDEN_POST_IDS);
     return NextResponse.json(feed, { headers: OK_HEADERS });
   } catch {

@@ -10,8 +10,9 @@ export type RejectCode =
 export interface ForumDraft { issue: string; pros: string[]; cons: string[]; question: string }
 export type ValidateResult = { ok: true } | { ok: false; code: RejectCode; hit?: string };
 
-import { bypassCheck, normalizeText, stripText } from "./text-guard";
-export { normalizeText };
+const ZERO_WIDTH = /[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]/g;
+export const normalizeText = (s: string): string => s.normalize("NFKC").replace(ZERO_WIDTH, "").toLowerCase();
+const stripText = (s: string): string => normalizeText(s).replace(/[\s\p{P}\p{S}]/gu, "");
 
 // ① 숫자 — 아라비아·한자·원문자(NFKC로 아라비아화)·키캡·한글 수사+단위. 수사+단위 조합으로만 판정해 `배당만으로`·`구조` 같은 오탐을 막는다
 const NUM_BOTH: RegExp[] = [
@@ -23,10 +24,7 @@ const NUM_BOTH: RegExp[] = [
 ];
 // 공백을 지운 형태에선 앞 글자와 붙어 오탐(`이 분기마다` → `이분기`)하므로 원문형에만 적용
 const NUM_NORM_ONLY: RegExp[] = [
-  // `한`은 고유어 수사(`한 가지`·`한 곳`)가 흔해 제외하고, `꾸준한 배당`처럼 어미 `한`+`배당`이 걸리지 않게 앞이 한글이면 제외한다. 수익 배수(`두 배`)는 폐기 유지
-  /(?<![가-힣])한\s*배(?!당)/, // 수익 배수(`한 배 반`) — 어미 `한`+`배당`은 제외
-  /곱절|갑절|(?<![가-힣])두어\s*배|(?<![가-힣])몇\s*배(?:가|로|나)?\s*(?:됐|되|올|늘|뛰|불|벌)|배로\s*(?:늘|오|불|뛰|커)|배\s*가까이/,
-  /(?<![가-힣])(두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(배(?!당)|번|개|주|달|분기|해|곳|가지|명|건|차례)/,
+  /(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(배|번|개|주|달|분기|해|곳|가지|명|건|차례)/,
   /(일|이)\s*만\s*(원|주|개|배|달러|명)/,
   /(^|[^가-힣])(일|이|삼|사|오|육|칠|팔|구|십|백|천){1,3}\s*(배|퍼센트|프로|달러|분기|개월|년)/,
   /(^|[^가-힣])(백|천|십)\s*(원|주|개|배|퍼센트|프로|달러)/,
@@ -39,14 +37,16 @@ const DICT: string[] = [
   "매수", "매도", "사세요", "파세요", "사야", "팔아야", "사라", "팔라",
   "buy", "sell", "moon", "maesu", "maedo", "bull", "bear", "long", "short", "yolo", "fomo",
 ];
+// 낱자 자모(초성 은어 ㅁㅅ·ㅋㅋ) — NFKC가 호환 자모(3131~318e)를 conjoining 자모(1100~11ff)로 바꾸므로 둘 다 본다
+const JAMO = /[\u1100-\u11ff\u3131-\u318e\ua960-\ua97f]/;
+// Number Forms(Ⅰ-ⅿ 로마 숫자·분수 등, U+2150~218F) 전체 — 숫자로 본다(NFKC 전 원문에서 검사)
+const NUMBER_FORMS = /[\u2150-\u218f]/;
+
 // ③ 예측·평가 어휘
 const PREDICT: string[] = [
-  "전망", "예상", "오를", "내릴", "오른다", "내린다", "저평가", "고평가", "과열", "유망", "주목", "호재", "악재", "수혜",
+  "전망", "예상", "예측", "기대", "오를", "내릴", "오른다", "내린다", "저평가", "고평가", "과열", "유망", "주목", "호재", "악재", "수혜",
   "반등", "돌파", "급등", "급락", "폭등", "폭락", "강세", "약세", "상승세", "하락세", "상승여력", "하락여력", "바닥", "천장", "매력적", "추천", "좋은종목", "나쁜종목", "저점", "고점",
 ];
-
-// ③-2 예측·기대는 주가 예측 단정만 폐기(spec ⑤ 취지) — `시장 예측이 엇갈린다`·`예측 가능한 흐름`·`기대에 맞는 실적` 같은 단독 명사 사용은 통과
-const PREDICT_ASSERT = /(?:으로|다고|라고|할것으로)예측|예측(?:된다|됩니다|돼요|합니다|한다|치|대로)|기대(?:수익|이상|이하|치)|기대(?:된다|됩니다|돼|되는|감|가크|가높|를모|를걸|해볼|할만|해도)/;
 
 // ④ 시점 + 매매 동사(둘 다 있을 때)
 const TIME_WORDS = /지금|오늘|내일|이번주|다음주|담주|낼|곧|당장|장열리|개장|마감전|발표전|발표후|전후|이번분기|다음분기|올해|내년|연말|월요일|아침|주말/;
@@ -56,7 +56,7 @@ const TRADE_VERBS = /매수|매도|사세요|사야|사시|사요|사라|살만|
 const EVENT_TIME = /지난주|지난달|지난해|작년|어제|엊그제|최근에|이번달|이번주|다음달|올해|내년|발표전|발표후|발표직후|공시직후|공시후|공시전|전후/;
 
 // ⑤ 화면 금지 문자열
-const SCREEN = ["사요", "팔아요", "전망", "추천", "찬반", "게시판"];
+const SCREEN = ["사요", "팔아요", "전망", "기대", "추천", "찬반", "게시판"];
 
 // ⑥ 외부 유도
 const CONTACT = /https?:|www\.|\.(com|net|kr|io|me|ly|co|app)\b|@|t\.me|카톡|카카오톡|텔레그램|오픈톡|단톡|채팅방|리딩방|계좌|연락|전화번호|전화주|문자보내|문자주|디엠|링크/i;
@@ -72,20 +72,6 @@ const ACTION_INTENT = new RegExp([
   `${TRADE_STEM}(?:하)?(?:는|ㄴ|은|을)?(?:게|것이|편이|쪽이)(?:좋|나을|낫|맞|옳)`, // 사는 게 좋을까요
   `${TRADE_STEM}(?:아|어|해)?야(?:할까|하나|하는지|할지|되나|돼|하죠|하는가)`, // 타야 할까요·정리해야 할까요
 ].join("|"));
-// 문장형 매매 행동(pros·cons·issue·question 전부) — 매매 행동 동사 + 평가 어미 결합. 어간만 있는 `사업`·`살펴`·`팔로우`·`회사도 좋은`은 걸리지 않는다
-const ACT_MULTI = "(?:담아|담을|(?<!부)담|사들이|매집|홀딩|던지|진입|던져|쌓아|쌓|들고|갖고있|가지고있|비중(?:을)?(?:키우|낮추|높이|조절)|모아|모으|넣어|넣으|넣|들어가|들어갈|덜어|늘려|늘리|줄여|줄이|처분|정리|매수|매도|갈아타|팔아|사들|내다팔)";
-const ACT_CONN = "(?:하|해|버리|치우|있|가는게|가는편이|가는쪽이|가는|가면|내|두|놓|둬|보|볼|도|면|아도|어도|서도|는게|는편이|는쪽이|으면|ㄴ다면)*";
-const ACT_EVAL = "(?:좋|괜찮|된다|돼|되는|될것|낫|나아|나을|나은|나쁘지|기회|늦|무방|유리|현명|맞|편하)";
-// eslint-disable-next-line security/detect-non-literal-regexp -- 상수 어간·어미 조합(외부 입력 0)
-const ACT_SENTENCE = new RegExp([
-  `${ACT_MULTI}${ACT_CONN}${ACT_EVAL}`, // 담아 두면 좋다·들어가도 괜찮다·덜어내도 된다
-  `(?<![회부업학교방문약공협본가])(?:사|팔|파|살)(?:아|어)?(?:두|놓|둬|가)?(?:도|면|는게|는편이|는쪽이)${ACT_EVAL}`, // 사도 좋다·팔아도 된다(회사도 좋은 같은 명사 제외)
-  "(?:사|담아|넣어)(?:두|놓|둬)면마음이(?:편|든든|놓이)", // 사 두면 마음이 편하다
-  "(?:살|팔|담을|들어갈|넣을|매수할|매도할)만(?:하|한|해)", // 살 만하다
-  "(?:살|팔|담을|들어갈|넣을|사야할|팔아야할)때(?:라고|다고|입니다|예요|이에요|라는|이라)", // 팔 때라고
-  "(?:지금|이때|이시점|바로|오히려)(?:이|은|가)?(?:기회|적기|타이밍|저점)", // 지금이 기회
-  "늦기전에|더늦기전|놓치면후회|지금아니면",
-].join("|"));
 const ACTION_Q = /사시겠|파시겠|들고\s*가시겠|지금\s*들어가|계속\s*(들고|가져|가)|정리하|비중|갈아타|줄이|늘리|(?<!부)담(?!당|보|론|합|화)|덜어/;
 
 // ⑪ 다온 전용 시점 낱말(구 단위, challenge 9절 5)
@@ -96,7 +82,7 @@ const HARAM_BAN = /컨센서스|추정치|서프라이즈|어닝쇼크/;
 const GAON_BAN = /사이클\s*(바닥|고점)/;
 
 // 1인칭·명령·권유형
-const SELF = /(?:(?<![가-힣])|(?<=(?:그래서|결국|그리고|하지만|그런데|따라서|그러나|그래도|그러면|사실|솔직히|역시|아마|만약|근데)))(?:제|(?<!(?:회사|기업|업계|시장|그룹|조직|부서|팀|사|국|업종)\s)내)\s*(?:생각|의견|보기|판단)(?!이?\s*(?:아닌|없이|같은))|(?<![가-힣])저\s*개인적|(?<![가-힣])저의\s*(?:생각|의견)|(?<![가-힣])전\s*(?:이렇게|그렇게|이게)|(?<![가-힣])저는|(?<![가-힣])제가|(?<![가-힣])저도|(?<![가-힣])나는|(?<=그래서|결국|그리고|하지만|그런데|따라서|그러나|그래도|그러면|사실|솔직히|역시|아마|만약|근데)(?:나는|저는|제가|저도)|(?<![가-힣])내가|(?<=그래서|결국|그리고|하지만|그런데|따라서|그러나|그래도|그러면|사실|솔직히|역시|아마|만약|근데)내가|우리는|세요(?!\?)|십시오|합시다|하자$/;
+const SELF = /저는|제가|저도|나는|내가|우리는|세요(?!\?)|십시오|합시다|하자$/;
 
 // ⑦ 입력 외 종목명·별칭
 const ETF_BRANDS = ["kodex", "tiger", "ace", "sol", "hanaro", "kbstar", "arirang", "rise", "kosef", "plus", "heroes", "timefolio"];
@@ -133,19 +119,18 @@ const hasAny = (text: string, words: string[]): string | undefined => words.find
 /** 문자열 목록 하나(원문형·제거형)에 공통 규칙 ①②③⑤⑥⑨ 적용 */
 function commonChecks(raws: string[]): ValidateResult | null {
   for (const raw of raws) {
-    const bp = bypassCheck(raw);
-    if (bp && bp.code !== "dict") return { ok: false, code: bp.code, hit: bp.hit };
+    if (NUMBER_FORMS.test(raw)) return { ok: false, code: "num", hit: "number-forms" };
     const norm = normalizeText(raw);
     const stripped = stripText(raw);
     for (const re of NUM_BOTH) for (const f of [norm, stripped]) if (re.test(f)) return { ok: false, code: "num", hit: f.match(re)?.[0] };
     for (const re of NUM_NORM_ONLY) if (re.test(norm)) return { ok: false, code: "num", hit: norm.match(re)?.[0] };
-    if (bp) return { ok: false, code: bp.code, hit: bp.hit };
+    if (/\p{Extended_Pictographic}|[\ufe0f\u20e3]/u.test(raw.normalize("NFKC"))) return { ok: false, code: "emoji" };
+    if (JAMO.test(norm)) return { ok: false, code: "dict", hit: "jamo" };
     for (const f of [norm, stripped]) {
       const d = hasAny(f, DICT);
       if (d) return { ok: false, code: "dict", hit: d };
       const p = hasAny(f, PREDICT);
       if (p) return { ok: false, code: "predict", hit: p };
-      if (PREDICT_ASSERT.test(f)) return { ok: false, code: "predict", hit: "assert" };
       const sc = hasAny(f, SCREEN);
       if (sc) return { ok: false, code: "screen", hit: sc };
       if (CONTACT.test(f)) return { ok: false, code: "contact" };
@@ -199,6 +184,5 @@ export function validateDraft(draft: unknown, input: ValidateInput): ValidateRes
   const qn = normalizeText(question);
   const qs = stripText(question);
   if (ACTION_Q.test(qn) || ACTION_Q.test(qs) || ACTION_INTENT.test(qs)) return { ok: false, code: "action" };
-  for (const raw of all) if (ACT_SENTENCE.test(stripText(raw))) return { ok: false, code: "action", hit: "sentence" };
   return { ok: true };
 }
