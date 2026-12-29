@@ -12,7 +12,8 @@ export interface TrendSource { inst: TrendInst; name: string; url: string | null
 export const TREND_SOURCES: Record<TrendInst, TrendSource> = {
   fed: { inst: "fed", name: "미국 연준", url: "https://www.federalreserve.gov/feeds/press_all.xml", host: "www.federalreserve.gov" },
   bok: { inst: "bok", name: "한국은행", url: "https://www.bok.or.kr/portal/bbs/P0000559/news.rss?menuNo=200690", host: "www.bok.or.kr" }, // 주소 미검증(샌드박스에서 호스트 차단)
-  fsc: { inst: "fsc", name: "금융위원회", url: null, host: "www.fsc.go.kr" },
+  // 금융위 RSS 안내(https://www.fsc.go.kr/ut060101) 원문에는 http 주소로 게재 — redirect:"error"라 https로 호출. XML 형식은 미확인(표준 RSS item/title 가정, 실패 시 줄 생략)
+  fsc: { inst: "fsc", name: "금융위원회", url: "https://www.fsc.go.kr/about/fsc_bbs_rss/?fid=0111", host: "www.fsc.go.kr" },
 };
 /** 페르소나별 기관 우선순위 — 첫 번째로 유효한 최근 발표 1건을 쓴다 */
 export const TREND_PREF: Record<PersonaId, readonly TrendInst[]> = { daon: ["fsc", "bok", "fed"], haram: ["bok", "fsc", "fed"], gaon: ["fed", "bok", "fsc"], doam: ["fsc", "bok", "fed"] };

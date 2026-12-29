@@ -40,7 +40,7 @@ describe("수집 가드", () => {
   const ok = (xml: string): FetchFn => async () => ({ ok: true, text: async () => xml });
   it("허용 호스트·https만, url 미확정(금융위)·HTTP 오류·예외는 null", async () => {
     expect((await fetchInst("fed", ok(FED), NOW))?.item.date).toBe("2026-12-22");
-    expect(await fetchInst("fsc", ok(FSC_ATOM), NOW)).toBeNull(); // 주소 미확정
+    expect((await fetchInst("fsc", ok(FSC_ATOM), NOW))?.item.title).toBe("배당 절차 개선 방안 발표"); // 주소 확정(안내 원문 fid=0111)
     expect(await fetchInst("fed", async () => ({ ok: false, text: async () => "" }), NOW)).toBeNull();
     expect(await fetchInst("fed", async () => { throw new Error("net"); }, NOW)).toBeNull();
     for (const s of Object.values(TREND_SOURCES)) if (s.url) { expect(new URL(s.url).protocol).toBe("https:"); expect(new URL(s.url).hostname).toBe(s.host); }
@@ -61,9 +61,9 @@ describe("원천별 수집 결과 건수(본문 0)", () => {
     await fetchInst("fed", async () => ({ ok: true, text: async () => "<rss/>" }), NOW, stats);
     await fetchInst("fed", async () => ({ ok: false, text: async () => "" }), NOW, stats);
     await fetchInst("fed", async () => { throw new Error("x"); }, NOW, stats);
-    await fetchInst("fsc", async () => ({ ok: true, text: async () => "" }), NOW, stats);
+    await fetchInst("fsc", async () => ({ ok: false, text: async () => "" }), NOW, stats);
     expect(stats.fed).toEqual({ ok: 1, empty: 1, fail: 2, skip: 0 });
-    expect(stats.fsc.skip).toBe(1);
+    expect(stats.fsc.fail).toBe(1);
     expect(JSON.stringify(stats)).not.toMatch(/Federal|title/);
   });
 });
