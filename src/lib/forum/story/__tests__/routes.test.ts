@@ -155,3 +155,43 @@ describe("story-feed", () => {
     expect(await ok.json()).toEqual({ paused: false, writeOn: true, priority: false, posts: [] });
   });
 });
+
+describe("preview 전용 수동 실행(story-run)", () => {
+  const GOOD = { issue: "여러 회사를 묶은 상품에서 분배금을 어떻게 볼지가 쟁점이에요", pros: ["여러 회사의 배당이 모여 들어온다는 점을 안정감으로 보는 쪽이 있어요", "개별 회사 소식에 덜 흔들린다는 점을 중요하게 보는 쪽이 있어요"], cons: ["회사마다 사정이 달라 분배금이 해마다 들쭉날쭉하다고 보는 쪽이 있어요", "운용 보수가 분배금을 조금씩 줄인다는 점을 짚는 쪽이 있어요"], question: "묶음 상품의 분배금은 회사 배당과 어떻게 다르게 보시나요?" };
+  async function loadRun(env: string, draft: unknown) {
+    vi.resetModules();
+    vi.stubEnv("VERCEL_ENV", env);
+    vi.doMock("@/config/forum-ops", () => ({ FORUM_AUDIENCE: "public", FORUM_AUDIT_UNTIL: null, FORUM_WRITE_ON: true, FORUM_WRITE_UNTIL: FUTURE, FORUM_WRITE_RESUME_AFTER: null, FORUM_HIDDEN_POST_IDS: [], FORUM_RESTORED_POST_IDS: [], FORUM_AI_ON: true }));
+    vi.doMock("@/lib/cache-storage", () => ({ getCacheStorage: () => st }));
+    vi.doMock("@/lib/forum/story/runtime", () => ({ getStoryRuntime: () => ({ classify: null, draft, reserve: async () => true }) }));
+    return (await import("@/app/api/forum/story-run/route")).POST;
+  }
+  const call = (POST: (r: Request) => Promise<Response>) => POST(new Request("https://x.test/api/forum/story-run", { method: "POST" }));
+  it("production·development(미설정)에서는 404이고 저장소·카운터를 건드리지 않는다", async () => {
+    for (const env of ["production", ""]) {
+      const POST = await loadRun(env, async () => GOOD);
+      expect((await call(POST)).status).toBe(404);
+    }
+    expect(keys()).toEqual([]);
+    expect(st.counters.size).toBe(0);
+  });
+  it("preview: forum:pv에만 쓰고(u·audit 0) 건수만 응답, 영업일 무시, 시간당 3회 초과는 429", async () => {
+    const POST = await loadRun("preview", async () => GOOD);
+    const r = await call(POST);
+    expect(r.status).toBe(200);
+    const j = await r.json();
+    expect(j.ok).toBe(true);
+    expect(j.posts).toBe(3);
+    expect(Object.keys(j).sort()).toEqual(["discarded", "first", "geminiDailyLimit", "llmCalls", "ok", "posts", "summaries"]);
+    expect(keys().length).toBeGreaterThan(0);
+    expect(keys().every((k) => k.startsWith("forum:pv:"))).toBe(true);
+    await call(POST); await call(POST);
+    expect((await call(POST)).status).toBe(429);
+  });
+  it("preview에서도 production 가드(run.ts)는 그대로 — runStoryAfterPush는 운영·cron 비밀 없이는 skipped", async () => {
+    vi.resetModules();
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const { runStoryAfterPush } = await import("@/lib/forum/story/run");
+    expect((await runStoryAfterPush(new Request("https://x.test/"), Date.now())).status).toBe("skipped");
+  });
+});

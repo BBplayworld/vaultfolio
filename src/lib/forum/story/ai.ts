@@ -140,10 +140,10 @@ export async function runSummaries(deps: AiDeps, budget = { calls: 0 }): Promise
 }
 
 /** 가상 투자자 글 — 영업일 1회, 하루 ≤3글. 입력은 {페르소나·주제·관심 분야 1개·날짜·각도}뿐(사용자 데이터 0) */
-export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget = { calls: 0 }): Promise<number> {
+export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget = { calls: 0 }, opts: { ignoreBusinessDay?: boolean } = {}): Promise<number> {
   const now = deps.now();
   const today = kstDate(now);
-  if (!isKrBusinessDay(new Date(`${today}T00:00:00Z`))) return 0;
+  if (!opts.ignoreBusinessDay && !isKrBusinessDay(new Date(`${today}T00:00:00Z`))) return 0; // preview 수동 실행만 영업일을 무시한다
   const snap = await readSnapshot(deps.st, deps.ns);
   if (snap.aiDay === today) return 0;
   const no = businessDayNo(today);

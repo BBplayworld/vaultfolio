@@ -118,6 +118,7 @@ GET /api/finance/market-index?period=daily|weekly|monthly&basis=sameBusinessDay|
 - 이름공간: preview=`forum:pv:*`(TTL 24h, 한도 1/10) · 운영 team=`?audit=1`만 `forum:audit:*`(TTL 72h, 기한 `FORUM_AUDIT_UNTIL` 안, 그 밖 404) · 운영 public=`forum:u:*`. 키: `feed`(스냅샷 1키, 글≤200·댓글≤400)·`w`(락)·`rep:{id}`(신고 원문)·`autopause`. `cache-storage` `assertForumKey`가 `forum:{ai|u|pv|audit}:` 접두만 허용.
 - 한도(전역만): 공개 글 일 50·시 10, 댓글 일 150, 신고 일 200, 신고 키 일 10. 신고 인정 = 신고 키 첫 등장 +24h, 서로 다른 인정 키 3건 → 자동 숨김(RESTORED 우선·영구 제외), 일 5건 이상은 `priority`만. 자동 정지는 L3 라벨 거절 >50%(표본 ≥10)만(오류는 별도 집계).
 - 운영 제어 `src/config/forum-ops.ts`: `FORUM_AUDIENCE`(`team` 병합 값/`public`), `FORUM_AUDIT_UNTIL`, `FORUM_WRITE_ON`·`FORUM_WRITE_UNTIL`(데드맨), `FORUM_AI_ON`, `FORUM_HIDDEN_POST_IDS`·`FORUM_RESTORED_POST_IDS`, `FORUM_WRITE_RESUME_AFTER`. env `FORUM_WRITE_ENABLED=off`·`FORUM_AI_ENABLED=off`.
+- `POST /api/forum/story-run`(preview 전용): `VERCEL_ENV==='preview'`가 아니면 404, 비밀값·CRON_SECRET 0, `forum:pv` 고정. 가상 투자자 글(영업일 무시)·종합·첫 댓글 보충을 cron과 같은 함수로 실행, 시간당 3·일 10회, Gemini pv 풀(30/일) 공유. 응답 `{ok, posts, summaries, first, llmCalls, discarded, geminiDailyLimit}`뿐. 호출: `curl -X POST https://<preview>/api/forum/story-run`.
 - AI: 푸시 cron(`/api/push/cron/kr`) 뒤 `runStoryAfterPush` — 가상 투자자 글 영업일 ≤3(16:00 KST), 종합(사람 댓글 ≥3, 글당 일 1), 첫 댓글 보충. 사람 글 첫 댓글은 쓰기 응답 뒤 `after()`. 입력 ≤2,400자(JSON 데이터 블록만, 주입 대비), 출력 검사 ①~⑪ + 종목명·조정 동사·집계·작성자 지칭·12자 일치 폐기.
 ### GET /api/finance/price-history (#4.81 #157)
 종목 한 장 가격 흐름 — 수정주가 종가 시계열.

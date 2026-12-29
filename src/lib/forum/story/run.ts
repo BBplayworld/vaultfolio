@@ -32,3 +32,33 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
     return { status: "skipped", reason: "error" }; // 본문·입력 로그 0
   }
 }
+
+// ── preview 전용 수동 실행(5.280, 대표 결정) — 머지 전에 cron 로직(가상 투자자 글·종합·첫 댓글 보충)을 forum:pv 샌드박스에서 실제로 돌려 본다 ──
+// VERCEL_ENV==='preview'에서만 동작(그 밖은 404), 비밀값·CRON_SECRET 0, 이름공간 pv 고정. 같은 함수 재사용(영업일만 무시, 나머지 규칙·검사·하루 1회 동일).
+import { StoryError } from "./errors";
+import { NS_LIMITS } from "./constants";
+
+export const MANUAL_LIMITS = { hour: 3, day: 10 } as const;
+export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number }
+
+export async function runStoryManualPreview(req: Request, now = Date.now()): Promise<ManualResult> {
+  if (process.env.VERCEL_ENV !== "preview") throw new StoryError("not-found", 404);
+  const st = getCacheStorage();
+  const kst = new Date(now + 9 * 3600_000).toISOString();
+  const taken: string[] = [];
+  const take = async (key: string, limit: number, ttl: number) => {
+    const used = await st.incrementCounter(key, 1, ttl);
+    taken.push(key);
+    if (used > limit) { for (const k of taken) { try { await st.incrementCounter(k, -1, ttl); } catch { /* TTL */ } } throw new StoryError("limit-day-post", 429); }
+  };
+  await take(`rl:forum:pv:manual:h:${kst.slice(0, 13).replace(/\D/g, "")}`, MANUAL_LIMITS.hour, 7_500);
+  await take(`rl:forum:pv:manual:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.day, 90_000);
+  const rt = getStoryRuntime(req);
+  if (!rt.draft) throw new StoryError("write-off", 503);
+  const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: () => rt.reserve("pv"), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now };
+  const budget = { calls: 0 };
+  const posts = await runInvestorPosts(deps, now + 50_000, budget, { ignoreBusinessDay: true });
+  const summaries = await runSummaries(deps, budget);
+  const first = await runBackfill(deps, budget);
+  return { posts, summaries, first, llmCalls: budget.calls, discarded: Math.max(0, budget.calls - posts - summaries - first), geminiDailyLimit: NS_LIMITS.pv.gemini };
+}
