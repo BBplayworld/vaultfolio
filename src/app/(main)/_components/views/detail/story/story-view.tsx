@@ -1,0 +1,249 @@
+"use client";
+
+// 이야기 화면(5.280, ui v7) — 세로 스크롤 한 줄기: 목록 → 글 상세 → 쓰기 시트. 탭·필터·정렬·인기·반응 0, 모두 시간순.
+// 입구는 상세·주식 `이야기` 타일 1곳. 팀 모드(audience=team)에서는 실측 표식 없이 열면 DOM 0. 자산 데이터는 쓰기 시트의 구성 붙이기에서만 읽는다(이 파일은 읽지 않음).
+import { ArrowLeft, MoreHorizontal, PenLine } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { isPreviewEnv } from "@/lib/cloud-sync/config";
+import { storyVisible } from "@/lib/forum/story/audit-flag";
+import { COMMENT_MAX, REPORT_REASONS, type ReportReason } from "@/lib/forum/story/constants";
+import { codeMessage } from "@/lib/forum/story/errors";
+import { checkStoryText, normBody, reasonLine } from "@/lib/forum/story/text";
+import type { FeedPost, FeedStub } from "@/lib/forum/story/types";
+import { CommentRow, PostCard, AiBlock, AiLabel, AI_NOTE } from "./story-card";
+import { storyActions, useMineHashes, useStoryFeed, writeEnvLabel } from "./story-data";
+import { GOLD_TEXT, STORY_GOLD } from "./story-theme";
+import { WriteSheet } from "./story-write-sheet";
+
+const RULES_KEY = "story_rules_seen"; // 규칙 카드 닫힘(로컬 UI 표식 — 자산·키 아님, 값 "1")
+const REASON_LABEL: Record<ReportReason, string> = { advice: "권유처럼 보여요", private: "연락처·개인정보", abuse: "욕설·광고", other: "그 밖" };
+const ENV_BANNER = { preview: "미리보기 환경이에요. 글은 하루 뒤 지워져요", audit: "실측 모드예요. 글은 공개되지 않고 곧 지워져요" } as const;
+const isPost = (p: FeedPost | FeedStub): p is FeedPost => !("s" in p);
+
+function dayLabel(at: number, now = Date.now()): string {
+  const k = (t: number) => new Date(t + 9 * 3600_000).toISOString().slice(0, 10);
+  const diff = Math.round((Date.parse(k(now)) - Date.parse(k(at))) / 86_400_000);
+  if (diff <= 0) return "오늘";
+  if (diff === 1) return "어제";
+  const d = new Date(at + 9 * 3600_000);
+  return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
+}
+
+export function StoryView() {
+  if (!storyVisible()) return null; // 팀 모드 일반 진입: 화면 DOM 0
+  return <StoryScreen />;
+}
+
+function StoryScreen() {
+  const { state, reload } = useStoryFeed();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [writeOpen, setWriteOpen] = useState(false);
+  const [rulesSeen, setRulesSeen] = useState(true);
+  const [scrolled, setScrolled] = useState(false);
+  const banner = isPreviewEnv() ? ENV_BANNER.preview : writeEnvLabel() === "audit" ? ENV_BANNER.audit : null;
+  const posts = useMemo(() => (state.status === "ready" ? state.feed.posts : []), [state]);
+  const mine = useMineHashes(useMemo(() => posts.map((p) => p.id), [posts]));
+  const paused = state.status === "ready" && (state.feed.paused || !state.feed.writeOn);
+
+  useEffect(() => { try { setRulesSeen(localStorage.getItem(RULES_KEY) === "1"); } catch { setRulesSeen(false); } }, []);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 64);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  const dismissRules = () => { setRulesSeen(true); try { localStorage.setItem(RULES_KEY, "1"); } catch { /* 저장 실패해도 닫힘 */ } };
+
+  const open = openId ? posts.find((p) => p.id === openId) : undefined;
+  if (openId && open && isPost(open)) {
+    return <StoryDetail post={open} mine={mine} onBack={() => setOpenId(null)} onChanged={reload} paused={paused} />;
+  }
+
+  // 날짜별 묶음 — 시간순(최신 먼저)
+  const groups: { day: string; items: (FeedPost | FeedStub)[] }[] = [];
+  for (const p of [...posts].sort((a, b) => b.at - a.at)) {
+    const day = dayLabel(p.at);
+    const g = groups.at(-1);
+    if (g && g.day === day) g.items.push(p); else groups.push({ day, items: [p] });
+  }
+  const writeBtn = (cls: string, testId: string) => (
+    <Button type="button" variant="brand" data-testid={testId} className={`h-10 gap-1.5 px-4 text-sm font-bold ${cls}`} onClick={() => setWriteOpen(true)}><PenLine aria-hidden className="size-4" />글 쓰기</Button>
+  );
+
+  return (
+    <div data-testid="story-feed" data-screenshot-hide className="flex min-w-0 flex-col gap-3 view-enter">
+      <div className="flex items-start justify-between gap-3">
+        <div data-testid="story-mast" className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-3xl font-black leading-tight tracking-tight">이야기</h1>
+          <p className="text-sm text-muted-foreground">사람과 AI가 함께 쓰는 공개 글 · 모두 시간순</p>
+        </div>
+        <span className={`motion-safe:transition-[opacity,transform] motion-safe:duration-150 ${scrolled ? "pointer-events-none scale-90 opacity-0" : ""}`}>{writeBtn("", "story-write")}</span>
+      </div>
+      {banner && <p data-testid="story-env-banner" className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">{banner}</p>}
+      {!rulesSeen && (
+        <section data-testid="story-rules" className="flex flex-col gap-2 rounded-[20px] bg-card p-4 shadow-sm">
+          <h2 className="text-base font-bold">이야기 규칙</h2>
+          <ul className="list-disc pl-5 text-sm leading-relaxed">
+            <li>익명 닉네임으로 올린 공개 글만 저장돼요.</li>
+            <li>내 자산 원본(금액·수량·계좌)은 서버에 저장되지 않아요.</li>
+            <li>사고파는 권유·가격·시점은 올릴 수 없어요.</li>
+          </ul>
+          <p className="text-xs text-muted-foreground">불법 금융 피해는 1332(금융감독원)로 문의할 수 있어요.</p>
+          <Button type="button" variant="brand" size="sm" data-testid="story-rules-ok" className="h-10 self-start px-4 font-bold" onClick={dismissRules}>알겠어요</Button>
+        </section>
+      )}
+
+      {state.status === "loading" && <div aria-hidden className="flex flex-col gap-3">{[0, 1, 2].map((i) => <div key={i} className="h-36 rounded-[20px] bg-muted/60 motion-safe:animate-pulse" />)}</div>}
+      {state.status === "error" && (
+        <div data-testid="story-error" className="flex flex-col items-start gap-2 rounded-[20px] bg-card p-4 shadow-sm">
+          <p className="text-base font-bold">지금은 이야기를 불러올 수 없어요</p>
+          <Button type="button" variant="outline" className="h-10" onClick={reload}>다시 시도</Button>
+        </div>
+      )}
+      {state.status === "ready" && state.feed.paused && <p data-testid="story-paused" role="status" className="rounded-lg bg-muted px-3 py-2 text-sm font-bold">글쓰기는 잠시 쉬고 있어요</p>}
+      {state.status === "ready" && posts.length === 0 && (
+        <div data-testid="story-empty" className="flex flex-col items-center gap-2 py-10 text-center">
+          <div aria-hidden className="grid grid-cols-2 gap-1"><span className="size-6 rounded-lg bg-brand" /><span className="size-6 rounded-lg bg-foreground" /><span className="size-6 rounded-lg bg-muted" /><span className="size-6 rounded-lg" style={{ background: STORY_GOLD }} /></div>
+          <p className="text-lg font-bold">아직 이야기가 없어요</p>
+          <p className="max-w-[18rem] text-sm text-muted-foreground text-pretty">첫 글을 남기면 다른 사람과 AI가 함께 이야기해요. 금액·수량은 올라가지 않아요.</p>
+          {writeBtn("mt-1", "story-empty-write")}
+        </div>
+      )}
+      {groups.map((g) => (
+        <section key={g.day} className="flex flex-col gap-3">
+          <h2 data-testid="story-date-header" className="sticky top-14 z-10 -mx-1 flex items-center gap-2 bg-background px-1 py-1 text-xs font-bold text-muted-foreground"><span>{g.day}</span><span aria-hidden className="h-px flex-1 bg-foreground/10" /></h2>
+          {g.items.map((p, i) => isPost(p) ? (
+            <div key={p.id} className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300" style={{ animationDelay: `${Math.min(i, 3) * 40}ms`, animationFillMode: "backwards" }}>
+              <PostCard post={p} mine={mine.has(p.h)} onOpen={() => setOpenId(p.id)} />
+            </div>
+          ) : (
+            <p key={p.id} data-testid="story-stub" className="rounded-[20px] bg-muted/50 px-4 py-3 text-sm text-muted-foreground">{p.s === "deleted" ? "삭제된 글이에요" : mine.has(p.h) ? "신고로 가려진 글이에요" : "가려진 글이에요"}</p>
+          ))}
+        </section>
+      ))}
+
+      {scrolled && !writeOpen && (
+        <div className="pointer-events-none fixed bottom-[calc(80px+env(safe-area-inset-bottom))] right-4 z-20 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-200">
+          <Button type="button" variant="brand" data-testid="story-write-fab" className="pointer-events-auto h-12 gap-1.5 rounded-full px-5 text-base font-bold shadow-lg" onClick={() => setWriteOpen(true)}><PenLine aria-hidden className="size-4" />글 쓰기</Button>
+        </div>
+      )}
+      <WriteSheet open={writeOpen} onOpenChange={setWriteOpen} paused={paused} onPosted={reload} banner={banner} />
+    </div>
+  );
+}
+
+function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost; mine: Set<string>; onBack: () => void; onChanged: () => void; paused: boolean }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
+  const isMine = mine.has(post.h);
+  const aiFirst = post.comments.filter((c) => c.ai);
+  const humans = post.comments.filter((c) => !c.ai);
+  const body = normBody(text);
+  const l1 = body ? checkStoryText(body, false) : null;
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [post.id]);
+
+  const send = async () => {
+    if (!body || busy || paused) return;
+    if (l1 && !l1.ok) { setErr(reasonLine(l1.code)); return; }
+    setBusy(true); setErr(null);
+    const r = await storyActions.comment({ threadId: post.id, body });
+    setBusy(false);
+    if (!r.ok) { setErr(r.code === "text-rule" ? "이 표현은 올릴 수 없어요. 고쳐서 다시 올려 주세요" : codeMessage(r.code ?? "")); return; }
+    setText(""); onChanged();
+  };
+  const remove = async () => {
+    const r = await storyActions.remove({ threadId: post.id, targetId: post.id });
+    setConfirmDel(false);
+    if (!r.ok) { toast.error(codeMessage(r.code ?? "")); return; }
+    toast.success("삭제했어요"); onBack(); onChanged();
+  };
+
+  return (
+    <div data-testid="story-detail" data-screenshot-hide className="flex min-w-0 flex-col gap-3 view-enter">
+      <div className="flex items-center justify-between">
+        <button type="button" onClick={onBack} aria-label="목록으로" className="tap-row -ml-2 flex min-h-10 items-center gap-1 px-2 text-base font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring/50"><ArrowLeft aria-hidden className="size-5" />글</button>
+        <div className="relative">
+          <button type="button" data-testid="story-kebab" aria-label="더보기" aria-expanded={menu} onClick={() => setMenu((v) => !v)} className="tap-icon grid size-10 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"><MoreHorizontal aria-hidden className="size-5" /></button>
+          {menu && (
+            <div className="absolute right-0 top-11 z-20 min-w-28 rounded-xl bg-popover p-1 shadow-lg ring-1 ring-foreground/10">
+              {post.ai ? <p className="px-3 py-2 text-sm text-muted-foreground">AI 글이에요</p> : isMine
+                ? <button type="button" className="tap-row min-h-10 w-full rounded-lg px-3 text-left text-sm font-bold text-destructive" onClick={() => { setMenu(false); setConfirmDel(true); }}>삭제</button>
+                : <button type="button" className="tap-row min-h-10 w-full rounded-lg px-3 text-left text-sm font-bold" onClick={() => { setMenu(false); setReportOpen(true); }}>신고</button>}
+            </div>
+          )}
+        </div>
+      </div>
+      <PostCard post={post} detail mine={isMine} />
+      {post.summary && (
+        <section data-testid="story-ai-summary" className="flex flex-col gap-2 rounded-[20px] bg-card p-4" style={{ boxShadow: `0 10px 28px ${STORY_GOLD}40` }}>
+          <div className="flex items-center gap-2"><AiLabel persona={post.summary.ai.p} /><span className={`text-sm font-bold ${GOLD_TEXT}`}>AI 종합 · 댓글 {humans.length}개 기준</span></div>
+          <AiBlock ai={post.summary.ai} kind="summary" />
+          <p className="text-xs text-muted-foreground">{AI_NOTE}</p>
+        </section>
+      )}
+      <section data-testid="story-comments" className="flex flex-col">
+        <h2 className="sticky top-14 z-10 bg-background py-1 text-sm font-bold">댓글 {post.comments.length}</h2>
+        <ul className="flex flex-col divide-y divide-foreground/10">
+          {[...aiFirst, ...humans].map((c) => <CommentRow key={c.id} c={c} isAuthor={!c.ai && c.h === post.h} mine={mine.has(c.h)} />)}
+        </ul>
+        {post.comments.length === 0 && <p className="py-3 text-sm text-muted-foreground">첫 댓글을 남겨 보세요</p>}
+      </section>
+      {(
+        <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-10 flex flex-col gap-1 rounded-2xl bg-card p-2 shadow-lg ring-1 ring-foreground/10">
+          <div className="flex items-end gap-2">
+            <textarea data-testid="story-comment-input" value={text} maxLength={COMMENT_MAX} rows={1} onChange={(e) => setText(e.target.value)} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none rounded-xl bg-background px-3 py-2.5 text-base outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60" />
+            <Button type="button" variant="brand" data-testid="story-comment-send" className="h-11 px-4 font-bold" disabled={!body || busy || paused} onClick={send}>올리기</Button>
+          </div>
+          {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}
+          <p className="px-1 text-xs text-muted-foreground tabular-nums">{[...text].length} / {COMMENT_MAX} · 사고파는 권유·가격·시점은 쓸 수 없어요</p>
+        </div>
+      )}
+
+      <ReportSheet open={reportOpen} onOpenChange={setReportOpen} threadId={post.id} targetId={post.id} />
+      <Sheet open={confirmDel} onOpenChange={setConfirmDel}>
+        <SheetContent side="bottom" hideClose className="gap-3 rounded-t-[20px] p-4">
+          <SheetTitle className="text-lg font-black">글을 삭제할까요?</SheetTitle>
+          <SheetDescription className="text-sm text-muted-foreground">삭제하면 되돌릴 수 없어요 · 다른 사람 화면에서는 잠시 뒤 사라져요</SheetDescription>
+          <div className="flex gap-2 pb-[env(safe-area-inset-bottom)]"><Button variant="outline" className="h-12 flex-1" onClick={() => setConfirmDel(false)}>취소</Button><Button variant="destructive" data-testid="story-delete-ok" className="h-12 flex-1 font-bold" onClick={remove}>삭제</Button></div>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+
+function ReportSheet({ open, onOpenChange, threadId, targetId }: { open: boolean; onOpenChange: (o: boolean) => void; threadId: string; targetId: string }) {
+  const [reason, setReason] = useState<ReportReason | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = useCallback(async () => {
+    if (!reason || busy) return;
+    setBusy(true);
+    const r = await storyActions.report({ threadId, targetId, reason });
+    setBusy(false);
+    if (!r.ok) { toast.error(codeMessage(r.code ?? "")); return; }
+    toast.success("신고했어요"); setReason(null); onOpenChange(false);
+  }, [reason, busy, threadId, targetId, onOpenChange]);
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="bottom" hideClose data-testid="report-sheet" className="gap-3 rounded-t-[20px] p-4">
+        <SheetTitle className="text-lg font-black">신고</SheetTitle>
+        <SheetDescription className="text-sm text-muted-foreground">어떤 점이 문제인가요?</SheetDescription>
+        <div role="radiogroup" aria-label="신고 사유" className="flex flex-col gap-2">
+          {REPORT_REASONS.map((r, n) => (
+            <button key={r} type="button" role="radio" aria-checked={reason === r} data-testid={`report-reason-${n}`} onClick={() => setReason(r)} className={`tap min-h-[52px] rounded-xl px-3 text-left text-sm font-bold outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/40 ${reason === r ? "bg-brand text-white ring-0" : ""}`}>{REASON_LABEL[r]}</button>
+          ))}
+        </div>
+        <div className="flex gap-2 pb-[env(safe-area-inset-bottom)]">
+          <Button variant="outline" className="h-12 flex-1" onClick={() => onOpenChange(false)}>취소</Button>
+          <Button variant="brand" data-testid="report-submit" className="h-12 flex-[2] font-bold" disabled={!reason || busy} onClick={submit}>신고하기</Button>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

@@ -5,7 +5,7 @@ import { ASSET_THEME, ENTER_VIEW, PAGE_TITLE } from "@/config/theme";
 import { Dashboard } from "../../views/home/dashboard";
 import { StockTab } from "../../views/detail/tabs/stock-tab";
 import { StockXrayView } from "../../views/detail/xray/stock-xray-view";
-import { StockForumView } from "../../views/detail/forum/forum-room-view";
+import { StoryView } from "../../views/detail/story/story-view";
 import { StockTradesView } from "../../views/detail/trades/stock-trades-view";
 import { StockPageView } from "../../views/detail/stock-page/stock-page-view";
 import { RealEstateTab } from "../../views/detail/tabs/real-estate-tab";
@@ -51,7 +51,7 @@ function DetailView({ tab }: { tab: DetailTab }) {
     <div className="flex flex-col gap-3 sm:gap-4 min-w-0">
       {tab === "stocks"      && <StockTab />}
       {tab === "stocks-xray" && <StockXrayView />}
-      {tab === "stocks-forum" && <StockForumView />}
+      {tab === "stocks-story" && <StoryView />}
       {tab === "stocks-trades" && <StockTradesView />}
       {tab === "stocks-item" && <StockPageView />}
       {tab === "real-estate" && <RealEstateTab />}
