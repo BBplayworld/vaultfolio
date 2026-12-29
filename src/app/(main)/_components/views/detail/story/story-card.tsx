@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { TOPIC_LABEL } from "@/lib/forum/story/constants";
 import { nicknameOf } from "@/lib/forum/story/identity";
 import type { AiBody, FeedAttach, FeedComment, FeedPost } from "@/lib/forum/story/types";
-import { LOSS_CHIP, LOSS_NOTE, PORTFOLIO_ASOF, PORTFOLIO_DISCLAIMER, PROFILE_LINES, VIRTUAL_PORTFOLIOS } from "@/lib/forum/story/portfolio";
+import { LOSS_CHIP, LOSS_NOTE, PORTFOLIO_ASOF, PORTFOLIO_NOTE, PROFILE_LINES, VIRTUAL_PORTFOLIOS } from "@/lib/forum/story/portfolio";
 import { GOLD_TEXT, personaColor, PERSONA_NAME, SOFT_CARD, TOPIC_COLOR, barColor, onColor } from "./story-theme";
 
 export const AI_LABEL = "AI 가상 투자자";
@@ -71,7 +71,7 @@ export function HoldingChips({ attach }: { attach: Extract<FeedAttach, { kind: "
       <span className="text-xs font-bold text-muted-foreground">종목</span>
       <div className="flex flex-wrap gap-1.5">
         {attach.items.map((it) => (
-          <span key={it.ticker} className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-muted px-3 text-sm font-bold">
+          <span key={it.ticker} className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-muted px-3 text-sm font-bold shadow-sm">
             {it.name}{it.pct5 != null && <span className="tabular-nums text-muted-foreground">{it.pct5}%</span>}
           </span>
         ))}
@@ -121,11 +121,17 @@ export function VirtualHolding({ persona, attach }: { persona: AiBody["p"]; atta
       </div>
       {attach.kind === "holdings" ? <HoldingChips attach={attach} /> : (
         <ul data-testid="story-virtual-sectors" className="flex flex-wrap gap-1.5">
-          {attach.buckets.map((b) => <li key={b.key} className="rounded-full bg-background px-2.5 py-1 text-xs font-bold">{b.key} {b.pct5}%</li>)}
+          {attach.buckets.map((b) => <li key={b.key} className="rounded-full bg-muted px-3 py-1 text-sm font-bold shadow-sm">{b.key} {b.pct5}%</li>)}
         </ul>
       )}
-      <p className="text-xs text-muted-foreground">{PORTFOLIO_ASOF}</p>
-      <p data-testid="story-virtual-note" className="text-xs text-muted-foreground">{loss ? LOSS_NOTE : PORTFOLIO_DISCLAIMER}</p>
+      {loss ? (
+        <>
+          <p className="text-xs text-muted-foreground">{PORTFOLIO_ASOF}</p>
+          <p data-testid="story-virtual-note" className="text-xs text-muted-foreground">{LOSS_NOTE}</p>
+        </>
+      ) : (
+        <p data-testid="story-virtual-note" className="text-xs text-muted-foreground">{PORTFOLIO_ASOF} · {PORTFOLIO_NOTE}</p>
+      )}
       <p data-testid="story-virtual-profile" className="text-xs text-muted-foreground">{PERSONA_NAME[persona]} · {PROFILE_LINES[persona]}</p>
     </div>
   );

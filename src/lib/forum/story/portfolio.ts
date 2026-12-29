@@ -10,6 +10,8 @@ export interface VirtualPortfolio { items: readonly VirtualHolding[]; /** 분야
 /** 기준 문구(카드 아래 1줄) */
 export const PORTFOLIO_ASOF = "기준: 2026년 4분기 공개 통계";
 export const PORTFOLIO_DISCLAIMER = "공개 통계로 만든 가상 구성이에요 · 실제 투자나 추천이 아니에요";
+/** 카드 한 줄 면책(기준 문구 뒤에 붙인다) */
+export const PORTFOLIO_NOTE = "실제 투자나 추천이 아니에요";
 /** 손실 구간 가정 투자자(도담) 전용 고정 문구 — 시점 때문에 손실 구간이라고 가정한 것이며 분야·종목 평가가 아니다(숫자·손익색 0) */
 export const LOSS_NOTE = "산 시점 때문에 손실 구간이라고 가정했어요 · 분야나 종목 평가가 아니에요";
 export const LOSS_CHIP = "손실 구간 가정";
