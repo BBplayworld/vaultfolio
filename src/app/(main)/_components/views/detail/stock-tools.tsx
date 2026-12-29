@@ -7,15 +7,12 @@
 // useXrayClassifications(분류 수집·완료 토스트)는 이 묶음이 계속 호출한다 — 타일이 안 보여도 호출은 유지(StockInsightStrip에서 이전).
 // 인증카드 캡처에는 나오지 않는다(data-screenshot-hide, StockTab은 screenshotMode 렌더 안 함). 저장 호출 0.
 import { useMemo } from "react";
-import { MessageSquareText, Microscope } from "lucide-react";
+import { Microscope } from "lucide-react";
 import type { Stock } from "@/types/asset";
 import type { ExchangeRates } from "@/lib/finance/finance-service";
 import { pickXrayTile } from "@/lib/xray/stock-xray";
 import { useXrayClassifications } from "@/lib/xray/use-xray-classifications";
 import { useXrayViewStore } from "@/stores/xray-view-store";
-import { useForumFeed } from "@/hooks/use-forum-feed";
-import { myRooms, tileSubline } from "@/lib/forum/client";
-import { track } from "@/lib/analytics/ga";
 import { groupStocksByTicker, mergeStockGroup } from "./asset-detail-tabs";
 import { useAssetNavigation } from "../../layout/navigation/navigation-context";
 import { ToolTile } from "../../layout/ui/tool-tile";
@@ -24,9 +21,6 @@ export function StockToolTiles({ stocks, exchangeRates }: { stocks: Stock[]; exc
   const { navigate } = useAssetNavigation();
   // 주식 목록이 바뀌면 분류 미수집 ticker만 모아 백그라운드 fetch(공용 훅, 완료 토스트 포함) — 주식 0건이면 [] 전달(no-op)
   const { tick, progress } = useXrayClassifications(stocks);
-  // 종목 이야기(5.277 #616) — feed 1회 공유, 내 종목과 기기에서 대조(서버 전송 0)
-  const forum = useForumFeed();
-  const forumSub = tileSubline(forum, forum.status === "ready" ? myRooms(stocks, forum.feed) : []);
 
   // 증권사별 분리 항목을 ticker 단위로 병합 — X-Ray 페이지와 같은 병합이라 같은 비중 값
   const xray = useMemo(() => {
@@ -39,14 +33,14 @@ export function StockToolTiles({ stocks, exchangeRates }: { stocks: Stock[]; exc
 
   if (stocks.length === 0) return null;
 
-  // 5.277 #616: X-Ray + 종목 이야기 2열(5.171 이전 2개일 때와 같은 규약, 요약 카드와 좌우 끝 맞춤)
+  // 5.171 #343: X-Ray 1개 — 전체 폭(요약 카드와 좌우 끝 맞춤)
   return (
     <div
       data-testid="stock-tools"
       role="group"
       aria-label="내 주식 도구"
       data-screenshot-hide
-      className="grid grid-cols-2 gap-2"
+      className="grid grid-cols-1 gap-2"
     >
       <ToolTile
         icon={Microscope}
@@ -65,17 +59,6 @@ export function StockToolTiles({ stocks, exchangeRates }: { stocks: Stock[]; exc
             </>
           ) : "분야·지역 비중 보기"}
         </span>
-      </ToolTile>
-      <ToolTile
-        icon={MessageSquareText}
-        name="종목 이야기"
-        testId="stock-tool-forum"
-        onClick={() => {
-          track("feature_use", { category: "forum_tile" });
-          navigate({ type: "detail", tab: "stocks-forum" });
-        }}
-      >
-        <span data-testid="stock-tool-forum-value" className="flex w-full min-w-0 truncate">{forumSub ?? ""}</span>
       </ToolTile>
     </div>
   );

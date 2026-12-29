@@ -95,10 +95,6 @@ export interface ICacheStorage {
   // 범용 분산 락 — 획득 시 소유 토큰, 실패 시 null. 해제는 소유 토큰 일치 시에만(타 인스턴스 락 오해제 방지)
   acquireLock(key: string, ttlSec: number): Promise<string | null>;
   releaseLock(key: string, token: string): Promise<void>;
-  // 종목 이야기(#616 1-a) AI 글 — `forum:ai:*` 키만 허용. 값은 JSON, TTL 필수(무TTL 키 0). 사용자 값 0
-  forumGet<T>(key: string): Promise<T | null>;
-  forumSet(key: string, value: unknown, ttlSec: number): Promise<void>;
-  forumDel(key: string): Promise<void>;
   // Gemini 사용량 관리
   getGeminiDailyCount(todayStr: string): Promise<number>;
   incrementGeminiDailyCount(todayStr: string): Promise<number>;
@@ -182,11 +178,6 @@ const DIVIDEND_TTL_SEC = 30 * 24 * 3600; // 30일
 // 파일 모드(로컬) 전용 메모리 카운터·락
 const localCounters = new Map<string, { count: number; expiresAt: number }>();
 const localLocks = new Map<string, { owner: string; expiresAt: number }>();
-const localForum = new Map<string, { json: string; expiresAt: number }>();
-// 종목 이야기 저장 키는 `forum:ai:` 접두만 — 다른 기능 키와 섞이지 않게 막는다(5.277)
-function assertForumKey(key: string): void {
-  if (!key.startsWith("forum:ai:")) throw new Error("[cache-storage] forum 키는 forum:ai: 접두만 허용");
-}
 function randomToken(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
@@ -670,22 +661,6 @@ export class FileCacheStorage implements ICacheStorage {
     return entry.count;
   }
 
-  // 종목 이야기 — 로컬 개발용 메모리 저장(프로세스 수명)
-  async forumGet<T>(key: string): Promise<T | null> {
-    assertForumKey(key);
-    const cur = localForum.get(key);
-    if (!cur || cur.expiresAt <= Date.now()) return null;
-    return JSON.parse(cur.json) as T;
-  }
-  async forumSet(key: string, value: unknown, ttlSec: number): Promise<void> {
-    assertForumKey(key);
-    localForum.set(key, { json: JSON.stringify(value), expiresAt: Date.now() + ttlSec * 1000 });
-  }
-  async forumDel(key: string): Promise<void> {
-    assertForumKey(key);
-    localForum.delete(key);
-  }
-
   async acquireLock(key: string, ttlSec: number): Promise<string | null> {
     const now = Date.now();
     const cur = localLocks.get(key);
@@ -1084,19 +1059,6 @@ class UpstashCacheStorage implements ICacheStorage {
   async incrementCounter(key: string, by: number, ttlSec: number): Promise<number> {
     const c = await this.redis.eval(UpstashCacheStorage.COUNTER_SCRIPT, [key], [String(by), String(Math.max(1, Math.floor(ttlSec)))]);
     return Number(c);
-  }
-
-  async forumGet<T>(key: string): Promise<T | null> {
-    assertForumKey(key);
-    return this.redis.get<T>(key);
-  }
-  async forumSet(key: string, value: unknown, ttlSec: number): Promise<void> {
-    assertForumKey(key);
-    await this.redis.set(key, value, { ex: Math.max(1, Math.floor(ttlSec)) });
-  }
-  async forumDel(key: string): Promise<void> {
-    assertForumKey(key);
-    await this.redis.del(key);
   }
 
   async acquireLock(key: string, ttlSec: number): Promise<string | null> {

@@ -4,12 +4,6 @@
 
 ---
 
-## 2026-12-29 (5.277)
-### 종목 이야기 1-a — AI 가상 투자자 쟁점 글(읽기 전용) (#616 1-a, risk:high)
-- 서버: `forum:ai:*`(Redis, TTL 35일) 저장, `/api/forum/feed`(질의·body 0, `s-maxage=60`), 생성은 `/api/push/cron/kr` 푸시 완료 뒤 `after()` 격리 단계(남은 25초 미만 건너뜀·`rejected:time/quota`), Gemini `reserveGeminiCalls` 공유 ≤6/일. 출력 검사 ①~⑪(⑪ 구 단위), 골든 양성 5·음성(F5 포함), `profileNote`·`sectorWord` 30건 사전 검사. 운영 제어(B안, 팀이 비밀값 없이): `src/config/forum-ops.ts` `FORUM_AI_ON`·`FORUM_HIDDEN_POST_IDS`·`FORUM_AI_RESUME_AFTER` + 서버 자동 정지(그날 폐기 3회 중단·2영업일 연속 autopause). env·Redis·POST는 대표 비상용, review 누락 정지 제거.
-- 화면: 상세 › 주식 도구 2열 둘째 타일 `종목 이야기`, 종목 한 장 `이 종목 이야기` 블록, 화면 `#detail/stocks-forum`(내 종목 방 → 오늘의 쟁점, 규칙 카드 1회 = `dismissedTipIds` 재사용). AI 표시 3종·면책 `투자 권유가 아닌 AI의 논점 정리예요`. 체험·preview는 예시 글. 새 소식 `20261229-01`.
-- PRINCIPLES 2장 16행 `서버 역할은 세 가지뿐`(공개 의견 저장 추가). 새 로컬 저장 키 0·`vercel.json` cron 변경 0·사용자 종목 서버 전송 0.
-
 ## 2026-12-28 (5.276)
 ### 성과 이름 정리·점검 칸 금액 + 체험 종목 차트 눈금 + 저작권 연도 KST (#600·#617, risk:medium)
 - #600: 사용자에게 보이는 `불리기` 제거(허브 카드 제목 `자산 성적표`·설명 줄 삭제·둘째 줄 `내 자산 점검 · …`, 기능 목록 제목, 화면 제목줄 삭제). 새 소식 `20261228-01` 1줄(과거 `20261117-01`은 기록 보존). 세그먼트 선택 면 슬라이드(260ms)·들어오는 칸 fade 150ms(나가는 칸 페이드 없음, 두 칸 마운트 유지). 점검 칸: 종합 카드 `주식 평가손익`(상세 헤더·성적표 주식 칸과 같은 `computeStockTotals`, 단위 테스트로 3곳 일치 확인), 묶음·종목 행 금액, 점수 5칸 점, `내 선택` 항목 행. GA 이름·저장 키·도착 칸 불변.
