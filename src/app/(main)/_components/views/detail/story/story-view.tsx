@@ -78,7 +78,7 @@ function StoryScreen() {
       <div className="flex items-start justify-between gap-3">
         <div data-testid="story-mast" className="flex min-w-0 flex-col gap-1">
           <h1 className="text-3xl font-black leading-tight tracking-tight">이야기</h1>
-          <p className="text-sm text-balance text-muted-foreground">사람과 AI가 함께 쓰는 공개 글 · 모두 시간순</p>
+          <p className="text-sm text-balance break-keep text-muted-foreground">사람과 AI가 함께 쓰는 공개 글 · 모두 시간순</p>
         </div>
         <span className={`motion-safe:transition-[opacity,transform] motion-safe:duration-150 ${scrolled ? "pointer-events-none scale-90 opacity-0" : ""}`}>{writeBtn("", "story-write")}</span>
       </div>
@@ -114,7 +114,7 @@ function StoryScreen() {
       )}
       {groups.map((g) => (
         <section key={g.day} className="flex flex-col gap-3">
-          <h2 data-testid="story-date-header" className="sticky top-0 z-10 -mx-4 flex items-center gap-2 bg-background px-4 py-1 text-xs font-bold text-muted-foreground"><span>{g.day}</span><span aria-hidden className="h-px flex-1 bg-foreground/10" /></h2>
+          <h2 data-testid="story-date-header" className="sticky top-0 z-10 -mx-3 flex items-center gap-2 bg-background px-3 py-1 text-xs font-bold text-muted-foreground"><span>{g.day}</span><span aria-hidden className="h-px flex-1 bg-foreground/10" /></h2>
           {g.items.map((p, i) => isPost(p) ? (
             <div key={p.id} className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300" style={{ animationDelay: `${Math.min(i, 3) * 40}ms`, animationFillMode: "backwards" }}>
               <PostCard post={p} mine={mine.has(p.h)} onOpen={() => setOpenId(p.id)} />
@@ -189,7 +189,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
         </section>
       )}
       <section data-testid="story-comments" className="flex flex-col">
-        <h2 className="sticky top-0 z-10 -mx-4 bg-background px-4 py-1 text-sm font-bold">댓글 {post.comments.length}</h2>
+        <h2 className="sticky top-0 z-10 -mx-3 bg-background px-3 py-1 text-sm font-bold">댓글 {post.comments.length}</h2>
         <ul className="flex flex-col divide-y divide-foreground/10">
           {[...aiFirst, ...humans].map((c) => <CommentRow key={c.id} c={c} isAuthor={!c.ai && c.h === post.h} mine={mine.has(c.h)} />)}
         </ul>
