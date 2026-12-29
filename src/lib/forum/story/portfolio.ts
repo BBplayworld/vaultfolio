@@ -1,0 +1,56 @@
+// AI 가상 투자자의 가상 보유 구성(5.280, 대표 결정 12-29) — 코드 상수. 분기 1회 PR로만 바꾼다(자동 생성 0, 같은 선정 규칙 안의 교체는 CTO 승인, 규칙 변경은 대표).
+// 규칙(C1~C4): 공개 통계 상위 출처가 있는 종목만(추정 0) · 페르소나당 5종목 각 20%(차등 비중 0) · 레버리지·인버스·소형 테마 제외 · ETF는 AI 카드에서 상품 성격명으로 표시(운용사명 0).
+// 사용자 보유와 비교 표시 0, 수익률·평가금액·변경 이력 0. 이 모듈은 자산 데이터·네트워크를 import하지 않는다.
+// ★ 아래 값은 business 첫 구성 확정안(5.280-ai-portfolio.md 상단 표, 대표 확인 전) — 확정·교체는 이 상수 값만 바꾼다.
+import type { PersonaId } from "../types";
+
+export interface VirtualHolding { ticker: string; /** ETF만: AI 카드에 보이는 상품 성격명 */ label?: string }
+export interface VirtualPortfolio { items: readonly VirtualHolding[]; /** 상태 칩 슬롯(예: 손실 구간) — 숫자 0, 값은 기획 확정 시 채운다 */ status?: "loss"; /** 관점·구성 철학 1줄(프로필용) */ note: string }
+
+/** 기준 문구(카드 아래 1줄) */
+export const PORTFOLIO_ASOF = "기준: 2026년 4분기 공개 통계";
+export const PORTFOLIO_DISCLAIMER = "공개 통계로 만든 가상 구성이에요 · 실제 투자나 추천이 아니에요";
+export const PORTFOLIO_PER_ITEM_PCT = 20;
+export const PORTFOLIO_SIZE = 5;
+
+export const VIRTUAL_PORTFOLIOS: Record<PersonaId, VirtualPortfolio> = {
+  daon: {
+    note: "장기·국민 구성",
+    items: [
+      { ticker: "360750", label: "미국 S&P500 추종 ETF" },
+      { ticker: "069500", label: "코스피200 추종 ETF" },
+      { ticker: "133690", label: "미국 나스닥100 추종 ETF" },
+      { ticker: "005930" }, // 삼성전자
+      { ticker: "035720" }, // 카카오
+    ],
+  },
+  haram: {
+    note: "기술 실적 집중형",
+    items: [
+      { ticker: "005930" }, // 삼성전자
+      { ticker: "000660" }, // SK하이닉스
+      { ticker: "NVDA" }, // 엔비디아
+      { ticker: "AAPL" }, // 애플
+      { ticker: "MSFT" }, // 마이크로소프트
+    ],
+  },
+  // 가온: 테슬라는 근거 원문 확인 실패로 코스피200 추종 ETF로 대체(대표 확정 시 합의된 규칙)
+  gaon: {
+    note: "지수 분산 + 주기 업종형",
+    items: [
+      { ticker: "360750", label: "미국 S&P500 추종 ETF" },
+      { ticker: "069500", label: "코스피200 추종 ETF" },
+      { ticker: "GOOGL" }, // 알파벳
+      { ticker: "012450" }, // 한화에어로스페이스
+      { ticker: "035420" }, // NAVER
+    ],
+  },
+};
+
+/** ETF 성격명 매핑(표시용) — AI 글 투영에만 쓴다(사용자 글은 종목명 그대로) */
+export const ETF_ALIAS: Record<string, string> = Object.fromEntries(
+  Object.values(VIRTUAL_PORTFOLIOS).flatMap((p) => p.items.filter((i) => i.label).map((i) => [i.ticker, i.label as string])),
+);
+
+/** 레버리지·인버스·2배·3배 상품 이름 패턴 — 구성 검사에 쓴다 */
+export const LEVERAGE_RE = /레버리지|인버스|2X|3X|\bULTRA\b|\bBULL\b|\bBEAR\b/i;

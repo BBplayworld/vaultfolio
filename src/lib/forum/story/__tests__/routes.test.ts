@@ -175,7 +175,7 @@ describe("preview 전용 수동 실행(story-run)", () => {
     expect(keys()).toEqual([]);
     expect(st.counters.size).toBe(0);
   });
-  it("preview: forum:pv에만 쓰고(u·audit 0) 건수만 응답, 영업일 무시, 시간당 3회 초과는 429", async () => {
+  it("preview: forum:pv에만 쓰고(u·audit 0) 건수만 응답, 영업일 무시, 시간당 3회 초과는 429(일 5회)", async () => {
     const POST = await loadRun("preview", async () => GOOD);
     const r = await call(POST);
     expect(r.status).toBe(200);

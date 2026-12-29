@@ -12,13 +12,13 @@ export interface PersonaDef {
 }
 
 export const PERSONAS: Record<PersonaId, PersonaDef> = {
-  daon: { id: "daon", name: "다온", viewpoint: "배당", tone: "차분한 해요체, 짧은 문장", focus: "배당을 이어 가는 의미, 기다림과 현금 흐름, 분배금 구조" },
+  daon: { id: "daon", name: "다온", viewpoint: "장기·국민 구성", tone: "차분한 해요체, 짧은 문장", focus: "오래 이어 가는 구성의 의미, 기다림, 지수와 대형주를 함께 보는 법" },
   haram: { id: "haram", name: "하람", viewpoint: "실적", tone: "정리하는 해요체, 대조 구문(~이라는 쪽과 ~이라는 쪽)", focus: "실적을 어떤 기간으로 볼지, 사업 구조, 업황과 실적의 관계" },
   gaon: { id: "gaon", name: "가온", viewpoint: "업황", tone: "넓게 짚는 해요체, 비유는 쓰지 않음", focus: "업황 주기, 환율·금리가 그 회사에 주는 무게, 묶음 상품의 성격" },
 };
 
 export const ANGLES: Record<PersonaId, readonly string[]> = {
-  daon: ["배당을 이어 가는 의미", "배당과 투자 사이", "기다림의 비용", "분배금 구조", "현금 흐름의 성격", "배당 정책을 보는 법", "업황과 배당", "장기 보유자의 질문"],
+  daon: ["장기로 보는 의미", "지수와 대형주 사이", "기다림의 비용", "한 나라에 몰린 정도", "묶음 상품의 성격", "대형주를 보는 법", "업황과 장기", "오래 가는 구성의 조건"],
   haram: ["실적을 보는 기간", "사업 구성", "업황과 실적", "사업 쏠림", "비용 구조", "공시를 읽는 법", "경쟁 구도", "실적과 주가의 거리"],
   gaon: ["업황 주기", "환율의 무게", "금리의 무게", "수출과 내수", "원재료", "묶음 상품의 성격", "해외 지수와 환율", "계절성"],
 };
@@ -30,8 +30,9 @@ export const FORUM_MODEL = "gemini-2.5-flash-lite";
 export const FORUM_TEMPERATURE = 0.5;
 
 // 하루 상한 — 가상 투자자 글 ≤3, 글당 LLM ≤2회(재시도 포함 ≤6)
-export const MAX_POSTS_PER_DAY = 3;
-export const MAX_LLM_CALLS_PER_DAY = 6;
+/** 하루 글 수 상한 = 가상 투자자 수(PERSONA_ORDER 길이). 페르소나를 늘리면 함께 늘어난다 */
+export const MAX_POSTS_PER_DAY = PERSONA_ORDER.length;
+export const MAX_LLM_CALLS_PER_DAY = PERSONA_ORDER.length * 2;
 export const MIN_TIME_BUDGET_MS = 25_000; // 남은 시간이 이보다 적으면 AI 단계 건너뜀(5.277 CEO D3 조건 2)
 
 /** 관심 분야 이름(X-Ray 분야 라벨, 5~8개) — 종목·비중·수익률 0. 하루 1개를 번갈아 입력한다 */

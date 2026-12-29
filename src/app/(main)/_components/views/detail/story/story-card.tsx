@@ -7,7 +7,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { TOPIC_LABEL } from "@/lib/forum/story/constants";
 import { nicknameOf } from "@/lib/forum/story/identity";
 import type { AiBody, FeedAttach, FeedComment, FeedPost } from "@/lib/forum/story/types";
-import { GOLD_TEXT, PERSONA_COLOR, PERSONA_NAME, SOFT_CARD, TOPIC_COLOR, barColor, onColor } from "./story-theme";
+import { PORTFOLIO_ASOF, PORTFOLIO_DISCLAIMER } from "@/lib/forum/story/portfolio";
+import { GOLD_TEXT, personaColor, PERSONA_NAME, SOFT_CARD, TOPIC_COLOR, barColor, onColor } from "./story-theme";
 
 export const AI_LABEL = "AI 가상 투자자";
 export const HUMAN_NOTE = "투자 권유가 아닌 개인 의견이에요";
@@ -26,7 +27,7 @@ export function timeText(at: number, now = Date.now()): string {
 }
 
 export function AiLabel({ persona }: { persona: AiBody["p"] }) {
-  const c = PERSONA_COLOR[persona];
+  const c = personaColor(persona);
   return (
     <span data-testid="story-ai-label" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-foreground py-0.5 pl-0.5 pr-2 text-xs font-bold text-background">
       <span aria-hidden className="grid size-[18px] place-items-center rounded-full text-xs" style={{ background: c, color: onColor(c) }}>{PERSONA_NAME[persona][0]}</span>
@@ -97,6 +98,32 @@ export function AiBlock({ ai }: { ai: AiBody; kind?: "post" | "summary" }) {
   );
 }
 
+/** 동향 1줄 — 공식 기관 발표 요약(출처 기관·날짜 표기, 링크 0) */
+export function TrendLine({ t }: { t: NonNullable<AiBody["trend"]> }) {
+  const [, m, d] = t.date.split("-");
+  return (
+    <p data-testid="story-trend" className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-pretty">
+      <span className={`mr-1.5 text-xs font-bold ${GOLD_TEXT}`}>동향</span>{t.text} <span className="whitespace-nowrap text-xs text-muted-foreground">({t.src}, {Number(m)}/{Number(d)})</span>
+    </p>
+  );
+}
+
+/** AI 가상 보유 카드 — 칩 + 시스템 고정 1줄 + 구성(가나다순, 서버 투영) + 기준·면책. 사용자 보유와 비교 표시 0 */
+export function VirtualHolding({ persona, attach, status }: { persona: AiBody["p"]; status?: "loss"; attach: Extract<FeedAttach, { kind: "holdings" }> }) {
+  return (
+    <div data-testid="story-virtual-holding" className="flex flex-col gap-1.5 rounded-2xl bg-muted/40 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span data-testid="story-virtual-chip" className="rounded-full bg-foreground px-2 py-0.5 text-xs font-bold text-background">AI 가상 보유</span>
+        <span className="text-sm font-semibold">{PERSONA_NAME[persona]}의 가상 보유 구성이에요</span>
+        {status === "loss" && <span data-testid="story-virtual-status" className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">손실 구간</span>}
+      </div>
+      <HoldingChips attach={attach} />
+      <p className="text-xs text-muted-foreground">{PORTFOLIO_ASOF}</p>
+      <p data-testid="story-virtual-note" className="text-xs text-muted-foreground">{PORTFOLIO_DISCLAIMER}</p>
+    </div>
+  );
+}
+
 export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { post: FeedPost; mine?: boolean; detail?: boolean; onOpen?: () => void; preview?: boolean; nickname?: string }) {
   const isAi = !!post.ai;
   const tc = TOPIC_COLOR[post.topic];
@@ -110,9 +137,10 @@ export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { po
         {!preview && <span className="text-xs text-muted-foreground">{timeText(post.at)}</span>}
         {mine && <span data-testid="story-mine-chip" className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-amber-500/50 ${GOLD_TEXT}`}>내 글</span>}
       </header>
+      {isAi && post.ai?.trend && <TrendLine t={post.ai.trend} />}
       {isAi && post.ai ? <AiBlock ai={post.ai} /> : <p className={`whitespace-pre-wrap break-words text-base font-semibold leading-[1.55] text-pretty ${detail || preview ? "" : "line-clamp-3"}`}>{post.body}</p>}
       {post.attach?.kind === "sector" && <SectorBar attach={post.attach} />}
-      {post.attach?.kind === "holdings" && <HoldingChips attach={post.attach} />}
+      {post.attach?.kind === "holdings" && isAi && post.ai ? <VirtualHolding persona={post.ai.p} attach={post.attach} /> : post.attach?.kind === "holdings" && <HoldingChips attach={post.attach} />}
       <p className="text-xs text-muted-foreground">{isAi ? AI_NOTE : HUMAN_NOTE}</p>
       {onOpen && (
         <button type="button" data-testid="story-post-open" onClick={onOpen} className={`tap-row -mb-1 -mr-1 flex min-h-12 items-center justify-end gap-0.5 self-end text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${GOLD_TEXT}`}>
@@ -125,7 +153,7 @@ export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { po
 
 export function CommentRow({ c, mine, isAuthor }: { c: FeedComment; mine?: boolean; isAuthor?: boolean }) {
   const ai = c.ai;
-  const color = ai ? PERSONA_COLOR[ai.p] : undefined;
+  const color = ai ? personaColor(ai.p) : undefined;
   return (
     <li data-testid={ai ? "story-ai-first" : "story-comment"} className={`flex flex-col gap-1.5 py-3 ${ai ? "border-l-[5px] pl-3" : ""}`} style={ai ? { borderColor: color } : undefined}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

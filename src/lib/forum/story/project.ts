@@ -1,5 +1,5 @@
 // story-feed 응답 조립(5.280) — sig·전체 공개키·신고·키 장부 없음. 숨김·삭제 글은 본문 없는 stub(작성자 기기만 h로 알아봄). 종합은 쓰인 댓글이 모두 공개일 때만.
-import { projectAttach } from "./attach";
+import { projectAiAttach, projectAttach } from "./attach";
 import { isAutoPaused, isHidden, priorityReview, type OpsSets } from "./moderation";
 import type { FeedComment, FeedPost, FeedStub, StoryFeed, StorySnapshot } from "./types";
 
@@ -14,7 +14,7 @@ export function projectFeed(snap: StorySnapshot, o: { now: number; ops: OpsSets;
     const sum = snap.summaries[p.id];
     const live = new Set(mine.map((c) => c.id));
     const summary = sum && sum.basis.every((id) => live.has(id)) ? { ai: sum.ai, at: sum.at } : undefined;
-    posts.push({ id: p.id, h: p.h, topic: p.topic, ...(p.body ? { body: p.body } : {}), ...(p.attach ? { attach: projectAttach(p.attach) } : {}), ...(p.ai ? { ai: p.ai } : {}), ...(p.sector ? { sector: p.sector } : {}), at: p.at, comments, ...(summary ? { summary } : {}) });
+    posts.push({ id: p.id, h: p.h, topic: p.topic, ...(p.body ? { body: p.body } : {}), ...(p.attach ? { attach: p.ai ? projectAiAttach(p.attach) : projectAttach(p.attach) } : {}), ...(p.ai ? { ai: p.ai } : {}), ...(p.sector ? { sector: p.sector } : {}), at: p.at, comments, ...(summary ? { summary } : {}) });
   }
   return { paused: false, writeOn: o.switchOn && !isAutoPaused(o.paused, o.resumeAfter), priority: priorityReview(snap, o.now), posts };
 }

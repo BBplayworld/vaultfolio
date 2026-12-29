@@ -8,7 +8,8 @@ export type Attach =
   | { kind: "holdings"; items: { ticker: string; pct5?: number }[]; otherPct5?: number };
 
 /** AI 구조 글(1-a 출력 형식) — issue·pros×2·cons×2·question, 종합은 notes ≤3 추가 */
-export interface AiBody { p: PersonaId; issue: string; pros: string[]; cons: string[]; question: string; notes?: string[] }
+export interface AiTrend { text: string; src: string; date: string } // 동향 1줄(공식 기관 발표 기반) — text는 검사 통과 요약, src 기관명, date는 시스템이 채운 YYYY-MM-DD
+export interface AiBody { p: PersonaId; issue: string; pros: string[]; cons: string[]; question: string; notes?: string[]; trend?: AiTrend }
 
 export interface SPost {
   id: string; // = threadId(32hex)

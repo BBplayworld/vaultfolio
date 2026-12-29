@@ -108,7 +108,7 @@ describe("A7 홈·상세 요청 증가 0", () => {
 
 describe("사용자 자산 데이터 전송 0 소스 단언(A1)", () => {
   const dir = path.resolve(__dirname, "../forum/story");
-  const files = ["client.ts", "request.ts", "service.ts", "sign.ts", "identity.ts", "store.ts", "project.ts", "attach.ts", "bucket.ts", "text.ts", "l3.ts", "ai.ts", "ai-prompt.ts", "llm.ts", "constants.ts", "types.ts"];
+  const files = ["client.ts", "request.ts", "service.ts", "sign.ts", "identity.ts", "store.ts", "project.ts", "attach.ts", "bucket.ts", "portfolio.ts", "trend.ts", "text.ts", "l3.ts", "ai.ts", "ai-prompt.ts", "llm.ts", "constants.ts", "types.ts"];
   // 정적 import 그래프 — 서버·전송 모듈에서 시작해 자산 저장소·동기화·공유·X-Ray 계산·자산 컨텍스트에 도달하지 않는다
   const importsOf = (f: string): string[] => [...readFileSync(f, "utf8").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
   const resolveImport = (from: string, spec: string): string | null => {

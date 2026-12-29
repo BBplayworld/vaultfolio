@@ -7,7 +7,9 @@ import type { PersonaId } from "../types";
 import { stripText } from "../text-guard";
 import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
 import { AI_OVERLAP_CHARS, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
-import { buildFirstInput, buildPostInput, buildSummaryInput, personaForTopic, type AiKind } from "./ai-prompt";
+import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, personaForTopic, type AiKind } from "./ai-prompt";
+import { PORTFOLIO_PER_ITEM_PCT, VIRTUAL_PORTFOLIOS } from "./portfolio";
+import { TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
 import type { Drafter } from "./llm";
 import { isHidden, type OpsSets } from "./moderation";
 import { mutateSnapshot, readSnapshot, type StoryStorage } from "./store";
@@ -81,6 +83,8 @@ export interface AiDeps {
   reserve: () => Promise<boolean>;
   ops: OpsSets;
   now: () => number;
+  /** 가상 투자자 정기 글의 동향 원재료 수집기(공식 기관 RSS) — 없거나 실패하면 동향 줄만 생략 */
+  trend?: (persona: PersonaId, now: number) => Promise<TrendPick | null>;
 }
 /** 초안 1건 — 예약 → 호출 → 검사. 최대 2회 시도, 실패는 null(폐기) */
 async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: { calls: number }): Promise<AiBody | null> {
@@ -93,6 +97,20 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
       const r = checkAiOutput(out, kind, persona, texts);
       if (r.ok) return r.body;
     } catch { /* 파싱·네트워크 실패는 폐기 */ }
+  }
+  return null;
+}
+/** 동향 1줄 — 공식 기관 제목 1건 → LLM 요약 → 검사(과거형 사실 1문장·숫자/URL/전망 0·원문 12자 일치 0). 최대 2회, 실패는 null(줄 생략) */
+async function makeTrend(deps: AiDeps, pick: TrendPick, budget: { calls: number }) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null;
+    if (!(await deps.reserve())) return null;
+    budget.calls += 1;
+    try {
+      const out = (await deps.draft("trend", buildTrendInput(TREND_SOURCES[pick.inst].name, pick.item.title))) as { text?: unknown } | null;
+      const r = checkTrendText(out?.text, pick.item.title);
+      if (r.ok) return toTrend(r.text, pick);
+    } catch { /* 폐기 */ }
   }
   return null;
 }
@@ -177,8 +195,16 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget 
     const input = buildPostInput(persona, topic, sector, today, angle);
     const ai = await makeDraft(deps, "post", persona, input, [], budget);
     if (!ai) continue;
+    if (deps.trend) { // 동향은 가상 투자자 글에만 — 실패해도 글은 동향 줄 없이 게시
+      try {
+        const pick = await deps.trend(persona, deps.now());
+        const tr = pick ? await makeTrend(deps, pick, budget) : null;
+        if (tr) ai.trend = tr;
+      } catch { /* 동향 생략 */ }
+    }
+    const attach = { kind: "holdings" as const, items: VIRTUAL_PORTFOLIOS[persona].items.map((i) => ({ ticker: i.ticker, pct5: PORTFOLIO_PER_ITEM_PCT })), otherPct5: 0 };
     const id = (await sha256Hex(`ai-post|${today}|${persona}`)).slice(0, 32);
-    made.push({ id, h: "ai", topic, ai, sector, at: now + made.length, st: "shown" });
+    made.push({ id, h: "ai", topic, ai, sector, attach, at: now + made.length, st: "shown" });
   }
   if (made.length === 0) return 0;
   await mutateSnapshot(deps.st, deps.ns, deps.now(), (s: StorySnapshot) => {

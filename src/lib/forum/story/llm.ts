@@ -2,9 +2,11 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { FORUM_MODEL, FORUM_TEMPERATURE } from "../constants";
 import { L3_LABELS, type Classifier } from "./l3";
-import { buildAiPrompt, type AiKind } from "./ai-prompt";
+import { buildAiPrompt, buildTrendPrompt, type AiKind, type TrendInput } from "./ai-prompt";
 
-export type Drafter = (kind: AiKind, input: object, signal?: AbortSignal) => Promise<unknown>;
+export type DraftKind = AiKind | "trend";
+export type Drafter = (kind: DraftKind, input: object, signal?: AbortSignal) => Promise<unknown>;
+const TREND_SCHEMA = { type: Type.OBJECT, properties: { text: { type: Type.STRING } }, required: ["text"] };
 
 const DRAFT_SCHEMA = {
   type: Type.OBJECT,
@@ -35,8 +37,8 @@ export function createDrafter(apiKey: string): Drafter {
     const genAI = new GoogleGenAI({ apiKey });
     const result = await genAI.models.generateContent({
       model: FORUM_MODEL,
-      config: { thinkingConfig: { thinkingBudget: 0 }, temperature: FORUM_TEMPERATURE, maxOutputTokens: 1024, responseMimeType: "application/json", responseSchema: DRAFT_SCHEMA, abortSignal: signal },
-      contents: [{ role: "user", parts: [{ text: buildAiPrompt(kind, input) }] }],
+      config: { thinkingConfig: { thinkingBudget: 0 }, temperature: FORUM_TEMPERATURE, maxOutputTokens: kind === "trend" ? 256 : 1024, responseMimeType: "application/json", responseSchema: kind === "trend" ? TREND_SCHEMA : DRAFT_SCHEMA, abortSignal: signal },
+      contents: [{ role: "user", parts: [{ text: kind === "trend" ? buildTrendPrompt(input as TrendInput) : buildAiPrompt(kind, input) }] }],
     });
     return JSON.parse(result.text?.trim() ?? ""); // 파싱 실패는 호출 쪽이 폐기로 센다
   };

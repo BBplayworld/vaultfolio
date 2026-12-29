@@ -3,6 +3,7 @@ import { SECTOR_ENUM } from "@/lib/xray/classification-store";
 import { KR_CODES, KR_CODE_TO_NAME } from "@/lib/finance/kr-master";
 import { US_TICKERS, US_TICKER_TO_NAME } from "@/lib/finance/us-master";
 import { bucketize5, clipName } from "./bucket";
+import { ETF_ALIAS } from "./portfolio";
 import type { Attach, FeedAttach } from "./types";
 export { bucketize5 };
 
@@ -60,6 +61,13 @@ export function parseAttach(raw: unknown): Attach {
 }
 
 /** 응답 투영 — 종목 이름은 master에서 붙이고(24자 말줄임, 저장 0) */
+/** AI 글 투영 — ETF는 성격명(운용사명 0), 항목은 이름 가나다순(큰 비중 = 추천 오독 방지) */
+export function projectAiAttach(a: Attach | undefined): FeedAttach | undefined {
+  const p = projectAttach(a);
+  if (!p || p.kind !== "holdings") return p;
+  return { ...p, items: p.items.map((i) => ({ ...i, name: ETF_ALIAS[i.ticker] ?? i.name })).sort((x, y) => x.name.localeCompare(y.name, "ko")) };
+}
+
 export function projectAttach(a: Attach | undefined): FeedAttach | undefined {
   if (!a) return undefined;
   if (a.kind === "sector") return a;
