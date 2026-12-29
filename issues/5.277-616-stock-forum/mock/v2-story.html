@@ -233,6 +233,16 @@ html,body{height:100%}body{background:var(--bg)}
 .sum{background:var(--bub-ai)!important;border-radius:6px 22px 22px 22px!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--em) 35%,transparent)}
 .rail{position:absolute;left:17px;top:40px;bottom:-8px;width:2px;background:var(--line);border-radius:1px}
 .ai-p-li{--p:var(--li);--pt:var(--li-t)}.ai-p-pu{--p:var(--pu);--pt:var(--pu-t)}.ai-p-cy{--p:var(--cy);--pt:var(--cy-t)}
+html[data-pal=A][data-theme=dark]{--em:#86B09E;--em-t:#86b09e;--em-b:rgba(134,176,158,0.16);--cy:#86B09E;--cy-t:#86b09e;--cy-b:rgba(134,176,158,0.16);--pu:#AE94BD;--pu-t:#ae94bd;--pu-b:rgba(174,148,189,0.16);--li:#BDB27E;--li-t:#bdb27e;--li-b:rgba(189,178,126,0.16)}
+html[data-pal=A][data-theme=light]{--em:#86B09E;--em-t:#526b60;--em-b:rgba(134,176,158,0.16);--cy:#86B09E;--cy-t:#526b60;--cy-b:rgba(134,176,158,0.16);--pu:#AE94BD;--pu-t:#6f5f79;--pu-b:rgba(174,148,189,0.16);--li:#BDB27E;--li-t:#6e6749;--li-b:rgba(189,178,126,0.16)}
+html[data-pal=B][data-theme=dark]{--em:#6DA3A8;--em-t:#71a6ab;--em-b:rgba(109,163,168,0.16);--cy:#6DA3A8;--cy-t:#71a6ab;--cy-b:rgba(109,163,168,0.16);--pu:#A29BCB;--pu-t:#a29bcb;--pu-b:rgba(162,155,203,0.16);--li:#B9AE98;--li-t:#b9ae98;--li-b:rgba(185,174,152,0.16)}
+html[data-pal=B][data-theme=light]{--em:#6DA3A8;--em-t:#496d71;--em-b:rgba(109,163,168,0.16);--cy:#6DA3A8;--cy-t:#496d71;--cy-b:rgba(109,163,168,0.16);--pu:#A29BCB;--pu-t:#686382;--pu-b:rgba(162,155,203,0.16);--li:#B9AE98;--li-t:#6b6558;--li-b:rgba(185,174,152,0.16)}
+html[data-pal=C][data-theme=dark]{--em:#6DA3A8;--em-t:#71a6ab;--em-b:rgba(109,163,168,0.16);--cy:#6DA3A8;--cy-t:#71a6ab;--cy-b:rgba(109,163,168,0.16);--pu:#9AA3B2;--pu-t:#9aa3b2;--pu-b:rgba(154,163,178,0.16);--li:#9AA3B2;--li-t:#9aa3b2;--li-b:rgba(154,163,178,0.16)}
+html[data-pal=C][data-theme=light]{--em:#6DA3A8;--em-t:#496d71;--em-b:rgba(109,163,168,0.16);--cy:#6DA3A8;--cy-t:#496d71;--cy-b:rgba(109,163,168,0.16);--pu:#9AA3B2;--pu-t:#636872;--pu-b:rgba(154,163,178,0.16);--li:#9AA3B2;--li-t:#636872;--li-b:rgba(154,163,178,0.16)}
+html[data-pal] .hero{background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--em) 15%,transparent),transparent 62%),radial-gradient(100% 120% at 100% 10%,color-mix(in srgb,var(--pu) 12%,transparent),transparent 58%)}
+html[data-pal] .msg2 .a{background:linear-gradient(135deg,color-mix(in srgb,var(--em) 80%,#000),color-mix(in srgb,var(--pu) 80%,#000))}
+html[data-pal][data-theme=light] .msg2 .a{background:linear-gradient(135deg,var(--em),var(--pu))}
+html[data-pal] .tabs2 button[aria-selected=true],html[data-pal] .ftile[aria-pressed=true],html[data-pal] .seg3 button[aria-pressed=true],html[data-pal] .chips button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--em-t)!important}
 </style></head><body>
 <div class="app" id="app"></div>
 <script>const S=p=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -333,7 +343,7 @@ if(act==='tog-w'){st.wOn=!st.wOn;render();return}
 if(act==='tab-mine'||act==='tab-story'){st.tab=act==='tab-mine'?'mine':'story';return}
 if(act==='post'){st.sheet=null;render();return}});
 document.addEventListener('click',e=>{const c=e.target.closest('.chips button,.axes button,.seg3 button,.opt');if(!c||c.closest('[data-form]'))return;if(c.classList.contains('opt')){c.setAttribute('aria-checked',c.getAttribute('aria-checked')!=='true');return}if(c.closest('.seg3')){c.parentElement.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b===c);b.setAttribute('aria-checked',b===c)});return}if(c.closest('.axes')){c.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===c));return}c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true')});
-const q=new URLSearchParams(location.search);if(q.get('theme'))document.documentElement.dataset.theme=q.get('theme');
+const q=new URLSearchParams(location.search);if(q.get('pal'))document.documentElement.dataset.pal=q.get('pal');if(q.get('theme'))document.documentElement.dataset.theme=q.get('theme');
 const CUTS={1:{view:'tools'},2:{view:'xray'},3:{view:'story',rules:false},4:{view:'story',rules:true},5:{view:'story',rules:false,sheet:'write',form:'A'},6:{view:'story',rules:false,sheet:'write',form:'B',scroll:130},7:{view:'story',rules:false,sheet:'write',form:'D',scroll:130},8:{view:'story',rules:false,sheet:'write',form:'B',scroll:99999},9:{view:'detail'},10:{view:'story',rules:false,sheet:'profile'}};
 const cut=q.get('cut');if(cut&&CUTS[cut])Object.assign(st,CUTS[cut]);
 render(false);
