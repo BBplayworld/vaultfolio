@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { TOPIC_LABEL } from "@/lib/forum/story/constants";
 import { nicknameOf } from "@/lib/forum/story/identity";
 import type { AiBody, FeedAttach, FeedComment, FeedPost } from "@/lib/forum/story/types";
-import { LOSS_CHIP, LOSS_NOTE, PORTFOLIO_ASOF, PORTFOLIO_DISCLAIMER, VIRTUAL_PORTFOLIOS } from "@/lib/forum/story/portfolio";
+import { LOSS_CHIP, LOSS_NOTE, PORTFOLIO_ASOF, PORTFOLIO_DISCLAIMER, PROFILE_LINES, VIRTUAL_PORTFOLIOS } from "@/lib/forum/story/portfolio";
 import { GOLD_TEXT, personaColor, PERSONA_NAME, SOFT_CARD, TOPIC_COLOR, barColor, onColor } from "./story-theme";
 
 export const AI_LABEL = "AI 가상 투자자";
@@ -126,6 +126,7 @@ export function VirtualHolding({ persona, attach }: { persona: AiBody["p"]; atta
       )}
       <p className="text-xs text-muted-foreground">{PORTFOLIO_ASOF}</p>
       <p data-testid="story-virtual-note" className="text-xs text-muted-foreground">{loss ? LOSS_NOTE : PORTFOLIO_DISCLAIMER}</p>
+      <p data-testid="story-virtual-profile" className="text-xs text-muted-foreground">{PERSONA_NAME[persona]} · {PROFILE_LINES[persona]}</p>
     </div>
   );
 }

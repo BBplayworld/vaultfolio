@@ -55,37 +55,44 @@ export function pickRecent(items: TrendItem[], now: number): TrendItem | null {
 
 export type FetchFn = (url: string, init: { signal: AbortSignal; headers: Record<string, string>; redirect: "error" }) => Promise<{ ok: boolean; text: () => Promise<string> }>;
 
+/** 원천별 수집 결과 건수(본문 0) — preview story-run 응답으로 BOK·FSC 실제 응답 확인용 */
+export type TrendStats = Record<TrendInst, { ok: number; empty: number; fail: number; skip: number }>;
+export const newTrendStats = (): TrendStats => ({ fed: { ok: 0, empty: 0, fail: 0, skip: 0 }, bok: { ok: 0, empty: 0, fail: 0, skip: 0 }, fsc: { ok: 0, empty: 0, fail: 0, skip: 0 } });
+
 /** 기관 피드 1개 수집 — 허용 호스트·https·크기 상한·타임아웃. 실패는 null(동향 줄 생략) */
-export async function fetchInst(inst: TrendInst, fetchFn: FetchFn, now: number): Promise<{ inst: TrendInst; item: TrendItem } | null> {
+export async function fetchInst(inst: TrendInst, fetchFn: FetchFn, now: number, stats?: TrendStats): Promise<{ inst: TrendInst; item: TrendItem } | null> {
   const src = TREND_SOURCES[inst];
-  if (!src.url) return null;
+  const st = stats?.[inst];
+  if (!src.url) { if (st) st.skip++; return null; }
   try {
     const u = new URL(src.url);
-    if (u.protocol !== "https:" || u.hostname !== src.host) return null;
+    if (u.protocol !== "https:" || u.hostname !== src.host) { if (st) st.fail++; return null; }
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), FETCH_TIMEOUT_MS);
     try {
       const res = await fetchFn(src.url, { signal: ctl.signal, headers: { accept: "application/rss+xml, application/xml, text/xml" }, redirect: "error" });
-      if (!res.ok) return null;
+      if (!res.ok) { if (st) st.fail++; return null; }
       const text = (await res.text()).slice(0, MAX_BYTES);
       const item = pickRecent(parseFeed(text), now);
+      if (st) { if (item) st.ok++; else st.empty++; }
       return item ? { inst, item } : null;
     } finally { clearTimeout(timer); }
-  } catch { return null; }
+  } catch { if (st) st.fail++; return null; }
 }
 
 export interface TrendPick { inst: TrendInst; item: TrendItem }
 /** 페르소나에 맞는 동향 원재료 1건 */
-export async function pickTrendSource(persona: PersonaId, fetchFn: FetchFn, now: number): Promise<TrendPick | null> {
+export async function pickTrendSource(persona: PersonaId, fetchFn: FetchFn, now: number, stats?: TrendStats): Promise<TrendPick | null> {
   for (const inst of TREND_PREF[persona]) {
-    const r = await fetchInst(inst, fetchFn, now);
+    const r = await fetchInst(inst, fetchFn, now, stats);
     if (r) return r;
   }
   return null;
 }
 /** 기본 수집기(전역 fetch) — 테스트는 FetchFn을 주입한다 */
-export const defaultTrendFetcher = (persona: PersonaId, now: number): Promise<TrendPick | null> =>
-  pickTrendSource(persona, (url, init) => fetch(url, init), now);
+export const makeTrendFetcher = (stats?: TrendStats) => (persona: PersonaId, now: number): Promise<TrendPick | null> =>
+  pickTrendSource(persona, (url, init) => fetch(url, init), now, stats);
+export const defaultTrendFetcher = makeTrendFetcher();
 
 const PAST_END = /(?:았|었|였|했|렸|혔|겼|냈)어요\.?$/;
 const FORECAST = /전망|예상|예정|기대|것으로|할\s*것|될\s*것|보인다|전해|우려|가능성|예측/;

@@ -4,7 +4,7 @@ import { projectFeed } from "../project";
 import { runInvestorPosts } from "../ai";
 import { readSnapshot } from "../store";
 import { PORTFOLIO_DISCLAIMER, VIRTUAL_PORTFOLIOS } from "../portfolio";
-import { TREND_PREF, TREND_SOURCES, checkTrendText, fetchInst, parseFeed, pickRecent, pickTrendSource, type FetchFn } from "../trend";
+import { newTrendStats, TREND_PREF, TREND_SOURCES, checkTrendText, fetchInst, parseFeed, pickRecent, pickTrendSource, type FetchFn } from "../trend";
 import type { FeedPost } from "../types";
 import { memStorage } from "./helpers";
 
@@ -51,6 +51,20 @@ describe("수집 가드", () => {
     expect((await pickTrendSource("daon", f, NOW))?.inst).toBe("fed");
     expect(TREND_PREF.gaon[0]).toBe("fed");
     expect(await pickTrendSource("daon", async () => ({ ok: false, text: async () => "" }), NOW)).toBeNull();
+  });
+});
+
+describe("원천별 수집 결과 건수(본문 0)", () => {
+  it("ok·empty·fail·skip만 센다", async () => {
+    const stats = newTrendStats();
+    await fetchInst("fed", async () => ({ ok: true, text: async () => FED }), NOW, stats);
+    await fetchInst("fed", async () => ({ ok: true, text: async () => "<rss/>" }), NOW, stats);
+    await fetchInst("fed", async () => ({ ok: false, text: async () => "" }), NOW, stats);
+    await fetchInst("fed", async () => { throw new Error("x"); }, NOW, stats);
+    await fetchInst("fsc", async () => ({ ok: true, text: async () => "" }), NOW, stats);
+    expect(stats.fed).toEqual({ ok: 1, empty: 1, fail: 2, skip: 0 });
+    expect(stats.fsc.skip).toBe(1);
+    expect(JSON.stringify(stats)).not.toMatch(/Federal|title/);
   });
 });
 

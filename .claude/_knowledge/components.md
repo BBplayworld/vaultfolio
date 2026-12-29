@@ -84,7 +84,7 @@ _components/
 
 ### 이야기 (`views/detail/story/` — story-view·story-card·story-write-sheet·story-tile·story-data·story-theme, 5.280 #616)
 - 입구 `StoryTile`(상세·주식 `내 주식 도구` 2열 둘째, `storyVisible()`일 때만 — 팀 모드는 DOM 0·1열 유지). 화면 탭 `stocks-story`.
-- `StoryView`(목록: 큰 제목·규칙 카드·sticky 날짜 헤더·떠 있는 `글 쓰기`·빈/오류/정지 상태 / 상세: 본문·AI 종합·댓글·입력·신고·삭제), `PostCard`(목록·상세·미리보기 공용, AI 라벨·주제색), `SectorBar`·`HoldingChips`, `WriteSheet`(글+주제 → 구성 → 미리보기 3단계).
+- `StoryView`(목록: 큰 제목·규칙 카드·sticky 날짜 헤더·떠 있는 `글 쓰기`·빈/오류/정지 상태 / 상세: 본문·AI 종합·댓글·입력·신고·삭제), `PostCard`(목록·상세·미리보기 공용, AI 라벨·주제색), `SectorBar`·`HoldingChips`, `VirtualHolding`(AI 가상 보유 카드: 칩 'AI 가상 보유'·손실 구간 가정 칩·구성(종목 또는 분야)·기준·면책/손실 문구·프로필 1줄, AI 정기 글에만), `TrendLine`(동향 1줄: 기관·날짜, 링크 0), `WriteSheet`(글+주제 → 구성 → 미리보기 3단계).
 - 색은 `story-theme.ts`(`TOPIC_COLOR`·`PERSONA_COLOR`·`barColor`·`SOFT_CARD`) — MAIN_PALETTE·SHARE_ETC_COLOR·성적표 gold만, 신규 hex 0.
 ### NavigationProvider (`layout/navigation/navigation-context.tsx`)
 - (#4.81) `DetailTab`에 `stocks-item`. 순수 함수 `guardStockPageView`(store 비면 stocks)·`tradesBackAction`·`stockPageBackAction`, `getBackLabel(view, stockPageOrigin?)`(시장 비교 진입 `뒤로`).
