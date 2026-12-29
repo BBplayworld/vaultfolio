@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { STEP_LOCK_MS, createStepGuard } from "../step-guard";
+import { STEP_LOCK_MS, SUBMIT_LOCK_MS, createStepGuard, lockMsFor } from "../step-guard";
 
 describe("step guard", () => {
   it.each([0, 5, 150, 300, 450, 699])("단계 진입 %dms 뒤 진행 버튼은 무반응", (ms) => {
@@ -26,6 +26,18 @@ describe("step guard", () => {
     }
     expect(step).toBe(3);
     expect(posts).toBe(0);
+  });
+  it.each([[300, 3], [450, 3], [450, 4], [150, 4]])("2단계 %dms 간격 %d연타: 3단계 유지·POST 0, 1500ms 뒤 올리기 가능", (gap, n) => {
+    let t = 1000; const g = createStepGuard(STEP_LOCK_MS, () => t);
+    let step = 2, posts = 0; g.enter(lockMsFor(2)); t += 800;
+    for (let i = 0; i < n; i++) {
+      if (i > 0) t += gap;
+      if (!g.open()) continue;
+      if (step === 2) { step = 3; g.enter(lockMsFor(3)); } else posts += 1;
+    }
+    expect(step).toBe(3);
+    expect(posts).toBe(0);
+    t += SUBMIT_LOCK_MS; expect(g.open()).toBe(true);
   });
   it("쓰기 시트: 다음·올리기 모두 가드를 거치고 locked 동안 비활성(요청 0)", () => {
     const s = readFileSync(path.resolve(__dirname, "../story-write-sheet.tsx"), "utf8");

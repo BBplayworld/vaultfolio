@@ -16,7 +16,7 @@ import { codeMessage } from "@/lib/forum/story/errors";
 import { canAttachHoldings, composeHoldings, composeSector, supportedHoldings, type DataSource } from "@/lib/forum/story/compose";
 import { checkStoryText, normBody, reasonLine } from "@/lib/forum/story/text";
 import type { Attach, FeedAttach, FeedPost } from "@/lib/forum/story/types";
-import { createStepGuard, STEP_LOCK_MS } from "./step-guard";
+import { createStepGuard, lockMsFor } from "./step-guard";
 import { PostCard } from "./story-card";
 import { storyActions } from "./story-data";
 import { GOLD_TEXT, STORY_GOLD, TOPIC_COLOR, onColor } from "./story-theme";
@@ -44,10 +44,11 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const [showMore, setShowMore] = useState(false);
   const guard = useRef(createStepGuard());
   const [locked, setLocked] = useState(false);
-  // 단계가 바뀌면(시트가 열릴 때 포함) 700ms 동안 진행 버튼 잠금 — 다음 → 올리기 연타로 미리보기를 못 보고 올라가는 것을 막는다
+  // 단계가 바뀌면(시트가 열릴 때 포함) 700ms(3단계 올리기는 1500ms) 동안 진행 버튼 잠금 — 다음 → 올리기 연타로 미리보기를 못 보고 올라가는 것을 막는다
   useEffect(() => {
-    guard.current.enter(); setLocked(true);
-    const t = setTimeout(() => setLocked(false), STEP_LOCK_MS);
+    const ms = lockMsFor(step);
+    guard.current.enter(ms); setLocked(true);
+    const t = setTimeout(() => setLocked(false), ms);
     return () => clearTimeout(t);
   }, [step, open]);
 
