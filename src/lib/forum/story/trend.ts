@@ -12,8 +12,8 @@ export interface TrendSource { inst: TrendInst; name: string; url: string | null
 export const TREND_SOURCES: Record<TrendInst, TrendSource> = {
   fed: { inst: "fed", name: "미국 연준", url: "https://www.federalreserve.gov/feeds/press_all.xml", host: "www.federalreserve.gov" },
   bok: { inst: "bok", name: "한국은행", url: "https://www.bok.or.kr/portal/bbs/P0000559/news.rss?menuNo=200690", host: "www.bok.or.kr" }, // 주소 미검증(샌드박스에서 호스트 차단)
-  // 금융위 RSS 안내(https://www.fsc.go.kr/ut060101) 원문에는 http 주소로 게재 — redirect:"error"라 https로 호출. XML 형식은 미확인(표준 RSS item/title 가정, 실패 시 줄 생략)
-  fsc: { inst: "fsc", name: "금융위원회", url: "https://www.fsc.go.kr/about/fsc_bbs_rss/?fid=0111", host: "www.fsc.go.kr" },
+  // 금융위 보도자료 RSS(안내 https://www.fsc.go.kr/ut060101, 원문 http://www.fsc.go.kr/about/fsc_bbs_rss/?fid=0111)는 서버가 503 '현재 RSS 서비스 점검 중입니다'를 돌려줘(5.280 QA·직접 호출 확인) 호출하지 않는다 — 점검이 끝나면 url에 https 주소를 넣는다(redirect:"error")
+  fsc: { inst: "fsc", name: "금융위원회", url: null, host: "www.fsc.go.kr" },
 };
 /** 페르소나별 기관 우선순위 — 첫 번째로 유효한 최근 발표 1건을 쓴다 */
 export const TREND_PREF: Record<PersonaId, readonly TrendInst[]> = { daon: ["fsc", "bok", "fed"], haram: ["bok", "fsc", "fed"], gaon: ["fed", "bok", "fsc"], doam: ["fsc", "bok", "fed"] };
@@ -49,9 +49,11 @@ export function parseFeed(xml: string): TrendItem[] {
 }
 
 /** 가장 최근(≤14일) 발표 1건 — 없으면 null */
-export function pickRecent(items: TrendItem[], now: number): TrendItem | null {
+export const trendKey = (i: TrendItem): string => `${i.date}|${i.title}`;
+/** exclude: 오늘 이미 다른 글이 쓴 동향 키 — 같은 날 같은 동향이 반복되지 않도록 다음 발표를 고른다 */
+export function pickRecent(items: TrendItem[], now: number, exclude?: ReadonlySet<string>): TrendItem | null {
   const min = kstDate(now - TREND_MAX_AGE_DAYS * 86_400_000), max = kstDate(now);
-  return items.find((i) => i.date >= min && i.date <= max) ?? null;
+  return items.find((i) => i.date >= min && i.date <= max && !exclude?.has(trendKey(i))) ?? null;
 }
 
 export type FetchFn = (url: string, init: { signal: AbortSignal; headers: Record<string, string>; redirect: "error" }) => Promise<{ ok: boolean; text: () => Promise<string> }>;
@@ -61,7 +63,7 @@ export type TrendStats = Record<TrendInst, { ok: number; empty: number; fail: nu
 export const newTrendStats = (): TrendStats => ({ fed: { ok: 0, empty: 0, fail: 0, skip: 0 }, bok: { ok: 0, empty: 0, fail: 0, skip: 0 }, fsc: { ok: 0, empty: 0, fail: 0, skip: 0 } });
 
 /** 기관 피드 1개 수집 — 허용 호스트·https·크기 상한·타임아웃. 실패는 null(동향 줄 생략) */
-export async function fetchInst(inst: TrendInst, fetchFn: FetchFn, now: number, stats?: TrendStats): Promise<{ inst: TrendInst; item: TrendItem } | null> {
+export async function fetchInst(inst: TrendInst, fetchFn: FetchFn, now: number, stats?: TrendStats, exclude?: ReadonlySet<string>): Promise<{ inst: TrendInst; item: TrendItem } | null> {
   const src = TREND_SOURCES[inst];
   const st = stats?.[inst];
   if (!src.url) { if (st) st.skip++; return null; }
@@ -74,7 +76,7 @@ export async function fetchInst(inst: TrendInst, fetchFn: FetchFn, now: number, 
       const res = await fetchFn(src.url, { signal: ctl.signal, headers: { accept: "application/rss+xml, application/xml, text/xml" }, redirect: "error" });
       if (!res.ok) { if (st) st.fail++; return null; }
       const text = (await res.text()).slice(0, MAX_BYTES);
-      const item = pickRecent(parseFeed(text), now);
+      const item = pickRecent(parseFeed(text), now, exclude);
       if (st) { if (item) st.ok++; else st.empty++; }
       return item ? { inst, item } : null;
     } finally { clearTimeout(timer); }
@@ -83,16 +85,16 @@ export async function fetchInst(inst: TrendInst, fetchFn: FetchFn, now: number, 
 
 export interface TrendPick { inst: TrendInst; item: TrendItem }
 /** 페르소나에 맞는 동향 원재료 1건 */
-export async function pickTrendSource(persona: PersonaId, fetchFn: FetchFn, now: number, stats?: TrendStats): Promise<TrendPick | null> {
+export async function pickTrendSource(persona: PersonaId, fetchFn: FetchFn, now: number, stats?: TrendStats, exclude?: ReadonlySet<string>): Promise<TrendPick | null> {
   for (const inst of TREND_PREF[persona]) {
-    const r = await fetchInst(inst, fetchFn, now, stats);
+    const r = await fetchInst(inst, fetchFn, now, stats, exclude);
     if (r) return r;
   }
   return null;
 }
 /** 기본 수집기(전역 fetch) — 테스트는 FetchFn을 주입한다 */
-export const makeTrendFetcher = (stats?: TrendStats) => (persona: PersonaId, now: number): Promise<TrendPick | null> =>
-  pickTrendSource(persona, (url, init) => fetch(url, init), now, stats);
+export const makeTrendFetcher = (stats?: TrendStats) => (persona: PersonaId, now: number, exclude?: ReadonlySet<string>): Promise<TrendPick | null> =>
+  pickTrendSource(persona, (url, init) => fetch(url, init), now, stats, exclude);
 export const defaultTrendFetcher = makeTrendFetcher();
 
 const PAST_END = /(?:았|었|였|했|렸|혔|겼|냈)어요\.?$/;

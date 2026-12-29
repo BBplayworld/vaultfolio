@@ -61,12 +61,21 @@ export function parseAttach(raw: unknown): Attach {
 }
 
 /** 응답 투영 — 종목 이름은 master에서 붙이고(24자 말줄임, 저장 0) */
+/** 가나다순 — 한글로 시작하는 이름을 먼저(코드포인트 = 가나다), 영문 시작 이름은 그 뒤에 알파벳순(대소문자 무시) */
+export function koSort(a: string, b: string): number {
+  const ha = /^[가-힣]/.test(a), hb = /^[가-힣]/.test(b);
+  if (ha !== hb) return ha ? -1 : 1;
+  if (ha) return a < b ? -1 : a > b ? 1 : 0;
+  const x = a.toLowerCase(), y = b.toLowerCase();
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
 /** AI 글 투영 — ETF는 성격명(운용사명 0), 항목은 이름 가나다순(큰 비중 = 추천 오독 방지) */
 export function projectAiAttach(a: Attach | undefined): FeedAttach | undefined {
   const p = projectAttach(a);
-  if (p?.kind === "sector") return { ...p, buckets: [...p.buckets].sort((x, y) => x.key.localeCompare(y.key, "ko")) };
+  if (p?.kind === "sector") return { ...p, buckets: [...p.buckets].sort((x, y) => koSort(x.key, y.key)) };
   if (!p || p.kind !== "holdings") return p;
-  return { ...p, items: p.items.map((i) => ({ ...i, name: ETF_ALIAS[i.ticker] ?? i.name })).sort((x, y) => x.name.localeCompare(y.name, "ko")) };
+  return { ...p, items: p.items.map((i) => ({ ...i, name: ETF_ALIAS[i.ticker] ?? i.name })).sort((x, y) => koSort(x.name, y.name)) };
 }
 
 export function projectAttach(a: Attach | undefined): FeedAttach | undefined {

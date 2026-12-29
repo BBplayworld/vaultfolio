@@ -1,5 +1,6 @@
 // 5.280 — 최신 동향: 기관별 피드 파서(fixture)·수집 가드·text 검사·가상 투자자 글 통합(attach·trend·투영)
 import { describe, expect, it } from "vitest";
+import { koSort } from "../attach";
 import { projectFeed } from "../project";
 import { runInvestorPosts } from "../ai";
 import { readSnapshot } from "../store";
@@ -40,7 +41,7 @@ describe("수집 가드", () => {
   const ok = (xml: string): FetchFn => async () => ({ ok: true, text: async () => xml });
   it("허용 호스트·https만, url 미확정(금융위)·HTTP 오류·예외는 null", async () => {
     expect((await fetchInst("fed", ok(FED), NOW))?.item.date).toBe("2026-12-22");
-    expect((await fetchInst("fsc", ok(FSC_ATOM), NOW))?.item.title).toBe("배당 절차 개선 방안 발표"); // 주소 확정(안내 원문 fid=0111)
+    expect(await fetchInst("fsc", ok(FSC_ATOM), NOW)).toBeNull(); // 금융위 RSS 점검 중(503) — url null이라 호출 0
     expect(await fetchInst("fed", async () => ({ ok: false, text: async () => "" }), NOW)).toBeNull();
     expect(await fetchInst("fed", async () => { throw new Error("net"); }, NOW)).toBeNull();
     for (const s of Object.values(TREND_SOURCES)) if (s.url) { expect(new URL(s.url).protocol).toBe("https:"); expect(new URL(s.url).hostname).toBe(s.host); }
@@ -61,9 +62,9 @@ describe("원천별 수집 결과 건수(본문 0)", () => {
     await fetchInst("fed", async () => ({ ok: true, text: async () => "<rss/>" }), NOW, stats);
     await fetchInst("fed", async () => ({ ok: false, text: async () => "" }), NOW, stats);
     await fetchInst("fed", async () => { throw new Error("x"); }, NOW, stats);
-    await fetchInst("fsc", async () => ({ ok: false, text: async () => "" }), NOW, stats);
+    await fetchInst("fsc", async () => ({ ok: true, text: async () => "" }), NOW, stats);
     expect(stats.fed).toEqual({ ok: 1, empty: 1, fail: 2, skip: 0 });
-    expect(stats.fsc.fail).toBe(1);
+    expect(stats.fsc.skip).toBe(1);
     expect(JSON.stringify(stats)).not.toMatch(/Federal|title/);
   });
 });
@@ -105,7 +106,7 @@ describe("가상 투자자 글: 가상 구성 attach + 동향 줄", () => {
     const daon = (feed.posts as FeedPost[]).find((p) => p.ai?.p === "daon")!;
     if (daon.attach?.kind !== "holdings") throw new Error("attach");
     const names = daon.attach.items.map((i) => i.name);
-    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "ko")));
+    expect(names).toEqual([...names].sort(koSort));
     expect(names.join("|")).toContain("미국 S&P500 추종 ETF");
     expect(names.join("|")).not.toMatch(/TIGER|KODEX/);
     expect(JSON.stringify(feed)).not.toMatch(/quantity|avgPrice|"sig"/);

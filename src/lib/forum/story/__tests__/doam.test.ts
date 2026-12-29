@@ -6,7 +6,7 @@ import { runInvestorPosts } from "../ai";
 import { projectFeed } from "../project";
 import { readSnapshot } from "../store";
 import { LOSS_NOTE, VIRTUAL_PORTFOLIOS } from "../portfolio";
-import { SECTOR_KEYS } from "../attach";
+import { SECTOR_KEYS, koSort } from "../attach";
 import { DOAM_BAN, validateDraft } from "../../validate";
 import type { FeedPost } from "../types";
 import { TOPICS } from "../constants";
@@ -52,7 +52,7 @@ describe("도담 글 생성·투영", () => {
     const doam = (feed.posts as FeedPost[]).find((p) => p.ai?.p === "doam")!;
     if (doam.attach?.kind !== "sector") throw new Error("sector");
     const keys = doam.attach.buckets.map((b) => b.key);
-    expect(keys).toEqual([...keys].sort((a, b) => a.localeCompare(b, "ko")));
+    expect(keys).toEqual([...keys].sort(koSort));
     expect(doam.attach.buckets.every((b) => b.pct5 === 20)).toBe(true);
     expect(JSON.stringify(doam)).not.toMatch(/ticker|005930/);
   });

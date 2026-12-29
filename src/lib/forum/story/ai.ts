@@ -8,8 +8,9 @@ import { stripText } from "../text-guard";
 import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
 import { AI_OVERLAP_CHARS, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
 import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, personaForTopic, type AiKind } from "./ai-prompt";
+import { SECTOR_KEYS } from "./attach";
 import { PORTFOLIO_PER_ITEM_PCT, VIRTUAL_PORTFOLIOS } from "./portfolio";
-import { TREND_AVOID_DOAM, TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
+import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
 import type { Drafter } from "./llm";
 import { isHidden, type OpsSets } from "./moderation";
 import { mutateSnapshot, readSnapshot, type StoryStorage } from "./store";
@@ -26,7 +27,7 @@ const PREDICT = new RegExp(
   [
     `(?:주가|가격|시세|수익|실적|업황|경기)(?:이|가|은|는|을|를|도|의)?\\s*(?:${DIR_WORDS})`,
     `(?:${DIR_WORDS})(?:하는|한|할|된|될)?\\s*(?:주가|가격|시세|실적|업황|경기)`,
-    "요인|유발|이끈다|이끌|가져올|가져온|높일\\s*것|낮출\\s*것|할\\s*것|될\\s*것|일\\s*것|긍정적|부정적|기대|수익|투자\\s*매력|중요하지\\s*않|개선시|악화시",
+    "늘어난다|늘어날|커진다|커질|떨어진다|떨어질|좋아진다|좋아질|줄어든다|줄어들|원금을?\\s*지킬|타이밍이?\\s*좋|요인|유발|이끈다|이끌|가져올|가져온|높일\\s*것|낮출\\s*것|할\\s*것|될\\s*것|일\\s*것|긍정적|부정적|기대|수익|투자\\s*매력|중요하지\\s*않|개선시|악화시",
   ].join("|"),
 );
 // 시각 bullet(pros·cons) 허용 어미 — 남의 관점 서술형
@@ -63,6 +64,10 @@ export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, 
   const b = d as { issue: string; pros: string[]; cons: string[]; question: string };
   const all = [b.issue, ...b.pros, ...b.cons, b.question, ...(notes ?? [])];
   for (const t of [...b.pros, ...b.cons]) if (!viewFormOk(t)) return { ok: false, code: "form" };
+  if (kind === "post") { // 정기 글은 그 투자자의 보유 분야 밖 분야를 말하지 않는다(카드와 쟁점 정합)
+    const allowed = new Set(PERSONA_SECTORS[persona]);
+    for (const t of all) for (const k of SECTOR_KEYS) if (!allowed.has(k) && t.includes(k)) return { ok: false, code: "scope" };
+  }
   for (const t of all) {
     if (predictHit(t)) return { ok: false, code: "predict" };
     if (stockNameHit(t)) return { ok: false, code: "name" };
@@ -73,8 +78,12 @@ export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, 
     if (!validateHumanText(t).ok) return { ok: false, code: "human" };
   }
   if (overlapsInput(all, inputs)) return { ok: false, code: "overlap" };
-  return { ok: true, body: { p: persona, issue: b.issue, pros: b.pros, cons: b.cons, question: b.question, ...(notes ? { notes } : {}) } };
+  return { ok: true, body: { p: persona, issue: b.issue.replace(/[.。]\s*$/, ""), pros: b.pros, cons: b.cons, question: b.question, ...(notes ? { notes } : {}) } };
 }
+
+/** 한 번의 실행 예산 — reasons: 폐기 사유 코드별 건수(본문 0, preview story-run 응답용) */
+export interface Budget { calls: number; reasons?: Record<string, number> }
+const note = (b: Budget, kind: string, code: string) => { if (b.reasons) b.reasons[`${kind}.${code}`] = (b.reasons[`${kind}.${code}`] ?? 0) + 1; };
 
 export interface AiDeps {
   st: StoryStorage;
@@ -84,10 +93,10 @@ export interface AiDeps {
   ops: OpsSets;
   now: () => number;
   /** 가상 투자자 정기 글의 동향 원재료 수집기(공식 기관 RSS) — 없거나 실패하면 동향 줄만 생략 */
-  trend?: (persona: PersonaId, now: number) => Promise<TrendPick | null>;
+  trend?: (persona: PersonaId, now: number, exclude?: ReadonlySet<string>) => Promise<TrendPick | null>;
 }
 /** 초안 1건 — 예약 → 호출 → 검사. 최대 2회 시도, 실패는 null(폐기) */
-async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: { calls: number }): Promise<AiBody | null> {
+async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: Budget): Promise<AiBody | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null; // 한 번의 실행당 상한(전역은 forum 풀이 막는다)
     if (!(await deps.reserve())) return null;
@@ -96,12 +105,13 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
       const out = await deps.draft(kind, input);
       const r = checkAiOutput(out, kind, persona, texts);
       if (r.ok) return r.body;
-    } catch { /* 파싱·네트워크 실패는 폐기 */ }
+      note(budget, kind, r.code);
+    } catch { note(budget, kind, "error"); /* 파싱·네트워크 실패는 폐기 */ }
   }
   return null;
 }
 /** 동향 1줄 — 공식 기관 제목 1건 → LLM 요약 → 검사(과거형 사실 1문장·숫자/URL/전망 0·원문 12자 일치 0). 최대 2회, 실패는 null(줄 생략) */
-async function makeTrend(deps: AiDeps, pick: TrendPick, budget: { calls: number }, persona: PersonaId) {
+async function makeTrend(deps: AiDeps, pick: TrendPick, budget: Budget, persona: PersonaId) {
   for (let attempt = 0; attempt < 2; attempt++) {
     if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null;
     if (!(await deps.reserve())) return null;
@@ -110,7 +120,8 @@ async function makeTrend(deps: AiDeps, pick: TrendPick, budget: { calls: number 
       const out = (await deps.draft("trend", buildTrendInput(TREND_SOURCES[pick.inst].name, pick.item.title))) as { text?: unknown } | null;
       const r = checkTrendText(out?.text, pick.item.title, persona === "doam" ? TREND_AVOID_DOAM : undefined);
       if (r.ok) return toTrend(r.text, pick);
-    } catch { /* 폐기 */ }
+      note(budget, "trend", r.code);
+    } catch { note(budget, "trend", "error"); }
   }
   return null;
 }
@@ -118,7 +129,7 @@ const sectorsOf = (p: SPost): string[] => (p.attach?.kind === "sector" ? p.attac
 const aiCommentId = async (pid: string) => `c-${(await sha256Hex(`ai-first|${pid}`)).slice(0, 12)}`;
 
 /** 사람 글의 AI 첫 댓글 1개(없을 때만). 글이 삭제·숨김이면 만들지 않는다 */
-export async function runFirstComment(deps: AiDeps, postId: string, budget = { calls: 0 }): Promise<boolean> {
+export async function runFirstComment(deps: AiDeps, postId: string, budget: Budget = { calls: 0 }): Promise<boolean> {
   const snap = await readSnapshot(deps.st, deps.ns);
   const p = snap.posts.find((x) => x.id === postId);
   if (!p || p.st !== "shown" || p.ai || !p.body || isHidden(snap, p.id, deps.now(), deps.ops)) return false;
@@ -145,7 +156,7 @@ export function businessDayNo(date: string): number {
 }
 
 /** 사람 댓글 ≥3인 글의 AI 종합(하루 1회 갱신). 입력 = 공개·검사 통과 본문과 사람 댓글(AI 댓글 제외) */
-export async function runSummaries(deps: AiDeps, budget = { calls: 0 }): Promise<number> {
+export async function runSummaries(deps: AiDeps, budget: Budget = { calls: 0 }): Promise<number> {
   const now = deps.now();
   const today = kstDate(now);
   const snap = await readSnapshot(deps.st, deps.ns);
@@ -175,7 +186,7 @@ export async function runSummaries(deps: AiDeps, budget = { calls: 0 }): Promise
 }
 
 /** 가상 투자자 글 — 영업일 1회, 하루 ≤3글. 입력은 {페르소나·주제·관심 분야 1개·날짜·각도}뿐(사용자 데이터 0) */
-export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget = { calls: 0 }, opts: { ignoreBusinessDay?: boolean } = {}): Promise<number> {
+export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget: Budget = { calls: 0 }, opts: { ignoreBusinessDay?: boolean } = {}): Promise<number> {
   const now = deps.now();
   const today = kstDate(now);
   if (!opts.ignoreBusinessDay && !isKrBusinessDay(new Date(`${today}T00:00:00Z`))) return 0; // preview 수동 실행만 영업일을 무시한다
@@ -184,6 +195,7 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget 
   const no = businessDayNo(today);
   const idx = pickIndexes(no);
   const made: SPost[] = [];
+  const usedTrend = new Set<string>(); // 오늘 이미 쓴 동향 — 글마다 다른 발표를 쓴다
   const rest = restingPersona(new Date(`${today}T00:00:00Z`).getUTCDay()); // 4명 중 요일별 1명이 쉰다(하루 3글)
   for (const persona of PERSONA_ORDER) {
     if (persona === rest) continue;
@@ -199,9 +211,9 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget 
     if (!ai) continue;
     if (deps.trend) { // 동향은 가상 투자자 글에만 — 실패해도 글은 동향 줄 없이 게시
       try {
-        const pick = await deps.trend(persona, deps.now());
+        const pick = await deps.trend(persona, deps.now(), usedTrend);
         const tr = pick ? await makeTrend(deps, pick, budget, persona) : null;
-        if (tr) ai.trend = tr;
+        if (tr && pick) { ai.trend = tr; usedTrend.add(trendKey(pick.item)); }
       } catch { /* 동향 생략 */ }
     }
     const vp = VIRTUAL_PORTFOLIOS[persona];
@@ -220,7 +232,7 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget 
 }
 
 /** 첫 댓글이 빠진 최근 사람 글을 보충(가장 오래된 순 ≤5) — 쓰기 직후 after()가 실패했을 때의 재시도 */
-export async function runBackfill(deps: AiDeps, budget = { calls: 0 }): Promise<number> {
+export async function runBackfill(deps: AiDeps, budget: Budget = { calls: 0 }): Promise<number> {
   const now = deps.now();
   const snap = await readSnapshot(deps.st, deps.ns);
   const ids = new Set(snap.comments.filter((c) => c.ai).map((c) => c.pid));

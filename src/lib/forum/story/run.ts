@@ -40,7 +40,7 @@ import { StoryError } from "./errors";
 import { NS_LIMITS } from "./constants";
 
 export const MANUAL_LIMITS = { hour: 3, day: 5 } as const;
-export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number; trend: TrendStats }
+export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number; trend: TrendStats; discards: Record<string, number> }
 
 export async function runStoryManualPreview(req: Request, now = Date.now()): Promise<ManualResult> {
   if (process.env.VERCEL_ENV !== "preview") throw new StoryError("not-found", 404);
@@ -58,9 +58,9 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
   if (!rt.draft) throw new StoryError("write-off", 503);
   const trendStats = newTrendStats();
   const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: () => rt.reserve("pv"), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats) };
-  const budget = { calls: 0 };
+  const budget = { calls: 0, reasons: {} as Record<string, number> };
   const posts = await runInvestorPosts(deps, now + 50_000, budget, { ignoreBusinessDay: true });
   const summaries = await runSummaries(deps, budget);
   const first = await runBackfill(deps, budget);
-  return { posts, summaries, first, llmCalls: budget.calls, discarded: Math.max(0, budget.calls - posts - summaries - first), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats };
+  return { posts, summaries, first, llmCalls: budget.calls, discarded: Math.max(0, budget.calls - posts - summaries - first), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons };
 }
