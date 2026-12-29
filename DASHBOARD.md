@@ -44,3 +44,9 @@
 - 머지 직전: forum-ops.ts FORUM_WRITE_UNTIL(+36h)/FORUM_AUDIT_UNTIL(+7일) 갱신·새 소식 줄 '해당 없음'·qa diff 재확인 → squash [#5.278].
 - 머지 후: team 모드 운영 실측(10b, 최소 2영업일, 1/2까지) → 대표 승인 오픈 PR.
 - 운영: v5.273 상태(main 7e4791e2) 유지.
+
+## 갱신 2026-12-30 01:05 KST
+- 운영 최신: v5.273 (main 7e4791e2). 열린 릴리스: 5.280 = #616 (PR #623 draft, risk:high, head cbec8635)
+- 진행: UI 5차 승인 · QA 재점검 6 PASS · COO 조건부 PASS(M1~M4). 대표 결정 반영: 가상 포트폴리오 4명(도담 분야 모양)·기관 동향 줄
+- 남은 조건: M1 정기 글 실측(12/31 KST 00:10, 예약 trig_01HfiLoR4DNH1dsiBvSVTY81) → M3 기한 갱신·M4 qa diff → 대표에게 비공개(team) 머지 승인 요청. M2 PR 새 소식 줄 수정 완료
+- 대표 승인 대기: 없음(M1 후 요청 예정). 오픈은 별도 승인
