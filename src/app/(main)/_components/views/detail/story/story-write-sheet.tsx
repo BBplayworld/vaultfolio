@@ -16,6 +16,7 @@ import { codeMessage } from "@/lib/forum/story/errors";
 import { canAttachHoldings, composeHoldings, composeSector, supportedHoldings, type DataSource } from "@/lib/forum/story/compose";
 import { checkStoryText, normBody, reasonLine } from "@/lib/forum/story/text";
 import type { Attach, FeedAttach, FeedPost } from "@/lib/forum/story/types";
+import { createStepGuard, STEP_LOCK_MS } from "./step-guard";
 import { PostCard } from "./story-card";
 import { storyActions } from "./story-data";
 import { GOLD_TEXT, STORY_GOLD, TOPIC_COLOR, onColor } from "./story-theme";
@@ -41,7 +42,14 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const [error, setError] = useState<string | null>(null);
   const [prep, setPrep] = useState<{ threadId: string; h: string } | null>(null);
   const [showMore, setShowMore] = useState(false);
-  const lastNext = useRef(0);
+  const guard = useRef(createStepGuard());
+  const [locked, setLocked] = useState(false);
+  // 단계가 바뀌면(시트가 열릴 때 포함) 700ms 동안 진행 버튼 잠금 — 다음 → 올리기 연타로 미리보기를 못 보고 올라가는 것을 막는다
+  useEffect(() => {
+    guard.current.enter(); setLocked(true);
+    const t = setTimeout(() => setLocked(false), STEP_LOCK_MS);
+    return () => clearTimeout(t);
+  }, [step, open]);
 
   const input = useMemo(() => ({ source, stocks: assetData.stocks, rates: exchangeRates }), [source, assetData.stocks, exchangeRates]);
   const holdings = useMemo(() => (source === "mine" ? supportedHoldings(input) : []), [input, source]);
@@ -73,8 +81,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   }, [topic, prep, composed, body]);
 
   const goNext = async () => {
-    if (busy || Date.now() - lastNext.current < 400) return; // 빠른 두 번 누름으로 단계를 건너뛰지 않는다
-    lastNext.current = Date.now();
+    if (busy || !guard.current.open()) return; // 빠른 두 번 누름으로 단계를 건너뛰지 않는다
     setError(null);
     if (step === 1) { if (l1 && !l1.ok) { setError(reasonLine(l1.code)); return; } setStep(2); return; }
     if (step === 2) {
@@ -84,7 +91,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
     }
   };
   const submit = async () => {
-    if (!topic || !prep || busy || paused) return;
+    if (!topic || !prep || busy || paused || !guard.current.open()) return;
     setBusy(true); setError(null);
     const r = await storyActions.post({ threadId: prep.threadId, topic, body, attach: composed?.attach });
     setBusy(false);
@@ -201,9 +208,9 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
           <div className="flex gap-2">
             {step > 1 && <Button type="button" variant="outline" size="lg" className="h-12 flex-1" onClick={() => setStep(step - 1)}>이전</Button>}
             {step < 3 ? (
-              <Button type="button" variant="brand" size="lg" data-testid="write-next" className="h-12 flex-[2] text-base font-bold" disabled={busy || (step === 1 ? !canNext1 : !canNext2)} onClick={goNext}>다음</Button>
+              <Button type="button" variant="brand" size="lg" data-testid="write-next" className="h-12 flex-[2] text-base font-bold" disabled={busy || locked || (step === 1 ? !canNext1 : !canNext2)} onClick={goNext}>다음</Button>
             ) : (
-              <Button type="button" variant="brand" size="lg" data-testid="write-submit" className="h-12 flex-[2] text-base font-bold" disabled={busy || paused} onClick={submit}>{busy ? "올리는 중" : "올리기"}</Button>
+              <Button type="button" variant="brand" size="lg" data-testid="write-submit" className="h-12 flex-[2] text-base font-bold" disabled={busy || paused || locked} onClick={submit}>{busy ? "올리는 중" : "올리기"}</Button>
             )}
           </div>
         </div>
