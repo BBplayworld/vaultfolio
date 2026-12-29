@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-30 (5.278)
+### 종목 이야기 검사 보강(내부, risk:medium)
+- 출력 검사: pros·cons·issue까지 `매매 행동 동사 + 평가 어미`(사도 좋다·담아 두면 좋다·지금이 기회) 폐기, 우회 차단(NFKC·자모·Number Forms·이모지)을 공용 `src/lib/forum/text-guard.ts`로 분리(동작 변화 0, 1-b 재사용). `/api/forum/feed`는 질의 문자열 요청 400(CDN 캐시 키 우회 차단), preview fixture도 숨김 ID를 latest에서 제외. 저장·스키마·서버 전송 변경 0.
+
 ## 2026-12-29 (5.277)
 ### 종목 이야기 1-a — AI 가상 투자자 쟁점 글(읽기 전용) (#616 1-a, risk:high)
 - 서버: `forum:ai:*`(Redis, TTL 35일) 저장, `/api/forum/feed`(질의·body 0, `s-maxage=60`), 생성은 `/api/push/cron/kr` 푸시 완료 뒤 `after()` 격리 단계(남은 25초 미만 건너뜀·`rejected:time/quota`), Gemini `reserveGeminiCalls` 공유 ≤6/일. 출력 검사 ①~⑪(⑪ 구 단위), 골든 양성 5·음성(F5 포함), `profileNote`·`sectorWord` 30건 사전 검사. 운영 제어(B안, 팀이 비밀값 없이): `src/config/forum-ops.ts` `FORUM_AI_ON`·`FORUM_HIDDEN_POST_IDS`·`FORUM_AI_RESUME_AFTER` + 서버 자동 정지(그날 폐기 3회 중단·2영업일 연속 autopause). env·Redis·POST는 대표 비상용, review 누락 정지 제거.

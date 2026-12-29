@@ -113,7 +113,7 @@ GET /api/finance/market-index?period=daily|weekly|monthly&basis=sameBusinessDay|
 ---
 
 ### GET /api/forum/feed (5.277 #616 1-a)
-종목 이야기 읽기. 질의·body·헤더 값을 읽지 않는다(사용자 종목·기기·IP 0). 응답 `{paused, today:[≤3 글], latest:{ticker:글}(≤30)}`, `Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=60`. env `FORUM_AI_ENABLED=off` → `paused:true` 빈 응답, preview → 예시 글(fixture, 저장소 미조회), 저장소 장애 → 503 `private, no-store`(기기는 상태 6 `feed 오류`).
+종목 이야기 읽기. 질의 문자열이 붙은 요청은 400 `no-store`(CDN 캐시 키 우회 차단). body·헤더 값은 읽지 않는다(사용자 종목·기기·IP 0). 응답 `{paused, today:[≤3 글], latest:{ticker:글}(≤30)}`, `Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=60`. env `FORUM_AI_ENABLED=off` → `paused:true` 빈 응답, preview → 예시 글(fixture, 저장소 미조회), 저장소 장애 → 503 `private, no-store`(기기는 상태 6 `feed 오류`).
 ### 종목 이야기 운영 제어 (5.277 #616, CEO B안 — 팀이 비밀값 없이 운영)
 - 정본 `src/config/forum-ops.ts`: `FORUM_AI_ON`(false → feed `paused:true`·cron 생성 0), `FORUM_HIDDEN_POST_IDS`(feed에서 글 제외), `FORUM_AI_RESUME_AFTER`(자동 정지 재개 날짜). 변경 = 1줄 PR → 승인 → 머지 → 배포. 비밀값·사용자 데이터 0.
 - 꺼짐 우선순위: env `FORUM_AI_ENABLED=off` ∨ 코드 `FORUM_AI_ON=false` ∨ Redis `forum:ai:paused` ∨ 자동 정지 중 하나라도 해당하면 꺼짐(env·Redis·아래 POST는 대표 비상용).
