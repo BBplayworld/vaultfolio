@@ -57,9 +57,6 @@ export const STORAGE_KEYS = {
   assetDataUnreadable: "secretasset.asset_data_unreadable",
   // 교체·제거 직전 원문 롤링 보관(5.247 qa F1·R1) — { v:1, entries:[{ at, main, physical }] } 최근 3건. 본 키+실물 분리 키 원문. 점 구분(접두 삭제 밖), "모든 데이터 삭제"에서만 지운다
   assetDataArchive: "secretasset.asset_data_archive",
-  // 종목 이야기 익명 식별(5.279 #616 1-b) — { v:1, seed:<기기 난수 32바이트 base64>, createdAt }. 첫 쓰기·댓글·신고 때만 만든다(읽기만 하면 0).
-  // 점 구분이라 clearAssetData 접두 삭제·가져오기·동기화 pull·구버전 롤백에 걸리지 않는다. 백업·동기화·공유·보관에 싣지 않는다. "모든 데이터 삭제"에서만 지운다
-  forumIdentity: "secretasset.forum_identity",
 } as const;
 
 export const LEGACY_KEYS = {

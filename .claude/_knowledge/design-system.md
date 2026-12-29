@@ -303,8 +303,6 @@
 > 5.215: 카드 아이콘 버튼 히트 40px는 인접 버튼과 겹치지 않게 비대칭 `after:-inset-*`(components.md 접근성 항목). 이름 포함 aria-label 필수.
 > 5.231: 보이는 크기를 유지한 채 히트 40x40 확장 = 버튼 `relative` + `after:absolute after:-inset-N after:content-['']`(N = (40-보이는 크기)/2, 24→`-inset-2`, 28→`-inset-1.5`, 30→`-inset-[5px]`, 32→`-inset-1`). 이웃 버튼·입력과 겹치지 않는지 간격을 확인하고, 아이콘 전용 버튼은 대상 포함 aria-label 필수. 적용: 거래 삭제 3종·주식 항목 삭제·주소검색 닫기·동기화 코드 복사.
 
-- **AI 표시(5.277 #616)**: `AI` 칩 = 전경색 면 + 배경색 글자(색 0, `aria-label="AI 작성"`), 사람 글 표시와 구조가 다르다. 종목 이야기 아코디언은 열림 240ms `cubic-bezier(.2,.8,.2,1)`·닫힘 180ms `cubic-bezier(.4,0,.6,1)`(grid-rows 0fr↔1fr, 닫힘 inert, reduced-motion 즉시). 손익색·새 색 0.
-
 ## 7. 접근성 · 터치
 
 - 클릭 가능 요소는 `<button>`/`<a>` (onClick만 단 `<div>/<span>` 금지 — 키보드·스크린리더 불가).
