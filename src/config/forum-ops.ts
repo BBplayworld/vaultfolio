@@ -23,11 +23,11 @@ export const FORUM_RESTORED_POST_IDS: string[] = [];
 
 /** 쓰기 데드맨 스위치(A9) — KST ISO 시각(예: "2026-12-30T09:00:00+09:00"). 쓰기·댓글·신고는 FORUM_WRITE_ON && 지금 < 이 시각일 때만 받는다.
  * 값이 없거나 형식이 틀리거나 지났으면 쓰기만 정지(읽기·1-a feed·push cron 영향 0). 점검을 마친 정기 실행이 매일 지금+36h로 연장하는 1줄 PR을 낸다 */
-export const FORUM_WRITE_UNTIL: string | null = null;
+export const FORUM_WRITE_UNTIL: string | null = "2027-01-06T00:00:00+09:00"; // 5.280 PR 값 — 머지 직전 머지 시각 +36h로 갱신(preview 검증용 임시 기한)
 
 /** 이야기 공개 범위(5.280, 대표 결정 12-29) — 'team'이면 사용자 화면(입구·이야기 화면)·공개 쓰기·공개 feed 0, `?story-audit=1` 팀 실측(`forum:audit:*` 격리)만 동작.
  * 오픈은 이 값을 'public'으로 바꾸는 1줄 PR(대표 승인). 머지 값은 'team' */
 export const FORUM_AUDIENCE: "team" | "public" = "team";
 
 /** 팀 실측 기한(KST ISO). 지나면 audit 요청은 404. 오픈 PR에서 null */
-export const FORUM_AUDIT_UNTIL: string | null = null;
+export const FORUM_AUDIT_UNTIL: string | null = "2027-01-06T00:00:00+09:00"; // 5.280 PR 값 — 머지 직전 머지 시각 +7일로 갱신

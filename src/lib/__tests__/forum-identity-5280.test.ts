@@ -89,10 +89,10 @@ describe("C218 ⑥ 저장 키 집합 — 의도한 1키만 추가", () => {
 
 describe("A8 키 생성 호출 경로 0", () => {
   const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === "__tests__" ? [] : walk(path.join(d, e.name))) : [path.join(d, e.name)]));
-  it("ensureIdentity를 부르는 곳이 identity 모듈 자신뿐이다(UI·훅에서 0)", () => {
+  it("ensureIdentity는 identity 모듈과 쓰기 액션(story-data) 두 곳뿐 — 읽기·화면 진입은 키를 만들지 않는다", () => {
     const src = path.resolve(__dirname, "../../");
     const hits = walk(src).filter((f) => /\.(ts|tsx)$/.test(f) && /ensureIdentity\(/.test(readFileSync(f, "utf8")));
-    expect(hits.map((f) => path.relative(src, f))).toEqual(["lib/forum/human/identity.ts"]);
+    expect(hits.map((f) => path.relative(src, f).replaceAll("\\", "/")).sort()).toEqual(["app/(main)/_components/views/detail/story/story-data.tsx", "lib/forum/story/identity.ts"]);
   });
 });
 
