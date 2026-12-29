@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { STEP_LOCK_MS, createStepGuard } from "../step-guard";
 
 describe("step guard", () => {
-  it.each([0, 5, 150, 300, 699])("단계 진입 %dms 뒤 진행 버튼은 무반응", (ms) => {
+  it.each([0, 5, 150, 300, 450, 699])("단계 진입 %dms 뒤 진행 버튼은 무반응", (ms) => {
     let t = 1000; const g = createStepGuard(STEP_LOCK_MS, () => t);
     g.enter(); t += ms;
     expect(g.open()).toBe(false);
@@ -14,6 +14,18 @@ describe("step guard", () => {
     let t = 1000; const g = createStepGuard(STEP_LOCK_MS, () => t);
     g.enter(); t += 700; expect(g.open()).toBe(true);
     g.enter(); expect(g.open()).toBe(false);
+  });
+  it("2단계에서 0·150·300·450ms 연타: 3단계로 1번만 넘어가고 올리기(POST) 0건", () => {
+    let t = 1000; const g = createStepGuard(STEP_LOCK_MS, () => t);
+    let step = 2, posts = 0; g.enter();
+    t += 800; // 2단계에서 충분히 머문 뒤 연타 시작
+    for (const dt of [0, 150, 150, 150]) {
+      t += dt;
+      if (!g.open()) continue;
+      if (step === 2) { step = 3; g.enter(); } else if (step === 3) posts += 1;
+    }
+    expect(step).toBe(3);
+    expect(posts).toBe(0);
   });
   it("쓰기 시트: 다음·올리기 모두 가드를 거치고 locked 동안 비활성(요청 0)", () => {
     const s = readFileSync(path.resolve(__dirname, "../story-write-sheet.tsx"), "utf8");
