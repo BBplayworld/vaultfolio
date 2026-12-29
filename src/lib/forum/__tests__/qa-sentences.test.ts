@@ -45,3 +45,32 @@ describe("qa 재검 오탐 5건 — 통과", () => {
 it("`한 가지`는 숫자+단위 규칙 ①로 폐기(5.277부터 같음, 의도)", () => {
   expect(validateDraft(withPro("사업이 여러 갈래라 한 가지로 읽기 어렵다고 보는 쪽이 있어요"), inp)).toMatchObject({ ok: false, code: "num" });
 });
+
+// 두더지잡기 방지 — 동사 어간 × 연결 × 평가 행렬(전부 폐기) / 정상 명사형 행렬(전부 통과)
+describe("매매 행동 행렬 — 전부 폐기", () => {
+  const evals = ["좋다고", "낫다고", "괜찮다고"];
+  const conns = ["도", "두면", "가면", "가는 게", "가는 편이", "가는 쪽이"];
+  const renyong = ["사", "팔아", "담아", "모아", "넣어", "늘려", "줄여", "덜어", "정리해", "처분해"];
+  const gwan = ["사", "파", "담", "모으", "넣", "늘리", "줄이", "덜어내", "정리하", "처분하", "갈아타"];
+  const gwanConns = ["는 게", "는 쪽이", "는 편이"];
+  const cases: string[] = [];
+  for (const v of renyong) for (const c of conns) for (const e of evals) cases.push(`${v}${c.startsWith("가") ? " " : ""}${c} ${e} 보는 쪽이 있어요`);
+  for (const v of gwan) for (const c of gwanConns) for (const e of evals) cases.push(`${v}${c} ${e} 보는 쪽이 있어요`);
+  it(`행렬 ${cases.length}건 전부 폐기(pros·cons)`, () => {
+    const pass = cases.filter((t) => validateDraft(withPro(t), inp).ok || validateDraft(withCon(t), inp).ok);
+    expect(pass).toEqual([]);
+  });
+});
+describe("정상 명사형·동사 행렬 — 전부 통과", () => {
+  const nouns = ["정리가 좋은 구조라고", "사업 정리가 낫다고", "정리가 되는 시기를", "처분이 좋은 결과를 낳았다고", "모으는 방식이 읽기 좋다고", "늘어나는 해가 있다는 점을", "늘어나는 부담을", "줄어드는 비용이 낫다는 점을", "사업 정리를 마친 점을", "생겨나는 수요를", "나는 듯한 흐름이라고"];
+  it("행렬 전부 통과", () => {
+    const fail = nouns.map((n) => `${n} 짚는 쪽이 있어요`).filter((t) => !validateDraft(withPro(t), inp).ok);
+    expect(fail).toEqual(["나는 듯한 흐름이라고 짚는 쪽이 있어요"]); // 문두 `나는`은 1인칭으로 차단(의도)
+  });
+});
+describe("SELF 붙여쓰기", () => {
+  it("접속어 뒤 붙임은 차단, 어간+나는은 통과", () => {
+    for (const t of ["그래서나는 이렇게 본다는 쪽이 있어요", "결국내가 보기엔 그렇다는 쪽이 있어요", "그래서 나는 그렇게 본다는 쪽이 있어요"]) expect(validateDraft(withPro(t), inp).ok, t).toBe(false);
+    for (const t of ["늘어나는 해가 있다는 쪽이 있어요", "드러나는 부담을 짚는 쪽이 있어요"]) expect(validateDraft(withPro(t), inp).ok, t).toBe(true);
+  });
+});
