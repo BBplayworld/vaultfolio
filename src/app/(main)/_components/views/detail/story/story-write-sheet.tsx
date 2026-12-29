@@ -4,7 +4,7 @@
 // 시트에는 숫자·금액·수량·가격·시점 입력 칸이 없다. 구성은 compose 어댑터가 기기 안에서 만든 구간값뿐이고, 올리기 전 미리보기로 확인한 내용만 공개된다.
 // 올리기 실패 시 입력은 그대로 남는다(닫지 않음). 정지·미리보기 환경 안내는 상태 줄로만.
 import { X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -41,6 +41,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const [error, setError] = useState<string | null>(null);
   const [prep, setPrep] = useState<{ threadId: string; h: string } | null>(null);
   const [showMore, setShowMore] = useState(false);
+  const lastNext = useRef(0);
 
   const input = useMemo(() => ({ source, stocks: assetData.stocks, rates: exchangeRates }), [source, assetData.stocks, exchangeRates]);
   const holdings = useMemo(() => (source === "mine" ? supportedHoldings(input) : []), [input, source]);
@@ -72,10 +73,14 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   }, [topic, prep, composed, body]);
 
   const goNext = async () => {
+    if (busy || Date.now() - lastNext.current < 400) return; // 빠른 두 번 누름으로 단계를 건너뛰지 않는다
+    lastNext.current = Date.now();
     setError(null);
     if (step === 1) { if (l1 && !l1.ok) { setError(reasonLine(l1.code)); return; } setStep(2); return; }
     if (step === 2) {
+      setBusy(true);
       try { setPrep(await storyActions.prepare()); setStep(3); } catch { setError(codeMessage("store")); }
+      setBusy(false);
     }
   };
   const submit = async () => {
@@ -196,7 +201,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
           <div className="flex gap-2">
             {step > 1 && <Button type="button" variant="outline" size="lg" className="h-12 flex-1" onClick={() => setStep(step - 1)}>이전</Button>}
             {step < 3 ? (
-              <Button type="button" variant="brand" size="lg" data-testid="write-next" className="h-12 flex-[2] text-base font-bold" disabled={step === 1 ? !canNext1 : !canNext2} onClick={goNext}>다음</Button>
+              <Button type="button" variant="brand" size="lg" data-testid="write-next" className="h-12 flex-[2] text-base font-bold" disabled={busy || (step === 1 ? !canNext1 : !canNext2)} onClick={goNext}>다음</Button>
             ) : (
               <Button type="button" variant="brand" size="lg" data-testid="write-submit" className="h-12 flex-[2] text-base font-bold" disabled={busy || paused} onClick={submit}>{busy ? "올리는 중" : "올리기"}</Button>
             )}

@@ -5,7 +5,7 @@ import { StoryError, type StoryErrorCode } from "./errors";
 import { isAutoPaused, isHidden, type OpsSets } from "./moderation";
 import type { WriteBody } from "./request";
 import { roomHashOf, signingMessage, verifyBody } from "./sign";
-import { mutateSnapshot, readAutopause, readReports, toCommentTombstone, toTombstone, writeReports, type StoryStorage } from "./store";
+import { mutateSnapshot, readAutopause, readSnapshot, readReports, toCommentTombstone, toTombstone, writeReports, type StoryStorage } from "./store";
 import { checkStoryText } from "./text";
 import { kRep } from "./constants";
 import type { SComment, SPost } from "./types";
@@ -33,6 +33,17 @@ async function take(st: StoryStorage, taken: Taken, key: string, ttl: number, li
 }
 async function rollback(st: StoryStorage, taken: Taken): Promise<void> {
   for (const t of taken) { try { await st.incrementCounter(t.key, -1, 90_000); } catch { /* 하루 TTL로 사라진다 */ } }
+}
+
+/** L3(Gemini) 호출 전 읽기 전용 사전 검사 — 중복 글·없는 글·댓글 가득 참·자동 정지는 Gemini를 쓰지 않고 거절한다(락·카운터 0) */
+export async function preflightWrite(st: StoryStorage, ns: Ns, body: WriteBody, ctx: WriteContext): Promise<void> {
+  if (body.action !== "post" && body.action !== "comment") return;
+  if (isAutoPaused(await readAutopause(st, ns), ctx.resumeAfter)) throw new StoryError("write-paused", 503);
+  const snap = await readSnapshot(st, ns);
+  const target = snap.posts.find((p) => p.id === body.threadId);
+  if (body.action === "post") { if (target) throw new StoryError("duplicate", 409); return; }
+  if (!target || target.st !== "shown" || isHidden(snap, target.id, ctx.now, ctx.ops)) throw new StoryError("not-found", 404);
+  if (snap.comments.filter((c) => c.pid === target.id && c.st === "shown").length >= COMMENTS_PER_POST) throw new StoryError("comments-full", 409);
 }
 
 export async function executeWrite(st: StoryStorage, ns: Ns, body: WriteBody, ctx: WriteContext): Promise<WriteResult> {

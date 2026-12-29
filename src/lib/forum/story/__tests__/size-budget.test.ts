@@ -37,12 +37,13 @@ describe("크기 예산(B10·B11)", () => {
   const snap = maxSnapshot();
   const feed = JSON.stringify(feedOf(snap));
   const stored = JSON.stringify(snap);
+const bytes = (x: string) => Buffer.byteLength(x, "utf8"); // 한도는 UTF-8 바이트 기준(한글 3바이트)
   it("story-feed 응답 raw ≤512KB·gzip ≤150KB(최대 fixture)", () => {
-    console.info(`[size] feed raw=${feed.length}B gz=${gzipSync(feed).length}B stored=${stored.length}B`);
-    expect(feed.length).toBeLessThanOrEqual(512 * 1024);
+    console.info(`[size] feed raw=${bytes(feed)}B gz=${gzipSync(feed).length}B stored=${bytes(stored)}B`);
+    expect(bytes(feed)).toBeLessThanOrEqual(512 * 1024);
     expect(gzipSync(feed).length).toBeLessThanOrEqual(150 * 1024);
   });
-  it("저장 스냅샷 ≤512KB(Upstash 요청 한도 1MB의 50%)", () => expect(stored.length).toBeLessThanOrEqual(512 * 1024));
+  it("저장 스냅샷 ≤512KB(Upstash 요청 한도 1MB의 50%)", () => expect(bytes(stored)).toBeLessThanOrEqual(512 * 1024));
   it("fixture는 상한 그대로(글 200·댓글 400·글당 댓글 ≤20)", () => {
     expect(snap.posts).toHaveLength(200);
     expect(snap.comments).toHaveLength(400);
@@ -55,7 +56,7 @@ describe("크기 예산(B10·B11)", () => {
     const h = (seed: number, len: number) => Array.from({ length: len }, (_, i) => String.fromCodePoint(0xac00 + ((seed * 7919 + i * 104729) % 11172))).join("");
     for (const p of s.posts) if (p.body) p.body = h(1, 200);
     for (const c of s.comments) if (c.body) c.body = h(2, 100);
-    expect(JSON.stringify(feedOf(s)).length).toBeLessThanOrEqual(512 * 1024);
+    expect(bytes(JSON.stringify(feedOf(s)))).toBeLessThanOrEqual(512 * 1024);
   });
   it("저장소 쓰기가 실제로 이 크기를 한 번에 SET한다(forumSet 단일 키)", async () => {
     const st = memStorage();

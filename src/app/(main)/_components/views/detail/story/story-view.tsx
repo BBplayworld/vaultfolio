@@ -3,7 +3,7 @@
 // 이야기 화면(5.280, ui v7) — 세로 스크롤 한 줄기: 목록 → 글 상세 → 쓰기 시트. 탭·필터·정렬·인기·반응 0, 모두 시간순.
 // 입구는 상세·주식 `이야기` 타일 1곳. 팀 모드(audience=team)에서는 실측 표식 없이 열면 DOM 0. 자산 데이터는 쓰기 시트의 구성 붙이기에서만 읽는다(이 파일은 읽지 않음).
 import { ArrowLeft, MoreHorizontal, PenLine } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -57,9 +57,18 @@ function StoryScreen() {
   }, []);
   const dismissRules = () => { setRulesSeen(true); try { localStorage.setItem(RULES_KEY, "1"); } catch { /* 저장 실패해도 닫힘 */ } };
 
+  // 글 상세 ↔ 목록: 상세를 열 때 같은 주소로 history 1칸을 쌓고, 브라우저 뒤로가기(popstate)는 목록으로만 돌린다(state 값은 쓰지 않는다)
+  const pushed = useRef(false);
+  const openPost = (id: string) => { window.history.pushState(null, "", window.location.href); pushed.current = true; setOpenId(id); };
+  const closePost = () => { if (pushed.current) { pushed.current = false; window.history.back(); } setOpenId(null); };
+  useEffect(() => {
+    const onPop = () => { if (pushed.current) { pushed.current = false; setOpenId(null); } };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const open = openId ? posts.find((p) => p.id === openId) : undefined;
   if (openId && open && isPost(open)) {
-    return <StoryDetail post={open} mine={mine} onBack={() => setOpenId(null)} onChanged={reload} paused={paused} />;
+    return <StoryDetail post={open} mine={mine} onBack={closePost} onChanged={reload} paused={paused} />;
   }
 
   // 날짜별 묶음 — 시간순(최신 먼저)
@@ -114,10 +123,10 @@ function StoryScreen() {
       )}
       {groups.map((g) => (
         <section key={g.day} className="flex flex-col gap-3">
-          <h2 data-testid="story-date-header" className="sticky top-0 z-10 -mx-3 flex items-center gap-2 bg-background px-3 py-1 text-xs font-bold text-muted-foreground"><span>{g.day}</span><span aria-hidden className="h-px flex-1 bg-foreground/10" /></h2>
+          <h2 data-testid="story-date-header" className="sticky top-[max(var(--trial-bar-h,0px),env(safe-area-inset-top,0px))] z-10 -mx-3 flex items-center gap-2 bg-background px-3 py-1 text-xs font-bold text-muted-foreground"><span>{g.day}</span><span aria-hidden className="h-px flex-1 bg-foreground/10" /></h2>
           {g.items.map((p, i) => isPost(p) ? (
             <div key={p.id} className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300" style={{ animationDelay: `${Math.min(i, 3) * 40}ms`, animationFillMode: "backwards" }}>
-              <PostCard post={p} mine={mine.has(p.h)} onOpen={() => setOpenId(p.id)} />
+              <PostCard post={p} mine={mine.has(p.h)} onOpen={() => openPost(p.id)} />
             </div>
           ) : (
             <p key={p.id} data-testid="story-stub" className="rounded-[20px] bg-muted/50 px-4 py-3 text-sm text-muted-foreground">{p.s === "deleted" ? "삭제된 글이에요" : mine.has(p.h) ? "신고로 가려진 글이에요" : "가려진 글이에요"}</p>
@@ -189,7 +198,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
         </section>
       )}
       <section data-testid="story-comments" className="flex flex-col">
-        <h2 className="sticky top-0 z-10 -mx-3 bg-background px-3 py-1 text-sm font-bold">댓글 {post.comments.length}</h2>
+        <h2 className="sticky top-[max(var(--trial-bar-h,0px),env(safe-area-inset-top,0px))] z-10 -mx-3 bg-background px-3 py-1 text-sm font-bold">댓글 {post.comments.length}</h2>
         <ul className="flex flex-col divide-y divide-foreground/10">
           {[...aiFirst, ...humans].map((c) => <CommentRow key={c.id} c={c} isAuthor={!c.ai && c.h === post.h} mine={mine.has(c.h)} />)}
         </ul>

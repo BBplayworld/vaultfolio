@@ -6,7 +6,7 @@ import { runL3, l3Throw } from "@/lib/forum/story/l3";
 import { currentNs, deadmanExpired, hiddenIds, restoredIds, writeResumeAfter, writeSwitchOn } from "@/lib/forum/story/ops";
 import { parseWriteBody } from "@/lib/forum/story/request";
 import { getStoryRuntime } from "@/lib/forum/story/runtime";
-import { executeWrite, verifyAndCheck } from "@/lib/forum/story/service";
+import { executeWrite, preflightWrite, verifyAndCheck } from "@/lib/forum/story/service";
 import { recordClassifierOutcome } from "@/lib/forum/story/store";
 import { runFirstComment } from "@/lib/forum/story/ai";
 import { forumEnabled } from "@/lib/forum/story/run";
@@ -37,13 +37,14 @@ export async function POST(request: Request) {
     await verifyAndCheck(body, now);
     const st = getCacheStorage();
     const rt = getStoryRuntime(request);
+    const ops = { hidden: hiddenIds(), restored: restoredIds() };
     if (body.action === "post" || body.action === "comment") {
+      await preflightWrite(st, ns, body, { now, ops, resumeAfter: writeResumeAfter() }); // 중복·없는 글은 Gemini 호출 전에 거절
       // L3 — 모든 글·댓글. 오류는 fail-closed(입력은 화면에 남는다)
       const out = rt.classify ? await runL3(rt.classify, () => rt.reserve(ns), body.body) : "error";
       await recordClassifierOutcome(st, ns, now, out);
       l3Throw(out);
     }
-    const ops = { hidden: hiddenIds(), restored: restoredIds() };
     const res = await executeWrite(st, ns, body, { now, ops, resumeAfter: writeResumeAfter() });
     if (body.action === "post" && res.id && rt.draft && forumEnabled()) {
       const draft = rt.draft;

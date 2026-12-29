@@ -9,6 +9,7 @@ const PAST = "2020-01-01T00:00:00+09:00";
 let st: ReturnType<typeof memStorage>;
 let label = "none";
 let classifyThrows = false;
+let classifyCalls = 0;
 
 async function load(cfg: Cfg, vercelEnv: string | undefined) {
   vi.resetModules();
@@ -21,7 +22,7 @@ async function load(cfg: Cfg, vercelEnv: string | undefined) {
   vi.doMock("@/lib/cache-storage", () => ({ getCacheStorage: () => st }));
   vi.doMock("@/lib/forum/story/runtime", () => ({
     getStoryRuntime: () => ({
-      classify: async () => { if (classifyThrows) throw new Error("429"); return label; },
+      classify: async () => { classifyCalls += 1; if (classifyThrows) throw new Error("429"); return label; },
       draft: null,
       reserve: async () => true,
     }),
@@ -34,7 +35,7 @@ async function req(path: string, n: number, body?: string) {
 }
 const keys = () => [...st.data.keys()];
 
-beforeEach(() => { st = memStorage(); label = "none"; classifyThrows = false; });
+beforeEach(() => { st = memStorage(); label = "none"; classifyThrows = false; classifyCalls = 0; });
 afterEach(() => { vi.unstubAllEnvs(); vi.doUnmock("@/config/forum-ops"); vi.doUnmock("@/lib/cache-storage"); vi.doUnmock("@/lib/forum/story/runtime"); });
 
 const OPEN: Cfg = { audience: "team", on: true, until: FUTURE, auditUntil: FUTURE };
@@ -66,6 +67,17 @@ describe("preview 샌드박스(forum:pv:*)", () => {
     const c = [...st.counters.keys()].filter((k) => k.includes(":l3:"));
     expect(c.some((k) => k.endsWith(":labelReject"))).toBe(true);
     expect(c.some((k) => k.endsWith(":error"))).toBe(true);
+  });
+});
+
+describe("L3는 사전 검사 뒤", () => {
+  it("중복 글은 Gemini 호출 없이 409", async () => {
+    const { write } = await load(OPEN, "preview");
+    expect((await write.POST(await req("/api/forum/story-write", 1))).status).toBe(200);
+    expect(classifyCalls).toBe(1);
+    const r = await write.POST(await req("/api/forum/story-write", 1));
+    expect(r.status).toBe(409);
+    expect(classifyCalls).toBe(1);
   });
 });
 
