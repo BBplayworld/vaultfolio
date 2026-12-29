@@ -17,6 +17,21 @@ const ADJUST = /늘리|줄이|조정|비중을\s*(?:높|낮|키|줄|늘|올|내)
 const AGGREGATE = /평균|순위|많이\s*담은|대부분|다수|비율|퍼센트|몇\s*명|가장\s*많/;
 const AUTHOR_REF = /글쓴이|작성자|닉네임|누군가는|어떤\s*분은|한\s*분은/;
 
+// 결과·방향 예측과 평가 서술(5.280 QA 재검 4) — 관점·확인 항목만 허용한다
+const DIR_WORDS = "상승|하락|오르|오른|내리|내린|성장|부진|호조|개선|악화|증가|감소";
+// eslint-disable-next-line security/detect-non-literal-regexp -- 고정 상수 낱말로만 조립(사용자 입력 0)
+const PREDICT = new RegExp(
+  [
+    `(?:주가|가격|시세|수익|실적|업황|경기)(?:이|가|은|는|을|를|도|의)?\\s*(?:${DIR_WORDS})`,
+    `(?:${DIR_WORDS})(?:하는|한|할|된|될)?\\s*(?:주가|가격|시세|실적|업황|경기)`,
+    "요인|유발|이끈다|이끌|가져올|가져온|높일\\s*것|낮출\\s*것|할\\s*것|될\\s*것|일\\s*것|긍정적|부정적|기대|수익|투자\\s*매력|중요하지\\s*않|개선시|악화시",
+  ].join("|"),
+);
+// 시각 bullet(pros·cons) 허용 어미 — 남의 관점 서술형
+const VIEW_END = /(?:쪽이|쪽도|시각이|시각도|의견이|의견도|분이|분도|관점이|관점도|우려가|우려도|점이|점도)\s*있어요\.?$/;
+export const predictHit = (t: string): boolean => PREDICT.test(normalizeText(t)) || PREDICT.test(strip(t));
+export const viewFormOk = (t: string): boolean => VIEW_END.test(normalizeText(t).trim());
+
 export type AiCheck = { ok: true; body: AiBody } | { ok: false; code: string };
 const strip = (s: string) => stripText(s);
 
@@ -45,7 +60,9 @@ export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, 
   if (!v.ok) return { ok: false, code: v.code };
   const b = d as { issue: string; pros: string[]; cons: string[]; question: string };
   const all = [b.issue, ...b.pros, ...b.cons, b.question, ...(notes ?? [])];
+  for (const t of [...b.pros, ...b.cons]) if (!viewFormOk(t)) return { ok: false, code: "form" };
   for (const t of all) {
+    if (predictHit(t)) return { ok: false, code: "predict" };
     if (stockNameHit(t)) return { ok: false, code: "name" };
     const n = normalizeText(t);
     if (ADJUST.test(n) || ADJUST.test(strip(t))) return { ok: false, code: "adjust" };
