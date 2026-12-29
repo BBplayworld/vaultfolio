@@ -1,5 +1,6 @@
 "use client";
 
+import { clearForumIdentity } from "@/lib/forum/human/identity";
 import { useEffect, useState, useRef } from "react";
 import { track, trackThemeMode } from "@/lib/analytics/ga";
 import { Moon, RefreshCw, Trash2, ShieldCheck } from "lucide-react";
@@ -153,6 +154,7 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
     clearPhysicalAssets(); // 분리 키(secretasset. 접두)는 clearAssetData에 걸리지 않으므로 명시 삭제
     clearStockLabels(); // 주식 이름표(#239)도 분리 키 — 전체 삭제에서만 함께 지운다
     clearCashTxTags(); // 현금 거래 분류 표시(#329)도 분리 키 — 전체 삭제에서 함께 지운다
+    clearForumIdentity(); // 종목 이야기 익명 식별 키(5.279)도 분리 키 — 전체 삭제에서만 지운다(이전 글 삭제 권한은 사라진다)
     // clearAssetData는 백업 시각을 보존하지만(가져오기 경로 보호), 전체 삭제는 사용자의
     // 명시적 의도이므로 여기서만 함께 지운다 — 남은 데이터가 없으니 "백업함" 상태도 무의미.
     clearBackupStatus();
