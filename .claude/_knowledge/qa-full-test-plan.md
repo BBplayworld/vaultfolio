@@ -431,12 +431,11 @@ npm run build           # 프로덕션 빌드 + 전체 라우트 생성
 - 👤 성적표를 한 번도 안 연 계정은 홈에 배지가 안 뜨는지, 한 번 연 뒤에는 홈에 트로피+점수 배지가 뜨고 탭하면 성적표 화면으로 바로 이동하는지, 다크·라이트 모두 티어별 색이 잘 보이는지
 - 자동: `src/lib/report/__tests__/asset-grade.test.ts` (미작성 — 후속 과제)
 
-### F-FORUM. 종목 이야기 1-a (#616, risk:high) ([forum/](../../src/app/(main)/_components/views/detail/forum/) · [lib/forum/](../../src/lib/forum/) · [api/forum/](../../src/app/api/forum/))
-- 👤 입구 2곳: 상세 › 주식 `내 주식 도구` 2열 둘째 타일(보조 `AI 쟁점 N곳`/`오늘의 쟁점 읽기`/`잠시 쉬고 있어요`/오류는 이름만) · 종목 한 장 차트 카드 직후 `이 종목 이야기` 블록(끄기·오류 DOM 0, question 0). 화면 `#detail/stocks-forum`: 규칙 카드(1회·1332) → 읽기 전용 줄 → 내 종목 방(0행이면 안내 1줄) → 오늘의 쟁점(다온·하람·가온) → 면책 → 서버 문구.
-- 👤 AI 표시 3종·면책 누락 0(블록·카드·펼친 글·프로필 시트), 390·1280 라이트·다크. 라벨 `오늘의 쟁점 · 오늘`/`최근 쟁점 · M/D 작성`, 사실 줄 `오늘 기준`(중립색). 체험 `예시 자산으로 보고 있어요. 예시 글이에요.`
-- 🤖 `lib/forum/__tests__`(출력 검사 골든·cron·저장·라우트·푸시 격리), `forum/__tests__/forum-ui`(렌더·저장 키 가드). 운영: 첫 2주 매일 공개 feed로 그날 글 전수 점검(기록 memory review-log), 푸시 cron 소요 3회 실측(Vercel 함수 로그), 끄기 = `forum-ops.ts` `FORUM_AI_ON=false` 배포 완료 즉시·숨김 `FORUM_HIDDEN_POST_IDS`.
-- 5.279 1-b 릴리스 A(서버 코어, 화면 0): 🤖 `lib/forum/human/__tests__`(서명·스키마·한도·신고 인정·자동 숨김·삭제 A2·정지 A3/A4·크기 예산 A6·라우트 기본 꺼짐·`writeAllowed` 데드맨 A9), `__tests__/forum-identity-5279.test.ts`(C218 6종·소스 단언 A1/A7/A8). 👤 qa: preview에서 홈·상세·주식 진입 시 `/api/forum/room-feed`·`write` 요청 0(Playwright 네트워크), `POST /api/forum/write`는 503 `write-off`, 쿠키·식별 헤더 0 캡처.
-
+### F-FORUM. 이야기 (#616 5.280, risk:high) ([story/](../../src/app/(main)/_components/views/detail/story/) · [lib/forum/story/](../../src/lib/forum/story/))
+- 👤 입구가 상세 › 주식 `이야기` 타일 1곳뿐(홈·하단 탭·성과·X-Ray diff 0). 운영 병합 값(`FORUM_AUDIENCE='team'`)에서는 일반 진입 DOM 0, `?story-audit=1` 탭에서만 입구·화면·`실측 모드` 배너가 보인다. preview는 `미리보기 환경` 배너·`forum:pv:*`.
+- 👤 쓰기 3단계(글+주제 8개 → 구성 안 붙임/분야 모양/종목·비중(비중 보이기 기본 꺼짐) → 미리보기 `위 미리보기 내용만 공개 글로 저장돼요.` → 올리기), 익명 공개 안내 3곳, 신고 시트 4사유, 삭제 확인 문구, 글 상세 순서(본문→AI 종합(댓글 ≥3)→AI 첫 댓글→사람 댓글→입력).
+- 👤 AI 라벨 `AI 가상 투자자`·면책, 구성 막대 순서 gold·빨강·회색, 카드 테두리 0·radius 20, 라이트·다크·320·390·1280 가로 스크롤 0, reduced-motion.
+- 🤖 `lib/forum/story/__tests__`(core: 서명·strict 스키마·5% 구간화(47.4/31.2/21.4→50/30/20)·이름공간 판정·L1/L2 / service: 전역 한도·신고 인정·자동 숨김·RESTORED·삭제·자동 정지·prune / ai: 출력 검사·입력 계약·종합 무효화·가상 투자자 / routes: preview pv·team write-off·audit 404·데드맨·L3 거절/오류 / compose: 어댑터·출처 가드 / size-budget: 최대 fixture raw·gzip·저장 ≤512KB), `lib/__tests__/forum-identity-5280`(C218 ①~⑥·import 그래프·sentinel·credentials omit), `story/__tests__/story-ui`(입구 DOM 0·카드 규약·색 whitelist·motion-safe).
 ### F-HUB. 집중도·허브·대시보드
 - 👤 **상세 허브 설명 줄 제거(5.152 #302 B′)**: 상세 허브 6장(주식·부동산·암호화폐·현금·실물·대출)에 설명 줄(`국내·해외 보유 종목` 등 고정 문구) 없음 — 제목→금액→보조 줄 3단, 390 `?demo=1` 보유 5장 금액 줄이 첫 화면 안, 320 가로 넘침 0. 성과 허브 KpiCard 3장·`hub-change-rows` 설명 줄은 그대로(`KpiCard.description` 선택 항목)
 - 👤 **상세 허브 추가하기 줄(5.148 #290)**: 보유 자산군 카드만(고정 순서) + 0건 자산군은 맨 아래 `hub-add-row` 칩(주식→부동산→암호화폐→현금→대출, 실물 제외), 칩 누름 = 해당 자산군 `open-add-asset-sheet`, 6종 0건이면 0건 카드 5장·줄 없음, 공유 캡처에 줄 없음, 칩 40px·320 줄바꿈

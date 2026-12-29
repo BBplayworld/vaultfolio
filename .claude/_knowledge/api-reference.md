@@ -112,19 +112,13 @@ GET /api/finance/market-index?period=daily|weekly|monthly&basis=sameBusinessDay|
 
 ---
 
-### GET /api/forum/feed (5.277 #616 1-a)
-종목 이야기 읽기. 질의 문자열이 붙은 요청은 400 `no-store`(CDN 캐시 키 우회 차단). body·헤더 값은 읽지 않는다(사용자 종목·기기·IP 0). 응답 `{paused, today:[≤3 글], latest:{ticker:글}(≤30)}`, `Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=60`. env `FORUM_AI_ENABLED=off` → `paused:true` 빈 응답, preview → 예시 글(fixture, 저장소 미조회), 저장소 장애 → 503 `private, no-store`(기기는 상태 6 `feed 오류`).
-### 종목 이야기 운영 제어 (5.277 #616, CEO B안 — 팀이 비밀값 없이 운영)
-- 정본 `src/config/forum-ops.ts`: `FORUM_AI_ON`(false → feed `paused:true`·cron 생성 0), `FORUM_HIDDEN_POST_IDS`(feed에서 글 제외), `FORUM_AI_RESUME_AFTER`(자동 정지 재개 날짜). 변경 = 1줄 PR → 승인 → 머지 → 배포. 비밀값·사용자 데이터 0.
-- 꺼짐 우선순위: env `FORUM_AI_ENABLED=off` ∨ 코드 `FORUM_AI_ON=false` ∨ Redis `forum:ai:paused` ∨ 자동 정지 중 하나라도 해당하면 꺼짐(env·Redis·아래 POST는 대표 비상용).
-- 자동 정지: 그날 품질 폐기 ≥3회(6회 중)면 그날 중단, 2영업일 연속이면 `forum:ai:autopause={date}`(TTL 35일). 재개 = `FORUM_AI_RESUME_AFTER`가 그 날짜보다 뒤. review 기록 누락은 정지를 일으키지 않는다.
-- 점검: 공개 `GET /api/forum/feed`로 팀이 전수 확인, 기록은 memory `5.277-review-log.md`.
-### GET·POST /api/forum/cron (5.277 #616) — 대표 비상용
-`CRON_SECRET` 인증, 운영(`VERCEL_ENV=production`)만(preview·로컬 403). GET = 수동 생성 1회, POST `{action:"pause"|"resume"|"review"(date, 선택)|"delete"(id)}`. 스케줄은 새 슬롯 없이 `/api/push/cron/kr`(KST 16:00) 푸시 완료 뒤 `after()`로 부착(`src/lib/forum/run.ts` `runForumAfterPush`, 예외 전부 삼킴).
-### POST /api/forum/write (5.279 #616 1-b A, 기본 꺼짐)
-body `{action: post|comment|report|delete, ticker, pub, sig, ts, ...}` strict(미지 키 거부·number는 `ts`뿐·≤2KB), 서명 `v1|action|ticker|ts|sha256(정규형 body, sig 제외)`, ±5분. 응답 `{ok, id?}`·실패 `{ok:false, code}`(낱말·입력 미반환). 순서: 출처·크기·L1 → preview 403 → `writeSwitchOn`(env ∧ `FORUM_WRITE_ON` ∧ `now<FORUM_WRITE_UNTIL`, 아니면 503 `write-off`, 저장소 읽기 0) → 스키마 → 서명·L2 → 락 아래 한도·저장. 쿠키·식별 헤더 0.
-### GET /api/forum/room-feed (5.279)
-질의 0(있으면 400), `s-maxage=60`. `{writeOn, priority, posts[]}` — 숨김·삭제 글은 본문 없는 stub(`s`), 댓글 글당 ≤20·합계 ≤600, sig·전체 공개키·신고 없음. 기기가 내 종목으로 거른다. 종목 이야기 화면에서만 호출(릴리스 B).
+### 이야기 API (5.280 #616, risk:high — 공개 글 저장, 자산 값 0)
+- `POST /api/forum/story-write`: body `{v:1, action: post|comment|report|delete, threadId, pub, sig, ts, ...}` strict(미지 키 거부, 숫자는 `ts`·`pct5`뿐, ≤3KB). 글 키(HKDF `forum-thread:{글 id}`) Ed25519 서명, ±5분 시각, L1·L2 `validateHumanText`(+구성이 붙으면 리밸런싱 낱말), **모든 글·댓글 L3**(Gemini `forum` 풀, 오류 fail-closed). 응답 `{ok, id?}` 또는 `{ok:false, code}`(코드→문구 `codeMessage`). 쿠키·세션·기기 id 0.
+- `GET /api/forum/story-feed`: 질의 0(`audit=1` 단독만 예외, 그 밖 400), 공개 `s-maxage=60`, audit·preview는 `no-store`. `{paused, writeOn, priority, posts[]}` — 숨김·삭제는 본문 없는 stub, 글당 댓글 ≤20, AI 종합은 근거 댓글이 모두 살아 있을 때만, 종목 이름은 서버가 코드에서 투영(24자). sig·전체 공개키·신고·키 장부 0.
+- 이름공간: preview=`forum:pv:*`(TTL 24h, 한도 1/10) · 운영 team=`?audit=1`만 `forum:audit:*`(TTL 72h, 기한 `FORUM_AUDIT_UNTIL` 안, 그 밖 404) · 운영 public=`forum:u:*`. 키: `feed`(스냅샷 1키, 글≤200·댓글≤400)·`w`(락)·`rep:{id}`(신고 원문)·`autopause`. `cache-storage` `assertForumKey`가 `forum:{ai|u|pv|audit}:` 접두만 허용.
+- 한도(전역만): 공개 글 일 50·시 10, 댓글 일 150, 신고 일 200, 신고 키 일 10. 신고 인정 = 신고 키 첫 등장 +24h, 서로 다른 인정 키 3건 → 자동 숨김(RESTORED 우선·영구 제외), 일 5건 이상은 `priority`만. 자동 정지는 L3 라벨 거절 >50%(표본 ≥10)만(오류는 별도 집계).
+- 운영 제어 `src/config/forum-ops.ts`: `FORUM_AUDIENCE`(`team` 병합 값/`public`), `FORUM_AUDIT_UNTIL`, `FORUM_WRITE_ON`·`FORUM_WRITE_UNTIL`(데드맨), `FORUM_AI_ON`, `FORUM_HIDDEN_POST_IDS`·`FORUM_RESTORED_POST_IDS`, `FORUM_WRITE_RESUME_AFTER`. env `FORUM_WRITE_ENABLED=off`·`FORUM_AI_ENABLED=off`.
+- AI: 푸시 cron(`/api/push/cron/kr`) 뒤 `runStoryAfterPush` — 가상 투자자 글 영업일 ≤3(16:00 KST), 종합(사람 댓글 ≥3, 글당 일 1), 첫 댓글 보충. 사람 글 첫 댓글은 쓰기 응답 뒤 `after()`. 입력 ≤2,400자(JSON 데이터 블록만, 주입 대비), 출력 검사 ①~⑪ + 종목명·조정 동사·집계·작성자 지칭·12자 일치 폐기.
 ### GET /api/finance/price-history (#4.81 #157)
 종목 한 장 가격 흐름 — 수정주가 종가 시계열.
 

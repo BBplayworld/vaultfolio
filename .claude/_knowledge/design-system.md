@@ -303,7 +303,7 @@
 > 5.215: 카드 아이콘 버튼 히트 40px는 인접 버튼과 겹치지 않게 비대칭 `after:-inset-*`(components.md 접근성 항목). 이름 포함 aria-label 필수.
 > 5.231: 보이는 크기를 유지한 채 히트 40x40 확장 = 버튼 `relative` + `after:absolute after:-inset-N after:content-['']`(N = (40-보이는 크기)/2, 24→`-inset-2`, 28→`-inset-1.5`, 30→`-inset-[5px]`, 32→`-inset-1`). 이웃 버튼·입력과 겹치지 않는지 간격을 확인하고, 아이콘 전용 버튼은 대상 포함 aria-label 필수. 적용: 거래 삭제 3종·주식 항목 삭제·주소검색 닫기·동기화 코드 복사.
 
-- **AI 표시(5.277 #616)**: `AI` 칩 = 전경색 면 + 배경색 글자(색 0, `aria-label="AI 작성"`), 사람 글 표시와 구조가 다르다. 종목 이야기 아코디언은 열림 240ms `cubic-bezier(.2,.8,.2,1)`·닫힘 180ms `cubic-bezier(.4,0,.6,1)`(grid-rows 0fr↔1fr, 닫힘 inert, reduced-motion 즉시). 손익색·새 색 0.
+- **이야기 화면 전용(5.280 #616, `views/detail/story/`)**: ① 글 카드 = 소프트 카드(테두리 0·radius 20·소프트 그림자, 다크 7% 링), AI 글은 `AI 가상 투자자` 반전 알약 + 주제색 틴트·글로우, AI 종합은 gold 글로우 ② 스크롤 연동(>64px 헤더 `글 쓰기` 숨김·떠 있는 `글 쓰기`·sticky 날짜 헤더 `top-14`·카드 stagger 40ms, 전부 `motion-safe`) ③ 블록 선택(주제 8·구성 3, `aria-pressed`/`radiogroup`, 선택 = brand 면). 색은 `MAIN_PALETTE`·`SHARE_ETC_COLOR`·성적표 amber(gold `#f59e0b`, 글자 amber-700/400)만, 신규 hex 0, 확인·제출 버튼은 brand 유지.
 
 ## 7. 접근성 · 터치
 

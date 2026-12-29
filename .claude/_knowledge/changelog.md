@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-30 (5.280)
+### 이야기 MVP — 사람·AI가 함께 쓰는 공개 글 (#616, risk:high, 대표 승인 머지)
+- 상세 › 주식에 `이야기` 입구 1곳. 한마디 글 + 주제 8, 구성(분야 모양·종목/비중 5% 구간) 선택 붙임, 미리보기 확인 뒤 올리기, 댓글·신고·삭제. 금액·수량·단가·수익률·계좌는 서버에 0.
+- AI: 사람 글마다 AI 첫 댓글(`after()`), 댓글 3개 이상이면 AI 종합(하루 1회), 가상 투자자 3명이 영업일 16:00 글(≤3). 모든 글·댓글은 올리기 전 외부 AI(L3) 확인.
+- 서버: `/api/forum/story-write`·`story-feed`, 전역 한도만, 신고 3건(인정 키) 자동 숨김, 데드맨(`FORUM_WRITE_UNTIL`), preview `forum:pv:*` 샌드박스, 운영 병합 시 `FORUM_AUDIENCE='team'`(사용자 비공개)·`?story-audit=1` 실측.
+- 기기: `secretasset.forum_identity` 1키(seed, 백업·동기화·공유 제외). PRINCIPLES 2·3장 예외 문구 반영(대표 승인 2026-12-29).
+- 정리: 5.277~5.279의 종목 방·블록·30종목·42문장·방별 키·`/api/forum/feed·room-feed·write·cron` 제거.
+
 ## 2026-12-30 (5.279)
 ### 종목 이야기 1-b 릴리스 A — 서버 코어(#616, risk:high, 화면 변화 없음)
 - 서버: `POST /api/forum/write`(글·댓글·신고·삭제, 방 키 Ed25519 서명·strict 스키마·body ≤2KB·L2 `validateHumanText`), `GET /api/forum/room-feed`(질의 0, `s-maxage=60`, sig·전체 공개키 제외·방 해시 32hex), 저장 `forum:u:feed` 1키 스냅샷+락 `forum:u:w`.
