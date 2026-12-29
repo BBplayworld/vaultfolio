@@ -25,7 +25,7 @@ const entries = (keys: string[], v: TrialExitTarget) => keys.map((k) => [k, v] a
 
 /** 화면 키 → 등록 칸 상태·GA 꼬리 (spec 3-2 표) */
 const TRIAL_EXIT_TARGETS = new Map<string, TrialExitTarget>([
-  ...entries(["detail:stocks", "detail:stocks-xray", "detail:stocks-trades", "detail:stocks-item"], { asset: "stock", ga: { asset_type: "stock" } }),
+  ...entries(["detail:stocks", "detail:stocks-xray", "detail:stocks-forum", "detail:stocks-trades", "detail:stocks-item"], { asset: "stock", ga: { asset_type: "stock" } }),
   ...entries(["detail:crypto", "detail:crypto-transactions"], { asset: "crypto", ga: { asset_type: "crypto" } }),
   ...entries(["detail:cash", "detail:cash-transactions"], { asset: "cash", ga: { asset_type: "cash" } }),
   ...entries(["detail:loans", "detail:loan-transactions"], { asset: "loan", ga: { asset_type: "loan" } }),

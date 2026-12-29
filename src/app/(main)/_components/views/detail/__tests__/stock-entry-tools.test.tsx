@@ -91,16 +91,16 @@ describe("도구 타일 묶음 — 구조", () => {
     expect(html).not.toContain("stock-market-entry-wrap");
     expect(text(html)).not.toContain("X-RAY 인사이트");
     expect(text(html)).not.toContain("양도소득은 1년 단위로");
-    expect(html.match(/min-h-16/g)!.length).toBe(1); // 타일 높이 ≥ 64(X-Ray 1개)
+    expect(html.match(/min-h-16/g)!.length).toBe(2); // 타일 높이 ≥ 64(X-Ray + 종목 이야기, 5.277 2열)
   });
-  it("5.171: X-Ray 1개만 전체 폭 1칸 — 버튼 1개, 내 자산 점검 타일 DOM 0(국내만·국내+해외)", () => {
+  it("5.277: X-Ray + 종목 이야기 2열 — 버튼 2개, 내 자산 점검 타일 DOM 0(국내만·국내+해외)", () => {
     for (const st of [[KR(), US()], [KR()]]) {
       h.stocks = st;
       const html = tiles();
-      expect(html).toContain('class="grid grid-cols-1 gap-2"');
+      expect(html).toContain('class="grid grid-cols-2 gap-2"');
       expect(html).not.toContain("col-span-2");
-      expect(html).not.toMatch(/grid-cols-[2-4]/);
-      expect(html.match(/<button/g)).toHaveLength(1);
+      expect(html.match(/<button/g)).toHaveLength(2);
+      expect(html).toContain('data-testid="stock-tool-forum"');
       expect(html).toContain('data-testid="stock-tool-xray"');
       expect(html).not.toContain("stock-tool-grow");
       expect(text(html)).not.toContain("내 자산 점검");
@@ -123,9 +123,9 @@ describe("제거된 타일 — 시장과 비교·해외주식 세금 DOM 0(표�
     expect(text(html)).not.toContain("시장과 비교");
     expect(text(html)).not.toContain("해외주식 세금");
   });
-  it("비대상(국내만)도 같은 구성 — X-Ray만", () => {
+  it("비대상(국내만)도 같은 구성 — X-Ray + 종목 이야기", () => {
     h.stocks = [KR()];
-    expect(tiles().match(/<button/g)).toHaveLength(1);
+    expect(tiles().match(/<button/g)).toHaveLength(2);
   });
 });
 

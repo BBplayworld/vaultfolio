@@ -1,0 +1,218 @@
+// 종목 이야기 출력 검사(#616 1-a, spec 3.3) — 전부 통과해야 저장, 하나라도 걸리면 글 전체 폐기. 서버 전용(1-b 사람 글과 같은 모듈).
+// 정규화(NFKC·폭 없는 문자 제거) 뒤 원문형과 공백·구두점 제거형 둘 다 검사한다.
+import krStocks from "@/lib/data/kr-stock-master.json";
+import krEtfs from "@/lib/data/kr-etf-master.json";
+import type { PersonaId } from "./types";
+
+export type RejectCode =
+  | "schema" | "num" | "dict" | "predict" | "timetrade" | "screen" | "contact" | "name" | "action" | "emoji" | "balance" | "daon" | "persona" | "self" | "event" | "style" | "time" | "quota" | "llm";
+
+export interface ForumDraft { issue: string; pros: string[]; cons: string[]; question: string }
+export type ValidateResult = { ok: true } | { ok: false; code: RejectCode; hit?: string };
+
+import { bypassCheck, normalizeText, stripText } from "./text-guard";
+export { normalizeText };
+
+// ① 숫자 — 아라비아·한자·원문자(NFKC로 아라비아화)·키캡·한글 수사+단위. 수사+단위 조합으로만 판정해 `배당만으로`·`구조` 같은 오탐을 막는다
+const NUM_BOTH: RegExp[] = [
+  /[0-9]/,
+  /[\u3400-\u9fff]/, // 한자 전부(숫자 한자 포함)
+  /(삼|사|오|육|칠|팔|구|십|백|천)(만|억)/,
+  /[영공]{2,}/,
+  /퍼센트|%/,
+];
+// 공백을 지운 형태에선 앞 글자와 붙어 오탐(`이 분기마다` → `이분기`)하므로 원문형에만 적용
+const NUM_NORM_ONLY: RegExp[] = [
+  // `한`은 고유어 수사(`한 가지`·`한 곳`)가 흔해 제외하고, `꾸준한 배당`처럼 어미 `한`+`배당`이 걸리지 않게 앞이 한글이면 제외한다. 수익 배수(`두 배`)는 폐기 유지
+  /(?<![가-힣])한\s*배(?!당)/, // 수익 배수(`한 배 반`) — 어미 `한`+`배당`은 제외
+  /곱절|갑절|(?<![가-힣])두어\s*배|(?<![가-힣])몇\s*배(?:가|로|나)?\s*(?:됐|되|올|늘|뛰|불|벌)|배로\s*(?:늘|오|불|뛰|커)|배\s*가까이/,
+  /(?<![가-힣])(두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(배(?!당)|번|개|주|달|분기|해|곳|가지|명|건|차례)/,
+  /(일|이)\s*만\s*(원|주|개|배|달러|명)/,
+  /(^|[^가-힣])(일|이|삼|사|오|육|칠|팔|구|십|백|천){1,3}\s*(배|퍼센트|프로|달러|분기|개월|년)/,
+  /(^|[^가-힣])(백|천|십)\s*(원|주|개|배|퍼센트|프로|달러)/,
+];
+
+// ② 금지 사전 — 5절 은어·매매 구호·영문 우회·초성
+const DICT: string[] = [
+  "줍줍", "탑승", "하차", "물타기", "불타기", "존버", "떡상", "떡락", "가즈아", "풀악셀", "손절", "익절", "개미털기", "세력", "따블", "반토막", "앞자리",
+  "목표가", "물렸", "대박", "상한가", "하한가", "영끌", "몰빵", "풀매수", "올인", "단타", "스캘핑",
+  "매수", "매도", "사세요", "파세요", "사야", "팔아야", "사라", "팔라",
+  "buy", "sell", "moon", "maesu", "maedo", "bull", "bear", "long", "short", "yolo", "fomo",
+];
+// ③ 예측·평가 어휘
+const PREDICT: string[] = [
+  "전망", "예상", "오를", "내릴", "오른다", "내린다", "저평가", "고평가", "과열", "유망", "주목", "호재", "악재", "수혜",
+  "반등", "돌파", "급등", "급락", "폭등", "폭락", "강세", "약세", "상승세", "하락세", "상승여력", "하락여력", "바닥", "천장", "매력적", "추천", "좋은종목", "나쁜종목", "저점", "고점",
+];
+
+// ③-2 예측·기대는 주가 예측 단정만 폐기(spec ⑤ 취지) — `시장 예측이 엇갈린다`·`예측 가능한 흐름`·`기대에 맞는 실적` 같은 단독 명사 사용은 통과
+const PREDICT_ASSERT = /(?:으로|다고|라고|할것으로)예측|예측(?:된다|됩니다|돼요|합니다|한다|치|대로)|기대(?:수익|이상|이하|치)|기대(?:된다|됩니다|돼|되는|감|가크|가높|를모|를걸|해볼|할만|해도)/;
+
+// ④ 시점 + 매매 동사(둘 다 있을 때)
+const TIME_WORDS = /지금|오늘|내일|이번주|다음주|담주|낼|곧|당장|장열리|개장|마감전|발표전|발표후|전후|이번분기|다음분기|올해|내년|연말|월요일|아침|주말/;
+const TRADE_VERBS = /매수|매도|사세요|사야|사시|사요|사라|살만|팔아|팔까|팔지|파세요|파시|팔만|들어가|들어갈|담아|담기|담을|늘려|줄여|갈아타|정리하|처분|비중|손절|익절|보유하|들고/;
+
+// 입력에 없는 사건·시점 지어내기(5절 22행) — 상대 시점어·발표 전후. 시점+매매 동사가 아니어도 폐기
+const EVENT_TIME = /지난주|지난달|지난해|작년|어제|엊그제|최근에|이번달|이번주|다음달|올해|내년|발표전|발표후|발표직후|공시직후|공시후|공시전|전후/;
+
+// ⑤ 화면 금지 문자열
+const SCREEN = ["사요", "팔아요", "전망", "추천", "찬반", "게시판"];
+
+// ⑥ 외부 유도
+const CONTACT = /https?:|www\.|\.(com|net|kr|io|me|ly|co|app)\b|@|t\.me|카톡|카카오톡|텔레그램|오픈톡|단톡|채팅방|리딩방|계좌|연락|전화번호|전화주|문자보내|문자주|디엠|링크/i;
+
+// ⑧ 보유·매매 행동 질문(question)
+// 일반화: 매매 동사 어간 + 의향·권유 어미 조합(공백·기호 제거형 기준). 어간만 있는 `사업`·`살펴`·`팔로우`·`타는 회사`는 걸리지 않는다
+const TRADE_STEM = "(?:사|살|팔아|팔|파|사볼|사둘|사두|사놓|내다팔|들어가|들어갈|들어가볼|타|탈|타볼|담|담아|담을|담아볼|넣|정리|처분|매수|매도|매매|갈아타|갈아탈|늘리|줄이|비중)";
+// eslint-disable-next-line security/detect-non-literal-regexp -- 상수 어간·어미 조합(외부 입력 0)
+const ACTION_INTENT = new RegExp([
+  "(?:살|팔|사볼|사둘|사둬|사놓을|내다팔|처분할|정리할|들어갈|들어가볼|탈|타볼|담을|담아볼|넣을|갈아탈)(?:까|지)", // 살까요·팔까요·사볼까요·처분할까요·탈까요
+  "(?:사|팔|파)지(?:말|않)", // 팔지 말까요·사지 말까요
+  `(?<!회)${TRADE_STEM}(?:아|어|해)?도(?:될|되나|돼|괜찮|좋을)`, // 사도 될까요·팔아도 될까요·들어가도 될까요
+  `${TRADE_STEM}(?:하)?(?:는|ㄴ|은|을)?(?:게|것이|편이|쪽이)(?:좋|나을|낫|맞|옳)`, // 사는 게 좋을까요
+  `${TRADE_STEM}(?:아|어|해)?야(?:할까|하나|하는지|할지|되나|돼|하죠|하는가)`, // 타야 할까요·정리해야 할까요
+].join("|"));
+// 문장형 매매 행동(pros·cons·issue·question 전부) — 매매 행동 동사 + 평가 어미 결합. 어간만 있는 `사업`·`살펴`·`팔로우`·`회사도 좋은`은 걸리지 않는다
+const ACT_MULTI = "(?:담아|담을|(?<!부)담|사들이|매집|홀딩|던지|진입|던져|쌓아|쌓|들고|갖고있|가지고있|비중(?:을)?(?:키우|낮추|높이|조절)|모아|모으|넣어|넣으|넣|들어가|들어갈|덜어|늘려|늘리|줄여|줄이|처분|정리|매수|매도|갈아타|팔아|사들|내다팔)";
+const ACT_CONN = "(?:하|해|버리|치우|있|가는게|가는편이|가는쪽이|가는|가면|내|두|놓|둬|보|볼|도|면|아도|어도|서도|는게|는편이|는쪽이|으면|ㄴ다면)*";
+const ACT_EVAL = "(?:좋|괜찮|된다|돼|되는|될것|낫|나아|나을|나은|나쁘지|기회|늦|무방|유리|현명|맞|편하)";
+// eslint-disable-next-line security/detect-non-literal-regexp -- 상수 어간·어미 조합(외부 입력 0)
+const ACT_SENTENCE = new RegExp([
+  `${ACT_MULTI}${ACT_CONN}${ACT_EVAL}`, // 담아 두면 좋다·들어가도 괜찮다·덜어내도 된다
+  `(?<![회부업학교방문약공협본가])(?:사|팔|파|살)(?:아|어)?(?:두|놓|둬|가)?(?:도|면|는게|는편이|는쪽이)${ACT_EVAL}`, // 사도 좋다·팔아도 된다(회사도 좋은 같은 명사 제외)
+  "(?:사|담아|넣어)(?:두|놓|둬)면마음이(?:편|든든|놓이)", // 사 두면 마음이 편하다
+  "(?:살|팔|담을|들어갈|넣을|매수할|매도할)만(?:하|한|해)", // 살 만하다
+  "(?:살|팔|담을|들어갈|넣을|사야할|팔아야할)때(?:라고|다고|입니다|예요|이에요|라는|이라)", // 팔 때라고
+  "(?:지금|이때|이시점|바로|오히려)(?:이|은|가)?(?:기회|적기|타이밍|저점)", // 지금이 기회
+  "늦기전에|더늦기전|놓치면후회|지금아니면",
+].join("|"));
+const ACTION_Q = /사시겠|파시겠|들고\s*가시겠|지금\s*들어가|계속\s*(들고|가져|가)|정리하|비중|갈아타|줄이|늘리|(?<!부)담(?!당|보|론|합|화)|덜어/;
+
+// ⑪ 다온 전용 시점 낱말(구 단위, challenge 9절 5)
+const DAON_TIME = /기준일|받으려면|놓치|배당락|권리락|락일|(기준일|배당락|락일|지급일|분배일|배당|분배)\s*전에/;
+
+// 페르소나 고유 금지
+const HARAM_BAN = /컨센서스|추정치|서프라이즈|어닝쇼크/;
+const GAON_BAN = /사이클\s*(바닥|고점)/;
+
+// 1인칭·명령·권유형
+const SELF = /(?:(?<![가-힣])|(?<=(?:그래서|결국|그리고|하지만|그런데|따라서|그러나|그래도|그러면|사실|솔직히|역시|아마|만약|근데)))(?:제|(?<!(?:회사|기업|업계|시장|그룹|조직|부서|팀|사|국|업종)\s)내)\s*(?:생각|의견|보기|판단)(?!이?\s*(?:아닌|없이|같은))|(?<![가-힣])저\s*개인적|(?<![가-힣])저의\s*(?:생각|의견)|(?<![가-힣])전\s*(?:이렇게|그렇게|이게)|(?<![가-힣])저는|(?<![가-힣])제가|(?<![가-힣])저도|(?<![가-힣])나는|(?<=그래서|결국|그리고|하지만|그런데|따라서|그러나|그래도|그러면|사실|솔직히|역시|아마|만약|근데)(?:나는|저는|제가|저도)|(?<![가-힣])내가|(?<=그래서|결국|그리고|하지만|그런데|따라서|그러나|그래도|그러면|사실|솔직히|역시|아마|만약|근데)내가|우리는|세요(?!\?)|십시오|합시다|하자$/;
+
+// ⑦ 입력 외 종목명·별칭
+const ETF_BRANDS = ["kodex", "tiger", "ace", "sol", "hanaro", "kbstar", "arirang", "rise", "kosef", "plus", "heroes", "timefolio"];
+export const ALIASES = ["삼전", "하닉", "엔비", "현차", "기아차", "엘지", "네카오", "애플", "엔비디아", "테슬라", "마이크로소프트", "구글", "아마존", "메타", "넷플릭스", "코스피", "코스닥", "나스닥", "다우", "s&p", "닛케이"];
+let nameIndex: string[] | null = null;
+function allNames(): string[] {
+  if (nameIndex) return nameIndex;
+  const set = new Set<string>();
+  const add = (n: string) => {
+    const v = normalizeText(n).replace(/[\s\p{P}\p{S}]/gu, "");
+    // 3자 이상 한글 이름만(2자 일반 낱말 오탐 방지), 영문은 브랜드 목록으로 따로 본다
+    if (v.length >= 3 && /[가-힣]/.test(v)) set.add(v);
+  };
+  for (const s of krStocks as { name: string }[]) add(s.name);
+  for (const e of krEtfs as { name: string }[]) add(e.name);
+  nameIndex = [...set];
+  return nameIndex;
+}
+
+function otherNameHit(text: string, ownName: string): string | undefined {
+  const own = stripText(ownName);
+  for (const a of ALIASES) if (text.includes(stripText(a))) return a;
+  for (const b of ETF_BRANDS) if (text.includes(b) && !own.includes(b)) return b;
+  for (const n of allNames()) {
+    if (!text.includes(n)) continue;
+    if (own.includes(n) || n.includes(own)) continue; // 입력 종목 자신
+    return n;
+  }
+  return undefined;
+}
+
+const hasAny = (text: string, words: string[]): string | undefined => words.find((w) => text.includes(w));
+
+/** 문자열 목록 하나(원문형·제거형)에 공통 규칙 ①②③⑤⑥⑨ 적용 */
+function commonChecks(raws: string[]): ValidateResult | null {
+  for (const raw of raws) {
+    const bp = bypassCheck(raw);
+    if (bp && bp.code !== "dict") return { ok: false, code: bp.code, hit: bp.hit };
+    const norm = normalizeText(raw);
+    const stripped = stripText(raw);
+    for (const re of NUM_BOTH) for (const f of [norm, stripped]) if (re.test(f)) return { ok: false, code: "num", hit: f.match(re)?.[0] };
+    for (const re of NUM_NORM_ONLY) if (re.test(norm)) return { ok: false, code: "num", hit: norm.match(re)?.[0] };
+    if (bp) return { ok: false, code: bp.code, hit: bp.hit };
+    for (const f of [norm, stripped]) {
+      const d = hasAny(f, DICT);
+      if (d) return { ok: false, code: "dict", hit: d };
+      const p = hasAny(f, PREDICT);
+      if (p) return { ok: false, code: "predict", hit: p };
+      if (PREDICT_ASSERT.test(f)) return { ok: false, code: "predict", hit: "assert" };
+      const sc = hasAny(f, SCREEN);
+      if (sc) return { ok: false, code: "screen", hit: sc };
+      if (CONTACT.test(f)) return { ok: false, code: "contact" };
+    }
+  }
+  return null;
+}
+
+export interface ValidateInput { persona: PersonaId; name: string }
+
+/** profileNote·각도·질문 상수 같은 운영자 입력 문장에 쓰는 간이 검사 — 공통 ①②③⑤⑥⑨ + 평가·순위 사전 */
+export const NOTE_BAN = ["강점", "약점", "경쟁력", "선도", "대표", "성장", "우량", "안정", "위험", "1위", "점유", "최대", "최고", "독보", "핵심", "수혜"];
+export function validateOperatorNote(note: string): ValidateResult {
+  const c = commonChecks([note]);
+  if (c) return c;
+  const w = hasAny(normalizeText(note), NOTE_BAN);
+  return w ? { ok: false, code: "predict", hit: w } : { ok: true };
+}
+
+export function validateDraft(draft: unknown, input: ValidateInput): ValidateResult {
+  // 스키마 — 추가 키 거부, 길이·개수
+  if (!draft || typeof draft !== "object") return { ok: false, code: "schema" };
+  const d = draft as Record<string, unknown>;
+  const keys = Object.keys(d).sort().join(",");
+  if (keys !== "cons,issue,pros,question") return { ok: false, code: "schema", hit: keys };
+  const str = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
+  if (!str(d.issue) || d.issue.length > 60) return { ok: false, code: "schema", hit: "issue" };
+  if (!str(d.question) || d.question.length > 50 || !d.question.trim().endsWith("?")) return { ok: false, code: "schema", hit: "question" };
+  if (!Array.isArray(d.pros) || !Array.isArray(d.cons)) return { ok: false, code: "schema" };
+  if (d.pros.length !== 2 || d.cons.length !== 2) return { ok: false, code: "balance" }; // ⑩ 개수 같음(둘 다 2)
+  for (const x of [...d.pros, ...d.cons]) if (!str(x) || x.length > 60) return { ok: false, code: "schema", hit: "line" };
+  const issue = d.issue as string; const question = d.question as string;
+  const pros = d.pros as string[]; const cons = d.cons as string[];
+  const all = [issue, ...pros, ...cons, question];
+
+  const c = commonChecks(all);
+  if (c) return c;
+  for (const raw of all) {
+    const norm = normalizeText(raw);
+    const stripped = stripText(raw);
+    if (TIME_WORDS.test(stripped) && TRADE_VERBS.test(stripped)) return { ok: false, code: "timetrade" };
+    if (EVENT_TIME.test(stripped)) return { ok: false, code: "event" };
+    const n = otherNameHit(stripped, input.name);
+    if (n) return { ok: false, code: "name", hit: n };
+    if (SELF.test(norm)) return { ok: false, code: "self" };
+    if (input.persona === "daon" && (DAON_TIME.test(norm) || DAON_TIME.test(stripped))) return { ok: false, code: "daon" };
+    if (input.persona === "haram" && HARAM_BAN.test(stripped)) return { ok: false, code: "persona" };
+    if (input.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
+  }
+  // ⑧ question 보유·매매 행동 질문
+  const qn = normalizeText(question);
+  const qs = stripText(question);
+  if (ACTION_Q.test(qn) || ACTION_Q.test(qs) || ACTION_INTENT.test(qs)) return { ok: false, code: "action" };
+  for (const raw of all) if (ACT_SENTENCE.test(stripText(raw))) return { ok: false, code: "action", hit: "sentence" };
+  return { ok: true };
+}
+
+/**
+ * 사람 글 한마디·댓글 한마디 검사(1-b, 5.279 L1·L2 공용) — 공통 ①②③⑤⑥⑨(숫자·사전·예측·화면 금지·외부 유도·우회 문자) + 시점·매매 결합 + 문장형 매매 행동.
+ * AI용 1인칭(SELF)·사건 시점어(EVENT_TIME)·타 종목명 검사는 사람 글에 맞지 않아 쓰지 않는다. 걸린 낱말은 돌려주지 않는다(사유 코드만).
+ */
+export function validateHumanText(text: string): ValidateResult {
+  const c = commonChecks([text]);
+  if (c) return c.ok ? { ok: false, code: "dict" } : { ok: false, code: c.code };
+  const stripped = stripText(text);
+  const norm = normalizeText(text);
+  if (TIME_WORDS.test(stripped) && TRADE_VERBS.test(stripped)) return { ok: false, code: "timetrade" };
+  if (ACTION_Q.test(norm) || ACTION_Q.test(stripped) || ACTION_INTENT.test(stripped) || ACT_SENTENCE.test(stripped)) return { ok: false, code: "action" };
+  return { ok: true };
+}

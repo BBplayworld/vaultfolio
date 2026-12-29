@@ -84,6 +84,7 @@ const HOLDING_CONDITIONS: Record<string, (a: TipHoldings) => boolean> = {
   "tax-simulator": (a) => a.stocks.some(isTaxSimCandidate),
   stocks: hasStock,
   "stocks-xray": hasStock,
+  "stocks-forum": hasStock,
   dividend: hasStock,
   "market-compare": hasStock,
   "share-card": hasStock,

@@ -218,6 +218,8 @@ describe("문장 정본 일치 · GA title(AC-10)", () => {
   it("5.171: `내 자산 점검` 타일 제거 — stock_check_tile 전송 0(이름표는 지난 데이터 판독용으로 남음)", () => {
     const src = readFileSync(path.resolve(__dirname, "../../app/(main)/_components/views/detail/stock-tools.tsx"), "utf8");
     expect(src).not.toContain("stock_check_tile");
-    expect(src).not.toContain("track(");
+    // 5.277: 종목 이야기 타일이 forum_tile 1곳만 전송한다(점검 타일 계열 전송은 0)
+    expect(src.split("track(")).toHaveLength(2);
+    expect(src).toContain('track("feature_use", { category: "forum_tile" })');
   });
 });

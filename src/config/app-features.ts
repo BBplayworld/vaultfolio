@@ -4,7 +4,7 @@
 
 import { MARKET_COMPARE_ENABLED } from "./market-compare";
 import type { LucideIcon } from "lucide-react";
-import { Calculator, Calendar, TrendingUp, ScanSearch, Building2, Coins, Wallet, Landmark, LineChart, Gift, FileBarChart, IdCard, ChartNoAxesColumn, ListChecks, Table2 } from "lucide-react";
+import { Calculator, Calendar, TrendingUp, ScanSearch, Building2, Coins, Wallet, Landmark, LineChart, Gift, FileBarChart, IdCard, ChartNoAxesColumn, ListChecks, Table2, MessageSquareText } from "lucide-react";
 import type { AssetView } from "@/app/(main)/_components/layout/navigation/navigation-context";
 import { useTaxViewStore } from "@/stores/tax-view-store";
 import type { GaParams } from "@/lib/analytics/ga";
@@ -59,6 +59,13 @@ const ALL_APP_FEATURES: AppFeature[] = [
     description: "상세 탭의 주식 X-Ray에서 성장주·배당주·지수투자 등 종목 유형부터 섹터·국가별 비중까지 분석해보세요.",
     icon: ScanSearch,
     target: { type: "detail", tab: "stocks-xray" },
+  },
+  {
+    id: "stocks-forum",
+    title: "종목 이야기",
+    description: "상세 탭의 주식에서 AI 가상 투자자가 정리한 종목 쟁점과 양쪽 근거를 읽어보세요.",
+    icon: MessageSquareText,
+    target: { type: "detail", tab: "stocks-forum" },
   },
   {
     id: "real-estate",

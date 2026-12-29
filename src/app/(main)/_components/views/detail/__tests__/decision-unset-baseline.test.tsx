@@ -167,8 +167,9 @@ describe("AC-6 미정 기기 — 이름표를 읽은 뒤에도 타일 1개 외 d
   });
   it("5.171 타일 — X-Ray 1개뿐이라 이름표를 읽기 전·후 타일 묶음도 같다(내 자산 점검 타일 DOM 0)", () => {
     const tools = cutByTestId(before, "stock-tools");
-    expect(tools.match(/<button/g)).toHaveLength(1);
+    expect(tools.match(/<button/g)).toHaveLength(2); // 5.277: X-Ray + 종목 이야기
     expect(tools).toContain('data-testid="stock-tool-xray"');
+    expect(tools).toContain('data-testid="stock-tool-forum"');
     expect(before).not.toContain("stock-tool-grow");
     expect(cutByTestId(tab(mk()), "stock-tools")).toBe(tools);
   });
@@ -339,12 +340,12 @@ describe("AC-3 종목 한 장 머리", () => {
 });
 
 describe("AC-14 `내 자산 점검` 타일 — 5.171 제거", () => {
-  it("이름표 상태(차례·정함·미정·행 없음)와 무관하게 상세·주식에 점검 타일·값 줄 DOM 0, 도구는 전체 폭 1칸", () => {
+  it("이름표 상태(차례·정함·미정·행 없음)와 무관하게 상세·주식에 점검 타일·값 줄 DOM 0, 도구는 2열(5.277)", () => {
     for (const html of [tab(MIXED), tab(mk({ "005930": keep(30, 76000), AAPL: check(30, 160) })), tab(mk()), tab(null), tab(mk(), [UNSET_STOCKS[6]])]) {
       expect(html).not.toContain("stock-tool-grow");
       expect(html).not.toContain("stock-tool-grow-value");
     }
-    expect(cutByTestId(tab(MIXED), "stock-tools")).toContain("grid grid-cols-1 gap-2");
+    expect(cutByTestId(tab(MIXED), "stock-tools")).toContain("grid grid-cols-2 gap-2"); // 5.277: 타일 2개 2열
   });
   it("차례 표시는 행에 그대로 — 목록 `점검 차례` 행 수 = 점검 칸 주식 보기 차례 수", () => {
     const html = tab(MIXED);

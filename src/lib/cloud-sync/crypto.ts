@@ -71,7 +71,7 @@ export async function deriveMasterBits(passphrase: string, assetId: string): Pro
   return new Uint8Array(bits);
 }
 
-async function hkdf(masterBits: Uint8Array, info: string, lenBytes: number): Promise<Uint8Array> {
+export async function hkdf(masterBits: Uint8Array, info: string, lenBytes: number): Promise<Uint8Array> {
   const hk = await crypto.subtle.importKey("raw", masterBits as BufferSource, "HKDF", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
     { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0) as BufferSource, info: encU.encode(info) as BufferSource },
