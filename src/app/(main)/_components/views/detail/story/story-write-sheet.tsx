@@ -23,9 +23,10 @@ import { nicknameOf } from "@/lib/forum/story/identity";
 
 type Mode = "none" | "sector" | "holdings";
 const MODE_LABEL: Record<Mode, string> = { none: "안 붙임", sector: "분야 모양", holdings: "종목 · 비중" };
+const MODE_HELP: Record<Mode, string> = { none: "글만 올려요", sector: "큰 분야 3개의 비중을 5% 단위로", holdings: "고른 종목 2~5개의 이름을 올려요" };
 const STEPS = ["글", "구성", "미리보기"] as const;
 const BLOCK = "min-h-[46px] rounded-xl px-3 text-sm font-bold outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/40";
-const ON = "bg-brand text-white ring-0";
+const ON = "bg-amber-500 text-black ring-0"; // 선택 = 골드 면·검정 글자(ui v7), 인디고는 제출·확인 버튼만
 
 export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { open: boolean; onOpenChange: (o: boolean) => void; paused: boolean; onPosted: () => void; banner: string | null }) {
   const { assetData, exchangeRates } = useAssetData();
@@ -125,8 +126,8 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                 {TOPICS.map((t, n) => {
                   const on = topic === t; const c = TOPIC_COLOR[t];
                   return (
-                    <button key={t} type="button" data-testid={`write-topic-${n}`} aria-pressed={on} onClick={() => setTopic(t)} className={`${BLOCK} motion-safe:transition-colors tap flex items-center gap-2 text-left ${on ? ON : ""}`}>
-                      <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ background: c }} />{TOPIC_LABEL[t]}
+                    <button key={t} type="button" data-testid={`write-topic-${n}`} aria-pressed={on} onClick={() => setTopic(t)} className={`${BLOCK} motion-safe:transition-colors tap flex items-center gap-2 text-left ${on ? "ring-0" : ""}`} style={on ? { background: c, color: onColor(c) } : undefined}>
+                      <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ background: on ? onColor(c) : c }} />{TOPIC_LABEL[t]}
                     </button>
                   );
                 })}
@@ -142,6 +143,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                   return (
                     <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={disabled} data-testid={`write-attach-${m}`} onClick={() => setMode(m)} className={`${BLOCK} tap min-h-[60px] text-left disabled:opacity-50 ${mode === m ? ON : ""}`}>
                       <span className="block">{MODE_LABEL[m]}</span>
+                      <span className="block text-xs font-normal opacity-80">{MODE_HELP[m]}</span>
                       {hint && <span className="block text-xs font-normal opacity-80">{hint}</span>}
                     </button>
                   );
@@ -171,7 +173,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                 <PostCard post={preview} detail preview nickname={nicknameOf(preview.h)} />
               </div>
               <div className="flex flex-wrap gap-2 text-xs font-bold">
-                <span data-testid="write-chip-public" className="rounded-full bg-brand px-3 py-1.5 text-white">공개되는 것: 한마디 · 주제{composed ? " · 구성" : ""} · 닉네임</span>
+                <span data-testid="write-chip-public" className="rounded-full bg-brand px-3 py-1.5 text-white">공개되는 것: 닉네임 · 주제 · 글{composed ? " · 구성" : ""}</span>
                 <span data-testid="write-chip-private" className="rounded-full bg-muted px-3 py-1.5">저장되지 않는 것: 금액 · 수량 · 매입가 · 수익률 · 계좌</span>
               </div>
               <button type="button" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)} className="tap-row min-h-10 self-start text-sm font-bold underline underline-offset-2">자세히</button>

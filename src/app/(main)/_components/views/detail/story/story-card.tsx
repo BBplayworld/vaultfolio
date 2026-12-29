@@ -16,6 +16,8 @@ export const AI_NOTE = "투자 권유가 아닌 AI의 논점 정리예요";
 /** 시각 표기 — 오늘 `오전 9:05`, 그 전은 `12월 28일` */
 export function timeText(at: number, now = Date.now()): string {
   const d = new Date(at + 9 * 3600_000), n = new Date(now + 9 * 3600_000);
+  const diff = now - at;
+  if (diff >= 0 && diff < 3600_000) return diff < 60_000 ? "방금" : `${Math.floor(diff / 60_000)}분 전`;
   if (d.toISOString().slice(0, 10) === n.toISOString().slice(0, 10)) {
     const h = d.getUTCHours();
     return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
@@ -50,7 +52,7 @@ export function SectorBar({ attach }: { attach: Extract<FeedAttach, { kind: "sec
           const bg = c.key === "그 외" ? barColor(2) : barColor(Math.min(i, 2));
           return (
             <div key={c.key} className="grid min-w-[26px] place-items-center rounded-[10px] text-lg font-bold tabular-nums" style={{ flexGrow: c.pct, flexBasis: 0, background: bg, color: "#111" }}>
-              {c.pct}<span className="text-xs">%</span>
+              <span className="whitespace-nowrap">{c.pct}{c.pct >= 15 && <span className="text-xs">%</span>}</span>
             </div>
           );
         })}
@@ -79,14 +81,14 @@ export function HoldingChips({ attach }: { attach: Extract<FeedAttach, { kind: "
 }
 
 /** AI 구조 본문 — 쟁점·찬성 2·반대 2·질문(종합이면 나온 이야기) */
-export function AiBlock({ ai, kind = "post" }: { ai: AiBody; kind?: "post" | "summary" }) {
+export function AiBlock({ ai }: { ai: AiBody; kind?: "post" | "summary" }) {
   const Sub = ({ children }: { children: ReactNode }) => <span className={`text-xs font-bold ${GOLD_TEXT}`}>{children}</span>;
   return (
     <div className="flex flex-col gap-2 text-base leading-relaxed">
       <p className="font-semibold text-pretty">{ai.issue}</p>
-      <Sub>{kind === "summary" ? "찬성에 가까운 이야기" : "이런 시각이 있어요"}</Sub>
+      <Sub>이런 시각이 있어요</Sub>
       <ul className="list-disc pl-5">{ai.pros.map((t) => <li key={t}>{t}</li>)}</ul>
-      <Sub>{kind === "summary" ? "반대에 가까운 이야기" : "다른 시각도 있어요"}</Sub>
+      <Sub>다른 시각도 있어요</Sub>
       <ul className="list-disc pl-5">{ai.cons.map((t) => <li key={t}>{t}</li>)}</ul>
       {ai.notes && ai.notes.length > 0 && <><Sub>나온 이야기</Sub><ul className="list-disc pl-5">{ai.notes.map((t) => <li key={t}>{t}</li>)}</ul></>}
       <Sub>남은 질문</Sub>
