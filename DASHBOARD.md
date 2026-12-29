@@ -37,3 +37,10 @@
 - 정상(되돌림 후). 다음 squash 제목 **[#5.278]**.
 - 팀이 볼 수 없는 지표: push cron 소요·AI 생성 폐기 통계(Vercel 콘솔·Redis 필요) → feed 글 수·push 정상으로 대체 확인.
 - 에이전트 사용 한도: 12:50 KST 해제, qa 재개.
+
+
+## 갱신 2026-12-29 19:40 KST
+- 진행 중: 5.280(#616 AI 이야기 MVP) PR #623 판정 SHA 6c425244 — qa PASS·UI 승인·COO PASS. **대표 머지(비공개 반영) 승인 대기.** risk:high.
+- 머지 직전: forum-ops.ts FORUM_WRITE_UNTIL(+36h)/FORUM_AUDIT_UNTIL(+7일) 갱신·새 소식 줄 '해당 없음'·qa diff 재확인 → squash [#5.278].
+- 머지 후: team 모드 운영 실측(10b, 최소 2영업일, 1/2까지) → 대표 승인 오픈 PR.
+- 운영: v5.273 상태(main 7e4791e2) 유지.
