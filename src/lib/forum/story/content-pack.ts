@@ -28,7 +28,7 @@ export const STRATEGIES: Record<StrategyId, { token?: string; label: string; lin
 /** 참고 대가·기관 — 이름 1명 + 원칙 한 줄까지만 쓰고 바로 내 고민으로 돌아온다(원칙을 결론의 근거로 쓰지 않는다) */
 export const MENTORS: Record<MentorId, { token: string; label: string; line: string }> = {
   buffett: { token: "버핏", label: "버핏", line: "버핏은 자기가 설명할 수 있는 회사만 들고 있으라는 쪽이고, 가족 몫은 대부분 저비용 지수펀드에 두라고 했어요" },
-  bogle: { token: "보글", label: "보글", line: "보글은 종목 고르기 대신 저비용 지수로 시장 전체를 사라고 했어요" },
+  bogle: { token: "보글", label: "보글", line: "보글은 종목 고르기보다 저비용 지수로 시장 전체를 오래 들고 가는 쪽을 강조했어요" },
   dalio: { token: "달리오", label: "달리오", line: "달리오는 서로 덜 엮인 수익원을 여럿 두는 게 잘 분산하는 거라고 했어요" },
   lynch: { token: "린치", label: "린치", line: "린치는 생활에서 아는 회사에서 출발하되 실적으로 확인하라고 했어요" },
   nps: { token: "국민연금", label: "국민연금", line: "국민연금은 해마다 목표 비중을 정해 두고 허용 범위 안에서 맞춰요" },
@@ -80,7 +80,7 @@ export const PERSONA_REASON: Record<PersonaId, string> = {
   doam: "처음에는 많이들 사는 분야라서 골랐는데, 지금은 그 이유가 아직 맞는지 보고 있어요",
 };
 /** '내 이유' 문장이 본문에 들어갔는지 — 고른 소재의 말(계좌·전략·대가 이름)이 있으면 그 말 + 이유 표현, 없으면 이유 표현만 */
-export const REASON_MARK = /이유|려고|위해|해서|돼서|되어서|라서|이라서|니까|으니까|때문|덕분|싶어서|어서|아서|여서|기에|거든요|참고해|참고하|따라|삼아|본떠|닮아|배워/;
+export const REASON_MARK = /이유|려고|위해|해서|돼서|되어서|라서|이라서|니까|으니까|때문|덕분|싶어서|어서|아서|여서|기에|거든요|라고\s*했|강조했|말했|참고해|참고하|따라|삼아|본떠|닮아|배워/;
 export function reasonTokens(c: ContentPick | undefined): string[] {
   if (!c) return [];
   return [c.account ? ACCOUNTS[c.account].token : "", c.strategy ? STRATEGIES[c.strategy].token ?? "" : "", c.mentor ? MENTORS[c.mentor].token : ""].filter(Boolean);
