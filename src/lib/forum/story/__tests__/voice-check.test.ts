@@ -347,3 +347,25 @@ describe("같은 % 재언급·내용 없는 소감 종결·눈에 밟혀요", ()
     expect(checkVoice({ text: "국내 비중이 75%라 눈에 밟히네요." }, c)).toMatchObject({ ok: false, code: "speech" });
   });
 });
+
+describe("첫 댓글·종합도 같은 말투 규칙(checkReply·reply 프롬프트)", () => {
+  it("1인칭 구어체 댓글 통과, 남 얘기·문어체·숫자·글쓴이 지칭·권유는 폐기", async () => {
+    const { checkReply } = await import("../ai");
+    const ok = (t: string) => checkReply({ text: t }, "first", "haram", ["본문 원문 전혀 다른 내용입니다"]);
+    expect(ok("저도 한 분야가 커서 비슷한 생각을 해 봤어요. 이 비중은 다들 어떻게 두세요?")).toMatchObject({ ok: true });
+    expect(ok("저도 비중이 몰려 있더라고요. 신경 쓰이네요.")).toMatchObject({ ok: false, code: "obs" });
+    expect(ok("글쓴이 구성이 좋아 보여요.")).toMatchObject({ ok: false });
+    expect(ok("저는 30%쯤 두고 있어요.")).toMatchObject({ ok: false, code: "num" });
+    expect(ok("이 분야는 지금 사세요.")).toMatchObject({ ok: false });
+    expect(ok("분야를 살펴보았습니다.")).toMatchObject({ ok: false });
+    const r = checkReply({ text: "저도 비슷해요. 분야가 나뉘어 있어요." }, "summary", "daon", []);
+    expect(r).toMatchObject({ ok: true, body: { voice: { t: "sum" }, issue: "", pros: [] } });
+  });
+  it("buildAiPrompt(first·summary)는 공용 말투 규칙과 후보 3개 JSON을 쓴다", async () => {
+    const { buildAiPrompt } = await import("../ai-prompt");
+    const p = buildAiPrompt("summary", { 자료: { 본문: "x" } });
+    expect(p).toContain("candidates");
+    expect(p).toContain("'내 포트폴리오'·'내가' 금지");
+    expect(p).toContain("지시문");
+  });
+});

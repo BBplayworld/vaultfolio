@@ -83,6 +83,17 @@ export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, 
   return { ok: true, body: { p: persona, issue: b.issue.replace(/[.。]\s*$/, ""), pros: b.pros.map(noDot), cons: b.cons.map(noDot), question: b.question, ...(notes ? { notes } : {}) } };
 }
 
+/** 첫 댓글·종합 후보 1개 검사 — 정기 글과 같은 말투 검사(checkVoice)에 숫자·종목명 0·글쓴이 지칭 0·입력 복사 0을 더한다 */
+export function checkReply(cand: unknown, kind: "first" | "summary", persona: PersonaId, inputs: string[]): AiCheck {
+  const r = checkVoice(cand, { persona, names: [], nums: [], periods: [], ratio: [] });
+  if (!r.ok) return { ok: false, code: r.code, ...(r.hit ? { hit: r.hit } : {}) };
+  const t = r.text;
+  if (AUTHOR_REF.test(normalizeText(t)) || AUTHOR_REF.test(strip(t))) return { ok: false, code: "author" };
+  if (stockNameHit(t)) return { ok: false, code: "name" };
+  if (overlapsInput([t], inputs)) return { ok: false, code: "overlap" };
+  return { ok: true, body: { p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: kind === "first" ? "reply" : "sum", tp: "", mo: 0, text: t } } };
+}
+
 /** 한 번의 실행 예산 — reasons: 폐기 사유 코드별 건수(본문 0, preview story-run 응답용) */
 export interface Budget { calls: number; reasons?: Record<string, number>; detail?: Record<string, number> }
 const bump = (m: Record<string, number> | undefined, k: string) => { if (m) m[k] = (m[k] ?? 0) + 1; };
@@ -110,6 +121,18 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
     budget.calls += 1;
     try {
       const out = await deps.draft(kind, input, undefined, hint);
+      const cands = (kind === "first" || kind === "summary") && Array.isArray((out as { candidates?: unknown })?.candidates) ? ((out as { candidates: unknown[] }).candidates).slice(0, 3) : null;
+      if (cands) { // 새 형식(1인칭 구어체 댓글 후보 3개) — 첫 통과안을 쓰고 실패 사유는 묶어 다음 힌트로 준다
+        const hints: string[] = [];
+        for (const cand of cands) {
+          const rr = checkReply(cand, kind as "first" | "summary", persona, texts);
+          if (rr.ok) return rr.body;
+          note(budget, kind, rr.code, rr.hit);
+          hints.push(`${rr.code}|${(rr.hit ?? "").slice(0, 20)}`);
+        }
+        hint = hints.slice(0, 3).join("\n");
+        continue;
+      }
       const r = checkAiOutput(out, kind, persona, texts);
       if (r.ok) return r.body;
       note(budget, kind, r.code, r.hit);

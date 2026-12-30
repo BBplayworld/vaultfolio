@@ -62,10 +62,11 @@ export function createClassifier(apiKey: string): Classifier {
 export function createDrafter(apiKey: string): Drafter {
   return async (kind, input, signal, hint) => {
     const genAI = new GoogleGenAI({ apiKey });
+    const reply = kind === "first" || kind === "summary"; // 첫 댓글·종합 — 정기 글과 같은 말투 규칙(후보 3개)
     const result = await genAI.models.generateContent({
-      model: kind === "voice" ? storyModelOf(process.env.FORUM_STORY_MODEL) : FORUM_MODEL,
-      config: { thinkingConfig: { thinkingBudget: 0 }, temperature: FORUM_TEMPERATURE, maxOutputTokens: kind === "trend" ? 256 : kind === "voice" ? 3072 : 1024, responseMimeType: "application/json", responseSchema: kind === "trend" ? TREND_SCHEMA : kind === "voice" ? VOICE_SCHEMA : DRAFT_SCHEMA, abortSignal: signal },
-      contents: [{ role: "user", parts: [{ text: kind === "trend" ? buildTrendPrompt(input as TrendInput) + trendRetry(hint) : kind === "voice" ? buildVoicePrompt(input as VoiceInput) + voiceRetry(hint) : buildAiPrompt(kind, input) + retryNote(hint) }] }],
+      model: kind === "voice" || reply ? storyModelOf(process.env.FORUM_STORY_MODEL) : FORUM_MODEL,
+      config: { thinkingConfig: { thinkingBudget: 0 }, temperature: FORUM_TEMPERATURE, maxOutputTokens: kind === "trend" ? 256 : kind === "voice" ? 3072 : reply ? 1536 : 1024, responseMimeType: "application/json", responseSchema: kind === "trend" ? TREND_SCHEMA : kind === "voice" || reply ? VOICE_SCHEMA : DRAFT_SCHEMA, abortSignal: signal },
+      contents: [{ role: "user", parts: [{ text: kind === "trend" ? buildTrendPrompt(input as TrendInput) + trendRetry(hint) : kind === "voice" ? buildVoicePrompt(input as VoiceInput) + voiceRetry(hint) : reply ? buildAiPrompt(kind, input) + voiceRetry(hint) : buildAiPrompt(kind, input) + retryNote(hint) }] }],
     });
     return JSON.parse(result.text?.trim() ?? ""); // 파싱 실패는 호출 쪽이 폐기로 센다
   };
