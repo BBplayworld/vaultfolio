@@ -35,9 +35,9 @@ export const VIRTUAL_PORTFOLIOS: Record<PersonaId, VirtualPortfolio> = {
     items: [
       { ticker: "005930" }, // 삼성전자
       { ticker: "000660" }, // SK하이닉스
-      { ticker: "NVDA" }, // 엔비디아
-      { ticker: "AAPL" }, // 애플
-      { ticker: "MSFT" }, // 마이크로소프트
+      { ticker: "NVDA", label: "엔비디아" }, // 엔비디아
+      { ticker: "AAPL", label: "애플" }, // 애플
+      { ticker: "MSFT", label: "마이크로소프트" }, // 마이크로소프트
     ],
   },
   // 가온: 테슬라는 근거 원문 확인 실패로 코스피200 추종 ETF로 대체(대표 확정 시 합의된 규칙)
@@ -46,7 +46,7 @@ export const VIRTUAL_PORTFOLIOS: Record<PersonaId, VirtualPortfolio> = {
     items: [
       { ticker: "360750", label: "미국 S&P500 추종 ETF" },
       { ticker: "069500", label: "코스피200 추종 ETF" },
-      { ticker: "GOOGL" }, // 알파벳
+      { ticker: "GOOGL", label: "알파벳" }, // 알파벳
       { ticker: "012450" }, // 한화에어로스페이스
       { ticker: "035420" }, // NAVER
     ],
@@ -61,9 +61,12 @@ export const VIRTUAL_PORTFOLIOS: Record<PersonaId, VirtualPortfolio> = {
 };
 
 /** ETF 성격명 매핑(표시용) — AI 글 투영에만 쓴다(사용자 글은 종목명 그대로) */
-export const ETF_ALIAS: Record<string, string> = Object.fromEntries(
+/** AI 글 카드 표시명(ETF 성격명 + 해외 종목 한국어 통칭) */
+export const DISPLAY_ALIAS: Record<string, string> = Object.fromEntries(
   Object.values(VIRTUAL_PORTFOLIOS).flatMap((p) => p.items.filter((i) => i.label).map((i) => [i.ticker, i.label as string])),
 );
+/** ETF(국내 6자리 코드)만 — 운용사명 대신 성격명 */
+export const ETF_ALIAS: Record<string, string> = Object.fromEntries(Object.entries(DISPLAY_ALIAS).filter(([t]) => /^\d{6}$/.test(t)));
 
 /** 레버리지·인버스·2배·3배 상품 이름 패턴 — 구성 검사에 쓴다 */
 export const LEVERAGE_RE = /레버리지|인버스|2X|3X|\bULTRA\b|\bBULL\b|\bBEAR\b/i;

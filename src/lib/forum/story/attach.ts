@@ -3,7 +3,7 @@ import { SECTOR_ENUM } from "@/lib/xray/classification-store";
 import { KR_CODES, KR_CODE_TO_NAME } from "@/lib/finance/kr-master";
 import { US_TICKERS, US_TICKER_TO_NAME } from "@/lib/finance/us-master";
 import { bucketize5, clipName } from "./bucket";
-import { ETF_ALIAS } from "./portfolio";
+import { DISPLAY_ALIAS } from "./portfolio";
 import type { Attach, FeedAttach } from "./types";
 export { bucketize5 };
 
@@ -75,7 +75,7 @@ export function projectAiAttach(a: Attach | undefined): FeedAttach | undefined {
   const p = projectAttach(a);
   if (p?.kind === "sector") return { ...p, buckets: [...p.buckets].sort((x, y) => koSort(x.key, y.key)) };
   if (!p || p.kind !== "holdings") return p;
-  return { ...p, items: p.items.map((i) => ({ ...i, name: ETF_ALIAS[i.ticker] ?? i.name })).sort((x, y) => koSort(x.name, y.name)) };
+  return { ...p, items: p.items.map((i) => ({ ...i, name: DISPLAY_ALIAS[i.ticker] ?? i.name })).sort((x, y) => koSort(x.name, y.name)) };
 }
 
 export function projectAttach(a: Attach | undefined): FeedAttach | undefined {

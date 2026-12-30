@@ -43,6 +43,7 @@ export function predictMatch(t: string): { name: string; word: string } | null {
 export const predictHit = (t: string): boolean => predictMatch(t) !== null;
 export const viewFormOk = (t: string): boolean => VIEW_END.test(normalizeText(t).trim());
 
+const noDot = (t: string): string => t.replace(/[.。]\s*$/, ""); // 시각 문장·쟁점 끝 마침표 표기 통일(없음)
 export type AiCheck = { ok: true; body: AiBody } | { ok: false; code: string; hit?: string; word?: string };
 const strip = (s: string) => stripText(s);
 
@@ -91,7 +92,7 @@ export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, 
     if (!validateHumanText(t).ok) return { ok: false, code: "human" };
   }
   if (overlapsInput(all, inputs)) return { ok: false, code: "overlap" };
-  return { ok: true, body: { p: persona, issue: b.issue.replace(/[.。]\s*$/, ""), pros: b.pros, cons: b.cons, question: b.question, ...(notes ? { notes } : {}) } };
+  return { ok: true, body: { p: persona, issue: b.issue.replace(/[.。]\s*$/, ""), pros: b.pros.map(noDot), cons: b.cons.map(noDot), question: b.question, ...(notes ? { notes } : {}) } };
 }
 
 /** 한 번의 실행 예산 — reasons: 폐기 사유 코드별 건수(본문 0, preview story-run 응답용) */
@@ -130,16 +131,18 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
 }
 /** 동향 1줄 — 공식 기관 제목 1건 → LLM 요약 → 검사(과거형 사실 1문장·숫자/URL/전망 0·원문 12자 일치 0). 최대 2회, 실패는 null(줄 생략) */
 async function makeTrend(deps: AiDeps, pick: TrendPick, budget: Budget, persona: PersonaId) {
+  let hint: string | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
     if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null;
     if (!(await deps.reserve())) return null;
     budget.calls += 1;
     try {
-      const out = (await deps.draft("trend", buildTrendInput(TREND_SOURCES[pick.inst].name, pick.item.title))) as { text?: unknown } | null;
+      const out = (await deps.draft("trend", buildTrendInput(TREND_SOURCES[pick.inst].name, pick.item.title), undefined, hint)) as { text?: unknown } | null;
       const r = checkTrendText(out?.text, pick.item.title, persona === "doam" ? TREND_AVOID_DOAM : undefined);
       if (r.ok) return toTrend(r.text, pick);
       note(budget, "trend", r.code);
-    } catch { note(budget, "trend", "error"); }
+      hint = r.code; // 내부 고정 코드(overlap·number·tense 등)만 — 재시도 프롬프트에 규칙 안내로 바뀐다
+    } catch { note(budget, "trend", "error"); hint = undefined; }
   }
   return null;
 }
