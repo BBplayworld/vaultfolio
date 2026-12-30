@@ -9,7 +9,8 @@ import { qbLabel } from "@/lib/forum/story/qty-band";
 import { nicknameOf } from "@/lib/forum/story/identity";
 import type { AiBody, FeedAttach, FeedComment, FeedPost } from "@/lib/forum/story/types";
 import { LOSS_CHIP, LOSS_NOTE, PORTFOLIO_ASOF, PORTFOLIO_NOTE, PROFILE_LINES, VIRTUAL_PORTFOLIOS } from "@/lib/forum/story/portfolio";
-import { ASSET_THEME } from "@/config/theme";
+import { ASSET_THEME, SHARE_ETC_COLOR, SHARE_SAFE_PALETTE } from "@/config/theme";
+import { PortfolioRingCard, type RingSegment } from "../../../header-menu/share/portfolio-ring-card";
 import { StockIcon } from "../tabs/stock-tab";
 import { GOLD_TEXT, personaColor, PERSONA_NAME, SOFT_CARD, TOPIC_COLOR, barColor, onColor } from "./story-theme";
 
@@ -45,25 +46,16 @@ export function TopicChip({ topic }: { topic: FeedPost["topic"] }) {
   return <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: c, color: onColor(c) }}>{TOPIC_LABEL[topic]}</span>;
 }
 
-/** 분야 모양 막대 — 1위 gold·2위 빨강·그 외 회색, 숫자 + 이름(합 100) */
-export function SectorBar({ attach }: { attach: Extract<FeedAttach, { kind: "sector" }> }) {
+/** 분야 모양 — 인증카드 포트폴리오 비중 링(PortfolioRingCard) 재사용. 조각 안 로고 0, 라벨 %는 정수. 링 애니메이션 없음 */
+export function SectorRing({ attach, testId = "story-attach-sector" }: { attach: Extract<FeedAttach, { kind: "sector" }>; testId?: string }) {
   const cells = [...attach.buckets.map((b) => ({ key: b.key, pct: b.pct5 })), ...(attach.otherPct5 > 0 ? [{ key: "그 외", pct: attach.otherPct5 }] : [])];
   const label = cells.map((c) => `${c.key} ${c.pct}%`).join(", ");
+  const segments: RingSegment[] = cells.map((c, i) => ({ key: c.key, name: c.key, ticker: "", isForeign: false, truePct: c.pct, color: c.key === "그 외" ? SHARE_ETC_COLOR : SHARE_SAFE_PALETTE[i % SHARE_SAFE_PALETTE.length] }));
   return (
-    <div data-testid="story-attach-sector" className="flex flex-col gap-1.5">
-      <span className="text-xs font-bold text-muted-foreground">분야 모양</span>
-      <div role="img" aria-label={label} className="flex h-12 gap-0.5 overflow-hidden rounded-[14px]">
-        {cells.map((c, i) => {
-          const bg = c.key === "그 외" ? barColor(2) : barColor(Math.min(i, 2));
-          return (
-            <div key={c.key} className="grid min-w-[26px] place-items-center rounded-[10px] text-lg font-bold tabular-nums" style={{ flexGrow: c.pct, flexBasis: 0, background: bg, color: "#111" }}>
-              <span className="whitespace-nowrap">{c.pct}{c.pct >= 15 && <span className="text-xs">%</span>}</span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex gap-0.5 text-xs text-muted-foreground">
-        {cells.map((c) => <span key={c.key} className="min-w-[26px] truncate" style={{ flexGrow: c.pct, flexBasis: 0 }}>{c.key}</span>)}
+    <div data-testid={testId} className="flex flex-col gap-1.5">
+      <span className="text-xs font-bold text-muted-foreground">분야 비중</span>
+      <div role="img" aria-label={label} className="mx-auto w-full max-w-[420px] [--ring-divider:var(--card)]">
+        <PortfolioRingCard segments={segments} responsive hideMarks pctDigits={0} />
       </div>
     </div>
   );
@@ -150,18 +142,7 @@ export function VirtualHolding({ persona, attach, months }: { persona: AiBody["p
           ))}
         </ul>
       ) : (
-        <ul data-testid="story-virtual-sectors" className="flex flex-col divide-y divide-foreground/10">
-          {attach.buckets.map((b) => (
-            <li key={b.key} className="flex items-center gap-2.5 py-2">
-              <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full text-2xs font-bold text-white sm:size-7" style={{ backgroundColor: color }}>{b.key[0]}</span>
-              <div className={`${ASSET_THEME.cardInfoLeft} min-w-0`}>
-                <span className={ASSET_THEME.cardInfoName}>{b.key}</span>
-                <div className={`${ASSET_THEME.cardInfoMeta} text-xs text-muted-foreground`}>분야 비중</div>
-              </div>
-              <span className={`${ASSET_THEME.cardAmountMain} shrink-0`}>{b.pct5}%</span>
-            </li>
-          ))}
-        </ul>
+        <SectorRing attach={attach} testId="story-virtual-sectors" />
       )}
     </div>
   );
@@ -209,7 +190,7 @@ export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { po
       {isAi && post.ai ? <AiBlock ai={post.ai} /> : <p className={`whitespace-pre-wrap break-words text-base font-semibold leading-[1.55] text-pretty ${detail || preview ? "" : "line-clamp-3"}`}>{post.body}</p>}
       {post.attach && isAi && post.ai ? <VirtualHolding persona={post.ai.p} attach={post.attach} months={post.ai.voice?.mo} /> : (
         <>
-          {post.attach?.kind === "sector" && <SectorBar attach={post.attach} />}
+          {post.attach?.kind === "sector" && <SectorRing attach={post.attach} />}
           {post.attach?.kind === "holdings" && <HoldingChips attach={post.attach} />}
         </>
       )}
@@ -223,11 +204,11 @@ export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { po
   );
 }
 
-export function CommentRow({ c, mine, isAuthor }: { c: FeedComment; mine?: boolean; isAuthor?: boolean }) {
+export function CommentRow({ c, mine, isAuthor, pendingId }: { c: FeedComment; mine?: boolean; isAuthor?: boolean; pendingId?: string }) {
   const ai = c.ai;
   const color = ai ? personaColor(ai.p) : undefined;
   return (
-    <li data-testid={ai ? "story-ai-first" : "story-comment"} className={`flex flex-col gap-1.5 py-3 ${ai ? "border-l-[5px] pl-3" : ""}`} style={ai ? { borderColor: color } : undefined}>
+    <li data-testid={ai ? "story-ai-first" : "story-comment"} data-pending-id={pendingId} className={`flex flex-col gap-1.5 py-3 ${ai ? "border-l-[5px] pl-3" : ""}`} style={ai ? { borderColor: color } : undefined}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {ai ? <AiLabel persona={ai.p} /> : <span className="text-sm font-bold">{c.nick ?? nicknameOf(c.h)}</span>}
         {isAuthor && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">글쓴이</span>}

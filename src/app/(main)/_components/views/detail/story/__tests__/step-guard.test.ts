@@ -15,27 +15,27 @@ describe("step guard", () => {
     g.enter(); t += 700; expect(g.open()).toBe(true);
     g.enter(); expect(g.open()).toBe(false);
   });
-  it("2단계에서 0·150·300·450ms 연타: 3단계로 1번만 넘어가고 올리기(POST) 0건", () => {
+  it("1단계에서 0·150·300·450ms 연타: 2단계로 1번만 넘어가고 올리기(POST) 0건", () => {
     let t = 1000; const g = createStepGuard(STEP_LOCK_MS, () => t);
-    let step = 2, posts = 0; g.enter();
+    let step = 1, posts = 0; g.enter();
     t += 800; // 2단계에서 충분히 머문 뒤 연타 시작
     for (const dt of [0, 150, 150, 150]) {
       t += dt;
       if (!g.open()) continue;
-      if (step === 2) { step = 3; g.enter(); } else if (step === 3) posts += 1;
+      if (step === 1) { step = 2; g.enter(); } else if (step === 2) posts += 1;
     }
-    expect(step).toBe(3);
+    expect(step).toBe(2);
     expect(posts).toBe(0);
   });
-  it.each([[300, 3], [450, 3], [450, 4], [150, 4]])("2단계 %dms 간격 %d연타: 3단계 유지·POST 0, 1500ms 뒤 올리기 가능", (gap, n) => {
+  it.each([[300, 3], [450, 3], [450, 4], [150, 4]])("1단계 %dms 간격 %d연타: 2단계 유지·POST 0, 1500ms 뒤 올리기 가능", (gap, n) => {
     let t = 1000; const g = createStepGuard(STEP_LOCK_MS, () => t);
-    let step = 2, posts = 0; g.enter(lockMsFor(2)); t += 800;
+    let step = 1, posts = 0; g.enter(lockMsFor(1)); t += 800;
     for (let i = 0; i < n; i++) {
       if (i > 0) t += gap;
       if (!g.open()) continue;
-      if (step === 2) { step = 3; g.enter(lockMsFor(3)); } else posts += 1;
+      if (step === 1) { step = 2; g.enter(lockMsFor(2)); } else posts += 1;
     }
-    expect(step).toBe(3);
+    expect(step).toBe(2);
     expect(posts).toBe(0);
     t += SUBMIT_LOCK_MS; expect(g.open()).toBe(true);
   });

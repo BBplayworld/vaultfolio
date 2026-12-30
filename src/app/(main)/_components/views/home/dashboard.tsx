@@ -20,6 +20,8 @@ import type { PriceAsOfLineValue } from "@/lib/finance/price-freshness";
 import { InlineSelector } from "../../layout/ui/inline-selector";
 import { useNickname } from "@/hooks/use-nickname";
 import { HomeTipBox } from "./home-tip-box";
+import { HomeStoryLine } from "../detail/story/story-entry";
+import { isTrialMode } from "@/lib/trial/trial-mode";
 import { track } from "@/lib/analytics/ga";
 import { useAssetNavigation } from "../../layout/navigation/navigation-context";
 import { ChevronRight, ChevronDown, ChevronUp, Trophy } from "lucide-react";
@@ -1078,6 +1080,8 @@ export function Dashboard() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* 이야기 소개 줄(5.280) — 자산 카드 위, 닫으면 영구 숨김. 첫 저장 당일·체험 모드는 줄 0(아이콘만) */}
+      <HomeStoryLine showable={headerChange !== null && !isTrialMode()} />
       {/* ── 자산 분포 카드 (통합) ── */}
       <Card className={`lg:col-span-2 gap-2 ${ASSET_THEME.contentCard}`}>
         <CardContent className={`pb-2 overflow-hidden ${ASSET_THEME.contentPad}`}>

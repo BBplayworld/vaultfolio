@@ -16,6 +16,7 @@ import { checkNick, NICK_LINE, NICK_MAX } from "@/lib/forum/story/nick";
 import { sanitizeNickname, useNickname } from "@/hooks/use-nickname";
 import { checkStoryText, normBody, reasonLine } from "@/lib/forum/story/text";
 import type { FeedPost, FeedStub } from "@/lib/forum/story/types";
+import { markStoryVisited } from "./use-story-entry";
 import { useCappedText } from "./use-capped-text";
 import { CommentRow, PostCard, AiBlock, AiLabel, AI_NOTE } from "./story-card";
 import { storyActions, useMineHashes, useStoryFeed, writeEnvLabel } from "./story-data";
@@ -42,6 +43,7 @@ export function StoryView() {
 }
 
 function StoryScreen() {
+  useEffect(() => { markStoryVisited(); }, []); // 첫 진입 표식 — 홈 아이콘 점·소개 줄 숨김
   const { state, reload } = useStoryFeed();
   const [openId, setOpenId] = useState<string | null>(null);
   const [writeOpen, setWriteOpen] = useState(false);
@@ -126,7 +128,7 @@ function StoryScreen() {
         </div>
       )}
       {groups.map((g) => (
-        <section key={g.day} className="flex flex-col gap-3">
+        <section key={g.day} className="flex flex-col gap-5">
           <h2 data-testid="story-date-header" className="sticky top-[max(var(--trial-bar-h,0px),env(safe-area-inset-top,0px))] z-10 -mx-3 flex items-center gap-2 bg-background px-3 py-1 text-xs font-bold text-muted-foreground"><span>{g.day}</span><span aria-hidden className="h-px flex-1 bg-foreground/10" /></h2>
           {g.items.map((p, i) => isPost(p) ? (
             <div key={p.id} className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300" style={{ animationDelay: `${Math.min(i, 3) * 40}ms`, animationFillMode: "backwards" }}>
@@ -176,6 +178,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
     if (l1 && !l1.ok) { setErr(reasonLine(l1.code)); return; }
     const tmp = { id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, body, nick: nickCheck.nick, at: Date.now(), ok: false };
     setErr(null); setText(""); setPending((p) => [...p, tmp]);
+    requestAnimationFrame(() => document.querySelector(`[data-pending-id="${tmp.id}"]`)?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
     void storyActions.comment({ threadId: post.id, body, nick: nickCheck.nick }).then((r) => {
       if (!r.ok) {
         setPending((p) => p.filter((x) => x.id !== tmp.id));
@@ -220,14 +223,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
       )}
       <section data-testid="story-comments" className="flex flex-col">
         <h2 className="sticky top-[max(var(--trial-bar-h,0px),env(safe-area-inset-top,0px))] z-10 -mx-3 bg-background px-3 py-1 text-sm font-bold">댓글 {post.comments.length + pending.length}</h2>
-        <ul className="flex flex-col divide-y divide-foreground/10">
-          {[...aiFirst, ...humans].map((c) => <CommentRow key={c.id} c={c} isAuthor={!c.ai && c.h === post.h} mine={mine.has(c.h)} />)}
-          {pending.map((x) => <CommentRow key={x.id} c={{ id: x.id, h: myH, body: x.body, nick: x.nick, at: x.at }} isAuthor={!!myH && myH === post.h} mine />)}
-        </ul>
-        {post.comments.length + pending.length === 0 && <p className="py-3 text-sm text-muted-foreground">첫 댓글을 남겨 보세요</p>}
-      </section>
-      {(
-        <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-10 flex flex-col gap-1 rounded-2xl bg-card p-2 shadow-lg ring-1 ring-foreground/10">
+        <div className="my-2 flex flex-col gap-1 rounded-2xl bg-card p-2 shadow-sm">
           {!nickCheck.ok && (
             <div data-testid="story-comment-nick" className="flex flex-col gap-1 px-1">
               <input data-testid="story-comment-nick-input" value={nickname} maxLength={NICK_MAX} onChange={(e) => setNickname(sanitizeNickname(e.target.value))} placeholder="댓글에 쓸 닉네임(2~8자)" className="min-h-10 rounded-xl bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
@@ -241,8 +237,12 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
           {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}
           <p className="px-1 text-xs text-muted-foreground tabular-nums"><span data-testid="story-comment-count">{count} / {COMMENT_MAX}</span> · {nickCheck.ok ? `${nickCheck.nick} 닉네임으로 공개돼요 · 사고파는 권유·앞날 예측은 쓸 수 없어요` : "사고파는 권유·앞날 예측은 쓸 수 없어요"}</p>
         </div>
-      )}
-
+        <ul className="flex flex-col divide-y divide-foreground/10">
+          {[...aiFirst, ...humans].map((c) => <CommentRow key={c.id} c={c} isAuthor={!c.ai && c.h === post.h} mine={mine.has(c.h)} />)}
+          {pending.map((x) => <CommentRow key={x.id} pendingId={x.id} c={{ id: x.id, h: myH, body: x.body, nick: x.nick, at: x.at }} isAuthor={!!myH && myH === post.h} mine />)}
+        </ul>
+        {post.comments.length + pending.length === 0 && <p className="py-3 text-sm text-muted-foreground">첫 댓글을 남겨 보세요</p>}
+      </section>
       <ReportSheet open={reportOpen} onOpenChange={setReportOpen} threadId={post.id} targetId={post.id} />
       <Sheet open={confirmDel} onOpenChange={setConfirmDel}>
         <SheetContent side="bottom" hideClose className="gap-3 rounded-t-[20px] p-4">

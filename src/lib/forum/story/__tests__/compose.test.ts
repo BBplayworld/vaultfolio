@@ -66,6 +66,27 @@ describe("종목·비중", () => {
   });
 });
 
+describe("종목 1개·5개 비중", () => {
+  it("1개 + 비중 보이기 = 100%(그 외 0), 서버 parseAttach 통과", () => {
+    set([["a", 1, "005930"]]);
+    const r = composeHoldings({ source: "mine", stocks: [st("005930")] }, ["005930"], true, (a) => a);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.attach).toMatchObject({ kind: "holdings", items: [{ ticker: "005930", pct5: 100 }], otherPct5: 0 });
+    expect(parseAttach(r.attach).kind).toBe("holdings");
+  });
+  it("5개 선택 + 그 외가 큰 경우에도 고른 종목 비중이 사라지지 않는다", () => {
+    const five = [st("005930"), st("000660"), st("035420"), st("NVDA", "foreign"), st("AAPL", "foreign")];
+    set([["a", 0.12, "005930"], ["b", 0.1, "000660"], ["c", 0.08, "035420"], ["d", 0.07, "NVDA"], ["e", 0.06, "AAPL"]]);
+    h.total = 1_000_000;
+    const r = composeHoldings({ source: "mine", stocks: five }, ["005930", "000660", "035420", "NVDA", "AAPL"], true, (a) => a);
+    expect(r.ok).toBe(true);
+    if (!r.ok || r.attach.kind !== "holdings") return;
+    expect(r.attach.items.every((i) => (i.pct5 ?? 0) > 0)).toBe(true);
+    expect(parseAttach(r.attach).kind).toBe("holdings");
+  });
+});
+
 describe("출처 가드 — 내 현재 데이터가 아니면 throw", () => {
   it.each(["shared", "trial", "demo", "archive"] as const)("%s", (source) => {
     set([["a", 0.5, "005930"], ["b", 0.5, "000660"]]);

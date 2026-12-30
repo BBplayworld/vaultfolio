@@ -5,6 +5,7 @@ import { MessagesSquare } from "lucide-react";
 import { track } from "@/lib/analytics/ga";
 import { useAssetNavigation } from "../../../layout/navigation/navigation-context";
 import { ToolTile } from "../../../layout/ui/tool-tile";
+import { markStoryFromHome } from "./use-story-entry";
 
 export function StoryTile() {
   const { navigate } = useAssetNavigation();
@@ -15,6 +16,7 @@ export function StoryTile() {
       testId="stock-tool-story"
       onClick={() => {
         track("feature_use", { category: "story_tile" });
+        markStoryFromHome(false);
         navigate({ type: "detail", tab: "stocks-story" });
       }}
     >

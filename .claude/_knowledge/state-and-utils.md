@@ -1349,3 +1349,5 @@ computePriceChange(points) → % | null
 - (5.266 #573) `lib/finance/profit-utils.ts` `ratesForWindowEnd(to, live)` — 닫힌 창 끝일 환율(`getRatesForDate`), 진행 중(null)은 현재 환율. (#572) `fetchProfitRef` 비재시도 4xx = 불완전 + `onFailed`.
 
 - (5.267 #382) `lib/finance/dividend-year.ts` — `mergeDomesticYearPayouts(thisYear, prevYear, year)`·`dropEstimatesInConfirmedMonths`. `/api/finance/dividend` 국내 응답 = 합친 확정 행 + 추정(확정 달 제외), 빈도·추정은 합치기 전 행, 캐시 키 `-v16`.
+
+- `use-story-entry.ts`(이야기 홈 진입 표식): `useStoryEntryFlags`·`markStoryVisited`·`markStoryFromHome`/`storyEnteredFromHome`. 키 `story_promo_seen`·`story_visited`(STORAGE_KEYS, 값 "1"). `pickFewshot`(ai-prompt.ts): AI 말투 예시 무작위 2~3개.

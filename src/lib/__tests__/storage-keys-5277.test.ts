@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { LEGACY_KEYS, STORAGE_KEYS } from "../local-storage";
 
-describe("로컬 저장 키 집합(5.277 기준선 + 5.279 1키)", () => {
+describe("로컬 저장 키 집합(5.277 기준선 + 5.279·5.280 추가 키)", () => {
   it("forum 키는 STORAGE_KEYS의 forumIdentity 1개뿐이고 LEGACY_KEYS에는 없다", () => {
     const hits = Object.entries(STORAGE_KEYS).filter(([k, v]) => /forum/i.test(k) || /forum/i.test(v));
     expect(hits).toEqual([["forumIdentity", "secretasset.forum_identity"]]);

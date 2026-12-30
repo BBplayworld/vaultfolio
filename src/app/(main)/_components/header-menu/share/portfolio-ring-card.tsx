@@ -328,7 +328,8 @@ function spreadVertically(items: Placed[], gap: number = MIN_LABEL_GAP): Placed[
   return sorted.map((it) => ({ ...it, ly: Math.min(max, Math.max(min, it.ly + shift)) }));
 }
 
-export function PortfolioRingCard({ segments, responsive }: { segments: RingSegment[]; responsive?: boolean }) {
+export function PortfolioRingCard({ segments, responsive, hideMarks, pctDigits = 1 }: { segments: RingSegment[]; responsive?: boolean; hideMarks?: boolean; pctDigits?: number }) {
+  // hideMarks: 조각 안 로고 생략(이야기 분야 링 — 분야에는 로고가 없다) · pctDigits: 라벨 % 소수 자릿수(기본 1 = 인증카드 현행)
   // responsive=true(화면용 프리뷰)면 링을 컨테이너 폭에 맞춰 fit-to-width 스케일(가로 스크롤 없이 도넛이 폭을 꽉 채움).
   // responsive 미전달(캡처 인스턴스)이면 VIEW_W 고정 — 저장 PNG 구도 불변.
   const outerRef = useRef<HTMLDivElement>(null);
@@ -475,7 +476,7 @@ export function PortfolioRingCard({ segments, responsive }: { segments: RingSegm
 
         {/* 조각 안 기업 로고 — 조각색 원형 칩, 비중(각도)에 비례한 크기.
             좁은 조각·로고 없는 조각("그 외")은 생략 */}
-        {drawn.map(({ seg, a0, a1, mid }) => {
+        {!hideMarks && drawn.map(({ seg, a0, a1, mid }) => {
           // "그 외" — 구성 상위 종목 미니 칩을 조각 각도 범위에 균등 배치
           if (seg.subLogos?.length) {
             const subs = seg.subLogos;
@@ -573,7 +574,7 @@ export function PortfolioRingCard({ segments, responsive }: { segments: RingSegm
                   className="text-foreground font-bold tabular-nums whitespace-nowrap"
                   style={rLabelFont ? { fontSize: rLabelFont, lineHeight: 1.15 } : undefined}
                 >
-                  {seg.truePct.toFixed(1)}%
+                  {seg.truePct.toFixed(pctDigits)}%
                 </span>
               </div>
             </div>

@@ -3,10 +3,10 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAIN_PALETTE, SHARE_ETC_COLOR } from "@/config/theme";
+import { MAIN_PALETTE, SHARE_ETC_COLOR, SHARE_SAFE_PALETTE } from "@/config/theme";
 import { __setAuditFlagForTest, storyAuditQuery, storyVisible } from "@/lib/forum/story/audit-flag";
 import type { FeedPost } from "@/lib/forum/story/types";
-import { AiLabel, CommentRow, PostCard, SectorBar } from "../story-card";
+import { AiLabel, CommentRow, PostCard, SectorRing } from "../story-card";
 import { StoryView } from "../story-view";
 import { STORY_GOLD, TOPIC_COLOR } from "../story-theme";
 
@@ -43,10 +43,14 @@ describe("글 카드", () => {
     expect(html).toContain("어떻게 보시나요?");
     expect(html).toContain(TOPIC_COLOR.sector);
   });
-  it("구성 막대 칸 색 순서 = gold · 빨강[1] · 회색, 글자는 검정", () => {
-    const html = renderToStaticMarkup(<SectorBar attach={{ kind: "sector", buckets: [{ key: "A", pct5: 50 }, { key: "B", pct5: 30 }], otherPct5: 20 }} />);
-    const bgs = [...html.matchAll(/background:(#[0-9a-f]{6})/gi)].map((m) => m[1].toLowerCase());
-    expect(bgs).toEqual([STORY_GOLD, MAIN_PALETTE[1].slice(0, 7), SHARE_ETC_COLOR.toLowerCase()]);
+  it("분야 모양 = 비중 링(인증카드 재사용): 조각 색 = 인증카드 팔레트·그 외 회색, 라벨 % 정수, 로고 0", () => {
+    const html = renderToStaticMarkup(<SectorRing attach={{ kind: "sector", buckets: [{ key: "AI 및 반도체", pct5: 50 }, { key: "금융 및 핀테크", pct5: 30 }], otherPct5: 20 }} />);
+    expect(html).toContain("story-attach-sector"); expect(html).toContain("분야 비중"); expect(html).toContain('role="img"');
+    expect(html).toContain("AI 및 반도체 50%, 금융 및 핀테크 30%, 그 외 20%");
+    const fills = [...html.matchAll(/<path[^>]*fill="(#[0-9a-fA-F]{6})"/g)].map((m) => m[1].toLowerCase());
+    expect(fills).toEqual([SHARE_SAFE_PALETTE[0].toLowerCase(), SHARE_SAFE_PALETTE[1].toLowerCase(), SHARE_ETC_COLOR.toLowerCase()]);
+    expect(html).toContain("50%"); expect(html).not.toContain("50.0%");
+    expect(html).not.toMatch(/<img/);
   });
   it("댓글: AI 첫 댓글은 라벨 + 페르소나 색 줄, 사람 댓글은 닉네임·글쓴이 칩", () => {
     const ai = renderToStaticMarkup(<ul><CommentRow c={{ id: "c-1", h: "ai", ai: AI, at: 1 }} /></ul>);

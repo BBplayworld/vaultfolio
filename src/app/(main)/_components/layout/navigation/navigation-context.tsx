@@ -1,5 +1,6 @@
 "use client";
 
+import { storyEnteredFromHome } from "../../views/detail/story/use-story-entry";
 import { MARKET_COMPARE_ENABLED } from "@/config/market-compare";
 import { createContext, useCallback, useContext, useEffect, useState, useRef, type ReactNode } from "react";
 import { recordVisit, viewToKey } from "@/lib/feature-usage";
@@ -174,7 +175,8 @@ export function getBackLabel(view: AssetView, stockPageOrigin?: "stocks" | "mark
   if (view.type === "activity" && view.tab === "report" && reportFromDetail) return "뒤로";
   // 종목 한 장(#157) — 시장 비교에서 들어왔으면 중립 라벨
   if (view.type === "detail" && view.tab === "stocks-item") return stockPageOrigin === "market-compare" ? "뒤로" : "주식";
-  if (view.type === "detail" && (view.tab === "stocks-xray" || view.tab === "stocks-story" || view.tab === "stocks-trades")) return "주식";
+  if (view.type === "detail" && view.tab === "stocks-story") return storyEnteredFromHome() ? "홈" : "주식"; // 홈 상단 진입이면 홈(동작은 history.back 그대로)
+  if (view.type === "detail" && (view.tab === "stocks-xray" || view.tab === "stocks-trades")) return "주식";
   if (view.type === "detail" && view.tab === "cash-transactions") return "현금";
   if (view.type === "detail" && view.tab === "loan-transactions") return "대출";
   if (view.type === "detail" && view.tab === "crypto-transactions") return "암호화폐";

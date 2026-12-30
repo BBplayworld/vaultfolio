@@ -695,3 +695,9 @@
 ## [5.280] AI 말투·질문 칸 폐지·종목 1개 (12-30)
 - 정기 글 말투: 구어체 1~4문장(문장당 60자 이하), 반려 문형(나눠 보고 싶어요·바라봐야·설정이에요·합쇼체) 폐기(`speech`·`long`), few-shot 9개 중 호출마다 무작위 2~3개(`pickFewshot`), 최근 5글과 첫 어절·마지막 어미 같으면 재시도(`same`).
 - 새 AI 글은 question 빈 값, 물음은 본문 마지막 문장에만(구 글은 question 있으면 기존 표시). 종목 첨부 1~5개 허용(compose·attach), 쓰기 시트 스위치 행 넘침 수정.
+
+## [5.280] UI v8 (12-30)
+- 글쓰기: `Sheet` 3단계 → `Dialog` 2단계(작성→확인). <768 전체 화면(`--vvh/--vvt` visualViewport)·≥768 상단 6dvh 폭 640 중앙, `다음/올리기`는 머리, 하단 푸터 없음. 스위치 2곳·별명 스위치는 `ui/switch`(thumb 넘침 해소). `lockMsFor(step>=2)=1500ms`. 종목 1개 첨부 허용, `bucketize5` max=선택 수+1.
+- 댓글 입력: 하단 고정 → `댓글 N` 헤더 아래 인라인(`shadow-sm`), 보낸 뒤 새 행 `scrollIntoView`. 글 사이 간격 `gap-5`.
+- 분야 모양·도담 카드: `SectorBar`/리스트 → `SectorRing`(= `PortfolioRingCard` 재사용, 새 선택 prop `hideMarks`·`pctDigits`; 기존 인증카드 출력 불변).
+- 홈 진입: TopBar `StoryEntryButton`(점=`story_visited`) + 자산 카드 위 `HomeStoryLine`(`story_promo_seen`), 뒤로 라벨 `홈`(`markStoryFromHome`). 로컬 UI 표식 2키는 `STORAGE_KEYS`에 등록(값 `1`, 자산 아님).

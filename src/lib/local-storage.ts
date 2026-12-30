@@ -60,6 +60,9 @@ export const STORAGE_KEYS = {
   // 종목 이야기 익명 식별(5.279 #616 1-b) — { v:1, seed:<기기 난수 32바이트 base64>, createdAt }. 첫 쓰기·댓글·신고 때만 만든다(읽기만 하면 0).
   // 점 구분이라 clearAssetData 접두 삭제·가져오기·동기화 pull·구버전 롤백에 걸리지 않는다. 백업·동기화·공유·보관에 싣지 않는다. "모든 데이터 삭제"에서만 지운다
   forumIdentity: "secretasset.forum_identity",
+  // 이야기 홈 진입 UI 표식(5.280) — 값 "1". 소개 줄 닫음 / 이야기 첫 진입 후 아이콘 점 제거. 자산·식별 데이터 아님(기존 `story_rules_seen`과 같은 표식 종류). 기기 로컬 전용, 동기화·백업·공유에 싣지 않는다
+  storyPromoSeen: "story_promo_seen",
+  storyVisited: "story_visited",
 } as const;
 
 export const LEGACY_KEYS = {

@@ -67,7 +67,7 @@ export function composeHoldings(input: { source: DataSource; stocks: Stock[]; ra
   for (const it of r.items) for (const c of it.contributions) val.set(c.ticker, (val.get(c.ticker) ?? 0) + c.value);
   const total = r.total || 1;
   const rest = Math.max(0, total - picks.reduce((s, t) => s + (val.get(t) ?? 0), 0));
-  const b = bucketize5([...picks.map((t) => ({ key: t, ratio: (val.get(t) ?? 0) / total })), { key: "~other", ratio: rest / total }], 5);
+  const b = bucketize5([...picks.map((t) => ({ key: t, ratio: (val.get(t) ?? 0) / total })), { key: "~other", ratio: rest / total }], picks.length + 1); // 고른 종목 수 + 그 외 — 5개 선택 시 한 종목이 '그 외'로 합쳐져 0이 되는 것을 막는다
   const pct = new Map(b.buckets.map((x) => [x.key, x.pct5]));
   const other = (pct.get("~other") ?? 0) + b.otherPct5;
   const items = shuffle(picks).map((ticker) => ({ ticker, pct5: pct.get(ticker) ?? 0, ...qbItem(ticker) }));

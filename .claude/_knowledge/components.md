@@ -677,3 +677,5 @@ getProfitLossColor(value)  // 빨강(이익) / 파랑(손실)
 - (5.261 #582) `NotifyDialogs`(`header-menu/notify-dialogs.tsx`) — 알림 켜기·종류 변경 대화 공용(enable·denied·targets). 부모가 `mode`·`seed{key,sel,cond}`를 쥐고 열 때마다 `seed.key`를 바꿔 새로 시작, `gaMethod?`(`context_settle|context_tax`)는 화면 입구에서만 push_on에 method 추가. `NotifySection`이 쓰며 `TopicChecks`·`CondRadios`·`NotifyPreview`도 이 파일(`CondRadios`는 notify-section에서 re-export). 설정 미리보기는 오늘 기준(`buildSettleMessage`·`expectedCloseDate`). 결산·세금 화면 입구 줄·홈 Hero 강조(M1)는 보류.
 
 - (5.265 #591) `PwaConnectPrompt`(`pwa/pwa-connect-prompt.tsx`): 주 버튼 `pwa-connect-start-empty`(brand) → 보조 `pwa-connect-paste`(secondary) → 실패 시에만 펼침 `pwa-connect-manual`(입력 `pwa-connect-code-input`·`pwa-connect-import`, 닫힘 inert). Android 미노출, 판정 `lib/pwa/connect-prompt-policy.ts`(`shouldShowConnectPrompt`·`classifyPastedCode`·`nextManualOpen`).
+
+- `SectorRing`(story-card.tsx): 이야기 분야 비중 링 — `PortfolioRingCard`에 `hideMarks`(조각 로고 생략)·`pctDigits`(라벨 % 소수 자릿수, 기본 1) 선택 prop. `StoryEntryButton`·`HomeStoryLine`(story-entry.tsx): 홈 이야기 진입. 쓰기 스위치는 `ui/switch` 재사용.
