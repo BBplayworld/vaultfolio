@@ -56,7 +56,7 @@ describe("권유 검사 한정·재시도 피드백·상세 사유", () => {
         if (k !== "voice") return {};
         hints.push(h); n += 1;
         const ok = okVoice(i);
-        return n % 3 === 1 ? { ...ok, text: "제 가상 구성을 보면 장기적인 성장성을 보고 투자해야 한다고 생각해요. 그래서 고민이 돼요." } : ok;
+        return n % 3 === 1 ? { ...ok, text: ok.text.replace(/^[^.?!]+[.?!]/, "장기적인 성장성을 보고 투자해야 한다고 생각해요.") } : ok;
       }) as never }, T0 + 60_000, budget);
     expect(hints[0]).toBeUndefined();
     expect(hints[1]).toMatch(/^predict\|.*투자해야/);

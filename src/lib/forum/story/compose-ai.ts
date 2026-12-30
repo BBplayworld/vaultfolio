@@ -190,7 +190,21 @@ const TOPIC_Q: Record<string, string[]> = {
   why: ["이유", "구성"], account: ["계좌", "국내", "해외"], strategy: ["배당", "커버드콜", "ETF", "지수", "비중"], mentor: ["원칙", "분산", "지수", "종목", "비중"],
 };
 const secShort = (l: string): string => l.replace(/^AI 및 /, "");
+/** 사실 문장 재료 — 코드가 `<대상>은 N%예요`로 직접 만든다(모델은 숫자를 쓰지 않는다) */
+export interface Fact { subj: string; pct: number; single: boolean }
+const hasBatchim = (w: string): boolean => { const ch = w.trim().slice(-1); const code = ch.charCodeAt(0); if (/[0-9]/.test(ch)) return /[0136-8]/.test(ch) || /00$/.test(w.trim()) || /0$/.test(w.trim()); /* 숫자 끝: 200(이백)·영·일·삼·육·칠·팔은 받침 있음 */ return code >= 0xac00 && code <= 0xd7a3 ? (code - 0xac00) % 28 !== 0 : false; };
+export const josaEunNeun = (w: string): string => (hasBatchim(w) ? "은" : "는");
+export const josaEulReul = (w: string): string => (hasBatchim(w) ? "을" : "를");
+/** 사실 문장(마침표 없음) — 대표 지시 1인칭 직접형('N%예요'·'N% 담고 있어요'), 변형은 rand로 */
+export function factSentence(f: Fact, rand: () => number): string {
+  const v = Math.floor(rand() * (f.single ? 3 : 2));
+  if (v === 0) return `${f.subj}${josaEunNeun(f.subj)} ${f.pct}%예요`;
+  if (v === 1) return f.single ? `${f.subj}${josaEulReul(f.subj)} ${f.pct}% 담고 있어요` : `${f.subj} 비중은 ${f.pct}%예요`;
+  return `${f.subj} 비중은 ${f.pct}%예요`;
+}
 export interface Points {
+  /** 사실 문장 재료(최대 4) — 첫 항목이 가장 큰 비중 */
+  facts: Fact[];
   /** 모델에 넘기는 '짚을 지점'(사실 문장 + 괄호 안 정성 표현) */
   points: string[];
   /** 본문에서 `N%`로 쓸 수 있는 숫자(카드 비중 값·언급 대상 합) — 이 밖의 숫자·비율 표현어는 폐기 */
@@ -208,14 +222,14 @@ export function pointsOf(c: Composition): Points {
   const w = c.weights;
   const max = Math.max(...w.map((x) => x.pct5));
   const tops = w.filter((x) => x.pct5 === max);
-  const points: string[] = [], nums = new Set<string>(w.map((x) => String(x.pct5)));
+  const points: string[] = [], nums = new Set<string>(w.map((x) => String(x.pct5))), facts: Fact[] = [];
   const conc = c.topic === "concentration"; // 쏠림 주제는 실제 쏠린 항목(가장 큰 것 또는 합계 40% 이상)만 짚는다
   const aliases = new Set<string>(); // 긴 라벨의 줄임 말 — 본문·물음에서 이 말로 짧게 이어 쓴다
-  const add = (t: string, pct: number, isTop = false, alias?: string) => { if (conc && !isTop && pct < 40) return; points.push(`${t} — ${pct}%${alias ? ` (줄여서 ${alias})` : ""}`); nums.add(String(pct)); if (alias) { aliases.add(alias); aliases.add(alias.replace(/\s?쪽$/, "")); } };
+  const add = (t: string, pct: number, isTop = false, alias?: string, subj?: string) => { if (conc && !isTop && pct < 40) return; facts.push({ subj: subj ?? alias ?? t, pct, single: !alias && !!subj }); points.push(`${t} — ${pct}%${alias ? ` (줄여서 ${alias})` : ""}`); nums.add(String(pct)); if (alias) { aliases.add(alias); aliases.add(alias.replace(/\s?쪽$/, "")); } };
   const entities = new Set<string>(w.map((x) => nm(x.key)));
   const topOk = new Set<string>(tops.map((x) => nm(x.key)));
-  if (tops.length === 1) add(c.persona === "doam" ? `가장 큰 분야: ${nm(tops[0].key)}` : `가장 큰 비중: ${nm(tops[0].key)}`, max, true);
-  else if (!conc) add(nm(tops[0].key), max, true); // 비중이 같은 항목이 여럿이면 하나를 이름과 %로만 짚는다(크기 비교 말은 쓰지 않음)
+  if (tops.length === 1) add(c.persona === "doam" ? `가장 큰 분야: ${nm(tops[0].key)}` : `가장 큰 비중: ${nm(tops[0].key)}`, max, true, undefined, nm(tops[0].key));
+  else if (!conc) add(nm(tops[0].key), max, true, undefined, nm(tops[0].key)); // 비중이 같은 항목이 여럿이면 하나를 이름과 %로만 짚는다(크기 비교 말은 쓰지 않음)
   if (c.persona !== "doam") {
     const bySec = new Map<string, { sum: number; n: number }>();
     for (const x of w) { const sc = STOCK_META[x.key].sector; const o = bySec.get(sc) ?? { sum: 0, n: 0 }; bySec.set(sc, { sum: o.sum + x.pct5, n: o.n + 1 }); }
@@ -231,10 +245,10 @@ export function pointsOf(c: Composition): Points {
     if (us >= 25 && us >= kr) add("해외에 투자하는 자산을 합친 비중", us, false, "해외 쪽");
     else if (kr >= 25) add("국내에 투자하는 자산을 합친 비중", kr, false, "국내 쪽");
   }
-  for (const x of w) if (STOCK_META[x.key]?.kind && c.persona !== "doam") add(nm(x.key), x.pct5); // 소득형·테마 ETF는 전략 이야기용으로 이름과 %를 짚는다
+  for (const x of w) if (STOCK_META[x.key]?.kind && c.persona !== "doam") add(nm(x.key), x.pct5, false, undefined, nm(x.key)); // 소득형·테마 ETF는 전략 이야기용으로 이름과 %를 짚는다
   if (points.length === 0) points.push("여러 항목으로 나뉜 구성");
   const qKeys = [...entities, ...aliases, ...(TOPIC_Q[c.topic] ?? []), ...(c.persona === "doam" ? [] : ["해외", "국내", "지수", "개별"].filter((k) => points.some((p) => p.includes(k)) || (k === "지수" && w.some((x) => STOCK_META[x.key]?.index)) || (k === "개별" && w.some((x) => !STOCK_META[x.key]?.etf))))];
-  return { points: points.slice(0, 4), nums: [...nums], topOk: [...topOk], entities: [...entities], qKeys: [...new Set(qKeys)] };
+  return { facts: facts.slice(0, 4).map((f) => (c.persona === "doam" ? { ...f, single: false } : f)), points: points.slice(0, 4), nums: [...nums], topOk: [...topOk], entities: [...entities], qKeys: [...new Set(qKeys)] };
 }
 /** 본문 허용 기간 표기 — `N개월`·`N년`·`N년 M개월` */
 export const allowedPeriods = (c: Composition): string[] => [monthsLabel(c.months), `${c.months}개월`];

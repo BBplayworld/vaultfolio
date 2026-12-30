@@ -118,6 +118,8 @@ export const shingles = (t: string): Set<string> => {
   const w = t.replace(/[.,!?]/g, " ").split(/\s+/).filter(Boolean);
   return new Set(Array.from({ length: Math.max(0, w.length - 2) }, (_, i) => w.slice(i, i + 3).join(" ")));
 };
+/** 코드가 만드는 사실·계좌 문장 틀(factSentence·계좌 문장) */
+export const CODE_FACT_RE = /^.+(?:(?:은|는) \d+%예요| 비중은 \d+%예요|(?:을|를) \d+% 담고 있어요|(?:은|는) .+에 넣었어요)[.]?$/;
 export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   const SK = (c: string): boolean => { if (!ctx.softOut) return false; ctx.softOut.push(c); return true; }; // 소프트 모드: 걸려도 폐기하지 않고 코드만 모은다
   if (!draft || typeof draft !== "object" || Array.isArray(draft)) return { ok: false, code: "schema" };
@@ -259,12 +261,13 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (/항목/.test(text)) return { ok: false, code: "item", hit: "항목" }; // 입력 라벨의 '항목'을 본문에 노출하지 않는다('환율 같은 항목은')
   if (/\d/.test(mt) || /\d/.test(mq)) return { ok: false, code: "num" };
   if (ctx.recent && ctx.recent.length) { // 다양성 — 최근 글과 첫 어절이 같거나 마지막 어미가 둘 이상 같으면 다시
-    const fw = firstWordOf(text), en = endingOf(text);
+    const stripF = (t: string): string => (t.match(/[^.?!]+[.?!]?/g) ?? [t]).filter((x) => !CODE_FACT_RE.test(x.trim())).join(" ").trim() || t; // 코드가 만든 사실 문장(정해진 틀)은 중복 비교에서 뺀다
+    const fw = firstWordOf(text), en = endingOf(stripF(text));
     const key = (t: string): string => (GENERIC_FIRST.has(firstWordOf(t)) ? t.trim().split(/\s+/).slice(0, 2).join(" ") : firstWordOf(t)); // '제'·'요즘' 같은 흔한 첫 어절은 두 어절째까지 비교(공유 글이 모두 '제 …'로 시작)
     if (ctx.recent.some((r) => key(r) === key(text))) return { ok: false, code: "same", hit: fw };
-    const mine = shingles(maskNames(text, ctx)); // 종목 이름(여러 어절)은 같은 이름이 반복돼도 복제가 아니다 // 최근 5글과 3어절 이상 겹치는 구절(예: few-shot 고유 구절 '눈에 밟혀요')이 있으면 다시
-    for (const r of ctx.recent) { const o = shingles(maskNames(r, ctx)); const hit = [...mine].find((g) => o.has(g)); if (hit) return { ok: false, code: "same", hit }; }
-    if (ctx.recent.filter((r) => endingOf(r) === en).length >= 2) return { ok: false, code: "same", hit: en };
+    const mine = shingles(maskNames(stripF(text), ctx)); // 종목 이름(여러 어절)은 같은 이름이 반복돼도 복제가 아니다 // 최근 5글과 3어절 이상 겹치는 구절(예: few-shot 고유 구절 '눈에 밟혀요')이 있으면 다시
+    for (const r of ctx.recent) { const o = shingles(maskNames(stripF(r), ctx)); const hit = [...mine].find((g) => o.has(g)); if (hit) return { ok: false, code: "same", hit }; }
+    if (ctx.recent.filter((r) => endingOf(stripF(r)) === en).length >= 2) return { ok: false, code: "same", hit: en };
   }
   return { ok: true, text, question };
 }

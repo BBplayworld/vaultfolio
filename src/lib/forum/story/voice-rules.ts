@@ -92,7 +92,7 @@ export function endingCheck(kind: PurposeKind, sentences: string[], text: string
   if (kind === "concern") return asks || /고민|걱정|신경|걸려|걸리|부담|불안|헷갈|망설|모르겠|어려|무거|같아요|싶어요/.test(last) ? null : "pend";
   if (kind === "review" && needPct && !/\d+\s?%/.test(last)) return "pend"; // 점검 글 끝은 '무엇이 몇 %로 어떻다' 구체 결과
   if (kind === "review") return asks || !/\d+\s?%|분야|국내|해외|지수|개별|비중|벗어|그대로|비슷|맞|많|적|크|작|높|낮|괜찮/.test(last) ? "pend" : null;
-  return sentences.length > 3 ? "pend" : null; // share: 간단한 소개(3문장 이내), 물음은 선택
+  return sentences.length > 4 ? "pend" : null; // share: 간단한 소개(4문장 이내 — 코드가 만든 사실 문장 포함), 물음은 선택
 }
 
 /** AI가 쓰는 모든 글(정기 글·첫 댓글·종합)이 함께 따르는 말투 규칙 문구 — 프롬프트 공용(검증은 voice-check가 같은 코드로 한다) */

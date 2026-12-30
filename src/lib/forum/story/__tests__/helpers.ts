@@ -52,12 +52,17 @@ const OK_T: Record<string, ((n: string, r: string) => string)[]> = {
     (n, r) => `이번엔 분야 비중 점검해 봤어요. ${r} 결과는 ${n}이 @@%예요.`,
     (n, r) => `구성 다시 봤어요. ${r} 분야 중 ${n}이 @@%쯤 돼요.`,
     (n, r) => `오랜만에 분야 구성 점검해 봤어요. ${r} 비중은 ${n}이 @@% 정도예요.`,
+    (n, r) => `주말에 비중 한번 확인했어요. ${r} 이번에 보니 ${n}이 @@%였어요.`,
+    (n, r) => `오늘은 짬 내서 구성 확인했어요. ${r} 지금은 ${n}이 @@% 수준이에요.`,
+    (n, r) => `분기 끝나서 비중 살펴봤어요. ${r} 보니까 ${n}은 @@%예요.`,
   ],
   질문: [
     (n, r) => `분야 비중이 궁금한 게 있어요. ${r} 지금 @@%예요. 다들 ${n}은 분야로 어떻게 나누세요?`,
     (n, r) => `${n} 비중이 궁금해서 물어봐요. ${r} 그게 @@%예요. ${n}이랑 분야 쏠림은 어느 정도까지 편하세요?`,
     (n, r) => `질문이 있어요. 분야 비중이 @@%예요. ${r} 이럴 때 ${n}은 따로 나누는 게 맞는지 다들 어떻게 보세요?`,
     (n, r) => `여쭤볼 게 있어요. 분야 비중이 @@%예요. ${r} ${n}이랑 분야가 헷갈려요. 다들 ${n}은 어디까지 두세요?`,
+    (n, r) => `다들 어떻게 하는지 궁금해요. ${r} 지금 @@%인데 ${n} 쪽은 어디까지 늘려도 편한가요?`,
+    (n, r) => `한 가지 물어볼게요. ${r} 비중이 @@%라서요. ${n}은 보통 얼마나 두시는지 궁금해요?`,
   ],
 };
 const okCount: Record<string, number> = {};
@@ -65,10 +70,10 @@ let rsCount = 0; // 이유 문장은 전체 호출에 걸쳐 돌려 쓴다(최�
 /** 소재 줄(`계좌: 연금저축 — …`·`참고한 사람: 린치 — …`)에서 '내 이유' 문장을 만든다 — 소재의 말(label)을 넣어 검증기 why0·scope를 통과 */
 const reasonSentence = (lines: string[] | undefined, n: number): string => {
   const m = (lines ?? [])[0]?.match(/^(계좌|전략|참고한 사람): ([^—]+?) —/);
-  if (!m) return ["제가 오래 두려고 이 구성으로 골랐어요.", "제가 단순해서 이 구성으로 짰어요.", "제가 마음 편하려고 이렇게 나눴어요."][n % 3];
+  if (!m) return ["제가 오래 두려고 이 구성으로 골랐어요.", "제가 단순해서 이 구성으로 짰어요.", "제가 마음 편하려고 이렇게 나눴어요.", "제가 따로 볼 게 적어서 이렇게 골랐어요.", "제가 자주 안 보려고 이렇게 모았어요.", "제가 하나씩 챙기기 싫어서 이렇게 묶었어요."][n % 6];
   const label = m[2].trim();
-  if (m[1] === "참고한 사람") return [`${label} 말처럼 제가 단순하게 가려고 해요.`, `${label} 얘기를 보고 제가 따라가 보려고 해요.`, `제가 ${label} 원칙을 참고해서 짰어요.`][n % 3].replace(/그런데/, "");
-  return [`${label}에는 ETF를 제가 마음 편해서 넣었어요.`, `${label}에는 ETF를 제가 오래 두려고 담았어요.`, `제가 ETF를 ${label}에 넣은 건 단순해서예요.`][n % 3];
+  if (m[1] === "참고한 사람") return [`${label} 말처럼 제가 단순하게 가려고 해요.`, `${label} 얘기를 보고 제가 따라가 보려고 해요.`, `제가 ${label} 원칙을 참고해서 짰어요.`, `${label}처럼 제가 한 가지만 보려고 잡았어요.`, `제가 ${label}의 방식을 닮고 싶어서 골랐어요.`, `${label} 이야기를 읽고 제가 이렇게 정했어요.`][n % 6].replace(/그런데/, "");
+  return [`${label}에는 ETF를 제가 마음 편해서 넣었어요.`, `${label}에는 ETF를 제가 오래 두려고 담았어요.`, `제가 ETF를 ${label}에 넣은 건 단순해서예요.`, `${label}에는 ETF를 제가 편하게 쓰려고 넣었어요.`, `제가 ETF는 ${label}에 따로 모아 뒀어요.`, `${label}에 ETF를 제가 깔끔하게 두려고 넣었어요.`][n % 6];
 };
 /** 새 형식 모의 출력 — 입력 `유형`의 목적(고민·공유·점검·질문)에 맞는 템플릿을 돌려 쓴다(다양성 검사 통과) */
 export function okVoice(input: unknown): { text: string } {
@@ -77,5 +82,18 @@ export function okVoice(input: unknown): { text: string } {
   const kind = i.유형?.match(/이 글의 목적 — (고민|공유|점검|질문)/)?.[1] ?? "고민";
   const arr = OK_T[kind];
   const n = (okCount[kind] = (okCount[kind] ?? -1) + 1);
-  return { text: arr[n % arr.length](i.구성[0], reasonSentence(i.소재, rsCount++)).replace(/@@/g, pct) };
+  const subj = (i as { 자리표시?: Record<string, string> }).자리표시?.["{사실1}"]?.replace(/ 비중을 말하는 한 문장$/, "") ?? i.구성[0];
+  const raw = arr[n % arr.length](subj, reasonSentence(i.소재, rsCount++));
+  const tags = Object.keys((i as { 자리표시?: Record<string, string> }).자리표시 ?? {});
+  if (!tags.length) return { text: raw.replace(/@@/g, pct) };
+  // 자리표시 입력이면 %가 든 문장을 {사실1}로 바꾸고(없으면 두 번째 자리에 삽입), 나머지 자리표시는 이어 붙인다
+  const sens = raw.match(/[^.?!]+[.?!]/g) ?? [raw];
+  const at = sens.findIndex((x) => x.includes("@@"));
+  if (kind === "공유") return { text: [sens[0], sens[1], ...tags.map((t) => `${t}.`)].map((x) => x.trim()).join(" ") };
+  const rest = tags.filter((t) => t !== "{사실1}");
+  if (tags.includes("{사실1}")) { if (at >= 0) sens[at] = (sens[at].trim().endsWith("?") ? "" : "") + "{사실1}."; else sens.splice(Math.min(2, sens.length), 0, "{사실1}."); }
+  else if (at >= 0) sens[at] = "분야 비중이 제일 커서 신경 쓰여요.";
+  for (const t of rest) sens.splice(Math.min(2, sens.length), 0, `${t}.`);
+  while (sens.length > (kind === "공유" ? 4 : 5)) { let k = sens.findIndex((x, j) => j > 0 && j < sens.length - 1 && !x.includes("{") && !x.includes("제가")); if (k < 0) k = sens.findIndex((x, j) => j > 0 && j < sens.length - 1 && !x.includes("{")); if (k < 0) break; sens.splice(k, 1); }
+  return { text: sens.map((x) => x.trim()).join(" ").replace(/@@/g, pct) };
 }

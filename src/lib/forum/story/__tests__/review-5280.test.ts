@@ -49,10 +49,9 @@ describe("검토자(review)", () => {
   it("수정 채택: 소프트(long)가 걸린 후보를 검토자가 고쳐 재검증을 통과하면 수정안을 쓴다", async () => {
     const st = memStorage();
     const LONG = ", 그리고 제가 오래 두고 보면서 이렇게 나눠 담아 둔 이유가 조금 길게 이어지는 편이라 문장이 꽤 길어졌어요.";
-    let clean = "";
     const draft: Drafter = async (k, i) => {
-      if (k === "review") return { pick: 0, fixed: clean };
-      if (k === "voice") { const o = okVoice(i); clean = o.text; return { candidates: [{ text: o.text.replace(/요\./, "요" + LONG) }] }; }
+      if (k === "review") return { pick: 0, fixed: (i as { 후보: { 본문: string }[] }).후보[0].본문.replace("요" + LONG, "요.") };
+      if (k === "voice") { const o = okVoice(i); return { candidates: [{ text: o.text.replace(/요\./, "요" + LONG) }] }; }
       return { text: "연준이 대형 은행의 자본 요건을 유지한다고 밝혔어요" };
     };
     const budget: Budget = { calls: 0, reasons: {}, detail: {} };
@@ -72,7 +71,7 @@ describe("검토자(review)", () => {
   });
   it("검토 실패(예외·잘못된 응답): 원안으로 글은 그대로 나간다", async () => {
     const a = await run(() => { throw new Error("x"); });
-    expect(a.n).toBe(3);
+        expect(a.n).toBe(3);
     expect(a.budget.review?.failed).toBe(3);
     const b = await run(() => ({ pick: 9, fixed: "" }));
     expect(b.n).toBe(3);
@@ -160,8 +159,8 @@ describe("구제 경로(rescue)·1인칭 겸양 치환", () => {
       const st = memStorage();
       let okText = "";
       const draft: Drafter = async (k, i) => {
-        if (k === "review") return { pick: 0, fixed: fix(okText) };
-        if (k === "voice") { okText = okVoice(i).text; return { candidates: [{ text: okText + " 해외 쪽이 70%로 나타났어요." }, { text: okText + " 해외 쪽이 70%네요." }] }; }
+        if (k === "review") return { pick: 0, fixed: fix((i as { 후보: { 본문: string }[] }).후보[0].본문.replace(/ 해외 쪽이 크게 [^.]*\./, "")) };
+        if (k === "voice") { okText = okVoice(i).text; const ss = okText.match(/[^.?!]+[.?!]/g) ?? [okText]; while (ss.length > 4) { let k = -1; ss.forEach((x, j) => { if (j > 0 && !x.includes("{") && !x.includes("제가")) k = j; }); if (k < 0) break; ss.splice(k, 1); } const base0 = ss.join(" "); return { candidates: [{ text: base0 + " 해외 쪽이 크게 자리 잡고 있어요." }, { text: base0 + " 해외 쪽이 크게 자리 잡았네요." }] }; }
         return { text: "연준이 대형 은행의 자본 요건을 유지한다고 밝혔어요" };
       };
       const budget: Budget = { calls: 0, reasons: {}, detail: {} };
