@@ -44,7 +44,7 @@ export interface VoiceCtx {
 }
 export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
 
-const BAD_FIRST_ACT = /(?:살|사|팔|담|늘리|늘릴|줄이|줄일|바꾸|바꿀|옮기|옮길|정리|처분)(?:려고|려구|고싶|볼까|을까|ㄹ까|까해|까싶|겠|ㄹ게|을게|을생각|을계획|ㄹ생각|ㄹ계획|생각이|계획이|예정)|더(?:살|사|담|늘|줄)|비중을(?:늘|줄|키|낮|높|조절)|(?:정리|처분|교체|조정)(?:해볼까|할까|하려|할생각|할계획)/;
+const BAD_FIRST_ACT = /(?:살|사|팔|담|늘리|늘릴|줄이|줄일|바꾸|바꿀|옮기|옮길|정리|처분)(?:려고|려구|고싶(?!어서.{0,8}(?:했|골랐|넣었|샀|담았|모았|채웠|시작|만들))|볼까|을까|ㄹ까|까해|까싶|겠|ㄹ게|을게|을생각|을계획|ㄹ생각|ㄹ계획|생각이|계획이|예정)|더(?:살|사|담|늘|줄)|비중을(?:늘|줄|키|낮|높|조절)|(?:정리|처분|교체|조정)(?:해볼까|할까|하려|할생각|할계획)/;
 const BAD_SECOND = /세요|여러분|권해|추천|드립니다|하시길|해보시|보시길|하셔야|하시면/;
 const BAD_EVAL = /좋다|좋은|좋아|좋을|좋겠|싸다|싼|저렴|기회|확실|확신|자신있|유망|괜찮|훌륭|최고|탄탄/;
 const BAD_PRICE_EMO = /(?:올라|오르|올랐|내려|내렸|떨어|빠져|빠졌|하락|상승|급등|급락)[^.!?]{0,14}(?:기쁘|기뻐|불안|무섭|무서|속상|두렵|설레|안심|아쉽|떨리|조마)|(?:기쁘|기뻐|불안|무섭|무서|속상|두렵|설레|조마)[^.!?]{0,14}(?:올라|올랐|내려|내렸|떨어|빠져|하락|상승)/;
@@ -182,7 +182,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.names.filter((n) => n && sen.includes(n)).length >= 3) return { ok: false, code: "list" };
   }
   // '제 계좌는 ~' 같은 일상 말은 허용하고 '계좌번호'만 연락처 규칙으로 거절한다
-  const mask = (x: string): string => { const m = maskNumbers(maskNames(x, ctx), ctx); return m.replace(/계좌(?!\s?번호)/g, "○").replace(/회사(?=라|만)/g, "회○"); }; // "회사라서"·"회사만"이 사라(권유)·사만(수)으로 오탐되지 않게
+  const mask = (x: string): string => { const m = maskNumbers(maskNames(x, ctx), ctx); return m.replace(/계좌(?!\s?번호)/g, "○").replace(/회사(?=라|만)/g, "회○").replace(/포트폴리오/g, "포트폴리○"); }; // "회사라서"·"회사만"이 사라(권유)·사만(수)으로 오탐되지 않게
   const mt = mask(body), mq = mask(qEff);
   const c = commonChecks([mt, mq]);
   if (c && !c.ok) return { ok: false, code: c.code, hit: c.hit };

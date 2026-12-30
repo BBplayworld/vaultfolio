@@ -390,3 +390,18 @@ describe("5.280 오탐 완화 — 회사라서·수익원·실적과·제 계좌
     expect(r2.ok).toBe(false);
   });
 });
+
+describe("5.280 오탐 — 포트폴리오를", () => {
+  it("'포트폴리오를'이 '오를'(예측어)로 걸리지 않는다", () => {
+    const r = checkVoice({ text: "제 포트폴리오를 가볍게 보여 드릴게요. 해외 쪽은 55%예요." }, ctx("haram"));
+    expect(r.ok ? "" : r.hit).not.toBe("오를");
+  });
+});
+
+describe("5.280 오탐 — 이미 한 일의 이유(싶어서 ~했어요)", () => {
+  const bad = (text: string) => { const r = checkVoice({ text }, ctx("haram")); return r.ok ? "" : r.code; };
+  it("'~하고 싶어서 골랐어요'는 act가 아니고 지금 사고 싶다는 act다", () => {
+    expect(bad("오래 들고 가고 싶어서 삼성전자를 골랐어요. 지금은 해외 쪽이 55%예요.")).not.toBe("act");
+    expect(bad("삼성전자를 더 사고 싶어요. 지금은 해외 쪽이 큰 편이에요.")).toBe("act");
+  });
+});
