@@ -14,8 +14,8 @@ import { SECTOR_KEYS } from "./attach";
 import { purposeKindOf, PURPOSE_RULE } from "./voice-rules";
 import { factSentence, josaEunNeun } from "./compose-ai";
 import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens } from "./content-pack";
-import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, pointsOf, newsLink, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
-import { checkVoice } from "./voice-check";
+import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
+import { checkVoice, type VoiceCtx } from "./voice-check";
 import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { mentionsTrend } from "./compose-ai";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
@@ -117,6 +117,8 @@ export interface AiDeps {
   now: () => number;
   /** 가상 투자자 정기 글의 동향 원재료 수집기(공식 기관 RSS) — 없거나 실패하면 동향 줄만 생략 */
   trend?: (persona: PersonaId, now: number, exclude?: ReadonlySet<string>) => Promise<TrendPick | null>;
+  /** preview 실측 전용 실험 변형 */
+  variant?: string;
   /** 구성·유형 난수(테스트 주입, 기본 Math.random) — 시세·시장 데이터와 무관 */
   rand?: () => number;
 }
@@ -256,18 +258,24 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   // 사실 문장은 코드가 만든다(대표 지시 직접형) — 모델은 {사실1}·{사실2}·{계좌} 자리표시만 쓰고 숫자·%는 쓰지 않는다
   const rnd = deps.rand ?? Math.random;
   const facts = [...(link ? [{ subj: /^해외/.test(link.label) ? "해외 쪽" : /^국내/.test(link.label) ? "국내 쪽" : "AI·반도체 쪽", pct: link.pct, single: false }] : []), ...pt.facts];
+  // 사실 문장의 대상을 글의 주제·계좌에 맞춘다(환율 주제 → 해외 쪽, 계좌 글 → 그 계좌에 넣은 대상) — 첫 문장·사실·물음이 처음부터 한 대상이 되게
+  const acctItem = acctId && acctId !== "dca" && persona !== "doam" && acctNames.length ? (() => { const nm = acctNames[Math.floor(rnd() * acctNames.length)]; return items.find((i) => i.name === nm)!; })() : undefined;
+  const lead = link ? undefined : acctItem ? { subj: acctItem.name, pct: acctItem.pct, single: true } : leadFact(comp, facts, items);
+  if (lead) facts.splice(0, facts.length, lead, ...facts.filter((f) => f.subj !== lead.subj));
   const f1 = facts[0], f2 = facts.find((f, i) => i > 0 && f1 && f.pct !== f1.pct && f.subj !== f1.subj);
   const slots: { tag: string; sentence: string; desc: string }[] = [
     ...(f1 ? [{ tag: "{사실1}", sentence: factSentence(f1, rnd), desc: `${f1.subj} 비중을 말하는 한 문장` }] : []),
     ...(f2 ? [{ tag: "{사실2}", sentence: factSentence(f2, rnd), desc: `${f2.subj} 비중을 말하는 한 문장` }] : []),
-    ...(acctId && acctId !== "dca" && persona !== "doam" && acctNames.length ? [(() => { const nm0 = acctNames[Math.floor(rnd() * acctNames.length)]; return { tag: "{계좌}", sentence: `${nm0}${josaEunNeun(nm0)} ${ACCOUNTS[acctId].token}에 넣었어요`, desc: `${ACCOUNTS[acctId].label}에 넣은 대상을 말하는 한 문장` }; })()] : []),
+    ...(acctItem && acctId ? [{ tag: "{계좌}", sentence: `${acctItem.name}${josaEunNeun(acctItem.name)} ${ACCOUNTS[acctId].token}에 넣었어요`, desc: `${ACCOUNTS[acctId].label}에 넣은 대상을 말하는 한 문장` }] : []),
   ];
-  const input = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, pt.points.map((p) => p.replace(/\s—\s\d+%/, "")), purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, contentLines(comp.content, persona, acctNames, directKind), Object.fromEntries(slots.map((x) => [x.tag, x.desc])));
+  const variant = deps.variant ?? "";
+  const base = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, contentLines(comp.content, persona, acctNames, directKind), Object.fromEntries(slots.map((x) => [x.tag, x.desc])));
+  const input = { ...base, ...(f1 ? { 대상: f1.subj } : {}), ...(variant ? { 실험: variant } : {}), ...(variant === "b" && slots.length ? { 사실표: Object.fromEntries(slots.map((x) => [x.tag, x.sentence])) } : {}) };
   const heldTokens: string[] = [];
   for (const w of comp.weights) { const k = STOCK_META[w.key]?.kind; if (k === "covered") heldTokens.push("커버드콜"); else if (k === "divgrowth") heldTokens.push("배당성장"); else if (k === "highdiv") heldTokens.push("고배당"); }
-  const ctx = { allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
+  const ctx = { target: true, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
   let hint: string | undefined;
-  let rescue: { text: string; code: string; hit?: string } | undefined; // 3회 모두 하드에 걸릴 때 구제할 후보(구제 가능 코드 중 첫 후보)
+  let rescue: { text: string; code: string; hit?: string; ctx: typeof ctx } | undefined; // 3회 모두 하드에 걸릴 때 구제할 후보(구제 가능 코드 중 첫 후보)
   for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
     if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null;
     if (deadlineAt && attempt > 0 && deadlineAt - deps.now() < ATTEMPT_MIN_MS) return null;
@@ -276,25 +284,38 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
     try {
       const out = await deps.draft("voice", input, sigOf(deps, deadlineAt), hint);
       // 후보 3개(배열) — 단일 객체도 받는다(구 형식·테스트). 하드 규칙을 통과한 후보를 모아(소프트 규칙은 폐기하지 않고 검토자 힌트로) 검토자 1회에 넘긴다
-      const cands = Array.isArray((out as { candidates?: unknown })?.candidates) ? ((out as { candidates: unknown[] }).candidates).slice(0, 3) : [out];
+      const cands = Array.isArray((out as { candidates?: unknown })?.candidates) ? ((out as { candidates: unknown[] }).candidates).slice(0, 5) : [out];
       const hints: string[] = [];
-      const passed: { text: string; question: string; soft: string[] }[] = [];
+      const passed: Passed[] = [];
       for (const cand0 of cands) {
         const fl = fillSlots(cand0, slots, ctx.names);
         if (!fl.ok) { note(budget, "voice", fl.code, fl.hit); if (!hints.some((h) => h.startsWith(`${fl.code}|`))) hints.push(`${fl.code}|${slots.map((x) => x.tag).join(" ")}`); continue; }
         const cand = fl.cand;
+        const cctx: typeof ctx = fl.noAcct ? { ...ctx, acct: undefined, reason: { tokens: [] }, allow: { ...ctx.allow, account: [] } } : ctx; // 계좌 문장을 뺀 글은 계좌 소재 없는 글로 검사
         const softOut: string[] = [];
-        const r = checkVoice(cand, { ...ctx, softOut });
-        if (r.ok) { passed.push({ text: r.text, question: r.question, soft: [...new Set(softOut)] }); for (const c of new Set(softOut)) bump(budget.detail, `soft.${c}`); continue; }
+        const r = checkVoice(cand, { ...cctx, softOut });
+        if (r.ok) { passed.push({ text: r.text, question: r.question, soft: [...new Set(softOut)], ctx: cctx }); for (const c of new Set(softOut)) bump(budget.detail, `soft.${c}`); continue; }
         note(budget, "voice", r.code, r.hit);
         const raw = (cand as { text?: unknown })?.text;
-        if (!rescue && RESCUABLE[r.code] && typeof raw === "string") rescue = { text: raw, code: r.code, hit: r.hit };
+        if (!rescue && RESCUABLE[r.code] && typeof raw === "string") rescue = { text: raw, code: r.code, hit: r.hit, ctx: cctx };
         const w = r.word ?? r.hit ?? "";
         const sen0 = typeof raw === "string" ? raw.split(/(?<=[.!?])\s*/).find((x) => w && x.includes(w)) ?? "" : "";
         const sen = r.code === "acct" && acctNames[0] && ctx.acct ? `${acctNames[0]}은 ${ctx.acct.token}에 넣었어요` : sen0; // 계좌 폐기는 넣은 대상 이름이 든 문장 틀로 안내
         if (!hints.some((h) => h.startsWith(`${r.code}|`))) hints.push(`${r.code}|${sen}`);
       }
-      if (passed.length) { const rv = await reviewPick(deps, passed, { ...ctx }, items.map((i) => `${i.name} ${i.pct}%`), `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, budget, deadlineAt, slots.map((x) => x.sentence).filter((x) => passed.every((c) => c.text.includes(x)))); if (rv) { const fin = { text: honorific(rv.text), question: honorific(rv.question) }; const tmp: string[] = []; const r2 = checkVoice({ text: fin.text }, { ...ctx, softOut: tmp }); if (r2.ok && !tmp.includes("meta")) return fin; bump(budget.detail, `finalrej.${r2.ok ? "meta" : r2.code}`); const tmp2: string[] = []; if (checkVoice({ text: rv.text }, { ...ctx, softOut: tmp2 }).ok && !tmp2.includes("meta")) return rv; } hints.push("why0|내 이유 한 문장(~하려고/~해서)을 넣기"); }
+      if (passed.length) {
+        const rv = await reviewPick(deps, passed, items.map((i) => `${i.name} ${i.pct}%`), `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, budget, deadlineAt, slots.map((x) => x.sentence).filter((x) => passed.every((c) => c.text.includes(x))));
+        if (rv) { // 최종 본문(검토 뒤)을 하드 규칙(대상 일치 포함)으로 다시 검사
+          const fin = { text: honorific(rv.text), question: honorific(rv.question) };
+          const tmp: string[] = [];
+          const r2 = checkVoice({ text: fin.text }, { ...rv.ctx, softOut: tmp });
+          if (r2.ok && !tmp.includes("meta")) return fin;
+          bump(budget.detail, `finalrej.${r2.ok ? "meta" : r2.code}`);
+          const tmp2: string[] = [];
+          if (checkVoice({ text: rv.text }, { ...rv.ctx, softOut: tmp2 }).ok && !tmp2.includes("meta")) return { text: rv.text, question: rv.question };
+        }
+        hints.push("why0|내 이유 한 문장(~하려고/~해서)을 넣기");
+      }
       hint = hints.length ? hints.join("\n") : undefined;
     } catch { note(budget, "voice", "error"); hint = undefined; }
   }
@@ -304,30 +325,33 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   try {
     if (!(await deps.reserve())) return null;
     budget.calls += 1; st.called += 1;
-    const need = `${RESCUABLE[rescue.code]}${rescue.code === "acct" && acctNames[0] && ctx.acct ? ` (예: ${acctNames[0]}은 ${ctx.acct.token}에 넣었어요)` : ""}${rescue.code === "why0" && ctx.reason?.tokens[0] ? ` (필요한 이름: ${ctx.reason.tokens[0]})` : ""}`;
+    const need = `${RESCUABLE[rescue.code]}${rescue.code === "target" && f1 ? ` (대상: ${f1.subj})` : ""}${rescue.code === "acct" && acctNames[0] && ctx.acct ? ` (예: ${acctNames[0]}은 ${ctx.acct.token}에 넣었어요)` : ""}${rescue.code === "why0" && ctx.reason?.tokens[0] ? ` (필요한 이름: ${ctx.reason.tokens[0]})` : ""}`;
     const out = (await deps.draft("review", { 목적: `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, 구성: items.map((i) => `${i.name} ${i.pct}%`), 후보: [{ 번호: 0, 본문: rescue.text, 문체참고: [] }], 수정요청: need, ...(slots.length ? { 고정문장: slots.map((x) => x.sentence).filter((x) => rescue!.text.includes(x)) } : {}) }, sigOf(deps, deadlineAt))) as { fixed?: unknown } | null;
     const fixed = typeof out?.fixed === "string" ? out.fixed.trim() : "";
     const softOut: string[] = [];
-    const r = fixed ? checkVoice({ text: honorific(fixed) }, { ...ctx, softOut }) : null;
+    const r = fixed ? checkVoice({ text: honorific(fixed) }, { ...rescue.ctx, softOut }) : null;
     if (r && r.ok && !softOut.includes("why0m") && !softOut.includes("meta") && slots.every((x) => !rescue!.text.includes(x.sentence) || fixed.includes(x.sentence))) { st.adopted += 1; return { text: honorific(r.text), question: honorific(r.question) }; }
     st.failed += 1; bump(budget.detail, `rescuerej.${r ? (r.ok ? "why0m" : r.code) : "empty"}`);
   } catch { st.failed += 1; }
   return null;
 }
 
+/** 계좌 이야기를 하는 글인지(이유 문장 등) */
+const ACCT_RELATED = /계좌|ISA|IRP|연금|직투|해외\s?주식|세금|노후|환전/;
 /** 자리표시({사실1}·{사실2}·{계좌}) 치환 — 입력의 자리표시를 모두 정확히 한 번씩, 한 문장으로만 쓰고 숫자는 쓰지 않아야 한다(어기면 하드 폐기: num·slot). 치환 결과는 일반 검사(checkVoice)를 다시 거친다 */
-export function fillSlots(cand: unknown, slots: { tag: string; sentence: string }[], names: string[]): { ok: true; cand: unknown } | { ok: false; code: string; hit?: string } {
+export function fillSlots(cand: unknown, slots: { tag: string; sentence: string }[], names: string[]): { ok: true; cand: unknown; noAcct?: boolean } | { ok: false; code: string; hit?: string } {
   const t = (cand as { text?: unknown } | null)?.text;
   if (typeof t !== "string") return { ok: true, cand }; // 형식 오류는 checkVoice가 schema로 센다
   const noTags = t.replace(/\{(?:사실[12]|계좌)\}/g, "");
   const noNames = [...names].sort((a, b) => b.length - a.length).reduce((acc, nm) => (nm ? acc.split(nm).join("") : acc), noTags).replace(/(?:S&P|나스닥|코스피)\s?\d{2,3}/g, "");
   if (/[0-9]/.test(noNames) || /[{}]/.test(noNames)) return { ok: false, code: "num", hit: `slot${noNames.match(/\d+\s?[%년개월주배]?/)?.[0] ?? "{}"}` }; // 모델은 숫자·%를 쓰지 않는다
   if (/비중을 말하는 한 문장|한 문장/.test(t)) return { ok: false, code: "slot", hit: "설명복사" }; // 자리표시 설명을 그대로 베낀 글
-  let out = t;
+  let out = t, noAcct = false;
   for (const s of slots) {
     const cnt = t.split(s.tag).length - 1;
     if (cnt === 0 && s.tag === "{사실2}") continue; // 두 번째 사실은 선택(0~1회)
-    if (cnt === 0 && s.tag !== "{사실2}" && !(s.tag === "{계좌}" && /(?:계좌|ISA|IRP|연금저축|직투|해외 주식)[^.?!]*(?:넣|담|모)/.test(t))) { // 자리표시를 빠뜨리면 코드가 문장 뒤(사실1은 첫 문장 뒤, 계좌는 사실1 뒤)에 직접 넣는다
+    if (cnt === 0 && s.tag === "{계좌}" && !ACCT_RELATED.test(t)) { noAcct = true; continue; } // 글이 계좌 이야기를 하지 않으면 계좌 문장을 끼워 넣지 않는다
+    if (cnt === 0 && !(s.tag === "{계좌}" && /(?:계좌|ISA|IRP|연금저축|직투|해외 주식)[^.?!]*(?:넣|담|모)/.test(t))) { // 자리표시를 빠뜨리면 코드가 문장 뒤(사실1은 첫 문장 뒤, 계좌는 사실1 뒤)에 직접 넣는다
       const parts = out.match(/[^.?!]+[.?!]?\s*/g) ?? [out];
       const at = s.tag === "{계좌}" ? Math.max(0, parts.findIndex((x) => x.includes(slots[0]?.sentence ?? "\u0000"))) : 0;
       parts.splice(at + 1, 0, `${s.sentence}. `);
@@ -340,12 +364,20 @@ export function fillSlots(cand: unknown, slots: { tag: string; sentence: string 
     out = out.replace(s.tag, s.sentence);
   }
   if (/[{}]/.test(out)) return { ok: false, code: "slot", hit: "미지정" }; // 입력에 없는 자리표시
-  return { ok: true, cand: { ...(cand as object), text: out } };
+  // 사실 문장 2개 연속(목록형) 방지 — {사실2}가 {사실1} 바로 앞뒤에 붙으면 뺀다
+  const s1 = slots.find((x) => x.tag === "{사실1}")?.sentence, s2 = slots.find((x) => x.tag === "{사실2}")?.sentence;
+  if (s1 && s2) {
+    const parts = out.match(/[^.?!]+[.?!]*\s*/g) ?? [out];
+    const i1 = parts.findIndex((x) => x.includes(s1)), i2 = parts.findIndex((x) => x.includes(s2));
+    if (i1 >= 0 && i2 >= 0 && Math.abs(i1 - i2) === 1) { parts.splice(i2, 1); out = parts.join("").trim(); }
+  }
+  return { ok: true, cand: { ...(cand as object), text: out }, ...(noAcct ? { noAcct } : {}) };
 }
 /** 1인칭 겸양 결정적 치환(검토 뒤 최종 본문) — '내가'→'제가', '내 포트폴리오·구성·자산·비중'→'제 …' */
 export const honorific = (t: string): string => t.replace(/(?<![가-힣])내가(?![가-힣])/g, "제가").replace(/(?<![가-힣])내\s(포트폴리오|구성|자산|비중)/g, "제 $1");
 /** 구제 대상 하드 코드(대표 지시·표현 계열) — 안전·사실 규칙(predict·eval·act·num·name·spell·absent·ratio·top·link 등)은 구제하지 않는다 */
 const RESCUABLE: Record<string, string> = {
+  target: "마지막 물음·고민의 대상을 비중(%)을 말한 대상과 같게 하거나 대상 이름 없는 물음으로",
   acct: "계좌 문장에 넣은 대상 이름과 계좌를 같이 말하기(예: '<대상>은 <계좌>에 넣었어요'), 자격 없는 보유 이름은 빼기",
   why0: "내 이유 한 문장(~하려고/~해서/~싶어서)을 넣고 필요한 소재 이름(계좌·전략·참고한 사람)을 본문에 쓰기",
   obs: "사실 문장 끝을 '~예요/~이에요/~담고 있어요/~넣었어요'로(~네요·~나타났어요·~들어 있어요 금지)",
@@ -354,11 +386,25 @@ const RESCUABLE: Record<string, string> = {
   nopct: "카드 %를 본문에 한 번 말하기",
   qvague: "마지막 물음이 카드의 종목·분야·비중을 가리키게",
 };
+type Passed = { text: string; question: string; soft: string[]; ctx: VoiceCtx };
+/** 주제에 맞는 첫 사실 대상 — 없으면 기본 순서(가장 큰 비중) */
+export function leadFact(comp: Composition, facts: Fact[], items: { key: string; name: string; pct: number }[]): Fact | undefined {
+  const by = (subj: string) => facts.find((f) => f.subj === subj);
+  const item = (ok: (i: { key: string; pct: number }) => boolean): Fact | undefined => { const i = [...items].filter(ok).sort((a, b) => b.pct - a.pct)[0]; return i ? { subj: i.name, pct: i.pct, single: comp.persona !== "doam" } : undefined; };
+  if (comp.topic === "fx") return by("해외 쪽");
+  if (comp.topic === "index") return by("지수 상품 쪽");
+  if (comp.topic === "concentration") return facts.find((f) => / 쪽$/.test(f.subj) && !/^(?:국내|해외|지수 상품|ETF 합계) 쪽$/.test(f.subj) && f.pct >= 40);
+  if (comp.topic === "single") return item((i) => !STOCK_META[i.key]?.etf && !!STOCK_META[i.key]);
+  const st = comp.content?.strategy;
+  if (st === "indexdca") return by("지수 상품 쪽");
+  if (st === "covered" || st === "divgrowth" || st === "highdiv" || st === "semi") return item((i) => STOCK_META[i.key]?.kind === st);
+  return undefined;
+}
 /** 검토자 1회: 통과 후보 중 하나를 고르고(폐기 권한 0) 최소 수정안은 코드 검증기를 다시 통과할 때만 쓴다. 호출·응답 실패는 원안(소프트 걸림이 가장 적은 후보) */
-async function reviewPick(deps: AiDeps, passed: { text: string; question: string; soft: string[] }[], ctx: Parameters<typeof checkVoice>[1], card: string[], purpose: string, budget: Budget, deadlineAt?: number, fixedSentences: string[] = []): Promise<{ text: string; question: string } | null> {
+async function reviewPick(deps: AiDeps, passed: Passed[], card: string[], purpose: string, budget: Budget, deadlineAt?: number, fixedSentences: string[] = []): Promise<{ text: string; question: string; ctx: VoiceCtx } | null> {
   const base = [...passed].sort((a, b) => a.soft.length - b.soft.length)[0]; // 원안: 소프트 걸림이 가장 적은 후보
   const badFinal = (c: { soft: string[] }): boolean => c.soft.includes("why0m") || c.soft.includes("meta"); // 최종 본문 하드 게이트: 이유 문장 없음·글 쓰는 행위 소개(meta)는 내보내지 않는다
-  const keep = (c: { text: string; question: string; soft: string[] }): { text: string; question: string } | null => { const ok = badFinal(c) ? [...passed].filter((x) => !badFinal(x)).sort((a, b) => a.soft.length - b.soft.length)[0] : c; return ok ? { text: ok.text, question: ok.question } : null; }; // 이유 문장이 없는 채로는 쓰지 않는다(대표 지시)
+  const keep = (c: Passed): { text: string; question: string; ctx: VoiceCtx } | null => { const ok = badFinal(c) ? [...passed].filter((x) => !badFinal(x)).sort((a, b) => a.soft.length - b.soft.length)[0] : c; return ok ? { text: ok.text, question: ok.question, ctx: ok.ctx } : null; }; // 이유 문장이 없는 채로는 쓰지 않는다(대표 지시)
   const st = (budget.review ??= { called: 0, picked: 0, adopted: 0, rejected: 0, failed: 0 });
   if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10 || (deadlineAt && deadlineAt - deps.now() < REVIEW_MIN_MS)) return keep(base);
   try {
@@ -373,8 +419,8 @@ async function reviewPick(deps: AiDeps, passed: { text: string; question: string
     const fixed = typeof o?.fixed === "string" ? o.fixed.trim() : "";
     if (!fixed || fixed === chosen.text) return keep(chosen);
     const softOut: string[] = [];
-    const r = checkVoice({ text: fixed }, { ...ctx, softOut });
-    if (r.ok && new Set(softOut).size <= chosen.soft.length && !softOut.includes("meta") && !softOut.includes("why0m") && fixedSentences.every((fs) => fixed.includes(fs))) { st.adopted += 1; return { text: r.text, question: r.question }; } // 하드 통과 + 소프트 걸림이 늘지 않을 때만
+    const r = checkVoice({ text: fixed }, { ...chosen.ctx, softOut });
+    if (r.ok && new Set(softOut).size <= chosen.soft.length && !softOut.includes("meta") && !softOut.includes("why0m") && fixedSentences.every((fs) => fixed.includes(fs))) { st.adopted += 1; return { text: r.text, question: r.question, ctx: chosen.ctx }; } // 하드 통과 + 소프트 걸림이 늘지 않을 때만
     st.rejected += 1;
     bump(budget.detail, `fixrej.${r.ok ? "soft+" : r.code}`); // 수정안 거절 사유(본문 0)
     return keep(chosen);

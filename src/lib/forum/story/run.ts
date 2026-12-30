@@ -80,7 +80,7 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
     });
   }
   const trendStats = newTrendStats();
-  const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: () => rt.reserve("pv"), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats) };
+  const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: () => rt.reserve("pv"), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats), variant: /^[abcd]$/.test(q.get("v") ?? "") ? (q.get("v") as string) : undefined }; // v: preview 실측용 실험 변형
   const budget = { calls: 0, reasons: {} as Record<string, number>, detail: {} as Record<string, number> };
   const t0 = Date.now();
   const posts = await runInvestorPosts(deps, now + 50_000, budget, { ignoreBusinessDay: true });

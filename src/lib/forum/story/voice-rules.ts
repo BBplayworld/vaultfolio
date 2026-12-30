@@ -66,6 +66,43 @@ export function targetTokens(first: string, names: string[]): string[] {
   for (const [k, g] of GROUPS) if (first.includes(k)) for (const x of g) out.add(x);
   return [...out];
 }
+/** 문장이 가리키는 지점 — 종목·상품 이름과 분야를 먼저 가려 읽고, 남은 글에서 묶음 말(국내·해외·지수·ETF·배당)을 찾는다 */
+export function pointsIn(sentence: string, names: string[], sectors: string[] = []): string[] {
+  const out = new Set<string>();
+  let s = sentence;
+  const take = (word: string, point: string) => { if (word && s.includes(word)) { out.add(point); s = s.split(word).join("○"); } };
+  // 이름은 'ETF'를 뗀 짧은 형태('코스피200')도 같은 지점
+  for (const [w, p] of names.flatMap((n) => [[n, n], [n.replace(/\s?ETF$/, ""), n]]).sort((a, b) => b[0].length - a[0].length)) take(w, `n:${p}`);
+  for (const x of sectors) {
+    if (x === "ETF/펀드") continue;
+    const short = x.replace(/^AI 및 /, "");
+    for (const w of [x, `AI·${short}`, x.replace(/ 및 /g, "·"), short]) take(w, `s:${x}`);
+  }
+  for (const [g, re] of [["국내", /국내|코스피/], ["해외", /해외|달러|환율|환전|미국/], ["지수", /지수\s?(?:상품|추종|펀드|ETF)|(?<![가-힣])지수/], ["ETF", /ETF/], ["배당", /배당|분배금/], ["커버드콜", /커버드콜/]] as const) if (re.test(s)) out.add(`g:${g}`);
+  return [...out];
+}
+const INDEX_NAME = /S&P\s?500|나스닥\s?100|코스피\s?200/;
+const covers = (anchors: string[], p: string, grouped: boolean): boolean => {
+  if (anchors.includes(p)) return true;
+  if (!p.startsWith("g:") || grouped) return false; // '국내 쪽'·'지수 상품 쪽' 같은 묶음 말은 그 묶음의 %가 있어야 한다
+  const g = p.slice(2);
+  if (g === "국내" || g === "해외") return false;
+  const nameHas = anchors.some((a) => a.startsWith("n:") && (a.includes(g) || (g === "지수" && INDEX_NAME.test(a)) || (g === "ETF" && INDEX_NAME.test(a))));
+  return nameHas || (g === "ETF" && anchors.includes("g:지수"));
+};
+/** 대상 일치(5.280 하드) — 물음·고민 문장이 가리키는 지점이 사실(%)·계좌 문장의 대상에 하나도 없으면 그 문장을 돌려준다. 대상 없는 일반 물음은 허용 */
+export function targetMismatch(sentences: string[], names: string[], sectors: string[] = []): string | null {
+  const isFact = (x: string) => /\d+\s?%/.test(x) || (ACCOUNT_TOKENS.some((t) => x.includes(t)) && /넣[었어]/.test(x));
+  const anchors = sentences.filter(isFact).flatMap((x) => pointsIn(x, names, sectors));
+  if (!anchors.length) return null; // 사실 대상이 없는 글(답글 등)은 검사하지 않는다
+  for (const x of sentences) {
+    if (isFact(x) || !/[?？]\s*$|궁금|고민|걱정|신경|헷갈/.test(x)) continue;
+    const pts = pointsIn(x, names, sectors);
+    const grouped = /(?:국내|해외|지수\s?상품|ETF)\s?(?:쪽|합계|전체)/.test(x);
+    if (pts.length && !pts.some((p) => covers(anchors, p, grouped))) return x;
+  }
+  return null;
+}
 /** 물음·후속 문장의 짧은 지시어('이 비중'·'그 분야'·'한 종목에 30%') — 앞 문장 대상을 가리키는 말로 인정 */
 export const DEICTIC = /이\s?비중|그\s?비중|이\s?분야|그\s?분야|이\s?쪽|그\s?쪽|이\s?구성|그\s?구성|한\s?종목|이\s?정도|\d+\s?%/;
 /** 한 글 안에서 6자 이상(공백 제외) 같은 구절이 2번 나오면 true — 이름은 ○로 가려 1회 재언급은 허용 */

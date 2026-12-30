@@ -1,0 +1,83 @@
+// 5.280 대상 일치(target) 하드 검사 · 계좌 문장 삽입 조건 · 사실 문장 연속 방지 · 사실 대상 정렬
+import { describe, expect, it } from "vitest";
+import { fillSlots, leadFact } from "../ai";
+import { checkVoice } from "../voice-check";
+import { targetMismatch } from "../voice-rules";
+import { buildVoicePrompt, buildVoiceInput, REVIEW_CRITERIA } from "../ai-prompt";
+
+const NAMES = ["엔비디아", "NAVER", "코스피200 ETF", "삼성전자", "국내 고배당 ETF"];
+const SECTORS = ["AI 및 반도체", "ETF/펀드"];
+const split = (t: string) => t.match(/[^.!?？]+[.!?？]*/g)!.map((x) => x.trim());
+const off = (t: string) => targetMismatch(split(t), NAMES, SECTORS) !== null;
+
+describe("대상 일치 표", () => {
+  it.each([
+    "비중이 고민이에요. 엔비디아는 25%예요. 국내 쪽은 어느 정도가 알맞을까요?",
+    "비중이 궁금해요. NAVER는 30%예요. 지수 상품 쪽 비중은 다들 어떠세요?",
+    "비중이 궁금해요. NAVER는 30%예요. 환율은 다들 어떻게 보세요?",
+    "국내 비중 때문에 고민이에요. 엔비디아는 25%예요. 그냥 그래요.",
+    "비중이 궁금해요. 삼성전자는 35%예요. NAVER는 어디까지 두세요?",
+    "비중이 궁금해요. 코스피200 ETF는 20%예요. 국내 쪽은 어떠세요?",
+    "비중이 궁금해요. 국내 고배당 ETF는 20%예요. 국내 쪽 비중은 어떠세요?",
+    "궁금한 게 있어요. 지수 상품 쪽은 40%예요. 코스피200 ETF는 어떻게 보세요?",
+  ])("폐기: %s", (t) => expect(off(t)).toBe(true));
+  it.each([
+    "비중이 고민이에요. 엔비디아는 25%예요. 다들 어떻게 하세요?",
+    "비중이 고민이에요. 엔비디아는 25%예요. 다들 엔비디아는 어디까지 두세요?",
+    "비중이 고민이에요. 엔비디아는 25%예요. 이 비중이 맞을까요?",
+    "환율이 궁금해요. 해외 쪽 비중은 70%예요. 다들 환전은 어떻게 하세요?",
+    "국내·해외가 궁금해요. 해외 쪽은 70%예요. 다들 국내·해외는 어떻게 나누세요?",
+    "궁금한 게 있어요. 코스피200 ETF는 20%예요. 지수 ETF는 다들 어떻게 두세요?",
+    "AI·반도체 쏠림이 걱정이에요. AI·반도체 쪽은 45%예요. 반도체는 어디까지 두세요?",
+    "제 구성 공유해요. 삼성전자는 35%예요. 삼성전자는 일반 계좌에 넣었어요. 계좌는 어떻게 나누세요?",
+    "궁금해요. 배당은 어떻게 보세요?",
+  ])("허용: %s", (t) => expect(off(t)).toBe(false));
+  it("checkVoice: target 켠 정기 글은 target 코드로 폐기", () => {
+    const ctx = { persona: "haram" as const, names: ["엔비디아"], nums: ["25"], periods: [] as string[], target: true };
+    expect(checkVoice({ text: "비중이 고민이에요. 엔비디아는 25%예요. 국내 쪽은 어느 정도가 알맞을까요?" }, ctx)).toMatchObject({ ok: false, code: "target" });
+    expect(checkVoice({ text: "비중이 고민이에요. 엔비디아는 25%예요. 다들 어느 정도로 두세요?" }, ctx).ok).toBe(true);
+  });
+  it("프롬프트·검토 기준에 대상 안내", () => {
+    const i = { ...buildVoiceInput("haram", "유형", "주제", ["삼성전자"], ["삼성전자"], "목적"), 대상: "삼성전자" };
+    expect(buildVoicePrompt(i, () => 0.1)).toContain("대상 일치");
+    expect(REVIEW_CRITERIA.join()).toContain("물음과 걱정의 대상");
+  });
+});
+
+describe("계좌 문장은 계좌 이야기를 할 때만 코드가 넣는다", () => {
+  const slots = [{ tag: "{사실1}", sentence: "삼성전자는 35%예요" }, { tag: "{계좌}", sentence: "삼성전자는 일반 계좌에 넣었어요" }];
+  const run = (text: string) => fillSlots({ text }, slots, ["삼성전자"]) as { cand: { text: string }; noAcct?: boolean };
+  it("이유가 계좌와 무관하면 빼고 noAcct", () => {
+    const r = run("고민이에요. {사실1}. 아는 회사라서 골랐어요.");
+    expect(r.cand.text).not.toContain("계좌");
+    expect(r.noAcct).toBe(true);
+  });
+  it("이유가 계좌와 관련 있으면 삽입", () => {
+    const r = run("고민이에요. {사실1}. 세금을 따로 보려고 나눴어요.");
+    expect(r.cand.text).toContain("삼성전자는 일반 계좌에 넣었어요");
+    expect(r.noAcct).toBeUndefined();
+  });
+});
+
+describe("사실 문장 2개 연속 방지", () => {
+  const slots = [{ tag: "{사실1}", sentence: "A는 35%예요" }, { tag: "{사실2}", sentence: "B는 20%예요" }];
+  const out = (text: string) => (fillSlots({ text }, slots, []) as { cand: { text: string } }).cand.text;
+  it("바로 앞뒤에 붙으면 {사실2}를 뺀다", () => {
+    expect(out("고민이에요. {사실1}. {사실2}. 다들 어때요?")).toBe("고민이에요. A는 35%예요. 다들 어때요?");
+    expect(out("고민이에요. {사실2}. {사실1}. 다들 어때요?")).toBe("고민이에요. A는 35%예요. 다들 어때요?");
+    expect(out("고민이에요. {사실2}. 다들 어때요?")).toBe("고민이에요. A는 35%예요. 다들 어때요?"); // 코드가 넣은 {사실1}과 붙은 경우
+  });
+  it("사이에 다른 문장이 있으면 둘 다 둔다", () => {
+    expect(out("{사실1}. 오래 두려고 골랐어요. {사실2}.")).toContain("B는 20%예요");
+  });
+});
+
+describe("사실 대상은 주제에 맞춘다", () => {
+  const facts = [{ subj: "엔비디아", pct: 25, single: true }, { subj: "지수 상품 쪽", pct: 40, single: false }, { subj: "해외 쪽", pct: 60, single: false }];
+  const comp = (topic: string) => ({ persona: "gaon" as const, weights: [], months: 1, topic, top: "" });
+  it("환율 → 해외 쪽, 지수 → 지수 상품 쪽, 그 밖은 기본", () => {
+    expect(leadFact(comp("fx"), facts, [])?.subj).toBe("해외 쪽");
+    expect(leadFact(comp("index"), facts, [])?.subj).toBe("지수 상품 쪽");
+    expect(leadFact(comp("why"), facts, [])).toBeUndefined();
+  });
+});

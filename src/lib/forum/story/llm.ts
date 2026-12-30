@@ -6,6 +6,7 @@ import { buildAiPrompt, buildReviewPrompt, buildTrendPrompt, buildVoicePrompt, t
 
 const retryNote = (hint?: string): string => (hint ? `\n\n직전 초안에서 걸린 표현: ${hint.replace(/[^가-힣A-Za-z\s]/g, "").slice(0, 12)} — 이 표현과 같은 뜻 없이 처음부터 다시 쓰세요.` : "");
 const VOICE_CODE: Record<string, string> = {
+  target: "물음·고민의 대상이 사실 문장의 대상과 다름(입력 `대상`에 대해 묻거나 대상 이름 없이 묻기)",
   acct: "계좌 이야기: 그 계좌에 넣은 대상(예: 지수 ETF)을 같은 문장에 말하고, 개별 종목은 연금저축·IRP에 못 넣으며 전체를 한 계좌로 말하지 않기",
   ract: "이유 문장(~담으려고)에 점검 행동을 섞음 — 이유는 '~하려고 ~를 담았어요/골랐어요', 점검은 별도 문장으로",
   meta: "글 쓰는 행위를 말하는 도입('글을 쓰게 되었어요'·'올려요'·'적어 봐요') — 바로 '~가 고민이에요'·'공유해요'로 시작",
@@ -65,6 +66,24 @@ export function createClassifier(apiKey: string): Classifier {
   };
 }
 
+/** preview 실험 a·b·d의 응답 형식 — 호출 수는 같고 JSON 모양만 다르다(propertyOrdering으로 계획을 본문보다 먼저 받는다) */
+function voiceSchemaOf(input: VoiceInput) {
+  if (input.실험 === "a") {
+    const t = input.대상 ?? "대상 없음";
+    const plan = { type: Type.OBJECT, properties: { purpose: { type: Type.STRING, enum: ["고민", "공유", "점검", "질문"] }, target: { type: Type.STRING, enum: [t] }, question_about: { type: Type.STRING, enum: [t, "대상 없는 물음", "물음 없음"] }, reason: { type: Type.STRING } }, required: ["purpose", "target", "question_about", "reason"], propertyOrdering: ["purpose", "target", "question_about", "reason"] };
+    return { type: Type.OBJECT, properties: { candidates: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { plan, text: { type: Type.STRING } }, required: ["plan", "text"], propertyOrdering: ["plan", "text"] } } }, required: ["candidates"] };
+  }
+  if (input.실험 === "b") {
+    const checks = { type: Type.OBJECT, properties: { target_ok: { type: Type.BOOLEAN }, no_digits: { type: Type.BOOLEAN }, account_ok: { type: Type.BOOLEAN } }, required: ["target_ok", "no_digits", "account_ok"] };
+    return { type: Type.OBJECT, properties: { candidates: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { text: { type: Type.STRING }, checks }, required: ["text", "checks"], propertyOrdering: ["text", "checks"] } } }, required: ["candidates"] };
+  }
+  return VOICE_SCHEMA;
+}
+/** 후보에서 본문만 남긴다(plan·checks는 검증 대상이 아니다) */
+const textOnly = (o: unknown): unknown => {
+  const c = (o as { candidates?: unknown })?.candidates;
+  return Array.isArray(c) ? { candidates: c.map((x) => ({ text: (x as { text?: unknown })?.text })) } : o;
+};
 export function createDrafter(apiKey: string): Drafter {
   return async (kind, input, signal, hint) => {
     const genAI = new GoogleGenAI({ apiKey });
@@ -77,11 +96,13 @@ export function createDrafter(apiKey: string): Drafter {
       return JSON.parse(rv.text?.trim() ?? "");
     }
     const reply = kind === "first" || kind === "summary"; // 첫 댓글·종합 — 정기 글과 같은 말투 규칙(후보 3개)
+    const exp = kind === "voice" ? (input as VoiceInput).실험 : undefined;
     const result = await genAI.models.generateContent({
       model: kind === "voice" || reply ? storyModelOf(process.env.FORUM_STORY_MODEL) : FORUM_MODEL,
-      config: { thinkingConfig: { thinkingBudget: 0 }, temperature: FORUM_TEMPERATURE, maxOutputTokens: kind === "trend" ? 256 : kind === "voice" ? 3072 : reply ? 1536 : 1024, responseMimeType: "application/json", responseSchema: kind === "trend" ? TREND_SCHEMA : kind === "voice" || reply ? VOICE_SCHEMA : DRAFT_SCHEMA, abortSignal: signal },
+      config: { thinkingConfig: { thinkingBudget: 0 }, temperature: exp === "c" ? 0.3 : FORUM_TEMPERATURE, maxOutputTokens: kind === "trend" ? 256 : kind === "voice" ? (exp ? 5120 : 3072) : reply ? 1536 : 1024, responseMimeType: "application/json", responseSchema: kind === "trend" ? TREND_SCHEMA : kind === "voice" ? voiceSchemaOf(input as VoiceInput) : reply ? VOICE_SCHEMA : DRAFT_SCHEMA, abortSignal: signal },
       contents: [{ role: "user", parts: [{ text: kind === "trend" ? buildTrendPrompt(input as TrendInput) + trendRetry(hint) : kind === "voice" ? buildVoicePrompt(input as VoiceInput) + voiceRetry(hint) : reply ? buildAiPrompt(kind, input) + voiceRetry(hint) : buildAiPrompt(kind, input) + retryNote(hint) }] }],
     });
-    return JSON.parse(result.text?.trim() ?? ""); // 파싱 실패는 호출 쪽이 폐기로 센다
+    const parsed = JSON.parse(result.text?.trim() ?? "");
+    return kind === "voice" ? textOnly(parsed) : parsed; // 파싱 실패는 호출 쪽이 폐기로 센다
   };
 }
