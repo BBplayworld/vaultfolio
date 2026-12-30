@@ -34,10 +34,10 @@ export const del = async (n: number, ts: number, threadId: string, targetId: str
 // 목적(고민·공유·점검·질문)별 템플릿 — 낱말이 모두 달라 최근 5글과 3어절 구절이 겹치지 않는다. 첫 문장이 목적을 직접 말한다
 const OK_T: Record<string, ((n: string) => string)[]> = {
   고민: [
-    (n) => `비중 때문에 고민이에요. ${n}이 먼저 눈에 들어와요. 다들 ${n}은 분야랑 따로 보세요?`,
-    (n) => `요즘 분야 쏠림이 걱정이에요. ${n}을 자주 열어 봐요. 분야 비중이 이 정도면 신경 쓰이네요.`,
-    (n) => `솔직히 ${n} 비중이 부담이에요. 쓱 보니 한쪽으로 모인 것 같아요. ${n}은 분야에서 어디서부터 나누세요?`,
-    (n) => `사실 분야 비중이 헷갈려요. ${n}만 크게 보여서요. 분야 비중이 이 정도가 맞는지 모르겠어요.`,
+    (n) => `비중 때문에 고민이에요. ${n}이 먼저 눈에 들어와요. @@%예요. 다들 ${n}은 분야랑 따로 보세요?`,
+    (n) => `요즘 분야 쏠림이 걱정이에요. ${n}을 자주 열어 봐요. 그중 한 쪽이 @@%예요. 분야 비중이 이 정도면 신경 쓰이네요.`,
+    (n) => `솔직히 ${n} 비중이 부담이에요. @@%라서 쓱 보니 한쪽으로 모인 것 같아요. ${n}은 분야에서 어디서부터 나누세요?`,
+    (n) => `사실 분야 비중이 헷갈려요. ${n}만 @@%로 크게 보여서요. 분야 비중이 이 정도가 맞는지 모르겠어요.`,
   ],
   공유: [
     (n) => `제 포트폴리오 공유해요. 분야 비중은 ${n} 중심이에요.`,
@@ -63,9 +63,10 @@ const OK_T: Record<string, ((n: string) => string)[]> = {
 const okCount: Record<string, number> = {};
 /** 새 형식 모의 출력 — 입력 `유형`의 목적(고민·공유·점검·질문)에 맞는 템플릿을 돌려 쓴다(다양성 검사 통과) */
 export function okVoice(input: unknown): { text: string } {
-  const i = input as { 구성: string[]; 유형?: string };
+  const i = input as { 구성: string[]; 유형?: string; 짚을지점?: string[] };
+  const pct = i.짚을지점?.join(" ").match(/(\d+)%/)?.[1] ?? "30";
   const kind = i.유형?.match(/이 글의 목적 — (고민|공유|점검|질문)/)?.[1] ?? "고민";
   const arr = OK_T[kind];
   const n = (okCount[kind] = (okCount[kind] ?? -1) + 1);
-  return { text: arr[n % arr.length](i.구성[0]) };
+  return { text: arr[n % arr.length](i.구성[0]).replace(/@@/g, pct) };
 }

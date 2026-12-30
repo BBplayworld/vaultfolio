@@ -154,7 +154,8 @@ export function pointsOf(c: Composition): Points {
   const tops = w.filter((x) => x.pct5 === max);
   const points: string[] = [], nums = new Set<string>(w.map((x) => String(x.pct5)));
   const conc = c.topic === "concentration"; // 쏠림 주제는 실제 쏠린 항목(가장 큰 것 또는 합계 40% 이상)만 짚는다
-  const add = (t: string, pct: number, isTop = false) => { if (conc && !isTop && pct < 40) return; points.push(`${t} — ${pct}%`); nums.add(String(pct)); };
+  const aliases = new Set<string>(); // 긴 라벨의 줄임 말 — 본문·물음에서 이 말로 짧게 이어 쓴다
+  const add = (t: string, pct: number, isTop = false, alias?: string) => { if (conc && !isTop && pct < 40) return; points.push(`${t} — ${pct}%${alias ? ` (줄여서 ${alias})` : ""}`); nums.add(String(pct)); if (alias) { aliases.add(alias); aliases.add(alias.replace(/\s?쪽$/, "")); } };
   const entities = new Set<string>(w.map((x) => nm(x.key)));
   const topOk = new Set<string>(tops.map((x) => nm(x.key)));
   if (tops.length === 1) add(c.persona === "doam" ? `가장 큰 분야: ${nm(tops[0].key)}` : `가장 큰 비중: ${nm(tops[0].key)}`, max, true);
@@ -165,15 +166,15 @@ export function pointsOf(c: Composition): Points {
     const maxSec = Math.max(...[...bySec.values()].map((v) => v.sum));
     for (const [sc, v] of bySec) if (v.sum === maxSec) { topOk.add(sc); topOk.add(secShort(sc)); }
     const multi = [...bySec.entries()].filter(([k, v]) => v.n >= 2 && k !== "ETF/펀드").sort((a, b) => b[1].sum - a[1].sum)[0];
-    if (multi) add(`${multi[0]} 분야 종목들을 합친 비중`, multi[1].sum);
+    if (multi) add(`${multi[0]} 분야 종목들을 합친 비중`, multi[1].sum, false, `${multi[0].replace(/^AI 및 /, "AI·").replace(/ 및 /g, "·")} 쪽`);
     const etfSum = share(w, (k) => !!STOCK_META[k].etf);
-    if (etfSum >= 25) add("지수 상품(ETF)을 합친 비중", etfSum);
+    if (etfSum >= 25) add("지수 상품(ETF)을 합친 비중", etfSum, false, "지수 상품 쪽");
     const us = share(w, (k) => STOCK_META[k].region === "us"), kr = share(w, (k) => STOCK_META[k].region === "kr");
-    if (us >= 25 && us >= kr) add("해외에 투자하는 자산을 합친 비중", us);
-    else if (kr >= 25) add("국내에 투자하는 자산을 합친 비중", kr);
+    if (us >= 25 && us >= kr) add("해외에 투자하는 자산을 합친 비중", us, false, "해외 쪽");
+    else if (kr >= 25) add("국내에 투자하는 자산을 합친 비중", kr, false, "국내 쪽");
   }
   if (points.length === 0) points.push("여러 항목으로 나뉜 구성");
-  const qKeys = [...entities, ...(TOPIC_Q[c.topic] ?? []), ...(c.persona === "doam" ? [] : ["해외", "국내", "지수", "개별"].filter((k) => points.some((p) => p.includes(k)) || (k === "지수" && w.some((x) => STOCK_META[x.key]?.index)) || (k === "개별" && w.some((x) => !STOCK_META[x.key]?.etf))))];
+  const qKeys = [...entities, ...aliases, ...(TOPIC_Q[c.topic] ?? []), ...(c.persona === "doam" ? [] : ["해외", "국내", "지수", "개별"].filter((k) => points.some((p) => p.includes(k)) || (k === "지수" && w.some((x) => STOCK_META[x.key]?.index)) || (k === "개별" && w.some((x) => !STOCK_META[x.key]?.etf))))];
   return { points: points.slice(0, 4), nums: [...nums], topOk: [...topOk], entities: [...entities], qKeys: [...new Set(qKeys)] };
 }
 /** 본문 허용 기간 표기 — `N개월`·`N년`·`N년 M개월` */

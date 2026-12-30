@@ -23,10 +23,10 @@ export const PURPOSE_RULE: Record<PurposeKind, string> = {
 
 /** 첫 문장의 목적 표지 */
 const MARKERS: Record<PurposeKind, RegExp> = {
-  concern: /고민|걱정|신경\s?쓰|마음에\s?걸|망설|헷갈|부담|불안|치우친|몰려\s?있는\s?게\s?걸/,
-  share: /공유|소개|보여\s?드|보여\s?주|올려|적어\s?봐|이런\s?구성|이렇게\s?(?:담|구성|들고|가지|두)/,
-  review: /점검|돌아봤|훑어봤|확인해\s?봤|살펴봤|다시\s?봤|쭉\s?봤|정리해\s?봤|들여다봤/,
-  ask: /궁금|물어|질문|여쭤|알려\s?주|묻고|어떻게\s?(?:하|가져|두|보|나누)/,
+  concern: /고민|걱정|신경\s?쓰|마음에\s?걸|망설|헷갈|부담|불안|치우친|막막|답답|걸려|걸리|쏠[려린]|몰려/,
+  share: /공유|소개|보여\s?드|보여\s?주|올려|올릴게|적어|기록|남겨|이런\s?구성|이렇게\s?(?:담|구성|들고|가지|두)|정리해\s?(?:봤|보|둘|뒀)/,
+  review: /점검|돌아봤|돌아보|훑|확인|살펴|다시\s?(?:봤|보)|쭉\s?봤|정리해\s?봤|들여다|체크|짚어|복기/,
+  ask: /궁금|물어|질문|여쭤|알려|묻고|어떻게|의견|어떠|어때/,
 };
 export const firstSentenceOk = (kind: PurposeKind, first: string): boolean => MARKERS[kind].test(first) || (kind === "ask" && /[?？]\s*$/.test(first));
 
@@ -58,6 +58,14 @@ export function targetTokens(first: string, names: string[]): string[] {
   for (const [k, g] of GROUPS) if (first.includes(k)) for (const x of g) out.add(x);
   return [...out];
 }
+/** 물음·후속 문장의 짧은 지시어('이 비중'·'그 분야'·'한 종목에 30%') — 앞 문장 대상을 가리키는 말로 인정 */
+export const DEICTIC = /이\s?비중|그\s?비중|이\s?분야|그\s?분야|이\s?쪽|그\s?쪽|이\s?구성|그\s?구성|한\s?종목|이\s?정도|\d+\s?%/;
+/** 한 글 안에서 6자 이상(공백 제외) 같은 구절이 2번 나오면 true — 이름은 ○로 가려 1회 재언급은 허용 */
+export function hasRep(maskedText: string): string | null {
+  const t = maskedText.replace(/[\s.,!?？]/g, "");
+  for (let i = 0; i + 6 <= t.length; i++) { const g = t.slice(i, i + 6); if (t.indexOf(g, i + 6) >= 0 && !/^[○\d%]+$/.test(g)) return g; }
+  return null;
+}
 /** 구체 대상 없이 느낌만 말하는 문장 판별용 */
 const FEEL_ONLY = /신경\s?쓰|걸려|걸리|무거|부담|불안|헷갈|막막|답답/;
 const CONCRETE_TOKEN = /\d+\s?(?:%|년|개월)|분야|국내|해외|지수|개별|ETF|종목|배당|환율|비중|처음/;
@@ -69,7 +77,7 @@ export function endingCheck(kind: PurposeKind, sentences: string[], text: string
   const asks = /[?？]\s*$/.test(text);
   if ((kind === "concern" || kind === "ask") && sentences.length > 1) { // 고민 대상 = 마지막(물음) 대상
     const toks = targetTokens(sentences[0], names);
-    if (toks.length && !toks.some((t) => last.includes(t))) return "pend";
+    if (toks.length && !toks.some((t) => last.includes(t)) && !DEICTIC.test(last)) return "pend";
   }
   if (kind === "ask") return asks ? null : "pend";
   if (kind === "concern") return asks || /고민|걱정|신경|걸려|걸리|부담|불안|헷갈|망설|모르겠|어려|무거|같아요|싶어요/.test(last) ? null : "pend";

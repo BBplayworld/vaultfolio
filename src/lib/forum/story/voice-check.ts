@@ -8,7 +8,7 @@ import {
 } from "../validate";
 import type { PersonaId } from "../types";
 import { predictMatch } from "./predict-rules";
-import { connDouble, endingCheck, firstSentenceOk, NAE_RE, obsHit, vagueFeel, type PurposeKind } from "./voice-rules";
+import { connDouble, DEICTIC, hasRep, endingCheck, firstSentenceOk, NAE_RE, obsHit, vagueFeel, type PurposeKind } from "./voice-rules";
 
 export interface VoiceCtx {
   persona: PersonaId;
@@ -34,6 +34,8 @@ export interface VoiceCtx {
   mustPct?: number;
   /** 글 목적(고민·공유·점검·질문) — 있으면 첫 문장 표지·마무리를 검사한다 */
   purposeKind?: PurposeKind;
+  /** 고민 글이 카드 %를 말해야 하는지(짚을지점에 %가 있을 때) */
+  needPct?: boolean;
 }
 export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
 
@@ -159,7 +161,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (STATE_RE.test(sen) && ctx.names.some((n) => n && sen.includes(n))) return { ok: false, code: "eval", hit: sen.match(STATE_RE)?.[0] ?? "state" };
   }
   if (qEff && STATE_RE.test(qEff)) return { ok: false, code: "eval", hit: `q:${qEff.match(STATE_RE)?.[0] ?? ""}` };
-  if (qEff && ctx.qKeys && !ctx.qKeys.some((k) => qEff.includes(k))) return { ok: false, code: "qvague" };
+  if (qEff && ctx.qKeys && !ctx.qKeys.some((k) => qEff.includes(k)) && !DEICTIC.test(qEff)) return { ok: false, code: "qvague" };
   if (ctx.topOk && ctx.entities) { // '가장 큰/많은' 문장에는 실제 1위만
     for (const sen of sentences) {
       if (!SUPER_RE.test(sen)) continue;
@@ -199,6 +201,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
   }
   if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 2).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
+  { const rp = hasRep(maskNames(text, ctx)); if (rp) return { ok: false, code: "rep", hit: rp }; } // 같은 구절(6자 이상) 반복 — 라벨을 통째로 되풀이하지 않기
+  if (ctx.purposeKind === "concern" && ctx.needPct && !/\d+\s?%/.test(text)) return { ok: false, code: "nopct", hit: sentences[0].slice(0, 20) }; // 고민 글은 카드 %를 1번 이상 말한다
   if (ctx.purposeKind) { // 글 목적: 첫 문장이 목적을 직접 말하고 마무리가 목적과 맞아야 한다
     if (!firstSentenceOk(ctx.purposeKind, sentences[0])) return { ok: false, code: "purpose0", hit: sentences[0].slice(0, 24) };
     if (ctx.purposeKind === "share") { const v = sentences.find((x) => vagueFeel(x, ctx.names)); if (v) return { ok: false, code: "vagfeel", hit: v.slice(0, 24) }; } // 공유 글의 느낌 문장도 구체 대상(분야·기간·종목)과 함께

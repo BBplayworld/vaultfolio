@@ -175,7 +175,7 @@ describe("few-shot 예시는 검증기를 통과한다(말투 기준 고정)", (
     for (const f of VOICE_FEWSHOT) {
       const persona = f.label.startsWith("다온") ? "daon" : f.label.startsWith("하람") ? "haram" : f.label.startsWith("가온") ? "gaon" : "doam";
       const c = { ...ctx(persona as never), names: ["삼성전자", "코스피200 추종 ETF"], ratio: [] as string[], nums: ["35", "70", "30", "60", "25", "20"], periods: ["4년"], qKeys: ["지수", "분야", "환율", "처음", "오래", "구성", "업황", "해외", "개별", "항목", "비중", "ETF", "종목", "국내", "점검", "손실", "앱", "기준", "배당", "ETF"], topOk: ["ETF/펀드", "삼성전자"], entities: ["ETF/펀드"] };
-      expect(checkVoice({ text: f.text }, { ...c, purposeKind: f.kind }), f.label).toMatchObject({ ok: true });
+      expect(checkVoice({ text: f.text }, { ...c, purposeKind: f.kind, needPct: true }), f.label).toMatchObject({ ok: true });
     }
   });
 });
@@ -307,11 +307,31 @@ describe("말투 보정(내→제·이중 연결·고민 대상 일치·막연�
     expect(checkVoice({ text: "알파벳 비중이 30%라서 한 종목에 몰린 느낌이라 고민이에요." }, { ...c, purposeKind: "concern" })).toMatchObject({ ok: false, code: "conn" });
   });
   it("고민 대상(알파벳)과 다른 대상으로 묻으면 pend", () => {
-    expect(checkVoice({ text: "알파벳 비중 때문에 고민이에요. 해외 비중은 어디까지 두세요?" }, { ...c, purposeKind: "concern" })).toMatchObject({ ok: false, code: "pend" });
-    expect(checkVoice({ text: "알파벳 비중 때문에 고민이에요. 한 종목은 어디까지 두세요?" }, { ...c, purposeKind: "concern" })).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "알파벳이 30%라서 고민이에요. 해외 비중은 어디까지 두세요?" }, { ...c, purposeKind: "concern" })).toMatchObject({ ok: false, code: "pend" });
+    expect(checkVoice({ text: "알파벳이 30%라서 고민이에요. 한 종목은 어디까지 두세요?" }, { ...c, purposeKind: "concern" })).toMatchObject({ ok: true });
   });
   it("공유 글의 막연한 느낌 문장은 vagfeel", () => {
     expect(checkVoice({ text: "제 분야 비중 공유해요. 오래 기다리는 시간이 신경 쓰이네요." }, { ...c, purposeKind: "share" })).toMatchObject({ ok: false, code: "vagfeel" });
     expect(checkVoice({ text: "제 포트폴리오 공유해요. 알파벳 비중이 30%라 신경 쓰이네요." }, { ...c, purposeKind: "share" })).toMatchObject({ ok: true });
+  });
+});
+
+describe("지시어·반복·% 필수·표지 확장", () => {
+  const c = { ...ctx("haram"), names: ["알파벳"], nums: ["30", "70"], qKeys: ["분야", "AI·소프트웨어 쪽", "AI·소프트웨어"], ratio: [] as string[] };
+  it("물음의 짧은 지시어('이 비중')를 같은 대상으로 인정(qvague·pend)", () => {
+    expect(checkVoice({ text: "AI·소프트웨어 쪽이 70%라서 고민이에요. 이 비중은 다들 어떻게 보세요?" }, { ...c, purposeKind: "concern" })).toMatchObject({ ok: true });
+  });
+  it("같은 구절 6자 이상 반복은 rep(이름 재언급은 허용)", () => {
+    expect(checkVoice({ text: "자율주행 및 모빌리티 분야가 고민이에요. 자율주행 및 모빌리티 분야가 70%예요." }, { ...c, purposeKind: "concern" })).toMatchObject({ ok: false, code: "rep" });
+    expect(checkVoice({ text: "알파벳이 30%라서 고민이에요. 알파벳은 한 종목 비중이 어디까지 맞는지 모르겠어요" }, { ...c, purposeKind: "concern" })).toMatchObject({ ok: true });
+  });
+  it("고민 글은 % 필수", () => {
+    expect(checkVoice({ text: "분야 비중 때문에 고민이에요. 한 쪽으로 모인 것 같아서 신경 쓰이네요." }, { ...c, purposeKind: "concern", needPct: true })).toMatchObject({ ok: false, code: "nopct" });
+  });
+  it("표지 확장: 신경 쓰여요·올려 봐요·정리해 봤어요·물어볼게요", () => {
+    expect(checkVoice({ text: "분야 비중이 신경 쓰여요. 알파벳이 30%예요. 한 종목은 어디까지 두세요?" }, { ...c, purposeKind: "concern" })).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "분야 구성 올려 봐요. 알파벳이 30%예요." }, { ...c, purposeKind: "share" })).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "분야 비중을 정리해 봤어요. 알파벳이 30%예요." }, { ...c, purposeKind: "review" })).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "분야 비중 물어볼게요. 알파벳이 30%인데 한 종목은 어디까지 두세요?" }, { ...c, purposeKind: "ask" })).toMatchObject({ ok: true });
   });
 });
