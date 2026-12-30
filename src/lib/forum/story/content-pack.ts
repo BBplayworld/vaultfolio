@@ -91,7 +91,7 @@ export const PERSONA_REASON: Record<PersonaId, { cond: string; plain: string }> 
   doam: { cond: "처음엔 많이들 사는 분야라서 고름·그 이유가 아직 맞는지 점검 중", plain: "처음엔 많이들 사는 분야라서 고름·그 이유가 아직 맞는지 점검 중" },
 };
 /** '내 이유' 문장이 본문에 들어갔는지 — 고른 소재의 말(계좌·전략·대가 이름)이 있으면 그 말 + 이유 표현, 없으면 이유 표현만 */
-export const REASON_MARK = /이유|려고|위해|해서|돼서|되어서|라서|이라서|니까|으니까|때문|덕분|싶어서|어서|아서|여서|기에|거든요|라고\s*했|강조했|말했|참고해|참고하|따라|삼아|본떠|닮아|배워/;
+export const REASON_MARK = /이유|려고|위해|해서|돼서|되어서|라서|이라서|니까|으니까|때문|덕분|싶어서|어서|아서|여서|기에|거든요|처럼|말대로|원칙대로|라고\s*했|강조했|말했|참고해|참고하|따라|삼아|본떠|닮아|배워/;
 export function reasonTokens(c: ContentPick | undefined): string[] {
   if (!c) return [];
   return [c.account ? ACCOUNTS[c.account].token : "", c.strategy ? STRATEGIES[c.strategy].token ?? "" : "", c.mentor ? MENTORS[c.mentor].token : ""].filter(Boolean);

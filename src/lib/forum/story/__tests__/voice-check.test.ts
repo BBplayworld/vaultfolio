@@ -466,3 +466,10 @@ describe("5.280 계좌 이야기 자격 검사·관찰형 어미·물음 혼합"
     expect(r.ok ? "" : r.code).toBe("gram");
   });
 });
+
+describe("5.280 대가 인용 이유 표지", () => {
+  it("'린치처럼 ~'은 이유로 인정한다(why0 아님)", () => {
+    const r = checkVoice({ text: "제 구성 공유해요. 린치처럼 아는 회사 위주로 담았어요. 삼성전자는 35%예요." }, { ...ctx("haram"), purposeKind: "share", nums: ["35"], reason: { tokens: ["린치"] }, allow: { account: [], strategy: [], mentor: ["린치"] } });
+    expect(r.ok ? "" : r.code).not.toBe("why0");
+  });
+});
