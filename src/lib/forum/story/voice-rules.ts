@@ -80,6 +80,7 @@ export function endingCheck(kind: PurposeKind, sentences: string[], text: string
     const toks = targetTokens(sentences[0], names);
     if (toks.length && !toks.some((t) => last.includes(t)) && !DEICTIC.test(last)) return "pend";
   }
+  if ((kind === "concern" || kind === "ask") && needPct && asks && (names.some((n) => n && last.includes(n)) || /비중|비율/.test(last)) && !/\d+\s?%/.test(text)) return "pend"; // 비중을 묻는 글은 그 %를 본문에 한 번 밝힌다
   if (kind === "ask") return asks ? null : "pend";
   if (kind === "concern") return asks || /고민|걱정|신경|걸려|걸리|부담|불안|헷갈|망설|모르겠|어려|무거|같아요|싶어요/.test(last) ? null : "pend";
   if (kind === "review" && needPct && !/\d+\s?%/.test(last)) return "pend"; // 점검 글 끝은 '무엇이 몇 %로 어떻다' 구체 결과

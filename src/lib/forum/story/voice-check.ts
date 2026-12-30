@@ -41,6 +41,8 @@ export interface VoiceCtx {
   /** 모든 정기 글은 '내 이유' 문장 1개가 있어야 한다 — tokens: 고른 소재의 말(계좌·전략·대가 이름)이 있으면 본문에 나와야 한다 */
   reason?: { tokens: string[] };
   allow?: { account: string[]; strategy: string[]; mentor: string[] };
+  /** 모델에 준 소재 문장(뜻으로 전달) — 본문이 연속 10자 이상 그대로 베끼면 copy 폐기 */
+  material?: string[];
 }
 export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
 
@@ -216,6 +218,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   { const lastS = sentences[sentences.length - 1] ?? ""; if (EMPTY_END.test(lastS)) return { ok: false, code: "vague", hit: lastS.slice(-14) }; } // '명확해졌어요'·'한눈에 들어와요' 같은 내용 없는 소감 종결
   { const rp = hasRep(maskNames(text, ctx)); if (rp) return { ok: false, code: "rep", hit: rp }; } // 같은 구절(6자 이상) 반복 — 라벨을 통째로 되풀이하지 않기
   if (ctx.purposeKind === "concern" && ctx.needPct && !/\d+\s?%/.test(text)) return { ok: false, code: "nopct", hit: sentences[0].slice(0, 20) }; // 고민 글은 카드 %를 1번 이상 말한다
+  if (ctx.material?.length) { const tx = stripText(text); for (const m of ctx.material) { const ms = stripText(m); for (let i = 0; i + 10 <= ms.length; i++) { const w = ms.slice(i, i + 10); if (tx.includes(w)) return { ok: false, code: "copy", hit: "소재" }; } } }
   if (ctx.reason && !(REASON_MARK.test(text) && (ctx.reason.tokens.length === 0 || ctx.reason.tokens.some((t) => text.includes(t))))) return { ok: false, code: "why0", hit: ctx.reason.tokens[0] ?? "이유" }; // 글마다 '내 이유' 문장 1개 필수
   if (ctx.purposeKind) { // 글 목적: 첫 문장이 목적을 직접 말하고 마무리가 목적과 맞아야 한다
     if (!firstSentenceOk(ctx.purposeKind, sentences[0])) return { ok: false, code: "purpose0", hit: sentences[0].slice(0, 24) };

@@ -415,3 +415,19 @@ describe("5.280 카드에 없는 자산 유형(absent)", () => {
     expect(r2.ok ? "" : r2.code).toBe("absent");
   });
 });
+
+describe("5.280 소재 직복제(copy)·물음 대상 % 누락(pend)", () => {
+  const base = { ...ctx("haram"), purposeKind: "share" as const, needPct: true, reason: { tokens: [] as string[] } };
+  it("소재 문장과 연속 10자 이상 같으면 copy", () => {
+    const material = ["달러로 들고 있는 것 자체가 분산이라고 생각해요"];
+    const r = checkVoice({ text: "제 구성 공유해요. 달러로 들고 있는 것 자체가 분산이라고 생각해서 골랐어요. 알파벳은 30%예요." }, { ...base, material, nums: ["30"] });
+    expect(r.ok ? "" : r.code).toBe("copy");
+    const r2 = checkVoice({ text: "제 구성 공유해요. 환율 걱정보다 달러 자산을 같이 두고 싶어서 골랐어요. 알파벳은 30%예요." }, { ...base, material, nums: ["30"] });
+    expect(r2.ok ? "" : r2.code).not.toBe("copy");
+  });
+  it("비중을 묻는 질문 글에 %가 없으면 pend", () => {
+    const c = { ...ctx("haram"), purposeKind: "ask" as const, needPct: true, reason: { tokens: [] as string[] } };
+    const r = checkVoice({ text: "제 구성에서 궁금한 게 있어요. 제가 아는 회사 위주로 담고 싶어서 골랐거든요. SK하이닉스 비중은 다들 어느 정도까지 두세요?" }, c);
+    expect(r.ok ? "" : r.code).toBe("pend");
+  });
+});
