@@ -239,7 +239,11 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   }
   if (META_RE.test(text) && !SK("meta")) return { ok: false, code: "meta", hit: text.match(META_RE)?.[0] };
   if (ctx.material?.length) { const tx = stripText(text); for (const m of ctx.material) { const ms = stripText(m); for (let i = 0; i + 10 <= ms.length; i++) { const w = ms.slice(i, i + 10); if (tx.includes(w) && !SK("copy")) return { ok: false, code: "copy", hit: "소재" }; } } }
-  if (ctx.reason && !(REASON_MARK.test(text) && (ctx.reason.tokens.length === 0 || ctx.reason.tokens.some((t) => text.includes(t))))) return { ok: false, code: "why0", hit: `${ctx.reason.tokens[0] ?? "이유"}/${REASON_MARK.test(text) ? "토큰" : "표지"}` }; // 글마다 '내 이유' 문장 1개 필수
+  if (ctx.reason) { // 글마다 '내 이유' 문장 1개 필수 — 소재 이름(토큰)이 빠지면 하드 폐기, 이유 표지만 빠지면 검토자가 고치게 힌트(why0m)로 넘기되 고쳐지지 않으면 글을 쓰지 않는다
+    const tokOk = ctx.reason.tokens.length === 0 || ctx.reason.tokens.some((t) => text.includes(t)), markOk = REASON_MARK.test(text);
+    if (!tokOk) return { ok: false, code: "why0", hit: `${ctx.reason.tokens[0] ?? "이유"}/토큰` };
+    if (!markOk && !SK("why0m")) return { ok: false, code: "why0", hit: `${ctx.reason.tokens[0] ?? "이유"}/표지` };
+  }
   if (ctx.purposeKind) { // 글 목적: 첫 문장이 목적을 직접 말하고 마무리가 목적과 맞아야 한다
     if (!firstSentenceOk(ctx.purposeKind, sentences[0])) return { ok: false, code: "purpose0", hit: sentences[0].slice(0, 24) };
     if (ctx.purposeKind === "share") { const v = sentences.find((x) => vagueFeel(x, ctx.names)); if (v && !SK("vagfeel")) return { ok: false, code: "vagfeel", hit: v.slice(0, 24) }; } // 공유 글의 느낌 문장도 구체 대상(분야·기간·종목)과 함께

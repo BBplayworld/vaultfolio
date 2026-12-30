@@ -277,7 +277,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
         const sen = r.code === "acct" && acctNames[0] && ctx.acct ? `${acctNames[0]}은 ${ctx.acct.token}에 넣었어요` : sen0; // 계좌 폐기는 넣은 대상 이름이 든 문장 틀로 안내
         if (!hints.some((h) => h.startsWith(`${r.code}|`))) hints.push(`${r.code}|${sen}`);
       }
-      if (passed.length) return await reviewPick(deps, passed, { ...ctx }, items.map((i) => `${i.name} ${i.pct}%`), `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, budget, deadlineAt);
+      if (passed.length) { const rv = await reviewPick(deps, passed, { ...ctx }, items.map((i) => `${i.name} ${i.pct}%`), `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, budget, deadlineAt); if (rv) return rv; hints.push("why0|내 이유 한 문장(~하려고/~해서)을 넣기"); }
       hint = hints.length ? hints.join("\n") : undefined;
     } catch { note(budget, "voice", "error"); hint = undefined; }
   }
@@ -285,27 +285,29 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
 }
 
 /** 검토자 1회: 통과 후보 중 하나를 고르고(폐기 권한 0) 최소 수정안은 코드 검증기를 다시 통과할 때만 쓴다. 호출·응답 실패는 원안(소프트 걸림이 가장 적은 후보) */
-async function reviewPick(deps: AiDeps, passed: { text: string; question: string; soft: string[] }[], ctx: Parameters<typeof checkVoice>[1], card: string[], purpose: string, budget: Budget, deadlineAt?: number): Promise<{ text: string; question: string }> {
+async function reviewPick(deps: AiDeps, passed: { text: string; question: string; soft: string[] }[], ctx: Parameters<typeof checkVoice>[1], card: string[], purpose: string, budget: Budget, deadlineAt?: number): Promise<{ text: string; question: string } | null> {
   const base = [...passed].sort((a, b) => a.soft.length - b.soft.length)[0]; // 원안: 소프트 걸림이 가장 적은 후보
+  const keep = (c: { text: string; question: string; soft: string[] }): { text: string; question: string } | null => (c.soft.includes("why0m") ? null : { text: c.text, question: c.question }); // 이유 문장이 없는 채로는 쓰지 않는다(대표 지시)
   const st = (budget.review ??= { called: 0, picked: 0, adopted: 0, rejected: 0, failed: 0 });
-  if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10 || (deadlineAt && deadlineAt - deps.now() < REVIEW_MIN_MS)) return { text: base.text, question: base.question };
+  if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10 || (deadlineAt && deadlineAt - deps.now() < REVIEW_MIN_MS)) return keep(base);
   try {
-    if (!(await deps.reserve())) return { text: base.text, question: base.question };
+    if (!(await deps.reserve())) return keep(base);
     budget.calls += 1; st.called += 1;
     const out = await deps.draft("review", { 목적: purpose, 구성: card, 후보: passed.map((c, i) => ({ 번호: i, 본문: c.text, 문체참고: c.soft })) }, sigOf(deps, deadlineAt));
     const o = out as { pick?: unknown; fixed?: unknown } | null;
     const idx = typeof o?.pick === "number" && Number.isInteger(o.pick) && o.pick >= 0 && o.pick < passed.length ? o.pick : -1;
-    if (idx < 0) { st.failed += 1; return { text: base.text, question: base.question }; }
+    if (idx < 0) { st.failed += 1; return keep(base); }
     st.picked += 1;
     const chosen = passed[idx];
     const fixed = typeof o?.fixed === "string" ? o.fixed.trim() : "";
-    if (!fixed || fixed === chosen.text) return { text: chosen.text, question: chosen.question };
+    if (!fixed || fixed === chosen.text) return keep(chosen);
     const softOut: string[] = [];
     const r = checkVoice({ text: fixed }, { ...ctx, softOut });
     if (r.ok && new Set(softOut).size <= chosen.soft.length) { st.adopted += 1; return { text: r.text, question: r.question }; } // 하드 통과 + 소프트 걸림이 늘지 않을 때만
     st.rejected += 1;
-    return { text: chosen.text, question: chosen.question };
-  } catch { st.failed += 1; return { text: base.text, question: base.question }; }
+    bump(budget.detail, `fixrej.${r.ok ? "soft+" : r.code}`); // 수정안 거절 사유(본문 0)
+    return keep(chosen);
+  } catch { st.failed += 1; return keep(base); }
 }
 
 export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget: Budget = { calls: 0 }, opts: { ignoreBusinessDay?: boolean } = {}): Promise<number> {

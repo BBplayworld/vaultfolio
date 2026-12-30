@@ -114,3 +114,21 @@ describe("qa 최종 보정 — 지수 상품 정의·답글 범위·오탐", () 
     expect(so).toEqual(expect.arrayContaining(["speech", "meta"]));
   });
 });
+
+describe("이유 표지 누락(why0m)은 검토자가 고치게 넘기고 고쳐지지 않으면 쓰지 않는다", () => {
+  const ctx = { persona: "haram" as const, names: ["삼성전자"], nums: ["35"], periods: [] as string[], purposeKind: "share" as const, reason: { tokens: ["ISA"] }, allow: { account: ["ISA"], strategy: [] as string[], mentor: [] as string[] } };
+  it("토큰은 있고 이유 표지만 없으면 softOut에 why0m, 토큰이 없으면 하드 폐기", () => {
+    const so: string[] = [];
+    const r = checkVoice({ text: "제 구성 공유해요. ETF는 ISA에 넣었어요. 삼성전자는 35%예요." }, { ...ctx, softOut: so });
+    expect(r.ok).toBe(true);
+    expect(so).toContain("why0m");
+    expect(checkVoice({ text: "제 구성 공유해요. 오래 두려고 골랐어요. 삼성전자는 35%예요." }, { ...ctx, softOut: [] }).ok).toBe(false);
+  });
+  it("고쳐지지 않으면(검토자가 같은 글 선택) 그 글은 나오지 않는다", async () => {
+    const st = memStorage();
+    const draft: Drafter = async (k, i) => (k === "review" ? { pick: 0, fixed: "" } : k === "voice" ? { candidates: [{ text: okVoice(i).text.replace(/려고|해서|싶어서|라서|이라서/g, "하며") }] } : { text: "연준이 대형 은행의 자본 요건을 유지한다고 밝혔어요" });
+    const budget: Budget = { calls: 0, reasons: {}, detail: {} };
+    const n = await runInvestorPosts(base(st, draft), T0 + 60_000, budget);
+    expect(n).toBeLessThanOrEqual(3);
+  });
+});
