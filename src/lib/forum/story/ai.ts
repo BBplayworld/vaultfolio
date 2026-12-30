@@ -11,6 +11,7 @@ import { normalizeText, stockNameHit, validateDraft, validateHumanText } from ".
 import { AI_OVERLAP_CHARS, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
 import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, buildVoiceInput, personaForKind, VOICE_TYPE_RULE, type AiKind, type TargetKind } from "./ai-prompt";
 import { SECTOR_KEYS } from "./attach";
+import { purposeKindOf, PURPOSE_RULE } from "./voice-rules";
 import { VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, pointsOf, newsLink, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice } from "./voice-check";
 import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
@@ -208,9 +209,10 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const pt = pointsOf(comp);
   const link = type === "news" && trend ? newsLink(comp, trendNoun(trend.text) ?? "") : null;
   if (link) { pt.points = [`소식과 연결된 항목: ${link.label} — ${link.pct}%`, ...pt.points].slice(0, 5); pt.nums = [...new Set([...pt.nums, String(link.pct)])]; }
+  const pk = purposeKindOf(type, () => (comp.top.length % 2 ? 0.2 : 0.8)); // 고민/질문은 구성에서 정해 같은 구성이면 같은 목적
   const names = items.map((i) => i.name).sort((x, y) => x.localeCompare(y, "ko")); // 순서로 크기가 새지 않게 가나다순
-  const input = buildVoiceInput(persona, VOICE_TYPE_RULE[type], TOPIC_HINT[comp.topic], names, pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined);
-  const ctx = { persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
+  const input = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined);
+  const ctx = { persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, purposeKind: pk, ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
   let hint: string | undefined;
   for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
     if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null;

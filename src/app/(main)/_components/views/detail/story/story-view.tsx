@@ -111,12 +111,12 @@ function StoryScreen() {
       {!rulesSeen && (
         <section data-testid="story-rules" className="flex flex-col gap-2 rounded-[20px] bg-card p-4 shadow-sm">
           <h2 className="text-base font-bold">이야기 규칙</h2>
-          <ul className="list-disc pl-5 text-sm leading-relaxed">
+          <ul className="list-disc break-keep pl-5 text-sm leading-relaxed [overflow-wrap:anywhere]">
             <li>익명 닉네임으로 올린 공개 글만 저장돼요.</li>
             <li>내 자산 원본(금액·수량·계좌)은 서버에 저장되지 않아요.</li>
             <li>사고파는 권유·앞날 예측은 올릴 수 없어요.</li>
           </ul>
-          <p className="text-xs text-muted-foreground">불법 금융 피해는 1332(금융감독원)로 문의할 수 있어요.</p>
+          <p className="break-keep text-xs text-muted-foreground [overflow-wrap:anywhere]">불법 금융 피해는 1332(금융감독원)로 문의할 수 있어요.</p>
           <Button type="button" variant="brand" size="sm" data-testid="story-rules-ok" className="h-10 self-start px-4 font-bold" onClick={dismissRules}>알겠어요</Button>
         </section>
       )}
@@ -173,8 +173,12 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
   const l1 = body ? checkStoryText(body, false) : null;
   useEffect(() => { window.scrollTo({ top: 0 }); }, [post.id]);
 
-  const [nickname, setNickname] = useNickname();
-  const nickCheck = checkNick(nickname);
+  const [savedNick, saveNick] = useNickname();
+  const [nickDraft, setNickDraft] = useState(""); // 입력 중 닉네임은 로컬 초안 — 올리기에 성공해야 자산 닉네임으로 저장(키 입력마다 저장 금지)
+  const savedCheck = checkNick(savedNick);
+  const showNickInput = !savedCheck.ok; // 저장된 닉네임이 없을 때만(초안이 유효해져도 칸은 유지)
+  const nickname = nickDraft;
+  const nickCheck = savedCheck.ok ? savedCheck : checkNick(nickDraft);
   // 낙관적 댓글 — 올리는 즉시 목록에 보이고(입력은 바로 비움), 서버가 거절하면 목록에서 빼고 쓰던 내용을 되돌린다
   const [pending, setPending] = useState<{ id: string; body: string; nick: string; at: number; ok: boolean }[]>([]);
   const [myH, setMyH] = useState("");
@@ -197,6 +201,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
         return;
       }
       setPending((p) => p.map((x) => (x.id === tmp.id ? { ...x, ok: true } : x)));
+      if (!savedCheck.ok) saveNick(tmp.nick); // 올리기에 성공했을 때만 자산 닉네임으로 저장
       onChanged();
       window.setTimeout(() => setPending((p) => p.filter((x) => x.id !== tmp.id)), 90_000);
     });
@@ -228,16 +233,16 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
         <section data-testid="story-ai-summary" className="flex flex-col gap-2 rounded-[20px] bg-card p-4" style={{ boxShadow: `0 10px 28px ${STORY_GOLD}40` }}>
           <div className="flex items-center gap-2"><AiLabel persona={post.summary.ai.p} /><span className={`text-sm font-bold ${GOLD_TEXT}`}>AI 종합 · 댓글 {humans.length}개 기준</span></div>
           <AiBlock ai={post.summary.ai} kind="summary" />
-          <p className="text-xs text-muted-foreground">{AI_NOTE}</p>
+          <p className="break-keep text-xs text-muted-foreground [overflow-wrap:anywhere]">{AI_NOTE}</p>
         </section>
       )}
       <section data-testid="story-comments" className="flex flex-col">
         <h2 className="sticky top-[max(var(--trial-bar-h,0px),env(safe-area-inset-top,0px))] z-10 -mx-3 bg-background px-3 py-1 text-sm font-bold">댓글 {post.comments.length + pending.length}</h2>
         <div className="my-2 flex flex-col gap-1 rounded-2xl bg-card p-2 shadow-sm">
-          {!nickCheck.ok && (
+          {showNickInput && (
             <div data-testid="story-comment-nick" className="flex flex-col gap-1 px-1">
-              <input data-testid="story-comment-nick-input" value={nickname} maxLength={NICK_MAX} onChange={(e) => setNickname(sanitizeNickname(e.target.value))} placeholder="댓글에 쓸 닉네임(2~8자)" className="min-h-10 rounded-xl bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
-              <span role="status" className="text-xs font-bold">{nickname ? NICK_LINE[nickCheck.code] : "닉네임을 정해 주세요 · 내 자산 닉네임으로 저장돼요"}</span>
+              <input data-testid="story-comment-nick-input" value={nickname} maxLength={NICK_MAX} onChange={(e) => setNickDraft(sanitizeNickname(e.target.value))} placeholder="댓글에 쓸 닉네임(2~8자)" className="min-h-10 rounded-xl bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
+              <span role="status" className="text-xs font-bold">{nickname && !nickCheck.ok ? NICK_LINE[nickCheck.code] : nickname ? "사용할 수 있는 닉네임이에요 · 올리면 내 자산 닉네임으로 저장돼요" : "닉네임을 정해 주세요 · 내 자산 닉네임으로 저장돼요"}</span>
             </div>
           )}
           <div className="flex items-end gap-2">
@@ -245,7 +250,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
             <Button type="button" variant="brand" data-testid="story-comment-send" className={`h-11 px-4 ${BRAND_PILL}`} disabled={!body || paused || !nickCheck.ok} onClick={send}>올리기</Button>
           </div>
           {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}
-          <p className="px-1 text-xs text-muted-foreground tabular-nums"><span data-testid="story-comment-count">{count} / {COMMENT_MAX}</span> · {nickCheck.ok ? `${nickCheck.nick} 닉네임으로 공개돼요 · 사고파는 권유·앞날 예측은 쓸 수 없어요` : "사고파는 권유·앞날 예측은 쓸 수 없어요"}</p>
+          <p className="break-keep px-1 text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]"><span data-testid="story-comment-count">{count} / {COMMENT_MAX}</span> · {nickCheck.ok ? `${nickCheck.nick} 닉네임으로 공개돼요 · 사고파는 권유·앞날 예측은 쓸 수 없어요` : "사고파는 권유·앞날 예측은 쓸 수 없어요"}</p>
         </div>
         <ul className="flex flex-col divide-y divide-foreground/10">
           {[...aiFirst, ...humans].map((c) => <CommentRow key={c.id} c={c} isAuthor={!c.ai && c.h === post.h} mine={mine.has(c.h)} />)}

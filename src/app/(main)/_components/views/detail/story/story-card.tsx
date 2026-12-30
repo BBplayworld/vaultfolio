@@ -192,7 +192,7 @@ export function AiFootnote({ persona, kind }: { persona: AiBody["p"]; kind: "voi
   const loss = VIRTUAL_PORTFOLIOS[persona]?.status === "loss";
   const head = kind === "comment" ? "AI 정리 · 추천 아님" : "AI 가상 구성 · 실제 보유·추천 아님";
   return (
-    <details data-testid="story-ai-footnote" className="group mt-0 min-w-0 text-xs text-muted-foreground">
+    <details data-testid="story-ai-footnote" className="group mt-0 min-w-0 break-keep text-xs text-muted-foreground [overflow-wrap:anywhere]">
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
         <span>{head}</span>
         <span className="font-bold underline underline-offset-2 group-open:hidden">자세히</span>

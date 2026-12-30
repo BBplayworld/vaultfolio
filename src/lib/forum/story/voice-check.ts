@@ -8,6 +8,7 @@ import {
 } from "../validate";
 import type { PersonaId } from "../types";
 import { predictMatch } from "./predict-rules";
+import { endingCheck, firstSentenceOk, obsHit, type PurposeKind } from "./voice-rules";
 
 export interface VoiceCtx {
   persona: PersonaId;
@@ -31,6 +32,8 @@ export interface VoiceCtx {
   concrete?: string[];
   /** news 유형: 소식과 연결된 구성 항목의 % — 본문이 이 %를 말해야 통과 */
   mustPct?: number;
+  /** 글 목적(고민·공유·점검·질문) — 있으면 첫 문장 표지·마무리를 검사한다 */
+  purposeKind?: PurposeKind;
 }
 export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
 
@@ -117,6 +120,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (sentences.some((x) => [...x].length > 60)) return { ok: false, code: "long", hit: sentences.find((x) => [...x].length > 60)?.slice(0, 30) }; // 한 문장 60자 이하(문어체 장문 폐기)
   if (SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
   if (/결을|결이|결로|결은|결만|결과\s?참고/.test(text)) return { ok: false, code: "leak", hit: text.match(/결[을이로은만]/)?.[0] }; // 프롬프트 지시어('결')가 본문에 샌 것
+  for (const sen of sentences) { const o = obsHit(sen, ctx.names); if (o) return { ok: false, code: "obs", hit: sen.slice(0, 24) }; } // 내 자산을 남 얘기하듯 말함('~더라고요'·'30%나' 등)
   if (/(?:는|은|인|던)데요$/.test(sentences[sentences.length - 1]) && !/[?？]\s*$/.test(text)) return { ok: false, code: "dangle", hit: sentences[sentences.length - 1].slice(-14) }; // '~봤는데요.'로 끝나며 뒤에 내용이 없음
   if (/다들(?:은|이|을|의)(?![가-힣])|다들\s?분들/.test(text + " " + question)) return { ok: false, code: "gram", hit: (text + " " + question).match(/다들[은이을의]/)?.[0] ?? "다들" }; // '다들은' 같은 비문 — '다들'·'다른 분들은'
   if (BLACKLIST.test(text) || BLACKLIST.test(question)) return { ok: false, code: "speech", hit: (text + " " + question).match(BLACKLIST)?.[0] };
@@ -193,7 +197,12 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
   }
   if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 2).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
-  if (ctx.concrete) { // 점검 글: 마지막이 '~%예요/네요' 같은 사실 단정으로만 끝나면 폐기(느낌 어휘·물음이 있으면 통과)
+  if (ctx.purposeKind) { // 글 목적: 첫 문장이 목적을 직접 말하고 마무리가 목적과 맞아야 한다
+    if (!firstSentenceOk(ctx.purposeKind, sentences[0])) return { ok: false, code: "purpose0", hit: sentences[0].slice(0, 24) };
+    const e = endingCheck(ctx.purposeKind, sentences, text);
+    if (e) return { ok: false, code: e, hit: sentences[sentences.length - 1].slice(-14) };
+  }
+  if (ctx.concrete && ctx.purposeKind !== "review") { // 점검 글: 마지막이 '~%예요/네요' 같은 사실 단정으로만 끝나면 폐기(느낌 어휘·물음이 있으면 통과)
     const last = sentences[sentences.length - 1];
     if (!/[?？]\s*$/.test(text) && !FEEL.test(last) && /\d+\s?%[^.]{0,10}(?:예요|이에요|네요|이네요|입니다)$/.test(last)) return { ok: false, code: "nofeel", hit: last.slice(-14) };
   }

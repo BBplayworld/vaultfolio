@@ -162,6 +162,8 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
     clearAssetRefreshStatus();
     // 기능 팁 해제 기록은 clearAssetData가 보존하므로(#147 A3) 전체 삭제에서만 함께 지운다
     try { localStorage.removeItem(STORAGE_KEYS.featureUsage); } catch { /* 무시 */ }
+    // 이야기 진입 표식(5.280)은 접두 삭제·가져오기·동기화에 걸리지 않는 UI 표식(값 "1") — 전체 삭제에서만 지워 처음 상태로 돌린다
+    try { localStorage.removeItem(STORAGE_KEYS.storyPromoSeen); localStorage.removeItem(STORAGE_KEYS.storyVisited); } catch { /* 무시 */ }
     if (success) {
       refreshData();
       toast.success("모든 자산 데이터가 삭제되었습니다.");

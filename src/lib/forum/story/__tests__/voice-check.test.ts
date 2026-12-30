@@ -139,7 +139,7 @@ describe("사실 지점(코드 계산)·비율어·1위 검사", () => {
     const g = { ...ctx("gaon"), names: ["테슬라", "알파벳", "NAVER"], ratio: ["넷 중 하나쯤"], qKeys: ["업황", "알파벳"], topOk: ["알파벳"], entities: ["테슬라", "알파벳", "NAVER"] };
     const A: [typeof c, string, string][] = [
       [c, "지수 상품이 셋 중 하나쯤이라 삼성전자, 카카오 같은 개별 종목이랑 같이 놓고 보는 게 맞나 싶어요.", "다들 지수 상품이랑 개별 종목은 따로 보세요?"],
-      [c, "코스피 상품과 미국 지수 상품이 같이 있는데요. 해외랑 국내를 나눠서 보는 게 편하더라고요.", "다들 해외랑 국내는 따로 보세요?"],
+      [c, "코스피 상품과 미국 지수 상품이 같이 있는데요. 해외랑 국내를 나눠서 보는 게 편해요.", "다들 해외랑 국내는 따로 보세요?"],
       [g, "알파벳이 넷 중 하나쯤인데요. 테슬라와 NAVER는 업황이 달라서 같이 묶어도 되는지 궁금하네요.", "다들 업황이 다른 회사는 한 묶음으로 보세요?"],
     ];
     for (const [cc, t, q] of A) expect(checkVoice({ text: t, question: q }, cc)).toMatchObject({ ok: true });
@@ -175,7 +175,7 @@ describe("few-shot 예시는 검증기를 통과한다(말투 기준 고정)", (
     for (const f of VOICE_FEWSHOT) {
       const persona = f.label.startsWith("다온") ? "daon" : f.label.startsWith("하람") ? "haram" : f.label.startsWith("가온") ? "gaon" : "doam";
       const c = { ...ctx(persona as never), names: ["삼성전자", "코스피200 추종 ETF"], ratio: [] as string[], nums: ["35", "70", "30", "60", "25", "20"], periods: ["4년"], qKeys: ["지수", "분야", "환율", "처음", "오래", "구성", "업황", "해외", "개별", "항목", "비중", "ETF", "종목", "국내", "점검", "손실", "앱", "기준", "배당", "ETF"], topOk: ["ETF/펀드", "삼성전자"], entities: ["ETF/펀드"] };
-      expect(checkVoice({ text: f.text }, c), f.label).toMatchObject({ ok: true });
+      expect(checkVoice({ text: f.text }, { ...c, purposeKind: f.kind }), f.label).toMatchObject({ ok: true });
     }
   });
 });
@@ -270,5 +270,29 @@ describe("nofeel 완화·막연한 '항목' 폐기", () => {
   it("'어떤 항목을 먼저 살필지' 같은 막연한 항목 표현 폐기", () => {
     expect(checkVoice({ text: "분야 구성을 훑어봤어요. 어떤 항목을 먼저 살필지 모르겠어요." }, c)).toMatchObject({ ok: false, code: "vague" });
     expect(checkVoice({ text: "분야 구성을 훑어봤어요. 국내 비중은 어떻게 점검하세요?" }, c)).toMatchObject({ ok: true });
+  });
+});
+
+describe("1인칭 직접 서술(obs)·글 목적(purpose0/pend)", () => {
+  const c = { ...ctx("daon"), names: ["삼성전자"], nums: ["30", "35"], qKeys: ["분야", "비중", "종목"], ratio: [] as string[] };
+  it("비중 문장의 '-더라고요'·'30%나' 폐기", () => {
+    expect(checkVoice({ text: "AI가 30%나 차지하고 있더라고요. 분야 비중이 신경 쓰여요." }, c)).toMatchObject({ ok: false, code: "obs" });
+    expect(checkVoice({ text: "분야 비중이 30%나 돼요. 신경 쓰여요." }, c)).toMatchObject({ ok: false, code: "obs" });
+    expect(checkVoice({ text: "삼성전자가 한 종목에 몰려 있더라고요. 비중이 신경 쓰여요." }, c)).toMatchObject({ ok: false, code: "obs" });
+  });
+  it("느낌 문장의 '-더라고요'와 직접 서술은 통과", () => {
+    expect(checkVoice({ text: "AI 쪽이 30%예요. 분야 비중을 보니 신경 쓰여요." }, c)).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "분야 비중은 30% 담고 있어요. 앱 열 때마다 신경 쓰이더라고요." }, c)).toMatchObject({ ok: true });
+  });
+  it("목적 표지가 첫 문장에 없으면 purpose0", () => {
+    const k = { ...c, purposeKind: "concern" as const };
+    expect(checkVoice({ text: "삼성전자 비중이 30%예요. 요즘 고민이에요." }, k)).toMatchObject({ ok: false, code: "purpose0" });
+    expect(checkVoice({ text: "비중 때문에 고민이에요. 삼성전자가 30%라서 신경 쓰여요." }, k)).toMatchObject({ ok: true });
+  });
+  it("목적별 마무리: 질문은 물음 필수·점검은 결과 한 줄", () => {
+    expect(checkVoice({ text: "비율이 궁금한 게 있어요. 삼성전자 비중은 30%예요." }, { ...c, purposeKind: "ask" })).toMatchObject({ ok: false, code: "pend" });
+    expect(checkVoice({ text: "비율이 궁금한 게 있어요. 삼성전자 비중이 30%인데 다들 한 종목은 어디까지 두세요?" }, { ...c, purposeKind: "ask" })).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "구성 점검해 봤어요. 비중은 삼성전자 30%예요." }, { ...c, purposeKind: "review" })).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "제 포트폴리오 공유해요. 삼성전자 비중은 30%예요." }, { ...c, purposeKind: "share" })).toMatchObject({ ok: true });
   });
 });
