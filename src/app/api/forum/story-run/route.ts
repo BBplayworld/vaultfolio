@@ -4,7 +4,7 @@ import { runStoryManualPreview } from "@/lib/forum/story/run";
 import { guardRequest } from "@/server/api-guard";
 
 // preview 전용 AI 정기 작업 수동 실행(5.280) — `VERCEL_ENV==='preview'`가 아니면 404. 응답은 건수뿐(본문·입력 0). 이름공간 forum:pv 고정, 시간당 3·일 10회.
-// 호출: `curl -X POST https://<preview>/api/forum/story-run` (비밀값 없음). `?regen=1`이면 pv의 AI 정기 글을 지우고 오늘 글을 다시 만든다(일 3회)
+// 호출: `curl -X POST https://<preview>/api/forum/story-run` (비밀값 없음). `?regen=1`이면 pv의 AI 정기 글을 지우고 오늘 글을 다시 만든다(일 100회)
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;

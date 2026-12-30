@@ -9,3 +9,11 @@ describe("사람 글·댓글 행동 권유 — 권하는 말투만 거절(낱말
     expect(validateUserText(t).ok).toBe(false);
   });
 });
+
+describe("'사자' 낱말 오탐 보정(동물)", () => {
+  it("'동물원에서 사자'는 통과, '삼성전자 사자'·'이거 사자'는 거절", () => {
+    expect(validateUserText("동물원에서 사자").ok).toBe(true);
+    expect(validateUserText("삼성전자 사자").ok).toBe(false);
+    expect(validateUserText("이거 사자").ok).toBe(false);
+  });
+});

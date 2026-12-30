@@ -58,9 +58,9 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
     taken.push(key);
     if (used > limit) { for (const k of taken) { try { await st.incrementCounter(k, -1, ttl); } catch { /* TTL */ } } throw new StoryError("limit-day-post", 429); }
   };
-  // regen=1: pv 샌드박스의 AI 정기 글(과 그 AI 종합·댓글)을 지우고 오늘 정기 글을 다시 만든다 — 대표·팀 확인용, 별도 일 3회 한도
+  // regen=1: pv 샌드박스의 AI 정기 글(과 그 AI 종합·댓글)을 지우고 오늘 정기 글을 다시 만든다 — 대표·팀 확인용, 별도 일 100회 한도(이야기 완성 전까지 여유)
   const q = new URL(req.url).searchParams;
-  // reset=1: pv 스냅샷의 글·댓글·종합 전부(사람 글 포함)를 지우고 AI 정기 글을 다시 만든다 — preview 전용, 별도 일 3회 한도(운영 경로 0)
+  // reset=1: pv 스냅샷의 글·댓글·종합 전부(사람 글 포함)를 지우고 AI 정기 글을 다시 만든다 — preview 전용, 별도 일 100회 한도(이야기 완성 전까지 여유)(운영 경로 0)
   const reset = q.get("reset") === "1";
   const regen = reset || q.get("regen") === "1";
   await take(`rl:forum:pv:manual:h:${kst.slice(0, 13).replace(/\D/g, "")}`, MANUAL_LIMITS.hour, 7_500);

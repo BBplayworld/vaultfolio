@@ -40,7 +40,7 @@ export interface VoiceCtx {
   /** 이 글에서 말할 수 있는 계좌·전략·대가 말(없으면 범위 검사는 건너뛰고 글당 1개 상한만 본다) */
   /** 모든 정기 글은 '내 이유' 문장 1개가 있어야 한다 — tokens: 고른 소재의 말(계좌·전략·대가 이름)이 있으면 본문에 나와야 한다 */
   reason?: { tokens: string[] };
-  allow?: { account: string[]; strategy: string[]; mentor: string[] };
+  allow?: { account: string[]; strategy: string[]; mentor: string[]; free?: string[] };
   /** 소프트 규칙 수집 — 있으면 문체 규칙(conn·long·rep·cliche·speech·vagfeel·form·dangle·join·meta·copy·gram)은 폐기하지 않고 여기에 코드만 모은다(검토자 힌트) */
   softOut?: string[];
   /** 계좌 이야기 글: 그 계좌 이름이 든 문장은 넣은 대상(자격 있는 보유 이름·ETF 등)을 같이 말하고, 자격 없는 보유 이름·전체 포트폴리오를 한 계좌로 말하는 표현은 폐기 */
@@ -67,7 +67,7 @@ const STATE_RE = /실적(?!과|을|를|이나|·|\s*발표|\s*구조|\s*흐름)|
 const CLICHE = /고민(?:이|도)?\s?(?:돼|되|이에요|이야|이네)|생각하게\s?(?:돼|되)|생각이\s?들|신경\s?쓰여|마음이\s?쓰여|궁금해지/g;
 const PURPOSE_EXTRA = ["비중", "쏠", "몰려", "섞", "나눠", "나뉘", "묶", "한쪽", "모여", "지수", "개별", "해외", "국내", "환율"]; // 목적 말(첫 문장 판정을 넓힌다)
 // 대표 반려 문형(12-30) — 사람이 하지 않는 말투
-const SPEECH_BAN = /이걸\s?두고|나눠\s?보고\s?싶|쪽과[^.]{0,14}쪽\s?가운데|바라봐야|바라보아야|되새기|설정이에요|설정이라/;
+const SPEECH_BAN = /비중\s?비율|비율\s?비중|이걸\s?두고|나눠\s?보고\s?싶|쪽과[^.]{0,14}쪽\s?가운데|바라봐야|바라보아야|되새기|설정이에요|설정이라/;
 // 종목 이름 속 숫자를 한글로 풀어 쓴 것(코스피이백·이티에프 등) — 이름은 카드에 적힌 그대로 써야 한다
 const SPELLED = /이티에프|에스앤피|(?:코스피|나스닥|지수)\s?(?:일백|이백|오백|이십|오십|백)(?![가-힣]*[0-9])|(?:이십|이백|오백|일백)\s?(?:추종|이티|ETF)/;
 // 문어체·번역체 블랙리스트(business-pm 문형집 2절) — 사람이 안 쓰는 표현
@@ -172,7 +172,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
       if (QUESTION_BAN.test(qEff) && !SK("speech")) return { ok: false, code: "speech", hit: "formal" };
     } else qEff = "";
   }
-  if (qEff && !Q_FORM.test(qEff)) return { ok: false, code: "qform" };
+  if (qEff && !Q_FORM.test(qEff) && !SK("qform")) return { ok: false, code: "qform" };
 
   if (/어요\s*소식|습니다\s*소식|[했한]다는?\s*소식/.test(text) && !SK("join")) return { ok: false, code: "join", hit: text.match(/.{0,8}소식/)?.[0] }; // 동향 종결형을 '소식'에 그대로 이어 붙인 비문
   if (ctx.ratio) { // 비율어는 코드가 넘긴 표현을 그대로 쓴 경우만(변형 폐기)
@@ -196,7 +196,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     }
   }
   for (const sen of sentences) { // 종목 이름 나열(한 문장에 3개 이상) 폐기 — 구성은 카드에 있다
-    if (ctx.names.filter((n) => n && sen.includes(n)).length >= 3) return { ok: false, code: "list" };
+    if (ctx.names.filter((n) => n && sen.includes(n)).length >= 3 && !SK("list")) return { ok: false, code: "list" };
   }
   // '제 계좌는 ~' 같은 일상 말은 허용하고 '계좌번호'만 연락처 규칙으로 거절한다
   const mask = (x: string): string => { const m = maskNumbers(maskNames(x, ctx), ctx); return m.replace(/계좌(?!\s?번호)/g, "○").replace(/회사(?=라|만)/g, "회○").replace(/포트폴리오/g, "포트폴리○"); }; // "회사라서"·"회사만"이 사라(권유)·사만(수)으로 오탐되지 않게
@@ -229,13 +229,13 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
   }
   if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 3).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
-  { const pc = (text.match(/\d+\s?%/g) ?? []).map((x) => x.replace(/\s/g, "")); const dup = pc.find((x, i) => pc.indexOf(x) !== i); if (dup) return { ok: false, code: "dup", hit: dup }; } // 같은 % 숫자를 한 글에서 두 번 말하지 않는다
-  { const lastS = sentences[sentences.length - 1] ?? ""; if (EMPTY_END.test(lastS)) return { ok: false, code: "vague", hit: lastS.slice(-14) }; } // '명확해졌어요'·'한눈에 들어와요' 같은 내용 없는 소감 종결
+  { const pc = (text.match(/\d+\s?%/g) ?? []).map((x) => x.replace(/\s/g, "")); const dup = pc.find((x, i) => pc.indexOf(x) !== i); if (dup && !SK("dup")) return { ok: false, code: "dup", hit: dup }; } // 같은 % 숫자를 한 글에서 두 번 말하지 않는다
+  { const lastS = sentences[sentences.length - 1] ?? ""; if (EMPTY_END.test(lastS) && !SK("vague")) return { ok: false, code: "vague", hit: lastS.slice(-14) }; } // '명확해졌어요'·'한눈에 들어와요' 같은 내용 없는 소감 종결
   { const rp = hasRep(maskNames(text, ctx)); if (rp && !SK("rep")) return { ok: false, code: "rep", hit: rp }; } // 같은 구절(6자 이상) 반복 — 라벨을 통째로 되풀이하지 않기
   if (ctx.purposeKind === "concern" && ctx.needPct && !/\d+\s?%/.test(text)) return { ok: false, code: "nopct", hit: sentences[0].slice(0, 20) }; // 고민 글은 카드 %를 1번 이상 말한다
   if (ctx.reason && ctx.reason.tokens.length === 0) { // 구성 이유 글: 이유(담으려고)와 점검 행동이 한 문장에 섞이면 어색 — 점검은 목적 문장으로 분리
     const bad = sentences.find((x) => /(?:담|넣|고르|나누|섞|두|사|가지|들)(?:으)?려고|(?:담|넣|골라|나눠|섞|둬|사|가지|들)고\s?싶어서/.test(x) && /점검|살펴|훑|돌아봤|들여다|체크|짚어/.test(x));
-    if (bad) return { ok: false, code: "ract", hit: bad.slice(0, 24) };
+    if (bad && !SK("ract")) return { ok: false, code: "ract", hit: bad.slice(0, 24) };
   }
   if (META_RE.test(text) && !SK("meta")) return { ok: false, code: "meta", hit: text.match(META_RE)?.[0] };
   if (ctx.material?.length) { const tx = stripText(text); for (const m of ctx.material) { const ms = stripText(m); for (let i = 0; i + 10 <= ms.length; i++) { const w = ms.slice(i, i + 10); if (tx.includes(w) && !SK("copy")) return { ok: false, code: "copy", hit: "소재" }; } } }
@@ -250,8 +250,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     const last = sentences[sentences.length - 1];
     if (!/[?？]\s*$/.test(text) && !FEEL.test(last) && /\d+\s?%[^.]{0,10}(?:예요|이에요|네요|이네요|입니다)$/.test(last)) return { ok: false, code: "nofeel", hit: last.slice(-14) };
   }
-  if (/(?:어떤|무슨|뭘|무엇을)\s?항목|항목[을를으로]*\s?(?:먼저|다시|살필|볼지)|항목부터|항목\s?위주/.test(text + " " + question)) return { ok: false, code: "vague", hit: "항목" }; // 막연한 '항목' 표현 — 구체 대상(국내 비중·한 종목 비중·ETF 비율)을 말해야 한다
-  if (ctx.concrete && !ctx.concrete.some((k) => text.includes(k))) return { ok: false, code: "vague", hit: sentences[0].slice(0, 20) };
+  if (/(?:어떤|무슨|뭘|무엇을)\s?항목|항목[을를으로]*\s?(?:먼저|다시|살필|볼지)|항목부터|항목\s?위주/.test(text + " " + question) && !SK("vague")) return { ok: false, code: "vague", hit: "항목" }; // 막연한 '항목' 표현 — 구체 대상(국내 비중·한 종목 비중·ETF 비율)을 말해야 한다
+  if (ctx.concrete && !ctx.concrete.some((k) => text.includes(k)) && !SK("vague")) return { ok: false, code: "vague", hit: sentences[0].slice(0, 20) };
   if (/항목/.test(text)) return { ok: false, code: "item", hit: "항목" }; // 입력 라벨의 '항목'을 본문에 노출하지 않는다('환율 같은 항목은')
   if (/\d/.test(mt) || /\d/.test(mq)) return { ok: false, code: "num" };
   if (ctx.recent && ctx.recent.length) { // 다양성 — 최근 글과 첫 어절이 같거나 마지막 어미가 둘 이상 같으면 다시

@@ -30,7 +30,7 @@ const MARKERS: Record<PurposeKind, RegExp> = {
   ask: /궁금|물어|질문|여쭤|알려|묻고|어떻게|의견|어떠|어때/,
 };
 /** 글 쓰는 행위를 말하는 메타 도입('글을 쓰게 되었어요'·'글을 올려요'·'적어 봐요') — 바로 목적(고민이에요/공유해요)으로 시작한다 */
-export const META_RE = /글을\s?(?:쓰|적|올리|남기)|쓰게\s?(?:되|됐)|적어\s?(?:보|봐|볼게)|올려요|올립니다|올릴게|남겨요|남깁니다|게시/;
+export const META_RE = /글을\s?(?:쓰|써|씁|적|올리|남기)|쓰게\s?(?:되|됐)|적어\s?(?:보|봐|볼게)|올려요|올립니다|올릴게|남겨요|남깁니다|게시/;
 export const firstSentenceOk = (kind: PurposeKind, first: string): boolean => MARKERS[kind].test(first) || (kind === "ask" && /[?？]\s*$/.test(first));
 
 /** 사실 문장(비중·보유·구성 서술) 판별 — % 숫자·구성 말·종목 이름이 든 문장 */
@@ -105,13 +105,13 @@ export const SPEECH_COMMON: string[] = [
 
 // ── 내용 보강(계좌·전략·대가) 검사 — 권유·수치·상품 홍보·권위 단정 금지(자료집 6절) ──
 const BRAND_RE = /KODEX|TIGER|HANARO|RISE|ARIRANG|KBSTAR|SCHD|QQQ|VOO|SPY|JEPI|JEPQ|TLT|SOXX|뱅가드|블랙록|미래에셋|삼성자산|한국투자|키움|한화자산|신한자산|토스|키움증권|키움|나무증권|NH투자/i;
-const FIGURE_RE = /세율|공제|분배율|배당률|수익률|비과세|분리과세|과세표준|납입\s?한도|수수료율/;
+const FIGURE_RE = /일정한\s?분배|꾸준한\s?분배|분배금이?\s?(?:일정|꾸준)|세율|공제|분배율|배당률|수익률|비과세|분리과세|과세표준|납입\s?한도|수수료율/;
 const SAFE_RE = /안전|안정적으로|방어|손해\s?볼\s?일|확실히\s?벌/;
 const REC_RE = /추천|꼭\s|유리|이득|낫[다겠]|나아요|나은\s?선택/;
 const AUTH_CONCLUDE = /했으니|하니까|그러니|맞다|맞아요|맞겠|틀림없|검증|증명|보장/;
 const DISCLOSE_RE = /공시|13F|샀대|샀다는|샀다고|매수했|담았대|사들였/;
 const ABSENT_RE = /채권|국채|현금|리츠|원자재|골드|금\s?ETF|금\s?현물/;
-export function contentCheck(text: string, sentences: string[], allow?: { account: string[]; strategy: string[]; mentor: string[] }): { code: string; hit: string } | null {
+export function contentCheck(text: string, sentences: string[], allow?: { account: string[]; strategy: string[]; mentor: string[]; /** 이미 입력 글에 나와 있어 말해도 되는 자산 유형 낱말(답글용) */ free?: string[] }): { code: string; hit: string } | null {
   const b = text.match(BRAND_RE)?.[0]; if (b) return { code: "brand", hit: b };
   const f = text.match(FIGURE_RE)?.[0]; if (f) return { code: "figure", hit: f };
   const sf = text.match(SAFE_RE)?.[0]; if (sf) return { code: "safe", hit: sf };
@@ -121,7 +121,8 @@ export function contentCheck(text: string, sentences: string[], allow?: { accoun
   if (acc.length > 1 || str.length > 1 || men.length > 1) return { code: "multi", hit: [...acc, ...str, ...men].join(",").slice(0, 24) }; // 글 1개당 계좌1·전략1·대가1
   if (allow) {
     // 카드에 없는 자산 유형(채권·현금·리츠·원자재·금)과, 고른 전략이 아닌 '배당' 언급은 글과 카드가 어긋난다
-    const ab = text.match(ABSENT_RE)?.[0] ?? (!allow.strategy.some((t) => t.includes("배당")) ? text.match(/배당/)?.[0] : undefined);
+    const abs = text.match(ABSENT_RE)?.[0];
+    const ab = (abs && !allow.free?.some((f) => abs.includes(f) || f.includes(abs)) ? abs : undefined) ?? (!allow.strategy.some((t) => t.includes("배당")) && !allow.free?.includes("배당") ? text.match(/배당/)?.[0] : undefined);
     if (ab) return { code: "absent", hit: ab };
     const bad = [...acc.filter((t) => !allow.account.includes(t)), ...str.filter((t) => !allow.strategy.includes(t)), ...men.filter((t) => !allow.mentor.some((a) => a === t || (t === "스웬슨" && a === "예일")))];
     if (bad.length) return { code: "scope", hit: bad[0] };

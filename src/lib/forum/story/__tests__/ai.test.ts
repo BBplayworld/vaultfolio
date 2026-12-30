@@ -132,7 +132,8 @@ describe("첫 댓글·종합·가상 투자자", () => {
   it("가상 투자자 글: 영업일 1회·≤3글, 같은 날 두 번째 실행 0, 휴장일 0, 입력에 종목 0", async () => {
     const st = memStorage();
     const seen: object[] = [];
-    const d = deps(st, async (k, i) => { seen.push(i); return k === "voice" ? okVoice(i) : GOOD; });
+    let a = 20261231; const rand = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // 난수 고정(flaky 제거)
+    const d = { ...deps(st, async (k, i) => { seen.push(i); return k === "voice" ? okVoice(i) : GOOD; }), rand };
     expect(await runInvestorPosts(d, T0 + 60_000)).toBe(3);
     expect(await runInvestorPosts(d, T0 + 60_000)).toBe(0);
     const snap = await readSnapshot(st, "u");

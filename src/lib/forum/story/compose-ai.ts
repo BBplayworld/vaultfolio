@@ -80,7 +80,7 @@ export function feasibleContent(persona: PersonaId, weights: { key: string; pct5
   const kr = share(weights, (k) => STOCK_META[k]?.region === "kr"), us = share(weights, (k) => STOCK_META[k]?.region === "us");
   const single = share(weights, (k) => !STOCK_META[k]?.etf), idx = share(weights, (k) => !!STOCK_META[k]?.index);
   const strategyOk: Record<StrategyId, boolean> = { covered: kinds.has("covered"), divgrowth: kinds.has("divgrowth"), highdiv: kinds.has("highdiv"), semi: kinds.has("semi"), concentrated: single >= 50, indexdca: idx >= 50 };
-  const accOk = (x: AccountId): boolean => (x === "dca" ? idx > 0 : weights.some((w) => ACCOUNT_ELIGIBLE[x](w.key, !!STOCK_META[w.key]?.etf))); // 그 계좌에 넣을 수 있는 보유가 카드에 있을 때만
+  const accOk = (x: AccountId): boolean => (x === "dca" ? idx > 0 : (x === "pension" ? idx > 0 : true) && weights.some((w) => ACCOUNT_ELIGIBLE[x](w.key, !!STOCK_META[w.key]?.etf))); // 그 계좌에 넣을 수 있는 보유가 카드에 있을 때만
   return { account: kr > 0 && us > 0 ? m.account.filter(accOk) : [], strategy: m.strategy.filter((x) => strategyOk[x]), mentor: [...m.mentor] };
 }
 /** 구성에서 규칙으로 뽑는 주제 키 — 구성과 주제가 어긋나지 않는다 */
@@ -95,7 +95,7 @@ export function topicOf(persona: PersonaId, weights: { key: string; pct5: number
   const cands: string[] = [];
   if ([...bySector.entries()].some(([k, v]) => k !== "ETF/펀드" && v >= 40)) cands.push("concentration"); // ETF 합계는 분야가 아니라 지수/개별 주제로만
   if (share(weights, (k) => STOCK_META[k].region === "us") >= 50) cands.push("fx");
-  if (share(weights, (k) => !!STOCK_META[k].etf) >= 50) cands.push("index");
+  if (share(weights, (k) => !!STOCK_META[k].index) >= 50) cands.push("index");
   if (share(weights, (k) => !STOCK_META[k].etf) >= 50) cands.push("single");
   cands.push("aged", "why");
   if (f.account.length) cands.push("account");
@@ -224,8 +224,9 @@ export function pointsOf(c: Composition): Points {
     for (const [sc, v] of bySec) if (v.sum === maxSec) { topOk.add(sc); topOk.add(secShort(sc)); }
     const multi = [...bySec.entries()].filter(([k, v]) => v.n >= 2 && k !== "ETF/펀드").sort((a, b) => b[1].sum - a[1].sum)[0];
     if (multi) add(`${multi[0]} 분야 종목들을 합친 비중`, multi[1].sum, false, `${multi[0].replace(/^AI 및 /, "AI·").replace(/ 및 /g, "·")} 쪽`);
-    const etfSum = share(w, (k) => !!STOCK_META[k].etf);
-    if (etfSum >= 25) add("지수 상품(ETF)을 합친 비중", etfSum, false, "지수 상품 쪽");
+    const idxSum = share(w, (k) => !!STOCK_META[k].index), etfSum = share(w, (k) => !!STOCK_META[k].etf);
+    if (idxSum >= 25) add("지수 추종 ETF(S&P500·나스닥100·코스피200)를 합친 비중", idxSum, false, "지수 상품 쪽"); // '지수 상품' = 지수 추종 ETF만(커버드콜·배당·업종 ETF 제외)
+    if (etfSum >= 25 && etfSum > idxSum) add("ETF를 모두 합친 비중", etfSum, false, "ETF 합계 쪽");
     const us = share(w, (k) => STOCK_META[k].region === "us"), kr = share(w, (k) => STOCK_META[k].region === "kr");
     if (us >= 25 && us >= kr) add("해외에 투자하는 자산을 합친 비중", us, false, "해외 쪽");
     else if (kr >= 25) add("국내에 투자하는 자산을 합친 비중", kr, false, "국내 쪽");

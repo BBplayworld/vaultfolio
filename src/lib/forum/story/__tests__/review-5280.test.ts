@@ -89,3 +89,28 @@ describe("시간 예산: 종합·보충은 남은 시간이 적으면 건너뛴�
     expect(await runBackfill(d, { calls: 0 }, T0 + 1_000)).toBe(0);
   });
 });
+
+describe("qa 최종 보정 — 지수 상품 정의·답글 범위·오탐", () => {
+  it("'지수 상품'은 지수 추종 ETF만(커버드콜·배당 ETF 제외), ETF 합계는 따로", async () => {
+    const { pointsOf } = await import("../compose-ai");
+    const comp = { persona: "daon" as const, weights: [{ key: "360750", pct5: 30 }, { key: "441640", pct5: 25 }, { key: "458730", pct5: 20 }, { key: "005930", pct5: 25 }], months: 12, topic: "index", top: "441640" };
+    const pts = pointsOf(comp as never).points.join("|");
+    expect(pts).toContain("지수 추종 ETF(S&P500·나스닥100·코스피200)를 합친 비중 — 30%");
+    expect(pts).toContain("ETF를 모두 합친 비중 — 75%");
+  });
+  it("답글에는 입력 글에 없는 계좌·채권·배당 말이 들어가면 폐기, 입력에 있으면 허용", async () => {
+    const { checkReply } = await import("../ai");
+    const ok = (t: string, inputs: string[]) => checkReply({ text: t }, "first", "daon", inputs).ok;
+    expect(ok("연금저축에 넣으셨군요. 오래 두는 이유가 궁금해요", ["연금저축에 ETF를 넣었어요"])).toBe(true);
+    expect(ok("연금저축에 넣으면 좋겠어요", ["구성이 궁금해요"])).toBe(false);
+    expect(ok("채권은 어떻게 보세요", ["구성이 궁금해요"])).toBe(false);
+  });
+  it("'일정한 분배금'·'비중 비율'·'글을 써요'는 걸리고 '동물원에서 사자'는 안 걸린다", async () => {
+    const { checkVoice: cv } = await import("../voice-check");
+    const c = { persona: "gaon" as const, names: [] as string[], nums: [] as string[], periods: [] as string[], purposeKind: "share" as const };
+    expect(cv({ text: "제 구성 공유해요. 일정한 분배금이 편해서 골랐어요." }, { ...c, softOut: [] }).ok).toBe(false);
+    const so: string[] = [];
+    cv({ text: "제 구성 공유해요. 비중 비율이 궁금해서 글을 써요." }, { ...c, softOut: so });
+    expect(so).toEqual(expect.arrayContaining(["speech", "meta"]));
+  });
+});
