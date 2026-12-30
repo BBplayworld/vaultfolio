@@ -211,3 +211,12 @@ export function purposeOf(topic: string, type: VoiceType): string {
   const text = type === "worry" ? p.ask : type === "check" ? p.check : p.share;
   return `${PURPOSE_LABEL[type]} — ${text}${type === "news" ? " (최근 동향 한 줄과 이어서)" : ""}`;
 }
+
+/** 동향 문장(과거형 종결) → 명사형 — "금융통화위원회 의사록을 공개했어요" → "금융통화위원회 의사록 공개". 바꿀 수 없으면 undefined(동향 유형을 쓰지 않는다) */
+export function trendNoun(text: string): string | undefined {
+  const t = text.trim().replace(/[.!]+$/, "");
+  const m = t.match(/^(.+?)(?:을|를)\s*([가-힣]{1,6}?)(?:했어요|했습니다|했다|하였어요)$/);
+  if (!m) return undefined;
+  const noun = `${m[1].trim()} ${m[2]}`.replace(/\s+/g, " ");
+  return noun.length >= 4 && noun.length <= 60 ? noun : undefined;
+}

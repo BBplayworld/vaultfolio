@@ -690,3 +690,4 @@
 - [5.280] 보유 수량 구간(대표 확정): 공용 `qty-band.ts`(`qbOf`·`qbLabel`·`isQb`, 구간 코드 = 하한 1/10/50/100/500/1000…9000/10000). 사용자는 holdings 첨부 시 글마다 `보유 범위 함께 보이기`(기본 OFF) + 동의 체크 후에만 올리기, 기기에서 계산한 구간 코드를 항목 선택 필드 `qb`로 전송(`composeHoldings(..., showQty)`), 서버 `parseAttach`는 enum만 허용(정확한 수량·가격 키 거절). AI 가상 수량은 정수를 뽑아 구간 코드로만 저장(`vq`→`qb`). 피드는 행 보조 텍스트로만 표시. 금지어 `인증·물량·비중늘·따라 사세요` 편입. PRINCIPLES 2장 예외 문장 갱신.
 - [5.280] AI 정기 글 후보 3개(한 호출 candidates 배열, 첫 통과안 채택·실패 사유 묶음 힌트), 상투어 3회 이상 폐기(2회 통과), purpose 판정 어휘 확대, ETF 합계는 concentration 주제 불가·'지수 상품' 지점, 프롬프트에 예측어 금지 맨 앞·비율어 1회·목적별 첫 문장 틀.
 - [5.280] 정기 글 모델 기본 gemini-2.5-flash(대표 결정, 환경변수 FORUM_STORY_MODEL로 flash-lite 복귀 가능, 첫 댓글·종합·동향·L3 현행), 짚을지점 표현 'ㅇㅇ — 표현: ...' 문장형(괄호 복사 방지, 본문 괄호는 벗기고 재검증), purpose는 첫 두 문장 판정, 폐기 샘플(purpose 앞 30자·eval 걸린 낱말)을 discardDetail에 노출.
+- [5.280] 동향 유형은 명사형(`trendNoun`)으로 전달, 본문에 '~했어요 소식' 이어붙임은 `voice.join` 폐기. KB 일괄 반영(components·state-and-utils·design-system·qa-full-test-plan).

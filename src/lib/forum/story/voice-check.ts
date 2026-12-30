@@ -90,6 +90,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (!question || [...question].length > 80 || !question.endsWith("?") || (question.match(/\?/g) ?? []).length !== 1) return { ok: false, code: "schema", hit: "question" };
   if (!Q_FORM.test(question)) return { ok: false, code: "qform" };
 
+  if (/어요\s*소식|습니다\s*소식|[했한]다는?\s*소식/.test(text)) return { ok: false, code: "join", hit: text.match(/.{0,8}소식/)?.[0] }; // 동향 종결형을 '소식'에 그대로 이어 붙인 비문
   if (/[?？]/.test(text)) return { ok: false, code: "text-q" }; // 질문은 question 칸에만
   if (ctx.ratio) { // 비율어는 코드가 넘긴 표현을 그대로 쓴 경우만(변형 폐기)
     let rest = text;
