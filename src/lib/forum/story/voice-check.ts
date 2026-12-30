@@ -58,6 +58,9 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (!question || [...question].length > 80 || !question.endsWith("?") || (question.match(/\?/g) ?? []).length !== 1) return { ok: false, code: "schema", hit: "question" };
   if (!Q_FORM.test(question)) return { ok: false, code: "qform" };
 
+  for (const sen of sentences) { // 종목 이름 나열(한 문장에 3개 이상) 폐기 — 구성은 카드에 있다
+    if (ctx.names.filter((n) => n && sen.includes(n)).length >= 3) return { ok: false, code: "list" };
+  }
   const mt = maskNumbers(maskNames(text, ctx), ctx), mq = maskNumbers(maskNames(question, ctx), ctx);
   const c = commonChecks([mt, mq]);
   if (c && !c.ok) return { ok: false, code: c.code, hit: c.hit };

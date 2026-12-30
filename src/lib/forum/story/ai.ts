@@ -199,8 +199,8 @@ export async function runSummaries(deps: AiDeps, budget: Budget = { calls: 0 }):
 async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend: AiTrend | undefined, budget: Budget): Promise<{ text: string; question: string } | null> {
   const persona = comp.persona;
   const items = comp.weights.map((w) => ({ name: displayName(w.key, persona), pct: w.pct5 }));
-  const input = buildVoiceInput(persona, VOICE_TYPE_RULE[type], TOPIC_HINT[comp.topic], items, monthsLabel(comp.months), allowedNumbers(comp), type === "news" ? trend?.text : undefined);
-  const ctx = { persona, names: items.map((i) => i.name), nums: allowedNumbers(comp), periods: allowedPeriods(comp) };
+  const input = buildVoiceInput(persona, VOICE_TYPE_RULE[type], TOPIC_HINT[comp.topic], items, type === "news" ? trend?.text : undefined);
+  const ctx = { persona, names: items.map((i) => i.name), nums: [], periods: [] };
   let hint: string | undefined;
   for (let attempt = 0; attempt < 3; attempt++) {
     if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null;
@@ -227,13 +227,14 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
   const hist = historyOf(snap.posts);
   const made: SPost[] = [];
   const usedTrend = new Set<string>(); // 오늘 이미 쓴 동향 — 글마다 다른 발표를 쓴다
+  const topics = new Set<string>(); // 오늘 글들의 주제(서로 달라야 한다)
   const tops = new Set<string>(); // 오늘 글들의 최대 비중 종목(서로 달라야 한다, E4)
   const rest = restingPersona(new Date(`${today}T00:00:00Z`).getUTCDay()); // 4명 중 요일별 1명이 쉰다(하루 3글)
   for (const persona of PERSONA_ORDER) {
     if (persona === rest) continue;
     if (made.length >= MAX_POSTS_PER_DAY) break;
     if (deadlineAt - deps.now() < MIN_TIME_BUDGET_MS) break;
-    const comp = drawComposition(persona, hist, tops, rand);
+    const comp = drawComposition(persona, hist, tops, rand, topics);
     let trend: AiTrend | undefined; let pick: TrendPick | null = null;
     if (deps.trend) { // 동향은 가상 투자자 글에만 — 실패해도 글은 동향 줄 없이 게시
       try {
@@ -248,7 +249,7 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     if (!voice) continue;
     const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: voice.question, ...(trend ? { trend } : {}), voice: { t: type, tp: comp.topic, mo: comp.months, text: voice.text } };
     if (trend && pick) usedTrend.add(trendKey(pick.item));
-    tops.add(comp.top);
+    tops.add(comp.top); topics.add(comp.topic);
     const id = (await sha256Hex(`ai-post|${today}|${persona}`)).slice(0, 32);
     const sector = persona === "doam" ? comp.top : STOCK_META[comp.top]?.sector;
     made.push({ id, h: "ai", topic: TOPIC_OF[comp.topic] ?? "sector", ai, ...(sector ? { sector } : {}), attach: toAttach(comp), at: now + made.length, st: "shown" });

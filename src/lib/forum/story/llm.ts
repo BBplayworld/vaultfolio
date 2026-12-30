@@ -8,7 +8,7 @@ const retryNote = (hint?: string): string => (hint ? `\n\n직전 초안에서 �
 const TREND_HINT: Record<string, string> = {
   overlap: "원문 제목 표현을 그대로 쓰지 말고 다른 낱말로 바꿔 쓰세요.",
   number: "금액·퍼센트·소수 같은 숫자는 쓰지 마세요.",
-  tense: "'~했어요' 또는 '~알렸어요'로 끝나는 과거형 한 문장으로 쓰세요.",
+  tense: "'~했어요' 또는 '~공개했어요'처럼 자료에 맞는 자연스러운 동사의 과거형 한 문장으로 쓰세요('의사록을 알렸어요' 같은 어색한 동사는 피하세요).",
   length: "60자 이하로 더 짧게 쓰세요.",
 };
 const trendRetry = (hint?: string): string => (hint ? `\n\n직전 문장이 규칙에 맞지 않았어요. ${TREND_HINT[hint] ?? "규칙대로 다시 쓰세요."}` : "");

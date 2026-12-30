@@ -77,7 +77,7 @@ export function topicOf(persona: PersonaId, weights: { key: string; pct5: number
   if (share(weights, (k) => STOCK_META[k].region === "us") >= 50) cands.push("fx");
   if (share(weights, (k) => !!STOCK_META[k].etf) >= 50) cands.push("index");
   if (share(weights, (k) => !STOCK_META[k].etf) >= 50) cands.push("single");
-  cands.push("period");
+  cands.push("aged");
   return cands[int(0, cands.length - 1, rand)];
 }
 export const TOPIC_HINT: Record<string, string> = {
@@ -85,7 +85,7 @@ export const TOPIC_HINT: Record<string, string> = {
   fx: "해외 자산 비중과 환율이 구성에 닿는 방식",
   index: "지수 상품과 개별 회사를 함께 두는 방식",
   single: "개별 회사 위주 구성에서 살피는 항목",
-  period: "가상으로 보유한 기간을 어떻게 볼지",
+  aged: "오래 가져간 구성을 어떤 항목으로 다시 점검할지",
   reason: "처음 이 분야들을 고른 이유를 어떻게 다시 볼지",
   spread: "분야가 나뉜 정도를 어떻게 볼지",
   wait: "기다리는 기간과 그 비용을 어떻게 볼지",
@@ -93,7 +93,7 @@ export const TOPIC_HINT: Record<string, string> = {
 };
 /** 주제 → 이야기 주제 칩(Topic) */
 export const TOPIC_OF: Record<string, "sector" | "region" | "fx" | "cycle" | "industry" | "etf"> = {
-  concentration: "sector", fx: "fx", index: "etf", single: "industry", period: "cycle", reason: "industry", spread: "sector", wait: "cycle", anchor: "cycle",
+  concentration: "sector", fx: "fx", index: "etf", single: "industry", aged: "cycle", reason: "industry", spread: "sector", wait: "cycle", anchor: "cycle",
 };
 
 /** 최근 글 이력 — 같은 성향의 최근 10글과 구성(종목 집합+비중)이 같거나, 5글과 주제가 같으면 다시 뽑는다. 같은 날 최대 비중 종목 중복·연속 2글 같은 최대 비중도 다시 뽑는다(E4) */
@@ -107,7 +107,7 @@ export function historyOf(posts: SPost[]): History[] {
   }).sort((a, b) => b.at - a.at);
 }
 
-export function drawComposition(persona: PersonaId, hist: History[], todayTops: ReadonlySet<string>, rand: Rand): Composition {
+export function drawComposition(persona: PersonaId, hist: History[], todayTops: ReadonlySet<string>, rand: Rand, todayTopics: ReadonlySet<string> = new Set()): Composition {
   const mine = hist.filter((h) => h.persona === persona);
   let last: Composition | null = null;
   for (let k = 0; k < 40; k++) {
@@ -121,7 +121,7 @@ export function drawComposition(persona: PersonaId, hist: History[], todayTops: 
     const sig = sigOf(weights);
     if (mine.slice(0, 10).some((h) => h.sig === sig)) continue;
     if (mine.slice(0, 5).some((h) => h.topic === topic)) continue;
-    if (todayTops.has(top)) continue;
+    if (todayTops.has(top) || todayTopics.has(topic)) continue;
     if (mine[0] && mine[0].top === top) continue;
     return c;
   }
