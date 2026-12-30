@@ -108,6 +108,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
   if (/결을|결이|결로|결은|결만|결과\s?참고/.test(text)) return { ok: false, code: "leak", hit: text.match(/결[을이로은만]/)?.[0] }; // 프롬프트 지시어('결')가 본문에 샌 것
   if (/(?:는|은|인|던)데요$/.test(sentences[sentences.length - 1]) && !/[?？]\s*$/.test(text)) return { ok: false, code: "dangle", hit: sentences[sentences.length - 1].slice(-14) }; // '~봤는데요.'로 끝나며 뒤에 내용이 없음
+  if (/다들(?:은|이|을|의)(?![가-힣])|다들\s?분들/.test(text + " " + question)) return { ok: false, code: "gram", hit: (text + " " + question).match(/다들[은이을의]/)?.[0] ?? "다들" }; // '다들은' 같은 비문 — '다들'·'다른 분들은'
   if (SPELLED.test(text) || SPELLED.test(question)) return { ok: false, code: "spell", hit: (text + question).match(SPELLED)?.[0] };
   if (FORMAL_END.test(text) || QUESTION_BAN.test(question)) return { ok: false, code: "speech", hit: "formal" };
   let qEff = question; let body = text; // 질문 문장(새 형식은 본문 마지막 문장) / 질문을 뺀 본문

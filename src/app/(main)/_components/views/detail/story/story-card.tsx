@@ -3,7 +3,7 @@
 // 이야기 글 카드·댓글·구성 블록(5.280, ui v7 §2.2) — 목록·상세·미리보기가 같은 컴포넌트를 쓴다.
 // 소프트 카드(테두리 0·radius 20), AI는 라벨 텍스트 + 주제색 틴트·글로우, 사람은 라벨·그림자 0. 댓글·반응 수 없음. 손익색 0.
 import { ChevronRight } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { TOPIC_LABEL } from "@/lib/forum/story/constants";
 import { qbLabel } from "@/lib/forum/story/qty-band";
 import { nicknameOf } from "@/lib/forum/story/identity";
@@ -51,12 +51,32 @@ export function SectorRing({ attach, testId = "story-attach-sector" }: { attach:
   const cells = [...attach.buckets.map((b) => ({ key: b.key, pct: b.pct5 })), ...(attach.otherPct5 > 0 ? [{ key: "그 외", pct: attach.otherPct5 }] : [])];
   const label = cells.map((c) => `${c.key} ${c.pct}%`).join(", ");
   const segments: RingSegment[] = cells.map((c, i) => ({ key: c.key, name: c.key, ticker: "", isForeign: false, truePct: c.pct, color: c.key === "그 외" ? SHARE_ETC_COLOR : SHARE_SAFE_PALETTE[i % SHARE_SAFE_PALETTE.length] }));
+  // 폭 300px 미만이면 링 밖 라벨(겹침·글자 끊김) 대신 링 + 아래 범례 1열
+  const ref = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const on = () => setNarrow(el.clientWidth < 300);
+    on(); const ro = new ResizeObserver(on); ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
     <div data-testid={testId} className="flex flex-col gap-1.5">
       <span className="text-xs font-bold text-muted-foreground">분야 비중</span>
-      <div role="img" aria-label={label} className="mx-auto w-full max-w-[420px] [--ring-divider:var(--card)]">
-        <PortfolioRingCard segments={segments} responsive hideMarks pctDigits={0} />
+      <div ref={ref} role="img" aria-label={label} className={`mx-auto w-full max-w-[420px] [--ring-divider:var(--card)] ${narrow ? "" : "-mx-2 w-[calc(100%+1rem)] max-w-[436px]"}`}>
+        <PortfolioRingCard segments={segments} responsive hideMarks pctDigits={0} sideExtra={narrow ? 0 : 120} hideLabels={narrow} />
       </div>
+      {narrow && (
+        <ul data-testid="story-sector-legend" className="flex flex-col gap-1">
+          {cells.map((c, i) => (
+            <li key={c.key} className="flex items-center gap-2 text-sm">
+              <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: segments[i].color }} />
+              <span className="min-w-0 flex-1 break-keep">{c.key}</span>
+              <span className="shrink-0 font-bold tabular-nums">{c.pct}%</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -83,19 +103,19 @@ export function AiBlock({ ai }: { ai: AiBody; kind?: "post" | "summary" }) {
   if (ai.voice) { // 새 정기 글 — 1인칭 본문 + 질문 1개(구 글·첫 댓글·종합은 아래 구조형)
     return (
       <div data-testid="story-ai-voice" className="flex flex-col gap-2 text-base leading-relaxed">
-        <p className="whitespace-pre-wrap break-words text-pretty">{ai.voice.text}</p>
+        <p className="whitespace-pre-wrap break-keep [overflow-wrap:anywhere] text-pretty">{ai.voice.text}</p>
         {ai.question && (<><Sub>묻고 싶어요</Sub><p className="font-semibold text-pretty">{ai.question}</p></>)}
       </div>
     );
   }
   return (
     <div className="flex flex-col gap-2 text-base leading-relaxed">
-      <p className="font-semibold text-pretty">{ai.issue}</p>
+      <p className="font-semibold text-pretty break-keep [overflow-wrap:anywhere]">{ai.issue}</p>
       <Sub>이런 시각이 있어요</Sub>
-      <ul className="list-disc pl-5">{ai.pros.map((t) => <li key={t}>{t}</li>)}</ul>
+      <ul className="list-disc pl-5">{ai.pros.map((t) => <li key={t} className="break-keep [overflow-wrap:anywhere]">{t}</li>)}</ul>
       <Sub>다른 시각도 있어요</Sub>
-      <ul className="list-disc pl-5">{ai.cons.map((t) => <li key={t}>{t}</li>)}</ul>
-      {ai.notes && ai.notes.length > 0 && <><Sub>나온 이야기</Sub><ul className="list-disc pl-5">{ai.notes.map((t) => <li key={t}>{t}</li>)}</ul></>}
+      <ul className="list-disc pl-5">{ai.cons.map((t) => <li key={t} className="break-keep [overflow-wrap:anywhere]">{t}</li>)}</ul>
+      {ai.notes && ai.notes.length > 0 && <><Sub>나온 이야기</Sub><ul className="list-disc pl-5">{ai.notes.map((t) => <li key={t} className="break-keep [overflow-wrap:anywhere]">{t}</li>)}</ul></>}
       <Sub>남은 질문</Sub>
       <p className="text-pretty">{ai.question}</p>
     </div>
@@ -106,7 +126,7 @@ export function AiBlock({ ai }: { ai: AiBody; kind?: "post" | "summary" }) {
 export function TrendLine({ t }: { t: NonNullable<AiBody["trend"]> }) {
   const [, m, d] = t.date.split("-");
   return (
-    <p data-testid="story-trend" className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-pretty">
+    <p data-testid="story-trend" className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-pretty break-keep [overflow-wrap:anywhere]">
       <span className={`mr-1.5 text-xs font-bold ${GOLD_TEXT}`}>동향</span>{t.text} <span className="whitespace-nowrap text-xs text-muted-foreground">({t.src}, {Number(m)}/{Number(d)})</span>
     </p>
   );
@@ -152,7 +172,7 @@ export function AiFootnote({ persona, kind }: { persona: AiBody["p"]; kind: "voi
   const loss = VIRTUAL_PORTFOLIOS[persona]?.status === "loss";
   const head = kind === "comment" ? "AI 정리 · 추천 아님" : "AI 가상 구성 · 실제 보유·추천 아님";
   return (
-    <details data-testid="story-ai-footnote" className="group mt-2 text-xs text-muted-foreground">
+    <details data-testid="story-ai-footnote" className="group mt-0 min-w-0 text-xs text-muted-foreground">
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
         <span>{head}</span>
         <span className="font-bold underline underline-offset-2 group-open:hidden">자세히</span>
@@ -187,19 +207,23 @@ export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { po
         {mine && <span data-testid="story-mine-chip" className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-amber-500/50 ${GOLD_TEXT}`}>내 글</span>}
       </header>
       {isAi && post.ai?.trend && <TrendLine t={post.ai.trend} />}
-      {isAi && post.ai ? <AiBlock ai={post.ai} /> : <p className={`whitespace-pre-wrap break-words text-base font-semibold leading-[1.55] text-pretty ${detail || preview ? "" : "line-clamp-3"}`}>{post.body}</p>}
+      {isAi && post.ai ? <AiBlock ai={post.ai} /> : <p className={`whitespace-pre-wrap break-keep [overflow-wrap:anywhere] text-base font-semibold leading-[1.55] text-pretty ${detail || preview ? "" : "line-clamp-3"}`}>{post.body}</p>}
       {post.attach && isAi && post.ai ? <VirtualHolding persona={post.ai.p} attach={post.attach} months={post.ai.voice?.mo} /> : (
         <>
           {post.attach?.kind === "sector" && <SectorRing attach={post.attach} />}
           {post.attach?.kind === "holdings" && <HoldingChips attach={post.attach} />}
         </>
       )}
-      {isAi && post.ai ? <AiFootnote persona={post.ai.p} kind={post.ai.voice ? "voice" : "post"} /> : <p className="text-xs text-muted-foreground">{HUMAN_NOTE}</p>}
-      {onOpen && (
-        <button type="button" data-testid="story-post-open" onClick={onOpen} className={`tap-row -mb-1 -mr-1 flex min-h-12 items-center justify-end gap-0.5 self-end text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${GOLD_TEXT}`}>
-          댓글 보기 <ChevronRight aria-hidden className="size-4" />
-        </button>
-      )}
+      <div className="mt-2 flex flex-wrap items-start justify-between gap-x-2">
+        <div className="min-w-0 flex-1 basis-48">
+          {isAi && post.ai ? <AiFootnote persona={post.ai.p} kind={post.ai.voice ? "voice" : "post"} /> : <p className="text-xs text-muted-foreground">{HUMAN_NOTE}</p>}
+        </div>
+        {onOpen && (
+          <button type="button" data-testid="story-post-open" onClick={onOpen} className={`tap-row -mr-1 ml-auto flex min-h-10 shrink-0 items-center gap-0.5 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${GOLD_TEXT}`}>
+            댓글 보기 <ChevronRight aria-hidden className="size-4" />
+          </button>
+        )}
+      </div>
     </article>
   );
 }
@@ -215,7 +239,7 @@ export function CommentRow({ c, mine, isAuthor, pendingId }: { c: FeedComment; m
         {mine && !ai && <span className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-amber-500/50 ${GOLD_TEXT}`}>내 댓글</span>}
         <span className="text-xs text-muted-foreground">{timeText(c.at)}</span>
       </div>
-      {ai ? <AiBlock ai={ai} /> : <p className="whitespace-pre-wrap break-words text-base leading-relaxed text-pretty">{c.body}</p>}
+      {ai ? <AiBlock ai={ai} /> : <p className="whitespace-pre-wrap break-keep [overflow-wrap:anywhere] text-base leading-relaxed text-pretty">{c.body}</p>}
       {ai && <AiFootnote persona={ai.p} kind="comment" />}
     </li>
   );

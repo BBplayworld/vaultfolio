@@ -200,3 +200,12 @@ describe("지시어 유출·내용 없는 마무리·점검 글 구체 항목", 
     expect(checkVoice({ text: "오래 둔 구성을 훑어봤어요. 국내와 해외가 어떻게 섞였는지 적어 두려고요." }, cc)).toMatchObject({ ok: true });
   });
 });
+
+describe("문법: '다들은' 비문", () => {
+  const c = { ...ctx("haram"), names: ["삼성전자"], qKeys: ["분야", "구성"], ratio: [] as string[] };
+  it("'다들은' 폐기, '다들'·'다른 분들은' 통과", () => {
+    expect(checkVoice({ text: "분야 구성이 궁금한데요. 다들은 어떻게 보세요?" }, c)).toMatchObject({ ok: false, code: "gram" });
+    expect(checkVoice({ text: "분야 구성이 궁금하네요. 다른 분들은 분야를 어떻게 보세요?" }, c)).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "분야 구성이 궁금하네요. 다들 분야는 어떻게 나누세요?" }, c)).toMatchObject({ ok: true });
+  });
+});

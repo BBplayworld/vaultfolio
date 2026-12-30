@@ -701,3 +701,8 @@
 - 댓글 입력: 하단 고정 → `댓글 N` 헤더 아래 인라인(`shadow-sm`), 보낸 뒤 새 행 `scrollIntoView`. 글 사이 간격 `gap-5`.
 - 분야 모양·도담 카드: `SectorBar`/리스트 → `SectorRing`(= `PortfolioRingCard` 재사용, 새 선택 prop `hideMarks`·`pctDigits`; 기존 인증카드 출력 불변).
 - 홈 진입: TopBar `StoryEntryButton`(점=`story_visited`) + 자산 카드 위 `HomeStoryLine`(`story_promo_seen`), 뒤로 라벨 `홈`(`markStoryFromHome`). 로컬 UI 표식 2키는 `STORAGE_KEYS`에 등록(값 `1`, 자산 아님).
+
+## [5.280] UI 6차(v8) 반영·말투 문법 (12-30)
+- `PortfolioRingCard` 선택 prop `sideExtra`(기본 64)·`hideLabels` 추가(기본값이면 인증카드 diff 0). `SectorRing`: 폭 300 이상은 sideExtra 120, 미만은 라벨 숨김+범례 1열.
+- 쓰기 칩 ring 잘림(`p-0.5 -m-0.5`)·`종목 · 비중` nowrap·2단계 제목 초점, 홈 소개 줄 누름 면 48px, AI 본문 `break-keep`, 카드 하단 참고+`댓글 보기` 한 줄.
+- AI 글 검사: `leak`('결을' 유출)·`dangle`('~는데요.' 마무리)·`vague`(점검 글 구체 항목)·`gram`('다들은').

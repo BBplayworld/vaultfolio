@@ -38,6 +38,8 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const { assetData, exchangeRates } = useAssetData();
   const source: DataSource = isTrialMode() ? "trial" : "mine";
   const [step, setStep] = useState(1);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (step === 2) titleRef.current?.focus(); }, [step]); // 2단계 전환 뒤 초점을 제목으로(키보드·스크린리더)
   const { text, setText, bind, count } = useCappedText(BODY_MAX);
   const [topic, setTopic] = useState<Topic | null>(null);
   const [mode, setMode] = useState<Mode>("none");
@@ -152,7 +154,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
             <button type="button" aria-label="이전" data-testid="write-back" onClick={() => setStep(1)} className="tap-icon grid size-10 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"><ChevronLeft aria-hidden className="size-6" /></button>
           )}
           <div className="flex min-w-0 flex-1 flex-col items-center">
-            <DialogTitle className="truncate text-lg font-semibold">{step === 1 ? "글 쓰기" : "올리기 전 확인"}</DialogTitle>
+            <DialogTitle ref={titleRef} tabIndex={-1} className="truncate text-lg font-semibold outline-none">{step === 1 ? "글 쓰기" : "올리기 전 확인"}</DialogTitle>
             <span data-testid="write-progress" className="text-xs text-muted-foreground">{step}/2</span>
           </div>
           {step === 1 ? (
@@ -169,7 +171,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 py-3 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150 md:px-6 [&>*]:min-w-0 [&>*]:shrink-0" key={step}>
           {step === 1 && (
             <>
-              <div role="group" aria-label="주제" className="flex gap-2 overflow-x-auto md:flex-wrap md:overflow-visible">
+              <div role="group" aria-label="주제" className="-m-0.5 flex gap-2 overflow-x-auto p-0.5 md:flex-wrap md:overflow-visible">
                 {TOPICS.map((t, n) => {
                   const on = topic === t; const c = TOPIC_COLOR[t];
                   return (
@@ -191,7 +193,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                   {(["none", "sector", "holdings"] as Mode[]).map((m) => {
                     const disabled = (m === "sector" && !sector?.ok && source === "mine") || (m === "holdings" && !holdingsOk) || (m !== "none" && source !== "mine");
                     return (
-                      <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={disabled} data-testid={`write-attach-${m}`} onClick={() => setMode(m)} className={`${BLOCK} tap min-h-11 px-1 text-center disabled:opacity-50 ${mode === m ? ON : ""}`}>{MODE_LABEL[m]}</button>
+                      <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={disabled} data-testid={`write-attach-${m}`} onClick={() => setMode(m)} className={`${BLOCK} tap min-h-11 whitespace-nowrap px-0 text-center disabled:opacity-50 ${mode === m ? ON : ""}`}>{MODE_LABEL[m]}</button>
                     );
                   })}
                 </div>
@@ -201,7 +203,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
               </div>
               {mode === "holdings" && (
                 <div className="flex min-w-0 flex-col gap-2">
-                  <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
+                  <div className="-m-0.5 flex max-h-40 flex-wrap gap-2 overflow-y-auto p-0.5">
                     {holdings.map((h) => (
                       <button key={h.ticker} type="button" aria-pressed={picked.includes(h.ticker)} onClick={() => togglePick(h.ticker)} className={`tap min-h-10 max-w-full truncate rounded-full px-3 text-sm font-bold outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/40 ${picked.includes(h.ticker) ? ON : ""}`}>{h.name}</button>
                     ))}

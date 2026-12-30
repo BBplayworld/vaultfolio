@@ -25,7 +25,7 @@ describe("AI 참고 문구 1줄", () => {
     const h = renderToStaticMarkup(<AiFootnote persona="doam" kind="voice" />);
     expect(h).toContain("AI 가상 구성 · 실제 보유·추천 아님"); expect(h).toContain("자세히"); expect(h).toContain("<details");
     expect(h).toContain("story-virtual-note"); expect(h).toContain("글마다 다시 짠 가상 구성이에요");
-    expect(h).toContain("mt-2");
+    expect(h).toContain("min-w-0"); // 본문과의 margin(mt-2)은 PostCard 하단 줄 래퍼가 가진다
   });
   it("댓글용은 더 짧다", () => { expect(renderToStaticMarkup(<AiFootnote persona="daon" kind="comment" />)).toContain("AI 정리 · 추천 아님"); });
 });

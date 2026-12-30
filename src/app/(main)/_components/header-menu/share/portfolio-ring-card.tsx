@@ -328,25 +328,26 @@ function spreadVertically(items: Placed[], gap: number = MIN_LABEL_GAP): Placed[
   return sorted.map((it) => ({ ...it, ly: Math.min(max, Math.max(min, it.ly + shift)) }));
 }
 
-export function PortfolioRingCard({ segments, responsive, hideMarks, pctDigits = 1 }: { segments: RingSegment[]; responsive?: boolean; hideMarks?: boolean; pctDigits?: number }) {
+export function PortfolioRingCard({ segments, responsive, hideMarks, pctDigits = 1, sideExtra: sideExtraProp, hideLabels }: { segments: RingSegment[]; responsive?: boolean; hideMarks?: boolean; pctDigits?: number; sideExtra?: number; hideLabels?: boolean }) {
+  // sideExtra: 프리뷰 좌우 라벨 여유(기본 64) · hideLabels: 링 밖 라벨 생략(좁은 폭 — 호출 쪽이 범례를 따로 그림)
   // hideMarks: 조각 안 로고 생략(이야기 분야 링 — 분야에는 로고가 없다) · pctDigits: 라벨 % 소수 자릿수(기본 1 = 인증카드 현행)
   // responsive=true(화면용 프리뷰)면 링을 컨테이너 폭에 맞춰 fit-to-width 스케일(가로 스크롤 없이 도넛이 폭을 꽉 채움).
   // responsive 미전달(캡처 인스턴스)이면 VIEW_W 고정 — 저장 PNG 구도 불변.
   const outerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
-  const sideExtra = responsive ? PREVIEW_SIDE_EXTRA : 0;
+  const sideExtra = responsive ? (sideExtraProp ?? PREVIEW_SIDE_EXTRA) : 0;
   const canvasW = VIEW_W + sideExtra * 2;
   useEffect(() => {
     if (!responsive) return;
     const el = outerRef.current;
     if (!el) return;
     const update = () =>
-      setScale(Math.min(1, Math.max(0, Math.floor(el.clientWidth) - PREVIEW_SIDE_INSET * 2) / (VIEW_W + PREVIEW_SIDE_EXTRA * 2)));
+      setScale(Math.min(1, Math.max(0, Math.floor(el.clientWidth) - PREVIEW_SIDE_INSET * 2) / (VIEW_W + sideExtra * 2)));
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [responsive]);
+  }, [responsive, sideExtra]);
 
   // PC 프리뷰(뷰포트 ≥640px)는 도넛 라벨(종목명·%)도 나머지 본문 텍스트(ASSET_THEME_SHOT.bodyText)와
   // 같이 text-sm(14px)로, 모바일은 기존 text-xs(12px) 유지.
@@ -429,12 +430,12 @@ export function PortfolioRingCard({ segments, responsive, hideMarks, pctDigits =
   // 하단 여백 40px: 16px로 줄였더니 "분야 구성"과 너무 붙어 보여(2026-09) 조금 되돌림(원래 ≈100px은 과했음)
   // 프리뷰는 폰트가 floor/scale로 커져 하단 라벨(이름 2줄+%)이 VIEW_H 상한을 넘으므로 상한을 두지 않는다
   // (캡처는 기존 상한 유지 — 저장 PNG 구도 불변).
-  const ringNeed = Math.ceil(Math.max(CY + R_OUTER, labelsBottom) + 40);
+  const ringNeed = Math.ceil(Math.max(CY + R_OUTER, hideLabels ? 0 : labelsBottom) + 40);
   const ringH = responsive ? ringNeed : Math.min(VIEW_H, ringNeed);
   // 프리뷰 전용 상단 여유 — 12시 방향 라벨은 앵커(ly) 위로 자라는데, 프리뷰는 폰트가 floor/scale로
   // 커져 줄 수가 늘어 앵커 위 여백을 넘으면 바깥 overflow-hidden 에 상단이 짤린다. 초과분만큼 링을 아래로 민다.
   // 캡처(!responsive)는 0 고정 — 저장 PNG 구도 불변.
-  const topInset = responsive
+  const topInset = responsive && !hideLabels
     ? Math.max(
         0,
         ...labels.filter((l) => l.zone === "top").map((l) => Math.ceil(estLabelHeight(l.seg.name, labelMaxWOf(l.zone, l.lx)) - l.ly) + 4),
@@ -529,7 +530,7 @@ export function PortfolioRingCard({ segments, responsive, hideMarks, pctDigits =
         })}
 
         {/* 링 바깥 라벨 — 이름(해외=티커/국내=종목명) + 비중%. 아이콘은 조각 안으로 이동 */}
-        {labels.map(({ seg, lx, ly, zone }) => {
+        {!hideLabels && labels.map(({ seg, lx, ly, zone }) => {
           const transform =
             zone === "right" ? "translate(0, -50%)"
               : zone === "left" ? "translate(-100%, -50%)"
