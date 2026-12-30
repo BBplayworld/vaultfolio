@@ -54,7 +54,7 @@ describe("구성과 맞을 때만 뽑기", () => {
     for (let k = 0; k < 120; k++) {
       for (const p of ["daon", "haram", "gaon", "doam"] as const) {
         const c = drawComposition(p, [], new Set(), rand);
-        const n = Object.keys(c.content ?? {}).length;
+        const n = Object.keys(c.content ?? {}).filter((x) => x !== "rk").length;
         expect(n).toBe(1); // 모든 정기 글은 '내 이유' 소재 1개(계좌·전략·대가·구성 이유 중 하나)
         if (["account", "strategy", "mentor"].includes(c.topic)) seen += 1;
         if (c.content?.strategy === "covered") expect(c.weights.some((w) => w.key === "441640")).toBe(true);

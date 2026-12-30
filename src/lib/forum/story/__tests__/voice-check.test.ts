@@ -328,9 +328,9 @@ describe("지시어·반복·% 필수·표지 확장", () => {
   it("고민 글은 % 필수", () => {
     expect(checkVoice({ text: "분야 비중 때문에 고민이에요. 한 쪽으로 모인 것 같아서 신경 쓰이네요." }, { ...c, purposeKind: "concern", needPct: true })).toMatchObject({ ok: false, code: "nopct" });
   });
-  it("표지 확장: 신경 쓰여요·올려 봐요·정리해 봤어요·물어볼게요", () => {
+  it("표지 확장: 신경 쓰여요·보여 드려요·정리해 봤어요·물어볼게요", () => {
     expect(checkVoice({ text: "분야 비중이 신경 쓰여요. 알파벳이 30%예요. 한 종목은 어디까지 두세요?" }, { ...c, purposeKind: "concern" })).toMatchObject({ ok: true });
-    expect(checkVoice({ text: "분야 구성 올려 봐요. 알파벳이 30%예요." }, { ...c, purposeKind: "share" })).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "분야 구성 보여 드려요. 알파벳이 30%예요." }, { ...c, purposeKind: "share" })).toMatchObject({ ok: true });
     expect(checkVoice({ text: "분야 비중을 정리해 봤어요. 알파벳이 30%예요." }, { ...c, purposeKind: "review" })).toMatchObject({ ok: true });
     expect(checkVoice({ text: "분야 비중 물어볼게요. 알파벳이 30%인데 한 종목은 어디까지 두세요?" }, { ...c, purposeKind: "ask" })).toMatchObject({ ok: true });
   });
@@ -429,5 +429,22 @@ describe("5.280 소재 직복제(copy)·물음 대상 % 누락(pend)", () => {
     const c = { ...ctx("haram"), purposeKind: "ask" as const, needPct: true, reason: { tokens: [] as string[] } };
     const r = checkVoice({ text: "제 구성에서 궁금한 게 있어요. 제가 아는 회사 위주로 담고 싶어서 골랐거든요. SK하이닉스 비중은 다들 어느 정도까지 두세요?" }, c);
     expect(r.ok ? "" : r.code).toBe("pend");
+  });
+});
+
+describe("5.280 메타 도입 금지·이유-구성 일치", () => {
+  it("'글을 쓰게 되었어요'·'글을 올려요'·'적어 봐요'는 meta 폐기", () => {
+    for (const t of ["비율이 궁금해서 글을 쓰게 되었어요. 알파벳은 30%예요.", "제 구성을 공유하려고 글을 올려요. 알파벳은 30%예요.", "비중을 적어 봐요. 알파벳은 30%예요."]) {
+      const r = checkVoice({ text: t }, { ...ctx("haram"), purposeKind: "share", nums: ["30"] });
+      expect(r.ok ? "" : r.code, t).toBe("meta");
+    }
+  });
+  it("이유가 구성을 전제하면 조건을 만족할 때만 cond", async () => {
+    const { reasonContent } = await import("../compose-ai");
+    const idx = [{ key: "360750", pct5: 60 }, { key: "005930", pct5: 40 }], single = [{ key: "005930", pct5: 60 }, { key: "000660", pct5: 40 }];
+    expect(reasonContent("why", "daon", idx, () => 0).rk).toBe("cond");
+    expect(reasonContent("why", "daon", single, () => 0).rk).toBe("plain");
+    expect(reasonContent("why", "haram", single, () => 0).rk).toBe("cond");
+    expect(reasonContent("why", "haram", idx, () => 0).rk).toBe("plain");
   });
 });

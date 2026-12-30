@@ -79,7 +79,7 @@ export function feasibleContent(persona: PersonaId, weights: { key: string; pct5
   const kinds = new Set(weights.map((w) => STOCK_META[w.key]?.kind).filter(Boolean));
   const kr = share(weights, (k) => STOCK_META[k]?.region === "kr"), us = share(weights, (k) => STOCK_META[k]?.region === "us");
   const single = share(weights, (k) => !STOCK_META[k]?.etf), idx = share(weights, (k) => !!STOCK_META[k]?.index);
-  const strategyOk: Record<StrategyId, boolean> = { covered: kinds.has("covered"), divgrowth: kinds.has("divgrowth"), highdiv: kinds.has("highdiv"), semi: kinds.has("semi"), concentrated: single >= 50, indexdca: idx >= 20 };
+  const strategyOk: Record<StrategyId, boolean> = { covered: kinds.has("covered"), divgrowth: kinds.has("divgrowth"), highdiv: kinds.has("highdiv"), semi: kinds.has("semi"), concentrated: single >= 50, indexdca: idx >= 50 };
   const accOk: Record<AccountId, boolean> = { isa: kr > 0, pension: idx > 0, irp: true, direct: us > 0, general: kr > 0, dca: idx > 0 };
   return { account: kr > 0 && us > 0 ? m.account.filter((x) => accOk[x]) : [], strategy: m.strategy.filter((x) => strategyOk[x]), mentor: [...m.mentor] };
 }
@@ -114,9 +114,12 @@ export function contentOf(topic: string, persona: PersonaId, weights: { key: str
 }
 /** 모든 정기 글은 '내 이유' 소재 1개를 가진다 — 새 주제 밖 글은 구성 이유·계좌·전략·대가 중 구성에 맞는 것 하나(글당 각 1개 상한) */
 export function reasonContent(topic: string, persona: PersonaId, weights: { key: string; pct5: number }[], rand: Rand): ContentPick {
-  if (topic === "why") return { reason: true };
+  const kr = share(weights, (k) => STOCK_META[k]?.region === "kr"), us = share(weights, (k) => STOCK_META[k]?.region === "us");
+  const condOk = persona === "daon" ? share(weights, (k) => !!STOCK_META[k]?.index) >= 50 : persona === "haram" ? share(weights, (k) => !STOCK_META[k]?.etf) >= 50 : persona === "gaon" ? kr > 0 && us > 0 : persona === "doam";
+  const why: ContentPick = { reason: true, rk: condOk ? "cond" : "plain" }; // 이유가 구성을 전제하면 그 조건을 만족할 때만
+  if (topic === "why") return why;
   const f = feasibleContent(persona, weights);
-  const opts: ContentPick[] = [{ reason: true }, ...f.account.map((account) => ({ account })), ...f.strategy.map((strategy) => ({ strategy })), ...f.mentor.map((mentor) => ({ mentor }))];
+  const opts: ContentPick[] = [why, ...f.account.map((account) => ({ account })), ...f.strategy.map((strategy) => ({ strategy })), ...f.mentor.map((mentor) => ({ mentor }))];
   return opts[int(0, opts.length - 1, rand)];
 }
 /** 새 주제 → 글 유형(기존 목적 고민·공유·점검·질문과 연결): why·account=공유(계좌는 가끔 질문), strategy=고민·질문, mentor=점검 */

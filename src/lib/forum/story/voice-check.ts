@@ -9,7 +9,7 @@ import {
 import type { PersonaId } from "../types";
 import { predictMatch } from "./predict-rules";
 import { REASON_MARK } from "./content-pack";
-import { contentCheck, connDouble, DEICTIC, hasRep, endingCheck, firstSentenceOk, NAE_RE, obsHit, vagueFeel, type PurposeKind } from "./voice-rules";
+import { contentCheck, connDouble, DEICTIC, hasRep, endingCheck, firstSentenceOk, META_RE, NAE_RE, obsHit, vagueFeel, type PurposeKind } from "./voice-rules";
 
 export interface VoiceCtx {
   persona: PersonaId;
@@ -218,6 +218,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   { const lastS = sentences[sentences.length - 1] ?? ""; if (EMPTY_END.test(lastS)) return { ok: false, code: "vague", hit: lastS.slice(-14) }; } // '명확해졌어요'·'한눈에 들어와요' 같은 내용 없는 소감 종결
   { const rp = hasRep(maskNames(text, ctx)); if (rp) return { ok: false, code: "rep", hit: rp }; } // 같은 구절(6자 이상) 반복 — 라벨을 통째로 되풀이하지 않기
   if (ctx.purposeKind === "concern" && ctx.needPct && !/\d+\s?%/.test(text)) return { ok: false, code: "nopct", hit: sentences[0].slice(0, 20) }; // 고민 글은 카드 %를 1번 이상 말한다
+  if (META_RE.test(text)) return { ok: false, code: "meta", hit: text.match(META_RE)?.[0] };
   if (ctx.material?.length) { const tx = stripText(text); for (const m of ctx.material) { const ms = stripText(m); for (let i = 0; i + 10 <= ms.length; i++) { const w = ms.slice(i, i + 10); if (tx.includes(w)) return { ok: false, code: "copy", hit: "소재" }; } } }
   if (ctx.reason && !(REASON_MARK.test(text) && (ctx.reason.tokens.length === 0 || ctx.reason.tokens.some((t) => text.includes(t))))) return { ok: false, code: "why0", hit: ctx.reason.tokens[0] ?? "이유" }; // 글마다 '내 이유' 문장 1개 필수
   if (ctx.purposeKind) { // 글 목적: 첫 문장이 목적을 직접 말하고 마무리가 목적과 맞아야 한다
