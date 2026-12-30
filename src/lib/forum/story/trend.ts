@@ -107,7 +107,8 @@ export function checkTrendText(text: unknown, sourceTitle: string, avoid?: RegEx
   const t = text.normalize("NFC").trim();
   if (!t || [...t].length > TREND_MAX_CHARS) return { ok: false, code: "length" };
   const n = normalizeText(t);
-  if (/\d|%/.test(n) || /[일이삼사오육칠팔구십백천만억]\s*(?:퍼센트|원|달러|조|명|개|분기|번)/.test(n)) return { ok: false, code: "number" };
+  // 회차·연월일 숫자(제1차·12월)는 허용 — 금액·퍼센트·지수값 등 그 밖의 숫자는 금지
+  if (/\d|%/.test(n.replace(/\d{1,4}\s*(?:년|월|일|차|회|기|분기|호|번째)(?!\s*(?:퍼센트|원|달러))/g, "")) || /[일이삼사오육칠팔구십백천만억]\s*(?:퍼센트|원|달러|조|명|개|분기|번)/.test(n)) return { ok: false, code: "number" };
   if (/https?:|www\.|\.com|\.kr|\/\//i.test(t)) return { ok: false, code: "url" };
   if (/[.!?]\s*\S/.test(t.replace(/[.!?]$/, ""))) return { ok: false, code: "multi" };
   if (!PAST_END.test(t)) return { ok: false, code: "tense" };

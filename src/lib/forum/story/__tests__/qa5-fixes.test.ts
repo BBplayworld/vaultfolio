@@ -4,11 +4,11 @@ import { PERSONA_SECTORS } from "../../constants";
 import { checkAiOutput, predictHit, runInvestorPosts, runBackfill, type Budget } from "../ai";
 import { koSort } from "../attach";
 import { readSnapshot } from "../store";
-import { pickRecent, trendKey } from "../trend";
+import { checkTrendText, pickRecent, trendKey } from "../trend";
 import { memStorage } from "./helpers";
 
 describe("약한 예측 형태 폐기 + 정상 문장 과차단 0", () => {
-  const WEAK = ["비중이 늘어난다고 보는 쪽이 있어요", "앞으로 커질 거라고 보는 시각이 있어요", "값이 떨어질 수 있다고 보는 쪽이 있어요", "상황이 좋아진다고 보는 쪽이 있어요", "부담이 줄어든다고 보는 시각이 있어요", "원금을 지킬 수 있다고 보는 쪽이 있어요", "타이밍이 좋다고 보는 시각이 있어요", "금액이 떨어진다는 관점이 있어요", "좋아질 것이라는 쪽이 있어요", "줄어들 수 있다는 시각이 있어요"];
+  const WEAK = ["최근 실적을 바탕으로 투자하는 것이 좋다는 시각이 있어요", "장기적인 성장성을 보고 투자해야 한다는 의견도 있어요", "더 사야 한다는 쪽이 있어요", "팔아야 한다는 시각이 있어요", "이 분야가 좋다는 쪽이 있어요", "비중이 늘어난다고 보는 쪽이 있어요", "앞으로 커질 거라고 보는 시각이 있어요", "값이 떨어질 수 있다고 보는 쪽이 있어요", "상황이 좋아진다고 보는 쪽이 있어요", "부담이 줄어든다고 보는 시각이 있어요", "원금을 지킬 수 있다고 보는 쪽이 있어요", "타이밍이 좋다고 보는 시각이 있어요", "금액이 떨어진다는 관점이 있어요", "좋아질 것이라는 쪽이 있어요", "줄어들 수 있다는 시각이 있어요"];
   const NORMAL = [
     "여러 회사의 배당이 모여 들어온다는 점을 안정감으로 보는 쪽이 있어요", "개별 회사 소식에 덜 흔들린다는 점을 중요하게 보는 쪽이 있어요", "회사마다 사정이 달라 분배금이 해마다 들쭉날쭉하다고 보는 쪽이 있어요",
     "운용 보수가 분배금을 조금씩 줄인다는 점을 짚는 쪽이 있어요", "처음 세운 이유가 지금도 맞는지를 먼저 보는 시각이 있어요", "한 분야에 모인 정도를 다시 따져 보는 시각이 있어요",
@@ -18,6 +18,22 @@ describe("약한 예측 형태 폐기 + 정상 문장 과차단 0", () => {
   ];
   it.each(WEAK)("폐기: %s", (t) => { expect(predictHit(t)).toBe(true); });
   it("정상 시각 문장 20건은 통과", () => { for (const t of NORMAL) expect(predictHit(t), t).toBe(false); });
+});
+
+describe("ETF 미보유 투자자의 ETF 쟁점 폐기·동향 숫자 완화", () => {
+  const b = { issue: "AI 및 소프트웨어 분야 ETF의 구성을 어떻게 볼지가 쟁점이에요", pros: ["여러 회사의 사업 구성을 함께 살펴본다는 점을 중요하게 보는 쪽이 있어요", "개별 회사 소식에 덜 흔들린다는 점을 중요하게 보는 쪽이 있어요"], cons: ["회사마다 사정이 달라 구성이 다르다고 보는 쪽이 있어요", "운용 보수를 따로 살펴본다는 점을 짚는 쪽이 있어요"], question: "이 분야의 구성은 어떻게 보시나요?" };
+  it("하람(ETF 없음)은 ETF 쟁점 폐기, 다온(ETF 보유)은 허용", () => {
+    expect(checkAiOutput(b, "post", "haram", [])).toMatchObject({ ok: false, code: "scope" });
+    expect(checkAiOutput(b, "post", "daon", []).ok).toBe(true);
+  });
+  it("회차·월 숫자는 허용, 금액·퍼센트는 폐기", () => {
+    const t = "Federal Reserve announces schedule";
+    expect(checkTrendText("한국은행이 제1차 회의 의사록을 공개했어요", t).ok).toBe(true);
+    expect(checkTrendText("한국은행이 12월 회의 의사록을 공개했어요", t).ok).toBe(true);
+    expect(checkTrendText("한국은행이 기준금리를 3.5로 정했어요", t).ok).toBe(false);
+    expect(checkTrendText("한국은행이 금리를 2% 올렸어요", t).ok).toBe(false);
+    expect(checkTrendText("한국은행이 5조원 규모를 밝혔어요", t).ok).toBe(false);
+  });
 });
 
 describe("같은 날 동향 중복 제외", () => {

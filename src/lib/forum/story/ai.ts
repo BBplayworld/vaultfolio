@@ -9,7 +9,7 @@ import { normalizeText, stockNameHit, validateDraft, validateHumanText } from ".
 import { AI_OVERLAP_CHARS, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
 import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, personaForTopic, type AiKind } from "./ai-prompt";
 import { SECTOR_KEYS } from "./attach";
-import { PORTFOLIO_PER_ITEM_PCT, VIRTUAL_PORTFOLIOS } from "./portfolio";
+import { ETF_ALIAS, PORTFOLIO_PER_ITEM_PCT, VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
 import type { Drafter } from "./llm";
 import { isHidden, type OpsSets } from "./moderation";
@@ -27,7 +27,7 @@ const PREDICT = new RegExp(
   [
     `(?:주가|가격|시세|수익|실적|업황|경기)(?:이|가|은|는|을|를|도|의)?\\s*(?:${DIR_WORDS})`,
     `(?:${DIR_WORDS})(?:하는|한|할|된|될)?\\s*(?:주가|가격|시세|실적|업황|경기)`,
-    "늘어난다|늘어날|커진다|커질|떨어진다|떨어질|좋아진다|좋아질|줄어든다|줄어들|원금을?\\s*지킬|타이밍이?\\s*좋|요인|유발|이끈다|이끌|가져올|가져온|높일\\s*것|낮출\\s*것|할\\s*것|될\\s*것|일\\s*것|긍정적|부정적|기대|수익|투자\\s*매력|중요하지\\s*않|개선시|악화시",
+    "투자하는\\s*것이|투자해야|해야|야\\s*한다|야\\s*해요|야\\s*합니다|사야|팔아야|하는\\s*것이\\s*좋|좋다는|좋다고|바탕으로\\s*투자|늘어난다|늘어날|커진다|커질|떨어진다|떨어질|좋아진다|좋아질|줄어든다|줄어들|원금을?\\s*지킬|타이밍이?\\s*좋|요인|유발|이끈다|이끌|가져올|가져온|높일\\s*것|낮출\\s*것|할\\s*것|될\\s*것|일\\s*것|긍정적|부정적|기대|수익|투자\\s*매력|중요하지\\s*않|개선시|악화시",
   ].join("|"),
 );
 // 시각 bullet(pros·cons) 허용 어미 — 남의 관점 서술형
@@ -67,6 +67,10 @@ export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, 
   if (kind === "post") { // 정기 글은 그 투자자의 보유 분야 밖 분야를 말하지 않는다(카드와 쟁점 정합)
     const allowed = new Set(PERSONA_SECTORS[persona]);
     for (const t of all) for (const k of SECTOR_KEYS) if (!allowed.has(k) && t.includes(k)) return { ok: false, code: "scope" };
+    // 보유에 ETF가 없는 투자자는 ETF·펀드 쟁점을 말하지 않는다(카드와 쟁점 정합)
+    const vp = VIRTUAL_PORTFOLIOS[persona];
+    const holdsEtf = allowed.has("ETF/펀드") || vp.items.some((i) => ETF_ALIAS[i.ticker]);
+    if (!holdsEtf && all.some((t) => /ETF|펀드|상장지수/i.test(t))) return { ok: false, code: "scope" };
   }
   for (const t of all) {
     if (predictHit(t)) return { ok: false, code: "predict" };
