@@ -192,15 +192,15 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     const pm = predictMatch(src);
     if (pm) return { ok: false, code: "predict", hit: pm.name, word: pm.word };
     if (EVENT_TIME.test(stripped)) return { ok: false, code: "event" };
-    if (TIME_WORDS.test(stripped) && TRADE_NO_WEIGHT.test(stripped)) return { ok: false, code: "timetrade" };
-    if (BAD_FIRST_ACT.test(stripped)) return { ok: false, code: "act" };
+    if (TIME_WORDS.test(stripped) && TRADE_NO_WEIGHT.test(stripped)) return { ok: false, code: "timetrade", hit: `${stripped.match(TIME_WORDS)?.[0]}+${stripped.match(TRADE_NO_WEIGHT)?.[0]}` };
+    if (BAD_FIRST_ACT.test(stripped)) return { ok: false, code: "act", hit: stripped.match(BAD_FIRST_ACT)?.[0] };
     if (!isQ && BAD_SECOND.test(stripped)) return { ok: false, code: "second" };
     const evalRe = isQ ? BAD_EVAL_Q : BAD_EVAL;
     if (evalRe.test(stripped)) return { ok: false, code: "eval", hit: stripped.match(evalRe)?.[0] };
     if (BAD_PRICE_EMO.test(norm)) return { ok: false, code: "price-emotion" };
     if (BAD_HOLD_REASON.test(stripped)) return { ok: false, code: "hold-reason" };
     if (BAD_MERIT.test(stripped)) return { ok: false, code: "merit" };
-    if (ACT_SENTENCE.test(stripped)) return { ok: false, code: "act" };
+    if (ACT_SENTENCE.test(stripped)) return { ok: false, code: "act", hit: stripped.match(ACT_SENTENCE)?.[0] };
     if (isQ && (ACTION_INTENT.test(stripped) || BAD_Q_ACTION.test(src))) return { ok: false, code: "q-action" };
     const nm = otherNameHit(stripped, "");
     if (nm) return { ok: false, code: "name", hit: nm };

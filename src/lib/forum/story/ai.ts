@@ -254,6 +254,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
         const r = checkVoice(cand, ctx);
         if (r.ok) return { text: r.text, question: r.question };
         note(budget, "voice", r.code, r.hit);
+        if (budget.detail) bump(budget.detail, `raw.${r.code}:${String((cand as { text?: unknown })?.text ?? "").slice(0, 90)}`); // preview 수동 실행 응답에만 — 폐기 원문(오탐 점검용)
         const raw = (cand as { text?: unknown })?.text;
         const w = r.word ?? r.hit ?? "";
         const sen = typeof raw === "string" ? raw.split(/(?<=[.!?])\s*/).find((x) => w && x.includes(w)) ?? "" : "";
