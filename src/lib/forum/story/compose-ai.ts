@@ -80,7 +80,8 @@ export function feasibleContent(persona: PersonaId, weights: { key: string; pct5
   const kr = share(weights, (k) => STOCK_META[k]?.region === "kr"), us = share(weights, (k) => STOCK_META[k]?.region === "us");
   const single = share(weights, (k) => !STOCK_META[k]?.etf), idx = share(weights, (k) => !!STOCK_META[k]?.index);
   const strategyOk: Record<StrategyId, boolean> = { covered: kinds.has("covered"), divgrowth: kinds.has("divgrowth"), highdiv: kinds.has("highdiv"), semi: kinds.has("semi"), concentrated: single >= 50, indexdca: idx >= 20 };
-  return { account: kr > 0 && us > 0 ? [...m.account] : [], strategy: m.strategy.filter((x) => strategyOk[x]), mentor: [...m.mentor] };
+  const accOk: Record<AccountId, boolean> = { isa: kr > 0, pension: idx > 0, irp: true, direct: us > 0, general: kr > 0, dca: idx > 0 };
+  return { account: kr > 0 && us > 0 ? m.account.filter((x) => accOk[x]) : [], strategy: m.strategy.filter((x) => strategyOk[x]), mentor: [...m.mentor] };
 }
 /** 구성에서 규칙으로 뽑는 주제 키 — 구성과 주제가 어긋나지 않는다 */
 export function topicOf(persona: PersonaId, weights: { key: string; pct5: number }[], rand: Rand): string {

@@ -157,6 +157,9 @@ describe("story-feed", () => {
 });
 
 describe("preview 전용 수동 실행(story-run)", () => {
+  // 구성·유형 난수를 고정해 결정적으로(글 수가 난수에 따라 2~3으로 흔들리던 flaky 제거)
+  beforeEach(() => { let a = 20261231; vi.spyOn(Math, "random").mockImplementation(() => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }); });
+  afterEach(() => { vi.restoreAllMocks(); });
   const GOOD = { issue: "여러 회사를 묶은 상품에서 분배금을 어떻게 볼지가 쟁점이에요", pros: ["여러 회사의 배당이 모여 들어온다는 점을 안정감으로 보는 쪽이 있어요", "개별 회사 소식에 덜 흔들린다는 점을 중요하게 보는 쪽이 있어요"], cons: ["회사마다 사정이 달라 분배금이 해마다 들쭉날쭉하다고 보는 쪽이 있어요", "운용 보수가 분배금을 조금씩 줄인다는 점을 짚는 쪽이 있어요"], question: "묶음 상품의 분배금은 회사 배당과 어떻게 다르게 보시나요?" };
   async function loadRun(env: string, draft: unknown) {
     vi.resetModules();

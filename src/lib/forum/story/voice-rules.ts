@@ -102,6 +102,7 @@ const SAFE_RE = /안전|안정적으로|방어|손해\s?볼\s?일|확실히\s?�
 const REC_RE = /추천|꼭\s|유리|이득|낫[다겠]|나아요|나은\s?선택/;
 const AUTH_CONCLUDE = /했으니|하니까|그러니|맞다|맞아요|맞겠|틀림없|검증|증명|보장/;
 const DISCLOSE_RE = /공시|13F|샀대|샀다는|샀다고|매수했|담았대|사들였/;
+const ABSENT_RE = /채권|국채|현금|리츠|원자재|골드|금\s?ETF|금\s?현물/;
 export function contentCheck(text: string, sentences: string[], allow?: { account: string[]; strategy: string[]; mentor: string[] }): { code: string; hit: string } | null {
   const b = text.match(BRAND_RE)?.[0]; if (b) return { code: "brand", hit: b };
   const f = text.match(FIGURE_RE)?.[0]; if (f) return { code: "figure", hit: f };
@@ -111,6 +112,9 @@ export function contentCheck(text: string, sentences: string[], allow?: { accoun
   const acc = found(ACCOUNT_TOKENS), str = found(STRATEGY_TOKENS), men = [...new Set(found(MENTOR_TOKENS).map((t) => (t === "예일" ? "스웬슨" : t)))];
   if (acc.length > 1 || str.length > 1 || men.length > 1) return { code: "multi", hit: [...acc, ...str, ...men].join(",").slice(0, 24) }; // 글 1개당 계좌1·전략1·대가1
   if (allow) {
+    // 카드에 없는 자산 유형(채권·현금·리츠·원자재·금)과, 고른 전략이 아닌 '배당' 언급은 글과 카드가 어긋난다
+    const ab = text.match(ABSENT_RE)?.[0] ?? (!allow.strategy.some((t) => t.includes("배당")) ? text.match(/배당/)?.[0] : undefined);
+    if (ab) return { code: "absent", hit: ab };
     const bad = [...acc.filter((t) => !allow.account.includes(t)), ...str.filter((t) => !allow.strategy.includes(t)), ...men.filter((t) => !allow.mentor.some((a) => a === t || (t === "스웬슨" && a === "예일")))];
     if (bad.length) return { code: "scope", hit: bad[0] };
   }

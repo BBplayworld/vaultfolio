@@ -11,7 +11,7 @@ export interface ContentPick { account?: AccountId; strategy?: StrategyId; mento
 export const ACCOUNTS: Record<AccountId, { token: string; label: string; line: string }> = {
   isa: { token: "ISA", label: "ISA", line: "한 계좌 안에서 손익을 합쳐 세금을 계산하니까 국내 상장 ETF를 모아 두기 편해요. 대신 몇 년은 묶어 둬야 한다는 게 고민이에요" },
   pension: { token: "연금저축", label: "연금저축", line: "세금을 나중에 내니까 오래 둘 해외 지수 ETF를 여기 넣어요. 중간에 빼기 어렵다는 게 오히려 장점이라고 보는 사람도 많아요" },
-  irp: { token: "IRP", label: "IRP", line: "위험자산 비중에 제한이 있어서 채권형을 자연스럽게 섞게 돼요. 연금저축과 합쳐서 전체 비율을 맞추는 사람이 많아요" },
+  irp: { token: "IRP", label: "IRP", line: "노후까지 오래 둘 돈이라 IRP에 넣었어요. 중간에 빼기 어렵고 위험자산에 둘 수 있는 비중에 제한이 있다는 게 신경 쓰여요" },
   direct: { token: "해외직투", label: "해외직투", line: "미국 개별 기업이나 현지 ETF를 바로 사려고요. 달러로 들고 있는 것 자체가 분산이라고 생각해요. 환전 시점이 늘 고민이에요" },
   general: { token: "일반 계좌", label: "일반 계좌", line: "국내 주식은 일반 계좌로도 매매차익 부담이 적어서 개별주는 여기서 해요. 언제든 뺄 수 있는 돈은 여기 둬요" },
   dca: { token: "적립식", label: "적립식", line: "언제 살지 고민하기 싫어서 정해진 날 같은 만큼씩 사요. 앱 자동 모으기로 해 두면 덜 들여다보게 돼요" },
@@ -22,7 +22,7 @@ export const STRATEGIES: Record<StrategyId, { token?: string; label: string; lin
   divgrowth: { token: "배당성장", label: "배당성장", line: "배당이 해마다 느는 쪽을 보고 담았어요. 기술주가 오를 때는 좀 지루했어요. 지수 ETF랑 속을 보면 겹치는 종목이 있는지도 궁금해요" },
   highdiv: { token: "고배당", label: "국내 고배당", line: "배당 들어오는 날이 위안이 돼서 국내 고배당을 담아요. 세제 얘기가 나올 때마다 흔들리는 게 좀 불편해요" },
   semi: { label: "반도체 ETF", line: "개별 반도체 종목에 더해 ETF로도 반도체를 담았어요. 이게 분산인지 그냥 같은 걸 다르게 든 건지 모르겠어요" },
-  concentrated: { label: "개별주 집중", line: "아는 회사 몇 개에 모아서 들고 있어요. 하다 보니 한쪽으로 몰린 건 아닌지, 이게 분산이 맞는지 고민이에요" },
+  concentrated: { label: "개별주 집중", line: "제가 아는 회사 몇 곳에 모아서 담고 있어요. 하다 보니 한쪽으로 몰린 건 아닌지, 이게 분산이 맞는지 고민이에요" },
   indexdca: { label: "지수 적립", line: "매달 같은 날 지수 ETF를 사고 있어요. 거의 안 들여다보는데, 이대로 몇 년을 더 둘지 기준이 없어요" },
 };
 /** 참고 대가·기관 — 이름 1명 + 원칙 한 줄까지만 쓰고 바로 내 고민으로 돌아온다(원칙을 결론의 근거로 쓰지 않는다) */
@@ -75,8 +75,8 @@ export function allowedTokens(c: ContentPick | undefined, heldStrategyTokens: st
 /** 구성 이유 — 계좌·전략·대가가 아닌 글에서 '내 이유' 1문장의 소재(공개 통계·성향 기반, 숫자 0) */
 export const PERSONA_REASON: Record<PersonaId, string> = {
   daon: "오래 이어 가려고 지수 ETF를 중심에 두고, 나머지는 많이들 아는 회사로 채웠어요",
-  haram: "회사 실적을 직접 챙겨 보고 싶어서 제가 아는 사업 위주로 골랐어요",
-  gaon: "지수와 업종 주기를 같이 보려고 국내와 해외를 섞었어요",
+  haram: "회사 실적을 직접 확인하고 싶어서 제가 아는 회사 위주로 담았어요",
+  gaon: "한 나라에만 몰리지 않게 국내 종목과 해외 종목을 같이 담았어요",
   doam: "처음에는 많이들 사는 분야라서 골랐는데, 지금은 그 이유가 아직 맞는지 보고 있어요",
 };
 /** '내 이유' 문장이 본문에 들어갔는지 — 고른 소재의 말(계좌·전략·대가 이름)이 있으면 그 말 + 이유 표현, 없으면 이유 표현만 */

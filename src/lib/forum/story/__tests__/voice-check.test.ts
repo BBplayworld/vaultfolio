@@ -405,3 +405,13 @@ describe("5.280 오탐 — 이미 한 일의 이유(싶어서 ~했어요)", () =
     expect(bad("삼성전자를 더 사고 싶어요. 지금은 해외 쪽이 큰 편이에요.")).toBe("act");
   });
 });
+
+describe("5.280 카드에 없는 자산 유형(absent)", () => {
+  const run = (text: string, strategy: string[] = []) => checkVoice({ text }, { ...ctx("daon"), purposeKind: "share", needPct: true, reason: { tokens: ["IRP"] }, allow: { account: ["IRP"], strategy, mentor: [] } });
+  it("채권·배당을 카드에 없는데 말하면 absent", () => {
+    const r = run("제 포트폴리오 공유해요. IRP에 채권형을 섞고 싶어서 골랐어요.");
+    expect(r.ok ? "" : r.code).toBe("absent");
+    const r2 = run("제 포트폴리오 공유해요. IRP에 배당 나오는 종목을 넣고 싶어서 골랐어요.");
+    expect(r2.ok ? "" : r2.code).toBe("absent");
+  });
+});
