@@ -41,6 +41,8 @@ export interface VoiceCtx {
   /** 모든 정기 글은 '내 이유' 문장 1개가 있어야 한다 — tokens: 고른 소재의 말(계좌·전략·대가 이름)이 있으면 본문에 나와야 한다 */
   reason?: { tokens: string[] };
   allow?: { account: string[]; strategy: string[]; mentor: string[] };
+  /** 소프트 규칙 수집 — 있으면 문체 규칙(conn·long·rep·cliche·speech·vagfeel·form·dangle·join·meta·copy·gram)은 폐기하지 않고 여기에 코드만 모은다(검토자 힌트) */
+  softOut?: string[];
   /** 계좌 이야기 글: 그 계좌 이름이 든 문장은 넣은 대상(자격 있는 보유 이름·ETF 등)을 같이 말하고, 자격 없는 보유 이름·전체 포트폴리오를 한 계좌로 말하는 표현은 폐기 */
   acct?: { token: string; okNames: string[]; badNames: string[] };
   /** 모델에 준 소재 문장(뜻으로 전달) — 본문이 연속 10자 이상 그대로 베끼면 copy 폐기 */
@@ -117,6 +119,7 @@ export const shingles = (t: string): Set<string> => {
   return new Set(Array.from({ length: Math.max(0, w.length - 2) }, (_, i) => w.slice(i, i + 3).join(" ")));
 };
 export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
+  const SK = (c: string): boolean => { if (!ctx.softOut) return false; ctx.softOut.push(c); return true; }; // 소프트 모드: 걸려도 폐기하지 않고 코드만 모은다
   if (!draft || typeof draft !== "object" || Array.isArray(draft)) return { ok: false, code: "schema" };
   const d = draft as Record<string, unknown>;
   const dk = Object.keys(d).sort().join(",");
@@ -131,8 +134,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (!text || [...text].length > 400) return { ok: false, code: "schema", hit: "text" };
   const sentences = text.split(/[.!?？]+\s*/).map((x) => x.trim()).filter(Boolean);
   if (sentences.length < 1 || sentences.length > 5) return { ok: false, code: "schema", hit: "sentences" };
-  if (sentences.some((x) => [...x].length > 60)) return { ok: false, code: "long", hit: sentences.find((x) => [...x].length > 60)?.slice(0, 30) }; // 한 문장 60자 이하(문어체 장문 폐기)
-  if (SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
+  if (sentences.some((x) => [...x].length > 60) && !SK("long")) return { ok: false, code: "long", hit: sentences.find((x) => [...x].length > 60)?.slice(0, 30) }; // 한 문장 60자 이하(문어체 장문 폐기)
+  if ((SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) && !SK("speech")) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
   if (/결을|결이|결로|결은|결만|결과\s?참고/.test(text)) return { ok: false, code: "leak", hit: text.match(/결[을이로은만]/)?.[0] }; // 프롬프트 지시어('결')가 본문에 샌 것
   { const cc = contentCheck(maskNames(text, ctx), sentences.map((x) => maskNames(x, ctx)), ctx.allow); if (cc) return { ok: false, code: cc.code, hit: cc.hit }; } // 계좌·전략·대가 소재 규칙
   if (ctx.acct) {
@@ -144,17 +147,17 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
       if (!ctx.acct.okNames.some((nm) => nm && hit.includes(nm)) && !TARGET.test(hit)) return { ok: false, code: "acct", hit: "대상 없음" };
     }
   }
-  if (/[가-힣]지\s[^.?!]*까요/.test(text)) return { ok: false, code: "gram", hit: "지~까요" }; // '~볼지 ~볼까요' 혼합 비문
-  if (NAE_RE.test(text)) return { ok: false, code: "gram", hit: text.match(NAE_RE)?.[0] }; // '내 포트폴리오'·'내가' — 해요체 1인칭은 '제'
-  for (const sen of sentences) if (connDouble(sen)) return { ok: false, code: "conn", hit: sen.slice(0, 24) }; // 한 문장에 '~라서 ~라' 이중 연결
+  if (/[가-힣]지\s[^.?!]*까요/.test(text) && !SK("gram")) return { ok: false, code: "gram", hit: "지~까요" }; // '~볼지 ~볼까요' 혼합 비문
+  if (NAE_RE.test(text) && !SK("gram")) return { ok: false, code: "gram", hit: text.match(NAE_RE)?.[0] }; // '내 포트폴리오'·'내가' — 해요체 1인칭은 '제'
+  for (const sen of sentences) if (connDouble(sen) && !SK("conn")) return { ok: false, code: "conn", hit: sen.slice(0, 24) }; // 한 문장에 '~라서 ~라' 이중 연결
   for (const sen of sentences) { const o = obsHit(sen, ctx.names); if (o) return { ok: false, code: "obs", hit: sen.slice(0, 24) }; } // 내 자산을 남 얘기하듯 말함('~더라고요'·'30%나' 등)
-  if (/(?:는|은|인|던)데요$/.test(sentences[sentences.length - 1]) && !/[?？]\s*$/.test(text)) return { ok: false, code: "dangle", hit: sentences[sentences.length - 1].slice(-14) }; // '~봤는데요.'로 끝나며 뒤에 내용이 없음
-  if (/다들(?:은|이|을|의)(?![가-힣])|다들\s?분들/.test(text + " " + question)) return { ok: false, code: "gram", hit: (text + " " + question).match(/다들[은이을의]/)?.[0] ?? "다들" }; // '다들은' 같은 비문 — '다들'·'다른 분들은'
-  if (BLACKLIST.test(text) || BLACKLIST.test(question)) return { ok: false, code: "speech", hit: (text + " " + question).match(BLACKLIST)?.[0] };
+  if (/(?:는|은|인|던)데요$/.test(sentences[sentences.length - 1]) && !/[?？]\s*$/.test(text) && !SK("dangle")) return { ok: false, code: "dangle", hit: sentences[sentences.length - 1].slice(-14) }; // '~봤는데요.'로 끝나며 뒤에 내용이 없음
+  if (/다들(?:은|이|을|의)(?![가-힣])|다들\s?분들/.test(text + " " + question) && !SK("gram")) return { ok: false, code: "gram", hit: (text + " " + question).match(/다들[은이을의]/)?.[0] ?? "다들" }; // '다들은' 같은 비문 — '다들'·'다른 분들은'
+  if ((BLACKLIST.test(text) || BLACKLIST.test(question)) && !SK("speech")) return { ok: false, code: "speech", hit: (text + " " + question).match(BLACKLIST)?.[0] };
   if (/자산해외|포함을\s?합친|ETF\s?포함|[가-힣]포함[을를]/.test(text)) return { ok: false, code: "leak", hit: text.match(/자산해외|포함을|ETF\s?포함/)?.[0] }; // 입력 라벨 괄호 설명이 본문에 접합돼 샌 것
   if (ctx.mustPct != null && !(text.match(/(\d{1,3})\s?%/g) ?? []).some((m) => parseInt(m, 10) === ctx.mustPct)) return { ok: false, code: "link", hit: `${ctx.mustPct}%` }; // news: 소식과 연결된 항목의 %를 말해야 한다
   if (SPELLED.test(text) || SPELLED.test(question)) return { ok: false, code: "spell", hit: (text + question).match(SPELLED)?.[0] };
-  if (FORMAL_END.test(text) || QUESTION_BAN.test(question)) return { ok: false, code: "speech", hit: "formal" };
+  if ((FORMAL_END.test(text) || QUESTION_BAN.test(question)) && !SK("speech")) return { ok: false, code: "speech", hit: "formal" };
   let qEff = question; let body = text; // 질문 문장(새 형식은 본문 마지막 문장) / 질문을 뺀 본문
   if (legacy) {
     if ([...question].length > 80 || !question.endsWith("?") || (question.match(/\?/g) ?? []).length !== 1) return { ok: false, code: "schema", hit: "question" };
@@ -166,20 +169,20 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
       const last = text.match(/[^.!?？]+[.!?？]*$/)?.[0]?.trim() ?? "";
       if (qs[0].trim() !== last) return { ok: false, code: "text-q" }; // 물음은 본문 마지막에만
       qEff = qs[0].trim(); body = text.replace(qs[0], " ").trim();
-      if (QUESTION_BAN.test(qEff)) return { ok: false, code: "speech", hit: "formal" };
+      if (QUESTION_BAN.test(qEff) && !SK("speech")) return { ok: false, code: "speech", hit: "formal" };
     } else qEff = "";
   }
   if (qEff && !Q_FORM.test(qEff)) return { ok: false, code: "qform" };
 
-  if (/어요\s*소식|습니다\s*소식|[했한]다는?\s*소식/.test(text)) return { ok: false, code: "join", hit: text.match(/.{0,8}소식/)?.[0] }; // 동향 종결형을 '소식'에 그대로 이어 붙인 비문
+  if (/어요\s*소식|습니다\s*소식|[했한]다는?\s*소식/.test(text) && !SK("join")) return { ok: false, code: "join", hit: text.match(/.{0,8}소식/)?.[0] }; // 동향 종결형을 '소식'에 그대로 이어 붙인 비문
   if (ctx.ratio) { // 비율어는 코드가 넘긴 표현을 그대로 쓴 경우만(변형 폐기)
     let rest = text;
     for (const t of [...ctx.ratio].sort((x, y) => y.length - x.length)) rest = rest.split(t).join("○");
     const m = rest.match(RATIO_RE);
     if (m) return { ok: false, code: "ratio", hit: m[0] };
   }
-  if ((text.match(CLICHE) ?? []).length >= 3) return { ok: false, code: "cliche" }; // 막연한 고민·생각 상투어 3회 이상(2회까지 통과)
-  if (FORM_BAN.test(text)) return { ok: false, code: "form" };
+  if ((text.match(CLICHE) ?? []).length >= 3 && !SK("cliche")) return { ok: false, code: "cliche" }; // 막연한 고민·생각 상투어 3회 이상(2회까지 통과)
+  if (FORM_BAN.test(text) && !SK("form")) return { ok: false, code: "form" };
   for (const sen of sentences) { // 종목 평가: 구성 종목 이름과 같은 문장의 실적·회복 같은 기업 상태어
     if (ctx.names.some((n) => n && sen.includes(n)) && STATE_RE.test(maskNames(sen, ctx))) return { ok: false, code: "eval", hit: maskNames(sen, ctx).match(STATE_RE)?.[0] ?? "state" }; // 이름 속 낱말(배당성장)은 상태 서술이 아니다
   }
@@ -228,18 +231,18 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 3).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
   { const pc = (text.match(/\d+\s?%/g) ?? []).map((x) => x.replace(/\s/g, "")); const dup = pc.find((x, i) => pc.indexOf(x) !== i); if (dup) return { ok: false, code: "dup", hit: dup }; } // 같은 % 숫자를 한 글에서 두 번 말하지 않는다
   { const lastS = sentences[sentences.length - 1] ?? ""; if (EMPTY_END.test(lastS)) return { ok: false, code: "vague", hit: lastS.slice(-14) }; } // '명확해졌어요'·'한눈에 들어와요' 같은 내용 없는 소감 종결
-  { const rp = hasRep(maskNames(text, ctx)); if (rp) return { ok: false, code: "rep", hit: rp }; } // 같은 구절(6자 이상) 반복 — 라벨을 통째로 되풀이하지 않기
+  { const rp = hasRep(maskNames(text, ctx)); if (rp && !SK("rep")) return { ok: false, code: "rep", hit: rp }; } // 같은 구절(6자 이상) 반복 — 라벨을 통째로 되풀이하지 않기
   if (ctx.purposeKind === "concern" && ctx.needPct && !/\d+\s?%/.test(text)) return { ok: false, code: "nopct", hit: sentences[0].slice(0, 20) }; // 고민 글은 카드 %를 1번 이상 말한다
   if (ctx.reason && ctx.reason.tokens.length === 0) { // 구성 이유 글: 이유(담으려고)와 점검 행동이 한 문장에 섞이면 어색 — 점검은 목적 문장으로 분리
     const bad = sentences.find((x) => /(?:담|넣|고르|나누|섞|두|사|가지|들)(?:으)?려고|(?:담|넣|골라|나눠|섞|둬|사|가지|들)고\s?싶어서/.test(x) && /점검|살펴|훑|돌아봤|들여다|체크|짚어/.test(x));
     if (bad) return { ok: false, code: "ract", hit: bad.slice(0, 24) };
   }
-  if (META_RE.test(text)) return { ok: false, code: "meta", hit: text.match(META_RE)?.[0] };
-  if (ctx.material?.length) { const tx = stripText(text); for (const m of ctx.material) { const ms = stripText(m); for (let i = 0; i + 10 <= ms.length; i++) { const w = ms.slice(i, i + 10); if (tx.includes(w)) return { ok: false, code: "copy", hit: "소재" }; } } }
+  if (META_RE.test(text) && !SK("meta")) return { ok: false, code: "meta", hit: text.match(META_RE)?.[0] };
+  if (ctx.material?.length) { const tx = stripText(text); for (const m of ctx.material) { const ms = stripText(m); for (let i = 0; i + 10 <= ms.length; i++) { const w = ms.slice(i, i + 10); if (tx.includes(w) && !SK("copy")) return { ok: false, code: "copy", hit: "소재" }; } } }
   if (ctx.reason && !(REASON_MARK.test(text) && (ctx.reason.tokens.length === 0 || ctx.reason.tokens.some((t) => text.includes(t))))) return { ok: false, code: "why0", hit: `${ctx.reason.tokens[0] ?? "이유"}/${REASON_MARK.test(text) ? "토큰" : "표지"}` }; // 글마다 '내 이유' 문장 1개 필수
   if (ctx.purposeKind) { // 글 목적: 첫 문장이 목적을 직접 말하고 마무리가 목적과 맞아야 한다
     if (!firstSentenceOk(ctx.purposeKind, sentences[0])) return { ok: false, code: "purpose0", hit: sentences[0].slice(0, 24) };
-    if (ctx.purposeKind === "share") { const v = sentences.find((x) => vagueFeel(x, ctx.names)); if (v) return { ok: false, code: "vagfeel", hit: v.slice(0, 24) }; } // 공유 글의 느낌 문장도 구체 대상(분야·기간·종목)과 함께
+    if (ctx.purposeKind === "share") { const v = sentences.find((x) => vagueFeel(x, ctx.names)); if (v && !SK("vagfeel")) return { ok: false, code: "vagfeel", hit: v.slice(0, 24) }; } // 공유 글의 느낌 문장도 구체 대상(분야·기간·종목)과 함께
     const e = endingCheck(ctx.purposeKind, sentences, text, ctx.names, !!ctx.needPct);
     if (e) return { ok: false, code: e, hit: sentences[sentences.length - 1].slice(-14) };
   }

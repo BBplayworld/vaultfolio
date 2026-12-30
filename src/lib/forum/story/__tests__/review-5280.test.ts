@@ -1,0 +1,91 @@
+// 5.280 품질 방식(b) — 검토자: 통과 후보 중 하나 선택·수정 채택·수정 거절·검토 실패 시 원안, 하드/소프트 분리, 시간 예산
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { runInvestorPosts, runSummaries, runBackfill, type Budget } from "../ai";
+import { checkVoice } from "../voice-check";
+import { readSnapshot } from "../store";
+import { memStorage, okVoice, tid } from "./helpers";
+import type { Drafter } from "../llm";
+
+const T0 = Date.UTC(2026, 0, 6, 7, 0, 0); // 화요일 16:00 KST
+// 구성·유형 난수 고정(결정적)
+beforeEach(() => { let a = 20261231; vi.spyOn(Math, "random").mockImplementation(() => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }); });
+afterEach(() => { vi.restoreAllMocks(); });
+const base = (st: ReturnType<typeof memStorage>, draft: Drafter) => ({ st, ns: "u" as const, draft, reserve: async () => true, ops: { hidden: new Set<string>(), restored: new Set<string>() }, now: () => T0 });
+void tid;
+
+describe("소프트 규칙은 폐기하지 않고 코드만 모은다", () => {
+  const ctx = { persona: "haram" as const, names: ["삼성전자"], nums: ["35"], periods: [] as string[], purposeKind: "share" as const };
+  it("meta·gram은 softOut 모드에서 통과하며 코드가 모인다, 하드(predict)는 여전히 폐기", () => {
+    const softOut: string[] = [];
+    const r = checkVoice({ text: "제 구성 공유해요. 삼성전자는 35%예요. 이 글을 올려요." }, { ...ctx, softOut });
+    expect(r.ok).toBe(true);
+    expect(softOut).toContain("meta");
+    expect(checkVoice({ text: "제 구성 공유해요. 삼성전자는 35%예요. 곧 오를 거예요." }, { ...ctx, softOut: [] }).ok).toBe(false);
+    expect(checkVoice({ text: "제 구성 공유해요. 삼성전자는 35%예요. 이 글을 올려요." }, ctx).ok).toBe(false); // softOut 없으면 기존처럼 폐기
+  });
+});
+
+describe("검토자(review)", () => {
+  const run = async (review: (input: unknown) => unknown, calls: string[] = []) => {
+    const st = memStorage();
+    const draft: Drafter = async (k, i) => {
+      calls.push(k);
+      if (k === "review") return review(i);
+      if (k === "voice") return { candidates: [okVoice(i), okVoice(i), okVoice(i)] };
+      return { text: "연준이 대형 은행의 자본 요건을 유지한다고 밝혔어요" };
+    };
+    const budget: Budget = { calls: 0, reasons: {}, detail: {} };
+    const n = await runInvestorPosts(base(st, draft), T0 + 60_000, budget);
+    return { n, budget, snap: await readSnapshot(st, "u") };
+  };
+  it("선택: 글마다 검토 1회, 고른 번호의 원안을 쓴다", async () => {
+    const calls: string[] = [];
+    const { n, budget, snap } = await run((i) => ({ pick: 0, fixed: "" }), calls);
+    expect(n).toBe(3);
+    expect(calls.filter((c) => c === "review")).toHaveLength(3);
+    expect(budget.review).toMatchObject({ called: 3, picked: 3, adopted: 0, failed: 0 });
+    expect(snap.posts.every((p) => !!p.ai?.voice?.text)).toBe(true);
+  });
+  it("수정 채택: 소프트(long)가 걸린 후보를 검토자가 고쳐 재검증을 통과하면 수정안을 쓴다", async () => {
+    const st = memStorage();
+    const LONG = ", 그리고 제가 오래 두고 보면서 이렇게 나눠 담아 둔 이유가 조금 길게 이어지는 편이라 문장이 꽤 길어졌어요.";
+    let clean = "";
+    const draft: Drafter = async (k, i) => {
+      if (k === "review") return { pick: 0, fixed: clean };
+      if (k === "voice") { const o = okVoice(i); clean = o.text; return { candidates: [{ text: o.text.replace(/요\./, "요" + LONG) }] }; }
+      return { text: "연준이 대형 은행의 자본 요건을 유지한다고 밝혔어요" };
+    };
+    const budget: Budget = { calls: 0, reasons: {}, detail: {} };
+    const n = await runInvestorPosts(base(st, draft), T0 + 60_000, budget);
+    expect(n).toBeGreaterThan(0);
+    expect(budget.detail?.["soft.long"]).toBeGreaterThan(0);
+    expect(budget.review?.called).toBeGreaterThan(0);
+    expect(budget.review?.adopted).toBeGreaterThan(0);
+    expect((budget.review?.adopted ?? 0) + (budget.review?.rejected ?? 0)).toBe(budget.review?.called);
+  });
+  it("수정 거절: 재검증을 통과하지 못하는 수정안(권유)은 고른 원안을 쓴다", async () => {
+    let orig = "";
+    const { n, budget, snap } = await run((i) => { orig = (i as { 후보: { 본문: string }[] }).후보[0].본문; return { pick: 0, fixed: orig + " 지금 사세요." }; });
+    expect(n).toBe(3);
+    expect(budget.review).toMatchObject({ called: 3, rejected: 3, adopted: 0 });
+    expect(snap.posts.some((p) => (p.ai?.voice?.text ?? "").includes("사세요"))).toBe(false);
+  });
+  it("검토 실패(예외·잘못된 응답): 원안으로 글은 그대로 나간다", async () => {
+    const a = await run(() => { throw new Error("x"); });
+    expect(a.n).toBe(3);
+    expect(a.budget.review?.failed).toBe(3);
+    const b = await run(() => ({ pick: 9, fixed: "" }));
+    expect(b.n).toBe(3);
+    expect(b.budget.review?.failed).toBe(3);
+  });
+});
+
+describe("시간 예산: 종합·보충은 남은 시간이 적으면 건너뛴다", () => {
+  it("deadline이 임박하면 0건", async () => {
+    const st = memStorage();
+    const draft: Drafter = async () => ({});
+    const d = base(st, draft);
+    expect(await runSummaries(d, { calls: 0 }, T0 + 1_000)).toBe(0);
+    expect(await runBackfill(d, { calls: 0 }, T0 + 1_000)).toBe(0);
+  });
+});

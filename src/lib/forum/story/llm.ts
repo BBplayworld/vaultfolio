@@ -2,7 +2,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { FORUM_MODEL, FORUM_TEMPERATURE, storyModelOf } from "../constants";
 import { L3_LABELS, type Classifier } from "./l3";
-import { buildAiPrompt, buildTrendPrompt, buildVoicePrompt, type AiKind, type TrendInput, type VoiceInput } from "./ai-prompt";
+import { buildAiPrompt, buildReviewPrompt, buildTrendPrompt, buildVoicePrompt, type AiKind, type ReviewInput, type TrendInput, type VoiceInput } from "./ai-prompt";
 
 const retryNote = (hint?: string): string => (hint ? `\n\n직전 초안에서 걸린 표현: ${hint.replace(/[^가-힣A-Za-z\s]/g, "").slice(0, 12)} — 이 표현과 같은 뜻 없이 처음부터 다시 쓰세요.` : "");
 const VOICE_CODE: Record<string, string> = {
@@ -32,11 +32,12 @@ const TREND_HINT: Record<string, string> = {
   length: "60자 이하로 더 짧게 쓰세요.",
 };
 const trendRetry = (hint?: string): string => (hint ? `\n\n직전 문장이 규칙에 맞지 않았어요. ${TREND_HINT[hint] ?? "규칙대로 다시 쓰세요."}` : "");
-export type DraftKind = AiKind | "trend" | "voice";
+export type DraftKind = AiKind | "trend" | "voice" | "review";
 /** hint: 직전 초안에서 걸린 낱말(AI 출력 낱말뿐) — 재시도 프롬프트에만 붙는다 */
 export type Drafter = (kind: DraftKind, input: object, signal?: AbortSignal, hint?: string) => Promise<unknown>;
 const VOICE_ITEM = { type: Type.OBJECT, properties: { text: { type: Type.STRING } }, required: ["text"] };
 /** 한 호출에 후보 3개 — 호출 수는 그대로, 각 후보를 따로 검증해 첫 통과안을 쓴다 */
+const REVIEW_SCHEMA = { type: Type.OBJECT, properties: { pick: { type: Type.INTEGER }, fixed: { type: Type.STRING } }, required: ["pick", "fixed"] };
 const VOICE_SCHEMA = { type: Type.OBJECT, properties: { candidates: { type: Type.ARRAY, items: VOICE_ITEM } }, required: ["candidates"] };
 const TREND_SCHEMA = { type: Type.OBJECT, properties: { text: { type: Type.STRING } }, required: ["text"] };
 
@@ -67,6 +68,14 @@ export function createClassifier(apiKey: string): Classifier {
 export function createDrafter(apiKey: string): Drafter {
   return async (kind, input, signal, hint) => {
     const genAI = new GoogleGenAI({ apiKey });
+    if (kind === "review") { // 검토자: 고르기+최소 수정만 — thinking 0, 출력 512토큰 이하
+      const rv = await genAI.models.generateContent({
+        model: storyModelOf(process.env.FORUM_STORY_MODEL),
+        config: { thinkingConfig: { thinkingBudget: 0 }, temperature: 0.2, maxOutputTokens: 512, responseMimeType: "application/json", responseSchema: REVIEW_SCHEMA, abortSignal: signal },
+        contents: [{ role: "user", parts: [{ text: buildReviewPrompt(input as ReviewInput) }] }],
+      });
+      return JSON.parse(rv.text?.trim() ?? "");
+    }
     const reply = kind === "first" || kind === "summary"; // 첫 댓글·종합 — 정기 글과 같은 말투 규칙(후보 3개)
     const result = await genAI.models.generateContent({
       model: kind === "voice" || reply ? storyModelOf(process.env.FORUM_STORY_MODEL) : FORUM_MODEL,

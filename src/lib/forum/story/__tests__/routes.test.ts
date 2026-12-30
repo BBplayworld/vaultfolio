@@ -185,7 +185,7 @@ describe("preview 전용 수동 실행(story-run)", () => {
     const j = await r.json();
     expect(j.ok).toBe(true);
     expect(j.posts).toBe(3);
-    expect(Object.keys(j).sort()).toEqual(["discardDetail", "discarded", "discards", "first", "geminiDailyLimit", "llmCalls", "ok", "posts", "summaries", "trend"]);
+    expect(Object.keys(j).sort()).toEqual(["discardDetail", "discarded", "discards", "first", "geminiDailyLimit", "llmCalls", "ms", "ok", "posts", "review", "summaries", "trend"]);
     expect(keys().length).toBeGreaterThan(0);
     expect(keys().every((k) => k.startsWith("forum:pv:"))).toBe(true);
     for (let i = 0; i < 5; i++) await call(POST);

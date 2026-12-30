@@ -96,7 +96,9 @@ export function checkReply(cand: unknown, kind: "first" | "summary", persona: Pe
 }
 
 /** 한 번의 실행 예산 — reasons: 폐기 사유 코드별 건수(본문 0, preview story-run 응답용) */
-export interface Budget { calls: number; reasons?: Record<string, number>; detail?: Record<string, number> }
+/** 검토자 집계(본문 0) — called 호출, picked 고른 번호가 유효, adopted 수정안 채택, rejected 수정안 거절(재검증 실패), failed 호출·응답 실패(원안 사용) */
+export interface ReviewStats { called: number; picked: number; adopted: number; rejected: number; failed: number }
+export interface Budget { calls: number; reasons?: Record<string, number>; detail?: Record<string, number>; review?: ReviewStats }
 const bump = (m: Record<string, number> | undefined, k: string) => { if (m) m[k] = (m[k] ?? 0) + 1; };
 const note = (b: Budget, kind: string, code: string, hit?: string) => { bump(b.reasons, `${kind}.${code}`); if (hit) bump(b.detail, `${kind}.${code}:${hit}`); };
 
@@ -192,13 +194,14 @@ export function businessDayNo(date: string): number {
 }
 
 /** 사람 댓글 ≥3인 글의 AI 종합(하루 1회 갱신). 입력 = 공개·검사 통과 본문과 사람 댓글(AI 댓글 제외) */
-export async function runSummaries(deps: AiDeps, budget: Budget = { calls: 0 }): Promise<number> {
+export async function runSummaries(deps: AiDeps, budget: Budget = { calls: 0 }, deadlineAt?: number): Promise<number> {
   const now = deps.now();
   const today = kstDate(now);
   const snap = await readSnapshot(deps.st, deps.ns);
   let done = 0;
   for (const p of snap.posts) {
     if (done >= 20) break;
+    if (deadlineAt && deadlineAt - deps.now() < ATTEMPT_MIN_MS) break; // 60초 함수 시간 보호 — 남은 시간이 적으면 종합은 다음 실행으로
     if (p.st !== "shown" || !p.body || p.ai || isHidden(snap, p.id, now, deps.ops)) continue;
     const humans = snap.comments.filter((c) => c.pid === p.id && c.st === "shown" && c.body && !c.ai && !isHidden(snap, c.id, now, deps.ops)).sort((a, b) => a.at - b.at);
     if (humans.length < SUMMARY_MIN_COMMENTS) continue;
@@ -225,9 +228,11 @@ export async function runSummaries(deps: AiDeps, budget: Budget = { calls: 0 }):
 /** 가상 투자자 글 — 영업일 1회, 하루 ≤3글. 입력은 {페르소나·주제·관심 분야 1개·날짜·각도}뿐(사용자 데이터 0) */
 /** 새 정기 글 본문 1건 — 최대 3회, 재시도에는 직전에 걸린 낱말만 알려 준다. 실패는 null(그 투자자의 오늘 글 없음) */
 /** 정기 글 시도 횟수 — 5회. 일 호출 최악 3글×5 + 동향 3×2 + 첫 댓글·종합 ≤12 ≈ 33회로 운영 u gemini 300·실행당 상한(MAX_LLM_CALLS_PER_DAY×10=60) 안 */
-const VOICE_TRIES = 5;
+const VOICE_TRIES = 3; // 검토자(고르기+최소 수정)와 소프트 규칙 덕에 통과 후보가 늘어 5→3(시간 예산: 푸시와 60초 공유)
+const REVIEW_MIN_MS = 10_000; // 남은 시간이 이보다 적으면 검토 없이 원안
+const ATTEMPT_MIN_MS = 12_000; // 남은 시간이 이보다 적으면 새 시도를 하지 않는다
 const CONCRETE_ITEMS = ["분야", "국내", "해외", "지수", "개별", "처음", "이유", "비중"]; // 점검·기록 글이 직접 말해야 하는 항목 말
-async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend: AiTrend | undefined, budget: Budget, recent: string[]): Promise<{ text: string; question: string } | null> {
+async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend: AiTrend | undefined, budget: Budget, recent: string[], deadlineAt?: number): Promise<{ text: string; question: string } | null> {
   const persona = comp.persona;
   const items = comp.weights.map((w) => ({ key: w.key, name: displayName(w.key, persona), pct: w.pct5 }));
   const pt = pointsOf(comp);
@@ -248,16 +253,19 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   let hint: string | undefined;
   for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
     if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null;
+    if (deadlineAt && attempt > 0 && deadlineAt - deps.now() < ATTEMPT_MIN_MS) return null;
     if (!(await deps.reserve())) return null;
     budget.calls += 1;
     try {
       const out = await deps.draft("voice", input, undefined, hint);
-      // 후보 3개(배열) — 단일 객체도 받는다(구 형식·테스트). 각 후보를 따로 검사해 첫 통과안을 쓰고, 실패 사유는 묶어 다음 시도 힌트로 준다
+      // 후보 3개(배열) — 단일 객체도 받는다(구 형식·테스트). 하드 규칙을 통과한 후보를 모아(소프트 규칙은 폐기하지 않고 검토자 힌트로) 검토자 1회에 넘긴다
       const cands = Array.isArray((out as { candidates?: unknown })?.candidates) ? ((out as { candidates: unknown[] }).candidates).slice(0, 3) : [out];
       const hints: string[] = [];
+      const passed: { text: string; question: string; soft: string[] }[] = [];
       for (const cand of cands) {
-        const r = checkVoice(cand, ctx);
-        if (r.ok) return { text: r.text, question: r.question };
+        const softOut: string[] = [];
+        const r = checkVoice(cand, { ...ctx, softOut });
+        if (r.ok) { passed.push({ text: r.text, question: r.question, soft: [...new Set(softOut)] }); for (const c of new Set(softOut)) bump(budget.detail, `soft.${c}`); continue; }
         note(budget, "voice", r.code, r.hit);
         const raw = (cand as { text?: unknown })?.text;
         const w = r.word ?? r.hit ?? "";
@@ -265,10 +273,35 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
         const sen = r.code === "acct" && acctNames[0] && ctx.acct ? `${acctNames[0]}은 ${ctx.acct.token}에 넣었어요` : sen0; // 계좌 폐기는 넣은 대상 이름이 든 문장 틀로 안내
         if (!hints.some((h) => h.startsWith(`${r.code}|`))) hints.push(`${r.code}|${sen}`);
       }
+      if (passed.length) return await reviewPick(deps, passed, { ...ctx }, items.map((i) => `${i.name} ${i.pct}%`), `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, budget, deadlineAt);
       hint = hints.length ? hints.join("\n") : undefined;
     } catch { note(budget, "voice", "error"); hint = undefined; }
   }
   return null;
+}
+
+/** 검토자 1회: 통과 후보 중 하나를 고르고(폐기 권한 0) 최소 수정안은 코드 검증기를 다시 통과할 때만 쓴다. 호출·응답 실패는 원안(소프트 걸림이 가장 적은 후보) */
+async function reviewPick(deps: AiDeps, passed: { text: string; question: string; soft: string[] }[], ctx: Parameters<typeof checkVoice>[1], card: string[], purpose: string, budget: Budget, deadlineAt?: number): Promise<{ text: string; question: string }> {
+  const base = [...passed].sort((a, b) => a.soft.length - b.soft.length)[0]; // 원안: 소프트 걸림이 가장 적은 후보
+  const st = (budget.review ??= { called: 0, picked: 0, adopted: 0, rejected: 0, failed: 0 });
+  if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10 || (deadlineAt && deadlineAt - deps.now() < REVIEW_MIN_MS)) return { text: base.text, question: base.question };
+  try {
+    if (!(await deps.reserve())) return { text: base.text, question: base.question };
+    budget.calls += 1; st.called += 1;
+    const out = await deps.draft("review", { 목적: purpose, 구성: card, 후보: passed.map((c, i) => ({ 번호: i, 본문: c.text, 문체참고: c.soft })) });
+    const o = out as { pick?: unknown; fixed?: unknown } | null;
+    const idx = typeof o?.pick === "number" && Number.isInteger(o.pick) && o.pick >= 0 && o.pick < passed.length ? o.pick : -1;
+    if (idx < 0) { st.failed += 1; return { text: base.text, question: base.question }; }
+    st.picked += 1;
+    const chosen = passed[idx];
+    const fixed = typeof o?.fixed === "string" ? o.fixed.trim() : "";
+    if (!fixed || fixed === chosen.text) return { text: chosen.text, question: chosen.question };
+    const softOut: string[] = [];
+    const r = checkVoice({ text: fixed }, { ...ctx, softOut });
+    if (r.ok && new Set(softOut).size <= chosen.soft.length) { st.adopted += 1; return { text: r.text, question: r.question }; } // 하드 통과 + 소프트 걸림이 늘지 않을 때만
+    st.rejected += 1;
+    return { text: chosen.text, question: chosen.question };
+  } catch { st.failed += 1; return { text: base.text, question: base.question }; }
 }
 
 export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget: Budget = { calls: 0 }, opts: { ignoreBusinessDay?: boolean } = {}): Promise<number> {
@@ -300,7 +333,7 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     const types = VOICE_TYPES.filter((t) => (t !== "news" || (!!trend && !!trendNoun(trend.text) && persona !== "doam" && !!newsLink(comp, trendNoun(trend.text) ?? ""))));
     const type = typeOfContentTopic(comp.topic, rand) ?? types[Math.floor(rand() * types.length)];
     const recent = [...made.map((m) => m.ai?.voice?.text ?? "").reverse(), ...[...snap.posts].filter((p) => p.ai?.voice).sort((x, y) => y.at - x.at).map((p) => p.ai!.voice!.text)].filter(Boolean).slice(0, 5); // 최근 5글(오늘 쓴 것 먼저)
-    const voice = await makeVoice(deps, comp, type, trend, budget, recent);
+    const voice = await makeVoice(deps, comp, type, trend, budget, recent, deadlineAt);
     if (!voice) continue;
     // 동향 줄은 news 유형이고 본문이 그 소식을 실제로 말할 때만 저장한다(대표 지적: 본문과 무관한 동향 표시 금지). 제목은 원문 명사형
     const noun = trend ? trendNoun(trend.text) : undefined;
@@ -321,13 +354,13 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
 }
 
 /** 첫 댓글이 빠진 최근 사람 글을 보충(가장 오래된 순 ≤5) — 쓰기 직후 after()가 실패했을 때의 재시도 */
-export async function runBackfill(deps: AiDeps, budget: Budget = { calls: 0 }): Promise<number> {
+export async function runBackfill(deps: AiDeps, budget: Budget = { calls: 0 }, deadlineAt?: number): Promise<number> {
   const now = deps.now();
   const snap = await readSnapshot(deps.st, deps.ns);
   const ids = new Set(snap.comments.filter((c) => c.ai).map((c) => c.pid));
   const todo = snap.posts.filter((p) => p.st === "shown" && !p.ai && p.body && !ids.has(p.id) && now - p.at < 2 * 86_400_000 && now - p.at > 3 * 60_000).slice(0, 5);
   let n = 0;
-  for (const p of todo) if (await runFirstComment(deps, p.id, budget)) n += 1;
+  for (const p of todo) { if (deadlineAt && deadlineAt - deps.now() < ATTEMPT_MIN_MS) break; if (await runFirstComment(deps, p.id, budget)) n += 1; }
   return n;
 }
 export type { SComment };
