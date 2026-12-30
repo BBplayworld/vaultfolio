@@ -169,7 +169,7 @@ export function pointsOf(c: Composition): Points {
     const etfSum = share(w, (k) => !!STOCK_META[k].etf);
     if (etfSum >= 25) add("지수 상품(ETF)을 합친 비중", etfSum);
     const us = share(w, (k) => STOCK_META[k].region === "us"), kr = share(w, (k) => STOCK_META[k].region === "kr");
-    if (us >= 25 && us >= kr) add("해외에 투자하는 자산(해외 종목·미국 지수 ETF 포함)을 합친 비중", us);
+    if (us >= 25 && us >= kr) add("해외에 투자하는 자산을 합친 비중", us);
     else if (kr >= 25) add("국내에 투자하는 자산을 합친 비중", kr);
   }
   if (points.length === 0) points.push("여러 항목으로 나뉜 구성");
@@ -221,4 +221,15 @@ export function trendNoun(text: string): string | undefined {
 export function mentionsTrend(text: string, noun: string): boolean {
   const first = noun.trim().split(/\s+/)[0] ?? "";
   return first.length >= 2 && text.includes(first);
+}
+
+/** 소식 성격 ↔ 구성 항목 연결(news 유형은 이 연결이 있을 때만 쓴다). 환율·외환→해외 비중, 금리·통화정책→국내 비중, 반도체→해당 분야. 연결 항목 %가 0이면 null */
+export function newsLink(c: Composition, noun: string): { label: string; pct: number } | null {
+  if (c.persona === "doam") return null;
+  const w = c.weights;
+  const pick = (label: string, f: (k: string) => boolean) => { const pct = share(w, f); return pct > 0 ? { label, pct } : null; };
+  if (/환율|외환|달러|외국환/.test(noun)) return pick("해외에 투자하는 자산을 합친 비중", (k) => STOCK_META[k]?.region === "us");
+  if (/금리|통화정책|통화신용|물가|기준금리/.test(noun)) return pick("국내에 투자하는 자산을 합친 비중", (k) => STOCK_META[k]?.region === "kr");
+  if (/반도체/.test(noun)) return pick("AI 및 반도체 분야를 합친 비중", (k) => STOCK_META[k]?.sector === "AI 및 반도체");
+  return null;
 }

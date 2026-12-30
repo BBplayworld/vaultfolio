@@ -240,3 +240,22 @@ describe("다양성(구절)·점검 글 마무리·쏠림 주제 지점", () => 
     expect(p.points.every((x) => /— (\d+)%/.test(x) && Number(x.match(/— (\d+)%/)![1]) >= 40) || p.points[0] === "여러 항목으로 나뉜 구성").toBe(true);
   });
 });
+
+describe("라벨 접합 유출·news 연결 항목", () => {
+  const c = { ...ctx("gaon"), names: ["테슬라"], qKeys: ["환율", "해외"], nums: ["35"], ratio: [] as string[] };
+  it("'자산해외'·'포함을 합친' 접합 문구 폐기", () => {
+    expect(checkVoice({ text: "해외에 투자하는 자산해외 종목·미국 지수 ETF 포함을 합친 비중이 35%예요. 환율이 신경 쓰이네요." }, c)).toMatchObject({ ok: false, code: "leak" });
+  });
+  it("mustPct가 있으면 본문이 그 %를 말해야 통과(link)", () => {
+    const cc = { ...c, mustPct: 35 };
+    expect(checkVoice({ text: "환율 소식을 봤는데요. 해외 비중 35%가 눈에 들어오네요." }, cc)).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "환율 소식을 봤는데요. 구성을 다시 봤어요." }, cc)).toMatchObject({ ok: false, code: "link" });
+  });
+  it("newsLink: 환율→해외, 금리→국내, 연결 항목 0이면 null", async () => {
+    const { newsLink } = await import("../compose-ai");
+    const comp = { persona: "gaon" as const, weights: [{ key: "AAPL", pct5: 35 }, { key: "000660", pct5: 65 }], months: 12, topic: "fx", top: "000660" };
+    expect(newsLink(comp as never, "환율 변동성 점검")).toMatchObject({ pct: 35 });
+    expect(newsLink(comp as never, "통화신용정책 운영방향 공개")).toMatchObject({ pct: 65 });
+    expect(newsLink(comp as never, "금융안정 보고서 발간")).toBeNull();
+  });
+});

@@ -29,6 +29,8 @@ export interface VoiceCtx {
   qKeys?: string[];
   /** 점검·기록 글(check/aged)은 이 항목 말 중 하나를 본문에 직접 말해야 한다 */
   concrete?: string[];
+  /** news 유형: 소식과 연결된 구성 항목의 % — 본문이 이 %를 말해야 통과 */
+  mustPct?: number;
 }
 export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
 
@@ -117,6 +119,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (/(?:는|은|인|던)데요$/.test(sentences[sentences.length - 1]) && !/[?？]\s*$/.test(text)) return { ok: false, code: "dangle", hit: sentences[sentences.length - 1].slice(-14) }; // '~봤는데요.'로 끝나며 뒤에 내용이 없음
   if (/다들(?:은|이|을|의)(?![가-힣])|다들\s?분들/.test(text + " " + question)) return { ok: false, code: "gram", hit: (text + " " + question).match(/다들[은이을의]/)?.[0] ?? "다들" }; // '다들은' 같은 비문 — '다들'·'다른 분들은'
   if (BLACKLIST.test(text) || BLACKLIST.test(question)) return { ok: false, code: "speech", hit: (text + " " + question).match(BLACKLIST)?.[0] };
+  if (/자산해외|포함을\s?합친|ETF\s?포함|[가-힣]포함[을를]/.test(text)) return { ok: false, code: "leak", hit: text.match(/자산해외|포함을|ETF\s?포함/)?.[0] }; // 입력 라벨 괄호 설명이 본문에 접합돼 샌 것
+  if (ctx.mustPct != null && !new RegExp(`(?<![0-9])${ctx.mustPct}\\s?%`).test(text)) return { ok: false, code: "link", hit: `${ctx.mustPct}%` }; // news: 소식과 연결된 항목의 %를 말해야 한다
   if (SPELLED.test(text) || SPELLED.test(question)) return { ok: false, code: "spell", hit: (text + question).match(SPELLED)?.[0] };
   if (FORMAL_END.test(text) || QUESTION_BAN.test(question)) return { ok: false, code: "speech", hit: "formal" };
   let qEff = question; let body = text; // 질문 문장(새 형식은 본문 마지막 문장) / 질문을 뺀 본문
