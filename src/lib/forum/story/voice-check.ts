@@ -23,6 +23,8 @@ export interface VoiceCtx {
   topOk?: string[];
   /** 같은 문장에서 1위 대상 검사를 받는 이름·분야 */
   entities?: string[];
+  /** 질문에 1개 이상 있어야 하는 핵심어 — 없으면 막연한 질문으로 폐기 */
+  qKeys?: string[];
 }
 export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
 
@@ -36,7 +38,10 @@ const BAD_Q_ACTION = /살까|팔까|담을까|더\s*담|사시겠|파시겠|들�
 const Q_FORM = /기준|무엇|어떻게|어느|어떤|어디|먼저|우선|중요|같은|다르|묶|함께|보세요|보시나요|보시는지|생각|나눠|나뉘|보나요|볼까요/;
 // eslint-disable-next-line security/detect-non-literal-regexp -- 고정 상수 정규식의 소스 문자열 가공(사용자 입력 0)
 const TRADE_NO_WEIGHT = new RegExp(TRADE_VERBS.source.replace("|비중", ""));
-const RATIO_RE = /절반|과반|대부분|[셋넷다섯두]\s?중\s?하나|작은\s?몫|거의\s?다|전부|소수|압도/g;
+const RATIO_RE = /절반|과반|대부분|[셋넷다섯두]\s?중\s?하나|몫|거의\s?다|전부|소수|압도/g;
+// 회사 상태·실적 서술(종목 평가) — 구성 종목 이름과 같은 문장에서 금지
+const STATE_RE = /실적|회복|성장|부진|꾸준|더디|호조|악화|개선|잘\s?나오|탄탄|견조|흔들|약세|강세|고전|순항|좋아지|나빠지/;
+const FORM_BAN = /라는\s?쪽|쪽에서는/;
 const SUPER_RE = /가장\s?(?:큰|크|많|높|무거)/;
 const PERSONA_NAMES = ["다온", "하람", "가온", "도담"];
 
@@ -83,10 +88,18 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (!Q_FORM.test(question)) return { ok: false, code: "qform" };
 
   if (/[?？]/.test(text)) return { ok: false, code: "text-q" }; // 질문은 question 칸에만
-  if (ctx.ratio) { // 비율어는 코드가 넘긴 표현만
-    const okR = new Set(ctx.ratio);
-    for (const m of text.matchAll(RATIO_RE)) if (!okR.has(m[0].replace(/\s/g, ""))) return { ok: false, code: "ratio", hit: m[0] };
+  if (ctx.ratio) { // 비율어는 코드가 넘긴 표현을 그대로 쓴 경우만(변형 폐기)
+    let rest = text;
+    for (const t of [...ctx.ratio].sort((x, y) => y.length - x.length)) rest = rest.split(t).join("○");
+    const m = rest.match(RATIO_RE);
+    if (m) return { ok: false, code: "ratio", hit: m[0] };
   }
+  if (FORM_BAN.test(text)) return { ok: false, code: "form" };
+  for (const sen of sentences) { // 종목 평가: 구성 종목 이름과 같은 문장의 실적·회복 같은 기업 상태어
+    if (STATE_RE.test(sen) && ctx.names.some((n) => n && sen.includes(n))) return { ok: false, code: "eval", hit: "state" };
+  }
+  if (STATE_RE.test(question)) return { ok: false, code: "eval", hit: "q-state" };
+  if (ctx.qKeys && !ctx.qKeys.some((k) => question.includes(k))) return { ok: false, code: "qvague" };
   if (ctx.topOk && ctx.entities) { // '가장 큰/많은' 문장에는 실제 1위만
     for (const sen of sentences) {
       if (!SUPER_RE.test(sen)) continue;

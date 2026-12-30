@@ -12,7 +12,7 @@ describe("정상 예시 통과(planner 예시 포함)", () => {
   it.each([
     ["하람", "제 가상 구성에서 SK하이닉스와 삼성전자가 가장 커서 반도체 쪽으로 기운 모양이에요. 실적 발표를 하나씩 따라가 보려고 고른 설정인데, 같은 업황을 타는 회사들이라 한 이야기에 모여 있는 것 같기도 해요."],
     ["기간", "오래 가져간 구성이에요. 처음에는 나눠 담았다는 설정이었는데 지금 보니 한쪽으로 기운 느낌이라 신경 쓰여요."],
-    ["점검", "제 가상 구성을 다시 훑어봤어요. 삼성전자가 가장 크고, 이런 모양이면 실적 소식에 같이 움직일 수 있겠다는 생각이 들어요."],
+    ["점검", "제 가상 구성을 다시 훑어봤어요. 삼성전자가 가장 크고, 같은 분야 종목이 모여 있는 모양이라는 생각이 들어요."],
   ])("%s", (_n, t) => { expect(ok(t)).toMatchObject({ ok: true }); });
   it("질문: 기준 양자택일은 통과", () => {
     expect(ok("제 가상 구성은 해외 비중이 절반쯤이라 원화로 보면. 환율 때문에 원화로 본 모습이 달라지는 게 신경 쓰여요.", "해외 자산은 원화 기준으로 보세요, 달러 기준으로 보세요?")).toMatchObject({ ok: true });
@@ -90,20 +90,21 @@ describe("구성 뽑기", () => {
 describe("사실 지점(코드 계산)·비율어·1위 검사", () => {
   const comp = (persona: "haram" | "doam", w: [string, number][]) => ({ persona, weights: w.map(([key, pct5]) => ({ key, pct5 })), months: 12, topic: "concentration", top: w[0][0] });
   it("qualOf 구간표", () => {
-    expect(qualOf(30).say).toBe("셋 중 하나쯤"); expect(qualOf(40).tok).toBe("절반"); expect(qualOf(10).say).toBe("작은 몫"); expect(qualOf(70).say).toBe("대부분");
+    expect(qualOf(30).say).toBe("셋 중 하나쯤"); expect(qualOf(40).say).toBe("절반 가까이"); expect(qualOf(10).say).toBe("작은 편"); expect(qualOf(70).say).toBe("대부분");
   });
   it("하람: 1위·분야 합계 문장과 허용 토큰, 숫자 0", () => {
     const p = pointsOf(comp("haram", [["AAPL", 30], ["GOOGL", 20], ["NVDA", 25], ["000660", 25]]));
     expect(p.points[0]).toBe("가장 큰 비중: 애플 (셋 중 하나쯤)");
-    expect(p.points.some((x) => x.includes("AI 및 소프트웨어 분야") && x.includes("절반"))).toBe(true);
-    expect(p.tokens).toContain("셋중하나");
+    expect(p.points.join("")).not.toMatch(/몫/);
+    expect(p.points.some((x) => x.includes("AI 및 소프트웨어 분야") && x.includes("(절반)"))).toBe(true);
+    expect(p.tokens).toContain("셋 중 하나쯤");
     expect(p.points.join("").match(/\d/)).toBeNull();
   });
   it("도담: 1위 분야만 topOk", () => {
     const p = pointsOf(comp("doam", [["ETF/펀드", 35], ["AI 및 반도체", 25], ["금융", 20], ["에너지", 20]]));
     expect(p.topOk).toEqual(["ETF/펀드"]);
   });
-  const cx = { ...ctx(), names: ["애플", "알파벳", "엔비디아"], ratio: ["셋중하나"], topOk: ["애플", "AI 및 소프트웨어", "소프트웨어"], entities: ["애플", "알파벳", "엔비디아", "AI 및 소프트웨어", "소프트웨어"] };
+  const cx = { ...ctx(), names: ["애플", "알파벳", "엔비디아"], ratio: ["셋 중 하나쯤"], topOk: ["애플", "AI 및 소프트웨어", "소프트웨어"], entities: ["애플", "알파벳", "엔비디아", "AI 및 소프트웨어", "소프트웨어"], qKeys: ["애플", "분야", "업종"] };
   const o2 = (t: string, q = Q) => checkVoice({ text: t, question: q }, cx);
   it("1위가 아닌 대상에 '가장 큰'을 쓰면 폐기, 1위는 통과", () => {
     expect(o2("제 가상 구성에서 알파벳이 가장 큰 비중이라 신경 쓰여요. 같은 분야가 모여 있어서요.").ok).toBe(false);
@@ -111,7 +112,14 @@ describe("사실 지점(코드 계산)·비율어·1위 검사", () => {
   });
   it("넘기지 않은 비율어 폐기, 넘긴 표현은 통과", () => {
     expect(o2("제 가상 구성에서 애플이 절반 가까이예요. 신경 쓰여요.").ok).toBe(false);
+    expect(o2("제 가상 구성에서 애플이 제 몫에 가까운 비중이에요. 신경 쓰여요.").ok).toBe(false);
     expect(o2("제 가상 구성에서 애플이 셋 중 하나쯤이에요. 신경 쓰여요.")).toMatchObject({ ok: true });
+  });
+  it("회사 상태·실적 서술, '~라는 쪽에서는', 막연한 질문 폐기", () => {
+    expect(o2("삼성전자라는 쪽에서는 실적이 꾸준히 나오는 편이라 신경 쓰여요. 같은 분야가 모여 있어요.").ok).toBe(false);
+    expect(o2("제 가상 구성에서 엔비디아 쪽이 더디게 회복하는 것 같아요. 신경 쓰여요.").ok).toBe(false);
+    expect(o2("제 가상 구성에서 애플이 눈에 띄어요. 신경 쓰여요.", "어떤 기준으로 비중을 보시나요?").ok).toBe(false);
+    expect(o2("제 가상 구성에서 애플이 눈에 띄어요. 신경 쓰여요.", "실적을 기준으로 애플을 보세요?").ok).toBe(false);
   });
   it("본문 물음표 폐기·질문 되풀이 폐기·보유 ETF 약칭(코스피) 허용", () => {
     // 물음표 문장·질문 되풀이 문장은 제거한 뒤 2문장 이상이면 통과, 아니면 폐기
@@ -122,11 +130,11 @@ describe("사실 지점(코드 계산)·비율어·1위 검사", () => {
     expect(checkVoice({ text: "제 가상 구성에서 코스피 쪽 상품이 하나 있어요. 나머지와 어떻게 나눠 볼지 고민이 돼요.", question: Q }, c2)).toMatchObject({ ok: true });
   });
   it("모의 배터리: 다온·가온 대표 문장은 3회 재시도 안에서 통과할 만큼 자연스러운 형태를 받아 준다", () => {
-    const c = { ...ctx("daon"), names: ["미국 S&P500 추종 ETF", "코스피200 추종 ETF", "삼성전자", "카카오"], ratio: ["셋중하나", "작은몫"], topOk: ["삼성전자", "ETF/펀드"], entities: ["미국 S&P500 추종 ETF", "코스피200 추종 ETF", "삼성전자", "카카오", "ETF/펀드"] };
-    const g = { ...ctx("gaon"), names: ["테슬라", "알파벳", "NAVER"], ratio: ["넷중하나"], topOk: ["알파벳"], entities: ["테슬라", "알파벳", "NAVER"] };
+    const c = { ...ctx("daon"), names: ["미국 S&P500 추종 ETF", "코스피200 추종 ETF", "삼성전자", "카카오"], ratio: ["셋 중 하나쯤", "작은 편"], qKeys: ["지수", "해외", "개별"], topOk: ["삼성전자", "ETF/펀드"], entities: ["미국 S&P500 추종 ETF", "코스피200 추종 ETF", "삼성전자", "카카오", "ETF/펀드"] };
+    const g = { ...ctx("gaon"), names: ["테슬라", "알파벳", "NAVER"], ratio: ["넷 중 하나쯤"], qKeys: ["업황", "알파벳"], topOk: ["알파벳"], entities: ["테슬라", "알파벳", "NAVER"] };
     const A: [typeof c, string, string][] = [
       [c, "제 가상 구성은 지수 상품과 삼성전자, 카카오를 함께 두는 설정이에요. 삼성전자가 가장 큰 비중인데 셋 중 하나쯤이라 개별 회사 쪽이 더 크게 느껴져요.", "지수 상품과 개별 회사를 따로 나눠서 보세요, 합쳐서 보세요?"],
-      [c, "코스피 상품과 미국 지수 상품이 같이 있어서 지역은 나뉘어 있다고 생각해요. 그래도 카카오는 작은 몫이라 따로 볼지 고민이에요.", "어떤 기준으로 구성을 나눠 보는 게 편하세요?"],
+      [c, "코스피 상품과 미국 지수 상품이 같이 있어서 지역은 나뉘어 있다고 생각해요. 그래도 카카오는 작은 편이라 따로 볼지 고민이에요.", "해외와 국내를 어떤 기준으로 나눠 보는 게 편하세요?"],
       [g, "알파벳이 가장 큰 비중이고 넷 중 하나쯤이에요. 테슬라와 NAVER는 업황이 달라서 같이 묶어도 되는지 궁금해요.", "업황이 다른 회사를 한 묶음으로 보시나요?"],
     ];
     for (const [cc, t, q] of A) expect(checkVoice({ text: t, question: q }, cc)).toMatchObject({ ok: true });

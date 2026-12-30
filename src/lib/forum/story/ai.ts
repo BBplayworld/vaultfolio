@@ -204,7 +204,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const pt = pointsOf(comp);
   const names = items.map((i) => i.name).sort((x, y) => x.localeCompare(y, "ko")); // 순서로 크기가 새지 않게 가나다순
   const input = buildVoiceInput(persona, VOICE_TYPE_RULE[type], TOPIC_HINT[comp.topic], names, pt.points, type === "news" ? trend?.text : undefined);
-  const ctx = { persona, names: items.map((i) => i.name), nums: [], periods: [], ratio: pt.tokens, topOk: pt.topOk, entities: pt.entities };
+  const ctx = { persona, names: items.map((i) => i.name), nums: [], periods: [], ratio: pt.tokens, qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities };
   let hint: string | undefined;
   for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
     if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null;
