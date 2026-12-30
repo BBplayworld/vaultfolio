@@ -18,6 +18,15 @@ describe("사실 문장은 코드가 만든다(자리표시)", () => {
     expect(fillSlots({ text: "{사실1}. 35%가 걱정이에요. {계좌}." }, slots, ["삼성전자"])).toMatchObject({ ok: false, code: "num" });
     expect(fillSlots({ text: "{사실1}. {계좌}. {사실2}." }, slots, [])).toMatchObject({ ok: false, code: "slot" });
   });
+  it("{사실2}는 선택(0~1회), {사실1}·{계좌}는 필수", () => {
+    const sl = [{ tag: "{사실1}", sentence: "A는 35%예요" }, { tag: "{사실2}", sentence: "B는 20%예요" }];
+    expect(fillSlots({ text: "고민이에요. {사실1}. 다들 어때요?" }, sl, []).ok).toBe(true);
+    expect(fillSlots({ text: "고민이에요. {사실1}. {사실2}. 다들 어때요?" }, sl, []).ok).toBe(true);
+    expect(fillSlots({ text: "고민이에요. {사실1}. {사실2}. {사실2}." }, sl, [])).toMatchObject({ ok: false, code: "slot" });
+  });
+  it("모델이 쓴 숫자는 num(어떤 숫자인지 단위만 기록)", () => {
+    expect(fillSlots({ text: "{사실1}. 4년 됐어요." }, [{ tag: "{사실1}", sentence: "A는 35%예요" }], [])).toMatchObject({ ok: false, code: "num", hit: "slot4년" });
+  });
   it("종목 이름 속 숫자(코스피200·S&P500)는 허용", () => {
     expect(fillSlots({ text: "코스피200 ETF가 궁금해요. {사실1}. {계좌}." }, slots, ["코스피200 ETF"]).ok).toBe(true);
   });
