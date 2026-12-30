@@ -184,3 +184,19 @@ describe("종목 이름 한글 풀어쓰기 폐기·이름 속 숫자 허용", (
     expect(checkVoice({ text: "코스피200 추종 ETF가 셋 중 하나쯤인데요. 지수 구성이 궁금하네요." }, c)).toMatchObject({ ok: true });
   });
 });
+
+describe("지시어 유출·내용 없는 마무리·점검 글 구체 항목", () => {
+  const c = { ...ctx("haram"), names: ["삼성전자"], qKeys: ["분야", "구성", "항목", "환율"], ratio: [] as string[] };
+  it("'결을/결이' 유출 폐기", () => {
+    expect(checkVoice({ text: "환율 변화가 자산에 미치는 결을 유심히 봤어요. 구성 얘기가 궁금하네요." }, c)).toMatchObject({ ok: false, code: "leak" });
+  });
+  it("'~봤는데요.'로 끝나면 폐기, 물음으로 끝나면 허용", () => {
+    expect(checkVoice({ text: "오래 둔 구성이라 다시 볼 항목을 적어 봤는데요." }, c)).toMatchObject({ ok: false, code: "dangle" });
+    expect(checkVoice({ text: "오래 둔 구성이라 분야 항목을 적어 봤는데요. 다들 구성은 어떻게 점검하세요?" }, c)).toMatchObject({ ok: true });
+  });
+  it("concrete가 있으면 구체 항목 말이 없는 글은 vague", () => {
+    const cc = { ...c, concrete: ["분야", "국내", "해외", "지수", "개별", "처음", "이유", "비중"] };
+    expect(checkVoice({ text: "오래 둔 구성을 한 번 훑어봤어요. 항목을 적어 두려고요." }, cc)).toMatchObject({ ok: false, code: "vague" });
+    expect(checkVoice({ text: "오래 둔 구성을 훑어봤어요. 국내와 해외가 어떻게 섞였는지 적어 두려고요." }, cc)).toMatchObject({ ok: true });
+  });
+});

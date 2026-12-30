@@ -27,6 +27,8 @@ export interface VoiceCtx {
   entities?: string[];
   /** 질문에 1개 이상 있어야 하는 핵심어 — 없으면 막연한 질문으로 폐기 */
   qKeys?: string[];
+  /** 점검·기록 글(check/aged)은 이 항목 말 중 하나를 본문에 직접 말해야 한다 */
+  concrete?: string[];
 }
 export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
 
@@ -104,6 +106,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (sentences.length < 1 || sentences.length > 4) return { ok: false, code: "schema", hit: "sentences" };
   if (sentences.some((x) => [...x].length > 60)) return { ok: false, code: "long", hit: sentences.find((x) => [...x].length > 60)?.slice(0, 30) }; // 한 문장 60자 이하(문어체 장문 폐기)
   if (SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
+  if (/결을|결이|결로|결은|결만|결과\s?참고/.test(text)) return { ok: false, code: "leak", hit: text.match(/결[을이로은만]/)?.[0] }; // 프롬프트 지시어('결')가 본문에 샌 것
+  if (/(?:는|은|인|던)데요$/.test(sentences[sentences.length - 1]) && !/[?？]\s*$/.test(text)) return { ok: false, code: "dangle", hit: sentences[sentences.length - 1].slice(-14) }; // '~봤는데요.'로 끝나며 뒤에 내용이 없음
   if (SPELLED.test(text) || SPELLED.test(question)) return { ok: false, code: "spell", hit: (text + question).match(SPELLED)?.[0] };
   if (FORMAL_END.test(text) || QUESTION_BAN.test(question)) return { ok: false, code: "speech", hit: "formal" };
   let qEff = question; let body = text; // 질문 문장(새 형식은 본문 마지막 문장) / 질문을 뺀 본문
@@ -175,6 +179,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
   }
   if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 2).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
+  if (ctx.concrete && !ctx.concrete.some((k) => text.includes(k))) return { ok: false, code: "vague", hit: sentences[0].slice(0, 20) };
   if (/\d/.test(mt) || /\d/.test(mq)) return { ok: false, code: "num" };
   if (ctx.recent && ctx.recent.length) { // 다양성 — 최근 글과 첫 어절이 같거나 마지막 어미가 둘 이상 같으면 다시
     const fw = firstWordOf(text), en = endingOf(text);

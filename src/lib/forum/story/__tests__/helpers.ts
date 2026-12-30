@@ -37,5 +37,5 @@ const OK_LEAD = ["", "문득 ", "요즘 ", "그냥 ", "가끔 ", "새삼 "], OK_
 export function okVoice(input: unknown): { text: string } {
   const i = input as { 구성: string[] };
   const name = i.구성[0], k = okN++;
-  return { text: `${OK_LEAD[k % 6]}${name}이 눈에 들어와요. ${OK_MID[k % 3]} 다들 ${name}은 ${OK_Q[k % 3]}` };
+  return { text: `${OK_LEAD[k % 6]}${name}이 눈에 들어와요. 분야 비중이 ${OK_MID[k % 3]} 다들 ${name}은 ${OK_Q[k % 3]}` };
 }
