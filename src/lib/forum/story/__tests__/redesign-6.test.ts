@@ -94,7 +94,7 @@ describe("목적·상투어", () => {
     expect(checkVoice({ text: "애플이 큰 구성이라 한 분야로 묶어 볼지 따로 볼지 정하고 싶어요. 그래서 고민이 돼요.", question: Q }, ctx)).toMatchObject({ ok: true });
   });
   it("첫 문장에 목적(구성·분야 말)이 없으면 폐기", () => {
-    expect(checkVoice({ text: "요즘 날씨가 참 좋네요. 점심은 먹었어요. 애플이 큰 구성이에요.", question: Q }, ctx)).toMatchObject({ ok: false, code: "purpose" });
+    expect(checkVoice({ text: "요즘 날씨가 참 좋네요. 점심은 먹었어요. 커피도 마셨어요. 애플이 큰 구성이에요.", question: Q }, ctx)).toMatchObject({ ok: false, code: "purpose" });
   });
 });
 
@@ -147,7 +147,7 @@ describe("정기 글 모델 선택·괄호·샘플", () => {
   });
   it("purpose는 첫 두 문장 안이면 통과, 폐기 샘플은 앞 30자, eval은 걸린 낱말", () => {
     expect(checkVoice({ text: "요즘 이런 생각을 해요. 애플이 큰 구성이라 분야가 모였어요.", question: "애플을 분야로 보세요, 회사로 보세요?" }, ctx2)).toMatchObject({ ok: true });
-    expect(checkVoice({ text: "요즘 날씨가 좋네요. 점심은 먹었어요. 애플이 큰 구성이에요.", question: "애플을 분야로 보세요, 회사로 보세요?" }, ctx2)).toMatchObject({ ok: false, code: "purpose", hit: "요즘 날씨가 좋네요" });
+    expect(checkVoice({ text: "요즘 날씨가 좋네요. 점심은 먹었어요. 커피도 마셨어요. 애플이 큰 구성이에요.", question: "애플을 분야로 보세요, 회사로 보세요?" }, ctx2)).toMatchObject({ ok: false, code: "purpose", hit: "요즘 날씨가 좋네요" });
     expect(checkVoice({ text: "애플은 실적이 꾸준해요. 분야가 모였어요.", question: "애플을 분야로 보세요, 회사로 보세요?" }, ctx2)).toMatchObject({ ok: false, code: "eval" });
   });
 });

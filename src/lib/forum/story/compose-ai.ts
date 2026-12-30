@@ -111,6 +111,13 @@ export function contentOf(topic: string, persona: PersonaId, weights: { key: str
   if (topic === "mentor") { const a = one(f.mentor); return a ? { mentor: a } : undefined; }
   return undefined;
 }
+/** 모든 정기 글은 '내 이유' 소재 1개를 가진다 — 새 주제 밖 글은 구성 이유·계좌·전략·대가 중 구성에 맞는 것 하나(글당 각 1개 상한) */
+export function reasonContent(topic: string, persona: PersonaId, weights: { key: string; pct5: number }[], rand: Rand): ContentPick {
+  if (topic === "why") return { reason: true };
+  const f = feasibleContent(persona, weights);
+  const opts: ContentPick[] = [{ reason: true }, ...f.account.map((account) => ({ account })), ...f.strategy.map((strategy) => ({ strategy })), ...f.mentor.map((mentor) => ({ mentor }))];
+  return opts[int(0, opts.length - 1, rand)];
+}
 /** 새 주제 → 글 유형(기존 목적 고민·공유·점검·질문과 연결): why·account=공유(계좌는 가끔 질문), strategy=고민·질문, mentor=점검 */
 export function typeOfContentTopic(topic: string, rand: Rand): VoiceType | undefined {
   if (topic === "why") return "opinion";
@@ -159,7 +166,7 @@ export function drawComposition(persona: PersonaId, hist: History[], todayTops: 
     const weights = keys.map((key, i) => ({ key, pct5: w[i], ...(persona === "doam" ? {} : { vq: int(3, 480, rand) }) }));
     const top = [...weights].sort((a, b) => b.pct5 - a.pct5)[0].key;
     const topic = topicOf(persona, weights, rand);
-    const content = contentOf(topic, persona, weights, rand);
+    const content = contentOf(topic, persona, weights, rand) ?? (topic === "account" || topic === "strategy" || topic === "mentor" ? undefined : reasonContent(topic, persona, weights, rand));
     if ((topic === "account" || topic === "strategy" || topic === "mentor") && !content) continue; // 구성과 맞는 소재가 없으면 다시 뽑는다
     const c: Composition = { persona, weights, months: drawMonths(rand), topic, top, ...(content ? { content } : {}) };
     last = c;
@@ -204,6 +211,7 @@ export function pointsOf(c: Composition): Points {
   const entities = new Set<string>(w.map((x) => nm(x.key)));
   const topOk = new Set<string>(tops.map((x) => nm(x.key)));
   if (tops.length === 1) add(c.persona === "doam" ? `가장 큰 분야: ${nm(tops[0].key)}` : `가장 큰 비중: ${nm(tops[0].key)}`, max, true);
+  else if (!conc) add(nm(tops[0].key), max, true); // 비중이 같은 항목이 여럿이면 하나를 이름과 %로만 짚는다(크기 비교 말은 쓰지 않음)
   if (c.persona !== "doam") {
     const bySec = new Map<string, { sum: number; n: number }>();
     for (const x of w) { const sc = STOCK_META[x.key].sector; const o = bySec.get(sc) ?? { sum: 0, n: 0 }; bySec.set(sc, { sum: o.sum + x.pct5, n: o.n + 1 }); }

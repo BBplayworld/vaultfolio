@@ -5,7 +5,7 @@ import type { PersonaId } from "../types";
 export type AccountId = "isa" | "pension" | "irp" | "direct" | "general" | "dca";
 export type StrategyId = "covered" | "divgrowth" | "highdiv" | "semi" | "concentrated" | "indexdca";
 export type MentorId = "buffett" | "bogle" | "dalio" | "lynch" | "nps" | "norway" | "swensen";
-export interface ContentPick { account?: AccountId; strategy?: StrategyId; mentor?: MentorId }
+export interface ContentPick { account?: AccountId; strategy?: StrategyId; mentor?: MentorId; /** 구성 이유(페르소나 공통 이유 문장) */ reason?: boolean }
 
 /** 계좌·방식 — token은 본문에 나오면 이 글에서 고른 계좌인지 검사하는 말, line은 모델에 주는 이유 문장(1인칭으로 풀어쓰기) */
 export const ACCOUNTS: Record<AccountId, { token: string; label: string; line: string }> = {
@@ -54,9 +54,10 @@ export const STRATEGY_TOKENS: readonly string[] = ["커버드콜", "배당성장
 export const MENTOR_TOKENS: readonly string[] = Object.values(MENTORS).map((m) => m.token).concat("예일");
 
 /** 모델에 주는 소재 줄(이유 문장) — 고른 계좌·전략·대가 각 1개 */
-export function contentLines(c: ContentPick | undefined): string[] {
+export function contentLines(c: ContentPick | undefined, persona?: PersonaId): string[] {
   if (!c) return [];
   return [
+    ...(c.reason ? [`내 구성 이유: ${PERSONA_REASON[persona ?? "daon"]}`] : []),
     ...(c.account ? [`계좌: ${ACCOUNTS[c.account].label} — ${ACCOUNTS[c.account].line}`] : []),
     ...(c.strategy ? [`전략: ${STRATEGIES[c.strategy].label} — ${STRATEGIES[c.strategy].line}`] : []),
     ...(c.mentor ? [`참고한 사람: ${MENTORS[c.mentor].label} — ${MENTORS[c.mentor].line}`] : []),
@@ -69,4 +70,18 @@ export function allowedTokens(c: ContentPick | undefined, heldStrategyTokens: st
     strategy: [...(c?.strategy && STRATEGIES[c.strategy].token ? [STRATEGIES[c.strategy].token as string] : []), ...heldStrategyTokens],
     mentor: c?.mentor ? [MENTORS[c.mentor].token, ...(c.mentor === "swensen" ? ["예일"] : [])] : [],
   };
+}
+
+/** 구성 이유 — 계좌·전략·대가가 아닌 글에서 '내 이유' 1문장의 소재(공개 통계·성향 기반, 숫자 0) */
+export const PERSONA_REASON: Record<PersonaId, string> = {
+  daon: "오래 이어 가려고 지수 ETF를 중심에 두고, 나머지는 많이들 아는 회사로 채웠어요",
+  haram: "실적과 사업 구조를 직접 보려고 아는 사업 위주로 골랐어요",
+  gaon: "지수와 업종 주기를 같이 보려고 국내와 해외를 섞었어요",
+  doam: "처음에는 많이들 사는 분야라서 골랐는데, 지금은 그 이유가 아직 맞는지 보고 있어요",
+};
+/** '내 이유' 문장이 본문에 들어갔는지 — 고른 소재의 말(계좌·전략·대가 이름)이 있으면 그 말 + 이유 표현, 없으면 이유 표현만 */
+export const REASON_MARK = /이유|려고|위해|해서|돼서|되어서|라서|이라서|니까|으니까|때문|덕분|싶어서|어서|아서|여서|기에/;
+export function reasonTokens(c: ContentPick | undefined): string[] {
+  if (!c) return [];
+  return [c.account ? ACCOUNTS[c.account].token : "", c.strategy ? STRATEGIES[c.strategy].token ?? "" : "", c.mentor ? MENTORS[c.mentor].token : ""].filter(Boolean);
 }

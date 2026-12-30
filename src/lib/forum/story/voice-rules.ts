@@ -73,7 +73,7 @@ const CONCRETE_TOKEN = /\d+\s?(?:%|년|개월)|분야|국내|해외|지수|개�
 export const vagueFeel = (sentence: string, names: string[]): boolean => FEEL_ONLY.test(sentence) && !CONCRETE_TOKEN.test(sentence) && !names.some((n) => n && sentence.includes(n));
 
 /** 목적에 맞는 마무리인지 — 못 맞추면 사유 코드 */
-export function endingCheck(kind: PurposeKind, sentences: string[], text: string, names: string[] = []): string | null {
+export function endingCheck(kind: PurposeKind, sentences: string[], text: string, names: string[] = [], needPct = false): string | null {
   const last = sentences[sentences.length - 1] ?? "";
   const asks = /[?？]\s*$/.test(text);
   if ((kind === "concern" || kind === "ask") && sentences.length > 1) { // 고민 대상 = 마지막(물음) 대상
@@ -82,6 +82,7 @@ export function endingCheck(kind: PurposeKind, sentences: string[], text: string
   }
   if (kind === "ask") return asks ? null : "pend";
   if (kind === "concern") return asks || /고민|걱정|신경|걸려|걸리|부담|불안|헷갈|망설|모르겠|어려|무거|같아요|싶어요/.test(last) ? null : "pend";
+  if (kind === "review" && needPct && !/\d+\s?%/.test(last)) return "pend"; // 점검 글 끝은 '무엇이 몇 %로 어떻다' 구체 결과
   if (kind === "review") return asks || !/\d+\s?%|분야|국내|해외|지수|개별|비중|벗어|그대로|비슷|맞|많|적|크|작|높|낮|괜찮/.test(last) ? "pend" : null;
   return sentences.length > 3 ? "pend" : null; // share: 간단한 소개(3문장 이내), 물음은 선택
 }

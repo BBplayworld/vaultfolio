@@ -48,14 +48,15 @@ describe("구성과 맞을 때만 뽑기", () => {
     expect(feasibleContent("daon", [{ key: "069500", pct5: 50 }, { key: "005930", pct5: 50 }]).account).toEqual([]);
     expect(feasibleContent("daon", [{ key: "069500", pct5: 50 }, { key: "360750", pct5: 50 }]).account.length).toBeGreaterThan(0);
   });
-  it("뽑힌 구성은 새 주제일 때 소재 1개씩, 그 밖 주제는 소재 없음. 40번 뽑아 모두 구성 정합", () => {
+  it("뽑힌 구성은 글마다 소재 1개(새 주제는 해당 소재). 40번 뽑아 모두 구성 정합", () => {
     const rand = lcg(7);
     let seen = 0;
     for (let k = 0; k < 120; k++) {
       for (const p of ["daon", "haram", "gaon", "doam"] as const) {
         const c = drawComposition(p, [], new Set(), rand);
         const n = Object.keys(c.content ?? {}).length;
-        if (["account", "strategy", "mentor"].includes(c.topic)) { expect(n).toBe(1); seen += 1; } else expect(n).toBe(0);
+        expect(n).toBe(1); // 모든 정기 글은 '내 이유' 소재 1개(계좌·전략·대가·구성 이유 중 하나)
+        if (["account", "strategy", "mentor"].includes(c.topic)) seen += 1;
         if (c.content?.strategy === "covered") expect(c.weights.some((w) => w.key === "441640")).toBe(true);
         if (c.content?.account) expect(PERSONA_CONTENT[p].account).toContain(c.content.account);
         expect(contentOf("why", p, c.weights, rand)).toBeUndefined();
@@ -100,5 +101,22 @@ describe("검증: 금지 규칙", () => {
   it("소재에서 고르지 않은 대가 이름은 scope", () => {
     const m = { ...base, allow: { account: [], strategy: [], mentor: [] }, purposeKind: "review" as const };
     expect(checkVoice({ text: "보글 말처럼 점검해 봤어요. 제 건 비중이 한쪽이에요." }, m)).toMatchObject({ ok: false, code: "scope" });
+  });
+});
+
+describe("모든 글에 '내 이유' 문장·'항목' 노출 금지·점검 글 구체 결과", () => {
+  const b = { ...ctx("daon"), names: ["삼성전자"], nums: ["35"], qKeys: ["분야", "비중", "삼성전자"], ratio: [] as string[] };
+  it("이유 표현이 없으면 why0, 고른 소재의 말이 있어야 통과", () => {
+    const r = { ...b, purposeKind: "share" as const, reason: { tokens: ["연금저축"] }, allow: { account: ["연금저축"], strategy: [], mentor: [] } };
+    expect(checkVoice({ text: "제 포트폴리오 공유해요. 분야 비중은 삼성전자 35%예요." }, r)).toMatchObject({ ok: false, code: "why0" });
+    expect(checkVoice({ text: "제 포트폴리오 공유해요. 오래 두려고 삼성전자를 담았어요." }, r)).toMatchObject({ ok: false, code: "why0" }); // 연금저축 말이 없음
+    expect(checkVoice({ text: "제 포트폴리오 공유해요. 오래 두려고 연금저축에 삼성전자 35%를 넣었어요." }, r)).toMatchObject({ ok: true });
+  });
+  it("'항목' 낱말·내용 없는 종결·% 없는 점검 끝은 폐기", () => {
+    const k = { ...b, purposeKind: "review" as const, needPct: true };
+    expect(checkVoice({ text: "분야 비중을 점검해 봤어요. 환율 같은 항목은 신경 쓰이네요." }, b)).toMatchObject({ ok: false, code: "item" });
+    expect(checkVoice({ text: "분야 비중을 점검해 봤어요. 특정 비중에 쏠려 있다는 사실을 알게 되었어요." }, k)).toMatchObject({ ok: false, code: "vague" });
+    expect(checkVoice({ text: "분야 비중을 점검해 봤어요. 삼성전자가 한쪽으로 많아요." }, k)).toMatchObject({ ok: false, code: "pend" });
+    expect(checkVoice({ text: "분야 비중을 점검해 봤어요. 삼성전자 비중이 35%예요." }, k)).toMatchObject({ ok: true });
   });
 });

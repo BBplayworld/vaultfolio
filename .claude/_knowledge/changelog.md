@@ -729,3 +729,4 @@
 - [#5.280] 말투: 같은 % 재언급 dup·내용 없는 소감 종결 vague·눈에 밟히 블랙리스트·% 없는 구성의 고민 글은 질문 글로
 - [#5.280] 말투 전체 적용: 첫 댓글·종합도 정기 글과 같은 1인칭 구어체 후보 3개+checkVoice 검사(checkReply, voice.t reply/sum, 구형 구조 출력도 수용), 공용 SPEECH_COMMON
 - [#5.280] AI 글 내용 보강: content-pack.ts(계좌 6·전략 6·대가 7 이유 문장·페르소나 매핑), 일반명 ETF 4종(458730·441640·279530·091160, 분야 ETF/펀드·kind), 새 주제 why/account/strategy/mentor(구성과 맞을 때만, 글당 각 1개), 검증 brand/figure/safe/rec/multi/scope/auth/disclose, 저장 스키마 변경 0(voice.tp 문자열·attach 기존 형식)
+- [#5.280] 모든 정기 글에 내 이유 소재 필수(why0)·구성 이유 PERSONA_REASON·항목 낱말 금지(item)·점검 글 끝 % 필수·내용 없는 종결(알게 되었어요·특정 비중) 폐기·purpose 판정 첫 3문장

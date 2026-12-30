@@ -8,6 +8,7 @@ import {
 } from "../validate";
 import type { PersonaId } from "../types";
 import { predictMatch } from "./predict-rules";
+import { REASON_MARK } from "./content-pack";
 import { contentCheck, connDouble, DEICTIC, hasRep, endingCheck, firstSentenceOk, NAE_RE, obsHit, vagueFeel, type PurposeKind } from "./voice-rules";
 
 export interface VoiceCtx {
@@ -37,6 +38,8 @@ export interface VoiceCtx {
   /** 고민 글이 카드 %를 말해야 하는지(짚을지점에 %가 있을 때) */
   needPct?: boolean;
   /** 이 글에서 말할 수 있는 계좌·전략·대가 말(없으면 범위 검사는 건너뛰고 글당 1개 상한만 본다) */
+  /** 모든 정기 글은 '내 이유' 문장 1개가 있어야 한다 — tokens: 고른 소재의 말(계좌·전략·대가 이름)이 있으면 본문에 나와야 한다 */
+  reason?: { tokens: string[] };
   allow?: { account: string[]; strategy: string[]; mentor: string[] };
 }
 export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
@@ -63,7 +66,7 @@ const SPELLED = /이티에프|에스앤피|(?:코스피|나스닥|지수)\s?(?:�
 // 문어체·번역체 블랙리스트(business-pm 문형집 2절) — 사람이 안 쓰는 표현
 const BLACKLIST = /눈에\s?밟|마음이\s?묶|되짚|결이\s?다|바라보|차분히\s?훑|맴돌|고찰|성찰|쟁점이에요|유효성|유효한지|여정|곱씹|직면|함에\s?있어|[를을]\s?통해|염두에\s?두|균형을\s?찾|조화|흐름을\s?읽|진정한|본질적|저해|기인|그\s?자체로|시각이\s?있어요|쪽이\s?있어요/;
 const FEEL = /생각나|생각이\s?나|떠올|보는\s?중|살펴보는|궁금|신경|걸려|걸리|고민|모르겠|어려|불안|편해|무거|헷갈|같아요|싶어요|더라고요|보게\s?돼|느껴/;
-const EMPTY_END = /명확해졌|분명해졌|한눈에\s?(?:들어|보이|보여)|깔끔해졌|정리가?\s?됐|한결\s?(?:편|나|가벼)|뚜렷해졌/;
+const EMPTY_END = /알게\s?(?:되었|됐)|깨달|느꼈|특정\s?(?:비중|분야|종목)|명확해졌|분명해졌|한눈에\s?(?:들어|보이|보여)|깔끔해졌|정리가?\s?됐|한결\s?(?:편|나|가벼)|뚜렷해졌/;
 const GENERIC_FIRST = new Set(["제", "저는", "저", "요즘", "오늘", "이번", "사실", "솔직히", "다들", "그냥", "문득", "가끔"]);
 const FORMAL_END = /습니다|입니다|합니다/;
 const QUESTION_BAN = /바라|가운데|기준으로\s?볼지|쪽과/;
@@ -207,15 +210,16 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.persona === "haram" && HARAM_BAN.test(stripped)) return { ok: false, code: "persona" };
     if (ctx.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
   }
-  if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 2).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
+  if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 3).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
   { const pc = (text.match(/\d+\s?%/g) ?? []).map((x) => x.replace(/\s/g, "")); const dup = pc.find((x, i) => pc.indexOf(x) !== i); if (dup) return { ok: false, code: "dup", hit: dup }; } // 같은 % 숫자를 한 글에서 두 번 말하지 않는다
   { const lastS = sentences[sentences.length - 1] ?? ""; if (EMPTY_END.test(lastS)) return { ok: false, code: "vague", hit: lastS.slice(-14) }; } // '명확해졌어요'·'한눈에 들어와요' 같은 내용 없는 소감 종결
   { const rp = hasRep(maskNames(text, ctx)); if (rp) return { ok: false, code: "rep", hit: rp }; } // 같은 구절(6자 이상) 반복 — 라벨을 통째로 되풀이하지 않기
   if (ctx.purposeKind === "concern" && ctx.needPct && !/\d+\s?%/.test(text)) return { ok: false, code: "nopct", hit: sentences[0].slice(0, 20) }; // 고민 글은 카드 %를 1번 이상 말한다
+  if (ctx.reason && !(REASON_MARK.test(text) && (ctx.reason.tokens.length === 0 || ctx.reason.tokens.some((t) => text.includes(t))))) return { ok: false, code: "why0", hit: ctx.reason.tokens[0] ?? "이유" }; // 글마다 '내 이유' 문장 1개 필수
   if (ctx.purposeKind) { // 글 목적: 첫 문장이 목적을 직접 말하고 마무리가 목적과 맞아야 한다
     if (!firstSentenceOk(ctx.purposeKind, sentences[0])) return { ok: false, code: "purpose0", hit: sentences[0].slice(0, 24) };
     if (ctx.purposeKind === "share") { const v = sentences.find((x) => vagueFeel(x, ctx.names)); if (v) return { ok: false, code: "vagfeel", hit: v.slice(0, 24) }; } // 공유 글의 느낌 문장도 구체 대상(분야·기간·종목)과 함께
-    const e = endingCheck(ctx.purposeKind, sentences, text, ctx.names);
+    const e = endingCheck(ctx.purposeKind, sentences, text, ctx.names, !!ctx.needPct);
     if (e) return { ok: false, code: e, hit: sentences[sentences.length - 1].slice(-14) };
   }
   if (ctx.concrete && ctx.purposeKind !== "review") { // 점검 글: 마지막이 '~%예요/네요' 같은 사실 단정으로만 끝나면 폐기(느낌 어휘·물음이 있으면 통과)
@@ -224,6 +228,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   }
   if (/(?:어떤|무슨|뭘|무엇을)\s?항목|항목[을를으로]*\s?(?:먼저|다시|살필|볼지)|항목부터|항목\s?위주/.test(text + " " + question)) return { ok: false, code: "vague", hit: "항목" }; // 막연한 '항목' 표현 — 구체 대상(국내 비중·한 종목 비중·ETF 비율)을 말해야 한다
   if (ctx.concrete && !ctx.concrete.some((k) => text.includes(k))) return { ok: false, code: "vague", hit: sentences[0].slice(0, 20) };
+  if (/항목/.test(text)) return { ok: false, code: "item", hit: "항목" }; // 입력 라벨의 '항목'을 본문에 노출하지 않는다('환율 같은 항목은')
   if (/\d/.test(mt) || /\d/.test(mq)) return { ok: false, code: "num" };
   if (ctx.recent && ctx.recent.length) { // 다양성 — 최근 글과 첫 어절이 같거나 마지막 어미가 둘 이상 같으면 다시
     const fw = firstWordOf(text), en = endingOf(text);

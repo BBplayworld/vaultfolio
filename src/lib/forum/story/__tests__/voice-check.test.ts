@@ -175,7 +175,7 @@ describe("few-shot 예시는 검증기를 통과한다(말투 기준 고정)", (
     for (const f of VOICE_FEWSHOT) {
       const persona = f.label.startsWith("다온") ? "daon" : f.label.startsWith("하람") ? "haram" : f.label.startsWith("가온") ? "gaon" : "doam";
       const c = { ...ctx(persona as never), names: ["삼성전자", "코스피200 추종 ETF"], ratio: [] as string[], nums: ["35", "70", "30", "60", "25", "20"], periods: ["4년"], qKeys: ["지수", "분야", "환율", "처음", "오래", "구성", "업황", "해외", "개별", "항목", "비중", "ETF", "종목", "국내", "점검", "손실", "앱", "기준", "배당", "ETF"], topOk: ["ETF/펀드", "삼성전자"], entities: ["ETF/펀드"] };
-      expect(checkVoice({ text: f.text }, { ...c, purposeKind: f.kind, needPct: true, allow: { account: ["연금저축", "일반 계좌"], strategy: ["커버드콜"], mentor: ["린치"] } }), f.label).toMatchObject({ ok: true });
+      expect(checkVoice({ text: f.text }, { ...c, purposeKind: f.kind, needPct: true, reason: { tokens: [] }, allow: { account: ["연금저축", "일반 계좌"], strategy: ["커버드콜"], mentor: ["린치"] } }), f.label).toMatchObject({ ok: true });
     }
   });
 });
@@ -197,7 +197,7 @@ describe("지시어 유출·내용 없는 마무리·점검 글 구체 항목", 
   });
   it("'~봤는데요.'로 끝나면 폐기, 물음으로 끝나면 허용", () => {
     expect(checkVoice({ text: "오래 둔 구성이라 다시 볼 항목을 적어 봤는데요." }, c)).toMatchObject({ ok: false, code: "dangle" });
-    expect(checkVoice({ text: "오래 둔 구성이라 분야 항목을 적어 봤는데요. 다들 구성은 어떻게 점검하세요?" }, c)).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "오래 둔 구성이라 분야 구성을 적어 봤는데요. 다들 구성은 어떻게 점검하세요?" }, c)).toMatchObject({ ok: true });
   });
   it("concrete가 있으면 구체 항목 말이 없는 글은 vague", () => {
     const cc = { ...c, concrete: ["분야", "국내", "해외", "지수", "개별", "처음", "이유", "비중"] };
