@@ -202,6 +202,33 @@ describe("preview 전용 수동 실행(story-run)", () => {
     expect(keys().every((k) => k.startsWith("forum:pv:"))).toBe(true);
     expect(st.counters.get("rl:forum:pv:manual:d:" + new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10))).toBe(2); // regen은 일반 일 한도와 별도
   }, 20_000);
+  it("preview reset=1: pv의 글·댓글·종합 전부(사람 글 포함)를 지우고 AI 글을 다시 만든다, 일 3회 한도, 운영은 404", async () => {
+    const POST = await loadRun("preview", async (k: string, i: unknown) => (k === "voice" ? okVoice(i) : GOOD));
+    const H = { "x-real-ip": "10.8.8.8" };
+    const run = (q = "") => POST(new Request(`https://x.test/api/forum/story-run${q}`, { method: "POST", headers: H }));
+    expect((await run()).status).toBe(200);
+    const { mutateSnapshot } = await import("../store");
+    await mutateSnapshot(st, "pv", Date.now(), (snap) => {
+      snap.posts.push({ id: "human-1", h: "abc", topic: "dividend", body: "사람 글", at: Date.now(), st: "shown" } as never);
+      snap.comments.push({ id: "c-1", pid: "human-1", h: "abc", body: "댓글", at: Date.now(), st: "shown" } as never);
+    });
+    const r = await run("?reset=1");
+    expect(r.status).toBe(200);
+    expect((await r.json()).posts).toBe(3);
+    const { readSnapshot } = await import("../store");
+    const snap = await readSnapshot(st, "pv");
+    expect(snap.posts.some((p) => p.id === "human-1")).toBe(false);
+    expect(snap.comments.some((c) => c.id === "c-1")).toBe(false);
+    expect(snap.posts.every((p) => p.h === "ai")).toBe(true);
+    expect(keys().every((k) => k.startsWith("forum:pv:"))).toBe(true);
+  });
+  it("reset=1은 운영·미설정 환경에서 404(저장 0)", async () => {
+    for (const env of ["production", ""]) {
+      const POST = await loadRun(env, async () => GOOD);
+      expect((await POST(new Request("https://x.test/api/forum/story-run?reset=1", { method: "POST" }))).status).toBe(404);
+    }
+    expect(keys()).toEqual([]);
+  });
   it("preview에서도 production 가드(run.ts)는 그대로 — runStoryAfterPush는 운영·cron 비밀 없이는 skipped", async () => {
     vi.resetModules();
     vi.stubEnv("VERCEL_ENV", "preview");

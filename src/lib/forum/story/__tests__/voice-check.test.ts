@@ -104,7 +104,7 @@ describe("사실 지점(코드 계산)·비율어·1위 검사", () => {
     const p = pointsOf(comp("doam", [["ETF/펀드", 35], ["AI 및 반도체", 25], ["금융", 20], ["에너지", 20]]));
     expect(p.topOk).toEqual(["ETF/펀드"]);
   });
-  const cx = { ...ctx(), names: ["애플", "알파벳", "엔비디아"], ratio: ["셋 중 하나쯤"], topOk: ["애플", "AI 및 소프트웨어", "소프트웨어"], entities: ["애플", "알파벳", "엔비디아", "AI 및 소프트웨어", "소프트웨어"], qKeys: ["애플", "분야", "업종"] };
+  const cx = { ...ctx(), names: ["애플", "알파벳", "엔비디아"], ratio: ["셋 중 하나쯤"], topOk: ["애플", "AI 및 소프트웨어", "소프트웨어"], entities: ["애플", "알파벳", "엔비디아", "AI 및 소프트웨어", "소프트웨어"], qKeys: ["애플", "분야", "업종", "구성"] };
   const o2 = (t: string, q = Q) => checkVoice({ text: t, question: q }, cx);
   it("1위가 아닌 대상에 '가장 큰'을 쓰면 폐기, 1위는 통과", () => {
     expect(o2("제 가상 구성에서 알파벳이 가장 큰 비중이라 신경 쓰여요. 같은 분야가 모여 있어서요.").ok).toBe(false);

@@ -9,12 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
 import { storyVisible } from "@/lib/forum/story/audit-flag";
-import { COMMENT_MAX, REPORT_REASONS, type ReportReason } from "@/lib/forum/story/constants";
+import { REPORT_REASONS, type ReportReason } from "@/lib/forum/story/constants";
 import { codeMessage } from "@/lib/forum/story/errors";
 import { deriveThreadKeys, readIdentity } from "@/lib/forum/story/identity";
 import { checkNick, NICK_LINE, NICK_MAX } from "@/lib/forum/story/nick";
 import { sanitizeNickname, useNickname } from "@/hooks/use-nickname";
-import { checkStoryText, isTooLong, normBody, reasonLine, TOO_LONG_LINE } from "@/lib/forum/story/text";
+import { checkStoryText, normBody, reasonLine } from "@/lib/forum/story/text";
 import type { FeedPost, FeedStub } from "@/lib/forum/story/types";
 import { CommentRow, PostCard, AiBlock, AiLabel, AI_NOTE } from "./story-card";
 import { storyActions, useMineHashes, useStoryFeed, writeEnvLabel } from "./story-data";
@@ -160,7 +160,6 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
   const l1 = body ? checkStoryText(body, false) : null;
   useEffect(() => { window.scrollTo({ top: 0 }); }, [post.id]);
 
-  const tooLong = isTooLong(body, COMMENT_MAX);
   const [nickname, setNickname] = useNickname();
   const nickCheck = checkNick(nickname);
   // 낙관적 댓글 — 올리는 즉시 목록에 보이고(입력은 바로 비움), 서버가 거절하면 목록에서 빼고 쓰던 내용을 되돌린다
@@ -173,7 +172,6 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
   }, [post, myH]);
   const send = () => {
     if (!body || paused || !nickCheck.ok) return;
-    if (tooLong) { setErr(TOO_LONG_LINE); return; }
     if (l1 && !l1.ok) { setErr(reasonLine(l1.code)); return; }
     const tmp = { id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, body, nick: nickCheck.nick, at: Date.now(), ok: false };
     setErr(null); setText(""); setPending((p) => [...p, tmp]);
@@ -240,7 +238,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
             <Button type="button" variant="brand" data-testid="story-comment-send" className="h-11 px-4 font-bold" disabled={!body || paused || !nickCheck.ok} onClick={send}>올리기</Button>
           </div>
           {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}
-          <p className="px-1 text-xs text-muted-foreground">{tooLong ? TOO_LONG_LINE : nickCheck.ok ? `${nickCheck.nick} 닉네임으로 공개돼요 · 사고파는 권유·가격·시점은 쓸 수 없어요` : "사고파는 권유·가격·시점은 쓸 수 없어요"}</p>
+          <p className="px-1 text-xs text-muted-foreground">{nickCheck.ok ? `${nickCheck.nick} 닉네임으로 공개돼요 · 사고파는 권유·가격·시점은 쓸 수 없어요` : "사고파는 권유·가격·시점은 쓸 수 없어요"}</p>
         </div>
       )}
 

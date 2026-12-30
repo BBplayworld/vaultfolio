@@ -5,7 +5,7 @@ import krEtfs from "@/lib/data/kr-etf-master.json";
 import type { PersonaId } from "./types";
 
 export type RejectCode =
-  | "schema" | "num" | "dict" | "predict" | "timetrade" | "screen" | "contact" | "name" | "action" | "emoji" | "balance" | "daon" | "doam" | "persona" | "self" | "event" | "style" | "time" | "quota" | "llm";
+  | "schema" | "num" | "dict" | "predict" | "timetrade" | "screen" | "contact" | "name" | "action" | "advice" | "emoji" | "balance" | "daon" | "doam" | "persona" | "self" | "event" | "style" | "time" | "quota" | "llm";
 
 export interface ForumDraft { issue: string; pros: string[]; cons: string[]; question: string }
 export type ValidateResult = { ok: true } | { ok: false; code: RejectCode; hit?: string };
@@ -133,7 +133,7 @@ export function otherNameHit(text: string, ownName: string): string | undefined 
 const hasAny = (text: string, words: string[]): string | undefined => words.find((w) => text.includes(w));
 
 /** 문자열 목록 하나(원문형·제거형)에 공통 규칙 ①②③⑤⑥⑨ 적용 */
-export function commonChecks(raws: string[]): ValidateResult | null {
+export function commonChecks(raws: string[], dict: string[] = DICT): ValidateResult | null {
   for (const raw of raws) {
     const bp = bypassCheck(raw);
     if (bp && bp.code !== "dict") return { ok: false, code: bp.code, hit: bp.hit };
@@ -143,7 +143,7 @@ export function commonChecks(raws: string[]): ValidateResult | null {
     for (const re of NUM_NORM_ONLY) if (re.test(norm)) return { ok: false, code: "num", hit: norm.match(re)?.[0] };
     if (bp) return { ok: false, code: bp.code, hit: bp.hit };
     for (const f of [norm, stripped]) {
-      const d = hasAny(f, DICT);
+      const d = hasAny(f, dict);
       if (d) return { ok: false, code: "dict", hit: d };
       const p = hasAny(f, PREDICT);
       if (p) return { ok: false, code: "predict", hit: p };
@@ -210,7 +210,7 @@ export function validateDraft(draft: unknown, input: ValidateInput): ValidateRes
  * 사람 글 한마디·댓글 한마디 검사(1-b, 5.279 L1·L2 공용) — 공통 ①②③⑤⑥⑨(숫자·사전·예측·화면 금지·외부 유도·우회 문자) + 시점·매매 결합 + 문장형 매매 행동.
  * AI용 1인칭(SELF)·사건 시점어(EVENT_TIME)·타 종목명 검사는 사람 글에 맞지 않아 쓰지 않는다. 걸린 낱말은 돌려주지 않는다(사유 코드만).
  */
-export function validateHumanText(text: string): ValidateResult {
+export function validateHumanText(text: string): ValidateResult {  // AI 출력 검사용(엄격) — 사람 글·댓글은 validateUserText
   const c = commonChecks([text]);
   if (c) return c.ok ? { ok: false, code: "dict" } : { ok: false, code: c.code };
   const stripped = stripText(text);
@@ -223,4 +223,22 @@ export function validateHumanText(text: string): ValidateResult {
 /** 마스터 종목명·별칭·ETF 브랜드가 하나라도 들어 있으면 그 낱말(AI 출력 `종목명 0` 검사, 5.280) */
 export function stockNameHit(text: string): string | undefined {
   return otherNameHit(stripText(text), "");
+}
+
+
+// ── 사람 글·댓글 검사(5.280 대표 지시 6) — '매수·매도' 낱말 자체가 아니라 타인에게 권하는 문맥만 거절한다 ──
+const USER_DICT = DICT.filter((w) => !["매수", "매도", "사라", "팔라"].includes(w)); // 사라·팔라는 USER_ADVICE가 문맥으로 본다(`사라진`)
+const USER_TRADE_VERBS = new RegExp(TRADE_VERBS.source.replace("매수|매도|", "").replace("|비중", "")); // eslint-disable-line security/detect-non-literal-regexp -- 상수 가공
+const USER_ACTION_Q = new RegExp(ACTION_Q.source.replace("|비중", "")); // eslint-disable-line security/detect-non-literal-regexp -- 상수 가공
+/** 권유·예측 문맥(공백·기호 제거형 기준) — 권하는 말투·시점 단정만. 설명·질문으로 쓴 매수·매도는 걸리지 않는다 */
+export const USER_ADVICE = /사세요|사시길|사십시오|사두세요|사둬요|사라(?!지|졌|질|져|짐|면|진)|사야(?:해|돼|죠|합|한다)|파세요|파시길|팔아라|팔아야|팔라(?!는)|담으세요|담아라|담아두세요|담아보세요|들어가세요|들어가자|정리하세요|정리하자|정리해라|손절하세요|손절하자|익절하세요|물타세요|물타기|불타기|갈아타세요|갈아타자|(?:매수|매도)(?:하세요|하자|해라|하시|하라|해보세요|추천|타이밍이|적기|기회|시점이|정답|각이)|무조건(?:사|팔|담|오|내)|반드시(?:오|사|팔)|급등예정|상승예정|오를예정|오를거|오를것|내릴거|내릴것|확실히(?:오|내)/;
+export function validateUserText(text: string): ValidateResult {
+  const c = commonChecks([text], USER_DICT);
+  if (c) return c.ok ? { ok: false, code: "dict" } : { ok: false, code: c.code };
+  const stripped = stripText(text);
+  const norm = normalizeText(text);
+  if (USER_ADVICE.test(stripped) || USER_ADVICE.test(norm)) return { ok: false, code: "advice" };
+  if (TIME_WORDS.test(stripped) && USER_TRADE_VERBS.test(stripped)) return { ok: false, code: "timetrade" };
+  if (USER_ACTION_Q.test(norm) || USER_ACTION_Q.test(stripped) || ACTION_INTENT.test(stripped) || ACT_SENTENCE.test(stripped)) return { ok: false, code: "action" };
+  return { ok: true };
 }

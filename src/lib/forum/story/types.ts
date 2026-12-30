@@ -5,7 +5,7 @@ import type { ReportReason, Topic } from "./constants";
 export interface SectorBucket { key: string; pct5: number }
 export type Attach =
   | { kind: "sector"; buckets: SectorBucket[]; otherPct5: number }
-  | { kind: "holdings"; items: { ticker: string; pct5?: number }[]; otherPct5?: number };
+  | { kind: "holdings"; items: { ticker: string; pct5?: number; /** AI 글만: 가상 보유수량(코드가 뽑은 정수, 사용자 값 아님) */ vq?: number }[]; otherPct5?: number };
 
 /** AI 구조 글(1-a 출력 형식) — issue·pros×2·cons×2·question, 종합은 notes ≤3 추가 */
 export interface AiTrend { text: string; src: string; date: string } // 동향 1줄(공식 기관 발표 기반) — text는 검사 통과 요약, src 기관명, date는 시스템이 채운 YYYY-MM-DD
@@ -49,7 +49,7 @@ export interface StorySnapshot {
 }
 
 // story-feed 응답 — sig·전체 공개키·신고 원문·키 장부 없음
-export interface FeedHolding { ticker: string; name: string; pct5?: number; /** AI 카드만: 분야·담은 이유(공개 통계 템플릿) */ sector?: string; why?: string }
+export interface FeedHolding { ticker: string; name: string; pct5?: number; /** AI 카드만: 가상 보유수량 */ vq?: number; /** AI 카드만: 분야·담은 이유(공개 통계 템플릿) */ sector?: string; why?: string }
 export type FeedAttach =
   | { kind: "sector"; buckets: SectorBucket[]; otherPct5: number }
   | { kind: "holdings"; items: FeedHolding[]; otherPct5?: number };

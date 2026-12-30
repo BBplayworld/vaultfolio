@@ -40,7 +40,7 @@ import { StoryError } from "./errors";
 import { NS_LIMITS } from "./constants";
 import { mutateSnapshot } from "./store";
 
-export const MANUAL_LIMITS = { hour: 3, day: 5, regenDay: 10 } as const;
+export const MANUAL_LIMITS = { hour: 3, day: 5, regenDay: 10, resetDay: 3 } as const;
 export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number; trend: TrendStats; discards: Record<string, number>; discardDetail: Record<string, number> }
 
 export async function runStoryManualPreview(req: Request, now = Date.now()): Promise<ManualResult> {
@@ -54,18 +54,23 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
     if (used > limit) { for (const k of taken) { try { await st.incrementCounter(k, -1, ttl); } catch { /* TTL */ } } throw new StoryError("limit-day-post", 429); }
   };
   // regen=1: pv 샌드박스의 AI 정기 글(과 그 AI 종합·댓글)을 지우고 오늘 정기 글을 다시 만든다 — 대표·팀 확인용, 별도 일 3회 한도
-  const regen = new URL(req.url).searchParams.get("regen") === "1";
+  const q = new URL(req.url).searchParams;
+  // reset=1: pv 스냅샷의 글·댓글·종합 전부(사람 글 포함)를 지우고 AI 정기 글을 다시 만든다 — preview 전용, 별도 일 3회 한도(운영 경로 0)
+  const reset = q.get("reset") === "1";
+  const regen = reset || q.get("regen") === "1";
   await take(`rl:forum:pv:manual:h:${kst.slice(0, 13).replace(/\D/g, "")}`, MANUAL_LIMITS.hour, 7_500);
-  if (regen) await take(`rl:forum:pv:manual:regen:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.regenDay, 90_000);
+  if (reset) await take(`rl:forum:pv:manual:reset:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.resetDay, 90_000);
+  else if (regen) await take(`rl:forum:pv:manual:regen:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.regenDay, 90_000);
   else await take(`rl:forum:pv:manual:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.day, 90_000);
   const rt = getStoryRuntime(req);
   if (!rt.draft) throw new StoryError("write-off", 503);
   if (regen) {
     await mutateSnapshot(st, "pv", now, (s) => {
-      const gone = new Set(s.posts.filter((p) => p.h === "ai").map((p) => p.id));
+      const gone = new Set(s.posts.filter((p) => reset || p.h === "ai").map((p) => p.id));
       s.posts = s.posts.filter((p) => !gone.has(p.id));
       s.comments = s.comments.filter((c) => !gone.has(c.pid));
       for (const id of gone) delete s.summaries[id];
+      if (reset) { s.comments = []; s.summaries = {}; }
       delete s.aiDay;
     });
   }

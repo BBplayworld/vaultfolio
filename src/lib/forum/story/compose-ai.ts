@@ -59,7 +59,7 @@ export const VOICE_TYPES: readonly VoiceType[] = ["worry", "opinion", "check", "
 export interface Composition {
   persona: PersonaId;
   /** holdings: ticker·pct5 / sector(도담): key·pct5 */
-  weights: { key: string; pct5: number }[];
+  weights: { key: string; pct5: number; vq?: number }[];
   months: number;
   topic: string;
   /** 가장 큰 비중의 키(같은 날·연속 글 겹침 방지용) */
@@ -113,7 +113,7 @@ export function drawComposition(persona: PersonaId, hist: History[], todayTops: 
   for (let k = 0; k < 40; k++) {
     const keys = drawTickers(persona, rand);
     const w = drawWeights(keys.length, rand);
-    const weights = keys.map((key, i) => ({ key, pct5: w[i] }));
+    const weights = keys.map((key, i) => ({ key, pct5: w[i], ...(persona === "doam" ? {} : { vq: int(3, 120, rand) }) }));
     const top = [...weights].sort((a, b) => b.pct5 - a.pct5)[0].key;
     const topic = topicOf(persona, weights, rand);
     const c: Composition = { persona, weights, months: drawMonths(rand), topic, top };
@@ -187,5 +187,24 @@ export const displayName = (key: string, persona: PersonaId): string => (persona
 export function toAttach(c: Composition): Attach {
   return c.persona === "doam"
     ? { kind: "sector", buckets: c.weights.map((w) => ({ key: w.key, pct5: w.pct5 })), otherPct5: 0 }
-    : { kind: "holdings", items: c.weights.map((w) => ({ ticker: w.key, pct5: w.pct5 })), otherPct5: 0 };
+    : { kind: "holdings", items: c.weights.map((w) => ({ ticker: w.key, pct5: w.pct5, ...(w.vq ? { vq: w.vq } : {}) })), otherPct5: 0 };
+}
+
+/** 글 목적 한 줄 — 코드가 정한다(유형 × 주제). 본문 첫 문장에 이 목적이 드러나야 하고, 질문은 이 목적에 대한 양자택일·구체 질문이다 */
+const PURPOSE: Record<string, { ask: string; share: string; check: string }> = {
+  concentration: { ask: "한 분야가 큰 구성을 분야로 나눠 볼지 회사로 볼지 묻기", share: "한 분야가 큰 구성을 내가 어떻게 보는지 공유", check: "한 분야에 모인 정도를 다시 볼 항목 기록" },
+  fx: { ask: "해외 자산이 큰 구성에서 환율을 어떤 항목으로 볼지 묻기", share: "해외 자산이 섞인 구성을 환율 쪽에서 보는 내 방식 공유", check: "환율이 구성에 닿는 정도를 다시 볼 항목 기록" },
+  index: { ask: "지수 상품과 개별 회사를 따로 볼지 합쳐 볼지 묻기", share: "지수와 개별 회사를 섞어 둔 이유 공유", check: "지수와 개별 회사를 나눠 다시 볼 항목 기록" },
+  single: { ask: "개별 회사 위주 구성에서 어떤 항목을 먼저 살필지 묻기", share: "개별 회사 위주로 구성한 이유 공유", check: "개별 회사 구성을 다시 볼 항목 기록" },
+  aged: { ask: "오래 가져간 구성을 어떤 항목으로 다시 볼지 묻기", share: "오래 가져간 구성을 보는 내 방식 공유", check: "오래 둔 구성을 다시 볼 항목 기록" },
+  reason: { ask: "처음 고른 이유와 지금 모습 중 무엇을 기준으로 볼지 묻기", share: "처음 이 분야들을 고른 이유 공유", check: "처음 이유를 다시 확인할 항목 기록" },
+  spread: { ask: "분야가 나뉜 정도를 어떤 기준으로 볼지 묻기", share: "분야를 나눠 둔 방식에 대한 내 생각 공유", check: "분야가 나뉜 정도를 다시 볼 항목 기록" },
+  wait: { ask: "기다리는 기간과 그 비용을 어떻게 볼지 묻기", share: "기다리는 기간을 대하는 내 방식 공유", check: "기다리는 기간과 비용을 다시 볼 항목 기록" },
+  anchor: { ask: "처음 가격에 묶이는 마음을 어떤 기준으로 다룰지 묻기", share: "처음 가격에 묶이는 마음을 대하는 내 방식 공유", check: "처음 가격에 묶이는 마음을 다시 볼 항목 기록" },
+};
+export const PURPOSE_LABEL: Record<VoiceType, string> = { worry: "의견 구하기", opinion: "내 생각 공유", check: "점검 기록", news: "동향 이야기" };
+export function purposeOf(topic: string, type: VoiceType): string {
+  const p = PURPOSE[topic] ?? PURPOSE.concentration;
+  const text = type === "worry" ? p.ask : type === "check" ? p.check : p.share;
+  return `${PURPOSE_LABEL[type]} — ${text}${type === "news" ? " (최근 동향 한 줄과 이어서)" : ""}`;
 }

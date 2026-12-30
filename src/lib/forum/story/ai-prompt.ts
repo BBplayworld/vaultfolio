@@ -58,8 +58,8 @@ const RULES = [
 ];
 const KIND_RULE: Record<AiKind, string> = {
   post: "- 입력의 sector 분야와 topic 주제로 쟁점 글 1개를 쓰세요.",
-  first: "- `자료.본문`에 답하는 관점과 질문을 정리한 첫 댓글 1개를 쓰세요. 본문의 주장을 평가하지 마세요.",
-  summary: "- `자료`의 본문과 댓글에서 나온 이야기를 종합하세요. issue = 나온 이야기의 핵심 쟁점, pros·cons = 양쪽 시각, question = 남은 질문, notes = 나온 정보 1~3개(각 60자 이하). 반응 수·비율은 쓰지 마세요.",
+  first: "- `자료.본문`에 답하는 관점과 질문을 정리한 첫 댓글 1개를 쓰세요. 본문의 주장을 평가하지 마세요. issue는 '이 글이 묻는 ○○(본문이 묻는 내용을 짧게)에 대한 쟁점이에요' 형태로, 첫 줄에서 무엇에 대한 답인지 드러나게 쓰세요.",
+  summary: "- `자료`의 본문과 댓글에서 나온 이야기를 종합하세요. issue = 나온 이야기의 핵심 쟁점('이 글과 댓글에서 갈린 ○○에 대한 쟁점이에요'처럼 무엇을 정리한 것인지 첫 줄에서 드러내기), pros·cons = 양쪽 시각, question = 남은 질문, notes = 나온 정보 1~3개(각 60자 이하). 반응 수·비율은 쓰지 마세요.",
 };
 export function buildAiPrompt(kind: AiKind, input: object): string {
   const json = kind === "summary" ? '{"issue":string,"pros":[string,string],"cons":[string,string],"question":string,"notes":[string]}' : '{"issue":string,"pros":[string,string],"cons":[string,string],"question":string}';
@@ -84,13 +84,14 @@ export function buildTrendPrompt(input: TrendInput): string {
 }
 
 /** 새 정기 글(1인칭 본문) 입력 — 구성·보유 기간·주제·유형은 코드가 정한다. 키 집합 고정(사용자 데이터 0) */
-export interface VoiceInput { persona: { id: PersonaId; viewpoint: string; tone: string; focus: string }; 유형: string; 주제: string; 구성: string[]; 짚을지점: string[]; 동향?: string }
-export const VOICE_INPUT_KEYS: readonly string[] = ["구성", "persona", "유형", "주제", "짚을지점"]; // 동향은 있을 때만 추가
-export function buildVoiceInput(persona: PersonaId, type: string, topic: string, names: string[], points: string[], trend?: string): VoiceInput {
-  return { persona: personaIn(persona), 유형: type, 주제: topic, 구성: names, 짚을지점: points, ...(trend ? { 동향: trend } : {}) };
+export interface VoiceInput { persona: { id: PersonaId; viewpoint: string; tone: string; focus: string }; 유형: string; 주제: string; 구성: string[]; 짚을지점: string[]; 목적: string; 동향?: string }
+export const VOICE_INPUT_KEYS: readonly string[] = ["구성", "목적", "persona", "유형", "주제", "짚을지점"]; // 동향은 있을 때만 추가
+export function buildVoiceInput(persona: PersonaId, type: string, topic: string, names: string[], points: string[], purpose: string, trend?: string): VoiceInput {
+  return { persona: personaIn(persona), 유형: type, 주제: topic, 구성: names, 짚을지점: points, 목적: purpose, ...(trend ? { 동향: trend } : {}) };
 }
 const VOICE_RULES = [
   "당신은 가상의 투자자 캐릭터입니다. 아래 `구성`은 이 캐릭터의 가상 보유라는 설정이고 실제 투자가 아닙니다. 사람 말투로 자기 생각을 말하고, 마지막에 사람들에게 기준을 묻는 질문 1개를 합니다.",
+  "- 목적 우선: `목적`은 이 글을 쓰는 이유 한 줄입니다. text의 첫 문장에서 그 목적이 드러나게(목적의 핵심 말을 자기 말로 풀어서) 시작하고, question은 그 목적에 대해 정확히 무엇을 묻는지 보이는 양자택일 또는 구체 질문('A로 볼지 B로 볼지')이어야 합니다. '고민이 돼요'·'생각하게 돼요'·'신경 쓰여요' 같은 막연한 말은 글 전체에서 한 번까지만 쓰세요.",
   "- text: 2~4문장, 300자 이하, 1인칭. 순서는 (1) `짚을지점` 중 1~2개를 골라 짚고 (2) 그에 대한 내 생각이나 고민과 그 이유 1개 (3) 질문으로 이어지게 씁니다. 말투와 결은 persona를 따릅니다.",
   "- 종목·비중 나열 금지: 카드에 이미 보이므로 구성을 처음부터 읊지 마세요. 종목 이름은 한 문장에 2개까지만 쓰고, 보유 기간 자체를 고민거리로 삼지 마세요.",
   "- 숫자(아라비아 숫자)는 하나도 쓰지 마세요. 비중의 크기·비율을 말할 때는 `짚을지점` 괄호 안의 표현을 글자 그대로(바꾸지 말고) 쓰고, `짚을지점`에 없는 크기 비교·'가장 큰/많은'·절반·대부분 같은 말은 쓰지 마세요. 입력의 `구성`은 이름 목록일 뿐 순서와 크기를 뜻하지 않습니다.",

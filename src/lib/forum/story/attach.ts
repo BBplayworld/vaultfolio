@@ -75,7 +75,8 @@ export function projectAiAttach(a: Attach | undefined): FeedAttach | undefined {
   const p = projectAttach(a);
   if (p?.kind === "sector") return { ...p, buckets: [...p.buckets].sort((x, y) => koSort(x.key, y.key)) };
   if (!p || p.kind !== "holdings") return p;
-  return { ...p, items: p.items.map((i) => ({ ...i, name: DISPLAY_ALIAS[i.ticker] ?? i.name, ...(STOCK_META[i.ticker] ? { sector: STOCK_META[i.ticker].sector, why: STOCK_META[i.ticker].why } : {}) })).sort((x, y) => koSort(x.name, y.name)) };
+  const vqOf = new Map((a?.kind === "holdings" ? a.items : []).map((i) => [i.ticker, i.vq]));
+  return { ...p, items: p.items.map((i) => ({ ...i, ...(vqOf.get(i.ticker) ? { vq: vqOf.get(i.ticker) } : {}), name: DISPLAY_ALIAS[i.ticker] ?? i.name, ...(STOCK_META[i.ticker] ? { sector: STOCK_META[i.ticker].sector, why: STOCK_META[i.ticker].why } : {}) })).sort((x, y) => koSort(x.name, y.name)) };
 }
 
 export function projectAttach(a: Attach | undefined): FeedAttach | undefined {

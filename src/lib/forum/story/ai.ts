@@ -11,7 +11,7 @@ import { normalizeText, stockNameHit, validateDraft, validateHumanText } from ".
 import { AI_OVERLAP_CHARS, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
 import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, buildVoiceInput, personaForTopic, VOICE_TYPE_RULE, type AiKind } from "./ai-prompt";
 import { SECTOR_KEYS } from "./attach";
-import { VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, pointsOf, toAttach, type Composition, type VoiceType } from "./compose-ai";
+import { VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, pointsOf, purposeOf, toAttach, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice } from "./voice-check";
 import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
@@ -203,7 +203,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const items = comp.weights.map((w) => ({ name: displayName(w.key, persona), pct: w.pct5 }));
   const pt = pointsOf(comp);
   const names = items.map((i) => i.name).sort((x, y) => x.localeCompare(y, "ko")); // 순서로 크기가 새지 않게 가나다순
-  const input = buildVoiceInput(persona, VOICE_TYPE_RULE[type], TOPIC_HINT[comp.topic], names, pt.points, type === "news" ? trend?.text : undefined);
+  const input = buildVoiceInput(persona, VOICE_TYPE_RULE[type], TOPIC_HINT[comp.topic], names, pt.points, purposeOf(comp.topic, type), type === "news" ? trend?.text : undefined);
   const ctx = { persona, names: items.map((i) => i.name), nums: [], periods: [], ratio: pt.tokens, qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities };
   let hint: string | undefined;
   for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
