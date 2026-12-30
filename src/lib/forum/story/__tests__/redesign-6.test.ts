@@ -94,7 +94,7 @@ describe("목적·상투어", () => {
     expect(checkVoice({ text: "애플이 큰 구성이라 한 분야로 묶어 볼지 따로 볼지 정하고 싶어요. 그래서 고민이 돼요.", question: Q }, ctx)).toMatchObject({ ok: true });
   });
   it("첫 문장에 목적(구성·분야 말)이 없으면 폐기", () => {
-    expect(checkVoice({ text: "요즘 날씨가 참 좋네요. 애플이 큰 구성이에요.", question: Q }, ctx)).toMatchObject({ ok: false, code: "purpose" });
+    expect(checkVoice({ text: "요즘 날씨가 참 좋네요. 점심은 먹었어요. 애플이 큰 구성이에요.", question: Q }, ctx)).toMatchObject({ ok: false, code: "purpose" });
   });
 });
 
@@ -128,5 +128,26 @@ describe("후보 3개·주제 규칙", () => {
       expect(pt.points.some((x) => x.includes("ETF/펀드 분야"))).toBe(false);
       if (c.topic === "concentration") expect(c.weights.some((w) => w.key && true)).toBe(true);
     }
+  });
+});
+
+describe("정기 글 모델 선택·괄호·샘플", () => {
+  it("기본 flash, 환경변수는 허용 목록(flash-lite·flash)만, 그 밖의 값은 기본", async () => {
+    const { storyModelOf, FORUM_MODEL } = await import("../../constants");
+    expect(storyModelOf(undefined)).toBe("gemini-2.5-flash");
+    expect(storyModelOf("gemini-2.5-flash-lite")).toBe("gemini-2.5-flash-lite");
+    expect(storyModelOf("gemini-2.5-pro")).toBe("gemini-2.5-flash");
+    expect(FORUM_MODEL).toBe("gemini-2.5-flash-lite"); // 첫 댓글·종합·동향·L3는 현행
+  });
+  const ctx2 = { persona: "haram" as const, names: ["애플", "알파벳"], nums: [], periods: [], ratio: ["셋 중 하나쯤"], qKeys: ["애플", "분야"] };
+  it("본문의 괄호는 벗기고 내용은 유지해 통과", () => {
+    const r = checkVoice({ text: "애플이 가장 큰 구성이에요 (셋 중 하나쯤). 같은 분야가 모여 있어서 따로 볼지 궁금해요.", question: "애플을 분야로 보세요, 회사로 보세요?" }, { ...ctx2, topOk: ["애플"], entities: ["애플", "알파벳"] });
+    expect(r).toMatchObject({ ok: true });
+    expect(r.ok && r.text).not.toMatch(/[()]/);
+  });
+  it("purpose는 첫 두 문장 안이면 통과, 폐기 샘플은 앞 30자, eval은 걸린 낱말", () => {
+    expect(checkVoice({ text: "요즘 이런 생각을 해요. 애플이 큰 구성이라 분야가 모였어요.", question: "애플을 분야로 보세요, 회사로 보세요?" }, ctx2)).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "요즘 날씨가 좋네요. 점심은 먹었어요. 애플이 큰 구성이에요.", question: "애플을 분야로 보세요, 회사로 보세요?" }, ctx2)).toMatchObject({ ok: false, code: "purpose", hit: "요즘 날씨가 좋네요" });
+    expect(checkVoice({ text: "애플은 실적이 꾸준해요. 분야가 모였어요.", question: "애플을 분야로 보세요, 회사로 보세요?" }, ctx2)).toMatchObject({ ok: false, code: "eval" });
   });
 });

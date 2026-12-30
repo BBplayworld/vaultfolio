@@ -33,6 +33,11 @@ export const SEASONS = ["연초", "결산 시즌"] as const; // `배당 시즌` 
 // 모델·온도 — 글 다양성을 위해 분류(0)보다 높게, 그래도 낮게(별도 상수, 5.277 D2)
 export const FORUM_MODEL = "gemini-2.5-flash-lite";
 export const FORUM_TEMPERATURE = 0.5;
+/** 정기 글(본문+질문) 전용 모델 — 환경변수 `FORUM_STORY_MODEL`이 허용 목록(flash-lite·flash)일 때만 쓰고, 아니면 기본 flash. 첫 댓글·종합·동향·L3는 항상 FORUM_MODEL.
+ *  비용·한도: flash는 flash-lite보다 호출당 비용이 높다. 일 호출 수는 변하지 않는다(정기 글 최악 3글×5회 + 동향 6 + 첫 댓글·종합 ≤12 ≈ 33회 ≤ 운영 u gemini 300). 기본값 flash는 대표 결정(12-30, 통과율 약 10%·문구 한계) — 환경변수 flash-lite로 되돌릴 수 있다. */
+export const STORY_MODEL_DEFAULT = "gemini-2.5-flash";
+export const STORY_MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"] as const;
+export const storyModelOf = (env?: string): string => ((STORY_MODELS as readonly string[]).includes(env ?? "") ? (env as string) : STORY_MODEL_DEFAULT);
 
 // 하루 상한 — 가상 투자자 글 ≤3, 글당 LLM ≤2회(재시도 포함 ≤6)
 /** 하루 글 수 상한 3 유지(피드 AI 비중 — LEARNINGS 15). 투자자가 늘어도 하루 3명만 쓴다 */

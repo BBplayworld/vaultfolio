@@ -1,6 +1,6 @@
 // Gemini 바인딩(5.280) — 같은 GEMINI_API_KEY·모델. 예약(reserveGeminiCalls)은 호출 쪽이 이 호출 앞에서 1회씩 한다. 본문·입력은 로그에 남기지 않는다.
 import { GoogleGenAI, Type } from "@google/genai";
-import { FORUM_MODEL, FORUM_TEMPERATURE } from "../constants";
+import { FORUM_MODEL, FORUM_TEMPERATURE, storyModelOf } from "../constants";
 import { L3_LABELS, type Classifier } from "./l3";
 import { buildAiPrompt, buildTrendPrompt, buildVoicePrompt, type AiKind, type TrendInput, type VoiceInput } from "./ai-prompt";
 
@@ -63,7 +63,7 @@ export function createDrafter(apiKey: string): Drafter {
   return async (kind, input, signal, hint) => {
     const genAI = new GoogleGenAI({ apiKey });
     const result = await genAI.models.generateContent({
-      model: FORUM_MODEL,
+      model: kind === "voice" ? storyModelOf(process.env.FORUM_STORY_MODEL) : FORUM_MODEL,
       config: { thinkingConfig: { thinkingBudget: 0 }, temperature: FORUM_TEMPERATURE, maxOutputTokens: kind === "trend" ? 256 : kind === "voice" ? 3072 : 1024, responseMimeType: "application/json", responseSchema: kind === "trend" ? TREND_SCHEMA : kind === "voice" ? VOICE_SCHEMA : DRAFT_SCHEMA, abortSignal: signal },
       contents: [{ role: "user", parts: [{ text: kind === "trend" ? buildTrendPrompt(input as TrendInput) + trendRetry(hint) : kind === "voice" ? buildVoicePrompt(input as VoiceInput) + voiceRetry(hint) : buildAiPrompt(kind, input) + retryNote(hint) }] }],
     });

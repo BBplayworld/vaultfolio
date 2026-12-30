@@ -79,8 +79,9 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   const d = draft as Record<string, unknown>;
   if (Object.keys(d).sort().join(",") !== "question,text") return { ok: false, code: "schema", hit: Object.keys(d).sort().join(",") };
   if (typeof d.text !== "string" || typeof d.question !== "string") return { ok: false, code: "schema" };
-  const question = d.question.normalize("NFC").trim();
-  let text = d.text.normalize("NFC").trim();
+  const stripParen = (x: string): string => x.replace(/[()（）]/g, ""); // 괄호는 벗기고 내용은 유지(표현 복사 대비)
+  const question = stripParen(d.question.normalize("NFC")).trim();
+  let text = stripParen(d.text.normalize("NFC")).trim();
   if ([...text].length > 320) return { ok: false, code: "schema", hit: "text" };
   text = cleanBody(text, question); // 물음표 문장·질문 되풀이 문장은 코드가 제거(안전한 정리만)
   if (!text || [...text].length > 320) return { ok: false, code: "schema", hit: "text" };
@@ -99,9 +100,9 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if ((text.match(CLICHE) ?? []).length >= 3) return { ok: false, code: "cliche" }; // 막연한 고민·생각 상투어 3회 이상(2회까지 통과)
   if (FORM_BAN.test(text)) return { ok: false, code: "form" };
   for (const sen of sentences) { // 종목 평가: 구성 종목 이름과 같은 문장의 실적·회복 같은 기업 상태어
-    if (STATE_RE.test(sen) && ctx.names.some((n) => n && sen.includes(n))) return { ok: false, code: "eval", hit: "state" };
+    if (STATE_RE.test(sen) && ctx.names.some((n) => n && sen.includes(n))) return { ok: false, code: "eval", hit: sen.match(STATE_RE)?.[0] ?? "state" };
   }
-  if (STATE_RE.test(question)) return { ok: false, code: "eval", hit: "q-state" };
+  if (STATE_RE.test(question)) return { ok: false, code: "eval", hit: `q:${question.match(STATE_RE)?.[0] ?? ""}` };
   if (ctx.qKeys && !ctx.qKeys.some((k) => question.includes(k))) return { ok: false, code: "qvague" };
   if (ctx.topOk && ctx.entities) { // '가장 큰/많은' 문장에는 실제 1위만
     for (const sen of sentences) {
@@ -125,7 +126,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (TIME_WORDS.test(stripped) && TRADE_NO_WEIGHT.test(stripped)) return { ok: false, code: "timetrade" };
     if (BAD_FIRST_ACT.test(stripped)) return { ok: false, code: "act" };
     if (!isQ && BAD_SECOND.test(stripped)) return { ok: false, code: "second" };
-    if (BAD_EVAL.test(stripped)) return { ok: false, code: "eval" };
+    if (BAD_EVAL.test(stripped)) return { ok: false, code: "eval", hit: stripped.match(BAD_EVAL)?.[0] };
     if (BAD_PRICE_EMO.test(norm)) return { ok: false, code: "price-emotion" };
     if (BAD_HOLD_REASON.test(stripped)) return { ok: false, code: "hold-reason" };
     if (BAD_MERIT.test(stripped)) return { ok: false, code: "merit" };
@@ -139,7 +140,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.persona === "haram" && HARAM_BAN.test(stripped)) return { ok: false, code: "persona" };
     if (ctx.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
   }
-  if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences[0].includes(k))) return { ok: false, code: "purpose" }; // 첫 문장에 글의 목적(구성·분야·주제 말)이 보여야 한다
+  if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 2).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
   if (/\d/.test(mt) || /\d/.test(mq)) return { ok: false, code: "num" };
   return { ok: true, text, question };
 }

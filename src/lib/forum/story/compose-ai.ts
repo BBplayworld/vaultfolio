@@ -158,7 +158,7 @@ export function pointsOf(c: Composition): Points {
   const max = Math.max(...w.map((x) => x.pct5));
   const tops = w.filter((x) => x.pct5 === max);
   const points: string[] = [], tokens: string[] = [];
-  const add = (t: string, pct: number) => { const q = qualOf(pct); points.push(`${t} (${q.say})`); tokens.push(q.tok); };
+  const add = (t: string, pct: number) => { const q = qualOf(pct); points.push(`${t} — 표현: ${q.say}`); tokens.push(q.tok); };
   const entities = new Set<string>(w.map((x) => nm(x.key)));
   const topOk = new Set<string>(tops.map((x) => nm(x.key)));
   if (tops.length === 1) add(c.persona === "doam" ? `가장 큰 분야: ${nm(tops[0].key)}` : `가장 큰 비중: ${nm(tops[0].key)}`, max);

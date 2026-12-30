@@ -94,9 +94,9 @@ describe("사실 지점(코드 계산)·비율어·1위 검사", () => {
   });
   it("하람: 1위·분야 합계 문장과 허용 토큰, 숫자 0", () => {
     const p = pointsOf(comp("haram", [["AAPL", 30], ["GOOGL", 20], ["NVDA", 25], ["000660", 25]]));
-    expect(p.points[0]).toBe("가장 큰 비중: 애플 (셋 중 하나쯤)");
+    expect(p.points[0]).toBe("가장 큰 비중: 애플 — 표현: 셋 중 하나쯤");
     expect(p.points.join("")).not.toMatch(/몫/);
-    expect(p.points.some((x) => x.includes("AI 및 소프트웨어 분야") && x.includes("(절반)"))).toBe(true);
+    expect(p.points.some((x) => x.includes("AI 및 소프트웨어 분야") && x.includes("표현: 절반"))).toBe(true);
     expect(p.tokens).toContain("셋 중 하나쯤");
     expect(p.points.join("").match(/\d/)).toBeNull();
   });
