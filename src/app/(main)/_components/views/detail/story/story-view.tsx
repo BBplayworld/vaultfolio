@@ -241,7 +241,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
             </div>
           )}
           <div className="flex items-end gap-2">
-            <textarea data-testid="story-comment-input" {...bind} rows={1} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none rounded-xl bg-muted/45 px-3 py-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-brand" />
+            <textarea data-testid="story-comment-input" {...bind} rows={1} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none break-keep [overflow-wrap:anywhere] rounded-xl bg-muted/45 px-3 py-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-brand" />
             <Button type="button" variant="brand" data-testid="story-comment-send" className={`h-11 px-4 ${BRAND_PILL}`} disabled={!body || paused || !nickCheck.ok} onClick={send}>올리기</Button>
           </div>
           {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}

@@ -236,7 +236,7 @@ export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { po
       )}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-x-2">
         <div className="min-w-0 flex-1 basis-48">
-          {isAi && post.ai ? <AiFootnote persona={post.ai.p} kind={post.ai.voice ? "voice" : "post"} /> : <p className="text-xs text-muted-foreground">{HUMAN_NOTE}</p>}
+          {isAi && post.ai ? <AiFootnote persona={post.ai.p} kind={post.ai.voice ? "voice" : "post"} /> : <p className="flex min-h-10 items-center text-xs text-muted-foreground">{HUMAN_NOTE}</p>}
         </div>
         {onOpen && (
           <button type="button" data-testid="story-post-open" onClick={onOpen} className={`tap-row -mr-1 ml-auto flex min-h-10 shrink-0 items-center gap-0.5 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${GOLD_TEXT}`}>

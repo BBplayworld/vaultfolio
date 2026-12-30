@@ -106,7 +106,7 @@ describe("v9 카테고리 배지·대상 규약", () => {
   it("쓰기: 주제 칩·상시 링 0, 대상 카드 2장+그냥 이야기, topic 자동 채움, 자산 닉네임 기본", () => {
     const s = readFileSync(path.resolve(__dirname, "../story-write-sheet.tsx"), "utf8");
     expect(s).not.toMatch(/write-topic|TOPIC_LABEL|안 붙임|분야 모양|ring-white\/40|ring-foreground\/25/);
-    expect(s).toContain('data-testid={`write-attach-${m}`}'); expect(s).toContain('data-testid="write-attach-none"');
+    expect(s).toContain('data-testid={`write-attach-${m}`}'); expect(s).toContain('card("none"');
     expect(s).toMatch(/TARGET_TOPIC[^=]*= \{ sector: "sector", holdings: "industry", none: "cycle" \}/);
     expect(s).toContain("anonPick ?? false");
     expect(s).toContain("BRAND_PILL");

@@ -4,7 +4,7 @@
 // 주제 칩은 없다: 대상이 카테고리이고, 서버가 요구하는 topic은 대상에서 자동으로 채운다(스키마 변경 0).
 // 시트에는 숫자·금액·수량·가격·시점 입력 칸이 없다. 구성은 compose 어댑터가 기기 안에서 만든 구간값뿐이고, 올리기 전 미리보기로 확인한 내용만 공개된다.
 // 올리기 실패 시 입력은 그대로 남는다(닫지 않음). 정지·미리보기 환경 안내는 상태 줄로만.
-import { Check, ChevronLeft, List, PieChart, X } from "lucide-react";
+import { Check, ChevronLeft, List, MessageCircle, PieChart, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -152,8 +152,8 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const hint = step === 1 && mode === "holdings" && picked.length < 1 ? "종목을 1개 이상 골라 주세요" : null;
 
   /** 대상 카드(포트폴리오·종목) — 선택 = ring-2 골드, 비선택 = 링 0(그림자만) */
-  const card = (m: "sector" | "holdings", disabled: boolean, reason: string | null, icon: React.ReactNode, titleText: string, desc: string, preview: React.ReactNode) => (
-    <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={disabled} data-testid={`write-attach-${m}`} onClick={() => setPick(m)} className={`${SOFT_CARD} ${FOCUS} tap flex w-full min-w-0 flex-col gap-3 p-4 text-left motion-safe:transition-shadow disabled:opacity-50 ${mode === m ? "ring-2 ring-amber-500" : ""}`}>
+  const card = (m: Mode, disabled: boolean, reason: string | null, icon: React.ReactNode, titleText: string, desc: string, preview: React.ReactNode) => (
+    <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={disabled} data-testid={`write-attach-${m}`} onClick={() => setPick(m)} className={`${SOFT_CARD} ${FOCUS} tap flex w-full min-w-0 flex-col gap-3 p-4 text-left motion-safe:transition-shadow disabled:opacity-50 ${m === "none" ? "md:col-span-2" : ""} ${mode === m ? "ring-2 ring-amber-500" : ""}`}>
       <span className="flex items-center gap-3">
         <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl text-black" style={{ background: KIND_COLOR[m] }}>{icon}</span>
         <span className="flex min-w-0 flex-1 flex-col"><span className="text-lg font-bold">{titleText}</span><span className="text-sm text-muted-foreground">{reason ?? desc}</span></span>
@@ -199,7 +199,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
         {paused && <p data-testid="write-paused" role="status" className="mx-4 mt-2 shrink-0 rounded-lg bg-muted px-3 py-2 text-sm font-bold">글쓰기는 잠시 쉬고 있어요</p>}
         {error && <p role="alert" data-testid="write-error" className="mx-4 mt-2 shrink-0 rounded-lg bg-muted px-3 py-2 text-sm font-bold">{error}</p>}
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 py-3 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150 md:px-6 [&>*]:min-w-0 [&>*]:shrink-0" key={step}>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto break-keep [overflow-wrap:anywhere] px-4 py-3 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150 md:px-6 [&>*]:min-w-0 [&>*]:shrink-0" key={step}>
           {step === 1 && (
             <>
               <div className="flex flex-col gap-1">
@@ -211,15 +211,13 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                   sectorAttach && <SectorRing attach={sectorAttach} compact testId="write-sector-preview" />)}
                 {card("holdings", !holdingsOk, source === "mine" && !holdingsOk ? "지원 종목이 있을 때 고를 수 있어요" : null, <List aria-hidden className="size-5" />, "종목 · 비중", "종목 1~5개를 골라 이야기해요",
                   <span className="flex flex-wrap gap-1.5 text-xs font-bold">{holdings.slice(0, 3).map((h) => <span key={h.ticker} className="max-w-full truncate rounded-full bg-muted/60 px-2.5 py-1">{h.name}</span>)}{holdings.length > 3 && <span className="rounded-full bg-muted/60 px-2.5 py-1">+{holdings.length - 3}</span>}</span>)}
-              </div>
-              <button type="button" role="radio" aria-checked={mode === "none"} data-testid="write-attach-none" onClick={() => setPick("none")} className={`${FOCUS} tap min-h-12 self-start rounded-full px-4 text-sm font-bold ${mode === "none" ? ON : OFF}`}>그냥 이야기</button>
               {mode === "holdings" && (
-                <div className="flex min-w-0 flex-col gap-3 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-150">
+                <div className="flex min-w-0 flex-col gap-3 md:col-span-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-150">
                   <p className="text-sm font-bold">종목 고르기 · <span data-testid="write-pick-count" className="tabular-nums">{picked.length} / 5 선택</span></p>
                   <div className="flex flex-wrap gap-x-2 gap-y-2.5 py-1">
                     {holdings.map((h) => {
                       const on = picked.includes(h.ticker);
-                      return <button key={h.ticker} type="button" aria-pressed={on} onClick={() => togglePick(h.ticker)} className={`${FOCUS} tap min-h-11 max-w-full truncate rounded-full px-4 text-sm font-bold ${on ? ON : OFF}`}>{on && "✓ "}{h.name}</button>;
+                      return <button key={h.ticker} type="button" aria-pressed={on} aria-disabled={!on && picked.length >= 5} onClick={() => togglePick(h.ticker)} className={`${FOCUS} tap min-h-11 max-w-full truncate rounded-full px-4 text-sm font-bold ${on ? ON : OFF} ${!on && picked.length >= 5 ? "opacity-50" : ""}`}>{on && "✓ "}{h.name}</button>;
                     })}
                   </div>
                   <label className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/45 px-3">
@@ -235,6 +233,8 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                   {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
                 </div>
               )}
+                {card("none", false, null, <MessageCircle aria-hidden className="size-5" />, "그냥 이야기", "아무것도 붙이지 않고 글만 올려요", null)}
+              </div>
             </>
           )}
           {step === 2 && (
@@ -252,7 +252,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                 })}</span>}
               </div>
               <div className="flex flex-col gap-1">
-                <textarea data-testid="write-text" {...bind} placeholder={PLACEHOLDER[mode]} aria-invalid={!!(l1 && !l1.ok)} className={`${FOCUS} min-h-[180px] w-full resize-none rounded-xl bg-muted/45 p-3 text-base font-semibold leading-[1.55]`} />
+                <textarea data-testid="write-text" {...bind} placeholder={PLACEHOLDER[mode]} aria-invalid={!!(l1 && !l1.ok)} className={`${FOCUS} min-h-[180px] w-full resize-none break-keep [overflow-wrap:anywhere] rounded-xl bg-muted/45 p-3 text-base font-semibold leading-[1.55]`} />
                 <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
                   <span aria-live="polite" className={tooLong || (l1 && !l1.ok) ? "text-foreground" : ""}>{tooLong ? TOO_LONG_LINE : l1 && !l1.ok ? reasonLine(l1.code) : "사고파는 권유·앞날 예측은 쓸 수 없어요"}</span>
                   <span data-testid="write-count" className="shrink-0 tabular-nums">{count} / {BODY_MAX}</span>
