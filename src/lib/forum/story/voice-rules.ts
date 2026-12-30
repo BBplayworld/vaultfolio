@@ -118,7 +118,7 @@ export function contentCheck(text: string, sentences: string[], allow?: { accoun
     const i = sentences.findIndex((s) => MENTOR_TOKENS.some((t) => s.includes(t)));
     if (DISCLOSE_RE.test(text)) return { code: "disclose", hit: text.match(DISCLOSE_RE)?.[0] ?? "" };
     if (AUTH_CONCLUDE.test(sentences[i] ?? "")) return { code: "auth", hit: (sentences[i] ?? "").slice(0, 24) }; // '버핏이 했으니 맞다' 같은 권위 단정
-    if (!sentences.slice(i).some((s) => /(?<![가-힣])(?:제|저는|저도|저의)/.test(s))) return { code: "auth", hit: "no-mine" }; // 인용 뒤에는 내 고민·차이로 돌아온다
+    if (!sentences.slice(i).some((s) => /(?<![가-힣])(?:제|저는|저도|저의)|\d+%|구성|포트폴리오/.test(s))) return { code: "auth", hit: "no-mine" }; // 인용 뒤에는 내 고민·차이로 돌아온다
   }
   return null;
 }

@@ -182,7 +182,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.names.filter((n) => n && sen.includes(n)).length >= 3) return { ok: false, code: "list" };
   }
   // '제 계좌는 ~' 같은 일상 말은 허용하고 '계좌번호'만 연락처 규칙으로 거절한다
-  const mask = (x: string): string => { const m = maskNumbers(maskNames(x, ctx), ctx); return m.replace(/계좌(?!\s?번호)/g, "○"); };
+  const mask = (x: string): string => { const m = maskNumbers(maskNames(x, ctx), ctx); return m.replace(/계좌(?!\s?번호)/g, "○").replace(/회사(?=라|만)/g, "회○"); }; // "회사라서"·"회사만"이 사라(권유)·사만(수)으로 오탐되지 않게
   const mt = mask(body), mq = mask(qEff);
   const c = commonChecks([mt, mq]);
   if (c && !c.ok) return { ok: false, code: c.code, hit: c.hit };

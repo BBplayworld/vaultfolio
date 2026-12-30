@@ -369,3 +369,24 @@ describe("첫 댓글·종합도 같은 말투 규칙(checkReply·reply 프롬프
     expect(p).toContain("지시문");
   });
 });
+
+describe("5.280 오탐 완화 — 회사라서·수익원·실적과·제 계좌", () => {
+  const c = ctx("haram");
+  const t = (text: string, extra: Partial<VoiceCtx> = {}) => checkVoice({ text }, { ...c, ...extra });
+  it("'회사라서'·'회사만'은 사라·사만으로 걸리지 않는다", () => {
+    const r = t("제 구성은 아는 회사라서 골랐어요. 그런데 회사만 모아 둔 구성이라 한쪽으로 쏠렸나 싶어요.");
+    expect(r.ok ? "" : r.code === "dict" || r.code === "num" ? r.code : "").toBe("");
+  });
+  it("'수익원'은 predict, '실적과 사업 구조'는 eval로 걸리지 않는다", () => {
+    const r = t("제 구성에서 삼성전자 실적과 사업 구조를 직접 챙겨 보고 싶어서 골랐어요.");
+    expect(r.ok ? "" : r.code).not.toBe("eval");
+    const r2 = t("달리오는 서로 덜 엮인 수익원을 여럿 두라고 했어요. 그런데 제 구성은 한쪽이 50%예요.");
+    expect(r2.ok ? "" : r2.code).not.toBe("predict");
+  });
+  it("'제 계좌는'은 contact로 걸리지 않고 '계좌번호'는 걸린다", () => {
+    const r = t("제 계좌는 해외 쪽이 80%예요.");
+    expect(r.ok ? "" : r.code).not.toBe("contact");
+    const r2 = t("제 계좌번호를 알려 드릴게요.");
+    expect(r2.ok).toBe(false);
+  });
+});
