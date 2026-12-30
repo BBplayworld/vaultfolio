@@ -14,7 +14,6 @@ describe("feedScrollTarget", () => {
     expect(feedScrollTarget(10, 0, 0)).toBe(0);
   });
   it("피드는 글 id를 data-post-id로 표시하고, 열 때 id·scrollY를 저장한 뒤 상세에서 돌아오면 복원(소스 단언)", () => {
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 고정 경로 소스 읽기
     const s = readFileSync(path.resolve(__dirname, "../story-view.tsx"), "utf8");
     expect(s).toContain("data-post-id={p.id}");
     expect(s).toMatch(/lastOpen\.current = \{ id, y: window\.scrollY \}/);
