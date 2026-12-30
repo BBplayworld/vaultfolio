@@ -1,4 +1,5 @@
 // 5.280 — 쓰기 실행: 전역 한도·신고 인정·자동 숨김·복구 우선·삭제(A2)·정지(A3·A4)·story-feed 투영
+import { POST_CAP } from "../constants";
 import { describe, expect, it } from "vitest";
 import { DAY_MS, NS_LIMITS, kFeed, kRep } from "../constants";
 import { StoryError } from "../errors";
@@ -182,13 +183,13 @@ describe("저장 오류·잠금·가지치기", () => {
     st2.forumSet = async () => { throw new Error("down"); };
     expect(await code(run(st2, await post(1, T0), T0))).toBe("store");
   });
-  it("글 200 상한·보관 기간 지난 글 제거·고아 댓글 제거", () => {
+  it("글 상한(POST_CAP)·보관 기간 지난 글 제거·고아 댓글 제거", () => {
     const snap: StorySnapshot = { v: 1, posts: [], comments: [], rec: {}, keys: {}, summaries: {} };
-    for (let i = 0; i < 210; i++) snap.posts.push({ id: tid(i), h: "a".repeat(32), topic: "dividend", body: "가", at: T0 + i, st: "shown" });
+    for (let i = 0; i < POST_CAP + 10; i++) snap.posts.push({ id: tid(i), h: "a".repeat(32), topic: "dividend", body: "가", at: T0 + i, st: "shown" });
     snap.posts.push({ id: tid(9999), h: "a".repeat(32), topic: "dividend", body: "오래", at: T0 - 100 * DAY_MS, st: "shown" });
     snap.comments.push({ id: "c-000000000000", pid: tid(9999), h: "b", body: "고아", at: T0, st: "shown" });
     const p = prune(snap, T0 + 1000, "u");
-    expect(p.posts).toHaveLength(200);
+    expect(p.posts).toHaveLength(POST_CAP);
     expect(p.comments).toHaveLength(0);
   });
 });

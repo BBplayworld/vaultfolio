@@ -7,13 +7,14 @@ export const TOPIC_LABEL: Record<Topic, string> = {
 export const REPORT_REASONS = ["advice", "private", "abuse", "other"] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
-export const BODY_MAX = 200;
-export const COMMENT_MAX = 100;
-export const MAX_BODY_BYTES = 3072; // spec 3절 body ≤3KB (forum 라우트에만 적용)
+/** 서버 안전 상한(화면에는 글자 수 제한·카운터를 두지 않는다 — 초과하면 서버가 거절하고 안내) */
+export const BODY_MAX = 1000;
+export const COMMENT_MAX = 500;
+export const MAX_BODY_BYTES = 4096; // 본문 1000자(한글 3KB)+서명·첨부 봉투 여유 (forum 라우트에만 적용)
 
 // 저장 상한 — 크기 예산 테스트(size-budget)가 최대 fixture로 고정한다(raw ≤512KB·gzip ≤150KB·저장 스냅샷 ≤512KB = Upstash 1MB 요청 한도의 50%)
-export const POST_CAP = 200; // spec 9절: 이름 24자 → 글 200 → 댓글 400 순으로 줄이는 중 첫 두 단계를 미리 적용
-export const COMMENT_CAP = 400;
+export const POST_CAP = 100; // spec 9절: 이름 24자 → 글 200 → 댓글 400 순으로 줄이는 중 첫 두 단계를 미리 적용
+export const COMMENT_CAP = 160;
 export const COMMENTS_PER_POST = 20;
 export const REPORTS_PER_TARGET = 10;
 export const NAME_MAX = 24; // 응답에 투영하는 종목 이름 말줄임

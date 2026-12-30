@@ -1,4 +1,5 @@
 // 5.280 — 서명·스키마·구간화·운영 판정·글 키·닉네임
+import { BODY_MAX, COMMENT_MAX, MAX_BODY_BYTES } from "../constants";
 import { describe, expect, it } from "vitest";
 import { FORUM_AUDIENCE, FORUM_HIDDEN_POST_IDS, FORUM_RESTORED_POST_IDS } from "@/config/forum-ops";
 import { bucketize5, parseAttach } from "../attach";
@@ -6,7 +7,7 @@ import { NICK_ADJECTIVES, NICK_ANIMALS, NICK_BANNED, deriveReportKeys, deriveThr
 import { resolveNs, untilValid, writeAllowed } from "../ops";
 import { parseWriteBody } from "../request";
 import { signBody, verifyBody } from "../sign";
-import { buildPost } from "../client";
+import { buildComment, buildPost } from "../client";
 import { checkStoryText, normBody } from "../text";
 import { post, seedOf, tid } from "./helpers";
 
@@ -109,12 +110,20 @@ describe("글 키·서명", () => {
     expect(() => parseWriteBody({ ...b, body: "  공백 포함 한마디  " })).toThrow();
     expect(normBody("  가 ")).toBe("가");
   });
+  it("상한 꽉 찬 글·댓글 요청도 MAX_BODY_BYTES 안", async () => {
+    const attach = { kind: "holdings" as const, items: ["005930", "000660", "NVDA", "AAPL", "MSFT"].map((ticker) => ({ ticker, pct5: 20 })), otherPct5: 0 };
+    const post = await buildPost(seedOf(1), { topic: "dividend", body: "가".repeat(BODY_MAX), attach }, 1000, tid(1));
+    expect(Buffer.byteLength(JSON.stringify(post), "utf8")).toBeLessThanOrEqual(MAX_BODY_BYTES);
+    const c = await buildComment(seedOf(1), { threadId: tid(1), body: "가".repeat(COMMENT_MAX) });
+    expect(Buffer.byteLength(JSON.stringify(c), "utf8")).toBeLessThanOrEqual(MAX_BODY_BYTES);
+  });
   it("strict 스키마: 미지 키·number 추가·길이 초과·주제 밖 거절", async () => {
     const b = await buildPost(seedOf(1), { topic: "dividend", body: "안녕" }, 1000, tid(1));
     expect(parseWriteBody(b).action).toBe("post");
     expect(() => parseWriteBody({ ...b, extra: 1 })).toThrow();
     expect(() => parseWriteBody({ ...b, ts: 1.5 })).toThrow();
-    expect(() => parseWriteBody({ ...b, body: "가".repeat(201) })).toThrow();
+    expect(() => parseWriteBody({ ...b, body: "가".repeat(BODY_MAX + 1) })).toThrow();
+    expect(() => parseWriteBody({ ...b, body: "가".repeat(BODY_MAX) })).not.toThrow(); // 상한까지는 통과(화면은 제한 없이 서버만 검증)
     expect(() => parseWriteBody({ ...b, topic: "stock" })).toThrow();
     expect(() => parseWriteBody({ ...b, threadId: "abc" })).toThrow();
     expect(() => parseWriteBody({ ...b, v: 2 })).toThrow();

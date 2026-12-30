@@ -136,10 +136,10 @@ describe("데드맨·스위치", () => {
     const { write } = await load({ ...OPEN, on: false, audience: "public" }, "production");
     expect((await (await write.POST(await req("/api/forum/story-write", 1))).json()).code).toBe("write-off");
   });
-  it("본문 길이 헤더 없음 411·3KB 초과 413", async () => {
+  it("본문 길이 헤더 없음 411·4KB 초과 413", async () => {
     const { write } = await load(OPEN, "preview");
     expect((await write.POST(new Request("https://x.test/api/forum/story-write", { method: "POST", body: "{}" }))).status).toBe(411);
-    expect((await write.POST(new Request("https://x.test/api/forum/story-write", { method: "POST", body: "x", headers: { "content-length": "4096" } }))).status).toBe(413);
+    expect((await write.POST(new Request("https://x.test/api/forum/story-write", { method: "POST", body: "x", headers: { "content-length": "8192" } }))).status).toBe(413);
   });
 });
 

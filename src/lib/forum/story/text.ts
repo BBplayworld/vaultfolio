@@ -23,3 +23,7 @@ export function reasonLine(code: string): string {
 }
 /** 한마디 정규화 — 기기와 서버가 같은 값으로 서명·검증한다(B12) */
 export const normBody = (s: string): string => s.normalize("NFC").trim();
+
+/** 글자 수 제한은 화면에 숫자로 보이지 않는다 — 서버 안전 상한을 넘으면 이 안내만 보인다 */
+export const TOO_LONG_LINE = "너무 길어요. 조금 줄여서 올려 주세요";
+export const isTooLong = (body: string, max: number): boolean => [...body].length > max;

@@ -11,7 +11,8 @@ import { isPreviewEnv } from "@/lib/cloud-sync/config";
 import { storyVisible } from "@/lib/forum/story/audit-flag";
 import { COMMENT_MAX, REPORT_REASONS, type ReportReason } from "@/lib/forum/story/constants";
 import { codeMessage } from "@/lib/forum/story/errors";
-import { checkStoryText, normBody, reasonLine } from "@/lib/forum/story/text";
+import { deriveThreadKeys, readIdentity } from "@/lib/forum/story/identity";
+import { checkStoryText, isTooLong, normBody, reasonLine, TOO_LONG_LINE } from "@/lib/forum/story/text";
 import type { FeedPost, FeedStub } from "@/lib/forum/story/types";
 import { CommentRow, PostCard, AiBlock, AiLabel, AI_NOTE } from "./story-card";
 import { storyActions, useMineHashes, useStoryFeed, writeEnvLabel } from "./story-data";
@@ -146,7 +147,6 @@ function StoryScreen() {
 
 function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost; mine: Set<string>; onBack: () => void; onChanged: () => void; paused: boolean }) {
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -158,14 +158,32 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
   const l1 = body ? checkStoryText(body, false) : null;
   useEffect(() => { window.scrollTo({ top: 0 }); }, [post.id]);
 
-  const send = async () => {
-    if (!body || busy || paused) return;
+  const tooLong = isTooLong(body, COMMENT_MAX);
+  // 낙관적 댓글 — 올리는 즉시 목록에 보이고(입력은 바로 비움), 서버가 거절하면 목록에서 빼고 쓰던 내용을 되돌린다
+  const [pending, setPending] = useState<{ id: string; body: string; at: number; ok: boolean }[]>([]);
+  const [myH, setMyH] = useState("");
+  useEffect(() => { const id = readIdentity(); if (id) void deriveThreadKeys(id.seed, post.id).then((k) => setMyH(k.h)).catch(() => {}); else setMyH(""); }, [post.id]);
+  // 서버 반영된 댓글이 새 글 데이터(피드는 최대 60초 캐시)에 들어오면 임시 댓글을 걷는다. 90초가 지나도 안 보이면(숨김·지연) 걷는다
+  useEffect(() => {
+    setPending((p) => p.filter((x) => !(x.ok && (post.comments.some((c) => !c.ai && c.body === x.body && (!myH || c.h === myH)) || Date.now() - x.at > 90_000))));
+  }, [post, myH]);
+  const send = () => {
+    if (!body || paused) return;
+    if (tooLong) { setErr(TOO_LONG_LINE); return; }
     if (l1 && !l1.ok) { setErr(reasonLine(l1.code)); return; }
-    setBusy(true); setErr(null);
-    const r = await storyActions.comment({ threadId: post.id, body });
-    setBusy(false);
-    if (!r.ok) { setErr(r.code === "text-rule" ? "이 표현은 올릴 수 없어요. 고쳐서 다시 올려 주세요" : codeMessage(r.code ?? "")); return; }
-    setText(""); onChanged();
+    const tmp = { id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, body, at: Date.now(), ok: false };
+    setErr(null); setText(""); setPending((p) => [...p, tmp]);
+    void storyActions.comment({ threadId: post.id, body }).then((r) => {
+      if (!r.ok) {
+        setPending((p) => p.filter((x) => x.id !== tmp.id));
+        setText((cur) => (cur ? cur : tmp.body));
+        setErr(r.code === "text-rule" ? "이 표현은 올릴 수 없어요. 고쳐서 다시 올려 주세요" : codeMessage(r.code ?? ""));
+        return;
+      }
+      setPending((p) => p.map((x) => (x.id === tmp.id ? { ...x, ok: true } : x)));
+      onChanged();
+      window.setTimeout(() => setPending((p) => p.filter((x) => x.id !== tmp.id)), 90_000);
+    });
   };
   const remove = async () => {
     const r = await storyActions.remove({ threadId: post.id, targetId: post.id });
@@ -198,20 +216,21 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
         </section>
       )}
       <section data-testid="story-comments" className="flex flex-col">
-        <h2 className="sticky top-[max(var(--trial-bar-h,0px),env(safe-area-inset-top,0px))] z-10 -mx-3 bg-background px-3 py-1 text-sm font-bold">댓글 {post.comments.length}</h2>
+        <h2 className="sticky top-[max(var(--trial-bar-h,0px),env(safe-area-inset-top,0px))] z-10 -mx-3 bg-background px-3 py-1 text-sm font-bold">댓글 {post.comments.length + pending.length}</h2>
         <ul className="flex flex-col divide-y divide-foreground/10">
           {[...aiFirst, ...humans].map((c) => <CommentRow key={c.id} c={c} isAuthor={!c.ai && c.h === post.h} mine={mine.has(c.h)} />)}
+          {pending.map((x) => <CommentRow key={x.id} c={{ id: x.id, h: myH, body: x.body, at: x.at }} isAuthor={!!myH && myH === post.h} mine />)}
         </ul>
-        {post.comments.length === 0 && <p className="py-3 text-sm text-muted-foreground">첫 댓글을 남겨 보세요</p>}
+        {post.comments.length + pending.length === 0 && <p className="py-3 text-sm text-muted-foreground">첫 댓글을 남겨 보세요</p>}
       </section>
       {(
         <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-10 flex flex-col gap-1 rounded-2xl bg-card p-2 shadow-lg ring-1 ring-foreground/10">
           <div className="flex items-end gap-2">
-            <textarea data-testid="story-comment-input" value={text} maxLength={COMMENT_MAX} rows={1} onChange={(e) => setText(e.target.value)} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none rounded-xl bg-background px-3 py-2.5 text-base outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60" />
-            <Button type="button" variant="brand" data-testid="story-comment-send" className="h-11 px-4 font-bold" disabled={!body || busy || paused} onClick={send}>올리기</Button>
+            <textarea data-testid="story-comment-input" value={text} rows={1} onChange={(e) => setText(e.target.value)} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none rounded-xl bg-background px-3 py-2.5 text-base outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60" />
+            <Button type="button" variant="brand" data-testid="story-comment-send" className="h-11 px-4 font-bold" disabled={!body || paused} onClick={send}>올리기</Button>
           </div>
           {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}
-          <p className="px-1 text-xs text-muted-foreground tabular-nums">{[...text].length} / {COMMENT_MAX} · 사고파는 권유·가격·시점은 쓸 수 없어요</p>
+          <p className="px-1 text-xs text-muted-foreground">{tooLong ? TOO_LONG_LINE : "사고파는 권유·가격·시점은 쓸 수 없어요"}</p>
         </div>
       )}
 

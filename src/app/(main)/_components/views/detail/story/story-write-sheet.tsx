@@ -14,7 +14,7 @@ import { isTrialMode } from "@/lib/trial/trial-mode";
 import { BODY_MAX, TOPICS, TOPIC_LABEL, type Topic } from "@/lib/forum/story/constants";
 import { codeMessage } from "@/lib/forum/story/errors";
 import { canAttachHoldings, composeHoldings, composeSector, supportedHoldings, type DataSource } from "@/lib/forum/story/compose";
-import { checkStoryText, normBody, reasonLine } from "@/lib/forum/story/text";
+import { checkStoryText, isTooLong, normBody, reasonLine, TOO_LONG_LINE } from "@/lib/forum/story/text";
 import type { Attach, FeedAttach, FeedPost } from "@/lib/forum/story/types";
 import { createStepGuard, lockMsFor } from "./step-guard";
 import { PostCard } from "./story-card";
@@ -58,6 +58,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const sector = useMemo(() => (source === "mine" ? composeSector(input) : null), [input, source]);
   const body = normBody(text);
   const l1 = body ? checkStoryText(body, mode !== "none") : null;
+  const tooLong = isTooLong(body, BODY_MAX);
 
   useEffect(() => { if (!open) return; setStep(1); setError(null); setPrep(null); setShowMore(false); }, [open]);
 
@@ -84,7 +85,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const goNext = async () => {
     if (busy || !guard.current.open()) return; // 빠른 두 번 누름으로 단계를 건너뛰지 않는다
     setError(null);
-    if (step === 1) { if (l1 && !l1.ok) { setError(reasonLine(l1.code)); return; } setStep(2); return; }
+    if (step === 1) { if (tooLong) { setError(TOO_LONG_LINE); return; } if (l1 && !l1.ok) { setError(reasonLine(l1.code)); return; } setStep(2); return; }
     if (step === 2) {
       setBusy(true);
       try { setPrep(await storyActions.prepare()); setStep(3); } catch { setError(codeMessage("store")); }
@@ -104,7 +105,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
     onPosted();
   };
   const togglePick = (t: string) => setPicked((p) => (p.includes(t) ? p.filter((x) => x !== t) : p.length >= 5 ? p : [...p, t]));
-  const canNext1 = body.length > 0 && !!topic;
+  const canNext1 = body.length > 0 && !!topic && !tooLong;
   const canNext2 = mode === "none" || !attachInvalid && (mode === "sector" || picked.length >= 2);
 
   return (
@@ -129,10 +130,9 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
           {step === 1 && (
             <>
               <div className="flex flex-col gap-1">
-                <textarea data-testid="write-text" value={text} maxLength={BODY_MAX} onChange={(e) => setText(e.target.value)} placeholder="이야기하고 싶은 것을 한마디로 적어 주세요" aria-invalid={!!(l1 && !l1.ok)} className="min-h-[108px] w-full resize-none rounded-xl bg-background p-3 text-base font-semibold leading-[1.55] outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/40" />
+                <textarea data-testid="write-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="이야기하고 싶은 것을 한마디로 적어 주세요" aria-invalid={!!(l1 && !l1.ok)} className="min-h-[108px] w-full resize-none rounded-xl bg-background p-3 text-base font-semibold leading-[1.55] outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/40" />
                 <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
-                  <span aria-live="polite" className={l1 && !l1.ok ? "text-foreground" : ""}>{l1 && !l1.ok ? reasonLine(l1.code) : "사고파는 권유·가격·시점은 쓸 수 없어요"}</span>
-                  <span className="tabular-nums">{[...text].length} / {BODY_MAX}</span>
+                  <span aria-live="polite" className={tooLong || (l1 && !l1.ok) ? "text-foreground" : ""}>{tooLong ? TOO_LONG_LINE : l1 && !l1.ok ? reasonLine(l1.code) : "사고파는 권유·가격·시점은 쓸 수 없어요"}</span>
                 </div>
               </div>
               <div role="group" aria-label="주제" className="grid grid-cols-2 gap-2">
