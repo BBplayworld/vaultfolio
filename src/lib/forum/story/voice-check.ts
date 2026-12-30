@@ -8,7 +8,7 @@ import {
 } from "../validate";
 import type { PersonaId } from "../types";
 import { predictMatch } from "./predict-rules";
-import { connDouble, DEICTIC, hasRep, endingCheck, firstSentenceOk, NAE_RE, obsHit, vagueFeel, type PurposeKind } from "./voice-rules";
+import { contentCheck, connDouble, DEICTIC, hasRep, endingCheck, firstSentenceOk, NAE_RE, obsHit, vagueFeel, type PurposeKind } from "./voice-rules";
 
 export interface VoiceCtx {
   persona: PersonaId;
@@ -36,6 +36,8 @@ export interface VoiceCtx {
   purposeKind?: PurposeKind;
   /** 고민 글이 카드 %를 말해야 하는지(짚을지점에 %가 있을 때) */
   needPct?: boolean;
+  /** 이 글에서 말할 수 있는 계좌·전략·대가 말(없으면 범위 검사는 건너뛰고 글당 1개 상한만 본다) */
+  allow?: { account: string[]; strategy: string[]; mentor: string[] };
 }
 export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
 
@@ -124,6 +126,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (sentences.some((x) => [...x].length > 60)) return { ok: false, code: "long", hit: sentences.find((x) => [...x].length > 60)?.slice(0, 30) }; // 한 문장 60자 이하(문어체 장문 폐기)
   if (SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
   if (/결을|결이|결로|결은|결만|결과\s?참고/.test(text)) return { ok: false, code: "leak", hit: text.match(/결[을이로은만]/)?.[0] }; // 프롬프트 지시어('결')가 본문에 샌 것
+  { const cc = contentCheck(maskNames(text, ctx), sentences.map((x) => maskNames(x, ctx)), ctx.allow); if (cc) return { ok: false, code: cc.code, hit: cc.hit }; } // 계좌·전략·대가 소재 규칙
   if (NAE_RE.test(text)) return { ok: false, code: "gram", hit: text.match(NAE_RE)?.[0] }; // '내 포트폴리오'·'내가' — 해요체 1인칭은 '제'
   for (const sen of sentences) if (connDouble(sen)) return { ok: false, code: "conn", hit: sen.slice(0, 24) }; // 한 문장에 '~라서 ~라' 이중 연결
   for (const sen of sentences) { const o = obsHit(sen, ctx.names); if (o) return { ok: false, code: "obs", hit: sen.slice(0, 24) }; } // 내 자산을 남 얘기하듯 말함('~더라고요'·'30%나' 등)
@@ -160,9 +163,9 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if ((text.match(CLICHE) ?? []).length >= 3) return { ok: false, code: "cliche" }; // 막연한 고민·생각 상투어 3회 이상(2회까지 통과)
   if (FORM_BAN.test(text)) return { ok: false, code: "form" };
   for (const sen of sentences) { // 종목 평가: 구성 종목 이름과 같은 문장의 실적·회복 같은 기업 상태어
-    if (STATE_RE.test(sen) && ctx.names.some((n) => n && sen.includes(n))) return { ok: false, code: "eval", hit: sen.match(STATE_RE)?.[0] ?? "state" };
+    if (ctx.names.some((n) => n && sen.includes(n)) && STATE_RE.test(maskNames(sen, ctx))) return { ok: false, code: "eval", hit: maskNames(sen, ctx).match(STATE_RE)?.[0] ?? "state" }; // 이름 속 낱말(배당성장)은 상태 서술이 아니다
   }
-  if (qEff && STATE_RE.test(qEff)) return { ok: false, code: "eval", hit: `q:${qEff.match(STATE_RE)?.[0] ?? ""}` };
+  if (qEff && STATE_RE.test(maskNames(qEff, ctx))) return { ok: false, code: "eval", hit: `q:${maskNames(qEff, ctx).match(STATE_RE)?.[0] ?? ""}` };
   if (qEff && ctx.qKeys && !ctx.qKeys.some((k) => qEff.includes(k)) && !DEICTIC.test(qEff)) return { ok: false, code: "qvague" };
   if (ctx.topOk && ctx.entities) { // '가장 큰/많은' 문장에는 실제 1위만
     for (const sen of sentences) {
@@ -174,7 +177,9 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   for (const sen of sentences) { // 종목 이름 나열(한 문장에 3개 이상) 폐기 — 구성은 카드에 있다
     if (ctx.names.filter((n) => n && sen.includes(n)).length >= 3) return { ok: false, code: "list" };
   }
-  const mt = maskNumbers(maskNames(body, ctx), ctx), mq = maskNumbers(maskNames(qEff, ctx), ctx);
+  const acctOk = !!ctx.allow?.account.length; // 계좌 이야기 글(소재로 고른 경우)에서만 '계좌'라는 말을 연락처 규칙에서 뺀다('계좌번호'는 계속 거절)
+  const mask = (x: string): string => { const m = maskNumbers(maskNames(x, ctx), ctx); return acctOk ? m.replace(/계좌(?!\s?번호)/g, "○") : m; };
+  const mt = mask(body), mq = mask(qEff);
   const c = commonChecks([mt, mq]);
   if (c && !c.ok) return { ok: false, code: c.code, hit: c.hit };
 

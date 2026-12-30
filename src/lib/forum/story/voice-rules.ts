@@ -1,5 +1,6 @@
 /** AI 말투 공용 규칙 — 정기 글·첫 댓글·종합이 같은 기준을 쓰도록 한 곳에 둔다(대표 12-30: 내 자산은 1인칭 직접 서술, 글 목적은 첫 문장에). 서버 전송·저장 값 변경 0 */
 import type { VoiceType } from "./compose-ai";
+import { ACCOUNT_TOKENS, MENTOR_TOKENS, STRATEGY_TOKENS } from "./content-pack";
 
 /** 글 목적 4종 — 글마다 1개를 정하고 첫 문장이 그 목적을 직접 말한다 */
 export type PurposeKind = "concern" | "share" | "review" | "ask";
@@ -92,3 +93,31 @@ export const SPEECH_COMMON: string[] = [
   "- 한 문장에 '~라서 ~라' 같은 연결어미를 두 번 쓰지 말고, 같은 구절·같은 % 숫자를 한 글에서 두 번 쓰지 마세요. '눈에 밟혀요'·'명확해졌어요'·'한눈에 들어와요'·'마음이 묶이다' 같은 표현은 쓰지 마세요.",
   "- 사고파는 권유·행동 계획·앞날 예측·좋다/싸다 같은 평가는 쓰지 마세요. 다른 사람의 자산이나 선택을 평가하거나 권하지 마세요.",
 ];
+
+// ── 내용 보강(계좌·전략·대가) 검사 — 권유·수치·상품 홍보·권위 단정 금지(자료집 6절) ──
+const BRAND_RE = /KODEX|TIGER|HANARO|RISE|ARIRANG|KBSTAR|SCHD|QQQ|VOO|SPY|JEPI|JEPQ|TLT|SOXX|뱅가드|블랙록|미래에셋|삼성자산|한국투자|키움|한화자산|신한자산|토스|키움증권|키움|나무증권|NH투자/i;
+const FIGURE_RE = /세율|공제|분배율|배당률|수익률|비과세|분리과세|과세표준|납입\s?한도|수수료율/;
+const SAFE_RE = /안전|안정적으로|방어|손해\s?볼\s?일|확실히\s?벌/;
+const REC_RE = /추천|꼭\s|유리|이득|낫[다겠]|나아요|나은\s?선택/;
+const AUTH_CONCLUDE = /했으니|하니까|그러니|맞다|맞아요|맞겠|틀림없|검증|증명|보장/;
+const DISCLOSE_RE = /공시|13F|샀대|샀다는|샀다고|매수했|담았대|사들였/;
+export function contentCheck(text: string, sentences: string[], allow?: { account: string[]; strategy: string[]; mentor: string[] }): { code: string; hit: string } | null {
+  const b = text.match(BRAND_RE)?.[0]; if (b) return { code: "brand", hit: b };
+  const f = text.match(FIGURE_RE)?.[0]; if (f) return { code: "figure", hit: f };
+  const sf = text.match(SAFE_RE)?.[0]; if (sf) return { code: "safe", hit: sf };
+  const rc = text.match(REC_RE)?.[0]; if (rc) return { code: "rec", hit: rc };
+  const found = (list: readonly string[]) => list.filter((t) => text.includes(t));
+  const acc = found(ACCOUNT_TOKENS), str = found(STRATEGY_TOKENS), men = [...new Set(found(MENTOR_TOKENS).map((t) => (t === "예일" ? "스웬슨" : t)))];
+  if (acc.length > 1 || str.length > 1 || men.length > 1) return { code: "multi", hit: [...acc, ...str, ...men].join(",").slice(0, 24) }; // 글 1개당 계좌1·전략1·대가1
+  if (allow) {
+    const bad = [...acc.filter((t) => !allow.account.includes(t)), ...str.filter((t) => !allow.strategy.includes(t)), ...men.filter((t) => !allow.mentor.some((a) => a === t || (t === "스웬슨" && a === "예일")))];
+    if (bad.length) return { code: "scope", hit: bad[0] };
+  }
+  if (men.length) {
+    const i = sentences.findIndex((s) => MENTOR_TOKENS.some((t) => s.includes(t)));
+    if (DISCLOSE_RE.test(text)) return { code: "disclose", hit: text.match(DISCLOSE_RE)?.[0] ?? "" };
+    if (AUTH_CONCLUDE.test(sentences[i] ?? "")) return { code: "auth", hit: (sentences[i] ?? "").slice(0, 24) }; // '버핏이 했으니 맞다' 같은 권위 단정
+    if (!sentences.slice(i).some((s) => /(?<![가-힣])(?:제|저는|저도|저의)/.test(s))) return { code: "auth", hit: "no-mine" }; // 인용 뒤에는 내 고민·차이로 돌아온다
+  }
+  return null;
+}

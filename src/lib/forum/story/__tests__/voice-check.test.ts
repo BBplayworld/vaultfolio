@@ -175,7 +175,7 @@ describe("few-shot 예시는 검증기를 통과한다(말투 기준 고정)", (
     for (const f of VOICE_FEWSHOT) {
       const persona = f.label.startsWith("다온") ? "daon" : f.label.startsWith("하람") ? "haram" : f.label.startsWith("가온") ? "gaon" : "doam";
       const c = { ...ctx(persona as never), names: ["삼성전자", "코스피200 추종 ETF"], ratio: [] as string[], nums: ["35", "70", "30", "60", "25", "20"], periods: ["4년"], qKeys: ["지수", "분야", "환율", "처음", "오래", "구성", "업황", "해외", "개별", "항목", "비중", "ETF", "종목", "국내", "점검", "손실", "앱", "기준", "배당", "ETF"], topOk: ["ETF/펀드", "삼성전자"], entities: ["ETF/펀드"] };
-      expect(checkVoice({ text: f.text }, { ...c, purposeKind: f.kind, needPct: true }), f.label).toMatchObject({ ok: true });
+      expect(checkVoice({ text: f.text }, { ...c, purposeKind: f.kind, needPct: true, allow: { account: ["연금저축", "일반 계좌"], strategy: ["커버드콜"], mentor: ["린치"] } }), f.label).toMatchObject({ ok: true });
     }
   });
 });

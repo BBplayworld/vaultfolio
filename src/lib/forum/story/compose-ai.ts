@@ -7,10 +7,12 @@ import { VIRTUAL_PORTFOLIOS, DISPLAY_ALIAS, STOCK_META } from "./portfolio";
 export { STOCK_META };
 import type { Attach, SPost } from "./types";
 import { tickerName } from "./attach";
+import { PERSONA_CONTENT, type AccountId, type ContentPick, type MentorId, type StrategyId } from "./content-pack";
 
 export const POOL: readonly string[] = Object.keys(STOCK_META);
 const INDEX_ETFS = POOL.filter((t) => STOCK_META[t].index);
 const SINGLES = POOL.filter((t) => !STOCK_META[t].etf);
+const INCOME_ETFS = POOL.filter((t) => !!STOCK_META[t].kind); // 소득형·테마 ETF(배당성장·커버드콜·고배당·반도체)
 export const DOAM_SECTORS: readonly string[] = VIRTUAL_PORTFOLIOS.doam.sectors ?? [];
 
 export type Rand = () => number;
@@ -38,7 +40,7 @@ export function drawTickers(persona: PersonaId, rand: Rand): string[] {
   const n = int(4, 6, rand);
   if (persona === "daon") {
     const idx = pickN(INDEX_ETFS, int(2, 3, rand), rand);
-    return [...idx, ...pickN(SINGLES, n - idx.length, rand)];
+    return [...idx, ...pickN([...SINGLES, ...INCOME_ETFS], n - idx.length, rand)];
   }
   if (persona === "haram") return pickN(SINGLES, n, rand);
   // gaon: 국내·해외를 모두 포함
@@ -63,14 +65,30 @@ export interface Composition {
   weights: { key: string; pct5: number; vq?: number }[];
   months: number;
   topic: string;
+  /** 새 주제(계좌·전략·대가)가 고른 소재 — 글 1개당 계좌 1·전략 1·대가 1까지. 저장하지 않는다(본문 생성 입력에만 쓴다) */
+  content?: ContentPick;
   /** 가장 큰 비중의 키(같은 날·연속 글 겹침 방지용) */
   top: string;
 }
 const share = (c: { key: string; pct5: number }[], f: (k: string) => boolean) => c.filter((x) => f(x.key)).reduce((s, x) => s + x.pct5, 0);
 
+/** 구성과 맞는 계좌·전략·대가 후보(자료집 5절 매핑 ∩ 구성) — 맞는 게 없으면 그 주제는 뽑지 않는다 */
+export function feasibleContent(persona: PersonaId, weights: { key: string; pct5: number }[]): { account: AccountId[]; strategy: StrategyId[]; mentor: MentorId[] } {
+  const m = PERSONA_CONTENT[persona];
+  if (persona === "doam") return { account: [...m.account], strategy: [...m.strategy], mentor: [...m.mentor] }; // 분야 카드 — 구성 제약 없음
+  const kinds = new Set(weights.map((w) => STOCK_META[w.key]?.kind).filter(Boolean));
+  const kr = share(weights, (k) => STOCK_META[k]?.region === "kr"), us = share(weights, (k) => STOCK_META[k]?.region === "us");
+  const single = share(weights, (k) => !STOCK_META[k]?.etf), idx = share(weights, (k) => !!STOCK_META[k]?.index);
+  const strategyOk: Record<StrategyId, boolean> = { covered: kinds.has("covered"), divgrowth: kinds.has("divgrowth"), highdiv: kinds.has("highdiv"), semi: kinds.has("semi"), concentrated: single >= 50, indexdca: idx >= 20 };
+  return { account: kr > 0 && us > 0 ? [...m.account] : [], strategy: m.strategy.filter((x) => strategyOk[x]), mentor: [...m.mentor] };
+}
 /** 구성에서 규칙으로 뽑는 주제 키 — 구성과 주제가 어긋나지 않는다 */
 export function topicOf(persona: PersonaId, weights: { key: string; pct5: number }[], rand: Rand): string {
-  if (persona === "doam") return ["reason", "spread", "wait", "anchor"][int(0, 3, rand)];
+  const f = feasibleContent(persona, weights);
+  if (persona === "doam") {
+    const c = ["reason", "spread", "wait", "anchor", "why", "strategy", "mentor"];
+    return c[int(0, c.length - 1, rand)];
+  }
   const bySector = new Map<string, number>();
   for (const w of weights) bySector.set(STOCK_META[w.key].sector, (bySector.get(STOCK_META[w.key].sector) ?? 0) + w.pct5);
   const cands: string[] = [];
@@ -78,8 +96,28 @@ export function topicOf(persona: PersonaId, weights: { key: string; pct5: number
   if (share(weights, (k) => STOCK_META[k].region === "us") >= 50) cands.push("fx");
   if (share(weights, (k) => !!STOCK_META[k].etf) >= 50) cands.push("index");
   if (share(weights, (k) => !STOCK_META[k].etf) >= 50) cands.push("single");
-  cands.push("aged");
+  cands.push("aged", "why");
+  if (f.account.length) cands.push("account");
+  if (f.strategy.length) cands.push("strategy");
+  if (f.mentor.length) cands.push("mentor");
   return cands[int(0, cands.length - 1, rand)];
+}
+/** 새 주제가 쓸 소재 1개씩 뽑기 — 계좌·전략·대가 중 그 주제 것만(글 1개당 각 1개 상한) */
+export function contentOf(topic: string, persona: PersonaId, weights: { key: string; pct5: number }[], rand: Rand): ContentPick | undefined {
+  const f = feasibleContent(persona, weights);
+  const one = <T,>(a: T[]): T | undefined => (a.length ? a[int(0, a.length - 1, rand)] : undefined);
+  if (topic === "account") { const a = one(f.account); return a ? { account: a } : undefined; }
+  if (topic === "strategy") { const a = one(f.strategy); return a ? { strategy: a } : undefined; }
+  if (topic === "mentor") { const a = one(f.mentor); return a ? { mentor: a } : undefined; }
+  return undefined;
+}
+/** 새 주제 → 글 유형(기존 목적 고민·공유·점검·질문과 연결): why·account=공유(계좌는 가끔 질문), strategy=고민·질문, mentor=점검 */
+export function typeOfContentTopic(topic: string, rand: Rand): VoiceType | undefined {
+  if (topic === "why") return "opinion";
+  if (topic === "account") return rand() < 0.7 ? "opinion" : "worry";
+  if (topic === "strategy") return "worry";
+  if (topic === "mentor") return "check";
+  return undefined;
 }
 export const TOPIC_HINT: Record<string, string> = {
   concentration: "한 분야에 비중이 모인 정도",
@@ -91,10 +129,14 @@ export const TOPIC_HINT: Record<string, string> = {
   spread: "분야가 나뉜 정도를 어떻게 볼지",
   wait: "기다리는 기간과 그 비용을 어떻게 볼지",
   anchor: "처음 가격에 묶이는 마음을 어떻게 볼지",
+  why: "내 구성을 이렇게 짠 이유",
+  account: "계좌를 나눠 쓰는 이유",
+  strategy: "요즘 많이 하는 투자 방식(전략)을 내 구성에 쓰는 이유와 고민",
+  mentor: "공개된 투자 원칙(대가·기관)을 참고해 내 구성을 점검한 이야기",
 };
 /** 주제 → 이야기 주제 칩(Topic) */
 export const TOPIC_OF: Record<string, "sector" | "region" | "fx" | "cycle" | "industry" | "etf"> = {
-  concentration: "sector", fx: "fx", index: "etf", single: "industry", aged: "cycle", reason: "industry", spread: "sector", wait: "cycle", anchor: "cycle",
+  concentration: "sector", fx: "fx", index: "etf", single: "industry", aged: "cycle", reason: "industry", spread: "sector", wait: "cycle", anchor: "cycle", why: "sector", account: "region", strategy: "etf", mentor: "cycle",
 };
 
 /** 최근 글 이력 — 같은 성향의 최근 10글과 구성(종목 집합+비중)이 같거나, 5글과 주제가 같으면 다시 뽑는다. 같은 날 최대 비중 종목 중복·연속 2글 같은 최대 비중도 다시 뽑는다(E4) */
@@ -117,7 +159,9 @@ export function drawComposition(persona: PersonaId, hist: History[], todayTops: 
     const weights = keys.map((key, i) => ({ key, pct5: w[i], ...(persona === "doam" ? {} : { vq: int(3, 480, rand) }) }));
     const top = [...weights].sort((a, b) => b.pct5 - a.pct5)[0].key;
     const topic = topicOf(persona, weights, rand);
-    const c: Composition = { persona, weights, months: drawMonths(rand), topic, top };
+    const content = contentOf(topic, persona, weights, rand);
+    if ((topic === "account" || topic === "strategy" || topic === "mentor") && !content) continue; // 구성과 맞는 소재가 없으면 다시 뽑는다
+    const c: Composition = { persona, weights, months: drawMonths(rand), topic, top, ...(content ? { content } : {}) };
     last = c;
     const sig = sigOf(weights);
     if (mine.slice(0, 10).some((h) => h.sig === sig)) continue;
@@ -132,6 +176,7 @@ export function drawComposition(persona: PersonaId, hist: History[], todayTops: 
 const TOPIC_Q: Record<string, string[]> = {
   concentration: ["분야", "한쪽", "모여"], fx: ["환율", "해외"], index: ["지수", "개별"], single: ["개별", "회사"], aged: ["오래", "점검"],
   reason: ["이유", "처음"], spread: ["분야", "나뉘"], wait: ["기다", "기간", "비용"], anchor: ["처음"],
+  why: ["이유", "구성"], account: ["계좌", "국내", "해외"], strategy: ["배당", "커버드콜", "ETF", "지수", "비중"], mentor: ["원칙", "분산", "지수", "종목", "비중"],
 };
 const secShort = (l: string): string => l.replace(/^AI 및 /, "");
 export interface Points {
@@ -173,6 +218,7 @@ export function pointsOf(c: Composition): Points {
     if (us >= 25 && us >= kr) add("해외에 투자하는 자산을 합친 비중", us, false, "해외 쪽");
     else if (kr >= 25) add("국내에 투자하는 자산을 합친 비중", kr, false, "국내 쪽");
   }
+  for (const x of w) if (STOCK_META[x.key]?.kind && c.persona !== "doam") add(nm(x.key), x.pct5); // 소득형·테마 ETF는 전략 이야기용으로 이름과 %를 짚는다
   if (points.length === 0) points.push("여러 항목으로 나뉜 구성");
   const qKeys = [...entities, ...aliases, ...(TOPIC_Q[c.topic] ?? []), ...(c.persona === "doam" ? [] : ["해외", "국내", "지수", "개별"].filter((k) => points.some((p) => p.includes(k)) || (k === "지수" && w.some((x) => STOCK_META[x.key]?.index)) || (k === "개별" && w.some((x) => !STOCK_META[x.key]?.etf))))];
   return { points: points.slice(0, 4), nums: [...nums], topOk: [...topOk], entities: [...entities], qKeys: [...new Set(qKeys)] };
@@ -200,6 +246,10 @@ const PURPOSE: Record<string, { ask: string; share: string; check: string }> = {
   reason: { ask: "처음 고른 이유와 지금 모습 중 무엇을 기준으로 볼지 묻기", share: "처음 이 분야들을 고른 이유 공유", check: "처음 이유를 다시 확인할 항목 기록" },
   spread: { ask: "분야가 나뉜 정도를 어떤 기준으로 볼지 묻기", share: "분야를 나눠 둔 방식에 대한 내 생각 공유", check: "분야가 나뉜 정도를 다시 볼 항목 기록" },
   wait: { ask: "기다리는 기간과 그 비용을 어떻게 볼지 묻기", share: "기다리는 기간을 대하는 내 방식 공유", check: "기다리는 기간과 비용을 다시 볼 항목 기록" },
+  why: { ask: "내 구성을 이렇게 짠 이유가 맞는지 묻기", share: "내 구성을 이렇게 짠 이유 공유", check: "구성을 짠 이유를 다시 확인한 결과 기록" },
+  account: { ask: "계좌를 나눠 쓰는 방식이 괜찮은지 묻기", share: "계좌를 나눠 쓰는 이유 공유", check: "계좌별로 나눠 둔 구성을 다시 확인한 결과 기록" },
+  strategy: { ask: "요즘 많이 하는 투자 방식을 내 구성에서 어디까지 둘지 묻기", share: "이 투자 방식을 내 구성에 둔 이유 공유", check: "이 투자 방식의 비중을 다시 확인한 결과 기록" },
+  mentor: { ask: "공개된 투자 원칙과 내 구성의 차이를 어떻게 볼지 묻기", share: "참고한 투자 원칙과 내 구성 이야기 공유", check: "참고한 투자 원칙에 비춰 내 구성을 점검한 결과 기록" },
   anchor: { ask: "처음 가격에 묶이는 마음을 어떤 기준으로 다룰지 묻기", share: "처음 가격에 묶이는 마음을 대하는 내 방식 공유", check: "처음 가격에 묶이는 마음을 다시 볼 항목 기록" },
 };
 export const PURPOSE_LABEL: Record<VoiceType, string> = { worry: "의견 구하기", opinion: "내 생각 공유", check: "점검 기록", news: "동향 이야기" };

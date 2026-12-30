@@ -62,9 +62,10 @@ export const VIRTUAL_PORTFOLIOS: Record<PersonaId, VirtualPortfolio> = {
 
 /** ETF 성격명 매핑(표시용) — AI 글 투영에만 쓴다(사용자 글은 종목명 그대로) */
 /** AI 글 카드 표시명(ETF 성격명 + 해외 종목 한국어 통칭) */
-export const DISPLAY_ALIAS: Record<string, string> = Object.fromEntries(
-  Object.values(VIRTUAL_PORTFOLIOS).flatMap((p) => p.items.filter((i) => i.label).map((i) => [i.ticker, i.label as string])),
-);
+export const DISPLAY_ALIAS: Record<string, string> = {
+  ...Object.fromEntries(Object.values(VIRTUAL_PORTFOLIOS).flatMap((p) => p.items.filter((i) => i.label).map((i) => [i.ticker, i.label as string]))),
+  "458730": "미국 배당성장 ETF", "441640": "미국 커버드콜 ETF", "279530": "국내 고배당 ETF", "091160": "국내 반도체 ETF",
+};
 /** ETF(국내 6자리 코드)만 — 운용사명 대신 성격명 */
 export const ETF_ALIAS: Record<string, string> = Object.fromEntries(Object.entries(DISPLAY_ALIAS).filter(([t]) => /^\d{6}$/.test(t)));
 
@@ -72,7 +73,7 @@ export const ETF_ALIAS: Record<string, string> = Object.fromEntries(Object.entri
 export const LEVERAGE_RE = /레버리지|인버스|2X|3X|\bULTRA\b|\bBULL\b|\bBEAR\b/i;
 
 /** 종목 풀 메타 — 분야(X-ray 분류 이름)·담은 이유(공개 통계 템플릿만, 형용사·장점 서술 0, E8)·지역 */
-export interface StockMeta { sector: string; why: string; region: "kr" | "us"; etf?: boolean; index?: boolean }
+export interface StockMeta { sector: string; why: string; region: "kr" | "us"; etf?: boolean; index?: boolean; /** 소득형·테마 ETF 성격(전략 이야기 선택용) */ kind?: "divgrowth" | "covered" | "highdiv" | "semi" }
 const KR_OWN = "국내 개인 소유자 수 상위";
 const KR_BUY = "국내 개인 순매수 상위";
 const US_KEEP = "해외 주식 개인 보관 상위";
@@ -87,6 +88,11 @@ export const STOCK_META: Record<string, StockMeta> = {
   "035720": { sector: "AI 및 소프트웨어", why: KR_OWN, region: "kr" },
   "035420": { sector: "AI 및 소프트웨어", why: KR_BUY, region: "kr" },
   "012450": { sector: "방산 및 우주항공", why: KR_BUY, region: "kr" },
+  // 소득형·테마 ETF 4종(5.280 내용 보강) — 표시명은 일반명(운용사명·티커 0). 분야는 기존 `ETF/펀드`, 지수형 아님
+  "458730": { sector: "ETF/펀드", why: ETF_BUY, region: "us", etf: true, kind: "divgrowth" },
+  "441640": { sector: "ETF/펀드", why: ETF_BUY, region: "us", etf: true, kind: "covered" },
+  "279530": { sector: "ETF/펀드", why: ETF_HOLD, region: "kr", etf: true, kind: "highdiv" },
+  "091160": { sector: "ETF/펀드", why: ETF_BUY, region: "kr", etf: true, kind: "semi" },
   NVDA: { sector: "AI 및 반도체", why: US_KEEP, region: "us" },
   AAPL: { sector: "AI 및 소프트웨어", why: US_KEEP, region: "us" },
   MSFT: { sector: "AI 및 소프트웨어", why: US_KEEP, region: "us" },
