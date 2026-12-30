@@ -296,3 +296,22 @@ describe("1인칭 직접 서술(obs)·글 목적(purpose0/pend)", () => {
     expect(checkVoice({ text: "제 포트폴리오 공유해요. 삼성전자 비중은 30%예요." }, { ...c, purposeKind: "share" })).toMatchObject({ ok: true });
   });
 });
+
+describe("말투 보정(내→제·이중 연결·고민 대상 일치·막연한 느낌)", () => {
+  const c = { ...ctx("daon"), names: ["알파벳"], nums: ["30"], qKeys: ["분야", "비중", "종목", "해외"], ratio: [] as string[] };
+  it("'내 포트폴리오'·'내가'는 gram", () => {
+    expect(checkVoice({ text: "내 포트폴리오 공유해요. 분야 비중은 알파벳 30%예요." }, { ...c, purposeKind: "share" })).toMatchObject({ ok: false, code: "gram" });
+    expect(checkVoice({ text: "제 포트폴리오 공유해요. 분야 비중은 알파벳 30%예요." }, { ...c, purposeKind: "share" })).toMatchObject({ ok: true });
+  });
+  it("한 문장 '라서 … 라' 이중 연결은 conn", () => {
+    expect(checkVoice({ text: "알파벳 비중이 30%라서 한 종목에 몰린 느낌이라 고민이에요." }, { ...c, purposeKind: "concern" })).toMatchObject({ ok: false, code: "conn" });
+  });
+  it("고민 대상(알파벳)과 다른 대상으로 묻으면 pend", () => {
+    expect(checkVoice({ text: "알파벳 비중 때문에 고민이에요. 해외 비중은 어디까지 두세요?" }, { ...c, purposeKind: "concern" })).toMatchObject({ ok: false, code: "pend" });
+    expect(checkVoice({ text: "알파벳 비중 때문에 고민이에요. 한 종목은 어디까지 두세요?" }, { ...c, purposeKind: "concern" })).toMatchObject({ ok: true });
+  });
+  it("공유 글의 막연한 느낌 문장은 vagfeel", () => {
+    expect(checkVoice({ text: "제 분야 비중 공유해요. 오래 기다리는 시간이 신경 쓰이네요." }, { ...c, purposeKind: "share" })).toMatchObject({ ok: false, code: "vagfeel" });
+    expect(checkVoice({ text: "제 포트폴리오 공유해요. 알파벳 비중이 30%라 신경 쓰이네요." }, { ...c, purposeKind: "share" })).toMatchObject({ ok: true });
+  });
+});

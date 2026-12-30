@@ -16,7 +16,7 @@ export function purposeKindOf(type: VoiceType, rand: () => number = Math.random)
 /** 프롬프트에 넣는 목적별 지시(첫 문장 표현 예시는 한 가지일 뿐 베끼지 않기) */
 export const PURPOSE_RULE: Record<PurposeKind, string> = {
   concern: "고민: 첫 문장에서 '비중 때문에 고민이에요'처럼 걱정되는 점을 직접 말하고, 마지막은 걱정을 한 번 더 말하거나 물음으로 끝내세요.",
-  share: "공유: 첫 문장에서 '내 포트폴리오 공유해요'처럼 보여 주려는 글임을 직접 말하고, 간단히 소개한 뒤 가볍게 끝내세요(물음은 있어도 없어도 됩니다).",
+  share: "공유: 첫 문장에서 '제 포트폴리오 공유해요'처럼 보여 주려는 글임을 직접 말하고, 간단히 소개한 뒤 가볍게 끝내세요(물음은 있어도 없어도 됩니다).",
   review: "점검: 첫 문장에서 '구성 점검해 봤어요'처럼 점검했다고 직접 말하고, 마지막 문장은 점검해 보니 어떤지 결과를 한 줄로 말하세요(물음 없이).",
   ask: "질문: 첫 문장에서 '비율이 궁금한 게 있어요'처럼 묻고 싶은 것이 있다고 직접 말하고, 마지막 문장은 반드시 물음(?)으로 끝내세요.",
 };
@@ -42,10 +42,35 @@ export function obsHit(sentence: string, names: string[]): string | null {
   return sentence.match(NA_EMPH)?.[0] ?? sentence.match(OBS_END)?.[0] ?? null;
 }
 
+/** 1인칭은 '제'(내 포트폴리오·내가 금지) — 해요체와 어울리지 않는다 */
+export const NAE_RE = /(?<![가-힣])내\s?(?:포트폴리오|구성|자산|비중|가\s)/;
+/** 한 문장에 연결어미 '라서/이라'가 2번 이상이면 어색(예: '30%라서 몰린 느낌이라') */
+export const connDouble = (sentence: string): boolean => (sentence.match(/라서|이라(?=\s|$)|[0-9%]라(?=\s)/g) ?? []).length >= 2;
+
+/** 고민·질문 글의 대상 말 묶음 — 첫 문장의 고민 대상과 마지막 물음 대상이 같아야 한다 */
+const GROUPS: [string, string[]][] = [
+  ["해외", ["해외", "달러", "환율"]], ["환율", ["해외", "달러", "환율"]], ["달러", ["해외", "달러", "환율"]],
+  ["국내", ["국내", "코스피"]], ["지수", ["지수", "ETF"]], ["ETF", ["지수", "ETF"]], ["개별", ["개별", "종목"]], ["분야", ["분야"]], ["배당", ["배당"]],
+];
+export function targetTokens(first: string, names: string[]): string[] {
+  const out = new Set<string>();
+  for (const n of names) if (n && first.includes(n)) { out.add(n); out.add("종목"); }
+  for (const [k, g] of GROUPS) if (first.includes(k)) for (const x of g) out.add(x);
+  return [...out];
+}
+/** 구체 대상 없이 느낌만 말하는 문장 판별용 */
+const FEEL_ONLY = /신경\s?쓰|걸려|걸리|무거|부담|불안|헷갈|막막|답답/;
+const CONCRETE_TOKEN = /\d+\s?(?:%|년|개월)|분야|국내|해외|지수|개별|ETF|종목|배당|환율|비중|처음/;
+export const vagueFeel = (sentence: string, names: string[]): boolean => FEEL_ONLY.test(sentence) && !CONCRETE_TOKEN.test(sentence) && !names.some((n) => n && sentence.includes(n));
+
 /** 목적에 맞는 마무리인지 — 못 맞추면 사유 코드 */
-export function endingCheck(kind: PurposeKind, sentences: string[], text: string): string | null {
+export function endingCheck(kind: PurposeKind, sentences: string[], text: string, names: string[] = []): string | null {
   const last = sentences[sentences.length - 1] ?? "";
   const asks = /[?？]\s*$/.test(text);
+  if ((kind === "concern" || kind === "ask") && sentences.length > 1) { // 고민 대상 = 마지막(물음) 대상
+    const toks = targetTokens(sentences[0], names);
+    if (toks.length && !toks.some((t) => last.includes(t))) return "pend";
+  }
   if (kind === "ask") return asks ? null : "pend";
   if (kind === "concern") return asks || /고민|걱정|신경|걸려|걸리|부담|불안|헷갈|망설|모르겠|어려|무거|같아요|싶어요/.test(last) ? null : "pend";
   if (kind === "review") return asks || !/\d+\s?%|분야|국내|해외|지수|개별|비중|벗어|그대로|비슷|맞|많|적|크|작|높|낮|괜찮/.test(last) ? "pend" : null;

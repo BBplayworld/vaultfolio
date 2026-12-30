@@ -22,4 +22,14 @@ describe("댓글 닉네임 초안", () => {
     expect(v.match(/break-keep[^"]*\[overflow-wrap:anywhere\]|\[overflow-wrap:anywhere\][^"]*break-keep/g)?.length ?? 0).toBeGreaterThanOrEqual(5);
     expect(src("story-card.tsx")).toMatch(/data-testid="story-ai-footnote" className="[^"]*break-keep/);
   });
+  it("글쓰기 ③ 닉네임 칸도 로컬 초안(올리기 성공 뒤 저장)", () => {
+    const w = src("story-write-sheet.tsx");
+    expect(w).toContain("setNickDraft(sanitizeNickname(e.target.value))");
+    expect(w).not.toMatch(/onChange=\{\(e\) => setNickname\(/);
+    expect(w.indexOf("storyActions.post(")).toBeLessThan(w.indexOf("saveNick("));
+  });
+  it("D3: AI 하단 자세히·접기 nowrap, 닉네임 상태 줄 break-keep", () => {
+    expect(src("story-card.tsx").match(/whitespace-nowrap/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    expect(v).toMatch(/role="status" className="break-keep/);
+  });
 });

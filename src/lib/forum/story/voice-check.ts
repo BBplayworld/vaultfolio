@@ -8,7 +8,7 @@ import {
 } from "../validate";
 import type { PersonaId } from "../types";
 import { predictMatch } from "./predict-rules";
-import { endingCheck, firstSentenceOk, obsHit, type PurposeKind } from "./voice-rules";
+import { connDouble, endingCheck, firstSentenceOk, NAE_RE, obsHit, vagueFeel, type PurposeKind } from "./voice-rules";
 
 export interface VoiceCtx {
   persona: PersonaId;
@@ -120,6 +120,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (sentences.some((x) => [...x].length > 60)) return { ok: false, code: "long", hit: sentences.find((x) => [...x].length > 60)?.slice(0, 30) }; // 한 문장 60자 이하(문어체 장문 폐기)
   if (SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
   if (/결을|결이|결로|결은|결만|결과\s?참고/.test(text)) return { ok: false, code: "leak", hit: text.match(/결[을이로은만]/)?.[0] }; // 프롬프트 지시어('결')가 본문에 샌 것
+  if (NAE_RE.test(text)) return { ok: false, code: "gram", hit: text.match(NAE_RE)?.[0] }; // '내 포트폴리오'·'내가' — 해요체 1인칭은 '제'
+  for (const sen of sentences) if (connDouble(sen)) return { ok: false, code: "conn", hit: sen.slice(0, 24) }; // 한 문장에 '~라서 ~라' 이중 연결
   for (const sen of sentences) { const o = obsHit(sen, ctx.names); if (o) return { ok: false, code: "obs", hit: sen.slice(0, 24) }; } // 내 자산을 남 얘기하듯 말함('~더라고요'·'30%나' 등)
   if (/(?:는|은|인|던)데요$/.test(sentences[sentences.length - 1]) && !/[?？]\s*$/.test(text)) return { ok: false, code: "dangle", hit: sentences[sentences.length - 1].slice(-14) }; // '~봤는데요.'로 끝나며 뒤에 내용이 없음
   if (/다들(?:은|이|을|의)(?![가-힣])|다들\s?분들/.test(text + " " + question)) return { ok: false, code: "gram", hit: (text + " " + question).match(/다들[은이을의]/)?.[0] ?? "다들" }; // '다들은' 같은 비문 — '다들'·'다른 분들은'
@@ -199,7 +201,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 2).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
   if (ctx.purposeKind) { // 글 목적: 첫 문장이 목적을 직접 말하고 마무리가 목적과 맞아야 한다
     if (!firstSentenceOk(ctx.purposeKind, sentences[0])) return { ok: false, code: "purpose0", hit: sentences[0].slice(0, 24) };
-    const e = endingCheck(ctx.purposeKind, sentences, text);
+    if (ctx.purposeKind === "share") { const v = sentences.find((x) => vagueFeel(x, ctx.names)); if (v) return { ok: false, code: "vagfeel", hit: v.slice(0, 24) }; } // 공유 글의 느낌 문장도 구체 대상(분야·기간·종목)과 함께
+    const e = endingCheck(ctx.purposeKind, sentences, text, ctx.names);
     if (e) return { ok: false, code: e, hit: sentences[sentences.length - 1].slice(-14) };
   }
   if (ctx.concrete && ctx.purposeKind !== "review") { // 점검 글: 마지막이 '~%예요/네요' 같은 사실 단정으로만 끝나면 폐기(느낌 어휘·물음이 있으면 통과)

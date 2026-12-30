@@ -195,8 +195,8 @@ export function AiFootnote({ persona, kind }: { persona: AiBody["p"]; kind: "voi
     <details data-testid="story-ai-footnote" className="group mt-0 min-w-0 break-keep text-xs text-muted-foreground [overflow-wrap:anywhere]">
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
         <span>{head}</span>
-        <span className="font-bold underline underline-offset-2 group-open:hidden">자세히</span>
-        <span className="hidden font-bold underline underline-offset-2 group-open:inline">접기</span>
+        <span className="whitespace-nowrap font-bold underline underline-offset-2 group-open:hidden">자세히</span>
+        <span className="hidden whitespace-nowrap font-bold underline underline-offset-2 group-open:inline">접기</span>
       </summary>
       <div className="flex flex-col gap-1 pb-1">
         <p data-testid="story-virtual-note">{kind === "voice" ? AI_VOICE_NOTE : AI_NOTE}</p>

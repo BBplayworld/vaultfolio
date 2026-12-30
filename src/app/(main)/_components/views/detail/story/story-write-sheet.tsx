@@ -76,7 +76,9 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const body = normBody(text);
   const l1 = body ? checkStoryText(body, mode !== "none") : null;
   const tooLong = isTooLong(body, BODY_MAX);
-  const [nickname, setNickname] = useNickname();
+  const [savedNick, saveNick] = useNickname();
+  const [nickDraft, setNickDraft] = useState<string | null>(null); // 입력 중 닉네임은 로컬 초안 — 올리기 성공 때만 자산 닉네임으로 저장(키 입력마다 저장 금지)
+  const nickname = nickDraft ?? savedNick;
   const [anonPick, setAnonPick] = useState<boolean | null>(null);
   const anon = anonPick ?? false; // 기본 = 자산 닉네임(대표 결정 12-30). 자동 별명은 사용자가 켤 때만
   const nickCheck = checkNick(nickname);
@@ -127,6 +129,8 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
     const r = await storyActions.post({ threadId: prep.threadId, topic, body, attach: composed?.attach, nick: anon || !nickCheck.ok ? undefined : nickCheck.nick });
     setBusy(false);
     if (!r.ok) { setError(r.code === "text-rule" ? "이 표현은 올릴 수 없어요. 고쳐서 다시 올려 주세요" : codeMessage(r.code ?? "")); return; }
+    if (!anon && nickCheck.ok && nickCheck.nick !== savedNick) saveNick(nickCheck.nick); // 올리기에 성공했을 때만 자산 닉네임에 저장
+    setNickDraft(null);
     track("feature_use", { category: "story_write" });
     toast.success("올렸어요");
     setText(""); setPick(null); setPicked([]); setShowPct(false); setShowQty(false); setQtyConsent(false);
@@ -280,8 +284,8 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                 </label>
                 {!anon && (
                   <div className="flex flex-col gap-1">
-                    <span className="text-xs font-bold text-muted-foreground">닉네임 · 바꾸면 내 자산 닉네임도 바뀌어요</span>
-                    <input data-testid="write-nick-input" value={nickname} maxLength={NICK_MAX} onChange={(e) => setNickname(sanitizeNickname(e.target.value))} placeholder="닉네임(2~8자)" className={`${FOCUS} min-h-11 rounded-xl bg-background px-3 text-base`} />
+                    <span className="text-xs font-bold text-muted-foreground">닉네임 · 올리면 내 자산 닉네임도 바뀌어요</span>
+                    <input data-testid="write-nick-input" value={nickname} maxLength={NICK_MAX} onChange={(e) => setNickDraft(sanitizeNickname(e.target.value))} placeholder="닉네임(2~8자)" className={`${FOCUS} min-h-11 rounded-xl bg-background px-3 text-base`} />
                     <span role="status" className="text-xs font-bold">{nickLine ?? "이 닉네임이 공개돼요 · 같은 닉네임으로 쓴 글은 서로 이어져 보여요"}</span>
                   </div>
                 )}

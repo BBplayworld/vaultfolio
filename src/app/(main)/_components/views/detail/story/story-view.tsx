@@ -242,7 +242,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
           {showNickInput && (
             <div data-testid="story-comment-nick" className="flex flex-col gap-1 px-1">
               <input data-testid="story-comment-nick-input" value={nickname} maxLength={NICK_MAX} onChange={(e) => setNickDraft(sanitizeNickname(e.target.value))} placeholder="댓글에 쓸 닉네임(2~8자)" className="min-h-10 rounded-xl bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
-              <span role="status" className="text-xs font-bold">{nickname && !nickCheck.ok ? NICK_LINE[nickCheck.code] : nickname ? "사용할 수 있는 닉네임이에요 · 올리면 내 자산 닉네임으로 저장돼요" : "닉네임을 정해 주세요 · 내 자산 닉네임으로 저장돼요"}</span>
+              <span role="status" className="break-keep text-xs font-bold [overflow-wrap:anywhere]">{nickname && !nickCheck.ok ? NICK_LINE[nickCheck.code] : nickname ? "사용할 수 있는 닉네임이에요 · 올리면 내 자산 닉네임으로 저장돼요" : "닉네임을 정해 주세요 · 내 자산 닉네임으로 저장돼요"}</span>
             </div>
           )}
           <div className="flex items-end gap-2">
