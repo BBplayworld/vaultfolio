@@ -26,6 +26,9 @@ describe("사실 문장은 코드가 만든다(자리표시)", () => {
     expect(fillSlots({ text: "고민이에요. {사실1}. {사실2}. 다들 어때요?" }, sl, []).ok).toBe(true);
     expect(fillSlots({ text: "고민이에요. {사실1}. {사실2}. {사실2}." }, sl, [])).toMatchObject({ ok: false, code: "slot" });
   });
+  it("자리표시 설명 문구를 베낀 글은 폐기", () => {
+    expect(fillSlots({ text: "{사실1}. 삼성전자 비중을 말하는 한 문장. 다들 어때요?" }, [{ tag: "{사실1}", sentence: "A는 35%예요" }], ["삼성전자"])).toMatchObject({ ok: false, code: "slot", hit: "설명복사" });
+  });
   it("모델이 쓴 숫자는 num(어떤 숫자인지 단위만 기록)", () => {
     expect(fillSlots({ text: "{사실1}. 4년 됐어요." }, [{ tag: "{사실1}", sentence: "A는 35%예요" }], [])).toMatchObject({ ok: false, code: "num", hit: "slot4년" });
   });

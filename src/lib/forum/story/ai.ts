@@ -322,6 +322,7 @@ export function fillSlots(cand: unknown, slots: { tag: string; sentence: string 
   const noTags = t.replace(/\{(?:사실[12]|계좌)\}/g, "");
   const noNames = [...names].sort((a, b) => b.length - a.length).reduce((acc, nm) => (nm ? acc.split(nm).join("") : acc), noTags).replace(/(?:S&P|나스닥|코스피)\s?\d{2,3}/g, "");
   if (/[0-9]/.test(noNames) || /[{}]/.test(noNames)) return { ok: false, code: "num", hit: `slot${noNames.match(/\d+\s?[%년개월주배]?/)?.[0] ?? "{}"}` }; // 모델은 숫자·%를 쓰지 않는다
+  if (/비중을 말하는 한 문장|한 문장/.test(t)) return { ok: false, code: "slot", hit: "설명복사" }; // 자리표시 설명을 그대로 베낀 글
   let out = t;
   for (const s of slots) {
     const cnt = t.split(s.tag).length - 1;
