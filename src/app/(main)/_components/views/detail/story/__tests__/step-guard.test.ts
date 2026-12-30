@@ -42,7 +42,7 @@ describe("step guard", () => {
   it("쓰기 시트: 다음·올리기 모두 가드를 거치고 locked 동안 비활성(요청 0)", () => {
     const s = readFileSync(path.resolve(__dirname, "../story-write-sheet.tsx"), "utf8");
     expect(s.match(/guard\.current\.open\(\)/g)).toHaveLength(2);
-    expect(s).toMatch(/data-testid="write-submit"[^>]*disabled=\{busy \|\| paused \|\| locked \|\| !nickOk\}/);
+    expect(s).toMatch(/data-testid="write-submit"[^>]*disabled=\{busy \|\| paused \|\| locked \|\| !nickOk \|\| qtyBlock\}/);
     expect(s).toMatch(/data-testid="write-next"[^>]*disabled=\{busy \|\| locked/);
   });
 });

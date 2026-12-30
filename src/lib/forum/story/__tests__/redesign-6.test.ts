@@ -2,9 +2,14 @@
 import { describe, expect, it } from "vitest";
 import { checkStoryText, reasonLine } from "../text";
 import { BODY_MAX, COMMENT_MAX } from "../constants";
-import { parseAttach, projectAiAttach } from "../attach";
+import { parseAttach, projectAiAttach, projectAttach } from "../attach";
 import { drawComposition, purposeOf, toAttach, VOICE_TYPES } from "../compose-ai";
 import { checkVoice } from "../voice-check";
+import { buildPost } from "../client";
+import { parseWriteBody } from "../request";
+import { verifyBody } from "../sign";
+import { seedOf, tid } from "./helpers";
+import { isQb, qbLabel, qbOf } from "../qty-band";
 
 describe("사람 글·댓글 문맥 검사 — 통과(설명·질문·기록)", () => {
   it.each([
@@ -16,7 +21,7 @@ describe("사람 글·댓글 문맥 검사 — 통과(설명·질문·기록)", 
 describe("사람 글·댓글 문맥 검사 — 거절(권유·예측·시점 단정)", () => {
   it.each([
     "지금 매수하세요", "내일 매도하세요", "이 종목 사세요", "빨리 담으세요", "손절하세요", "물타기 하세요", "급등 예정이에요", "이건 무조건 오릅니다",
-    "목표가를 올려요", "지금 팔아야 해요", "매수 타이밍이에요", "매도 추천해요", "더 늦기 전에 사 두면 마음이 편해요", "지금이 기회예요",
+    "목표가를 올려요", "지금 팔아야 해요", "매수 타이밍이에요", "매도 추천해요", "더 늦기 전에 사 두면 마음이 편해요", "지금이 기회예요", "수익 인증합니다", "물량 모으는 중이에요", "몰빵했어요", "풀매수 갑니다", "저 따라 사세요",
   ])("거절: %s", (t) => { expect(checkStoryText(t, false).ok).toBe(false); });
   it("사유 안내 문구", () => {
     expect(reasonLine("advice")).toMatch(/사고파는 권유로 읽혀요/);
@@ -35,21 +40,44 @@ describe("글자 수 상한·숫자 허용", () => {
   });
 });
 
-describe("AI 가상 수량 vq", () => {
+describe("AI 가상 수량 → 구간 코드", () => {
   let seed = 7;
   const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-  it("글마다 정수 3~120, 종목 구성(도담 제외)에만, 투영에 실린다", () => {
+  it("글마다 3~480 정수를 뽑아 구간 코드로만 저장·투영한다(정확한 수량은 attach에 없다), 도담은 수량 0", () => {
     for (const p of ["daon", "haram", "gaon"] as const) {
       const c = drawComposition(p, [], new Set(), rand);
-      for (const w of c.weights) { expect(Number.isInteger(w.vq)).toBe(true); expect(w.vq!).toBeGreaterThanOrEqual(3); expect(w.vq!).toBeLessThanOrEqual(120); }
-      const f = projectAiAttach(toAttach(c));
-      expect(f?.kind === "holdings" && f.items.every((i) => typeof i.vq === "number")).toBe(true);
+      for (const w of c.weights) { expect(Number.isInteger(w.vq)).toBe(true); expect(w.vq!).toBeGreaterThanOrEqual(3); expect(w.vq!).toBeLessThanOrEqual(480); }
+      const a = toAttach(c);
+      expect(JSON.stringify(a)).not.toMatch(/vq|quantity/);
+      const f = projectAiAttach(a);
+      expect(f?.kind === "holdings" && f.items.every((i) => !!i.qb && isQb(i.qb))).toBe(true);
     }
     const d = drawComposition("doam", [], new Set(), rand);
     expect(d.weights.every((w) => w.vq === undefined)).toBe(true);
   });
-  it("사용자 첨부에 vq를 실으면 거절(사용자 보유수량은 서버 전송 0)", () => {
-    expect(() => parseAttach({ kind: "holdings", items: [{ ticker: "005930", pct5: 50, vq: 3 }, { ticker: "000660", pct5: 50 }], otherPct5: 0 })).toThrow();
+});
+describe("보유 수량 구간 — 경계(사용자·AI 공통 함수)", () => {
+  it.each([[1, "1", "1~9주"], [9, "1", "1~9주"], [10, "10", "10~49주"], [49, "10", "10~49주"], [50, "50", "50~99주"], [99, "50", "50~99주"], [100, "100", "100~499주"], [499, "100", "100~499주"], [500, "500", "500~999주"], [999, "500", "500~999주"], [1000, "1000", "1,000~1,999주"], [1999, "1000", "1,000~1,999주"], [2000, "2000", "2,000~2,999주"], [9999, "9000", "9,000~9,999주"], [10000, "10000", "10,000주 이상"], [123456, "10000", "10,000주 이상"], [37.9, "10", "10~49주"]])("%s주 → %s", (n, code, label) => {
+    expect(qbOf(n)).toBe(code); expect(qbLabel(code as string)).toBe(label);
+  });
+  it("0·음수·소수 지분(1주 미만)은 구간 없음", () => { expect(qbOf(0)).toBeUndefined(); expect(qbOf(0.4)).toBeUndefined(); expect(qbOf(-3)).toBeUndefined(); expect(qbOf(Number.NaN)).toBeUndefined(); });
+});
+describe("서버 qb 검증(strict) · 하위호환", () => {
+  const base = (qb?: unknown) => ({ kind: "holdings", items: [{ ticker: "005930", pct5: 50, ...(qb !== undefined ? { qb } : {}) }, { ticker: "000660", pct5: 50 }], otherPct5: 0 });
+  it("enum 코드만 통과, 정확 수량·가격 필드·잘못된 코드는 거절", () => {
+    expect(parseAttach(base("10"))).toMatchObject({ kind: "holdings" });
+    for (const bad of ["37", "10~49", 10, "", "9999999"]) expect(() => parseAttach(base(bad))).toThrow();
+    expect(() => parseAttach({ ...base(), items: [{ ticker: "005930", quantity: 37 }, { ticker: "000660" }] })).toThrow();
+    expect(() => parseAttach({ ...base(), items: [{ ticker: "005930", price: 1000 }, { ticker: "000660" }] })).toThrow();
+  });
+  it("사람 글 투영에 qb가 실린다(행 보조 텍스트용), 없으면 키 0", () => {
+    const f = projectAttach(parseAttach(base("100")));
+    expect(f?.kind === "holdings" && f.items[0].qb).toBe("100");
+    expect(JSON.stringify(projectAttach(parseAttach(base())))).not.toContain("qb");
+  });
+  it("구 클라이언트(qb 없음) 데이터는 그대로 통과하고 결과에 qb 키가 없다", () => {
+    const r = parseAttach(base()) as { items: object[] };
+    expect(JSON.stringify(r.items)).not.toContain("qb");
   });
 });
 
@@ -66,5 +94,25 @@ describe("목적·상투어", () => {
   });
   it("첫 문장에 목적(구성·분야 말)이 없으면 폐기", () => {
     expect(checkVoice({ text: "요즘 날씨가 참 좋네요. 애플이 큰 구성이에요.", question: Q }, ctx)).toMatchObject({ ok: false, code: "purpose" });
+  });
+});
+
+describe("요청 본문 — qb 서명·왕복, OFF는 기존과 동일", () => {
+  const attach = (qb?: string) => ({ kind: "holdings" as const, items: [{ ticker: "005930", ...(qb ? { qb } : {}) }, { ticker: "000660" }] });
+  it("qb 포함 본문은 서명 검증·strict 파싱을 통과하고 요청에 정확한 수량 숫자가 없다", async () => {
+    const b = await buildPost(seedOf(1), { topic: "sector", body: "보유 범위가 궁금해요", attach: attach("10") }, Date.now(), tid(1));
+    expect(await verifyBody(b)).toBe(true);
+    expect(parseWriteBody(JSON.parse(JSON.stringify(b)))).toMatchObject({ action: "post" });
+    expect(JSON.stringify(b.attach)).toBe('{"kind":"holdings","items":[{"ticker":"005930","qb":"10"},{"ticker":"000660"}]}');
+  });
+  it("OFF 본문은 qb 키가 없는 기존 형태 그대로", async () => {
+    const b = await buildPost(seedOf(2), { topic: "sector", body: "구성이 궁금해요", attach: attach() }, Date.now(), tid(2));
+    expect(JSON.stringify(b)).not.toContain("qb");
+    expect(await verifyBody(b)).toBe(true);
+  });
+  it("서명 뒤 qb를 바꾸면 검증 실패(위조 불가)", async () => {
+    const b = await buildPost(seedOf(3), { topic: "sector", body: "구성이 궁금해요", attach: attach("10") }, Date.now(), tid(3));
+    const t = JSON.parse(JSON.stringify(b)); t.attach.items[0].qb = "9000";
+    expect(await verifyBody(t)).toBe(false);
   });
 });

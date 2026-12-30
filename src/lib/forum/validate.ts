@@ -229,11 +229,11 @@ export function stockNameHit(text: string): string | undefined {
 
 
 // ── 사람 글·댓글 검사(5.280 대표 지시 6) — '매수·매도' 낱말 자체가 아니라 타인에게 권하는 문맥만 거절한다 ──
-const USER_DICT = DICT.filter((w) => !["매수", "매도", "사라", "팔라"].includes(w)); // 사라·팔라는 USER_ADVICE가 문맥으로 본다(`사라진`)
+const USER_DICT = [...DICT.filter((w) => !["매수", "매도", "사라", "팔라"].includes(w)), "인증", "물량", "비중늘"]; // 사라·팔라는 USER_ADVICE가 문맥으로 본다(`사라진`)
 const USER_TRADE_VERBS = new RegExp(TRADE_VERBS.source.replace("매수|매도|", "").replace("|비중", "")); // eslint-disable-line security/detect-non-literal-regexp -- 상수 가공
 const USER_ACTION_Q = new RegExp(ACTION_Q.source.replace("|비중", "")); // eslint-disable-line security/detect-non-literal-regexp -- 상수 가공
 /** 권유·예측 문맥(공백·기호 제거형 기준) — 권하는 말투·시점 단정만. 설명·질문으로 쓴 매수·매도는 걸리지 않는다 */
-export const USER_ADVICE = /사세요|사시길|사십시오|사두세요|사둬요|사라(?!지|졌|질|져|짐|면|진)|사야(?:해|돼|죠|합|한다)|파세요|파시길|팔아라|팔아야|팔라(?!는)|담으세요|담아라|담아두세요|담아보세요|들어가세요|들어가자|정리하세요|정리하자|정리해라|손절하세요|손절하자|익절하세요|물타세요|물타기|불타기|갈아타세요|갈아타자|(?:매수|매도)(?:하세요|하자|해라|하시|하라|해보세요|추천|타이밍이|적기|기회|시점이|정답|각이)|무조건(?:사|팔|담|오|내)|반드시(?:오|사|팔)|급등예정|상승예정|오를예정|오를거|오를것|내릴거|내릴것|확실히(?:오|내)/;
+export const USER_ADVICE = /사세요|사시길|사십시오|사두세요|사둬요|사라(?!지|졌|질|져|짐|면|진)|사야(?:해|돼|죠|합|한다)|파세요|파시길|팔아라|팔아야|팔라(?!는)|담으세요|담아라|담아두세요|담아보세요|들어가세요|들어가자|정리하세요|정리하자|정리해라|손절하세요|손절하자|익절하세요|물타세요|물타기|불타기|갈아타세요|갈아타자|(?:매수|매도)(?:하세요|하자|해라|하시|하라|해보세요|추천|타이밍이|적기|기회|시점이|정답|각이)|무조건(?:사|팔|담|오|내)|반드시(?:오|사|팔)|급등예정|상승예정|오를예정|오를거|오를것|내릴거|내릴것|확실히(?:오|내)|따라(?:사|하|해|오세요|가세요|와요|가요)/;
 const USER_PHONE = /01[016789]-?\d{3,4}-?\d{4}|\d{2,4}-\d{3,4}-\d{4}|\d{3,6}-\d{2,6}-\d{2,8}/;
 export function validateUserText(text: string): ValidateResult {
   const c = commonChecks([text], USER_DICT, true); // 숫자 자체는 허용(권유·예측은 문맥으로만 거절)

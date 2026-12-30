@@ -4,6 +4,7 @@ import type { Stock } from "@/types/asset";
 import type { ExchangeRates } from "@/lib/finance/finance-service";
 import { computeBreakdown } from "@/lib/xray/stock-xray";
 import { bucketize5 } from "./bucket";
+import { qbOf } from "./qty-band";
 import type { Attach } from "./types";
 
 /** 데이터 출처 — '이 기기의 현재 내 데이터'만 구성을 붙일 수 있다(공유받은 포트폴리오·체험·데모·보관 기록은 throw) */
@@ -49,14 +50,18 @@ export function composeSector(input: { source: DataSource; stocks: Stock[]; rate
 }
 
 /** 종목·비중 — 사용자가 고른 2~5개. 비중 보이기가 꺼져 있으면 종목 코드만(pct5 필드 0), 켜면 전체 주식 대비 5% 구간 + 그 외. 순서는 무작위로 섞는다 */
-export function composeHoldings(input: { source: DataSource; stocks: Stock[]; rates?: ExchangeRates }, chosen: string[], showPct: boolean, shuffle: (a: string[]) => string[] = defaultShuffle): ComposeResult {
+export function composeHoldings(input: { source: DataSource; stocks: Stock[]; rates?: ExchangeRates }, chosen: string[], showPct: boolean, shuffle: (a: string[]) => string[] = defaultShuffle, showQty = false): ComposeResult {
   assertMine(input.source);
   const supported = new Set(supportedHoldings(input).map((h) => h.ticker));
   const picks = [...new Set(chosen)].filter((t) => supported.has(t));
   if (picks.length < 2 || picks.length > 5) return { ok: false, reason: "empty" };
   const names: Record<string, string> = {};
   for (const h of supportedHoldings(input)) if (picks.includes(h.ticker)) names[h.ticker] = h.name;
-  if (!showPct) return { ok: true, attach: { kind: "holdings", items: shuffle(picks).map((ticker) => ({ ticker })) }, names };
+  // 보유 수량 구간 — 글마다 동의한 경우만. 같은 종목(증권사별 분리 항목)은 합산한 뒤 구간 코드로만 바꾼다(정확한 수량은 반환값에 없다)
+  const qtyOf = new Map<string, number>();
+  if (showQty) for (const s of input.stocks) { const t = (s.ticker ?? "").toUpperCase(); if (t) qtyOf.set(t, (qtyOf.get(t) ?? 0) + (Number(s.quantity) || 0)); }
+  const qbItem = (ticker: string) => { const b = showQty ? qbOf(qtyOf.get(ticker) ?? 0) : undefined; return b ? { qb: b } : {}; };
+  if (!showPct) return { ok: true, attach: { kind: "holdings", items: shuffle(picks).map((ticker) => ({ ticker, ...qbItem(ticker) })) }, names };
   const r = computeBreakdown("currency", input.stocks, input.rates); // 전체 주식 대비 비율(지원 밖 종목은 그 외로)
   const val = new Map<string, number>();
   for (const it of r.items) for (const c of it.contributions) val.set(c.ticker, (val.get(c.ticker) ?? 0) + c.value);
@@ -65,8 +70,8 @@ export function composeHoldings(input: { source: DataSource; stocks: Stock[]; ra
   const b = bucketize5([...picks.map((t) => ({ key: t, ratio: (val.get(t) ?? 0) / total })), { key: "~other", ratio: rest / total }], 5);
   const pct = new Map(b.buckets.map((x) => [x.key, x.pct5]));
   const other = (pct.get("~other") ?? 0) + b.otherPct5;
-  const items = shuffle(picks).map((ticker) => ({ ticker, pct5: pct.get(ticker) ?? 0 }));
-  if (items.some((i) => i.pct5 === 0)) return { ok: true, attach: { kind: "holdings", items: shuffle(picks).map((ticker) => ({ ticker })) }, names }; // 2.5% 미만 종목이 있으면 비중은 보이지 않는다
+  const items = shuffle(picks).map((ticker) => ({ ticker, pct5: pct.get(ticker) ?? 0, ...qbItem(ticker) }));
+  if (items.some((i) => i.pct5 === 0)) return { ok: true, attach: { kind: "holdings", items: shuffle(picks).map((ticker) => ({ ticker, ...qbItem(ticker) })) }, names }; // 2.5% 미만 종목이 있으면 비중은 보이지 않는다
   return { ok: true, attach: { kind: "holdings", items, otherPct5: other }, names };
 }
 function defaultShuffle(a: string[]): string[] {

@@ -1,6 +1,7 @@
 // AI 가상 투자자 글의 구성 뽑기(5.280 재설계, 대표 확정 12-30) — 글마다 종목 풀에서 4~6종목·비중 5% 단위(10~40%)를 코드 난수로 정한다.
 // 비중·보유 기간·주제·글 유형은 전부 코드가 정하고 LLM은 말만 한다(시세·시장 데이터 0, 수익률·가격·수량 절대값 0).
 // 이 모듈은 자산 데이터·네트워크를 import하지 않는다.
+import { qbOf } from "./qty-band";
 import type { PersonaId } from "../types";
 import { VIRTUAL_PORTFOLIOS, DISPLAY_ALIAS, STOCK_META } from "./portfolio";
 export { STOCK_META };
@@ -113,7 +114,7 @@ export function drawComposition(persona: PersonaId, hist: History[], todayTops: 
   for (let k = 0; k < 40; k++) {
     const keys = drawTickers(persona, rand);
     const w = drawWeights(keys.length, rand);
-    const weights = keys.map((key, i) => ({ key, pct5: w[i], ...(persona === "doam" ? {} : { vq: int(3, 120, rand) }) }));
+    const weights = keys.map((key, i) => ({ key, pct5: w[i], ...(persona === "doam" ? {} : { vq: int(3, 480, rand) }) }));
     const top = [...weights].sort((a, b) => b.pct5 - a.pct5)[0].key;
     const topic = topicOf(persona, weights, rand);
     const c: Composition = { persona, weights, months: drawMonths(rand), topic, top };
@@ -187,7 +188,7 @@ export const displayName = (key: string, persona: PersonaId): string => (persona
 export function toAttach(c: Composition): Attach {
   return c.persona === "doam"
     ? { kind: "sector", buckets: c.weights.map((w) => ({ key: w.key, pct5: w.pct5 })), otherPct5: 0 }
-    : { kind: "holdings", items: c.weights.map((w) => ({ ticker: w.key, pct5: w.pct5, ...(w.vq ? { vq: w.vq } : {}) })), otherPct5: 0 };
+    : { kind: "holdings", items: c.weights.map((w) => ({ ticker: w.key, pct5: w.pct5, ...(w.vq && qbOf(w.vq) ? { qb: qbOf(w.vq) } : {}) })), otherPct5: 0 };
 }
 
 /** 글 목적 한 줄 — 코드가 정한다(유형 × 주제). 본문 첫 문장에 이 목적이 드러나야 하고, 질문은 이 목적에 대한 양자택일·구체 질문이다 */

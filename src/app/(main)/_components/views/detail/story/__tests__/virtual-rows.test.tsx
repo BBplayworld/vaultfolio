@@ -5,10 +5,10 @@ import { AiFootnote, VirtualHolding } from "../story-card";
 
 describe("AI 가상 보유 행", () => {
   const html = renderToStaticMarkup(
-    <VirtualHolding persona="haram" months={18} attach={{ kind: "holdings", items: [{ ticker: "AAPL", name: "애플", pct5: 30, vq: 12, sector: "AI 및 소프트웨어" }, { ticker: "005930", name: "삼성전자", pct5: 25, vq: 80, sector: "AI 및 반도체" }] }} />,
+    <VirtualHolding persona="haram" months={18} attach={{ kind: "holdings", items: [{ ticker: "AAPL", name: "애플", pct5: 30, qb: "10", sector: "AI 및 소프트웨어" }, { ticker: "005930", name: "삼성전자", pct5: 25, qb: "50", sector: "AI 및 반도체" }] }} />,
   );
   it("이름·가상 수량·분야·비중 행, 보유 기간 칩", () => {
-    expect(html).toContain("애플"); expect(html).toContain("가상 12주"); expect(html).toContain("AI 및 소프트웨어"); expect(html).toContain("30%");
+    expect(html).toContain("애플"); expect(html).toContain("가상 10~49주"); expect(html).toContain("AI 및 소프트웨어"); expect(html).toContain("30%");
     expect(html.match(/data-testid="story-virtual-row"/g)).toHaveLength(2);
     expect(html).toContain("1년 6개월 보유");
   });

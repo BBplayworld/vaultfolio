@@ -73,3 +73,31 @@ describe("출처 가드 — 내 현재 데이터가 아니면 throw", () => {
     expect(() => supportedHoldings({ source, stocks })).toThrow(NotMineError);
   });
 });
+
+describe("보유 수량 구간(대표 확정 — 글마다 동의한 경우만)", () => {
+  const rows = (): void => set([["a", 0.5, "005930"], ["b", 0.3, "000660"], ["c", 0.15, "035420"], ["d", 0.05, "NVDA"]]);
+  const noShuffle = (a: string[]) => a;
+  it("OFF(기본)는 기존과 같은 첨부 — qb 키 0(롤백·구버전 혼재에서도 동일)", () => {
+    rows();
+    const off = composeHoldings(input, ["005930", "000660"], false, noShuffle);
+    const offDefault = composeHoldings(input, ["005930", "000660"], false, noShuffle, false);
+    expect(JSON.stringify(off)).toBe(JSON.stringify(offDefault));
+    expect(JSON.stringify(off)).not.toContain("qb");
+  });
+  it("ON: 수량 7777주 → 7,000~7,999 구간 코드만, 정확한 수량 숫자는 결과에 0, 서버 parseAttach 통과", () => {
+    rows();
+    const r = composeHoldings(input, ["005930", "000660"], true, noShuffle, true);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const s = JSON.stringify(r);
+    expect(s).toContain('"qb":"7000"');
+    expect(s).not.toMatch(/7777|12345|54321/);
+    expect(parseAttach(r.attach).kind).toBe("holdings");
+  });
+  it("같은 종목이 증권사별로 나뉘어 있으면 합산한 구간(5000+4000 → 9000)", () => {
+    rows();
+    const split = [{ ...st("005930"), id: "a", quantity: 5000 }, { ...st("005930"), id: "b", quantity: 4000 }, st("000660"), st("035420"), st("NVDA", "foreign")] as Stock[];
+    const r = composeHoldings({ source: "mine", stocks: split }, ["005930", "000660"], false, noShuffle, true);
+    expect(r.ok && JSON.stringify(r.attach)).toContain('"ticker":"005930","qb":"9000"');
+  });
+});

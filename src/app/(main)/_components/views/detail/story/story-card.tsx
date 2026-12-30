@@ -5,6 +5,7 @@
 import { ChevronRight } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { TOPIC_LABEL } from "@/lib/forum/story/constants";
+import { qbLabel } from "@/lib/forum/story/qty-band";
 import { nicknameOf } from "@/lib/forum/story/identity";
 import type { AiBody, FeedAttach, FeedComment, FeedPost } from "@/lib/forum/story/types";
 import { LOSS_CHIP, LOSS_NOTE, PORTFOLIO_ASOF, PORTFOLIO_NOTE, PROFILE_LINES, VIRTUAL_PORTFOLIOS } from "@/lib/forum/story/portfolio";
@@ -75,7 +76,7 @@ export function HoldingChips({ attach }: { attach: Extract<FeedAttach, { kind: "
       <div className="flex flex-wrap gap-1.5">
         {attach.items.map((it) => (
           <span key={it.ticker} className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-muted px-3 text-sm font-bold shadow-sm">
-            {it.name}{it.pct5 != null && <span className="tabular-nums text-muted-foreground">{it.pct5}%</span>}
+            {it.name}{it.pct5 != null && <span className="tabular-nums text-muted-foreground">{it.pct5}%</span>}{it.qb && <span data-testid="story-holding-qb" className="text-xs font-normal tabular-nums text-muted-foreground">{qbLabel(it.qb)}</span>}
           </span>
         ))}
         {attach.otherPct5 != null && attach.otherPct5 > 0 && <span className="inline-flex min-h-[30px] items-center rounded-full bg-muted px-3 text-sm font-bold text-muted-foreground">그 외 <span className="ml-1 tabular-nums">{attach.otherPct5}%</span></span>}
@@ -141,8 +142,8 @@ export function VirtualHolding({ persona, attach, months }: { persona: AiBody["p
               <div className={`${ASSET_THEME.cardInfoLeft} min-w-0`}>
                 <span className={ASSET_THEME.cardInfoName}>{it.name}</span>
                 <div className={`${ASSET_THEME.cardInfoMeta} flex-wrap text-xs text-muted-foreground`}>
-                  {it.vq != null && <span data-testid="story-virtual-qty" className="whitespace-nowrap tabular-nums">가상 {it.vq.toLocaleString()}주</span>}
-                  {it.sector && <span className="whitespace-nowrap">{it.vq != null ? "· " : ""}{it.sector}</span>}
+                  {it.qb && <span data-testid="story-virtual-qty" className="whitespace-nowrap tabular-nums">가상 {qbLabel(it.qb)}</span>}
+                  {it.sector && <span className="whitespace-nowrap">{it.qb ? "· " : ""}{it.sector}</span>}
                 </div>
               </div>
               {it.pct5 != null && <span className={`${ASSET_THEME.cardAmountMain} shrink-0`}>{it.pct5}%</span>}

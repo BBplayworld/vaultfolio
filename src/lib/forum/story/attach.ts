@@ -1,4 +1,5 @@
 // 구성 첨부(5.280 spec 3절) — 5% 구간화(기기)와 strict 검증(서버). 금액·수량·원래 비율은 이 모듈 밖으로 나가지 않는다.
+import { isQb } from "./qty-band";
 import { SECTOR_ENUM } from "@/lib/xray/classification-store";
 import { KR_CODES, KR_CODE_TO_NAME } from "@/lib/finance/kr-master";
 import { US_TICKERS, US_TICKER_TO_NAME } from "@/lib/finance/us-master";
@@ -40,12 +41,13 @@ export function parseAttach(raw: unknown): Attach {
     if (!Array.isArray(o.items) || o.items.length < 2 || o.items.length > 5) return bad();
     const seen = new Set<string>();
     const items = o.items.map((it) => {
-      if (!it || typeof it !== "object" || Object.keys(it).some((k) => k !== "ticker" && k !== "pct5")) return bad();
-      const { ticker, pct5 } = it as { ticker: unknown; pct5?: unknown };
+      if (!it || typeof it !== "object" || Object.keys(it).some((k) => k !== "ticker" && k !== "pct5" && k !== "qb")) return bad();
+      const { ticker, pct5, qb } = it as { ticker: unknown; pct5?: unknown; qb?: unknown };
+      if (qb !== undefined && !isQb(qb)) return bad(); // 구간 코드 enum만 — 정확한 수량·가격 필드는 없다
       if (typeof ticker !== "string" || !isSupportedTicker(ticker) || seen.has(ticker)) return bad();
       seen.add(ticker);
       if (pct5 !== undefined && (!isPct5(pct5) || pct5 < 5)) return bad();
-      return pct5 === undefined ? { ticker } : { ticker, pct5 };
+      return { ticker, ...(pct5 !== undefined ? { pct5 } : {}), ...(qb !== undefined ? { qb } : {}) };
     });
     const withPct = items.filter((i) => i.pct5 !== undefined).length;
     if (withPct !== 0 && withPct !== items.length) return bad();
@@ -75,12 +77,11 @@ export function projectAiAttach(a: Attach | undefined): FeedAttach | undefined {
   const p = projectAttach(a);
   if (p?.kind === "sector") return { ...p, buckets: [...p.buckets].sort((x, y) => koSort(x.key, y.key)) };
   if (!p || p.kind !== "holdings") return p;
-  const vqOf = new Map((a?.kind === "holdings" ? a.items : []).map((i) => [i.ticker, i.vq]));
-  return { ...p, items: p.items.map((i) => ({ ...i, ...(vqOf.get(i.ticker) ? { vq: vqOf.get(i.ticker) } : {}), name: DISPLAY_ALIAS[i.ticker] ?? i.name, ...(STOCK_META[i.ticker] ? { sector: STOCK_META[i.ticker].sector, why: STOCK_META[i.ticker].why } : {}) })).sort((x, y) => koSort(x.name, y.name)) };
+  return { ...p, items: p.items.map((i) => ({ ...i, name: DISPLAY_ALIAS[i.ticker] ?? i.name, ...(STOCK_META[i.ticker] ? { sector: STOCK_META[i.ticker].sector, why: STOCK_META[i.ticker].why } : {}) })).sort((x, y) => koSort(x.name, y.name)) };
 }
 
 export function projectAttach(a: Attach | undefined): FeedAttach | undefined {
   if (!a) return undefined;
   if (a.kind === "sector") return a;
-  return { kind: "holdings", items: a.items.map((i) => ({ ticker: i.ticker, name: tickerName(i.ticker), ...(i.pct5 !== undefined ? { pct5: i.pct5 } : {}) })), ...(a.otherPct5 !== undefined ? { otherPct5: a.otherPct5 } : {}) };
+  return { kind: "holdings", items: a.items.map((i) => ({ ticker: i.ticker, name: tickerName(i.ticker), ...(i.pct5 !== undefined ? { pct5: i.pct5 } : {}), ...(i.qb ? { qb: i.qb } : {}) })), ...(a.otherPct5 !== undefined ? { otherPct5: a.otherPct5 } : {}) };
 }
