@@ -75,12 +75,12 @@ export function allowedTokens(c: ContentPick | undefined, heldStrategyTokens: st
 /** 구성 이유 — 계좌·전략·대가가 아닌 글에서 '내 이유' 1문장의 소재(공개 통계·성향 기반, 숫자 0) */
 export const PERSONA_REASON: Record<PersonaId, string> = {
   daon: "오래 이어 가려고 지수 ETF를 중심에 두고, 나머지는 많이들 아는 회사로 채웠어요",
-  haram: "실적과 사업 구조를 직접 보려고 아는 사업 위주로 골랐어요",
+  haram: "회사 실적을 직접 챙겨 보고 싶어서 제가 아는 사업 위주로 골랐어요",
   gaon: "지수와 업종 주기를 같이 보려고 국내와 해외를 섞었어요",
   doam: "처음에는 많이들 사는 분야라서 골랐는데, 지금은 그 이유가 아직 맞는지 보고 있어요",
 };
 /** '내 이유' 문장이 본문에 들어갔는지 — 고른 소재의 말(계좌·전략·대가 이름)이 있으면 그 말 + 이유 표현, 없으면 이유 표현만 */
-export const REASON_MARK = /이유|려고|위해|해서|돼서|되어서|라서|이라서|니까|으니까|때문|덕분|싶어서|어서|아서|여서|기에/;
+export const REASON_MARK = /이유|려고|위해|해서|돼서|되어서|라서|이라서|니까|으니까|때문|덕분|싶어서|어서|아서|여서|기에|거든요|참고해|참고하|따라|삼아|본떠|닮아|배워/;
 export function reasonTokens(c: ContentPick | undefined): string[] {
   if (!c) return [];
   return [c.account ? ACCOUNTS[c.account].token : "", c.strategy ? STRATEGIES[c.strategy].token ?? "" : "", c.mentor ? MENTORS[c.mentor].token : ""].filter(Boolean);

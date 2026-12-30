@@ -56,7 +56,8 @@ const Q_FORM = /기준|무엇|어떻게|어느|어떤|어디|먼저|우선|중�
 const TRADE_NO_WEIGHT = new RegExp(TRADE_VERBS.source.replace("|비중", ""));
 const RATIO_RE = /절반|과반|대부분|[셋넷다섯두]\s?중\s?하나|몫|거의\s?다|전부|소수|압도/g;
 // 회사 상태·실적 서술(종목 평가) — 구성 종목 이름과 같은 문장에서 금지
-const STATE_RE = /실적|회복|성장|부진|꾸준|더디|호조|악화|개선|잘\s?나오|탄탄|견조|흔들|약세|강세|고전|순항|좋아지|나빠지/;
+const STATE_Q_RE = /실적|회복|성장|부진|꾸준|더디|호조|악화|개선|잘\s?나오|탄탄|견조|흔들|약세|강세|고전|순항|좋아지|나빠지/; // 질문은 엄격
+const STATE_RE = /실적(?!과|을|를|이나|·|\s*발표|\s*구조|\s*흐름)|회복|성장|부진|꾸준|더디|호조|악화|개선|잘\s?나오|탄탄|견조|흔들|약세|강세|고전|순항|좋아지|나빠지/;
 const CLICHE = /고민(?:이|도)?\s?(?:돼|되|이에요|이야|이네)|생각하게\s?(?:돼|되)|생각이\s?들|신경\s?쓰여|마음이\s?쓰여|궁금해지/g;
 const PURPOSE_EXTRA = ["비중", "쏠", "몰려", "섞", "나눠", "나뉘", "묶", "한쪽", "모여", "지수", "개별", "해외", "국내", "환율"]; // 목적 말(첫 문장 판정을 넓힌다)
 // 대표 반려 문형(12-30) — 사람이 하지 않는 말투
@@ -125,7 +126,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (legacy) text = cleanBody(text, question); // 구 형식: 물음표 문장·질문 되풀이 문장은 코드가 제거
   if (!text || [...text].length > 400) return { ok: false, code: "schema", hit: "text" };
   const sentences = text.split(/[.!?？]+\s*/).map((x) => x.trim()).filter(Boolean);
-  if (sentences.length < 1 || sentences.length > 4) return { ok: false, code: "schema", hit: "sentences" };
+  if (sentences.length < 1 || sentences.length > 5) return { ok: false, code: "schema", hit: "sentences" };
   if (sentences.some((x) => [...x].length > 60)) return { ok: false, code: "long", hit: sentences.find((x) => [...x].length > 60)?.slice(0, 30) }; // 한 문장 60자 이하(문어체 장문 폐기)
   if (SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
   if (/결을|결이|결로|결은|결만|결과\s?참고/.test(text)) return { ok: false, code: "leak", hit: text.match(/결[을이로은만]/)?.[0] }; // 프롬프트 지시어('결')가 본문에 샌 것
@@ -168,7 +169,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   for (const sen of sentences) { // 종목 평가: 구성 종목 이름과 같은 문장의 실적·회복 같은 기업 상태어
     if (ctx.names.some((n) => n && sen.includes(n)) && STATE_RE.test(maskNames(sen, ctx))) return { ok: false, code: "eval", hit: maskNames(sen, ctx).match(STATE_RE)?.[0] ?? "state" }; // 이름 속 낱말(배당성장)은 상태 서술이 아니다
   }
-  if (qEff && STATE_RE.test(maskNames(qEff, ctx))) return { ok: false, code: "eval", hit: `q:${maskNames(qEff, ctx).match(STATE_RE)?.[0] ?? ""}` };
+  if (qEff && STATE_Q_RE.test(maskNames(qEff, ctx))) return { ok: false, code: "eval", hit: `q:${maskNames(qEff, ctx).match(STATE_Q_RE)?.[0] ?? ""}` };
   if (qEff && ctx.qKeys && !ctx.qKeys.some((k) => qEff.includes(k)) && !DEICTIC.test(qEff)) return { ok: false, code: "qvague" };
   if (ctx.topOk && ctx.entities) { // '가장 큰/많은' 문장에는 실제 1위만
     for (const sen of sentences) {
@@ -180,8 +181,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   for (const sen of sentences) { // 종목 이름 나열(한 문장에 3개 이상) 폐기 — 구성은 카드에 있다
     if (ctx.names.filter((n) => n && sen.includes(n)).length >= 3) return { ok: false, code: "list" };
   }
-  const acctOk = !!ctx.allow?.account.length; // 계좌 이야기 글(소재로 고른 경우)에서만 '계좌'라는 말을 연락처 규칙에서 뺀다('계좌번호'는 계속 거절)
-  const mask = (x: string): string => { const m = maskNumbers(maskNames(x, ctx), ctx); return acctOk ? m.replace(/계좌(?!\s?번호)/g, "○") : m; };
+  // '제 계좌는 ~' 같은 일상 말은 허용하고 '계좌번호'만 연락처 규칙으로 거절한다
+  const mask = (x: string): string => { const m = maskNumbers(maskNames(x, ctx), ctx); return m.replace(/계좌(?!\s?번호)/g, "○"); };
   const mt = mask(body), mq = mask(qEff);
   const c = commonChecks([mt, mq]);
   if (c && !c.ok) return { ok: false, code: c.code, hit: c.hit };
