@@ -75,5 +75,5 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
   const posts = await runInvestorPosts(deps, now + 50_000, budget, { ignoreBusinessDay: true });
   const summaries = await runSummaries(deps, budget);
   const first = await runBackfill(deps, budget);
-  return { posts, summaries, first, llmCalls: budget.calls, discarded: Math.max(0, budget.calls - posts - summaries - first), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail };
+  return { posts, summaries, first, llmCalls: budget.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail };
 }

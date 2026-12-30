@@ -55,12 +55,27 @@ function maskNames(t: string, ctx: VoiceCtx): string {
   return s;
 }
 
+const bigrams = (x: string) => new Set(Array.from({ length: Math.max(0, x.length - 1) }, (_, i) => x.slice(i, i + 2)));
+const dupOf = (a: string, q: string): boolean => {
+  const A = bigrams(a.replace(/\s/g, "")), B = bigrams(q.replace(/[\s?？]/g, ""));
+  return B.size > 0 && [...B].filter((x) => A.has(x)).length / B.size >= 0.6;
+};
+/** 본문 정리 — 물음표 문장 제거, 마지막 문장이 질문과 거의 같으면 제거. 남은 문장 수 검사는 호출 쪽 */
+export function cleanBody(text: string, question: string): string {
+  let ss = text.match(/[^.!?？]+[.!?？]*/g)?.map((x) => x.trim()).filter(Boolean) ?? [];
+  ss = ss.filter((x) => !/[?？]\s*$/.test(x));
+  if (ss.length && dupOf(ss[ss.length - 1], question)) ss = ss.slice(0, -1);
+  return ss.join(" ");
+}
 export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (!draft || typeof draft !== "object" || Array.isArray(draft)) return { ok: false, code: "schema" };
   const d = draft as Record<string, unknown>;
   if (Object.keys(d).sort().join(",") !== "question,text") return { ok: false, code: "schema", hit: Object.keys(d).sort().join(",") };
   if (typeof d.text !== "string" || typeof d.question !== "string") return { ok: false, code: "schema" };
-  const text = d.text.normalize("NFC").trim(), question = d.question.normalize("NFC").trim();
+  const question = d.question.normalize("NFC").trim();
+  let text = d.text.normalize("NFC").trim();
+  if ([...text].length > 320) return { ok: false, code: "schema", hit: "text" };
+  text = cleanBody(text, question); // 물음표 문장·질문 되풀이 문장은 코드가 제거(안전한 정리만)
   if (!text || [...text].length > 320) return { ok: false, code: "schema", hit: "text" };
   const sentences = text.split(/[.!?]+\s*/).map((x) => x.trim()).filter(Boolean);
   if (sentences.length < 2 || sentences.length > 4) return { ok: false, code: "schema", hit: "sentences" };
@@ -68,11 +83,6 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (!Q_FORM.test(question)) return { ok: false, code: "qform" };
 
   if (/[?？]/.test(text)) return { ok: false, code: "text-q" }; // 질문은 question 칸에만
-  const lastS = sentences[sentences.length - 1].replace(/\s/g, "");
-  const qn = question.replace(/[\s?]/g, "");
-  const bg = (x: string) => new Set(Array.from({ length: Math.max(0, x.length - 1) }, (_, i) => x.slice(i, i + 2)));
-  const A = bg(lastS), B = bg(qn);
-  if (B.size && [...B].filter((x) => A.has(x)).length / B.size >= 0.6) return { ok: false, code: "dupq" }; // 본문 끝이 질문 되풀이
   if (ctx.ratio) { // 비율어는 코드가 넘긴 표현만
     const okR = new Set(ctx.ratio);
     for (const m of text.matchAll(RATIO_RE)) if (!okR.has(m[0].replace(/\s/g, ""))) return { ok: false, code: "ratio", hit: m[0] };

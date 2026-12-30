@@ -114,8 +114,10 @@ describe("사실 지점(코드 계산)·비율어·1위 검사", () => {
     expect(o2("제 가상 구성에서 애플이 셋 중 하나쯤이에요. 신경 쓰여요.")).toMatchObject({ ok: true });
   });
   it("본문 물음표 폐기·질문 되풀이 폐기·보유 ETF 약칭(코스피) 허용", () => {
-    expect(o2("제 가상 구성을 봤어요. 이 구성이 어떤가요? 고민이 돼요.").ok).toBe(false);
-    expect(o2("제 가상 구성을 봤어요. 회사가 여럿이어도 업종이 같으면 나뉘어 있다고 보시나요.").ok).toBe(false);
+    // 물음표 문장·질문 되풀이 문장은 제거한 뒤 2문장 이상이면 통과, 아니면 폐기
+    expect(o2("제 가상 구성을 봤어요. 이 구성이 어떤가요? 고민이 돼요.")).toMatchObject({ ok: true, text: "제 가상 구성을 봤어요. 고민이 돼요." });
+    expect(o2("제 가상 구성을 봤어요. 고민이 돼요. 회사가 여럿이어도 업종이 같으면 나뉘어 있다고 보시나요.")).toMatchObject({ ok: true, text: "제 가상 구성을 봤어요. 고민이 돼요." });
+    expect(o2("제 가상 구성을 봤어요. 이 구성이 어떤가요?").ok).toBe(false);
     const c2 = { ...ctx("daon"), names: ["코스피200 추종 ETF"] };
     expect(checkVoice({ text: "제 가상 구성에서 코스피 쪽 상품이 하나 있어요. 나머지와 어떻게 나눠 볼지 고민이 돼요.", question: Q }, c2)).toMatchObject({ ok: true });
   });

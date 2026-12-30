@@ -5,6 +5,18 @@ import { L3_LABELS, type Classifier } from "./l3";
 import { buildAiPrompt, buildTrendPrompt, buildVoicePrompt, type AiKind, type TrendInput, type VoiceInput } from "./ai-prompt";
 
 const retryNote = (hint?: string): string => (hint ? `\n\n직전 초안에서 걸린 표현: ${hint.replace(/[^가-힣A-Za-z\s]/g, "").slice(0, 12)} — 이 표현과 같은 뜻 없이 처음부터 다시 쓰세요.` : "");
+const VOICE_CODE: Record<string, string> = {
+  predict: "오를·내릴·떨어질·반등·전망 같은 예측 표현", eval: "좋다·기회·확실 같은 평가 표현", ratio: "넘겨 준 `짚을지점` 밖의 비율 표현", top: "1위가 아닌 항목에 '가장 큰/많은'을 쓴 문장",
+  num: "아라비아 숫자", name: "구성에 없는 이름", qform: "기준을 묻는 문형이 아닌 질문", list: "종목 이름 나열", "text-q": "본문의 물음표 문장", dupq: "질문을 되풀이한 마지막 문장", act: "행동 계획 표현", second: "권유 표현",
+};
+/** 정기 글 재시도 힌트 — `code|걸린 문장 앞부분`. 이름·숫자를 기억시키지 않도록 문장은 한글·영문만 20자 */
+const voiceRetry = (hint?: string): string => {
+  if (!hint) return "";
+  const [code, ex] = hint.split("|");
+  const why = VOICE_CODE[code] ?? code.replace(/[^가-힣A-Za-z\s]/g, "");
+  const frag = (ex ?? "").replace(/[^가-힣A-Za-z\s]/g, "").trim().slice(0, 20);
+  return `\n\n직전 초안에서 걸린 부분: ${why}${frag ? ` ("${frag}…")` : ""} — 이 부분 없이 처음부터 다시 쓰세요.`;
+};
 const TREND_HINT: Record<string, string> = {
   overlap: "원문 제목 표현을 그대로 쓰지 말고 다른 낱말로 바꿔 쓰세요.",
   number: "금액·퍼센트·소수 같은 숫자는 쓰지 마세요.",
@@ -48,7 +60,7 @@ export function createDrafter(apiKey: string): Drafter {
     const result = await genAI.models.generateContent({
       model: FORUM_MODEL,
       config: { thinkingConfig: { thinkingBudget: 0 }, temperature: FORUM_TEMPERATURE, maxOutputTokens: kind === "trend" ? 256 : 1024, responseMimeType: "application/json", responseSchema: kind === "trend" ? TREND_SCHEMA : kind === "voice" ? VOICE_SCHEMA : DRAFT_SCHEMA, abortSignal: signal },
-      contents: [{ role: "user", parts: [{ text: kind === "trend" ? buildTrendPrompt(input as TrendInput) + trendRetry(hint) : kind === "voice" ? buildVoicePrompt(input as VoiceInput) + retryNote(hint) : buildAiPrompt(kind, input) + retryNote(hint) }] }],
+      contents: [{ role: "user", parts: [{ text: kind === "trend" ? buildTrendPrompt(input as TrendInput) + trendRetry(hint) : kind === "voice" ? buildVoicePrompt(input as VoiceInput) + voiceRetry(hint) : buildAiPrompt(kind, input) + retryNote(hint) }] }],
     });
     return JSON.parse(result.text?.trim() ?? ""); // 파싱 실패는 호출 쪽이 폐기로 센다
   };

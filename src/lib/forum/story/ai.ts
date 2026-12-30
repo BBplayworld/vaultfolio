@@ -196,6 +196,8 @@ export async function runSummaries(deps: AiDeps, budget: Budget = { calls: 0 }):
 
 /** 가상 투자자 글 — 영업일 1회, 하루 ≤3글. 입력은 {페르소나·주제·관심 분야 1개·날짜·각도}뿐(사용자 데이터 0) */
 /** 새 정기 글 본문 1건 — 최대 3회, 재시도에는 직전에 걸린 낱말만 알려 준다. 실패는 null(그 투자자의 오늘 글 없음) */
+/** 정기 글 시도 횟수 — 5회. 일 호출 최악 3글×5 + 동향 3×2 + 첫 댓글·종합 ≤12 ≈ 33회로 운영 u gemini 300·실행당 상한(MAX_LLM_CALLS_PER_DAY×10=60) 안 */
+const VOICE_TRIES = 5;
 async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend: AiTrend | undefined, budget: Budget): Promise<{ text: string; question: string } | null> {
   const persona = comp.persona;
   const items = comp.weights.map((w) => ({ name: displayName(w.key, persona), pct: w.pct5 }));
@@ -204,7 +206,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const input = buildVoiceInput(persona, VOICE_TYPE_RULE[type], TOPIC_HINT[comp.topic], names, pt.points, type === "news" ? trend?.text : undefined);
   const ctx = { persona, names: items.map((i) => i.name), nums: [], periods: [], ratio: pt.tokens, topOk: pt.topOk, entities: pt.entities };
   let hint: string | undefined;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
     if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null;
     if (!(await deps.reserve())) return null;
     budget.calls += 1;
@@ -213,7 +215,10 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
       const r = checkVoice(out, ctx);
       if (r.ok) return { text: r.text, question: r.question };
       note(budget, "voice", r.code, r.hit);
-      hint = r.word && /^[가-힣A-Za-z\s]{1,12}$/.test(r.word) ? r.word : r.code;
+      const raw = (out as { text?: unknown })?.text;
+      const w = r.word ?? r.hit ?? "";
+      const sen = typeof raw === "string" ? raw.split(/(?<=[.!?])\s*/).find((x) => w && x.includes(w)) ?? "" : "";
+      hint = `${r.code}|${sen}`;
     } catch { note(budget, "voice", "error"); hint = undefined; }
   }
   return null;
