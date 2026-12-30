@@ -10,6 +10,10 @@ export const STORY_GOLD = "#f59e0b";
 export const TOPIC_COLOR: Record<Topic, string> = {
   sector: STORY_GOLD, region: P(5), dividend: P(0), rate: P(6), fx: P(4), cycle: P(2), industry: P(8), etf: P(11),
 };
+/** 대상(카테고리) 색 — v9: 글의 첨부 종류가 카테고리다. 포트폴리오=골드, 종목·비중=MAIN_PALETTE[5], 그냥 이야기=중립 */
+export type Kind = "sector" | "holdings" | "none";
+export const KIND_COLOR: Record<Kind, string> = { sector: STORY_GOLD, holdings: P(5), none: SHARE_ETC_COLOR };
+export const KIND_LABEL: Record<Kind, string> = { sector: "포트폴리오", holdings: "종목 · 비중", none: "" };
 export const PERSONA_COLOR: Record<PersonaId, string> = { daon: P(0), haram: P(6), gaon: P(5), doam: P(11) };
 export const personaColor = (p: PersonaId): string => PERSONA_COLOR[p] ?? SHARE_ETC_COLOR; // 새 페르소나는 색 배정 전까지 중립 회색
 export const PERSONA_NAME: Record<PersonaId, string> = { daon: "다온", haram: "하람", gaon: "가온", doam: "도담" };

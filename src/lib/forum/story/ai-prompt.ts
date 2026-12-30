@@ -15,6 +15,10 @@ export const INPUT_KEYS: Record<AiKind, readonly string[]> = {
 };
 
 export const personaForTopic = (t: Topic): PersonaId => (t === "dividend" ? "daon" : t === "sector" || t === "industry" || t === "etf" ? "haram" : "gaon");
+/** 사람 글의 대상(첨부 종류) — 5.280 v9: 주제 칩이 없어 topic은 자동값이라, 모델에는 attach.kind 기준 표현을 넘긴다 */
+export type TargetKind = "sector" | "holdings" | "none";
+export const TARGET_LABEL: Record<TargetKind, string> = { sector: "포트폴리오 비중", holdings: "고른 종목", none: "투자 이야기" };
+export const personaForKind = (k: TargetKind): PersonaId => (k === "sector" ? "haram" : k === "holdings" ? "gaon" : "daon");
 const personaIn = (id: PersonaId) => { const p = PERSONAS[id]; return { id, viewpoint: p.viewpoint, tone: p.tone, focus: p.focus }; };
 
 export function buildPostInput(persona: PersonaId, topic: Topic, sector: string, date: string, angle: string): PostInput {
@@ -33,12 +37,12 @@ export function fitTexts(body: string, comments: string[]): { body: string; comm
   }
   return { body: b, comments: out };
 }
-export function buildFirstInput(topic: Topic, sectors: string[], body: string): FirstInput {
-  return { persona: personaIn(personaForTopic(topic)), topic: TOPIC_LABEL[topic], sectors, 자료: { 본문: fitTexts(body, []).body } };
+export function buildFirstInput(topic: Topic, sectors: string[], body: string, kind?: TargetKind): FirstInput {
+  return { persona: personaIn(kind ? personaForKind(kind) : personaForTopic(topic)), topic: kind ? TARGET_LABEL[kind] : TOPIC_LABEL[topic], sectors, 자료: { 본문: fitTexts(body, []).body } };
 }
-export function buildSummaryInput(topic: Topic, sectors: string[], body: string, comments: string[]): SummaryInput {
+export function buildSummaryInput(topic: Topic, sectors: string[], body: string, comments: string[], kind?: TargetKind): SummaryInput {
   const f = fitTexts(body, comments);
-  return { persona: personaIn(personaForTopic(topic)), topic: TOPIC_LABEL[topic], sectors, 자료: { 본문: f.body, 댓글: f.comments } };
+  return { persona: personaIn(kind ? personaForKind(kind) : personaForTopic(topic)), topic: kind ? TARGET_LABEL[kind] : TOPIC_LABEL[topic], sectors, 자료: { 본문: f.body, 댓글: f.comments } };
 }
 
 const RULES = [

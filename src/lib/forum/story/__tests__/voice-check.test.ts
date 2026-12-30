@@ -201,8 +201,8 @@ describe("지시어 유출·내용 없는 마무리·점검 글 구체 항목", 
   });
   it("concrete가 있으면 구체 항목 말이 없는 글은 vague", () => {
     const cc = { ...c, concrete: ["분야", "국내", "해외", "지수", "개별", "처음", "이유", "비중"] };
-    expect(checkVoice({ text: "오래 둔 구성을 한 번 훑어봤어요. 항목을 적어 두려고요." }, cc)).toMatchObject({ ok: false, code: "vague" });
-    expect(checkVoice({ text: "오래 둔 구성을 훑어봤어요. 국내와 해외가 어떻게 섞였는지 적어 두려고요." }, cc)).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "오래 둔 구성을 한 번 훑어봤어요. 항목이 뭔지 모르겠어요." }, cc)).toMatchObject({ ok: false, code: "vague" });
+    expect(checkVoice({ text: "오래 둔 구성을 훑어봤어요. 국내와 해외가 어떻게 섞였는지 모르겠어요." }, cc)).toMatchObject({ ok: true });
   });
 });
 
@@ -219,5 +219,24 @@ describe("블랙리스트(문어체·번역체) 폐기", () => {
   const c = { ...ctx("haram"), names: ["삼성전자"], qKeys: ["분야", "구성"], ratio: [] as string[] };
   it.each(["처음 산 가격에 마음이 묶이더라고요", "다시 한번 되짚어 봤어요", "분야 구성을 통해 알게 됐어요", "이 구성의 쟁점이에요", "여정이 길었어요"])("%s", (x) => {
     expect(checkVoice({ text: `분야 구성이 궁금한데요. ${x}.` }, c).ok).toBe(false);
+  });
+});
+
+describe("다양성(구절)·점검 글 마무리·쏠림 주제 지점", () => {
+  const c = { ...ctx("haram"), names: ["삼성전자"], qKeys: ["분야", "구성", "처음"], ratio: [] as string[] };
+  it("최근 글과 3어절 구절이 겹치면 same", () => {
+    const r = checkVoice({ text: "분야 구성을 보니 처음 산 가격이 계속 눈에 밟혀요." }, { ...c, recent: ["요즘은 처음 산 가격이 계속 눈에 밟혀요."] });
+    expect(r).toMatchObject({ ok: false, code: "same" });
+    expect(checkVoice({ text: "분야 구성을 보니 처음 이유가 자꾸 떠올라요." }, { ...c, recent: ["요즘은 처음 산 가격이 계속 눈에 밟혀요."] }).ok).toBe(true);
+  });
+  it("점검 글(concrete)은 사실 나열로 끝나면 nofeel, 느낌·물음이면 통과", () => {
+    const cc = { ...c, concrete: ["분야", "처음"] };
+    expect(checkVoice({ text: "분야 구성을 한 번 훑어봤어요. 처음 이유를 적어 뒀어요." }, cc)).toMatchObject({ ok: false, code: "nofeel" });
+    expect(checkVoice({ text: "분야 구성을 한 번 훑어봤어요. 처음 이유가 아직 맞는지 모르겠어요." }, cc)).toMatchObject({ ok: true });
+  });
+  it("쏠림 주제(concentration)는 가장 큰 항목·합계 40% 이상만 짚는다", () => {
+    const comp = { persona: "daon" as const, weights: [{ key: "AAPL", pct5: 25 }, { key: "GOOGL", pct5: 25 }, { key: "NVDA", pct5: 25 }, { key: "000660", pct5: 25 }], months: 12, topic: "concentration", top: "AAPL" };
+    const p = pointsOf(comp as never);
+    expect(p.points.every((x) => /— (\d+)%/.test(x) && Number(x.match(/— (\d+)%/)![1]) >= 40) || p.points[0] === "여러 항목으로 나뉜 구성").toBe(true);
   });
 });

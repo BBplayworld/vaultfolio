@@ -22,7 +22,7 @@ import { useCappedText } from "./use-capped-text";
 import { CommentRow, PostCard, AiBlock, AiLabel, AI_NOTE } from "./story-card";
 import { storyActions, useMineHashes, useStoryFeed, writeEnvLabel } from "./story-data";
 import { GOLD_TEXT, STORY_GOLD } from "./story-theme";
-import { WriteSheet } from "./story-write-sheet";
+import { BRAND_PILL, WriteSheet } from "./story-write-sheet";
 
 const RULES_KEY = "story_rules_seen"; // 규칙 카드 닫힘(로컬 UI 표식 — 자산·키 아님, 값 "1")
 const REASON_LABEL: Record<ReportReason, string> = { advice: "권유처럼 보여요", private: "연락처·개인정보", abuse: "욕설·광고", other: "그 밖" };
@@ -95,7 +95,7 @@ function StoryScreen() {
     if (g && g.day === day) g.items.push(p); else groups.push({ day, items: [p] });
   }
   const writeBtn = (cls: string, testId: string) => (
-    <Button type="button" variant="brand" data-testid={testId} className={`h-10 gap-1.5 px-4 text-sm font-bold ${cls}`} onClick={() => setWriteOpen(true)}><PenLine aria-hidden className="size-4" />글 쓰기</Button>
+    <Button type="button" variant="brand" data-testid={testId} className={`h-10 gap-1.5 px-4 text-sm ${BRAND_PILL} ${cls}`} onClick={() => setWriteOpen(true)}><PenLine aria-hidden className="size-4" />글 쓰기</Button>
   );
 
   return (
@@ -152,7 +152,7 @@ function StoryScreen() {
 
       {scrolled && !writeOpen && (
         <div className="pointer-events-none fixed bottom-[calc(80px+env(safe-area-inset-bottom))] right-4 z-20 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-200">
-          <Button type="button" variant="brand" data-testid="story-write-fab" className="pointer-events-auto h-12 gap-1.5 rounded-full px-5 text-base font-bold shadow-lg" onClick={() => setWriteOpen(true)}><PenLine aria-hidden className="size-4" />글 쓰기</Button>
+          <Button type="button" variant="brand" data-testid="story-write-fab" className={`pointer-events-auto h-12 gap-1.5 px-5 text-base ${BRAND_PILL}`} onClick={() => setWriteOpen(true)}><PenLine aria-hidden className="size-4" />글 쓰기</Button>
         </div>
       )}
       <WriteSheet open={writeOpen} onOpenChange={setWriteOpen} paused={paused} onPosted={reload} banner={banner} />
@@ -241,8 +241,8 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
             </div>
           )}
           <div className="flex items-end gap-2">
-            <textarea data-testid="story-comment-input" {...bind} rows={1} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none rounded-xl bg-background px-3 py-2.5 text-base outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60" />
-            <Button type="button" variant="brand" data-testid="story-comment-send" className="h-11 px-4 font-bold" disabled={!body || paused || !nickCheck.ok} onClick={send}>올리기</Button>
+            <textarea data-testid="story-comment-input" {...bind} rows={1} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none rounded-xl bg-muted/45 px-3 py-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-brand" />
+            <Button type="button" variant="brand" data-testid="story-comment-send" className={`h-11 px-4 ${BRAND_PILL}`} disabled={!body || paused || !nickCheck.ok} onClick={send}>올리기</Button>
           </div>
           {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}
           <p className="px-1 text-xs text-muted-foreground tabular-nums"><span data-testid="story-comment-count">{count} / {COMMENT_MAX}</span> · {nickCheck.ok ? `${nickCheck.nick} 닉네임으로 공개돼요 · 사고파는 권유·앞날 예측은 쓸 수 없어요` : "사고파는 권유·앞날 예측은 쓸 수 없어요"}</p>
@@ -283,12 +283,12 @@ function ReportSheet({ open, onOpenChange, threadId, targetId }: { open: boolean
         <SheetDescription className="text-sm text-muted-foreground">어떤 점이 문제인가요?</SheetDescription>
         <div role="radiogroup" aria-label="신고 사유" className="flex flex-col gap-2">
           {REPORT_REASONS.map((r, n) => (
-            <button key={r} type="button" role="radio" aria-checked={reason === r} data-testid={`report-reason-${n}`} onClick={() => setReason(r)} className={`tap min-h-[52px] rounded-xl px-3 text-left text-sm font-bold outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/40 ${reason === r ? "bg-amber-500 text-black ring-0" : ""}`}>{REASON_LABEL[r]}</button>
+            <button key={r} type="button" role="radio" aria-checked={reason === r} data-testid={`report-reason-${n}`} onClick={() => setReason(r)} className={`tap min-h-[52px] rounded-xl px-3 text-left text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-brand ${reason === r ? "bg-amber-500 text-black" : "bg-muted/45"}`}>{REASON_LABEL[r]}</button>
           ))}
         </div>
         <div className="flex gap-2 pb-[env(safe-area-inset-bottom)]">
           <Button variant="outline" className="h-12 flex-1" onClick={() => onOpenChange(false)}>취소</Button>
-          <Button variant="brand" data-testid="report-submit" className="h-12 flex-[2] font-bold" disabled={!reason || busy} onClick={submit}>신고하기</Button>
+          <Button variant="brand" data-testid="report-submit" className={`h-12 flex-[2] ${BRAND_PILL}`} disabled={!reason || busy} onClick={submit}>신고하기</Button>
         </div>
       </SheetContent>
     </Sheet>

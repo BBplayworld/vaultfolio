@@ -91,6 +91,11 @@ export function cleanBody(text: string, question: string): string {
 export const firstWordOf = (t: string): string => t.trim().split(/\s+/)[0] ?? "";
 export const endingOf = (t: string): string => (t.trim().split(/(?<=[.!?])\s*/).filter(Boolean).pop() ?? "").replace(/[.!?\s]+$/, "").slice(-3);
 
+/** 3어절 구절 집합(조사·문장부호 앞뒤 공백 정리) — 최근 글과의 구절 복제 검사용 */
+export const shingles = (t: string): Set<string> => {
+  const w = t.replace(/[.,!?]/g, " ").split(/\s+/).filter(Boolean);
+  return new Set(Array.from({ length: Math.max(0, w.length - 2) }, (_, i) => w.slice(i, i + 3).join(" ")));
+};
 export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (!draft || typeof draft !== "object" || Array.isArray(draft)) return { ok: false, code: "schema" };
   const d = draft as Record<string, unknown>;
@@ -183,11 +188,14 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
   }
   if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 2).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
+  if (ctx.concrete && !/[?？]\s*$/.test(text) && !/같아요|네요|싶어요|궁금|신경|걸려|걸리|더라고요|모르겠|어려|고민|불안|편해|무거|헷갈/.test(sentences[sentences.length - 1])) return { ok: false, code: "nofeel", hit: sentences[sentences.length - 1].slice(-14) }; // 점검·기록 글은 마지막에 느낌 또는 물음 1개
   if (ctx.concrete && !ctx.concrete.some((k) => text.includes(k))) return { ok: false, code: "vague", hit: sentences[0].slice(0, 20) };
   if (/\d/.test(mt) || /\d/.test(mq)) return { ok: false, code: "num" };
   if (ctx.recent && ctx.recent.length) { // 다양성 — 최근 글과 첫 어절이 같거나 마지막 어미가 둘 이상 같으면 다시
     const fw = firstWordOf(text), en = endingOf(text);
     if (ctx.recent.some((r) => firstWordOf(r) === fw)) return { ok: false, code: "same", hit: fw };
+    const mine = shingles(maskNames(text, ctx)); // 종목 이름(여러 어절)은 같은 이름이 반복돼도 복제가 아니다 // 최근 5글과 3어절 이상 겹치는 구절(예: few-shot 고유 구절 '눈에 밟혀요')이 있으면 다시
+    for (const r of ctx.recent) { const o = shingles(maskNames(r, ctx)); const hit = [...mine].find((g) => o.has(g)); if (hit) return { ok: false, code: "same", hit }; }
     if (ctx.recent.filter((r) => endingOf(r) === en).length >= 2) return { ok: false, code: "same", hit: en };
   }
   return { ok: true, text, question };

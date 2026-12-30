@@ -679,3 +679,5 @@ getProfitLossColor(value)  // 빨강(이익) / 파랑(손실)
 - (5.265 #591) `PwaConnectPrompt`(`pwa/pwa-connect-prompt.tsx`): 주 버튼 `pwa-connect-start-empty`(brand) → 보조 `pwa-connect-paste`(secondary) → 실패 시에만 펼침 `pwa-connect-manual`(입력 `pwa-connect-code-input`·`pwa-connect-import`, 닫힘 inert). Android 미노출, 판정 `lib/pwa/connect-prompt-policy.ts`(`shouldShowConnectPrompt`·`classifyPastedCode`·`nextManualOpen`).
 
 - `SectorRing`(story-card.tsx): 이야기 분야 비중 링 — `PortfolioRingCard`에 `hideMarks`(조각 로고 생략)·`pctDigits`(라벨 % 소수 자릿수, 기본 1) 선택 prop. `StoryEntryButton`·`HomeStoryLine`(story-entry.tsx): 홈 이야기 진입. 쓰기 스위치는 `ui/switch` 재사용.
+
+- `KindBadge`·`kindOf`(story-card.tsx): 이야기 카테고리 배지(attach.kind). `SectorRing compact`(글쓰기 대상 카드용 링+범례). `BRAND_PILL`(story-write-sheet.tsx): brand pill 버튼 클래스.

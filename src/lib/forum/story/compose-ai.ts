@@ -153,10 +153,11 @@ export function pointsOf(c: Composition): Points {
   const max = Math.max(...w.map((x) => x.pct5));
   const tops = w.filter((x) => x.pct5 === max);
   const points: string[] = [], nums = new Set<string>(w.map((x) => String(x.pct5)));
-  const add = (t: string, pct: number) => { points.push(`${t} — ${pct}%`); nums.add(String(pct)); };
+  const conc = c.topic === "concentration"; // 쏠림 주제는 실제 쏠린 항목(가장 큰 것 또는 합계 40% 이상)만 짚는다
+  const add = (t: string, pct: number, isTop = false) => { if (conc && !isTop && pct < 40) return; points.push(`${t} — ${pct}%`); nums.add(String(pct)); };
   const entities = new Set<string>(w.map((x) => nm(x.key)));
   const topOk = new Set<string>(tops.map((x) => nm(x.key)));
-  if (tops.length === 1) add(c.persona === "doam" ? `가장 큰 분야: ${nm(tops[0].key)}` : `가장 큰 비중: ${nm(tops[0].key)}`, max);
+  if (tops.length === 1) add(c.persona === "doam" ? `가장 큰 분야: ${nm(tops[0].key)}` : `가장 큰 비중: ${nm(tops[0].key)}`, max, true);
   if (c.persona !== "doam") {
     const bySec = new Map<string, { sum: number; n: number }>();
     for (const x of w) { const sc = STOCK_META[x.key].sector; const o = bySec.get(sc) ?? { sum: 0, n: 0 }; bySec.set(sc, { sum: o.sum + x.pct5, n: o.n + 1 }); }

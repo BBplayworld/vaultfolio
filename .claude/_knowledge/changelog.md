@@ -712,3 +712,9 @@
 - 동향 줄은 news 유형이고 본문이 소식 첫 낱말을 말할 때만 저장(`mentionsTrend`), 제목은 명사형, 표시 라벨 `참고한 소식`(news 유형만 표시).
 - VOICE_FEWSHOT 9개를 business-pm 문형집으로 교체, 블랙리스트(문어체·번역체) 검사 추가, Q_FORM 확장.
 - 쓰기 칩 목록 상하 여유 `py-2`, 피드 스크롤 복원(`scroll-restore.ts`, 글 id 기준).
+
+## [5.280] 글쓰기 v9 (12-30)
+- 글쓰기 3단계(① 대상 ② 내용 ③ 확인): 대상 카드 `내 포트폴리오`/`종목 · 비중` + 작은 `그냥 이야기`. 주제 8칩 폐지 — 서버 `topic`은 `TARGET_TOPIC`(sector/industry/cycle)로 자동 채움(스키마·저장 키 변경 0). 닉네임 기본 = 자산 닉네임(자동 별명은 선택 시만).
+- 카테고리 = `attach.kind`: 피드 `KindBadge`(포트폴리오=골드 / 종목 · 비중), `분야 모양` 명칭 → `포트폴리오`. AI 첫 댓글·종합 입력은 `attach.kind` 기준(`TARGET_LABEL`·`personaForKind`).
+- 링 0 규약: 비선택 면 `bg-muted/45`·선택 골드 면, 초점만 ring-2 brand. brand 버튼 `BRAND_PILL`(인디고 그림자, 비활성 면색). 이야기 카드의 지수 ETF 아이콘은 `ETF` 표기(공용 `StockIcon` 불변).
+- AI 글 검사: 최근 5글과 3어절 구절 겹침(`same`, 종목 이름 마스킹), check/aged 마지막 느낌·물음(`nofeel`), 쏠림 주제는 큰 항목·합계 40%+만 짚음.

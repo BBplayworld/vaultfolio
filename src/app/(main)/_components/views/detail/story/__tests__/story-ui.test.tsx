@@ -8,7 +8,7 @@ import { __setAuditFlagForTest, storyAuditQuery, storyVisible } from "@/lib/foru
 import type { FeedPost } from "@/lib/forum/story/types";
 import { AiLabel, CommentRow, PostCard, SectorRing } from "../story-card";
 import { StoryView } from "../story-view";
-import { STORY_GOLD, TOPIC_COLOR } from "../story-theme";
+import { KIND_COLOR, STORY_GOLD } from "../story-theme";
 
 vi.mock("../../../../layout/navigation/navigation-context", () => ({ useAssetNavigation: () => ({ navigate: vi.fn() }) }));
 
@@ -41,11 +41,11 @@ describe("글 카드", () => {
     expect(html).toContain("AI 가상 투자자");
     expect(html).toContain("투자 권유가 아닌 AI의 논점 정리예요");
     expect(html).toContain("어떻게 보시나요?");
-    expect(html).toContain(TOPIC_COLOR.sector);
+    expect(html).toContain(SHARE_ETC_COLOR); // 첨부 없는 글은 중립색 틴트(카테고리 = attach.kind)
   });
-  it("분야 모양 = 비중 링(인증카드 재사용): 조각 색 = 인증카드 팔레트·그 외 회색, 라벨 % 정수, 로고 0", () => {
+  it("포트폴리오 = 비중 링(인증카드 재사용): 조각 색 = 인증카드 팔레트·그 외 회색, 라벨 % 정수, 로고 0", () => {
     const html = renderToStaticMarkup(<SectorRing attach={{ kind: "sector", buckets: [{ key: "AI 및 반도체", pct5: 50 }, { key: "금융 및 핀테크", pct5: 30 }], otherPct5: 20 }} />);
-    expect(html).toContain("story-attach-sector"); expect(html).toContain("분야 비중"); expect(html).toContain('role="img"');
+    expect(html).toContain("story-attach-sector"); expect(html).toContain("포트폴리오"); expect(html).not.toContain("분야 모양"); expect(html).toContain('role="img"');
     expect(html).toContain("AI 및 반도체 50%, 금융 및 핀테크 30%, 그 외 20%");
     const fills = [...html.matchAll(/<path[^>]*fill="(#[0-9a-fA-F]{6})"/g)].map((m) => m[1].toLowerCase());
     expect(fills).toEqual([SHARE_SAFE_PALETTE[0].toLowerCase(), SHARE_SAFE_PALETTE[1].toLowerCase(), SHARE_ETC_COLOR.toLowerCase()]);
@@ -90,5 +90,25 @@ describe("디자인 규약 소스 단언", () => {
   it("쓰기 시트에 숫자·금액·수량 입력 칸 0", () => {
     const s = files.find((x) => x.f === "story-write-sheet.tsx")!.s;
     expect(s).not.toMatch(/type="number"|inputMode|NumberInput/);
+  });
+});
+
+describe("v9 카테고리 배지·대상 규약", () => {
+  it("피드 배지는 attach.kind: 포트폴리오(골드)·종목 · 비중, 첨부 없으면 배지 0, 주제 칩 문자열 0", () => {
+    const sector = renderToStaticMarkup(<PostCard post={human} />);
+    expect(sector).toContain("story-kind-badge"); expect(sector).toContain("포트폴리오"); expect(sector).toContain(KIND_COLOR.sector);
+    const hold = renderToStaticMarkup(<PostCard post={{ ...human, attach: { kind: "holdings", items: [{ ticker: "005930", name: "삼성전자", pct5: 100 }], otherPct5: 0 } }} />);
+    expect(hold).toContain("종목 · 비중"); expect(hold).toContain(KIND_COLOR.holdings);
+    const none = renderToStaticMarkup(<PostCard post={{ ...human, attach: undefined }} />);
+    expect(none).not.toContain("story-kind-badge");
+    expect(`${sector}${hold}${none}`).not.toMatch(/경기|배당|분야 모양|안 붙임/);
+  });
+  it("쓰기: 주제 칩·상시 링 0, 대상 카드 2장+그냥 이야기, topic 자동 채움, 자산 닉네임 기본", () => {
+    const s = readFileSync(path.resolve(__dirname, "../story-write-sheet.tsx"), "utf8");
+    expect(s).not.toMatch(/write-topic|TOPIC_LABEL|안 붙임|분야 모양|ring-white\/40|ring-foreground\/25/);
+    expect(s).toContain('data-testid={`write-attach-${m}`}'); expect(s).toContain('data-testid="write-attach-none"');
+    expect(s).toMatch(/TARGET_TOPIC[^=]*= \{ sector: "sector", holdings: "industry", none: "cycle" \}/);
+    expect(s).toContain("anonPick ?? false");
+    expect(s).toContain("BRAND_PILL");
   });
 });

@@ -4,7 +4,6 @@
 // 소프트 카드(테두리 0·radius 20), AI는 라벨 텍스트 + 주제색 틴트·글로우, 사람은 라벨·그림자 0. 댓글·반응 수 없음. 손익색 0.
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { TOPIC_LABEL } from "@/lib/forum/story/constants";
 import { qbLabel } from "@/lib/forum/story/qty-band";
 import { nicknameOf } from "@/lib/forum/story/identity";
 import type { AiBody, FeedAttach, FeedComment, FeedPost } from "@/lib/forum/story/types";
@@ -12,7 +11,7 @@ import { LOSS_CHIP, LOSS_NOTE, PORTFOLIO_ASOF, PORTFOLIO_NOTE, PROFILE_LINES, VI
 import { ASSET_THEME, SHARE_ETC_COLOR, SHARE_SAFE_PALETTE } from "@/config/theme";
 import { PortfolioRingCard, type RingSegment } from "../../../header-menu/share/portfolio-ring-card";
 import { StockIcon } from "../tabs/stock-tab";
-import { GOLD_TEXT, personaColor, PERSONA_NAME, SOFT_CARD, TOPIC_COLOR, barColor, onColor } from "./story-theme";
+import { GOLD_TEXT, KIND_COLOR, KIND_LABEL, personaColor, PERSONA_NAME, SOFT_CARD, onColor, type Kind } from "./story-theme";
 
 export const AI_LABEL = "AI 가상 투자자";
 export const HUMAN_NOTE = "투자 권유가 아닌 개인 의견이에요";
@@ -41,13 +40,16 @@ export function AiLabel({ persona }: { persona: AiBody["p"] }) {
   );
 }
 
-export function TopicChip({ topic }: { topic: FeedPost["topic"] }) {
-  const c = TOPIC_COLOR[topic];
-  return <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: c, color: onColor(c) }}>{TOPIC_LABEL[topic]}</span>;
+/** 카테고리 배지 — v9: 화면 카테고리는 topic이 아니라 첨부 종류(attach.kind). 첨부가 없으면 렌더 0 */
+export const kindOf = (post: Pick<FeedPost, "attach">): Kind => (post.attach?.kind === "sector" ? "sector" : post.attach?.kind === "holdings" ? "holdings" : "none");
+export function KindBadge({ kind }: { kind: Kind }) {
+  if (kind === "none") return null;
+  const c = KIND_COLOR[kind];
+  return <span data-testid="story-kind-badge" className="shrink-0 rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: c, color: onColor(c) }}>{KIND_LABEL[kind]}</span>;
 }
 
-/** 분야 모양 — 인증카드 포트폴리오 비중 링(PortfolioRingCard) 재사용. 조각 안 로고 0, 라벨 %는 정수. 링 애니메이션 없음 */
-export function SectorRing({ attach, testId = "story-attach-sector" }: { attach: Extract<FeedAttach, { kind: "sector" }>; testId?: string }) {
+/** 포트폴리오(분야 비중) — 인증카드 포트폴리오 비중 링(PortfolioRingCard) 재사용. 조각 안 로고 0, 라벨 %는 정수. 링 애니메이션 없음 */
+export function SectorRing({ attach, testId = "story-attach-sector", compact }: { attach: Extract<FeedAttach, { kind: "sector" }>; testId?: string; compact?: boolean }) {
   const cells = [...attach.buckets.map((b) => ({ key: b.key, pct: b.pct5 })), ...(attach.otherPct5 > 0 ? [{ key: "그 외", pct: attach.otherPct5 }] : [])];
   const label = cells.map((c) => `${c.key} ${c.pct}%`).join(", ");
   const segments: RingSegment[] = cells.map((c, i) => ({ key: c.key, name: c.key, ticker: "", isForeign: false, truePct: c.pct, color: c.key === "그 외" ? SHARE_ETC_COLOR : SHARE_SAFE_PALETTE[i % SHARE_SAFE_PALETTE.length] }));
@@ -60,9 +62,25 @@ export function SectorRing({ attach, testId = "story-attach-sector" }: { attach:
     on(); const ro = new ResizeObserver(on); ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  if (compact) { // 글쓰기 카드용 — 링 88px + 범례, 링 밖 라벨 0
+    return (
+      <div data-testid={testId} role="img" aria-label={label} className="flex items-center gap-3 [--ring-divider:var(--card)]">
+        <div className="w-[88px] shrink-0"><PortfolioRingCard segments={segments} responsive hideMarks pctDigits={0} sideExtra={0} hideLabels /></div>
+        <ul className="flex min-w-0 flex-1 flex-col gap-1">
+          {cells.map((c, i) => (
+            <li key={c.key} className="flex items-center gap-2 text-xs">
+              <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: segments[i].color }} />
+              <span className="min-w-0 flex-1 truncate">{c.key}</span>
+              <span className="shrink-0 font-bold tabular-nums">{c.pct}%</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   return (
     <div data-testid={testId} className="flex flex-col gap-1.5">
-      <span className="text-xs font-bold text-muted-foreground">분야 비중</span>
+      <span className="text-xs font-bold text-muted-foreground">포트폴리오</span>
       <div ref={ref} role="img" aria-label={label} className={`mx-auto w-full max-w-[420px] [--ring-divider:var(--card)] ${narrow ? "" : "-mx-2 w-[calc(100%+1rem)] max-w-[436px]"}`}>
         <PortfolioRingCard segments={segments} responsive hideMarks pctDigits={0} sideExtra={narrow ? 0 : 120} hideLabels={narrow} />
       </div>
@@ -149,7 +167,9 @@ export function VirtualHolding({ persona, attach, months }: { persona: AiBody["p
         <ul data-testid="story-virtual-rows" className="flex flex-col divide-y divide-foreground/10">
           {attach.items.map((it) => (
             <li key={it.ticker} data-testid="story-virtual-row" className="flex items-center gap-2.5 py-2">
-              <StockIcon ticker={it.ticker} name={it.name} isForeign={/^[A-Z]+$/.test(it.ticker)} color={color} />
+              {it.sector === "ETF/펀드"
+                ? <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full text-2xs font-bold text-white sm:size-7" style={{ backgroundColor: color }}>ETF</span> /* 지수 ETF는 글자가 잘린 이니셜(코스·미국) 대신 ETF 표기 — 공용 StockIcon은 그대로 */
+                : <StockIcon ticker={it.ticker} name={it.name} isForeign={/^[A-Z]+$/.test(it.ticker)} color={color} />}
               <div className={`${ASSET_THEME.cardInfoLeft} min-w-0`}>
                 <span className={ASSET_THEME.cardInfoName}>{it.name}</span>
                 <div className={`${ASSET_THEME.cardInfoMeta} flex-wrap text-xs text-muted-foreground`}>
@@ -195,13 +215,13 @@ const monthsText = (mo: number): string => (mo < 12 ? `${mo}개월` : mo % 12 ==
 
 export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { post: FeedPost; mine?: boolean; detail?: boolean; onOpen?: () => void; preview?: boolean; nickname?: string }) {
   const isAi = !!post.ai;
-  const tc = TOPIC_COLOR[post.topic];
+  const tc = KIND_COLOR[kindOf(post)];
   const style: CSSProperties | undefined = isAi ? { backgroundImage: `linear-gradient(135deg, ${tc}17, transparent 60%)`, boxShadow: `0 10px 28px ${tc}47` } : undefined;
   return (
     <article data-testid={isAi ? "story-ai-post" : "story-post"} className={`flex flex-col gap-3 p-4 ${SOFT_CARD}`} style={style}>
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {isAi && post.ai && <AiLabel persona={post.ai.p} />}
-        <TopicChip topic={post.topic} />
+        <KindBadge kind={kindOf(post)} />
         <span className="text-sm font-bold">{isAi ? (post.ai ? PERSONA_NAME[post.ai.p] : "") : nickname ?? post.nick ?? nicknameOf(post.h)}</span>
         {!preview && <span className="text-xs text-muted-foreground">{timeText(post.at)}</span>}
         {mine && <span data-testid="story-mine-chip" className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-amber-500/50 ${GOLD_TEXT}`}>내 글</span>}

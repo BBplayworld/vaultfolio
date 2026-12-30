@@ -9,7 +9,7 @@ import type { PersonaId } from "../types";
 import { stripText } from "../text-guard";
 import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
 import { AI_OVERLAP_CHARS, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
-import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, buildVoiceInput, personaForTopic, VOICE_TYPE_RULE, type AiKind } from "./ai-prompt";
+import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, buildVoiceInput, personaForKind, VOICE_TYPE_RULE, type AiKind, type TargetKind } from "./ai-prompt";
 import { SECTOR_KEYS } from "./attach";
 import { VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, pointsOf, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice } from "./voice-check";
@@ -145,8 +145,9 @@ export async function runFirstComment(deps: AiDeps, postId: string, budget: Budg
   if (!p || p.st !== "shown" || p.ai || !p.body || isHidden(snap, p.id, deps.now(), deps.ops)) return false;
   const id = await aiCommentId(p.id);
   if (snap.comments.some((c) => c.id === id)) return false;
-  const persona = personaForTopic(p.topic);
-  const input = buildFirstInput(p.topic, sectorsOf(p), p.body);
+  const kind: TargetKind = p.attach?.kind === "sector" || p.attach?.kind === "holdings" ? p.attach.kind : "none";
+  const persona = personaForKind(kind);
+  const input = buildFirstInput(p.topic, sectorsOf(p), p.body, kind);
   const ai = await makeDraft(deps, "first", persona, input, [p.body], budget);
   if (!ai) return false;
   return mutateSnapshot(deps.st, deps.ns, deps.now(), (s) => {
@@ -179,9 +180,10 @@ export async function runSummaries(deps: AiDeps, budget: Budget = { calls: 0 }):
     const cur = snap.summaries[p.id];
     const basis = humans.slice(-20).map((c) => c.id);
     if (cur && kstDate(cur.at) === today) continue; // 하루 1회 — 오늘 이미 만들었으면 건너뛴다(삭제로 비노출된 종합은 cur가 지워져 있어 다음 실행에서 다시 만든다)
-    const input = buildSummaryInput(p.topic, sectorsOf(p), p.body, humans.map((c) => c.body as string));
+    const kind: TargetKind = p.attach?.kind === "sector" || p.attach?.kind === "holdings" ? p.attach.kind : "none";
+    const input = buildSummaryInput(p.topic, sectorsOf(p), p.body, humans.map((c) => c.body as string), kind);
     const texts = [p.body, ...humans.map((c) => c.body as string)];
-    const ai = await makeDraft(deps, "summary", personaForTopic(p.topic), input, texts, budget);
+    const ai = await makeDraft(deps, "summary", personaForKind(kind), input, texts, budget);
     if (!ai) continue;
     const ok = await mutateSnapshot(deps.st, deps.ns, deps.now(), (s) => {
       const live = new Set(s.comments.filter((c) => c.pid === p.id && c.st === "shown").map((c) => c.id));
