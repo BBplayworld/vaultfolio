@@ -132,7 +132,7 @@ export function typeOfContentTopic(topic: string, rand: Rand): VoiceType | undef
 }
 export const TOPIC_HINT: Record<string, string> = {
   concentration: "한 분야에 비중이 모인 정도",
-  fx: "해외 자산 비중과 환율이 구성에 닿는 방식",
+  fx: "해외 자산 비중이 크면 환율을 어떻게 볼지",
   index: "지수 상품과 개별 회사를 함께 두는 방식",
   single: "개별 회사 위주 구성에서 살피는 항목",
   aged: "오래 가져간 구성을 어떤 항목으로 다시 점검할지",
@@ -251,7 +251,7 @@ export function toAttach(c: Composition): Attach {
 /** 글 목적 한 줄 — 코드가 정한다(유형 × 주제). 본문 첫 문장에 이 목적이 드러나야 하고, 질문은 이 목적에 대한 양자택일·구체 질문이다 */
 const PURPOSE: Record<string, { ask: string; share: string; check: string }> = {
   concentration: { ask: "한 분야가 큰 구성을 분야로 나눠 볼지 회사로 볼지 묻기", share: "한 분야가 큰 구성을 내가 어떻게 보는지 공유", check: "한 분야에 모인 정도를 다시 볼 항목 기록" },
-  fx: { ask: "해외 자산이 큰 구성에서 환율을 어떤 항목으로 볼지 묻기", share: "해외 자산이 섞인 구성을 환율 쪽에서 보는 내 방식 공유", check: "환율이 구성에 닿는 정도를 다시 볼 항목 기록" },
+  fx: { ask: "해외 자산이 큰 구성에서 환율을 어떤 항목으로 볼지 묻기", share: "해외 자산이 섞인 구성을 환율 쪽에서 보는 내 방식 공유", check: "해외 쪽 비중과 환율를 다시 볼 항목 기록" },
   index: { ask: "지수 상품과 개별 회사를 따로 볼지 합쳐 볼지 묻기", share: "지수와 개별 회사를 섞어 둔 이유 공유", check: "지수와 개별 회사를 나눠 다시 볼 항목 기록" },
   single: { ask: "개별 회사 위주 구성에서 어떤 항목을 먼저 살필지 묻기", share: "개별 회사 위주로 구성한 이유 공유", check: "개별 회사 구성을 다시 볼 항목 기록" },
   aged: { ask: "오래 가져간 구성을 어떤 항목으로 다시 볼지 묻기", share: "오래 가져간 구성을 보는 내 방식 공유", check: "오래 둔 구성을 다시 볼 항목 기록" },

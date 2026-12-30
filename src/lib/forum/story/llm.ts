@@ -7,6 +7,7 @@ import { buildAiPrompt, buildTrendPrompt, buildVoicePrompt, type AiKind, type Tr
 const retryNote = (hint?: string): string => (hint ? `\n\n직전 초안에서 걸린 표현: ${hint.replace(/[^가-힣A-Za-z\s]/g, "").slice(0, 12)} — 이 표현과 같은 뜻 없이 처음부터 다시 쓰세요.` : "");
 const VOICE_CODE: Record<string, string> = {
   acct: "계좌 이야기: 그 계좌에 넣은 대상(예: 지수 ETF)을 같은 문장에 말하고, 개별 종목은 연금저축·IRP에 못 넣으며 전체를 한 계좌로 말하지 않기",
+  ract: "이유 문장(~담으려고)에 점검 행동을 섞음 — 이유는 '~하려고 ~를 담았어요/골랐어요', 점검은 별도 문장으로",
   meta: "글 쓰는 행위를 말하는 도입('글을 쓰게 되었어요'·'올려요'·'적어 봐요') — 바로 '~가 고민이에요'·'공유해요'로 시작",
   copy: "소재 문장을 그대로 베낌 — 같은 뜻을 내 말로 다시 풀어 쓰기",
   absent: "카드에 없는 자산 유형(채권·현금·배당·금 등)을 말함 — 카드에 있는 종목·분야·비중만 말하기",

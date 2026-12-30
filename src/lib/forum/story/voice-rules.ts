@@ -37,11 +37,16 @@ export const firstSentenceOk = (kind: PurposeKind, first: string): boolean => MA
 const FACT_WORDS = /\d+\s?%|비중|분야|ETF|해외|국내|지수|개별|종목|몰려|쏠려|몰렸|차지|섞여|담고/;
 /** 제3자 관찰 화법 — 내 자산을 남 얘기하듯 말하는 어미 */
 const OBS_END = /확인되네요|담았네요|골랐네요|채웠네요|두었네요|들어\s?있어요|들어\s?있네요|더라고요|던데요|나와\s?있네요|차지하고\s?있더라|로\s?보이네요|게\s?되더라고요|더라구요|더라니까요|보이더라/;
+/** 사실 문장 종결의 관찰형 — '-네요'는 감정·생각 서술어(궁금하네요·신경 쓰이네요)에만 허용 */
+const OBS_FINAL = /(?:네요|네용|나타났어요|나타났네요|나타났습니다|들어차\s?\S*|들어찼\S*|잡혀\s?있\S*|자리\s?잡\S*)$/;
+const EMOTION_NE = /(?:궁금하|궁금해지|고민되|고민이 되|신경 쓰이|신경이 쓰이|걱정되|걱정이 되|망설여지|헷갈리|부담되|부담이 되|불안하|막막하|답답하|아쉽|모르겠|걸리|쓰이)\S{0,2}네요$/;
 /** 강조형 '30%나'·'35%나' */
 const NA_EMPH = /\d+\s?%나(?![가-힣])/;
 export function obsHit(sentence: string, names: string[]): string | null {
   const factual = FACT_WORDS.test(sentence) || names.some((n) => n && sentence.includes(n));
   if (!factual) return null;
+  const t = sentence.trim().replace(/[.!?？\s]+$/, "");
+  if (OBS_FINAL.test(t) && !EMOTION_NE.test(t)) return t.match(OBS_FINAL)?.[0] ?? "관찰형"; // 사실 문장의 '-네요/-나타났어요/-들어차/-잡혀 있/-자리 잡'은 남 얘기 — 직접형(~예요·담고 있어요·넣었어요)으로
   return sentence.match(NA_EMPH)?.[0] ?? sentence.match(OBS_END)?.[0] ?? null;
 }
 

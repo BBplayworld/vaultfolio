@@ -248,7 +248,7 @@ describe("라벨 접합 유출·news 연결 항목", () => {
   });
   it("mustPct가 있으면 본문이 그 %를 말해야 통과(link)", () => {
     const cc = { ...c, mustPct: 35 };
-    expect(checkVoice({ text: "환율 소식을 봤는데요. 해외 비중 35%가 눈에 들어오네요." }, cc)).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "환율 소식을 봤는데요. 해외 비중이 35%예요." }, cc)).toMatchObject({ ok: true });
     expect(checkVoice({ text: "환율 소식을 봤는데요. 구성을 다시 봤어요." }, cc)).toMatchObject({ ok: false, code: "link" });
   });
   it("newsLink: 환율→해외, 금리→국내, 연결 항목 0이면 null", async () => {
@@ -344,7 +344,9 @@ describe("같은 % 재언급·내용 없는 소감 종결·눈에 밟혀요", ()
   });
   it("'명확해졌어요'·'한눈에 들어와' 종결은 vague, '눈에 밟히'는 speech", () => {
     expect(checkVoice({ text: "분야 비중을 점검해 봤어요. 개별 회사와 지수 상품의 비중이 한눈에 들어와서 명확해졌어요." }, c)).toMatchObject({ ok: false, code: "vague" });
-    expect(checkVoice({ text: "국내 비중이 75%라 눈에 밟히네요." }, c)).toMatchObject({ ok: false, code: "speech" });
+    const r = checkVoice({ text: "국내 비중이 75%라 눈에 밟히네요." }, c);
+    expect(r.ok).toBe(false);
+    expect(["speech", "obs"]).toContain(r.ok ? "" : r.code); // 눈에 밟히는 표현과 사실 문장 관찰형 종결 모두 폐기
   });
 });
 
@@ -471,5 +473,17 @@ describe("5.280 대가 인용 이유 표지", () => {
   it("'린치처럼 ~'은 이유로 인정한다(why0 아님)", () => {
     const r = checkVoice({ text: "제 구성 공유해요. 린치처럼 아는 회사 위주로 담았어요. 삼성전자는 35%예요." }, { ...ctx("haram"), purposeKind: "share", nums: ["35"], reason: { tokens: ["린치"] }, allow: { account: [], strategy: [], mentor: ["린치"] } });
     expect(r.ok ? "" : r.code).not.toBe("why0");
+  });
+});
+
+describe("5.280 사실 문장 관찰형 종결 일반화·이유-행동 연결", () => {
+  const c = { ...ctx("haram"), purposeKind: "share" as const, nums: ["70", "35"], names: ["삼성전자"], reason: { tokens: [] as string[] } };
+  const code = (t: string, extra = {}) => { const r = checkVoice({ text: t }, { ...c, ...extra }); return r.ok ? "ok" : r.code; };
+  it("사실 문장이 -네요·나타났어요·들어차·잡혀 있·자리 잡으로 끝나면 obs, 감정 -네요는 허용", () => {
+    for (const t of ["제 구성 공유해요. 해외 쪽이 70%로 나타났어요.", "제 구성 공유해요. 삼성전자가 70%나 들어차 있어요.", "제 구성 공유해요. 해외 쪽이 70%로 잡혀 있어요.", "제 구성 공유해요. 해외 쪽이 70%네요."]) expect(code(t), t).toBe("obs");
+    expect(code("제 구성 공유해요. 제가 아는 회사를 담으려고 골랐어요. 해외 쪽이 70%예요. 이 비중이 신경 쓰이네요.")).not.toBe("obs");
+  });
+  it("이유(담으려고)와 점검 행동이 한 문장이면 ract", () => {
+    expect(code("제 구성 공유해요. 국내와 해외를 같이 담으려고 제 구성을 점검해 봤어요. 해외 쪽이 70%예요.")).toBe("ract");
   });
 });

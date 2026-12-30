@@ -230,6 +230,10 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   { const lastS = sentences[sentences.length - 1] ?? ""; if (EMPTY_END.test(lastS)) return { ok: false, code: "vague", hit: lastS.slice(-14) }; } // '명확해졌어요'·'한눈에 들어와요' 같은 내용 없는 소감 종결
   { const rp = hasRep(maskNames(text, ctx)); if (rp) return { ok: false, code: "rep", hit: rp }; } // 같은 구절(6자 이상) 반복 — 라벨을 통째로 되풀이하지 않기
   if (ctx.purposeKind === "concern" && ctx.needPct && !/\d+\s?%/.test(text)) return { ok: false, code: "nopct", hit: sentences[0].slice(0, 20) }; // 고민 글은 카드 %를 1번 이상 말한다
+  if (ctx.reason && ctx.reason.tokens.length === 0) { // 구성 이유 글: 이유(담으려고)와 점검 행동이 한 문장에 섞이면 어색 — 점검은 목적 문장으로 분리
+    const bad = sentences.find((x) => /(?:담|넣|고르|나누|섞|두|사|가지|들)(?:으)?려고|(?:담|넣|골라|나눠|섞|둬|사|가지|들)고\s?싶어서/.test(x) && /점검|살펴|훑|돌아봤|들여다|체크|짚어/.test(x));
+    if (bad) return { ok: false, code: "ract", hit: bad.slice(0, 24) };
+  }
   if (META_RE.test(text)) return { ok: false, code: "meta", hit: text.match(META_RE)?.[0] };
   if (ctx.material?.length) { const tx = stripText(text); for (const m of ctx.material) { const ms = stripText(m); for (let i = 0; i + 10 <= ms.length; i++) { const w = ms.slice(i, i + 10); if (tx.includes(w)) return { ok: false, code: "copy", hit: "소재" }; } } }
   if (ctx.reason && !(REASON_MARK.test(text) && (ctx.reason.tokens.length === 0 || ctx.reason.tokens.some((t) => text.includes(t))))) return { ok: false, code: "why0", hit: `${ctx.reason.tokens[0] ?? "이유"}/${REASON_MARK.test(text) ? "토큰" : "표지"}` }; // 글마다 '내 이유' 문장 1개 필수
