@@ -177,7 +177,7 @@ export const VOICE_TYPE_RULE: Record<string, string> = {
 };
 
 // ── 정기 글 검토자(5.280 품질 방식 b) — 정규식을 통과한 후보 중 하나를 고르고 필요하면 최소 수정안만 낸다(폐기 권한 0). 수정안은 코드 검증기를 다시 통과해야 쓴다 ──
-export interface ReviewInput { 목적: string; 구성: string[]; 후보: { 번호: number; 본문: string; 문체참고: string[] }[] }
+export interface ReviewInput { 목적: string; 구성: string[]; 후보: { 번호: number; 본문: string; 문체참고: string[] }[]; /** 구제 요청 — 하드 규칙에 걸린 이유와 고칠 방향(있으면 후보 0번을 반드시 이 방향으로 고쳐 fixed에 전문을 준다) */ 수정요청?: string }
 export const REVIEW_CRITERIA = [
   "첫 문장이 글의 목적(고민·공유·점검·질문)을 바로 말한다. '글을 쓰게 되었어요'·'글을 써요'·'올려요'·'적어 봐요' 같은 글 쓰는 행위 소개로 시작하면 이를 빼고 바로 목적 문장으로 고친다.",
   "내 이유 한 문장(~하려고·~해서·~싶어서)이 있다. 없으면 소재의 뜻으로 한 문장 넣는다.",
@@ -192,6 +192,7 @@ export function buildReviewPrompt(input: ReviewInput): string {
     "당신은 투자 이야기 게시판의 글 검토자입니다. 아래 후보 글 중 기준에 가장 맞는 하나를 고르세요. 고친 곳이 있으면 그 글의 최소 수정안 전문을 fixed에 주고, 고칠 곳이 없으면 fixed는 빈 문자열로 두세요.",
     "검토 기준:", ...REVIEW_CRITERIA.map((c, i) => `${i + 1}. ${c}`),
     "고칠 때는 문장 수·말투·사실(숫자와 종목 이름)을 그대로 두고 필요한 곳만 바꾸세요. 글을 버리지는 말고 반드시 하나를 고르세요.",
+    "입력에 수정요청이 있으면 후보 0번이 규칙에 걸린 글입니다. 그 방향으로 반드시 고쳐 fixed에 전문을 주세요(문장 수·사실은 그대로).",
     "입력(JSON): " + JSON.stringify(input),
     '출력(JSON): {"pick": 후보 번호, "fixed": "수정안 전문 또는 빈 문자열"}',
   ].join("\n");

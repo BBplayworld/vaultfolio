@@ -101,7 +101,9 @@ export function checkReply(cand: unknown, kind: "first" | "summary", persona: Pe
 /** 한 번의 실행 예산 — reasons: 폐기 사유 코드별 건수(본문 0, preview story-run 응답용) */
 /** 검토자 집계(본문 0) — called 호출, picked 고른 번호가 유효, adopted 수정안 채택, rejected 수정안 거절(재검증 실패), failed 호출·응답 실패(원안 사용) */
 export interface ReviewStats { called: number; picked: number; adopted: number; rejected: number; failed: number }
-export interface Budget { calls: number; reasons?: Record<string, number>; detail?: Record<string, number>; review?: ReviewStats }
+/** 구제 집계(본문 0) — called 3회 모두 하드에 걸려 수정 요청, adopted 하드 전부 통과해 채택, failed 거절·실패 */
+export interface RescueStats { called: number; adopted: number; failed: number }
+export interface Budget { calls: number; reasons?: Record<string, number>; detail?: Record<string, number>; review?: ReviewStats; rescue?: RescueStats }
 const bump = (m: Record<string, number> | undefined, k: string) => { if (m) m[k] = (m[k] ?? 0) + 1; };
 const note = (b: Budget, kind: string, code: string, hit?: string) => { bump(b.reasons, `${kind}.${code}`); if (hit) bump(b.detail, `${kind}.${code}:${hit}`); };
 
@@ -255,6 +257,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   for (const w of comp.weights) { const k = STOCK_META[w.key]?.kind; if (k === "covered") heldTokens.push("커버드콜"); else if (k === "divgrowth") heldTokens.push("배당성장"); else if (k === "highdiv") heldTokens.push("고배당"); }
   const ctx = { allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
   let hint: string | undefined;
+  let rescue: { text: string; code: string; hit?: string } | undefined; // 3회 모두 하드에 걸릴 때 구제할 후보(구제 가능 코드 중 첫 후보)
   for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
     if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null;
     if (deadlineAt && attempt > 0 && deadlineAt - deps.now() < ATTEMPT_MIN_MS) return null;
@@ -272,18 +275,45 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
         if (r.ok) { passed.push({ text: r.text, question: r.question, soft: [...new Set(softOut)] }); for (const c of new Set(softOut)) bump(budget.detail, `soft.${c}`); continue; }
         note(budget, "voice", r.code, r.hit);
         const raw = (cand as { text?: unknown })?.text;
+        if (!rescue && RESCUABLE[r.code] && typeof raw === "string") rescue = { text: raw, code: r.code, hit: r.hit };
         const w = r.word ?? r.hit ?? "";
         const sen0 = typeof raw === "string" ? raw.split(/(?<=[.!?])\s*/).find((x) => w && x.includes(w)) ?? "" : "";
         const sen = r.code === "acct" && acctNames[0] && ctx.acct ? `${acctNames[0]}은 ${ctx.acct.token}에 넣었어요` : sen0; // 계좌 폐기는 넣은 대상 이름이 든 문장 틀로 안내
         if (!hints.some((h) => h.startsWith(`${r.code}|`))) hints.push(`${r.code}|${sen}`);
       }
-      if (passed.length) { const rv = await reviewPick(deps, passed, { ...ctx }, items.map((i) => `${i.name} ${i.pct}%`), `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, budget, deadlineAt); if (rv) return rv; hints.push("why0|내 이유 한 문장(~하려고/~해서)을 넣기"); }
+      if (passed.length) { const rv = await reviewPick(deps, passed, { ...ctx }, items.map((i) => `${i.name} ${i.pct}%`), `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, budget, deadlineAt); if (rv) return { text: honorific(rv.text), question: honorific(rv.question) }; hints.push("why0|내 이유 한 문장(~하려고/~해서)을 넣기"); }
       hint = hints.length ? hints.join("\n") : undefined;
     } catch { note(budget, "voice", "error"); hint = undefined; }
   }
+  if (!rescue || (deadlineAt && deadlineAt - deps.now() < REVIEW_MIN_MS)) return null;
+  // 구제 1회: 3회 모두 하드에 걸린 글 — 구제 가능한 후보 1개와 위반 사유를 검토자에게 넘겨 수정 요청, checkVoice 하드 전부 통과 시만 채택(아니면 그 글 생략)
+  const st = (budget.rescue ??= { called: 0, adopted: 0, failed: 0 });
+  try {
+    if (!(await deps.reserve())) return null;
+    budget.calls += 1; st.called += 1;
+    const need = `${RESCUABLE[rescue.code]}${rescue.code === "acct" && acctNames[0] && ctx.acct ? ` (예: ${acctNames[0]}은 ${ctx.acct.token}에 넣었어요)` : ""}${rescue.code === "why0" && ctx.reason?.tokens[0] ? ` (필요한 이름: ${ctx.reason.tokens[0]})` : ""}`;
+    const out = (await deps.draft("review", { 목적: `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, 구성: items.map((i) => `${i.name} ${i.pct}%`), 후보: [{ 번호: 0, 본문: rescue.text, 문체참고: [] }], 수정요청: need }, sigOf(deps, deadlineAt))) as { fixed?: unknown } | null;
+    const fixed = typeof out?.fixed === "string" ? out.fixed.trim() : "";
+    const softOut: string[] = [];
+    const r = fixed ? checkVoice({ text: honorific(fixed) }, { ...ctx, softOut }) : null;
+    if (r && r.ok && !softOut.includes("why0m")) { st.adopted += 1; return { text: honorific(r.text), question: honorific(r.question) }; }
+    st.failed += 1; bump(budget.detail, `rescuerej.${r ? (r.ok ? "why0m" : r.code) : "empty"}`);
+  } catch { st.failed += 1; }
   return null;
 }
 
+/** 1인칭 겸양 결정적 치환(검토 뒤 최종 본문) — '내가'→'제가', '내 포트폴리오·구성·자산·비중'→'제 …' */
+export const honorific = (t: string): string => t.replace(/(?<![가-힣])내가(?![가-힣])/g, "제가").replace(/(?<![가-힣])내\s(포트폴리오|구성|자산|비중)/g, "제 $1");
+/** 구제 대상 하드 코드(대표 지시·표현 계열) — 안전·사실 규칙(predict·eval·act·num·name·spell·absent·ratio·top·link 등)은 구제하지 않는다 */
+const RESCUABLE: Record<string, string> = {
+  acct: "계좌 문장에 넣은 대상 이름과 계좌를 같이 말하기(예: '<대상>은 <계좌>에 넣었어요'), 자격 없는 보유 이름은 빼기",
+  why0: "내 이유 한 문장(~하려고/~해서/~싶어서)을 넣고 필요한 소재 이름(계좌·전략·참고한 사람)을 본문에 쓰기",
+  obs: "사실 문장 끝을 '~예요/~이에요/~담고 있어요/~넣었어요'로(~네요·~나타났어요·~들어 있어요 금지)",
+  pend: "목적에 맞는 마무리(고민·질문 글은 물음이나 마음 표현, 점검 글은 %가 든 결과)와 물음 대상이 첫 문장 대상과 같게",
+  purpose0: "첫 문장에서 글의 목적(고민이에요/공유해요/점검해 봤어요/궁금해요)을 바로 말하기",
+  nopct: "카드 %를 본문에 한 번 말하기",
+  qvague: "마지막 물음이 카드의 종목·분야·비중을 가리키게",
+};
 /** 검토자 1회: 통과 후보 중 하나를 고르고(폐기 권한 0) 최소 수정안은 코드 검증기를 다시 통과할 때만 쓴다. 호출·응답 실패는 원안(소프트 걸림이 가장 적은 후보) */
 async function reviewPick(deps: AiDeps, passed: { text: string; question: string; soft: string[] }[], ctx: Parameters<typeof checkVoice>[1], card: string[], purpose: string, budget: Budget, deadlineAt?: number): Promise<{ text: string; question: string } | null> {
   const base = [...passed].sort((a, b) => a.soft.length - b.soft.length)[0]; // 원안: 소프트 걸림이 가장 적은 후보

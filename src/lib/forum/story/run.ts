@@ -24,7 +24,7 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
     const rt = getStoryRuntime(req);
     if (!rt.draft) return { status: "skipped", reason: "no-key" };
     const deps = { st: getCacheStorage(), ns, draft: rt.draft, reserve: () => rt.reserve(ns), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: defaultTrendFetcher };
-    const budget: { calls: number; reasons: Record<string, number>; review?: import("./ai").ReviewStats } = { calls: 0, reasons: {} };
+    const budget: { calls: number; reasons: Record<string, number>; review?: import("./ai").ReviewStats; rescue?: import("./ai").RescueStats } = { calls: 0, reasons: {} };
     const deadline = startedAt + STORY_MAX_DURATION_MS;
     const t0 = Date.now();
     const posts = await runInvestorPosts(deps, deadline, budget);
@@ -32,7 +32,7 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
     const summaries = await runSummaries(deps, budget, deadline);
     const first = await runBackfill(deps, budget, deadline);
     // 운영 관측(본문 0): 글 수·폐기 코드 집계·검토 수정 채택 여부·단계별 시간(ms) — cron 60초 예산 확인용
-    console.info("[story-cron]", JSON.stringify({ posts, summaries, first, calls: budget.calls, discards: budget.reasons, review: budget.review, ms: { posts: tPosts, total: Date.now() - t0, sincePushStart: Date.now() - startedAt } }));
+    console.info("[story-cron]", JSON.stringify({ posts, summaries, first, calls: budget.calls, discards: budget.reasons, review: budget.review, rescue: budget.rescue, ms: { posts: tPosts, total: Date.now() - t0, sincePushStart: Date.now() - startedAt } }));
     return { status: "ran", posts, summaries, first };
   } catch {
     return { status: "skipped", reason: "error" }; // 본문·입력 로그 0
@@ -46,7 +46,7 @@ import { NS_LIMITS } from "./constants";
 import { mutateSnapshot } from "./store";
 
 export const MANUAL_LIMITS = { hour: 30, day: 100, regenDay: 100, resetDay: 100 } as const; // 대표 지시: 이야기 완성 전까지 preview 수동 실행 여유 한도(운영 영향 0)
-export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number; trend: TrendStats; discards: Record<string, number>; discardDetail: Record<string, number>; review?: import("./ai").ReviewStats; ms?: { posts: number; total: number } }
+export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number; trend: TrendStats; discards: Record<string, number>; discardDetail: Record<string, number>; review?: import("./ai").ReviewStats; rescue?: import("./ai").RescueStats; ms?: { posts: number; total: number } }
 
 export async function runStoryManualPreview(req: Request, now = Date.now()): Promise<ManualResult> {
   if (process.env.VERCEL_ENV !== "preview") throw new StoryError("not-found", 404);
@@ -87,5 +87,5 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
   const tPosts = Date.now() - t0;
   const summaries = await runSummaries(deps, budget, now + 50_000);
   const first = await runBackfill(deps, budget, now + 50_000);
-  return { posts, summaries, first, llmCalls: budget.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail, review: (budget as { review?: import("./ai").ReviewStats }).review, ms: { posts: tPosts, total: Date.now() - t0 } };
+  return { posts, summaries, first, llmCalls: budget.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail, review: (budget as { review?: import("./ai").ReviewStats }).review, rescue: (budget as { rescue?: import("./ai").RescueStats }).rescue, ms: { posts: tPosts, total: Date.now() - t0 } };
 }

@@ -743,3 +743,4 @@
 - 5.280 정기 글 품질 방식(b): 검토자 1회(고르기+최소 수정, 수정안은 checkVoice 재통과 시만), 문체 소프트 12종은 폐기 대신 검토 힌트(softOut), VOICE_TRIES 5→3, 종합·보충 deadline 검사, cron 집계 로그(본문 0)
 - 5.280 qa 최종 보정: 지수 상품=지수 추종 ETF만·ETF 합계 분리, 답글 범위·absent, 일정한 분배금·비중 비율·글을 써요, '사자' 오탐, 글마다 즉시 저장·AbortSignal·deadline, list·dup·vague·qform·ract 소프트화
 - 5.280 이유 표지 누락(why0m)은 검토자 힌트로(고쳐지지 않으면 미게시), 수정안 거절 사유 집계
+- 5.280 구제 경로(rescue, 3회 하드 시 수정 요청 1회)·1인칭 겸양 결정적 치환(honorific)·rescue 집계

@@ -132,3 +132,47 @@ describe("이유 표지 누락(why0m)은 검토자가 고치게 넘기고 고쳐
     expect(n).toBeLessThanOrEqual(3);
   });
 });
+
+describe("구제 경로(rescue)·1인칭 겸양 치환", () => {
+  it("honorific: 내가→제가, 내 구성→제 구성(다른 말 속 '내가' 아닌 글자는 건드리지 않음)", async () => {
+    const { honorific } = await import("../ai");
+    expect(honorific("내가 아는 회사라서 내 구성이 단순해요. 안내가 필요해요")).toBe("제가 아는 회사라서 제 구성이 단순해요. 안내가 필요해요");
+  });
+  const runWith = async (rescueFix: (orig: string) => string) => {
+    const st = memStorage();
+    let orig = "";
+    const draft: Drafter = async (k, i) => {
+      if (k === "review") return { pick: 0, fixed: rescueFix(orig) };
+      if (k === "voice") { const o = okVoice(i); orig = o.text; return { candidates: [{ text: "제 구성 공유해요. 삼성전자는 곧 오를 거예요." }] }; } // 항상 하드(predict) 폐기 — 구제 대상 아님
+      return { text: "연준이 대형 은행의 자본 요건을 유지한다고 밝혔어요" };
+    };
+    const budget: Budget = { calls: 0, reasons: {}, detail: {} };
+    const n = await runInvestorPosts(base(st, draft), T0 + 60_000, budget);
+    return { n, budget };
+  };
+  it("안전 규칙(predict)에 걸린 글은 구제하지 않는다", async () => {
+    const { n, budget } = await runWith((o) => o);
+    expect(n).toBe(0);
+    expect(budget.rescue).toBeUndefined();
+  });
+  it("구제 가능 코드(obs)에 3회 걸린 글은 수정 요청 1회: 하드 통과 시 채택, 아니면 생략", async () => {
+    const mk = async (fix: (o: string) => string) => {
+      const st = memStorage();
+      let okText = "";
+      const draft: Drafter = async (k, i) => {
+        if (k === "review") return { pick: 0, fixed: fix(okText) };
+        if (k === "voice") { okText = okVoice(i).text; return { candidates: [{ text: okText + " 해외 쪽이 70%로 나타났어요." }, { text: okText + " 해외 쪽이 70%네요." }] }; }
+        return { text: "연준이 대형 은행의 자본 요건을 유지한다고 밝혔어요" };
+      };
+      const budget: Budget = { calls: 0, reasons: {}, detail: {} };
+      const n = await runInvestorPosts(base(st, draft), T0 + 60_000, budget);
+      return { n, budget };
+    };
+    const good = await mk((o) => o);
+    const bad = await mk((o) => o + " 지금 사세요.");
+    expect(good.budget.rescue?.called ?? 0).toBeGreaterThan(0);
+    expect(good.budget.rescue?.adopted ?? 0).toBeGreaterThan(0);
+    expect(good.n).toBeGreaterThan(0);
+    expect(bad.budget.rescue?.adopted ?? 0).toBe(0);
+  });
+});
