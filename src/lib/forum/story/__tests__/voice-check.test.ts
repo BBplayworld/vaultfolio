@@ -230,8 +230,8 @@ describe("다양성(구절)·점검 글 마무리·쏠림 주제 지점", () => 
     expect(checkVoice({ text: "분야 구성을 보니 처음 이유가 자꾸 떠올라요." }, { ...c, recent: ["요즘은 처음 산 가격이 계속 눈에 밟혀요."] }).ok).toBe(true);
   });
   it("점검 글(concrete)은 사실 나열로 끝나면 nofeel, 느낌·물음이면 통과", () => {
-    const cc = { ...c, concrete: ["분야", "처음"] };
-    expect(checkVoice({ text: "분야 구성을 한 번 훑어봤어요. 처음 이유를 적어 뒀어요." }, cc)).toMatchObject({ ok: false, code: "nofeel" });
+    const cc = { ...c, concrete: ["분야", "처음"], nums: ["40"] };
+    expect(checkVoice({ text: "분야 구성을 한 번 훑어봤어요. 처음 이유 쪽은 40%예요." }, cc)).toMatchObject({ ok: false, code: "nofeel" });
     expect(checkVoice({ text: "분야 구성을 한 번 훑어봤어요. 처음 이유가 아직 맞는지 모르겠어요." }, cc)).toMatchObject({ ok: true });
   });
   it("쏠림 주제(concentration)는 가장 큰 항목·합계 40% 이상만 짚는다", () => {
@@ -257,5 +257,18 @@ describe("라벨 접합 유출·news 연결 항목", () => {
     expect(newsLink(comp as never, "환율 변동성 점검")).toMatchObject({ pct: 35 });
     expect(newsLink(comp as never, "통화신용정책 운영방향 공개")).toMatchObject({ pct: 65 });
     expect(newsLink(comp as never, "금융안정 보고서 발간")).toBeNull();
+  });
+});
+
+describe("nofeel 완화·막연한 '항목' 폐기", () => {
+  const c = { ...ctx("haram"), names: ["삼성전자"], qKeys: ["분야", "구성", "처음", "국내"], ratio: [] as string[], nums: ["40"], concrete: ["분야", "처음", "국내"] };
+  it("정상 느낌 문장은 통과, % 사실 단정으로만 끝나면 nofeel", () => {
+    expect(checkVoice({ text: "분야 구성을 훑어봤어요. 처음 담았을 때가 생각나요." }, c)).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "분야 구성을 훑어봤어요. 처음 이유를 가만히 떠올려 보게 돼요." }, c)).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "분야 구성을 훑어봤어요. 국내 비중이 40%예요." }, c)).toMatchObject({ ok: false, code: "nofeel" });
+  });
+  it("'어떤 항목을 먼저 살필지' 같은 막연한 항목 표현 폐기", () => {
+    expect(checkVoice({ text: "분야 구성을 훑어봤어요. 어떤 항목을 먼저 살필지 모르겠어요." }, c)).toMatchObject({ ok: false, code: "vague" });
+    expect(checkVoice({ text: "분야 구성을 훑어봤어요. 국내 비중은 어떻게 점검하세요?" }, c)).toMatchObject({ ok: true });
   });
 });

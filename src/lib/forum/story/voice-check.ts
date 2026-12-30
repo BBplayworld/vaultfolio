@@ -55,6 +55,7 @@ const SPEECH_BAN = /이걸\s?두고|나눠\s?보고\s?싶|쪽과[^.]{0,14}쪽\s?
 const SPELLED = /이티에프|에스앤피|(?:코스피|나스닥|지수)\s?(?:일백|이백|오백|이십|오십|백)(?![가-힣]*[0-9])|(?:이십|이백|오백|일백)\s?(?:추종|이티|ETF)/;
 // 문어체·번역체 블랙리스트(business-pm 문형집 2절) — 사람이 안 쓰는 표현
 const BLACKLIST = /마음이\s?묶|되짚|결이\s?다|바라보|차분히\s?훑|맴돌|고찰|성찰|쟁점이에요|유효성|유효한지|여정|곱씹|직면|함에\s?있어|[를을]\s?통해|염두에\s?두|균형을\s?찾|조화|흐름을\s?읽|진정한|본질적|저해|기인|그\s?자체로|시각이\s?있어요|쪽이\s?있어요/;
+const FEEL = /생각나|생각이\s?나|떠올|보는\s?중|살펴보는|궁금|신경|걸려|걸리|고민|모르겠|어려|불안|편해|무거|헷갈|같아요|싶어요|더라고요|보게\s?돼|느껴/;
 const FORMAL_END = /습니다|입니다|합니다/;
 const QUESTION_BAN = /바라|가운데|기준으로\s?볼지|쪽과/;
 const BAD_EVAL_Q = /좋다|좋은|좋아|좋을|좋겠|싸다|싼|저렴|기회|확실|확신|자신있|유망|훌륭|최고|탄탄/; // 질문에서는 '괜찮다고 보세요'(남에게 묻기)를 허용
@@ -192,7 +193,11 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
   }
   if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 2).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
-  if (ctx.concrete && !/[?？]\s*$/.test(text) && !/같아요|네요|싶어요|궁금|신경|걸려|걸리|더라고요|모르겠|어려|고민|불안|편해|무거|헷갈/.test(sentences[sentences.length - 1])) return { ok: false, code: "nofeel", hit: sentences[sentences.length - 1].slice(-14) }; // 점검·기록 글은 마지막에 느낌 또는 물음 1개
+  if (ctx.concrete) { // 점검 글: 마지막이 '~%예요/네요' 같은 사실 단정으로만 끝나면 폐기(느낌 어휘·물음이 있으면 통과)
+    const last = sentences[sentences.length - 1];
+    if (!/[?？]\s*$/.test(text) && !FEEL.test(last) && /\d+\s?%[^.]{0,10}(?:예요|이에요|네요|이네요|입니다)$/.test(last)) return { ok: false, code: "nofeel", hit: last.slice(-14) };
+  }
+  if (/(?:어떤|무슨|뭘|무엇을)\s?항목|항목[을를으로]*\s?(?:먼저|다시|살필|볼지)|항목부터|항목\s?위주/.test(text + " " + question)) return { ok: false, code: "vague", hit: "항목" }; // 막연한 '항목' 표현 — 구체 대상(국내 비중·한 종목 비중·ETF 비율)을 말해야 한다
   if (ctx.concrete && !ctx.concrete.some((k) => text.includes(k))) return { ok: false, code: "vague", hit: sentences[0].slice(0, 20) };
   if (/\d/.test(mt) || /\d/.test(mq)) return { ok: false, code: "num" };
   if (ctx.recent && ctx.recent.length) { // 다양성 — 최근 글과 첫 어절이 같거나 마지막 어미가 둘 이상 같으면 다시
