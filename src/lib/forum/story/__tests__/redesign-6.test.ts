@@ -108,7 +108,7 @@ describe("요청 본문 — qb 서명·왕복, OFF는 기존과 동일", () => {
   });
   it("OFF 본문은 qb 키가 없는 기존 형태 그대로", async () => {
     const b = await buildPost(seedOf(2), { topic: "sector", body: "구성이 궁금해요", attach: attach() }, Date.now(), tid(2));
-    expect(JSON.stringify(b)).not.toContain("qb");
+    expect(JSON.stringify(b)).not.toContain(`"qb":`); // 키 존재만 검사(서명·해시 문자열에 qb가 우연히 포함될 수 있음)
     expect(await verifyBody(b)).toBe(true);
   });
   it("서명 뒤 qb를 바꾸면 검증 실패(위조 불가)", async () => {
