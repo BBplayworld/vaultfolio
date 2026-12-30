@@ -225,9 +225,9 @@ describe("블랙리스트(문어체·번역체) 폐기", () => {
 describe("다양성(구절)·점검 글 마무리·쏠림 주제 지점", () => {
   const c = { ...ctx("haram"), names: ["삼성전자"], qKeys: ["분야", "구성", "처음"], ratio: [] as string[] };
   it("최근 글과 3어절 구절이 겹치면 same", () => {
-    const r = checkVoice({ text: "분야 구성을 보니 처음 산 가격이 계속 눈에 밟혀요." }, { ...c, recent: ["요즘은 처음 산 가격이 계속 눈에 밟혀요."] });
+    const r = checkVoice({ text: "분야 구성을 보니 처음 산 가격이 계속 머릿속에 남아요." }, { ...c, recent: ["요즘은 처음 산 가격이 계속 머릿속에 남아요."] });
     expect(r).toMatchObject({ ok: false, code: "same" });
-    expect(checkVoice({ text: "분야 구성을 보니 처음 이유가 자꾸 떠올라요." }, { ...c, recent: ["요즘은 처음 산 가격이 계속 눈에 밟혀요."] }).ok).toBe(true);
+    expect(checkVoice({ text: "분야 구성을 보니 처음 이유가 자꾸 떠올라요." }, { ...c, recent: ["요즘은 처음 산 가격이 계속 머릿속에 남아요."] }).ok).toBe(true);
   });
   it("점검 글(concrete)은 사실 나열로 끝나면 nofeel, 느낌·물음이면 통과", () => {
     const cc = { ...c, concrete: ["분야", "처음"], nums: ["40"] };
@@ -333,5 +333,17 @@ describe("지시어·반복·% 필수·표지 확장", () => {
     expect(checkVoice({ text: "분야 구성 올려 봐요. 알파벳이 30%예요." }, { ...c, purposeKind: "share" })).toMatchObject({ ok: true });
     expect(checkVoice({ text: "분야 비중을 정리해 봤어요. 알파벳이 30%예요." }, { ...c, purposeKind: "review" })).toMatchObject({ ok: true });
     expect(checkVoice({ text: "분야 비중 물어볼게요. 알파벳이 30%인데 한 종목은 어디까지 두세요?" }, { ...c, purposeKind: "ask" })).toMatchObject({ ok: true });
+  });
+});
+
+describe("같은 % 재언급·내용 없는 소감 종결·눈에 밟혀요", () => {
+  const c = { ...ctx("haram"), names: ["삼성전자"], nums: ["75", "20"], qKeys: ["분야", "국내", "비중"], ratio: [] as string[] };
+  it("같은 % 두 번은 dup", () => {
+    expect(checkVoice({ text: "국내 비중은 75%예요. 국내 쪽에 75%가 쏠려 있어요." }, c)).toMatchObject({ ok: false, code: "dup" });
+    expect(checkVoice({ text: "국내 비중은 75%예요. 해외는 20%예요." }, c)).toMatchObject({ ok: true });
+  });
+  it("'명확해졌어요'·'한눈에 들어와' 종결은 vague, '눈에 밟히'는 speech", () => {
+    expect(checkVoice({ text: "분야 비중을 점검해 봤어요. 개별 회사와 지수 상품의 비중이 한눈에 들어와서 명확해졌어요." }, c)).toMatchObject({ ok: false, code: "vague" });
+    expect(checkVoice({ text: "국내 비중이 75%라 눈에 밟히네요." }, c)).toMatchObject({ ok: false, code: "speech" });
   });
 });
