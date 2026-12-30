@@ -24,7 +24,7 @@ export interface NsLimits { dayPost: number; hourPost: number; dayComment: numbe
 const DAY = 86_400;
 export const NS_LIMITS: Record<Ns, NsLimits> = {
   u: { dayPost: 50, hourPost: 10, dayComment: 150, dayReport: 200, keyReportPerDay: 10, gemini: 300, ttlSec: 90 * DAY },
-  pv: { dayPost: 5, hourPost: 1, dayComment: 15, dayReport: 20, keyReportPerDay: 10, gemini: 200, ttlSec: DAY }, // 공개 한도의 1/10(Gemini는 preview 실측·대표 확인용 regen 반복 때문에 200)
+  pv: { dayPost: 5, hourPost: 1, dayComment: 15, dayReport: 20, keyReportPerDay: 10, gemini: 1000, ttlSec: DAY }, // 공개 한도의 1/10(Gemini는 이야기 완성 전까지 preview regen 반복용 1000)
   audit: { dayPost: 10, hourPost: 10, dayComment: 30, dayReport: 30, keyReportPerDay: 10, gemini: 40, ttlSec: 72 * 3600 },
 };
 export const kFeed = (ns: Ns) => `forum:${ns}:feed`;

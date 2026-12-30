@@ -40,7 +40,7 @@ import { StoryError } from "./errors";
 import { NS_LIMITS } from "./constants";
 import { mutateSnapshot } from "./store";
 
-export const MANUAL_LIMITS = { hour: 6, day: 10, regenDay: 30, resetDay: 10 } as const;
+export const MANUAL_LIMITS = { hour: 30, day: 100, regenDay: 100, resetDay: 100 } as const; // 대표 지시: 이야기 완성 전까지 preview 수동 실행 여유 한도(운영 영향 0)
 export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number; trend: TrendStats; discards: Record<string, number>; discardDetail: Record<string, number> }
 
 export async function runStoryManualPreview(req: Request, now = Date.now()): Promise<ManualResult> {
