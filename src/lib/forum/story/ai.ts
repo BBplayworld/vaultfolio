@@ -339,9 +339,11 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
 /** 계좌 이야기를 하는 글인지(이유 문장 등) */
 const ACCT_RELATED = /계좌|ISA|IRP|연금|직투|해외\s?주식|세금|노후|환전/;
 /** 자리표시({사실1}·{사실2}·{계좌}) 치환 — 입력의 자리표시를 모두 정확히 한 번씩, 한 문장으로만 쓰고 숫자는 쓰지 않아야 한다(어기면 하드 폐기: num·slot). 치환 결과는 일반 검사(checkVoice)를 다시 거친다 */
-export function fillSlots(cand: unknown, slots: { tag: string; sentence: string }[], names: string[]): { ok: true; cand: unknown; noAcct?: boolean } | { ok: false; code: string; hit?: string } {
-  const t = (cand as { text?: unknown } | null)?.text;
-  if (typeof t !== "string") return { ok: true, cand }; // 형식 오류는 checkVoice가 schema로 센다
+export function fillSlots(cand: unknown, slots: { tag: string; sentence: string; desc?: string }[], names: string[]): { ok: true; cand: unknown; noAcct?: boolean } | { ok: false; code: string; hit?: string } {
+  const t0 = (cand as { text?: unknown } | null)?.text;
+  if (typeof t0 !== "string") return { ok: true, cand }; // 형식 오류는 checkVoice가 schema로 센다
+  // 자리표시 대신 설명 문구를 그대로 쓰면 그 자리표시로 되돌린다(문장은 어차피 코드가 만든다)
+  const t = slots.reduce((acc, x) => (x.desc && !acc.includes(x.tag) ? acc.split(`{${x.desc}}`).join(x.tag).split(x.desc).join(x.tag) : acc), t0);
   const noTags = t.replace(/\{(?:사실[12]|계좌)\}/g, "");
   const noNames = [...names].sort((a, b) => b.length - a.length).reduce((acc, nm) => (nm ? acc.split(nm).join("") : acc), noTags).replace(/(?:S&P|나스닥|코스피)\s?\d{2,3}/g, "");
   if (/[0-9]/.test(noNames) || /[{}]/.test(noNames)) return { ok: false, code: "num", hit: `slot${noNames.match(/\d+\s?[%년개월주배]?/)?.[0] ?? "{}"}` }; // 모델은 숫자·%를 쓰지 않는다

@@ -81,3 +81,10 @@ describe("사실 대상은 주제에 맞춘다", () => {
     expect(leadFact(comp("why"), facts, [])).toBeUndefined();
   });
 });
+
+describe("설명 문구를 베끼면 자리표시로 되돌린다", () => {
+  const slots = [{ tag: "{사실1}", sentence: "A는 35%예요", desc: "A 비중을 말하는 한 문장" }];
+  it("설명 문구 → 코드 문장", () => {
+    expect((fillSlots({ text: "고민이에요. A 비중을 말하는 한 문장. 다들 어때요?" }, slots, []) as { cand: { text: string } }).cand.text).toBe("고민이에요. A는 35%예요. 다들 어때요?");
+  });
+});
