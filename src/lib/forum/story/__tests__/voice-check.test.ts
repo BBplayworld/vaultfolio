@@ -1,7 +1,7 @@
 // 5.280 재설계 — 1인칭 정기 글 검증기(E1~E3·E5) + 구성 뽑기(E4·E6) 회귀
 import { describe, expect, it } from "vitest";
 import { checkVoice, type VoiceCtx } from "../voice-check";
-import { pointsOf, qualOf, drawComposition, drawWeights, historyOf, monthsLabel, sigOf, STOCK_META, DOAM_SECTORS } from "../compose-ai";
+import { pointsOf, drawComposition, drawWeights, historyOf, monthsLabel, sigOf, STOCK_META, DOAM_SECTORS } from "../compose-ai";
 import type { SPost } from "../types";
 
 const ctx = (p: VoiceCtx["persona"] = "haram"): VoiceCtx => ({ persona: p, names: ["SK하이닉스", "삼성전자", "엔비디아"], nums: [], periods: [] });
@@ -89,31 +89,36 @@ describe("구성 뽑기", () => {
 
 describe("사실 지점(코드 계산)·비율어·1위 검사", () => {
   const comp = (persona: "haram" | "doam", w: [string, number][]) => ({ persona, weights: w.map(([key, pct5]) => ({ key, pct5 })), months: 12, topic: "concentration", top: w[0][0] });
-  it("qualOf 구간표", () => {
-    expect(qualOf(30).say).toBe("셋 중 하나쯤"); expect(qualOf(40).say).toBe("절반 가까이"); expect(qualOf(10).say).toBe("작은 편"); expect(qualOf(70).say).toBe("대부분");
+  it("비율 표현어는 폐기, 카드 %만 허용(5.280 대표 지시)", () => {
+    const c = { ...ctx(), names: ["애플"], nums: ["30", "55"], ratio: [] as string[], qKeys: ["애플", "분야"] };
+    expect(checkVoice({ text: "애플이 30%인데요. 분야가 한쪽으로 모인 건 아닌지 궁금하네요.", question: "애플은 분야로 보세요?" }, c)).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "애플이 셋 중 하나쯤인데요. 분야가 한쪽으로 모인 건 아닌지 궁금하네요.", question: "애플은 분야로 보세요?" }, c)).toMatchObject({ ok: false, code: "ratio" });
+    expect(checkVoice({ text: "애플이 40%인데요. 분야가 한쪽으로 모인 건 아닌지 궁금하네요.", question: "애플은 분야로 보세요?" }, c)).toMatchObject({ ok: false, code: "num" }); // 카드에 없는 %
+    expect(checkVoice({ text: "애플이 절반쯤인데요. 분야가 한쪽으로 모인 건 아닌지 궁금하네요.", question: "애플은 분야로 보세요?" }, c)).toMatchObject({ ok: false, code: "ratio" });
   });
-  it("하람: 1위·분야 합계 문장과 허용 토큰, 숫자 0", () => {
+  it("하람: 1위·분야 합계 문장은 정확한 %, 허용 숫자 = 카드 값·합계", () => {
     const p = pointsOf(comp("haram", [["AAPL", 30], ["GOOGL", 20], ["NVDA", 25], ["000660", 25]]));
-    expect(p.points[0]).toBe("가장 큰 비중: 애플 — 표현: 셋 중 하나쯤");
+    expect(p.points[0]).toBe("가장 큰 비중: 애플 — 30%");
     expect(p.points.join("")).not.toMatch(/몫/);
-    expect(p.points.some((x) => x.includes("AI 및 소프트웨어 분야") && x.includes("표현: 절반"))).toBe(true);
-    expect(p.tokens).toContain("셋 중 하나쯤");
-    expect(p.points.join("").match(/\d/)).toBeNull();
+    expect(p.points.some((x) => x.includes("AI 및 소프트웨어 분야") && x.includes("— 50%"))).toBe(true);
+    expect(p.nums).toEqual(expect.arrayContaining(["30", "20", "25", "50"]));
+    expect(p.points.join("")).not.toMatch(/표현|셋 중|절반/);
   });
   it("도담: 1위 분야만 topOk", () => {
     const p = pointsOf(comp("doam", [["ETF/펀드", 35], ["AI 및 반도체", 25], ["금융", 20], ["에너지", 20]]));
     expect(p.topOk).toEqual(["ETF/펀드"]);
   });
-  const cx = { ...ctx(), names: ["애플", "알파벳", "엔비디아"], ratio: ["셋 중 하나쯤"], topOk: ["애플", "AI 및 소프트웨어", "소프트웨어"], entities: ["애플", "알파벳", "엔비디아", "AI 및 소프트웨어", "소프트웨어"], qKeys: ["애플", "분야", "업종", "구성"] };
+  const cx = { ...ctx(), names: ["애플", "알파벳", "엔비디아"], ratio: [] as string[], nums: ["30"], topOk: ["애플", "AI 및 소프트웨어", "소프트웨어"], entities: ["애플", "알파벳", "엔비디아", "AI 및 소프트웨어", "소프트웨어"], qKeys: ["애플", "분야", "업종", "구성"] };
   const o2 = (t: string, q = Q) => checkVoice({ text: t, question: q }, cx);
   it("1위가 아닌 대상에 '가장 큰'을 쓰면 폐기, 1위는 통과", () => {
     expect(o2("제 가상 구성에서 알파벳이 가장 큰 비중이라 신경 쓰여요. 같은 분야가 모여 있어서요.").ok).toBe(false);
     expect(o2("제 가상 구성에서 애플이 가장 큰 비중이라 신경 쓰여요. 같은 분야가 모여 있어서요.")).toMatchObject({ ok: true });
   });
-  it("넘기지 않은 비율어 폐기, 넘긴 표현은 통과", () => {
+  it("비율 표현어는 모두 폐기, 카드 %는 통과", () => {
     expect(o2("제 가상 구성에서 애플이 절반 가까이예요. 신경 쓰여요.").ok).toBe(false);
     expect(o2("제 가상 구성에서 애플이 제 몫에 가까운 비중이에요. 신경 쓰여요.").ok).toBe(false);
-    expect(o2("제 가상 구성에서 애플이 셋 중 하나쯤이에요. 신경 쓰여요.")).toMatchObject({ ok: true });
+    expect(o2("제 가상 구성에서 애플이 셋 중 하나쯤이에요. 신경 쓰여요.").ok).toBe(false);
+    expect(o2("제 가상 구성에서 애플이 30%예요. 신경 쓰여요.")).toMatchObject({ ok: true });
   });
   it("회사 상태·실적 서술, '~라는 쪽에서는', 막연한 질문 폐기", () => {
     expect(o2("삼성전자라는 쪽에서는 실적이 꾸준히 나오는 편이라 신경 쓰여요. 같은 분야가 모여 있어요.").ok).toBe(false);
@@ -169,7 +174,7 @@ describe("few-shot 예시는 검증기를 통과한다(말투 기준 고정)", (
     expect(VOICE_FEWSHOT.length).toBeGreaterThanOrEqual(8);
     for (const f of VOICE_FEWSHOT) {
       const persona = f.label.startsWith("다온") ? "daon" : f.label.startsWith("하람") ? "haram" : f.label.startsWith("가온") ? "gaon" : "doam";
-      const c = { ...ctx(persona as never), names: ["삼성전자"], ratio: ["셋 중 하나쯤", "넷 중 하나쯤", "절반이 넘게"], qKeys: ["지수", "분야", "환율", "처음", "오래", "구성", "업황", "해외", "개별", "항목"], topOk: ["ETF/펀드", "삼성전자"], entities: ["ETF/펀드"] };
+      const c = { ...ctx(persona as never), names: ["삼성전자", "코스피200 추종 ETF"], ratio: [] as string[], nums: ["35", "70", "30", "60", "25", "20"], periods: ["4년"], qKeys: ["지수", "분야", "환율", "처음", "오래", "구성", "업황", "해외", "개별", "항목", "비중", "ETF", "종목", "국내", "점검", "손실", "앱", "기준", "배당", "ETF"], topOk: ["ETF/펀드", "삼성전자"], entities: ["ETF/펀드"] };
       expect(checkVoice({ text: f.text }, c), f.label).toMatchObject({ ok: true });
     }
   });
@@ -207,5 +212,12 @@ describe("문법: '다들은' 비문", () => {
     expect(checkVoice({ text: "분야 구성이 궁금한데요. 다들은 어떻게 보세요?" }, c)).toMatchObject({ ok: false, code: "gram" });
     expect(checkVoice({ text: "분야 구성이 궁금하네요. 다른 분들은 분야를 어떻게 보세요?" }, c)).toMatchObject({ ok: true });
     expect(checkVoice({ text: "분야 구성이 궁금하네요. 다들 분야는 어떻게 나누세요?" }, c)).toMatchObject({ ok: true });
+  });
+});
+
+describe("블랙리스트(문어체·번역체) 폐기", () => {
+  const c = { ...ctx("haram"), names: ["삼성전자"], qKeys: ["분야", "구성"], ratio: [] as string[] };
+  it.each(["처음 산 가격에 마음이 묶이더라고요", "다시 한번 되짚어 봤어요", "분야 구성을 통해 알게 됐어요", "이 구성의 쟁점이에요", "여정이 길었어요"])("%s", (x) => {
+    expect(checkVoice({ text: `분야 구성이 궁금한데요. ${x}.` }, c).ok).toBe(false);
   });
 });

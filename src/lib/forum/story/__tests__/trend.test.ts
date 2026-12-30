@@ -103,12 +103,14 @@ describe("가상 투자자 글: 글마다 새 구성 attach + 동향 줄", () =>
         expect(w.every((x) => x % 5 === 0 && x >= 10 && x <= 40)).toBe(true);
         expect(w.reduce((a, b) => a + b, 0)).toBe(100);
       }
-      expect(p.ai?.trend?.src).toBe("미국 연준");
+      // 동향 줄은 news 유형이고 본문이 그 소식을 말할 때만 저장된다(5.280 대표 지적). 그 외 글은 trend 없음
+      if (p.ai?.trend) { expect(p.ai.voice?.t).toBe("news"); expect(p.ai.trend.src).toBe("미국 연준"); } else expect(p.ai?.voice?.t).not.toBe(undefined);
       expect(p.ai?.voice?.text.length).toBeGreaterThan(10);
       expect(p.ai?.voice?.mo).toBeGreaterThanOrEqual(3);
       expect(p.ai?.pros).toEqual([]);
     }
-    expect(new Set(snap.posts.map((p) => p.ai?.trend?.date)).size).toBe(3); // 같은 날 동향 중복 0
+    const dates = snap.posts.map((p) => p.ai?.trend?.date).filter(Boolean);
+    expect(new Set(dates).size).toBe(dates.length); // 같은 날 동향 중복 0
     const feed = projectFeed(snap, { now: T0 + 70_000, ops, switchOn: true, paused: null, resumeAfter: null });
     for (const p of feed.posts as FeedPost[]) {
       if (p.attach?.kind !== "holdings") throw new Error("attach");

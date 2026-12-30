@@ -127,7 +127,7 @@ export function TrendLine({ t }: { t: NonNullable<AiBody["trend"]> }) {
   const [, m, d] = t.date.split("-");
   return (
     <p data-testid="story-trend" className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-pretty break-keep [overflow-wrap:anywhere]">
-      <span className={`mr-1.5 text-xs font-bold ${GOLD_TEXT}`}>동향</span>{t.text} <span className="whitespace-nowrap text-xs text-muted-foreground">({t.src}, {Number(m)}/{Number(d)})</span>
+      <span className={`mr-1.5 text-xs font-bold ${GOLD_TEXT}`}>참고한 소식</span>{t.text} <span className="whitespace-nowrap text-xs text-muted-foreground">({t.src}, {Number(m)}/{Number(d)})</span>
     </p>
   );
 }
@@ -206,7 +206,7 @@ export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { po
         {!preview && <span className="text-xs text-muted-foreground">{timeText(post.at)}</span>}
         {mine && <span data-testid="story-mine-chip" className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-amber-500/50 ${GOLD_TEXT}`}>내 글</span>}
       </header>
-      {isAi && post.ai?.trend && <TrendLine t={post.ai.trend} />}
+      {isAi && post.ai?.trend && post.ai.voice?.t === "news" && <TrendLine t={post.ai.trend} />} {/* news 유형만 — 구 글의 본문 무관 동향은 숨김 */}
       {isAi && post.ai ? <AiBlock ai={post.ai} /> : <p className={`whitespace-pre-wrap break-keep [overflow-wrap:anywhere] text-base font-semibold leading-[1.55] text-pretty ${detail || preview ? "" : "line-clamp-3"}`}>{post.body}</p>}
       {post.attach && isAi && post.ai ? <VirtualHolding persona={post.ai.p} attach={post.attach} months={post.ai.voice?.mo} /> : (
         <>

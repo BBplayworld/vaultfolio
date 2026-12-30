@@ -14,6 +14,7 @@ import { SECTOR_KEYS } from "./attach";
 import { VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, pointsOf, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice } from "./voice-check";
 import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
+import { mentionsTrend } from "./compose-ai";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
 import type { Drafter } from "./llm";
 import { isHidden, type OpsSets } from "./moderation";
@@ -205,7 +206,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const pt = pointsOf(comp);
   const names = items.map((i) => i.name).sort((x, y) => x.localeCompare(y, "ko")); // 순서로 크기가 새지 않게 가나다순
   const input = buildVoiceInput(persona, VOICE_TYPE_RULE[type], TOPIC_HINT[comp.topic], names, pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined);
-  const ctx = { persona, names: items.map((i) => i.name), nums: [], periods: [], ratio: pt.tokens, qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
+  const ctx = { persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
   let hint: string | undefined;
   for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
     if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null;
@@ -262,8 +263,11 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     const recent = [...made.map((m) => m.ai?.voice?.text ?? "").reverse(), ...[...snap.posts].filter((p) => p.ai?.voice).sort((x, y) => y.at - x.at).map((p) => p.ai!.voice!.text)].filter(Boolean).slice(0, 5); // 최근 5글(오늘 쓴 것 먼저)
     const voice = await makeVoice(deps, comp, type, trend, budget, recent);
     if (!voice) continue;
-    const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: voice.question, ...(trend ? { trend } : {}), voice: { t: type, tp: comp.topic, mo: comp.months, text: voice.text } };
-    if (trend && pick) usedTrend.add(trendKey(pick.item));
+    // 동향 줄은 news 유형이고 본문이 그 소식을 실제로 말할 때만 저장한다(대표 지적: 본문과 무관한 동향 표시 금지). 제목은 원문 명사형
+    const noun = trend ? trendNoun(trend.text) : undefined;
+    const keepTrend = !!trend && type === "news" && !!noun && mentionsTrend(voice.text, noun);
+    const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: voice.question, ...(keepTrend && trend ? { trend: { ...trend, text: noun as string } } : {}), voice: { t: type, tp: comp.topic, mo: comp.months, text: voice.text } };
+    if (keepTrend && pick) usedTrend.add(trendKey(pick.item));
     tops.add(comp.top); topics.add(comp.topic);
     const id = (await sha256Hex(`ai-post|${today}|${persona}`)).slice(0, 32);
     const sector = persona === "doam" ? comp.top : STOCK_META[comp.top]?.sector;

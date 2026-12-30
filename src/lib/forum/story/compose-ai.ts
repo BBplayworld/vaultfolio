@@ -129,11 +129,6 @@ export function drawComposition(persona: PersonaId, hist: History[], todayTops: 
   return last as Composition; // 40번 안에 못 찾으면 마지막 뽑기(조건 완화)
 }
 
-/** 비중 구간 → 정성 표현(코드가 정한다 — 모델에는 비중 숫자를 주지 않는다). tok는 검증기가 허용하는 비율어(공백 제거) */
-export function qualOf(pct: number): { say: string; tok: string } {
-  const say = pct <= 15 ? "작은 편" : pct <= 20 ? "다섯 중 하나쯤" : pct <= 25 ? "넷 중 하나쯤" : pct <= 35 ? "셋 중 하나쯤" : pct <= 45 ? "절반 가까이" : pct <= 50 ? "절반" : pct <= 60 ? "절반이 넘게" : "대부분";
-  return { say, tok: say }; // 검증기는 이 문자열을 정확히 쓴 경우만 허용한다
-}
 const TOPIC_Q: Record<string, string[]> = {
   concentration: ["분야", "한쪽", "모여"], fx: ["환율", "해외"], index: ["지수", "개별"], single: ["개별", "회사"], aged: ["오래", "점검"],
   reason: ["이유", "처음"], spread: ["분야", "나뉘"], wait: ["기다", "기간", "비용"], anchor: ["처음"],
@@ -142,8 +137,8 @@ const secShort = (l: string): string => l.replace(/^AI 및 /, "");
 export interface Points {
   /** 모델에 넘기는 '짚을 지점'(사실 문장 + 괄호 안 정성 표현) */
   points: string[];
-  /** 본문에서 쓸 수 있는 비율어 토큰 */
-  tokens: string[];
+  /** 본문에서 `N%`로 쓸 수 있는 숫자(카드 비중 값·언급 대상 합) — 이 밖의 숫자·비율 표현어는 폐기 */
+  nums: string[];
   /** '가장 큰/많은'의 대상으로 허용되는 이름(실제 1위) */
   topOk: string[];
   /** 본문에서 '가장 큰/많은'과 같은 문장에 나오면 1위인지 검사할 이름·분야 */
@@ -157,8 +152,8 @@ export function pointsOf(c: Composition): Points {
   const w = c.weights;
   const max = Math.max(...w.map((x) => x.pct5));
   const tops = w.filter((x) => x.pct5 === max);
-  const points: string[] = [], tokens: string[] = [];
-  const add = (t: string, pct: number) => { const q = qualOf(pct); points.push(`${t} — 표현: ${q.say}`); tokens.push(q.tok); };
+  const points: string[] = [], nums = new Set<string>(w.map((x) => String(x.pct5)));
+  const add = (t: string, pct: number) => { points.push(`${t} — ${pct}%`); nums.add(String(pct)); };
   const entities = new Set<string>(w.map((x) => nm(x.key)));
   const topOk = new Set<string>(tops.map((x) => nm(x.key)));
   if (tops.length === 1) add(c.persona === "doam" ? `가장 큰 분야: ${nm(tops[0].key)}` : `가장 큰 비중: ${nm(tops[0].key)}`, max);
@@ -178,7 +173,7 @@ export function pointsOf(c: Composition): Points {
   }
   if (points.length === 0) points.push("여러 항목으로 나뉜 구성");
   const qKeys = [...entities, ...(TOPIC_Q[c.topic] ?? []), ...(c.persona === "doam" ? [] : ["해외", "국내", "지수", "개별"].filter((k) => points.some((p) => p.includes(k)) || (k === "지수" && w.some((x) => STOCK_META[x.key]?.index)) || (k === "개별" && w.some((x) => !STOCK_META[x.key]?.etf))))];
-  return { points: points.slice(0, 4), tokens: [...new Set(tokens)], topOk: [...topOk], entities: [...entities], qKeys: [...new Set(qKeys)] };
+  return { points: points.slice(0, 4), nums: [...nums], topOk: [...topOk], entities: [...entities], qKeys: [...new Set(qKeys)] };
 }
 /** 본문 허용 기간 표기 — `N개월`·`N년`·`N년 M개월` */
 export const allowedPeriods = (c: Composition): string[] => [monthsLabel(c.months), `${c.months}개월`];
@@ -219,4 +214,10 @@ export function trendNoun(text: string): string | undefined {
   if (!m) return undefined;
   const noun = `${m[1].trim()} ${m[2]}`.replace(/\s+/g, " ");
   return noun.length >= 4 && noun.length <= 60 ? noun : undefined;
+}
+
+/** 본문이 동향(명사형) 소식을 실제로 말했는지 — 소식 첫 낱말(기관·정책 이름)이 본문에 있어야 한다 */
+export function mentionsTrend(text: string, noun: string): boolean {
+  const first = noun.trim().split(/\s+/)[0] ?? "";
+  return first.length >= 2 && text.includes(first);
 }

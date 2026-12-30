@@ -3,7 +3,7 @@
 // 이야기 화면(5.280, ui v7) — 세로 스크롤 한 줄기: 목록 → 글 상세 → 쓰기 시트. 탭·필터·정렬·인기·반응 0, 모두 시간순.
 // 입구는 상세·주식 `이야기` 타일 1곳. 팀 모드(audience=team)에서는 실측 표식 없이 열면 DOM 0. 자산 데이터는 쓰기 시트의 구성 붙이기에서만 읽는다(이 파일은 읽지 않음).
 import { ArrowLeft, MoreHorizontal, PenLine } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -16,6 +16,7 @@ import { checkNick, NICK_LINE, NICK_MAX } from "@/lib/forum/story/nick";
 import { sanitizeNickname, useNickname } from "@/hooks/use-nickname";
 import { checkStoryText, normBody, reasonLine } from "@/lib/forum/story/text";
 import type { FeedPost, FeedStub } from "@/lib/forum/story/types";
+import { feedScrollTarget } from "./scroll-restore";
 import { markStoryVisited } from "./use-story-entry";
 import { useCappedText } from "./use-capped-text";
 import { CommentRow, PostCard, AiBlock, AiLabel, AI_NOTE } from "./story-card";
@@ -65,13 +66,22 @@ function StoryScreen() {
 
   // 글 상세 ↔ 목록: 상세를 열 때 같은 주소로 history 1칸을 쌓고, 브라우저 뒤로가기(popstate)는 목록으로만 돌린다(state 값은 쓰지 않는다)
   const pushed = useRef(false);
-  const openPost = (id: string) => { window.history.pushState(null, "", window.location.href); pushed.current = true; setOpenId(id); };
+  const lastOpen = useRef<{ id: string; y: number } | null>(null); // 열었던 글·열기 직전 스크롤 — 뒤로 가면 이 글 위치로 복원
+  const openPost = (id: string) => { lastOpen.current = { id, y: window.scrollY }; window.history.pushState(null, "", window.location.href); pushed.current = true; setOpenId(id); };
   const closePost = () => { if (pushed.current) { pushed.current = false; window.history.back(); } setOpenId(null); };
   useEffect(() => {
     const onPop = () => { if (pushed.current) { pushed.current = false; setOpenId(null); } };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
+  // 목록으로 돌아오면(상세가 닫히고 피드가 다시 그려진 뒤) 열었던 글로 스크롤 — 글이 아직 안 그려졌으면 다음 렌더에서 다시 시도
+  useLayoutEffect(() => {
+    const t = lastOpen.current;
+    if (openId || !t || state.status === "loading") return;
+    const el = document.querySelector(`[data-post-id="${CSS.escape(t.id)}"]`);
+    window.scrollTo({ top: feedScrollTarget(el ? el.getBoundingClientRect().top : null, window.scrollY, t.y), behavior: "auto" }); // 즉시 이동(reduced-motion 포함)
+    lastOpen.current = null;
+  });
   const open = openId ? posts.find((p) => p.id === openId) : undefined;
   if (openId && open && isPost(open)) {
     return <StoryDetail post={open} mine={mine} onBack={closePost} onChanged={reload} paused={paused} />;
@@ -131,7 +141,7 @@ function StoryScreen() {
         <section key={g.day} className="flex flex-col gap-5">
           <h2 data-testid="story-date-header" className="sticky top-[max(var(--trial-bar-h,0px),env(safe-area-inset-top,0px))] z-10 -mx-3 flex items-center gap-2 bg-background px-3 py-1 text-xs font-bold text-muted-foreground"><span>{g.day}</span><span aria-hidden className="h-px flex-1 bg-foreground/10" /></h2>
           {g.items.map((p, i) => isPost(p) ? (
-            <div key={p.id} className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300" style={{ animationDelay: `${Math.min(i, 3) * 40}ms`, animationFillMode: "backwards" }}>
+            <div key={p.id} data-post-id={p.id} className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300" style={{ animationDelay: `${Math.min(i, 3) * 40}ms`, animationFillMode: "backwards" }}>
               <PostCard post={p} mine={mine.has(p.h)} onOpen={() => openPost(p.id)} />
             </div>
           ) : (

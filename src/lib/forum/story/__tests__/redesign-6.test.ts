@@ -165,3 +165,11 @@ describe("동향 명사형 전달·종결형 이어붙임 폐기", () => {
     expect(checkVoice({ text: "금융통화위원회 의사록 공개 소식을 보며 지수 상품을 떠올렸어요. 개별 회사와 나눠 볼지 궁금해요.", question: Qx }, c)).toMatchObject({ ok: true });
   });
 });
+
+describe("동향 줄 저장 조건(5.280)", () => {
+  it("mentionsTrend: 소식 첫 낱말이 본문에 있어야 한다", async () => {
+    const { mentionsTrend } = await import("../compose-ai");
+    expect(mentionsTrend("금융통화위원회 의사록 공개 소식을 봤는데요.", "금융통화위원회 의사록 공개")).toBe(true);
+    expect(mentionsTrend("오래 둔 구성을 훑어봤어요.", "금융통화위원회 의사록 공개")).toBe(false);
+  });
+});

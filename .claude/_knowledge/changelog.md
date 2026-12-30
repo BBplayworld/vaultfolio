@@ -706,3 +706,9 @@
 - `PortfolioRingCard` 선택 prop `sideExtra`(기본 64)·`hideLabels` 추가(기본값이면 인증카드 diff 0). `SectorRing`: 폭 300 이상은 sideExtra 120, 미만은 라벨 숨김+범례 1열.
 - 쓰기 칩 ring 잘림(`p-0.5 -m-0.5`)·`종목 · 비중` nowrap·2단계 제목 초점, 홈 소개 줄 누름 면 48px, AI 본문 `break-keep`, 카드 하단 참고+`댓글 보기` 한 줄.
 - AI 글 검사: `leak`('결을' 유출)·`dangle`('~는데요.' 마무리)·`vague`(점검 글 구체 항목)·`gram`('다들은').
+
+## [5.280] 정확한 %·동향 조건·문형집·스크롤 복원 (12-30)
+- 비율 표현어 폐지: `pointsOf`가 `항목 — N%`를 주고(`Points.nums`), 검증은 카드 %·합계만 허용하며 표현어(절반·셋 중 하나·몫 등)·그 밖 숫자는 `ratio`/`num` 폐기. `qualOf` 삭제.
+- 동향 줄은 news 유형이고 본문이 소식 첫 낱말을 말할 때만 저장(`mentionsTrend`), 제목은 명사형, 표시 라벨 `참고한 소식`(news 유형만 표시).
+- VOICE_FEWSHOT 9개를 business-pm 문형집으로 교체, 블랙리스트(문어체·번역체) 검사 추가, Q_FORM 확장.
+- 쓰기 칩 목록 상하 여유 `py-2`, 피드 스크롤 복원(`scroll-restore.ts`, 글 id 기준).

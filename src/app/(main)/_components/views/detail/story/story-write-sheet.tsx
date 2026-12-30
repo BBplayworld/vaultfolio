@@ -171,7 +171,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 py-3 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150 md:px-6 [&>*]:min-w-0 [&>*]:shrink-0" key={step}>
           {step === 1 && (
             <>
-              <div role="group" aria-label="주제" className="-m-0.5 flex gap-2 overflow-x-auto p-0.5 md:flex-wrap md:overflow-visible">
+              <div role="group" aria-label="주제" className="-my-2 flex gap-2 overflow-x-auto px-0.5 py-2 md:flex-wrap md:overflow-visible">
                 {TOPICS.map((t, n) => {
                   const on = topic === t; const c = TOPIC_COLOR[t];
                   return (
@@ -203,7 +203,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
               </div>
               {mode === "holdings" && (
                 <div className="flex min-w-0 flex-col gap-2">
-                  <div className="-m-0.5 flex max-h-40 flex-wrap gap-2 overflow-y-auto p-0.5">
+                  <div className="-my-2 flex max-h-44 flex-wrap gap-2 overflow-y-auto px-0.5 py-2">
                     {holdings.map((h) => (
                       <button key={h.ticker} type="button" aria-pressed={picked.includes(h.ticker)} onClick={() => togglePick(h.ticker)} className={`tap min-h-10 max-w-full truncate rounded-full px-3 text-sm font-bold outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/40 ${picked.includes(h.ticker) ? ON : ""}`}>{h.name}</button>
                     ))}

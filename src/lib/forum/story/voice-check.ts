@@ -39,7 +39,7 @@ const BAD_PRICE_EMO = /(?:올라|오르|올랐|내려|내렸|떨어|빠져|빠�
 const BAD_HOLD_REASON = /(?:담았|갖고있|가지고있|보유(?:중|하)|들고있|샀)(?:으니|으니까|니까|어서|아서|기때문|길래)/;
 const BAD_MERIT = /성장성|우량|대표주|독보|핵심|강점|경쟁력|선도|수혜|저평가|고평가/;
 const BAD_Q_ACTION = /살까|팔까|담을까|더\s*담|사시겠|파시겠|들고\s*가시겠|지금\s*들어가|계속\s*(들고|가져|가)|정리하|갈아타|줄이|늘리|(?<!부)담(?!당|보|론|합|화)|덜어/;
-const Q_FORM = /기준|무엇|어떻게|어느|어떤|어디|먼저|우선|중요|같은|다르|묶|함께|보세요|보시나요|보시는지|생각|나눠|나뉘|보나요|볼까요/;
+const Q_FORM = /기준|무엇|어떻게|어느|어떤|어디|먼저|우선|중요|같은|다르|묶|함께|보세요|보시나요|보시는지|생각|나눠|나뉘|보나요|볼까요|몇|두세요|하세요|가져가세요/;
 // eslint-disable-next-line security/detect-non-literal-regexp -- 고정 상수 정규식의 소스 문자열 가공(사용자 입력 0)
 const TRADE_NO_WEIGHT = new RegExp(TRADE_VERBS.source.replace("|비중", ""));
 const RATIO_RE = /절반|과반|대부분|[셋넷다섯두]\s?중\s?하나|몫|거의\s?다|전부|소수|압도/g;
@@ -51,6 +51,8 @@ const PURPOSE_EXTRA = ["비중", "쏠", "몰려", "섞", "나눠", "나뉘", "�
 const SPEECH_BAN = /이걸\s?두고|나눠\s?보고\s?싶|쪽과[^.]{0,14}쪽\s?가운데|바라봐야|바라보아야|되새기|설정이에요|설정이라/;
 // 종목 이름 속 숫자를 한글로 풀어 쓴 것(코스피이백·이티에프 등) — 이름은 카드에 적힌 그대로 써야 한다
 const SPELLED = /이티에프|에스앤피|(?:코스피|나스닥|지수)\s?(?:일백|이백|오백|이십|오십|백)(?![가-힣]*[0-9])|(?:이십|이백|오백|일백)\s?(?:추종|이티|ETF)/;
+// 문어체·번역체 블랙리스트(business-pm 문형집 2절) — 사람이 안 쓰는 표현
+const BLACKLIST = /마음이\s?묶|되짚|결이\s?다|바라보|차분히\s?훑|맴돌|고찰|성찰|쟁점이에요|유효성|유효한지|여정|곱씹|직면|함에\s?있어|[를을]\s?통해|염두에\s?두|균형을\s?찾|조화|흐름을\s?읽|진정한|본질적|저해|기인|그\s?자체로|시각이\s?있어요|쪽이\s?있어요/;
 const FORMAL_END = /습니다|입니다|합니다/;
 const QUESTION_BAN = /바라|가운데|기준으로\s?볼지|쪽과/;
 const BAD_EVAL_Q = /좋다|좋은|좋아|좋을|좋겠|싸다|싼|저렴|기회|확실|확신|자신있|유망|훌륭|최고|탄탄/; // 질문에서는 '괜찮다고 보세요'(남에게 묻기)를 허용
@@ -109,6 +111,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (/결을|결이|결로|결은|결만|결과\s?참고/.test(text)) return { ok: false, code: "leak", hit: text.match(/결[을이로은만]/)?.[0] }; // 프롬프트 지시어('결')가 본문에 샌 것
   if (/(?:는|은|인|던)데요$/.test(sentences[sentences.length - 1]) && !/[?？]\s*$/.test(text)) return { ok: false, code: "dangle", hit: sentences[sentences.length - 1].slice(-14) }; // '~봤는데요.'로 끝나며 뒤에 내용이 없음
   if (/다들(?:은|이|을|의)(?![가-힣])|다들\s?분들/.test(text + " " + question)) return { ok: false, code: "gram", hit: (text + " " + question).match(/다들[은이을의]/)?.[0] ?? "다들" }; // '다들은' 같은 비문 — '다들'·'다른 분들은'
+  if (BLACKLIST.test(text) || BLACKLIST.test(question)) return { ok: false, code: "speech", hit: (text + " " + question).match(BLACKLIST)?.[0] };
   if (SPELLED.test(text) || SPELLED.test(question)) return { ok: false, code: "spell", hit: (text + question).match(SPELLED)?.[0] };
   if (FORMAL_END.test(text) || QUESTION_BAN.test(question)) return { ok: false, code: "speech", hit: "formal" };
   let qEff = question; let body = text; // 질문 문장(새 형식은 본문 마지막 문장) / 질문을 뺀 본문
