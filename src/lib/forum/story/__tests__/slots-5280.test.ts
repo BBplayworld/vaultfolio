@@ -54,6 +54,8 @@ describe("사실 문장은 코드가 만든다(자리표시)", () => {
     const input = buildVoiceInput("daon", "유형", "주제", ["삼성전자"], ["x"], "목적", undefined, undefined, { "{사실1}": "삼성전자 비중을 말하는 한 문장" });
     const p = buildVoicePrompt(input, () => 0.1);
     expect(p).toContain("자리표시");
+    expect(p).not.toContain("정확한 %로");
+    expect(p).not.toContain("그대로 쓰고");
     expect(p).toMatch(/\{사실1\}\./);
     expect(p).not.toMatch(/· \[[^\]]+\][^\n]*\d+%/);
   });

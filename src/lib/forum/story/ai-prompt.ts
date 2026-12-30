@@ -170,7 +170,11 @@ export function buildVoicePrompt(input: VoiceInput, rand: () => number = Math.ra
   const slotted = !!input.자리표시 && Object.keys(input.자리표시).length > 0;
   const shotText = (t: string): string => (slotted ? (t.match(/[^.?!]+[.?!]/g) ?? [t]).map((x) => (/\d+%/.test(x) ? "{사실1}." : x.trim())).filter((x, i, a) => x !== "{사실1}." || a.indexOf(x) === i).join(" ") : t); // 자리표시 입력이면 예시의 %문장을 {사실1}로 보인다
   const shots = pickFewshot(rand).map((f) => `  · [${f.label}] ${shotText(f.text)}`).join("\n");
-  return [...VOICE_RULES.map((r) => (r === "@@FEWSHOT@@" ? shots : r)), "", "입력:", JSON.stringify(input, null, 2)].join("\n");
+  const SLOT_RULE = "- 비중은 코드가 만든 자리표시 문장({사실1} 등)으로만 말하세요. 본문에 숫자·%를 직접 쓰지 말고, '절반·셋 중 하나·몫·대부분' 같은 비율 표현어와 `짚을지점`에 없는 크기 비교·'가장 큰/많은'도 쓰지 마세요. 종목 이름은 `구성`에 적힌 그대로만 쓰세요.";
+  const SLOT_BONE = "- 뼈대(권장): 목적 첫 문장 → {사실1} → 내 이유 한 문장 → 느낌이나 물음 한 문장. 끝맺음은 -네요 / -거든요 / -것 같아요 / -중이에요 / -싶어요를 번갈아 쓰세요.";
+  const SLOT_SHOT = "- 아래는 말투 예시 일부입니다. 예시의 종목은 이 글과 무관합니다. 예시를 베끼지 말고 말투만 참고하세요(문장 틀·단어를 그대로 쓰면 안 됩니다):";
+  const rules = VOICE_RULES.map((r) => (r === "@@FEWSHOT@@" ? shots : !slotted ? r : /정확한 %로/.test(r) ? SLOT_RULE : /숫자로\(카드/.test(r) ? SLOT_BONE : r.startsWith("- 아래는 말투 예시") ? SLOT_SHOT : r));
+  return [...rules, "", "입력:", JSON.stringify(input, null, 2)].join("\n");
 }
 export const VOICE_TYPE_RULE: Record<string, string> = {
   worry: "의견 구하기: 구성을 보다가 궁금한 점을 사람들에게 편하게 물어보는 글.",
