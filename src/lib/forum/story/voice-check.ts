@@ -47,6 +47,8 @@ const CLICHE = /고민(?:이|도)?\s?(?:돼|되|이에요|이야|이네)|생각�
 const PURPOSE_EXTRA = ["비중", "쏠", "몰려", "섞", "나눠", "나뉘", "묶", "한쪽", "모여", "지수", "개별", "해외", "국내", "환율"]; // 목적 말(첫 문장 판정을 넓힌다)
 // 대표 반려 문형(12-30) — 사람이 하지 않는 말투
 const SPEECH_BAN = /이걸\s?두고|나눠\s?보고\s?싶|쪽과[^.]{0,14}쪽\s?가운데|바라봐야|바라보아야|되새기|설정이에요|설정이라/;
+// 종목 이름 속 숫자를 한글로 풀어 쓴 것(코스피이백·이티에프 등) — 이름은 카드에 적힌 그대로 써야 한다
+const SPELLED = /이티에프|에스앤피|(?:코스피|나스닥|지수)\s?(?:일백|이백|오백|이십|오십|백)(?![가-힣]*[0-9])|(?:이십|이백|오백|일백)\s?(?:추종|이티|ETF)/;
 const FORMAL_END = /습니다|입니다|합니다/;
 const QUESTION_BAN = /바라|가운데|기준으로\s?볼지|쪽과/;
 const BAD_EVAL_Q = /좋다|좋은|좋아|좋을|좋겠|싸다|싼|저렴|기회|확실|확신|자신있|유망|훌륭|최고|탄탄/; // 질문에서는 '괜찮다고 보세요'(남에게 묻기)를 허용
@@ -102,6 +104,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (sentences.length < 1 || sentences.length > 4) return { ok: false, code: "schema", hit: "sentences" };
   if (sentences.some((x) => [...x].length > 60)) return { ok: false, code: "long", hit: sentences.find((x) => [...x].length > 60)?.slice(0, 30) }; // 한 문장 60자 이하(문어체 장문 폐기)
   if (SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
+  if (SPELLED.test(text) || SPELLED.test(question)) return { ok: false, code: "spell", hit: (text + question).match(SPELLED)?.[0] };
   if (FORMAL_END.test(text) || QUESTION_BAN.test(question)) return { ok: false, code: "speech", hit: "formal" };
   let qEff = question; let body = text; // 질문 문장(새 형식은 본문 마지막 문장) / 질문을 뺀 본문
   if (legacy) {

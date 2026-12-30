@@ -174,3 +174,13 @@ describe("few-shot 예시는 검증기를 통과한다(말투 기준 고정)", (
     }
   });
 });
+
+describe("종목 이름 한글 풀어쓰기 폐기·이름 속 숫자 허용", () => {
+  const c = { ...ctx("daon"), names: ["코스피200 추종 ETF"], qKeys: ["지수", "분야", "구성"], ratio: ["셋 중 하나쯤"] };
+  it("코스피이십백 추종 이티에프 → spell 폐기", () => {
+    expect(checkVoice({ text: "코스피이십백 추종 이티에프가 셋 중 하나쯤인데요. 지수 구성이 궁금하네요." }, c)).toMatchObject({ ok: false, code: "spell" });
+  });
+  it("이름 그대로(코스피200 추종 ETF)는 통과", () => {
+    expect(checkVoice({ text: "코스피200 추종 ETF가 셋 중 하나쯤인데요. 지수 구성이 궁금하네요." }, c)).toMatchObject({ ok: true });
+  });
+});
