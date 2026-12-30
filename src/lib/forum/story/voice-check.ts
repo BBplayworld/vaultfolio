@@ -1,0 +1,89 @@
+// 새 정기 글(1인칭 본문 + 기준 질문 1개) 검증기(5.280 재설계, CEO 조건 E1~E3·E5) — 자기 가상 구성 말하기와 고민·느낌은 허용하고
+// 앞으로의 행동 의도·남에게 권하기·예측·평가 단정·가격 변동 감정·보유 근거 판단·시스템이 넘기지 않은 숫자는 폐기한다.
+// 재검 4~6에서 폐기된 문장은 전부 이 검증기에서도 폐기되어야 한다(voice-check.test.ts 회귀).
+import { stripText } from "../text-guard";
+import {
+  ACTION_INTENT, ACT_SENTENCE, DAON_TIME, DOAM_BAN, EVENT_TIME, GAON_BAN, HARAM_BAN, TIME_WORDS, TRADE_VERBS,
+  commonChecks, normalizeText, otherNameHit,
+} from "../validate";
+import type { PersonaId } from "../types";
+import { predictMatch } from "./predict-rules";
+
+export interface VoiceCtx {
+  persona: PersonaId;
+  /** 카드에 보이는 자기 구성 이름(본문에서 이 이름은 허용) */
+  names: string[];
+  /** 시스템이 넘긴 숫자(비중·분야·지역·ETF 합계) — `%`·`퍼센트`가 붙은 이 값만 허용 */
+  nums: string[];
+  /** 시스템이 넘긴 보유 기간 표기 */
+  periods: string[];
+}
+export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
+
+const BAD_FIRST_ACT = /(?:살|사|팔|담|늘리|늘릴|줄이|줄일|바꾸|바꿀|옮기|옮길|정리|처분)(?:려고|려구|고싶|볼까|을까|ㄹ까|까해|까싶|겠|ㄹ게|을게|을생각|을계획|ㄹ생각|ㄹ계획|생각이|계획이|예정)|더(?:살|사|담|늘|줄)|비중을(?:늘|줄|키|낮|높|조절)|(?:정리|처분|교체|조정)(?:해볼까|할까|하려|할생각|할계획)/;
+const BAD_SECOND = /세요|여러분|권해|추천|드립니다|하시길|해보시|보시길|하셔야|하시면/;
+const BAD_EVAL = /좋다|좋은|좋아|좋을|좋겠|싸다|싼|저렴|기회|확실|확신|자신있|유망|괜찮|훌륭|최고|탄탄/;
+const BAD_PRICE_EMO = /(?:올라|오르|올랐|내려|내렸|떨어|빠져|빠졌|하락|상승|급등|급락)[^.!?]{0,14}(?:기쁘|기뻐|불안|무섭|무서|속상|두렵|설레|안심|아쉽|떨리|조마)|(?:기쁘|기뻐|불안|무섭|무서|속상|두렵|설레|조마)[^.!?]{0,14}(?:올라|올랐|내려|내렸|떨어|빠져|하락|상승)/;
+const BAD_HOLD_REASON = /(?:담았|갖고있|가지고있|보유(?:중|하)|들고있|샀)(?:으니|으니까|니까|어서|아서|기때문|길래)/;
+const BAD_MERIT = /성장성|우량|대표주|독보|핵심|강점|경쟁력|선도|수혜|저평가|고평가/;
+const BAD_Q_ACTION = /살까|팔까|담을까|더\s*담|사시겠|파시겠|들고\s*가시겠|지금\s*들어가|계속\s*(들고|가져|가)|정리하|갈아타|줄이|늘리|(?<!부)담(?!당|보|론|합|화)|덜어/;
+const Q_FORM = /기준|무엇|어떻게|어느|보세요|보시나요|보시는지|생각|나눠|나뉘|보나요|볼까요/;
+// eslint-disable-next-line security/detect-non-literal-regexp -- 고정 상수 정규식의 소스 문자열 가공(사용자 입력 0)
+const TRADE_NO_WEIGHT = new RegExp(TRADE_VERBS.source.replace("|비중", ""));
+const PERSONA_NAMES = ["다온", "하람", "가온", "도담"];
+
+function maskNumbers(t: string, ctx: VoiceCtx): string {
+  const okNum = new Set(ctx.nums);
+  let s = t;
+  for (const p of [...ctx.periods].sort((a, b) => b.length - a.length)) s = s.split(p).join("○기간");
+  s = s.replace(/(\d{1,3})\s*(?:%|퍼센트)/g, (m, d: string) => (okNum.has(d) ? "○수치" : m));
+  return s;
+}
+function maskNames(t: string, ctx: VoiceCtx): string {
+  let s = t;
+  const extra = ["S&P500", "S&P 500", "나스닥100", "나스닥 100", "코스피200", "코스피 200"];
+  for (const n of [...ctx.names, ...extra].sort((a, b) => b.length - a.length)) s = s.split(n).join("○");
+  return s;
+}
+
+export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
+  if (!draft || typeof draft !== "object" || Array.isArray(draft)) return { ok: false, code: "schema" };
+  const d = draft as Record<string, unknown>;
+  if (Object.keys(d).sort().join(",") !== "question,text") return { ok: false, code: "schema", hit: Object.keys(d).sort().join(",") };
+  if (typeof d.text !== "string" || typeof d.question !== "string") return { ok: false, code: "schema" };
+  const text = d.text.normalize("NFC").trim(), question = d.question.normalize("NFC").trim();
+  if (!text || [...text].length > 320) return { ok: false, code: "schema", hit: "text" };
+  const sentences = text.split(/[.!?]+\s*/).map((x) => x.trim()).filter(Boolean);
+  if (sentences.length < 2 || sentences.length > 4) return { ok: false, code: "schema", hit: "sentences" };
+  if (!question || [...question].length > 80 || !question.endsWith("?") || (question.match(/\?/g) ?? []).length !== 1) return { ok: false, code: "schema", hit: "question" };
+  if (!Q_FORM.test(question)) return { ok: false, code: "qform" };
+
+  const mt = maskNumbers(maskNames(text, ctx), ctx), mq = maskNumbers(maskNames(question, ctx), ctx);
+  const c = commonChecks([mt, mq]);
+  if (c && !c.ok) return { ok: false, code: c.code, hit: c.hit };
+
+  for (const [src, isQ] of [[mt, false], [mq, true]] as const) {
+    const norm = normalizeText(src), stripped = stripText(src);
+    const pm = predictMatch(src);
+    if (pm) return { ok: false, code: "predict", hit: pm.name, word: pm.word };
+    if (EVENT_TIME.test(stripped)) return { ok: false, code: "event" };
+    if (TIME_WORDS.test(stripped) && TRADE_NO_WEIGHT.test(stripped)) return { ok: false, code: "timetrade" };
+    if (BAD_FIRST_ACT.test(stripped)) return { ok: false, code: "act" };
+    if (!isQ && BAD_SECOND.test(stripped)) return { ok: false, code: "second" };
+    if (BAD_EVAL.test(stripped)) return { ok: false, code: "eval" };
+    if (BAD_PRICE_EMO.test(norm)) return { ok: false, code: "price-emotion" };
+    if (BAD_HOLD_REASON.test(stripped)) return { ok: false, code: "hold-reason" };
+    if (BAD_MERIT.test(stripped)) return { ok: false, code: "merit" };
+    if (ACT_SENTENCE.test(stripped)) return { ok: false, code: "act" };
+    if (isQ && (ACTION_INTENT.test(stripped) || BAD_Q_ACTION.test(src))) return { ok: false, code: "q-action" };
+    const nm = otherNameHit(stripped, "");
+    if (nm) return { ok: false, code: "name", hit: nm };
+    for (const n of PERSONA_NAMES) if (stripped.includes(n)) return { ok: false, code: "persona-name" };
+    if (ctx.persona === "doam" && (DOAM_BAN.test(norm) || DOAM_BAN.test(stripped))) return { ok: false, code: "doam" };
+    if (ctx.persona === "daon" && DAON_TIME.test(stripped)) return { ok: false, code: "daon" };
+    if (ctx.persona === "haram" && HARAM_BAN.test(stripped)) return { ok: false, code: "persona" };
+    if (ctx.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
+  }
+  if (/\d/.test(mt) || /\d/.test(mq)) return { ok: false, code: "num" };
+  return { ok: true, text, question };
+}

@@ -40,7 +40,7 @@ import { StoryError } from "./errors";
 import { NS_LIMITS } from "./constants";
 import { mutateSnapshot } from "./store";
 
-export const MANUAL_LIMITS = { hour: 3, day: 5, regenDay: 3 } as const;
+export const MANUAL_LIMITS = { hour: 3, day: 5, regenDay: 10 } as const;
 export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number; trend: TrendStats; discards: Record<string, number>; discardDetail: Record<string, number> }
 
 export async function runStoryManualPreview(req: Request, now = Date.now()): Promise<ManualResult> {

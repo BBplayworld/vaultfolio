@@ -2,21 +2,22 @@
 import { BODY_MAX, COMMENT_MAX, REPORT_REASONS, TOPICS, type ReportReason, type Topic } from "./constants";
 import { StoryError } from "./errors";
 import { parseAttach } from "./attach";
+import { checkNick } from "./nick";
 import { normBody } from "./text";
 import type { Attach } from "./types";
 
 export type WriteAction = "post" | "comment" | "report" | "delete";
 interface Base { v: 1; action: WriteAction; threadId: string; pub: string; sig: string; ts: number }
-export interface PostBody extends Base { action: "post"; topic: Topic; body: string; attach?: Attach }
-export interface CommentBody extends Base { action: "comment"; body: string }
+export interface PostBody extends Base { action: "post"; topic: Topic; body: string; attach?: Attach; nick?: string }
+export interface CommentBody extends Base { action: "comment"; body: string; nick?: string }
 export interface ReportBody extends Base { action: "report"; targetId: string; reason: ReportReason }
 export interface DeleteBody extends Base { action: "delete"; targetId: string }
 export type WriteBody = PostBody | CommentBody | ReportBody | DeleteBody;
 
 const COMMON = ["v", "action", "threadId", "pub", "sig", "ts"];
 const KEYS: Record<WriteAction, string[]> = {
-  post: [...COMMON, "topic", "body", "attach"],
-  comment: [...COMMON, "body"],
+  post: [...COMMON, "topic", "body", "attach", "nick"],
+  comment: [...COMMON, "body", "nick"],
   report: [...COMMON, "targetId", "reason"],
   delete: [...COMMON, "targetId"],
 };
@@ -28,6 +29,12 @@ const B64_SIG = /^[A-Za-z0-9+/]{86}==$/;
 export const THREAD_RE = /^[0-9a-f]{32}$/;
 export const TARGET_RE = /^(?:[0-9a-f]{32}|c-[0-9a-f]{12})$/;
 const bad = (): never => { throw new StoryError("schema", 400); };
+function nickOf(v: unknown): string | undefined {
+  if (v === undefined) return undefined;
+  const r = checkNick(v);
+  if (!r.ok) throw new StoryError("nick", 400);
+  return r.nick;
+}
 
 function bodyOf(v: unknown, max: number): string {
   if (typeof v !== "string") return bad();
@@ -54,9 +61,10 @@ export function parseWriteBody(raw: unknown): WriteBody {
     const body = bodyOf(o.body, BODY_MAX);
     let attach: Attach | undefined;
     if (o.attach !== undefined) { try { attach = parseAttach(o.attach); } catch { return bad(); } }
-    return { ...base, action, topic: o.topic as Topic, body, ...(attach ? { attach } : {}) };
+    const nick = nickOf(o.nick);
+    return { ...base, action, topic: o.topic as Topic, body, ...(attach ? { attach } : {}), ...(nick ? { nick } : {}) };
   }
-  if (action === "comment") return { ...base, action, body: bodyOf(o.body, COMMENT_MAX) };
+  if (action === "comment") { const nick = nickOf(o.nick); return { ...base, action, body: bodyOf(o.body, COMMENT_MAX), ...(nick ? { nick } : {}) }; }
   if (typeof o.targetId !== "string" || !TARGET_RE.test(o.targetId)) return bad();
   if (action === "report") {
     if (typeof o.reason !== "string" || !(REPORT_REASONS as readonly string[]).includes(o.reason)) return bad();

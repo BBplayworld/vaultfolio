@@ -29,3 +29,10 @@ export const report = async (n: number, ts: number, threadId: string, targetId: 
   parseWriteBody(await buildReport(seedOf(n), { threadId, targetId, reason: "advice" }, ts));
 export const del = async (n: number, ts: number, threadId: string, targetId: string): Promise<WriteBody> =>
   parseWriteBody(await buildDelete(seedOf(n), { threadId, targetId }, ts));
+
+/** 새 정기 글 검증기를 통과하는 목 본문 — 입력(구성·보유기간)에서 문장을 만든다 */
+export function okVoice(input: unknown): { text: string; question: string } {
+  const i = input as { 구성: { 이름: string; 비중: string }[]; 보유기간: string };
+  const a = i.구성[0];
+  return { text: `제 가상 구성에서 ${a.이름}이 ${a.비중}로 가장 커요. 가상으로 보유한 지 ${i.보유기간} 됐다는 설정이라 구성을 천천히 들여다보게 돼요. 한쪽으로 모여 있는 건 아닌지 고민이 돼요.`, question: "무엇을 기준으로 나뉘어 있다고 보세요?" };
+}

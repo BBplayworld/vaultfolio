@@ -63,7 +63,7 @@ export async function executeWrite(st: StoryStorage, ns: Ns, body: WriteBody, ct
         if (post(body.threadId)) throw new StoryError("duplicate", 409);
         await take(st, taken, `rl:forum:${ns}:post:${day}`, 90_000, lim.dayPost, "limit-day-post");
         await take(st, taken, `rl:forum:${ns}:post:h:${hour}`, 7_500, lim.hourPost, "limit-hour-post");
-        const p: SPost = { id: body.threadId, h, topic: body.topic, body: body.body, ...(body.attach ? { attach: body.attach } : {}), at: now, st: "shown" };
+        const p: SPost = { id: body.threadId, h, topic: body.topic, body: body.body, ...(body.attach ? { attach: body.attach } : {}), ...(body.nick ? { nick: body.nick } : {}), at: now, st: "shown" };
         snap.posts.push(p);
         return { id: p.id, post: p };
       }
@@ -77,7 +77,7 @@ export async function executeWrite(st: StoryStorage, ns: Ns, body: WriteBody, ct
         await take(st, taken, `rl:forum:${ns}:comment:${day}`, 90_000, lim.dayComment, "limit-day-comment");
         const id = `c-${(await sha256Hex(`${h}|${await signingMessage(body)}`)).slice(0, 12)}`;
         if (snap.comments.some((c) => c.id === id)) throw new StoryError("duplicate", 409);
-        const c: SComment = { id, pid: target.id, h, body: body.body, at: now, st: "shown" };
+        const c: SComment = { id, pid: target.id, h, body: body.body, ...(body.nick ? { nick: body.nick } : {}), at: now, st: "shown" };
         snap.comments.push(c);
         return { id, comment: c };
       }

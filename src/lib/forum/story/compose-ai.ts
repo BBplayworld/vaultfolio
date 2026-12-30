@@ -1,0 +1,156 @@
+// AI 가상 투자자 글의 구성 뽑기(5.280 재설계, 대표 확정 12-30) — 글마다 종목 풀에서 4~6종목·비중 5% 단위(10~40%)를 코드 난수로 정한다.
+// 비중·보유 기간·주제·글 유형은 전부 코드가 정하고 LLM은 말만 한다(시세·시장 데이터 0, 수익률·가격·수량 절대값 0).
+// 이 모듈은 자산 데이터·네트워크를 import하지 않는다.
+import type { PersonaId } from "../types";
+import { VIRTUAL_PORTFOLIOS, DISPLAY_ALIAS, STOCK_META } from "./portfolio";
+export { STOCK_META };
+import type { Attach, SPost } from "./types";
+import { tickerName } from "./attach";
+
+export const POOL: readonly string[] = Object.keys(STOCK_META);
+const INDEX_ETFS = POOL.filter((t) => STOCK_META[t].index);
+const SINGLES = POOL.filter((t) => !STOCK_META[t].etf);
+export const DOAM_SECTORS: readonly string[] = VIRTUAL_PORTFOLIOS.doam.sectors ?? [];
+
+export type Rand = () => number;
+const pickN = <T,>(arr: readonly T[], n: number, rand: Rand): T[] => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, n);
+};
+/** 비중 무늬 — n개, 5% 단위, 합 100, 각 10~40 */
+export function drawWeights(n: number, rand: Rand): number[] {
+  const w = Array.from({ length: n }, () => 10);
+  let units = (100 - 10 * n) / 5;
+  while (units > 0) {
+    const i = Math.floor(rand() * n);
+    if (w[i] >= 40) continue;
+    w[i] += 5; units -= 1;
+  }
+  return w;
+}
+const int = (lo: number, hi: number, rand: Rand) => lo + Math.floor(rand() * (hi - lo + 1));
+
+/** 성향별 고르기 규칙 — 다온: 지수 ETF 2개 이상 / 하람: 개별 기업만 / 가온: 국내+해외 섞기 / 도담: 분야 카드 */
+export function drawTickers(persona: PersonaId, rand: Rand): string[] {
+  if (persona === "doam") return pickN(DOAM_SECTORS, int(4, 5, rand), rand);
+  const n = int(4, 6, rand);
+  if (persona === "daon") {
+    const idx = pickN(INDEX_ETFS, int(2, 3, rand), rand);
+    return [...idx, ...pickN(SINGLES, n - idx.length, rand)];
+  }
+  if (persona === "haram") return pickN(SINGLES, n, rand);
+  // gaon: 국내·해외를 모두 포함
+  for (let k = 0; k < 20; k++) {
+    const t = pickN(POOL, n, rand);
+    if (t.some((x) => STOCK_META[x].region === "kr") && t.some((x) => STOCK_META[x].region === "us")) return t;
+  }
+  return ["360750", "069500", "GOOGL", "012450"];
+}
+
+/** 가상 보유 기간(개월) — 시세와 무관한 난수. 3~60개월 */
+export const drawMonths = (rand: Rand): number => int(3, 60, rand);
+export const monthsLabel = (mo: number): string => (mo < 12 ? `${mo}개월` : mo % 12 === 0 ? `${mo / 12}년` : `${Math.floor(mo / 12)}년 ${mo % 12}개월`);
+
+export type VoiceType = "worry" | "opinion" | "check" | "news";
+export const VOICE_TYPE_LABEL: Record<VoiceType, string> = { worry: "고민 털어놓기", opinion: "내 생각 말하기", check: "내 가상 포트폴리오 점검", news: "최근 동향에 대한 생각" };
+export const VOICE_TYPES: readonly VoiceType[] = ["worry", "opinion", "check", "news"];
+
+export interface Composition {
+  persona: PersonaId;
+  /** holdings: ticker·pct5 / sector(도담): key·pct5 */
+  weights: { key: string; pct5: number }[];
+  months: number;
+  topic: string;
+  /** 가장 큰 비중의 키(같은 날·연속 글 겹침 방지용) */
+  top: string;
+}
+const share = (c: { key: string; pct5: number }[], f: (k: string) => boolean) => c.filter((x) => f(x.key)).reduce((s, x) => s + x.pct5, 0);
+
+/** 구성에서 규칙으로 뽑는 주제 키 — 구성과 주제가 어긋나지 않는다 */
+export function topicOf(persona: PersonaId, weights: { key: string; pct5: number }[], rand: Rand): string {
+  if (persona === "doam") return ["reason", "spread", "wait", "anchor"][int(0, 3, rand)];
+  const bySector = new Map<string, number>();
+  for (const w of weights) bySector.set(STOCK_META[w.key].sector, (bySector.get(STOCK_META[w.key].sector) ?? 0) + w.pct5);
+  const cands: string[] = [];
+  if ([...bySector.values()].some((v) => v >= 40)) cands.push("concentration");
+  if (share(weights, (k) => STOCK_META[k].region === "us") >= 50) cands.push("fx");
+  if (share(weights, (k) => !!STOCK_META[k].etf) >= 50) cands.push("index");
+  if (share(weights, (k) => !STOCK_META[k].etf) >= 50) cands.push("single");
+  cands.push("period");
+  return cands[int(0, cands.length - 1, rand)];
+}
+export const TOPIC_HINT: Record<string, string> = {
+  concentration: "한 분야에 비중이 모인 정도",
+  fx: "해외 자산 비중과 환율이 구성에 닿는 방식",
+  index: "지수 상품과 개별 회사를 함께 두는 방식",
+  single: "개별 회사 위주 구성에서 살피는 항목",
+  period: "가상으로 보유한 기간을 어떻게 볼지",
+  reason: "처음 이 분야들을 고른 이유를 어떻게 다시 볼지",
+  spread: "분야가 나뉜 정도를 어떻게 볼지",
+  wait: "기다리는 기간과 그 비용을 어떻게 볼지",
+  anchor: "처음 가격에 묶이는 마음을 어떻게 볼지",
+};
+/** 주제 → 이야기 주제 칩(Topic) */
+export const TOPIC_OF: Record<string, "sector" | "region" | "fx" | "cycle" | "industry" | "etf"> = {
+  concentration: "sector", fx: "fx", index: "etf", single: "industry", period: "cycle", reason: "industry", spread: "sector", wait: "cycle", anchor: "cycle",
+};
+
+/** 최근 글 이력 — 같은 성향의 최근 10글과 구성(종목 집합+비중)이 같거나, 5글과 주제가 같으면 다시 뽑는다. 같은 날 최대 비중 종목 중복·연속 2글 같은 최대 비중도 다시 뽑는다(E4) */
+export interface History { persona: PersonaId; sig: string; topic: string; top: string; at: number }
+export const sigOf = (w: { key: string; pct5: number }[]): string => [...w].sort((a, b) => a.key.localeCompare(b.key)).map((x) => `${x.key}:${x.pct5}`).join("|");
+export function historyOf(posts: SPost[]): History[] {
+  return posts.filter((p) => p.ai?.voice && p.attach).map((p) => {
+    const a = p.attach as Attach;
+    const w = a.kind === "holdings" ? a.items.map((i) => ({ key: i.ticker, pct5: i.pct5 ?? 0 })) : a.buckets.map((b) => ({ key: b.key, pct5: b.pct5 }));
+    return { persona: p.ai!.p, sig: sigOf(w), topic: p.ai!.voice!.tp, top: [...w].sort((x, y) => y.pct5 - x.pct5)[0]?.key ?? "", at: p.at };
+  }).sort((a, b) => b.at - a.at);
+}
+
+export function drawComposition(persona: PersonaId, hist: History[], todayTops: ReadonlySet<string>, rand: Rand): Composition {
+  const mine = hist.filter((h) => h.persona === persona);
+  let last: Composition | null = null;
+  for (let k = 0; k < 40; k++) {
+    const keys = drawTickers(persona, rand);
+    const w = drawWeights(keys.length, rand);
+    const weights = keys.map((key, i) => ({ key, pct5: w[i] }));
+    const top = [...weights].sort((a, b) => b.pct5 - a.pct5)[0].key;
+    const topic = topicOf(persona, weights, rand);
+    const c: Composition = { persona, weights, months: drawMonths(rand), topic, top };
+    last = c;
+    const sig = sigOf(weights);
+    if (mine.slice(0, 10).some((h) => h.sig === sig)) continue;
+    if (mine.slice(0, 5).some((h) => h.topic === topic)) continue;
+    if (todayTops.has(top)) continue;
+    if (mine[0] && mine[0].top === top) continue;
+    return c;
+  }
+  return last as Composition; // 40번 안에 못 찾으면 마지막 뽑기(조건 완화)
+}
+
+/** 본문에서 쓸 수 있는 숫자 문자열 — 종목 비중·분야·지역·ETF 합계·보유 기간(E3 화이트리스트) */
+export function allowedNumbers(c: Composition): string[] {
+  const out = new Set<string>();
+  for (const w of c.weights) out.add(String(w.pct5));
+  if (c.persona !== "doam") {
+    const bySector = new Map<string, number>();
+    for (const w of c.weights) bySector.set(STOCK_META[w.key].sector, (bySector.get(STOCK_META[w.key].sector) ?? 0) + w.pct5);
+    for (const v of bySector.values()) out.add(String(v));
+    out.add(String(share(c.weights, (k) => STOCK_META[k].region === "us")));
+    out.add(String(share(c.weights, (k) => STOCK_META[k].region === "kr")));
+    out.add(String(share(c.weights, (k) => !!STOCK_META[k].etf)));
+  }
+  return [...out];
+}
+/** 본문 허용 기간 표기 — `N개월`·`N년`·`N년 M개월` */
+export const allowedPeriods = (c: Composition): string[] => [monthsLabel(c.months), `${c.months}개월`];
+
+/** 이름(카드 표시명) — 본문에서 자기 구성 종목 이름은 허용한다 */
+export const displayName = (key: string, persona: PersonaId): string => (persona === "doam" ? key : DISPLAY_ALIAS[key] ?? tickerName(key));
+
+/** 저장용 attach */
+export function toAttach(c: Composition): Attach {
+  return c.persona === "doam"
+    ? { kind: "sector", buckets: c.weights.map((w) => ({ key: w.key, pct5: w.pct5 })), otherPct5: 0 }
+    : { kind: "holdings", items: c.weights.map((w) => ({ ticker: w.key, pct5: w.pct5 })), otherPct5: 0 };
+}

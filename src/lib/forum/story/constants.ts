@@ -14,7 +14,7 @@ export const MAX_BODY_BYTES = 4096; // 본문 1000자(한글 3KB)+서명·첨부
 
 // 저장 상한 — 크기 예산 테스트(size-budget)가 최대 fixture로 고정한다(raw ≤512KB·gzip ≤150KB·저장 스냅샷 ≤512KB = Upstash 1MB 요청 한도의 50%)
 export const POST_CAP = 100; // spec 9절: 이름 24자 → 글 200 → 댓글 400 순으로 줄이는 중 첫 두 단계를 미리 적용
-export const COMMENT_CAP = 160;
+export const COMMENT_CAP = 140;
 export const COMMENTS_PER_POST = 20;
 export const REPORTS_PER_TARGET = 10;
 export const NAME_MAX = 24; // 응답에 투영하는 종목 이름 말줄임

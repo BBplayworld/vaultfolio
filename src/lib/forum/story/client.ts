@@ -11,13 +11,13 @@ export const FEED_URL = "/api/forum/story-feed";
 const FETCH_BASE = { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" } as const;
 const q = (audit: boolean) => (audit ? "?audit=1" : "");
 
-export async function buildPost(seed: string, a: { topic: Topic; body: string; attach?: Attach }, ts = Date.now(), threadId = newThreadId()) {
+export async function buildPost(seed: string, a: { topic: Topic; body: string; attach?: Attach; nick?: string }, ts = Date.now(), threadId = newThreadId()) {
   const k = await deriveThreadKeys(seed, threadId);
-  return signBody({ v: 1 as const, action: "post" as const, threadId, pub: k.pub, ts, topic: a.topic, body: normBody(a.body), ...(a.attach ? { attach: a.attach } : {}) }, k.priv);
+  return signBody({ v: 1 as const, action: "post" as const, threadId, pub: k.pub, ts, topic: a.topic, body: normBody(a.body), ...(a.attach ? { attach: a.attach } : {}), ...(a.nick ? { nick: a.nick } : {}) }, k.priv);
 }
-export async function buildComment(seed: string, a: { threadId: string; body: string }, ts = Date.now()) {
+export async function buildComment(seed: string, a: { threadId: string; body: string; nick?: string }, ts = Date.now()) {
   const k = await deriveThreadKeys(seed, a.threadId);
-  return signBody({ v: 1 as const, action: "comment" as const, threadId: a.threadId, pub: k.pub, ts, body: normBody(a.body) }, k.priv);
+  return signBody({ v: 1 as const, action: "comment" as const, threadId: a.threadId, pub: k.pub, ts, body: normBody(a.body), ...(a.nick ? { nick: a.nick } : {}) }, k.priv);
 }
 export async function buildReport(seed: string, a: { threadId: string; targetId: string; reason: ReportReason }, ts = Date.now()) {
   const k = await deriveReportKeys(seed, kstWeek(ts));

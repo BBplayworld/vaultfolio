@@ -12,6 +12,8 @@ import { storyVisible } from "@/lib/forum/story/audit-flag";
 import { COMMENT_MAX, REPORT_REASONS, type ReportReason } from "@/lib/forum/story/constants";
 import { codeMessage } from "@/lib/forum/story/errors";
 import { deriveThreadKeys, readIdentity } from "@/lib/forum/story/identity";
+import { checkNick, NICK_LINE, NICK_MAX } from "@/lib/forum/story/nick";
+import { sanitizeNickname, useNickname } from "@/hooks/use-nickname";
 import { checkStoryText, isTooLong, normBody, reasonLine, TOO_LONG_LINE } from "@/lib/forum/story/text";
 import type { FeedPost, FeedStub } from "@/lib/forum/story/types";
 import { CommentRow, PostCard, AiBlock, AiLabel, AI_NOTE } from "./story-card";
@@ -159,8 +161,10 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
   useEffect(() => { window.scrollTo({ top: 0 }); }, [post.id]);
 
   const tooLong = isTooLong(body, COMMENT_MAX);
+  const [nickname, setNickname] = useNickname();
+  const nickCheck = checkNick(nickname);
   // 낙관적 댓글 — 올리는 즉시 목록에 보이고(입력은 바로 비움), 서버가 거절하면 목록에서 빼고 쓰던 내용을 되돌린다
-  const [pending, setPending] = useState<{ id: string; body: string; at: number; ok: boolean }[]>([]);
+  const [pending, setPending] = useState<{ id: string; body: string; nick: string; at: number; ok: boolean }[]>([]);
   const [myH, setMyH] = useState("");
   useEffect(() => { const id = readIdentity(); if (id) void deriveThreadKeys(id.seed, post.id).then((k) => setMyH(k.h)).catch(() => {}); else setMyH(""); }, [post.id]);
   // 서버 반영된 댓글이 새 글 데이터(피드는 최대 60초 캐시)에 들어오면 임시 댓글을 걷는다. 90초가 지나도 안 보이면(숨김·지연) 걷는다
@@ -168,12 +172,12 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
     setPending((p) => p.filter((x) => !(x.ok && (post.comments.some((c) => !c.ai && c.body === x.body && (!myH || c.h === myH)) || Date.now() - x.at > 90_000))));
   }, [post, myH]);
   const send = () => {
-    if (!body || paused) return;
+    if (!body || paused || !nickCheck.ok) return;
     if (tooLong) { setErr(TOO_LONG_LINE); return; }
     if (l1 && !l1.ok) { setErr(reasonLine(l1.code)); return; }
-    const tmp = { id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, body, at: Date.now(), ok: false };
+    const tmp = { id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, body, nick: nickCheck.nick, at: Date.now(), ok: false };
     setErr(null); setText(""); setPending((p) => [...p, tmp]);
-    void storyActions.comment({ threadId: post.id, body }).then((r) => {
+    void storyActions.comment({ threadId: post.id, body, nick: nickCheck.nick }).then((r) => {
       if (!r.ok) {
         setPending((p) => p.filter((x) => x.id !== tmp.id));
         setText((cur) => (cur ? cur : tmp.body));
@@ -219,18 +223,24 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
         <h2 className="sticky top-[max(var(--trial-bar-h,0px),env(safe-area-inset-top,0px))] z-10 -mx-3 bg-background px-3 py-1 text-sm font-bold">댓글 {post.comments.length + pending.length}</h2>
         <ul className="flex flex-col divide-y divide-foreground/10">
           {[...aiFirst, ...humans].map((c) => <CommentRow key={c.id} c={c} isAuthor={!c.ai && c.h === post.h} mine={mine.has(c.h)} />)}
-          {pending.map((x) => <CommentRow key={x.id} c={{ id: x.id, h: myH, body: x.body, at: x.at }} isAuthor={!!myH && myH === post.h} mine />)}
+          {pending.map((x) => <CommentRow key={x.id} c={{ id: x.id, h: myH, body: x.body, nick: x.nick, at: x.at }} isAuthor={!!myH && myH === post.h} mine />)}
         </ul>
         {post.comments.length + pending.length === 0 && <p className="py-3 text-sm text-muted-foreground">첫 댓글을 남겨 보세요</p>}
       </section>
       {(
         <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-10 flex flex-col gap-1 rounded-2xl bg-card p-2 shadow-lg ring-1 ring-foreground/10">
+          {!nickCheck.ok && (
+            <div data-testid="story-comment-nick" className="flex flex-col gap-1 px-1">
+              <input data-testid="story-comment-nick-input" value={nickname} maxLength={NICK_MAX} onChange={(e) => setNickname(sanitizeNickname(e.target.value))} placeholder="댓글에 쓸 닉네임(2~8자)" className="min-h-10 rounded-xl bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
+              <span role="status" className="text-xs font-bold">{nickname ? NICK_LINE[nickCheck.code] : "닉네임을 정해 주세요 · 내 자산 닉네임으로 저장돼요"}</span>
+            </div>
+          )}
           <div className="flex items-end gap-2">
             <textarea data-testid="story-comment-input" value={text} rows={1} onChange={(e) => setText(e.target.value)} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none rounded-xl bg-background px-3 py-2.5 text-base outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60" />
-            <Button type="button" variant="brand" data-testid="story-comment-send" className="h-11 px-4 font-bold" disabled={!body || paused} onClick={send}>올리기</Button>
+            <Button type="button" variant="brand" data-testid="story-comment-send" className="h-11 px-4 font-bold" disabled={!body || paused || !nickCheck.ok} onClick={send}>올리기</Button>
           </div>
           {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}
-          <p className="px-1 text-xs text-muted-foreground">{tooLong ? TOO_LONG_LINE : "사고파는 권유·가격·시점은 쓸 수 없어요"}</p>
+          <p className="px-1 text-xs text-muted-foreground">{tooLong ? TOO_LONG_LINE : nickCheck.ok ? `${nickCheck.nick} 닉네임으로 공개돼요 · 사고파는 권유·가격·시점은 쓸 수 없어요` : "사고파는 권유·가격·시점은 쓸 수 없어요"}</p>
         </div>
       )}
 

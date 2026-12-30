@@ -53,11 +53,11 @@ export const storyActions = {
     const threadId = newThreadId();
     return { threadId, h: (await deriveThreadKeys(ensureIdentity().seed, threadId)).h };
   },
-  async post(a: { threadId: string; topic: Topic; body: string; attach?: Attach }): Promise<WriteOutcome> {
+  async post(a: { threadId: string; topic: Topic; body: string; attach?: Attach; nick?: string }): Promise<WriteOutcome> {
     if (isTrialMode()) return { ok: false, status: 0, code: "write-off" };
     return postWrite(await buildPost(ensureIdentity().seed, a, Date.now(), a.threadId), storyAuditQuery());
   },
-  async comment(a: { threadId: string; body: string }): Promise<WriteOutcome> {
+  async comment(a: { threadId: string; body: string; nick?: string }): Promise<WriteOutcome> {
     if (isTrialMode()) return { ok: false, status: 0, code: "write-off" };
     return postWrite(await buildComment(ensureIdentity().seed, a), storyAuditQuery());
   },

@@ -10,11 +10,11 @@ export function projectFeed(snap: StorySnapshot, o: { now: number; ops: OpsSets;
     if (p.st === "deleted") { posts.push({ id: p.id, h: p.h, at: p.at, s: "deleted" }); continue; }
     if (!shown(p.id)) { posts.push({ id: p.id, h: p.h, at: p.at, s: "hidden" }); continue; }
     const mine = snap.comments.filter((c) => c.pid === p.id && c.st === "shown" && shown(c.id)).sort((a, b) => a.at - b.at);
-    const comments: FeedComment[] = mine.map((c) => ({ id: c.id, h: c.h, ...(c.body ? { body: c.body } : {}), ...(c.ai ? { ai: c.ai } : {}), at: c.at }));
+    const comments: FeedComment[] = mine.map((c) => ({ id: c.id, h: c.h, ...(c.body ? { body: c.body } : {}), ...(c.ai ? { ai: c.ai } : {}), ...(c.nick ? { nick: c.nick } : {}), at: c.at }));
     const sum = snap.summaries[p.id];
     const live = new Set(mine.map((c) => c.id));
     const summary = sum && sum.basis.every((id) => live.has(id)) ? { ai: sum.ai, at: sum.at } : undefined;
-    posts.push({ id: p.id, h: p.h, topic: p.topic, ...(p.body ? { body: p.body } : {}), ...(p.attach ? { attach: p.ai ? projectAiAttach(p.attach) : projectAttach(p.attach) } : {}), ...(p.ai ? { ai: p.ai } : {}), ...(p.sector ? { sector: p.sector } : {}), at: p.at, comments, ...(summary ? { summary } : {}) });
+    posts.push({ id: p.id, h: p.h, topic: p.topic, ...(p.body ? { body: p.body } : {}), ...(p.nick ? { nick: p.nick } : {}), ...(p.attach ? { attach: p.ai ? projectAiAttach(p.attach) : projectAttach(p.attach) } : {}), ...(p.ai ? { ai: p.ai } : {}), ...(p.sector ? { sector: p.sector } : {}), at: p.at, comments, ...(summary ? { summary } : {}) });
   }
   return { paused: false, writeOn: o.switchOn && !isAutoPaused(o.paused, o.resumeAfter), priority: priorityReview(snap, o.now), posts };
 }

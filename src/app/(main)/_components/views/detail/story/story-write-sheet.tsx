@@ -21,6 +21,8 @@ import { PostCard } from "./story-card";
 import { storyActions } from "./story-data";
 import { GOLD_TEXT, STORY_GOLD, TOPIC_COLOR, onColor } from "./story-theme";
 import { nicknameOf } from "@/lib/forum/story/identity";
+import { checkNick, NICK_LINE, NICK_MAX } from "@/lib/forum/story/nick";
+import { sanitizeNickname, useNickname } from "@/hooks/use-nickname";
 
 type Mode = "none" | "sector" | "holdings";
 const MODE_LABEL: Record<Mode, string> = { none: "안 붙임", sector: "분야 모양", holdings: "종목 · 비중" };
@@ -59,6 +61,12 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const body = normBody(text);
   const l1 = body ? checkStoryText(body, mode !== "none") : null;
   const tooLong = isTooLong(body, BODY_MAX);
+  const [nickname, setNickname] = useNickname();
+  const [anonPick, setAnonPick] = useState<boolean | null>(null);
+  const anon = anonPick ?? mode !== "none"; // 종목·분야를 붙인 글은 기본으로 자동 별명(구성이 한 닉네임으로 쌓이는 것을 줄인다)
+  const nickCheck = checkNick(nickname);
+  const nickOk = anon || nickCheck.ok;
+  const nickLine = anon ? null : !nickname ? "닉네임을 정해 주세요" : nickCheck.ok ? null : NICK_LINE[nickCheck.code];
 
   useEffect(() => { if (!open) return; setStep(1); setError(null); setPrep(null); setShowMore(false); }, [open]);
 
@@ -93,9 +101,9 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
     }
   };
   const submit = async () => {
-    if (!topic || !prep || busy || paused || !guard.current.open()) return;
+    if (!topic || !prep || busy || paused || !nickOk || !guard.current.open()) return;
     setBusy(true); setError(null);
-    const r = await storyActions.post({ threadId: prep.threadId, topic, body, attach: composed?.attach });
+    const r = await storyActions.post({ threadId: prep.threadId, topic, body, attach: composed?.attach, nick: anon || !nickCheck.ok ? undefined : nickCheck.nick });
     setBusy(false);
     if (!r.ok) { setError(r.code === "text-rule" ? "이 표현은 올릴 수 없어요. 고쳐서 다시 올려 주세요" : codeMessage(r.code ?? "")); return; }
     track("feature_use", { category: "story_write" });
@@ -183,7 +191,20 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
             <>
               <div data-testid="write-preview" className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-dashed border-foreground/30 p-3">
                 <span className="text-xs font-bold text-muted-foreground">남에게 이렇게 보여요</span>
-                <PostCard post={preview} detail preview nickname={nicknameOf(preview.h)} />
+                <PostCard post={preview} detail preview nickname={anon || !nickCheck.ok ? nicknameOf(preview.h) : nickCheck.nick} />
+              </div>
+              <div data-testid="write-nick" className="flex flex-col gap-2 rounded-2xl bg-muted/50 p-3">
+                <label className="flex items-center justify-between gap-3 text-sm font-bold">
+                  <span>이 글만 자동 별명으로 올리기</span>
+                  <input type="checkbox" role="switch" data-testid="write-anon" checked={anon} onChange={(e) => setAnonPick(e.target.checked)} className="size-5 accent-[var(--brand)]" />
+                </label>
+                {!anon && (
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-bold text-muted-foreground">닉네임 · 바꾸면 내 자산 닉네임도 바뀌어요</span>
+                    <input data-testid="write-nick-input" value={nickname} maxLength={NICK_MAX} onChange={(e) => setNickname(sanitizeNickname(e.target.value))} placeholder="닉네임(2~8자)" className="min-h-11 rounded-xl bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
+                    <span role="status" className="text-xs font-bold">{nickLine ?? "이 닉네임이 공개돼요 · 같은 닉네임으로 쓴 글은 서로 이어져 보여요"}</span>
+                  </div>
+                )}
               </div>
               <div className="flex flex-wrap gap-2 text-xs font-bold">
                 <span data-testid="write-chip-public" className="rounded-full bg-brand px-3 py-1.5 text-white">공개되는 것: 닉네임 · 주제 · 글{composed ? " · 구성" : ""}</span>
@@ -211,7 +232,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
             {step < 3 ? (
               <Button type="button" variant="brand" size="lg" data-testid="write-next" className="h-12 flex-[2] text-base font-bold" disabled={busy || locked || (step === 1 ? !canNext1 : !canNext2)} onClick={goNext}>다음</Button>
             ) : (
-              <Button type="button" variant="brand" size="lg" data-testid="write-submit" className="h-12 flex-[2] text-base font-bold" disabled={busy || paused || locked} onClick={submit}>{busy ? "올리는 중" : "올리기"}</Button>
+              <Button type="button" variant="brand" size="lg" data-testid="write-submit" className="h-12 flex-[2] text-base font-bold" disabled={busy || paused || locked || !nickOk} onClick={submit}>{busy ? "올리는 중" : "올리기"}</Button>
             )}
           </div>
         </div>

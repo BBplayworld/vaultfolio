@@ -8,7 +8,7 @@ import { projectFeed } from "../project";
 import { executeWrite } from "../service";
 import { readSnapshot } from "../store";
 import type { FeedPost } from "../types";
-import { comment, del, memStorage, post, tid } from "./helpers";
+import { comment, del, memStorage, okVoice, post, tid } from "./helpers";
 
 const GOOD = {
   issue: "여러 회사를 묶은 상품에서 분배금을 어떻게 볼지가 쟁점이에요",
@@ -132,15 +132,15 @@ describe("첫 댓글·종합·가상 투자자", () => {
   it("가상 투자자 글: 영업일 1회·≤3글, 같은 날 두 번째 실행 0, 휴장일 0, 입력에 종목 0", async () => {
     const st = memStorage();
     const seen: object[] = [];
-    const d = deps(st, async (_k, i) => { seen.push(i); return GOOD; });
+    const d = deps(st, async (k, i) => { seen.push(i); return k === "voice" ? okVoice(i) : GOOD; });
     expect(await runInvestorPosts(d, T0 + 60_000)).toBe(3);
     expect(await runInvestorPosts(d, T0 + 60_000)).toBe(0);
     const snap = await readSnapshot(st, "u");
     expect(snap.posts.every((p) => p.h === "ai" && p.ai && !p.body)).toBe(true);
-    expect(JSON.stringify(seen)).not.toMatch(/ticker|pct5|삼성/);
+    expect(JSON.stringify(seen)).not.toMatch(/ticker|pct5|quantity|avgPrice/);
     const st2 = memStorage();
     const hol = Date.parse("2026-12-31T03:00:00Z"); // KRX 휴장
-    expect(await runInvestorPosts({ ...deps(st2, async () => GOOD), now: () => hol }, hol + 60_000)).toBe(0);
+    expect(await runInvestorPosts({ ...deps(st2, async (k, i) => (k === "voice" ? okVoice(i) : GOOD)), now: () => hol }, hol + 60_000)).toBe(0);
   });
   it("backfill: 첫 댓글이 빠진 3분 지난 글만 보충", async () => {
     const st = memStorage();

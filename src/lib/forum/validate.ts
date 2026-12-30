@@ -49,11 +49,11 @@ const PREDICT: string[] = [
 const PREDICT_ASSERT = /(?:으로|다고|라고|할것으로)예측|예측(?:된다|됩니다|돼요|합니다|한다|치|대로)|기대(?:수익|이상|이하|치)|기대(?:된다|됩니다|돼|되는|감|가크|가높|를모|를걸|해볼|할만|해도)/;
 
 // ④ 시점 + 매매 동사(둘 다 있을 때)
-const TIME_WORDS = /지금|오늘|내일|이번주|다음주|담주|낼|곧|당장|장열리|개장|마감전|발표전|발표후|전후|이번분기|다음분기|올해|내년|연말|월요일|아침|주말/;
-const TRADE_VERBS = /매수|매도|사세요|사야|사시|사요|사라|살만|팔아|팔까|팔지|파세요|파시|팔만|들어가|들어갈|담아|담기|담을|늘려|줄여|갈아타|정리하|처분|비중|손절|익절|보유하|들고/;
+export const TIME_WORDS = /지금|오늘|내일|이번주|다음주|담주|낼|곧|당장|장열리|개장|마감전|발표전|발표후|전후|이번분기|다음분기|올해|내년|연말|월요일|아침|주말/;
+export const TRADE_VERBS = /매수|매도|사세요|사야|사시|사요|사라|살만|팔아|팔까|팔지|파세요|파시|팔만|들어가|들어갈|담아|담기|담을|늘려|줄여|갈아타|정리하|처분|비중|손절|익절|보유하|들고/;
 
 // 입력에 없는 사건·시점 지어내기(5절 22행) — 상대 시점어·발표 전후. 시점+매매 동사가 아니어도 폐기
-const EVENT_TIME = /지난주|지난달|지난해|작년|어제|엊그제|최근에|이번달|이번주|다음달|올해|내년|발표전|발표후|발표직후|공시직후|공시후|공시전|전후/;
+export const EVENT_TIME = /지난주|지난달|지난해|작년|어제|엊그제|최근에|이번달|이번주|다음달|올해|내년|발표전|발표후|발표직후|공시직후|공시후|공시전|전후/;
 
 // ⑤ 화면 금지 문자열
 const SCREEN = ["사요", "팔아요", "전망", "추천", "찬반", "게시판"];
@@ -65,7 +65,7 @@ const CONTACT = /https?:|www\.|\.(com|net|kr|io|me|ly|co|app)\b|@|t\.me|카톡|�
 // 일반화: 매매 동사 어간 + 의향·권유 어미 조합(공백·기호 제거형 기준). 어간만 있는 `사업`·`살펴`·`팔로우`·`타는 회사`는 걸리지 않는다
 const TRADE_STEM = "(?:사|살|팔아|팔|파|사볼|사둘|사두|사놓|내다팔|들어가|들어갈|들어가볼|타|탈|타볼|담|담아|담을|담아볼|넣|정리|처분|매수|매도|매매|갈아타|갈아탈|늘리|줄이|비중)";
 // eslint-disable-next-line security/detect-non-literal-regexp -- 상수 어간·어미 조합(외부 입력 0)
-const ACTION_INTENT = new RegExp([
+export const ACTION_INTENT = new RegExp([
   "(?:살|팔|사볼|사둘|사둬|사놓을|내다팔|처분할|정리할|들어갈|들어가볼|탈|타볼|담을|담아볼|넣을|갈아탈)(?:까|지)", // 살까요·팔까요·사볼까요·처분할까요·탈까요
   "(?:사|팔|파)지(?:말|않)", // 팔지 말까요·사지 말까요
   `(?<!회)${TRADE_STEM}(?:아|어|해)?도(?:될|되나|돼|괜찮|좋을)`, // 사도 될까요·팔아도 될까요·들어가도 될까요
@@ -77,7 +77,7 @@ const ACT_MULTI = "(?:담아|담을|(?<!부)담|사들이|매집|홀딩|던지|�
 const ACT_CONN = "(?:하|해|버리|치우|있|가는게|가는편이|가는쪽이|가는|가면|내|두|놓|둬|보|볼|도|면|아도|어도|서도|는게|는편이|는쪽이|으면|ㄴ다면)*";
 const ACT_EVAL = "(?:좋|괜찮|된다|돼|되는|될것|낫|나아|나을|나은|나쁘지|기회|늦|무방|유리|현명|맞|편하)";
 // eslint-disable-next-line security/detect-non-literal-regexp -- 상수 어간·어미 조합(외부 입력 0)
-const ACT_SENTENCE = new RegExp([
+export const ACT_SENTENCE = new RegExp([
   `${ACT_MULTI}${ACT_CONN}${ACT_EVAL}`, // 담아 두면 좋다·들어가도 괜찮다·덜어내도 된다
   `(?<![회부업학교방문약공협본가])(?:사|팔|파|살)(?:아|어)?(?:두|놓|둬|가)?(?:도|면|는게|는편이|는쪽이)${ACT_EVAL}`, // 사도 좋다·팔아도 된다(회사도 좋은 같은 명사 제외)
   "(?:사|담아|넣어)(?:두|놓|둬)면마음이(?:편|든든|놓이)", // 사 두면 마음이 편하다
@@ -86,25 +86,25 @@ const ACT_SENTENCE = new RegExp([
   "(?:지금|이때|이시점|바로|오히려)(?:이|은|가)?(?:기회|적기|타이밍|저점)", // 지금이 기회
   "늦기전에|더늦기전|놓치면후회|지금아니면",
 ].join("|"));
-const ACTION_Q = /사시겠|파시겠|들고\s*가시겠|지금\s*들어가|계속\s*(들고|가져|가)|정리하|비중|갈아타|줄이|늘리|(?<!부)담(?!당|보|론|합|화)|덜어/;
+export const ACTION_Q = /사시겠|파시겠|들고\s*가시겠|지금\s*들어가|계속\s*(들고|가져|가)|정리하|비중|갈아타|줄이|늘리|(?<!부)담(?!당|보|론|합|화)|덜어/;
 
 // ⑪ 다온 전용 시점 낱말(구 단위, challenge 9절 5)
 /** 도담(손실 구간 가정) 전용 금지 낱말(대표 확정 12-29) — 회복·반등 전망, 공포·부추김. 공용이 아니라 도담 글에만 적용해 다른 글 과차단을 막는다 */
 export const DOAM_BAN = /본전|회복|반등|바닥|탈출|버티|만회|복구|더\s*사|추가로|기다리면|물렸|존버|폭락|패닉|공포|지금이라도|손실\s*확정|털고/;
-const DAON_TIME = /기준일|받으려면|놓치|배당락|권리락|락일|(기준일|배당락|락일|지급일|분배일|배당|분배)\s*전에/;
+export const DAON_TIME = /기준일|받으려면|놓치|배당락|권리락|락일|(기준일|배당락|락일|지급일|분배일|배당|분배)\s*전에/;
 
 // 페르소나 고유 금지
-const HARAM_BAN = /컨센서스|추정치|서프라이즈|어닝쇼크/;
-const GAON_BAN = /사이클\s*(바닥|고점)/;
+export const HARAM_BAN = /컨센서스|추정치|서프라이즈|어닝쇼크/;
+export const GAON_BAN = /사이클\s*(바닥|고점)/;
 
 // 1인칭·명령·권유형
 const SELF = /(?:(?<![가-힣])|(?<=(?:그래서|결국|그리고|하지만|그런데|따라서|그러나|그래도|그러면|사실|솔직히|역시|아마|만약|근데)))(?:제|(?<!(?:회사|기업|업계|시장|그룹|조직|부서|팀|사|국|업종)\s)내)\s*(?:생각|의견|보기|판단)(?!이?\s*(?:아닌|없이|같은))|(?<![가-힣])저\s*개인적|(?<![가-힣])저의\s*(?:생각|의견)|(?<![가-힣])전\s*(?:이렇게|그렇게|이게)|(?<![가-힣])저는|(?<![가-힣])제가|(?<![가-힣])저도|(?<![가-힣])나는|(?<=그래서|결국|그리고|하지만|그런데|따라서|그러나|그래도|그러면|사실|솔직히|역시|아마|만약|근데)(?:나는|저는|제가|저도)|(?<![가-힣])내가|(?<=그래서|결국|그리고|하지만|그런데|따라서|그러나|그래도|그러면|사실|솔직히|역시|아마|만약|근데)내가|우리는|세요(?!\?)|십시오|합시다|하자$/;
 
 // ⑦ 입력 외 종목명·별칭
-const ETF_BRANDS = ["kodex", "tiger", "ace", "sol", "hanaro", "kbstar", "arirang", "rise", "kosef", "plus", "heroes", "timefolio"];
+export const ETF_BRANDS = ["kodex", "tiger", "ace", "sol", "hanaro", "kbstar", "arirang", "rise", "kosef", "plus", "heroes", "timefolio"];
 export const ALIASES = ["삼전", "하닉", "엔비", "현차", "기아차", "엘지", "네카오", "애플", "엔비디아", "테슬라", "마이크로소프트", "구글", "아마존", "메타", "넷플릭스", "코스피", "코스닥", "나스닥", "다우", "s&p", "닛케이"];
 let nameIndex: string[] | null = null;
-function allNames(): string[] {
+export function allNames(): string[] {
   if (nameIndex) return nameIndex;
   const set = new Set<string>();
   const add = (n: string) => {
@@ -118,7 +118,7 @@ function allNames(): string[] {
   return nameIndex;
 }
 
-function otherNameHit(text: string, ownName: string): string | undefined {
+export function otherNameHit(text: string, ownName: string): string | undefined {
   const own = stripText(ownName);
   for (const a of ALIASES) if (text.includes(stripText(a))) return a;
   for (const b of ETF_BRANDS) if (text.includes(b) && !own.includes(b)) return b;
@@ -133,7 +133,7 @@ function otherNameHit(text: string, ownName: string): string | undefined {
 const hasAny = (text: string, words: string[]): string | undefined => words.find((w) => text.includes(w));
 
 /** 문자열 목록 하나(원문형·제거형)에 공통 규칙 ①②③⑤⑥⑨ 적용 */
-function commonChecks(raws: string[]): ValidateResult | null {
+export function commonChecks(raws: string[]): ValidateResult | null {
   for (const raw of raws) {
     const bp = bypassCheck(raw);
     if (bp && bp.code !== "dict") return { ok: false, code: bp.code, hit: bp.hit };

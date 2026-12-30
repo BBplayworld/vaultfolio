@@ -1,7 +1,7 @@
 // 5.280 — 라우트: 이름공간 격리(preview pv / 운영 team audit / public u)·데드맨·L3·읽기 영향 0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildPost } from "../client";
-import { memStorage, seedOf, tid } from "./helpers";
+import { memStorage, okVoice, seedOf, tid } from "./helpers";
 
 type Cfg = { audience: "team" | "public"; on: boolean; until: string | null; auditUntil: string | null };
 const FUTURE = new Date(Date.now() + 86_400_000 * 3).toISOString().replace("Z", "+00:00").replace(/\.\d+/, "");
@@ -176,7 +176,7 @@ describe("preview 전용 수동 실행(story-run)", () => {
     expect(st.counters.size).toBe(0);
   });
   it("preview: forum:pv에만 쓰고(u·audit 0) 건수만 응답, 영업일 무시, 시간당 3회 초과는 429(일 5회)", async () => {
-    const POST = await loadRun("preview", async () => GOOD);
+    const POST = await loadRun("preview", async (k: string, i: unknown) => (k === "voice" ? okVoice(i) : GOOD));
     const r = await call(POST);
     expect(r.status).toBe(200);
     const j = await r.json();
@@ -188,8 +188,8 @@ describe("preview 전용 수동 실행(story-run)", () => {
     await call(POST); await call(POST);
     expect((await call(POST)).status).toBe(429);
   });
-  it("preview regen=1: pv의 AI 정기 글만 지우고 다시 만든다(사람 글 유지), 별도 일 3회 한도", async () => {
-    const POST = await loadRun("preview", async () => GOOD);
+  it("preview regen=1: pv의 AI 정기 글만 지우고 다시 만든다(사람 글 유지), 별도 일 10회 한도", async () => {
+    const POST = await loadRun("preview", async (k: string, i: unknown) => (k === "voice" ? okVoice(i) : GOOD));
     const H = { "x-real-ip": "10.9.9.9" }; // 분당 L1 가드는 IP별 — 앞 테스트와 분리
     const run = (q = "") => POST(new Request(`https://x.test/api/forum/story-run${q}`, { method: "POST", headers: H }));
     const regen = () => run("?regen=1");

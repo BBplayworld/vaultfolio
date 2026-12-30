@@ -13,6 +13,7 @@ import { GOLD_TEXT, personaColor, PERSONA_NAME, SOFT_CARD, TOPIC_COLOR, barColor
 export const AI_LABEL = "AI 가상 투자자";
 export const HUMAN_NOTE = "투자 권유가 아닌 개인 의견이에요";
 export const AI_NOTE = "투자 권유가 아닌 AI의 논점 정리예요";
+export const AI_VOICE_NOTE = "투자 권유가 아닌 AI의 가상 이야기예요";
 
 /** 시각 표기 — 오늘 `오전 9:05`, 그 전은 `12월 28일` */
 export function timeText(at: number, now = Date.now()): string {
@@ -84,6 +85,15 @@ export function HoldingChips({ attach }: { attach: Extract<FeedAttach, { kind: "
 /** AI 구조 본문 — 쟁점·찬성 2·반대 2·질문(종합이면 나온 이야기) */
 export function AiBlock({ ai }: { ai: AiBody; kind?: "post" | "summary" }) {
   const Sub = ({ children }: { children: ReactNode }) => <span className={`text-xs font-bold ${GOLD_TEXT}`}>{children}</span>;
+  if (ai.voice) { // 새 정기 글 — 1인칭 본문 + 질문 1개(구 글·첫 댓글·종합은 아래 구조형)
+    return (
+      <div data-testid="story-ai-voice" className="flex flex-col gap-2 text-base leading-relaxed">
+        <p className="whitespace-pre-wrap break-words text-pretty">{ai.voice.text}</p>
+        <Sub>묻고 싶어요</Sub>
+        <p className="font-semibold text-pretty">{ai.question}</p>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-2 text-base leading-relaxed">
       <p className="font-semibold text-pretty">{ai.issue}</p>
@@ -108,34 +118,48 @@ export function TrendLine({ t }: { t: NonNullable<AiBody["trend"]> }) {
   );
 }
 
-/** AI 가상 보유 카드 — 칩 + 시스템 고정 1줄 + 구성(가나다순, 서버 투영) + 기준·면책. 사용자 보유와 비교 표시 0.
- *  손실 구간 가정 투자자는 분야 모양(종목 0) + 상태 칩 + 고정 문구(숫자·손익색 0) */
-export function VirtualHolding({ persona, attach }: { persona: AiBody["p"]; attach: FeedAttach }) {
+/** AI 가상 보유 카드 — 칩 + 시스템 고정 1줄 + 구성(가나다순, 서버 투영: 종목·비중·분야·담은 이유) + 가상 보유 기간 + 기준·면책.
+ *  사용자 보유와 비교 표시 0, 가격·수익률·수량 0. 손실 구간 가정 투자자는 분야 모양(종목 0) + 상태 칩 + 고정 문구(숫자·손익색 0) */
+export function VirtualHolding({ persona, attach, months }: { persona: AiBody["p"]; attach: FeedAttach; months?: number }) {
   const loss = VIRTUAL_PORTFOLIOS[persona]?.status === "loss";
   return (
-    <div data-testid="story-virtual-holding" className="flex flex-col gap-1.5 rounded-2xl bg-muted/40 p-3">
+    <div data-testid="story-virtual-holding" className="flex flex-col gap-2 rounded-2xl bg-muted/40 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span data-testid="story-virtual-chip" className="rounded-full bg-foreground px-2 py-0.5 text-xs font-bold text-background">AI 가상 보유</span>
         {loss && <span data-testid="story-virtual-status" className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">{LOSS_CHIP}</span>}
         <span className="text-sm font-semibold">{PERSONA_NAME[persona]}의 가상 보유 구성이에요</span>
       </div>
-      {attach.kind === "holdings" ? <HoldingChips attach={attach} /> : (
+      {attach.kind === "holdings" ? (
+        <ul data-testid="story-virtual-rows" className="flex flex-col divide-y divide-foreground/10">
+          {attach.items.map((it) => (
+            <li key={it.ticker} className="flex items-baseline justify-between gap-3 py-1.5">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold">{it.name}</span>
+                {(it.sector || it.why) && <span className="block text-xs text-muted-foreground">{[it.sector, it.why].filter(Boolean).join(" · ")}</span>}
+              </span>
+              {it.pct5 != null && <span className="shrink-0 text-sm font-bold tabular-nums">{it.pct5}%</span>}
+            </li>
+          ))}
+        </ul>
+      ) : (
         <ul data-testid="story-virtual-sectors" className="flex flex-wrap gap-1.5">
           {attach.buckets.map((b) => <li key={b.key} className="rounded-full bg-muted px-3 py-1 text-sm font-bold shadow-sm">{b.key} {b.pct5}%</li>)}
         </ul>
       )}
+      {months != null && <p data-testid="story-virtual-period" className="text-xs font-bold text-muted-foreground">가상으로 보유한 지 {monthsText(months)}</p>}
       {loss ? (
         <>
-          <p className="text-xs text-muted-foreground">{PORTFOLIO_ASOF}</p>
+          <p className="text-xs text-muted-foreground">{PORTFOLIO_ASOF} · 글마다 다시 짠 가상 구성이에요</p>
           <p data-testid="story-virtual-note" className="text-xs text-muted-foreground">{LOSS_NOTE}</p>
         </>
       ) : (
-        <p data-testid="story-virtual-note" className="text-xs text-muted-foreground">{PORTFOLIO_ASOF} · {PORTFOLIO_NOTE}</p>
+        <p data-testid="story-virtual-note" className="text-xs text-muted-foreground">{PORTFOLIO_ASOF} · 글마다 다시 짠 가상 구성이에요 · {PORTFOLIO_NOTE}</p>
       )}
       <p data-testid="story-virtual-profile" className="text-xs text-muted-foreground">{PERSONA_NAME[persona]} · {PROFILE_LINES[persona]}</p>
     </div>
   );
 }
+const monthsText = (mo: number): string => (mo < 12 ? `${mo}개월` : mo % 12 === 0 ? `${mo / 12}년` : `${Math.floor(mo / 12)}년 ${mo % 12}개월`);
 
 export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { post: FeedPost; mine?: boolean; detail?: boolean; onOpen?: () => void; preview?: boolean; nickname?: string }) {
   const isAi = !!post.ai;
@@ -146,19 +170,19 @@ export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { po
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {isAi && post.ai && <AiLabel persona={post.ai.p} />}
         <TopicChip topic={post.topic} />
-        <span className="text-sm font-bold">{isAi ? (post.ai ? PERSONA_NAME[post.ai.p] : "") : nickname ?? nicknameOf(post.h)}</span>
+        <span className="text-sm font-bold">{isAi ? (post.ai ? PERSONA_NAME[post.ai.p] : "") : nickname ?? post.nick ?? nicknameOf(post.h)}</span>
         {!preview && <span className="text-xs text-muted-foreground">{timeText(post.at)}</span>}
         {mine && <span data-testid="story-mine-chip" className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-amber-500/50 ${GOLD_TEXT}`}>내 글</span>}
       </header>
       {isAi && post.ai?.trend && <TrendLine t={post.ai.trend} />}
       {isAi && post.ai ? <AiBlock ai={post.ai} /> : <p className={`whitespace-pre-wrap break-words text-base font-semibold leading-[1.55] text-pretty ${detail || preview ? "" : "line-clamp-3"}`}>{post.body}</p>}
-      {post.attach && isAi && post.ai ? <VirtualHolding persona={post.ai.p} attach={post.attach} /> : (
+      {post.attach && isAi && post.ai ? <VirtualHolding persona={post.ai.p} attach={post.attach} months={post.ai.voice?.mo} /> : (
         <>
           {post.attach?.kind === "sector" && <SectorBar attach={post.attach} />}
           {post.attach?.kind === "holdings" && <HoldingChips attach={post.attach} />}
         </>
       )}
-      <p className="text-xs text-muted-foreground">{isAi ? AI_NOTE : HUMAN_NOTE}</p>
+      <p className="text-xs text-muted-foreground">{isAi ? (post.ai?.voice ? AI_VOICE_NOTE : AI_NOTE) : HUMAN_NOTE}</p>
       {onOpen && (
         <button type="button" data-testid="story-post-open" onClick={onOpen} className={`tap-row -mb-1 -mr-1 flex min-h-12 items-center justify-end gap-0.5 self-end text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${GOLD_TEXT}`}>
           댓글 보기 <ChevronRight aria-hidden className="size-4" />
@@ -174,7 +198,7 @@ export function CommentRow({ c, mine, isAuthor }: { c: FeedComment; mine?: boole
   return (
     <li data-testid={ai ? "story-ai-first" : "story-comment"} className={`flex flex-col gap-1.5 py-3 ${ai ? "border-l-[5px] pl-3" : ""}`} style={ai ? { borderColor: color } : undefined}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {ai ? <AiLabel persona={ai.p} /> : <span className="text-sm font-bold">{nicknameOf(c.h)}</span>}
+        {ai ? <AiLabel persona={ai.p} /> : <span className="text-sm font-bold">{c.nick ?? nicknameOf(c.h)}</span>}
         {isAuthor && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">글쓴이</span>}
         {mine && !ai && <span className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-amber-500/50 ${GOLD_TEXT}`}>내 댓글</span>}
         <span className="text-xs text-muted-foreground">{timeText(c.at)}</span>

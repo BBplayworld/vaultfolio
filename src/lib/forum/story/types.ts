@@ -9,7 +9,9 @@ export type Attach =
 
 /** AI 구조 글(1-a 출력 형식) — issue·pros×2·cons×2·question, 종합은 notes ≤3 추가 */
 export interface AiTrend { text: string; src: string; date: string } // 동향 1줄(공식 기관 발표 기반) — text는 검사 통과 요약, src 기관명, date는 시스템이 채운 YYYY-MM-DD
-export interface AiBody { p: PersonaId; issue: string; pros: string[]; cons: string[]; question: string; notes?: string[]; trend?: AiTrend }
+/** 새 정기 글(재설계) — 1인칭 본문 text(2~4문장)와 코드가 정한 유형 t·주제 tp·가상 보유 기간 mo(개월). 이 글은 issue=""·pros·cons=[] 이고 question만 쓴다(구 글·첫 댓글·종합은 기존 형식) */
+export interface AiVoice { t: string; tp: string; mo: number; text: string }
+export interface AiBody { p: PersonaId; issue: string; pros: string[]; cons: string[]; question: string; notes?: string[]; trend?: AiTrend; voice?: AiVoice }
 
 export interface SPost {
   id: string; // = threadId(32hex)
@@ -19,6 +21,7 @@ export interface SPost {
   attach?: Attach;
   ai?: AiBody;
   sector?: string; // AI 글의 관심 분야 이름
+  nick?: string; // 작성자 공개 닉네임(자산 닉네임) — 없으면 기존 자동 별명
   at: number;
   st: "shown" | "deleted";
 }
@@ -28,6 +31,7 @@ export interface SComment {
   h: string;
   body?: string;
   ai?: AiBody; // AI 첫 댓글
+  nick?: string;
   at: number;
   st: "shown" | "deleted";
 }
@@ -45,12 +49,12 @@ export interface StorySnapshot {
 }
 
 // story-feed 응답 — sig·전체 공개키·신고 원문·키 장부 없음
-export interface FeedHolding { ticker: string; name: string; pct5?: number }
+export interface FeedHolding { ticker: string; name: string; pct5?: number; /** AI 카드만: 분야·담은 이유(공개 통계 템플릿) */ sector?: string; why?: string }
 export type FeedAttach =
   | { kind: "sector"; buckets: SectorBucket[]; otherPct5: number }
   | { kind: "holdings"; items: FeedHolding[]; otherPct5?: number };
-export interface FeedComment { id: string; h: string; body?: string; ai?: AiBody; at: number }
-export interface FeedPost { id: string; h: string; topic: Topic; body?: string; attach?: FeedAttach; ai?: AiBody; sector?: string; at: number; comments: FeedComment[]; summary?: { ai: AiBody; at: number } }
+export interface FeedComment { id: string; h: string; body?: string; ai?: AiBody; nick?: string; at: number }
+export interface FeedPost { id: string; h: string; topic: Topic; body?: string; attach?: FeedAttach; ai?: AiBody; sector?: string; nick?: string; at: number; comments: FeedComment[]; summary?: { ai: AiBody; at: number } }
 export interface FeedStub { id: string; h: string; at: number; s: "hidden" | "deleted" }
 export interface StoryFeed { paused: boolean; writeOn: boolean; priority: boolean; posts: (FeedPost | FeedStub)[] }
 export type { ReportReason };

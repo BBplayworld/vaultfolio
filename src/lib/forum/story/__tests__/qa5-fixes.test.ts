@@ -7,7 +7,7 @@ import { projectFeed } from "../project";
 import type { FeedPost } from "../types";
 import { readSnapshot } from "../store";
 import { checkTrendText, pickRecent, trendKey } from "../trend";
-import { memStorage } from "./helpers";
+import { memStorage, okVoice } from "./helpers";
 
 describe("약한 예측 형태 폐기 + 정상 문장 과차단 0", () => {
   const WEAK = ["최근 실적을 바탕으로 투자하는 것이 좋다는 시각이 있어요", "장기적인 성장성을 보고 투자해야 한다는 의견도 있어요", "더 사야 한다는 쪽이 있어요", "팔아야 한다는 시각이 있어요", "이 분야가 좋다는 쪽이 있어요", "비중이 늘어난다고 보는 쪽이 있어요", "앞으로 커질 거라고 보는 시각이 있어요", "값이 떨어질 수 있다고 보는 쪽이 있어요", "상황이 좋아진다고 보는 쪽이 있어요", "부담이 줄어든다고 보는 시각이 있어요", "원금을 지킬 수 있다고 보는 쪽이 있어요", "타이밍이 좋다고 보는 시각이 있어요", "금액이 떨어진다는 관점이 있어요", "좋아질 것이라는 쪽이 있어요", "줄어들 수 있다는 시각이 있어요"];
@@ -46,17 +46,22 @@ describe("권유 검사 한정·재시도 피드백·상세 사유", () => {
   const BAD = { issue: "묶음 상품의 분배금을 어떻게 볼지가 쟁점이에요", pros: ["장기적인 성장성을 보고 투자해야 한다는 의견도 있어요", "개별 회사 소식에 덜 흔들린다는 점을 중요하게 보는 쪽이 있어요"], cons: ["회사마다 사정이 달라 분배금이 해마다 들쭉날쭉하다고 보는 쪽이 있어요", "운용 보수가 분배금을 조금씩 줄인다는 점을 짚는 쪽이 있어요"], question: "묶음 상품의 분배금은 어떻게 보시나요?" };
   const GOOD = { ...BAD, pros: ["여러 회사의 배당이 모여 들어온다는 점을 안정감으로 보는 쪽이 있어요", BAD.pros[1]] };
   const ops = { hidden: new Set<string>(), restored: new Set<string>() };
-  it("정기 글은 3회까지 시도하고 2번째부터 직전 걸린 낱말을 힌트로 받는다, 상세 사유 기록", async () => {
+  it("정기 글 본문은 3회까지 시도하고 2번째부터 직전 걸린 낱말을 힌트로 받는다, 상세 사유 기록", async () => {
     const hints: (string | undefined)[] = [];
     const budget: Budget = { calls: 0, reasons: {}, detail: {} };
     const T0 = Date.parse("2026-12-24T07:00:00Z");
     let n = 0;
     await runInvestorPosts({ st: memStorage(), ns: "u", reserve: async () => true, ops, now: () => T0,
-      draft: (async (_k: string, _i: object, _s?: AbortSignal, h?: string) => { hints.push(h); return ++n % 3 === 0 ? GOOD : BAD; }) as never }, T0 + 60_000, budget);
-    expect(hints.slice(0, 3)).toEqual([undefined, "투자해야", "투자해야"]);
-    expect(budget.reasons?.["post.predict"]).toBeGreaterThan(0);
-    expect(Object.keys(budget.detail ?? {})).toContain("post.predict:advice");
-    expect(JSON.stringify(budget.detail)).not.toMatch(/쟁점이에요/);
+      draft: (async (k: string, i: unknown, _s?: AbortSignal, h?: string) => {
+        if (k !== "voice") return {};
+        hints.push(h); n += 1;
+        const ok = okVoice(i);
+        return n % 3 === 1 ? { ...ok, text: "제 가상 구성을 보면 장기적인 성장성을 보고 투자해야 한다고 생각해요. 그래서 고민이 돼요." } : ok;
+      }) as never }, T0 + 60_000, budget);
+    expect(hints.slice(0, 2)).toEqual([undefined, "투자해야"]);
+    expect(budget.reasons?.["voice.predict"]).toBeGreaterThan(0);
+    expect(Object.keys(budget.detail ?? {})).toContain("voice.predict:advice");
+    expect(JSON.stringify(budget.detail)).not.toMatch(/성장성/);
   });
   it("스키마 폐기는 상세로 어느 항목인지 남는다", () => {
     expect(checkAiOutput({ ...GOOD, issue: "가".repeat(61) }, "post", "daon", [])).toMatchObject({ ok: false, code: "schema", hit: "issue" });
@@ -70,23 +75,6 @@ describe("같은 날 동향 중복 제외", () => {
     expect(pickRecent(items, NOW)?.title).toBe("A 발표");
     expect(pickRecent(items, NOW, new Set([trendKey(items[0])]))?.title).toBe("B 발표");
     expect(pickRecent(items, NOW, new Set(items.map(trendKey)))).toBeNull();
-  });
-  const GOOD = { issue: "여러 회사를 묶은 상품에서 분배금을 어떻게 볼지가 쟁점이에요.", pros: ["여러 회사의 배당이 모여 들어온다는 점을 안정감으로 보는 쪽이 있어요", "개별 회사 소식에 덜 흔들린다는 점을 중요하게 보는 쪽이 있어요"], cons: ["회사마다 사정이 달라 분배금이 해마다 들쭉날쭉하다고 보는 쪽이 있어요", "운용 보수가 분배금을 조금씩 줄인다는 점을 짚는 쪽이 있어요"], question: "묶음 상품의 분배금은 회사 배당과 어떻게 다르게 보시나요?" };
-  const ops = { hidden: new Set<string>(), restored: new Set<string>() };
-  it("같은 날 정기 글 3개의 동향 줄은 서로 다르다 + 쟁점 마침표 제거", async () => {
-    const st = memStorage();
-    const T0 = Date.parse("2026-12-24T07:00:00Z");
-    const feed = [{ title: "발표 하나", date: "2026-12-23" }, { title: "발표 둘", date: "2026-12-22" }, { title: "발표 셋", date: "2026-12-21" }];
-    const used: string[] = [];
-    await runInvestorPosts({
-      st, ns: "u", reserve: async () => true, ops, now: () => T0,
-      draft: (async (k: string) => (k === "trend" ? { text: "한국은행이 일정을 알렸어요" } : GOOD)) as never,
-      trend: async (_p, _n, ex) => { const item = feed.find((f) => !ex?.has(trendKey(f))); if (item) used.push(item.title); return item ? { inst: "bok", item } : null; },
-    }, T0 + 60_000);
-    const snap = await readSnapshot(st, "u");
-    expect(new Set(used).size).toBe(3);
-    expect(snap.posts.map((p) => p.ai?.trend?.date).sort()).toEqual(["2026-12-21", "2026-12-22", "2026-12-23"]);
-    for (const p of snap.posts) expect(p.ai?.issue.endsWith(".")).toBe(false);
   });
 });
 
@@ -127,24 +115,25 @@ describe("폐기 사유 코드 건수(본문 0)", () => {
 describe("해외 종목 한국어 통칭·시각 문장 마침표·동향 재시도 힌트", () => {
   const ops = { hidden: new Set<string>(), restored: new Set<string>() };
   const T0 = Date.parse("2026-12-24T07:00:00Z");
+  let q = 0; const seqRand = () => { q += 0.137; return q % 1; };
   const GOOD = { issue: "사업 구성을 어떻게 볼지가 쟁점이에요", pros: ["여러 회사의 사업 구성을 함께 살펴본다는 점을 중요하게 보는 쪽이 있어요.", "개별 회사 소식에 덜 흔들린다는 점을 중요하게 보는 쪽이 있어요."], cons: ["회사마다 사정이 달라 구성이 다르다고 보는 쪽이 있어요.", "비용 구조를 따로 살펴본다는 점을 짚는 쪽이 있어요."], question: "사업 구성은 어떻게 보시나요?" };
-  it("AI 카드는 해외 종목을 한국어 통칭으로, 한글 먼저 가나다·영문 시작은 뒤, pros·cons 끝 마침표 제거", async () => {
+  it("AI 카드는 해외 종목을 한국어 통칭으로(Inc.·Corporation 0), 이름은 한글 먼저 가나다·영문 시작은 뒤", async () => {
     const st = memStorage();
-    await runInvestorPosts({ st, ns: "u", reserve: async () => true, ops, now: () => T0, draft: (async () => GOOD) as never }, T0 + 60_000);
+    await runInvestorPosts({ st, ns: "u", reserve: async () => true, ops, now: () => T0, draft: (async (k: string, i: unknown) => (k === "voice" ? okVoice(i) : GOOD)) as never, rand: seqRand }, T0 + 60_000);
     const snap = await readSnapshot(st, "u");
-    for (const p of snap.posts) { expect(p.ai?.pros.every((x) => !x.endsWith("."))).toBe(true); expect(p.ai?.cons.every((x) => !x.endsWith("."))).toBe(true); }
     const feed = projectFeed(snap, { now: T0 + 70_000, ops, switchOn: true, paused: null, resumeAfter: null });
-    const haram = (feed.posts as FeedPost[]).find((p) => p.ai?.p === "haram")!;
-    if (haram.attach?.kind !== "holdings") throw new Error("attach");
-    const names = haram.attach.items.map((i) => i.name);
-    expect(names).toEqual(["마이크로소프트", "삼성전자", "애플", "엔비디아", "SK하이닉스"].sort(koSort));
-    expect(names.join("|")).not.toMatch(/Inc\.|Corporation/);
+    for (const p of feed.posts as FeedPost[]) {
+      if (p.attach?.kind !== "holdings") throw new Error("attach");
+      const names = p.attach.items.map((i) => i.name);
+      expect(names).toEqual([...names].sort(koSort));
+      expect(names.join("|")).not.toMatch(/Inc\.|Corporation/);
+    }
   });
   it("동향 재시도에는 직전 폐기 코드에 맞는 안내가 붙는다", async () => {
     const seen: (string | undefined)[] = [];
     const st = memStorage();
     await runInvestorPosts({ st, ns: "u", reserve: async () => true, ops, now: () => T0,
-      draft: (async (k: string, _i: object, _s?: AbortSignal, h?: string) => { if (k === "trend") { seen.push(h); return { text: "금융안정 상황 점검 결과 및 향후 과제를 한국은행이 알렸어요" }; } return GOOD; }) as never,
+      draft: (async (k: string, _i: object, _s?: AbortSignal, h?: string) => { if (k === "trend") { seen.push(h); return { text: "금융안정 상황 점검 결과 및 향후 과제를 한국은행이 알렸어요" }; } if (k === "voice") return okVoice(_i); return GOOD; }) as never,
       trend: async () => ({ inst: "bok", item: { title: "금융안정 상황 점검 결과 및 향후 과제", date: "2026-12-23" } }) }, T0 + 60_000);
     expect(seen.slice(0, 2)).toEqual([undefined, "overlap"]);
   });

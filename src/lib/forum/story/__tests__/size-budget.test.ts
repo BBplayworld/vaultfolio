@@ -20,7 +20,7 @@ const longest = Object.entries(US_TICKER_TO_NAME).sort((a, b) => b[1].length - a
 
 function maxSnapshot(): StorySnapshot {
   const posts: SPost[] = Array.from({ length: POST_CAP }, (_, i) => i < 60
-    ? { id: hex(i + 5000, 32), h: "ai", topic: "cycle", ai: { ...ai(i), trend: { text: rnd(i + 900, 55), src: "한국은행", date: "2026-12-29" } }, attach: { kind: "holdings", items: longest.map((ticker) => ({ ticker, pct5: 20 })), otherPct5: 0 }, sector: "블록체인 및 디지털자산", at: 1_800_000_000_000 + i, st: "shown" }
+    ? { id: hex(i + 5000, 32), h: "ai", topic: "cycle", ai: { ...ai(i), voice: { t: "worry", tp: "concentration", mo: 60, text: rnd(i + 700, 320) }, trend: { text: rnd(i + 900, 55), src: "한국은행", date: "2026-12-29" } }, attach: { kind: "holdings", items: [...longest, longest[0]].slice(0, 6).map((ticker, k) => ({ ticker: k === 5 ? "005930" : ticker, pct5: 20 })), otherPct5: 0 }, sector: "블록체인 및 디지털자산", at: 1_800_000_000_000 + i, st: "shown" }
     : { id: hex(i, 32), h: hex(i * 31 + 1, 32), topic: "sector", body: rnd(i, BODY_MAX), at: 1_800_000_000_000 + i, st: "shown",
         attach: i % 2 ? { kind: "holdings", items: longest.map((ticker) => ({ ticker, pct5: 20 })), otherPct5: 0 } : { kind: "sector", buckets: [{ key: "블록체인 및 디지털자산", pct5: 50 }, { key: "방산 및 우주항공", pct5: 30 }, { key: "자율주행 및 모빌리티", pct5: 15 }], otherPct5: 5 } });
   const human = posts.filter((p) => !p.ai);

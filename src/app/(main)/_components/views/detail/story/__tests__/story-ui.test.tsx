@@ -64,7 +64,7 @@ describe("디자인 규약 소스 단언", () => {
   const files = readdirSync(dir).filter((f) => /\.tsx?$/.test(f)).map((f) => ({ f, s: readFileSync(path.join(dir, f), "utf8") }));
   it("글자 수 제한 UI 없음 — maxLength·n / MAX 카운터 0, 댓글은 낙관적 추가(pending)", () => {
     const view = files.find((x) => x.f === "story-view.tsx")!.s, sheet = files.find((x) => x.f === "story-write-sheet.tsx")!.s;
-    for (const src of [view, sheet]) { expect(src).not.toMatch(/maxLength=/); expect(src).not.toMatch(/\/ \{(?:COMMENT_MAX|BODY_MAX)\}/); }
+    for (const src of [view, sheet]) { expect(src.replace(/maxLength=\{NICK_MAX\}/g, "")).not.toMatch(/maxLength=/); expect(src).not.toMatch(/\/ \{(?:COMMENT_MAX|BODY_MAX)\}/); }
     expect(view).toContain("setPending");
     expect(view).toMatch(/setText\(""\); setPending/); // 올리는 즉시 입력을 비우고 임시 댓글을 보인다(서버 응답을 기다리지 않음)
   });

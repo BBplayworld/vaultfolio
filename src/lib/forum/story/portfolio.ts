@@ -70,3 +70,25 @@ export const ETF_ALIAS: Record<string, string> = Object.fromEntries(Object.entri
 
 /** 레버리지·인버스·2배·3배 상품 이름 패턴 — 구성 검사에 쓴다 */
 export const LEVERAGE_RE = /레버리지|인버스|2X|3X|\bULTRA\b|\bBULL\b|\bBEAR\b/i;
+
+/** 종목 풀 메타 — 분야(X-ray 분류 이름)·담은 이유(공개 통계 템플릿만, 형용사·장점 서술 0, E8)·지역 */
+export interface StockMeta { sector: string; why: string; region: "kr" | "us"; etf?: boolean; index?: boolean }
+const KR_OWN = "국내 개인 소유자 수 상위";
+const KR_BUY = "국내 개인 순매수 상위";
+const US_KEEP = "해외 주식 개인 보관 상위";
+const ETF_BUY = "국내 ETF 개인 순매수 상위";
+const ETF_HOLD = "국내 ETF 개인 보유 상위";
+export const STOCK_META: Record<string, StockMeta> = {
+  "360750": { sector: "ETF/펀드", why: ETF_BUY, region: "us", etf: true, index: true },
+  "069500": { sector: "ETF/펀드", why: ETF_HOLD, region: "kr", etf: true, index: true },
+  "133690": { sector: "ETF/펀드", why: ETF_BUY, region: "us", etf: true, index: true },
+  "005930": { sector: "AI 및 반도체", why: KR_OWN, region: "kr" },
+  "000660": { sector: "AI 및 반도체", why: KR_BUY, region: "kr" },
+  "035720": { sector: "AI 및 소프트웨어", why: KR_OWN, region: "kr" },
+  "035420": { sector: "AI 및 소프트웨어", why: KR_BUY, region: "kr" },
+  "012450": { sector: "방산 및 우주항공", why: KR_BUY, region: "kr" },
+  NVDA: { sector: "AI 및 반도체", why: US_KEEP, region: "us" },
+  AAPL: { sector: "AI 및 소프트웨어", why: US_KEEP, region: "us" },
+  MSFT: { sector: "AI 및 소프트웨어", why: US_KEEP, region: "us" },
+  GOOGL: { sector: "AI 및 소프트웨어", why: US_KEEP, region: "us" },
+};
