@@ -61,6 +61,7 @@ const SPELLED = /이티에프|에스앤피|(?:코스피|나스닥|지수)\s?(?:�
 // 문어체·번역체 블랙리스트(business-pm 문형집 2절) — 사람이 안 쓰는 표현
 const BLACKLIST = /마음이\s?묶|되짚|결이\s?다|바라보|차분히\s?훑|맴돌|고찰|성찰|쟁점이에요|유효성|유효한지|여정|곱씹|직면|함에\s?있어|[를을]\s?통해|염두에\s?두|균형을\s?찾|조화|흐름을\s?읽|진정한|본질적|저해|기인|그\s?자체로|시각이\s?있어요|쪽이\s?있어요/;
 const FEEL = /생각나|생각이\s?나|떠올|보는\s?중|살펴보는|궁금|신경|걸려|걸리|고민|모르겠|어려|불안|편해|무거|헷갈|같아요|싶어요|더라고요|보게\s?돼|느껴/;
+const GENERIC_FIRST = new Set(["제", "저는", "저", "요즘", "오늘", "이번", "사실", "솔직히", "다들", "그냥", "문득", "가끔"]);
 const FORMAL_END = /습니다|입니다|합니다/;
 const QUESTION_BAN = /바라|가운데|기준으로\s?볼지|쪽과/;
 const BAD_EVAL_Q = /좋다|좋은|좋아|좋을|좋겠|싸다|싼|저렴|기회|확실|확신|자신있|유망|훌륭|최고|탄탄/; // 질문에서는 '괜찮다고 보세요'(남에게 묻기)를 허용
@@ -218,7 +219,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (/\d/.test(mt) || /\d/.test(mq)) return { ok: false, code: "num" };
   if (ctx.recent && ctx.recent.length) { // 다양성 — 최근 글과 첫 어절이 같거나 마지막 어미가 둘 이상 같으면 다시
     const fw = firstWordOf(text), en = endingOf(text);
-    if (ctx.recent.some((r) => firstWordOf(r) === fw)) return { ok: false, code: "same", hit: fw };
+    const key = (t: string): string => (GENERIC_FIRST.has(firstWordOf(t)) ? t.trim().split(/\s+/).slice(0, 2).join(" ") : firstWordOf(t)); // '제'·'요즘' 같은 흔한 첫 어절은 두 어절째까지 비교(공유 글이 모두 '제 …'로 시작)
+    if (ctx.recent.some((r) => key(r) === key(text))) return { ok: false, code: "same", hit: fw };
     const mine = shingles(maskNames(text, ctx)); // 종목 이름(여러 어절)은 같은 이름이 반복돼도 복제가 아니다 // 최근 5글과 3어절 이상 겹치는 구절(예: few-shot 고유 구절 '눈에 밟혀요')이 있으면 다시
     for (const r of ctx.recent) { const o = shingles(maskNames(r, ctx)); const hit = [...mine].find((g) => o.has(g)); if (hit) return { ok: false, code: "same", hit }; }
     if (ctx.recent.filter((r) => endingOf(r) === en).length >= 2) return { ok: false, code: "same", hit: en };
