@@ -326,7 +326,7 @@ export function fillSlots(cand: unknown, slots: { tag: string; sentence: string 
   for (const s of slots) {
     const cnt = t.split(s.tag).length - 1;
     if (cnt === 0 && s.tag === "{사실2}") continue; // 두 번째 사실은 선택(0~1회)
-    if (cnt !== 1) return { ok: false, code: "slot", hit: s.tag };
+    if (cnt !== 1) return { ok: false, code: "slot", hit: s.tag + "|DBGR" + t.slice(0, 90) };
     const sen = t.split(/(?<=[.!?])\s*/).find((x) => x.includes(s.tag)) ?? "";
     if (sen.replace(/[.!?\s]+$/, "") !== s.tag) return { ok: false, code: "slot", hit: `${s.tag}문장` }; // 자리표시는 한 문장으로만
     out = out.replace(s.tag, s.sentence);
