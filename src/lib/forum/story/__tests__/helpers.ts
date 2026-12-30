@@ -32,7 +32,7 @@ export const del = async (n: number, ts: number, threadId: string, targetId: str
 
 /** 새 정기 글 검증기를 통과하는 목 본문 — 입력(구성·보유기간)에서 문장을 만든다 */
 export function okVoice(input: unknown): { text: string; question: string } {
-  const i = input as { 구성: { 이름: string; 비중: string }[] };
-  const a = i.구성[0];
-  return { text: `제 가상 구성에서 ${a.이름}이 가장 큰 자리를 차지해요. 한쪽으로 모여 있는 건 아닌지 고민이 돼요.`, question: "무엇을 기준으로 나뉘어 있다고 보세요?" };
+  const i = input as { 구성: string[] };
+  const a = { 이름: i.구성[0] };
+  return { text: `제 가상 구성에서 ${a.이름}이 먼저 눈에 들어와요. 한쪽으로 모여 있는 건 아닌지 고민이 돼요.`, question: "무엇을 기준으로 나뉘어 있다고 보세요?" };
 }

@@ -84,16 +84,17 @@ export function buildTrendPrompt(input: TrendInput): string {
 }
 
 /** 새 정기 글(1인칭 본문) 입력 — 구성·보유 기간·주제·유형은 코드가 정한다. 키 집합 고정(사용자 데이터 0) */
-export interface VoiceInput { persona: { id: PersonaId; viewpoint: string; tone: string; focus: string }; 유형: string; 주제: string; 구성: { 이름: string; 비중: string }[]; 동향?: string }
-export const VOICE_INPUT_KEYS: readonly string[] = ["구성", "persona", "유형", "주제"]; // 동향은 있을 때만 추가
-export function buildVoiceInput(persona: PersonaId, type: string, topic: string, items: { name: string; pct: number }[], trend?: string): VoiceInput {
-  return { persona: personaIn(persona), 유형: type, 주제: topic, 구성: items.map((i) => ({ 이름: i.name, 비중: `${i.pct}%` })), ...(trend ? { 동향: trend } : {}) };
+export interface VoiceInput { persona: { id: PersonaId; viewpoint: string; tone: string; focus: string }; 유형: string; 주제: string; 구성: string[]; 짚을지점: string[]; 동향?: string }
+export const VOICE_INPUT_KEYS: readonly string[] = ["구성", "persona", "유형", "주제", "짚을지점"]; // 동향은 있을 때만 추가
+export function buildVoiceInput(persona: PersonaId, type: string, topic: string, names: string[], points: string[], trend?: string): VoiceInput {
+  return { persona: personaIn(persona), 유형: type, 주제: topic, 구성: names, 짚을지점: points, ...(trend ? { 동향: trend } : {}) };
 }
 const VOICE_RULES = [
   "당신은 가상의 투자자 캐릭터입니다. 아래 `구성`은 이 캐릭터의 가상 보유라는 설정이고 실제 투자가 아닙니다. 사람 말투로 자기 생각을 말하고, 마지막에 사람들에게 기준을 묻는 질문 1개를 합니다.",
-  "- text: 2~4문장, 300자 이하, 1인칭. 순서는 (1) 구성 중 구체적인 지점 1~2개를 짚고 (2) 그에 대한 내 생각이나 고민과 그 이유 1개 (3) 질문으로 이어지게 씁니다. 말투와 결은 persona를 따릅니다.",
+  "- text: 2~4문장, 300자 이하, 1인칭. 순서는 (1) `짚을지점` 중 1~2개를 골라 짚고 (2) 그에 대한 내 생각이나 고민과 그 이유 1개 (3) 질문으로 이어지게 씁니다. 말투와 결은 persona를 따릅니다.",
   "- 종목·비중 나열 금지: 카드에 이미 보이므로 구성을 처음부터 읊지 마세요. 종목 이름은 한 문장에 2개까지만 쓰고, 보유 기간 자체를 고민거리로 삼지 마세요.",
-  "- 숫자(아라비아 숫자)는 하나도 쓰지 마세요. 비중·기간·개수는 '절반 가까이', '가장 큰 비중', '두 종목'처럼 말로 표현합니다.",
+  "- 숫자(아라비아 숫자)는 하나도 쓰지 마세요. 비중의 크기·비율을 말할 때는 `짚을지점` 괄호 안의 표현만 그대로 쓰고, `짚을지점`에 없는 크기 비교·'가장 큰/많은'·절반·대부분 같은 말은 쓰지 마세요. 입력의 `구성`은 이름 목록일 뿐 순서와 크기를 뜻하지 않습니다.",
+  "- text에는 물음표 문장을 쓰지 마세요. 질문은 question에만 쓰고, text의 마지막 문장이 question과 같은 내용을 되풀이하면 안 됩니다.",
   "- 담은 이유는 '~하려고 나눴다는 설정이에요'처럼 설정 문형으로만 쓰고, 회사의 장점·성장성을 말하지 마세요. 구성에 없는 종목·회사 이름은 쓰지 마세요.",
   "- 금지: 앞으로의 행동 계획(살·팔·담·늘릴·줄일·바꿀 생각), 남에게 하세요·해 보세요·권하기, 오를·내릴 같은 예측, 좋다·싸다·기회·확실 같은 평가, 가격이 올라서 기쁘다·내려서 불안하다 같은 가격 감정, '담았으니 좋다' 같은 보유 근거 판단.",
   "- question: 지점과 이어지는 기준 질문 1개(80자 이하, '?'로 끝남). 예: '나라를 기준으로 보세요, 분야를 기준으로 보세요?' 살까·팔까·더 담을까 같은 행동 질문은 금지입니다.",
@@ -106,7 +107,7 @@ export function buildVoicePrompt(input: VoiceInput): string {
 }
 export const VOICE_TYPE_RULE: Record<string, string> = {
   worry: "고민을 털어놓는 글: 구성을 보다가 생긴 고민을 솔직하게 말합니다. 예) 애플과 알파벳이 둘 다 미국 대형 기술 회사라 사실상 한 묶음 같아서 신경 쓰여요. 회사가 둘이어도 업종이 같으면 나뉘어 있다고 볼 수 있을지 궁금해요.",
-  opinion: "내 생각을 말하는 글: 주제에 대한 내 의견을 '저는 ~로 봐요'처럼 말하되 단정하지 않습니다. 예) 저는 지수 상품이 절반 가까이면 개별 회사는 나머지 몫으로 따로 보는 편이에요. 나눠서 보면 구성이 더 또렷해 보여서요.",
+  opinion: "내 생각을 말하는 글: 주제에 대한 내 의견을 '저는 ~로 봐요'처럼 말하되 단정하지 않습니다. 예) 저는 지수 상품이 셋 중 하나쯤이면 개별 회사는 나머지 몫으로 따로 보는 편이에요. 나눠서 보면 구성이 더 또렷해 보여서요.",
   check: "내 가상 포트폴리오를 점검하는 글: 구성을 살펴보며 눈에 띄는 점을 짚습니다. 바꾸겠다는 말은 하지 않습니다. 예) 구성을 다시 보니 해외 비중이 한쪽에 몰려 있다는 점이 눈에 띄어요. 환율이 구성에 닿는 정도를 어떤 항목으로 보는 게 좋을까 생각 중이에요.",
   news: "최근 동향에 대한 생각을 말하는 글: 동향 사실을 한 문장 언급하고 내 구성과 어떻게 이어 생각하는지 말합니다. 예) 한국은행이 점검 자료를 공개했다는 소식을 봤어요. 제 구성은 국내 비중이 큰 편이라 이런 자료를 어떤 항목과 이어 보면 좋을지 궁금해요.",
 };

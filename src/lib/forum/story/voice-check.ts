@@ -17,6 +17,12 @@ export interface VoiceCtx {
   nums: string[];
   /** 시스템이 넘긴 보유 기간 표기 */
   periods: string[];
+  /** 코드가 넘긴 비율 표현 토큰(공백 제거) — 본문의 비율어는 이 안에서만 허용. 없으면 검사 생략 */
+  ratio?: string[];
+  /** '가장 큰/많은' 대상으로 허용되는 이름(실제 1위) */
+  topOk?: string[];
+  /** 같은 문장에서 1위 대상 검사를 받는 이름·분야 */
+  entities?: string[];
 }
 export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
 
@@ -27,9 +33,11 @@ const BAD_PRICE_EMO = /(?:올라|오르|올랐|내려|내렸|떨어|빠져|빠�
 const BAD_HOLD_REASON = /(?:담았|갖고있|가지고있|보유(?:중|하)|들고있|샀)(?:으니|으니까|니까|어서|아서|기때문|길래)/;
 const BAD_MERIT = /성장성|우량|대표주|독보|핵심|강점|경쟁력|선도|수혜|저평가|고평가/;
 const BAD_Q_ACTION = /살까|팔까|담을까|더\s*담|사시겠|파시겠|들고\s*가시겠|지금\s*들어가|계속\s*(들고|가져|가)|정리하|갈아타|줄이|늘리|(?<!부)담(?!당|보|론|합|화)|덜어/;
-const Q_FORM = /기준|무엇|어떻게|어느|보세요|보시나요|보시는지|생각|나눠|나뉘|보나요|볼까요/;
+const Q_FORM = /기준|무엇|어떻게|어느|어떤|어디|먼저|우선|중요|같은|다르|묶|함께|보세요|보시나요|보시는지|생각|나눠|나뉘|보나요|볼까요/;
 // eslint-disable-next-line security/detect-non-literal-regexp -- 고정 상수 정규식의 소스 문자열 가공(사용자 입력 0)
 const TRADE_NO_WEIGHT = new RegExp(TRADE_VERBS.source.replace("|비중", ""));
+const RATIO_RE = /절반|과반|대부분|[셋넷다섯두]\s?중\s?하나|작은\s?몫|거의\s?다|전부|소수|압도/g;
+const SUPER_RE = /가장\s?(?:큰|크|많|높|무거)/;
 const PERSONA_NAMES = ["다온", "하람", "가온", "도담"];
 
 function maskNumbers(t: string, ctx: VoiceCtx): string {
@@ -42,6 +50,7 @@ function maskNumbers(t: string, ctx: VoiceCtx): string {
 function maskNames(t: string, ctx: VoiceCtx): string {
   let s = t;
   const extra = ["S&P500", "S&P 500", "나스닥100", "나스닥 100", "코스피200", "코스피 200"];
+  for (const a of ["코스피", "나스닥", "S&P"]) if (ctx.names.some((n) => n.includes(a))) extra.push(a); // 보유 ETF 이름의 약칭은 허용
   for (const n of [...ctx.names, ...extra].sort((a, b) => b.length - a.length)) s = s.split(n).join("○");
   return s;
 }
@@ -58,6 +67,23 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (!question || [...question].length > 80 || !question.endsWith("?") || (question.match(/\?/g) ?? []).length !== 1) return { ok: false, code: "schema", hit: "question" };
   if (!Q_FORM.test(question)) return { ok: false, code: "qform" };
 
+  if (/[?？]/.test(text)) return { ok: false, code: "text-q" }; // 질문은 question 칸에만
+  const lastS = sentences[sentences.length - 1].replace(/\s/g, "");
+  const qn = question.replace(/[\s?]/g, "");
+  const bg = (x: string) => new Set(Array.from({ length: Math.max(0, x.length - 1) }, (_, i) => x.slice(i, i + 2)));
+  const A = bg(lastS), B = bg(qn);
+  if (B.size && [...B].filter((x) => A.has(x)).length / B.size >= 0.6) return { ok: false, code: "dupq" }; // 본문 끝이 질문 되풀이
+  if (ctx.ratio) { // 비율어는 코드가 넘긴 표현만
+    const okR = new Set(ctx.ratio);
+    for (const m of text.matchAll(RATIO_RE)) if (!okR.has(m[0].replace(/\s/g, ""))) return { ok: false, code: "ratio", hit: m[0] };
+  }
+  if (ctx.topOk && ctx.entities) { // '가장 큰/많은' 문장에는 실제 1위만
+    for (const sen of sentences) {
+      if (!SUPER_RE.test(sen)) continue;
+      const bad = ctx.entities.find((e) => sen.includes(e) && !ctx.topOk!.some((t) => t === e || (t.includes(e) && e.length >= 2)));
+      if (bad) return { ok: false, code: "top", hit: bad };
+    }
+  }
   for (const sen of sentences) { // 종목 이름 나열(한 문장에 3개 이상) 폐기 — 구성은 카드에 있다
     if (ctx.names.filter((n) => n && sen.includes(n)).length >= 3) return { ok: false, code: "list" };
   }

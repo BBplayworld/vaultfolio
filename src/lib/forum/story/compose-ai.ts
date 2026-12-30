@@ -128,19 +128,53 @@ export function drawComposition(persona: PersonaId, hist: History[], todayTops: 
   return last as Composition; // 40번 안에 못 찾으면 마지막 뽑기(조건 완화)
 }
 
-/** 본문에서 쓸 수 있는 숫자 문자열 — 종목 비중·분야·지역·ETF 합계·보유 기간(E3 화이트리스트) */
-export function allowedNumbers(c: Composition): string[] {
-  const out = new Set<string>();
-  for (const w of c.weights) out.add(String(w.pct5));
+/** 비중 구간 → 정성 표현(코드가 정한다 — 모델에는 비중 숫자를 주지 않는다). tok는 검증기가 허용하는 비율어(공백 제거) */
+export function qualOf(pct: number): { say: string; tok: string } {
+  if (pct <= 15) return { say: "작은 몫", tok: "작은몫" };
+  if (pct <= 20) return { say: "다섯 중 하나쯤", tok: "다섯중하나" };
+  if (pct <= 25) return { say: "넷 중 하나쯤", tok: "넷중하나" };
+  if (pct <= 35) return { say: "셋 중 하나쯤", tok: "셋중하나" };
+  if (pct <= 45) return { say: "절반에 가까운 몫", tok: "절반" };
+  if (pct <= 50) return { say: "절반", tok: "절반" };
+  if (pct <= 60) return { say: "절반이 넘는 몫", tok: "절반" };
+  return { say: "대부분", tok: "대부분" };
+}
+const secShort = (l: string): string => l.replace(/^AI 및 /, "");
+export interface Points {
+  /** 모델에 넘기는 '짚을 지점'(사실 문장 + 괄호 안 정성 표현) */
+  points: string[];
+  /** 본문에서 쓸 수 있는 비율어 토큰 */
+  tokens: string[];
+  /** '가장 큰/많은'의 대상으로 허용되는 이름(실제 1위) */
+  topOk: string[];
+  /** 본문에서 '가장 큰/많은'과 같은 문장에 나오면 1위인지 검사할 이름·분야 */
+  entities: string[];
+}
+/** 구성에서 사실 문장을 코드가 계산한다 — 1위·분야 합계·지역 몫 */
+export function pointsOf(c: Composition): Points {
+  const nm = (k: string) => displayName(k, c.persona);
+  const w = c.weights;
+  const max = Math.max(...w.map((x) => x.pct5));
+  const tops = w.filter((x) => x.pct5 === max);
+  const points: string[] = [], tokens: string[] = [];
+  const add = (t: string, pct: number) => { const q = qualOf(pct); points.push(`${t} (${q.say})`); tokens.push(q.tok); };
+  const entities = new Set<string>(w.map((x) => nm(x.key)));
+  const topOk = new Set<string>(tops.map((x) => nm(x.key)));
+  if (tops.length === 1) add(c.persona === "doam" ? `가장 큰 분야: ${nm(tops[0].key)}` : `가장 큰 비중: ${nm(tops[0].key)}`, max);
   if (c.persona !== "doam") {
-    const bySector = new Map<string, number>();
-    for (const w of c.weights) bySector.set(STOCK_META[w.key].sector, (bySector.get(STOCK_META[w.key].sector) ?? 0) + w.pct5);
-    for (const v of bySector.values()) out.add(String(v));
-    out.add(String(share(c.weights, (k) => STOCK_META[k].region === "us")));
-    out.add(String(share(c.weights, (k) => STOCK_META[k].region === "kr")));
-    out.add(String(share(c.weights, (k) => !!STOCK_META[k].etf)));
+    const bySec = new Map<string, { sum: number; n: number }>();
+    for (const x of w) { const sc = STOCK_META[x.key].sector; const o = bySec.get(sc) ?? { sum: 0, n: 0 }; bySec.set(sc, { sum: o.sum + x.pct5, n: o.n + 1 }); }
+    for (const sc of bySec.keys()) { entities.add(sc); entities.add(secShort(sc)); }
+    const maxSec = Math.max(...[...bySec.values()].map((v) => v.sum));
+    for (const [sc, v] of bySec) if (v.sum === maxSec) { topOk.add(sc); topOk.add(secShort(sc)); }
+    const multi = [...bySec.entries()].filter(([, v]) => v.n >= 2).sort((a, b) => b[1].sum - a[1].sum)[0];
+    if (multi) add(`${multi[0]} 분야 종목들을 합친 몫`, multi[1].sum);
+    const us = share(w, (k) => STOCK_META[k].region === "us"), kr = share(w, (k) => STOCK_META[k].region === "kr");
+    if (us >= 25 && us >= kr) add("해외(미국 상장) 자산을 합친 몫", us);
+    else if (kr >= 25) add("국내 상장 자산을 합친 몫", kr);
   }
-  return [...out];
+  if (points.length === 0) points.push("여러 항목으로 나뉜 구성");
+  return { points: points.slice(0, 4), tokens: [...new Set(tokens)], topOk: [...topOk], entities: [...entities] };
 }
 /** 본문 허용 기간 표기 — `N개월`·`N년`·`N년 M개월` */
 export const allowedPeriods = (c: Composition): string[] => [monthsLabel(c.months), `${c.months}개월`];

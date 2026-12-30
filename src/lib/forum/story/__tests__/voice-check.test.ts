@@ -1,7 +1,7 @@
 // 5.280 재설계 — 1인칭 정기 글 검증기(E1~E3·E5) + 구성 뽑기(E4·E6) 회귀
 import { describe, expect, it } from "vitest";
 import { checkVoice, type VoiceCtx } from "../voice-check";
-import { allowedNumbers, drawComposition, drawWeights, historyOf, monthsLabel, sigOf, STOCK_META, DOAM_SECTORS } from "../compose-ai";
+import { pointsOf, qualOf, drawComposition, drawWeights, historyOf, monthsLabel, sigOf, STOCK_META, DOAM_SECTORS } from "../compose-ai";
 import type { SPost } from "../types";
 
 const ctx = (p: VoiceCtx["persona"] = "haram"): VoiceCtx => ({ persona: p, names: ["SK하이닉스", "삼성전자", "엔비디아"], nums: [], periods: [] });
@@ -82,10 +82,51 @@ describe("구성 뽑기", () => {
     expect(hist[0].sig).toBe(sigOf(first.weights));
     for (let k = 0; k < 40; k++) { const n = drawComposition("daon", hist, new Set(), rand); expect(sigOf(n.weights)).not.toBe(hist[0].sig); expect(n.top).not.toBe(hist[0].top); }
   });
-  it("허용 숫자는 비중·분야·지역·ETF 합계뿐, 보유 기간 표기", () => {
-    const c = drawComposition("daon", [], new Set(), rand);
-    const nums = allowedNumbers(c);
-    for (const w of c.weights) expect(nums).toContain(String(w.pct5));
+  it("monthsLabel 표기", () => {
     expect(monthsLabel(14)).toBe("1년 2개월"); expect(monthsLabel(24)).toBe("2년"); expect(monthsLabel(8)).toBe("8개월");
+  });
+});
+
+describe("사실 지점(코드 계산)·비율어·1위 검사", () => {
+  const comp = (persona: "haram" | "doam", w: [string, number][]) => ({ persona, weights: w.map(([key, pct5]) => ({ key, pct5 })), months: 12, topic: "concentration", top: w[0][0] });
+  it("qualOf 구간표", () => {
+    expect(qualOf(30).say).toBe("셋 중 하나쯤"); expect(qualOf(40).tok).toBe("절반"); expect(qualOf(10).say).toBe("작은 몫"); expect(qualOf(70).say).toBe("대부분");
+  });
+  it("하람: 1위·분야 합계 문장과 허용 토큰, 숫자 0", () => {
+    const p = pointsOf(comp("haram", [["AAPL", 30], ["GOOGL", 20], ["NVDA", 25], ["000660", 25]]));
+    expect(p.points[0]).toBe("가장 큰 비중: 애플 (셋 중 하나쯤)");
+    expect(p.points.some((x) => x.includes("AI 및 소프트웨어 분야") && x.includes("절반"))).toBe(true);
+    expect(p.tokens).toContain("셋중하나");
+    expect(p.points.join("").match(/\d/)).toBeNull();
+  });
+  it("도담: 1위 분야만 topOk", () => {
+    const p = pointsOf(comp("doam", [["ETF/펀드", 35], ["AI 및 반도체", 25], ["금융", 20], ["에너지", 20]]));
+    expect(p.topOk).toEqual(["ETF/펀드"]);
+  });
+  const cx = { ...ctx(), names: ["애플", "알파벳", "엔비디아"], ratio: ["셋중하나"], topOk: ["애플", "AI 및 소프트웨어", "소프트웨어"], entities: ["애플", "알파벳", "엔비디아", "AI 및 소프트웨어", "소프트웨어"] };
+  const o2 = (t: string, q = Q) => checkVoice({ text: t, question: q }, cx);
+  it("1위가 아닌 대상에 '가장 큰'을 쓰면 폐기, 1위는 통과", () => {
+    expect(o2("제 가상 구성에서 알파벳이 가장 큰 비중이라 신경 쓰여요. 같은 분야가 모여 있어서요.").ok).toBe(false);
+    expect(o2("제 가상 구성에서 애플이 가장 큰 비중이라 신경 쓰여요. 같은 분야가 모여 있어서요.")).toMatchObject({ ok: true });
+  });
+  it("넘기지 않은 비율어 폐기, 넘긴 표현은 통과", () => {
+    expect(o2("제 가상 구성에서 애플이 절반 가까이예요. 신경 쓰여요.").ok).toBe(false);
+    expect(o2("제 가상 구성에서 애플이 셋 중 하나쯤이에요. 신경 쓰여요.")).toMatchObject({ ok: true });
+  });
+  it("본문 물음표 폐기·질문 되풀이 폐기·보유 ETF 약칭(코스피) 허용", () => {
+    expect(o2("제 가상 구성을 봤어요. 이 구성이 어떤가요? 고민이 돼요.").ok).toBe(false);
+    expect(o2("제 가상 구성을 봤어요. 회사가 여럿이어도 업종이 같으면 나뉘어 있다고 보시나요.").ok).toBe(false);
+    const c2 = { ...ctx("daon"), names: ["코스피200 추종 ETF"] };
+    expect(checkVoice({ text: "제 가상 구성에서 코스피 쪽 상품이 하나 있어요. 나머지와 어떻게 나눠 볼지 고민이 돼요.", question: Q }, c2)).toMatchObject({ ok: true });
+  });
+  it("모의 배터리: 다온·가온 대표 문장은 3회 재시도 안에서 통과할 만큼 자연스러운 형태를 받아 준다", () => {
+    const c = { ...ctx("daon"), names: ["미국 S&P500 추종 ETF", "코스피200 추종 ETF", "삼성전자", "카카오"], ratio: ["셋중하나", "작은몫"], topOk: ["삼성전자", "ETF/펀드"], entities: ["미국 S&P500 추종 ETF", "코스피200 추종 ETF", "삼성전자", "카카오", "ETF/펀드"] };
+    const g = { ...ctx("gaon"), names: ["테슬라", "알파벳", "NAVER"], ratio: ["넷중하나"], topOk: ["알파벳"], entities: ["테슬라", "알파벳", "NAVER"] };
+    const A: [typeof c, string, string][] = [
+      [c, "제 가상 구성은 지수 상품과 삼성전자, 카카오를 함께 두는 설정이에요. 삼성전자가 가장 큰 비중인데 셋 중 하나쯤이라 개별 회사 쪽이 더 크게 느껴져요.", "지수 상품과 개별 회사를 따로 나눠서 보세요, 합쳐서 보세요?"],
+      [c, "코스피 상품과 미국 지수 상품이 같이 있어서 지역은 나뉘어 있다고 생각해요. 그래도 카카오는 작은 몫이라 따로 볼지 고민이에요.", "어떤 기준으로 구성을 나눠 보는 게 편하세요?"],
+      [g, "알파벳이 가장 큰 비중이고 넷 중 하나쯤이에요. 테슬라와 NAVER는 업황이 달라서 같이 묶어도 되는지 궁금해요.", "업황이 다른 회사를 한 묶음으로 보시나요?"],
+    ];
+    for (const [cc, t, q] of A) expect(checkVoice({ text: t, question: q }, cc)).toMatchObject({ ok: true });
   });
 });
