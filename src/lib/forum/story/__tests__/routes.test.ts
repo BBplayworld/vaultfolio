@@ -188,6 +188,20 @@ describe("preview 전용 수동 실행(story-run)", () => {
     await call(POST); await call(POST);
     expect((await call(POST)).status).toBe(429);
   });
+  it("preview regen=1: pv의 AI 정기 글만 지우고 다시 만든다(사람 글 유지), 별도 일 3회 한도", async () => {
+    const POST = await loadRun("preview", async () => GOOD);
+    const H = { "x-real-ip": "10.9.9.9" }; // 분당 L1 가드는 IP별 — 앞 테스트와 분리
+    const run = (q = "") => POST(new Request(`https://x.test/api/forum/story-run${q}`, { method: "POST", headers: H }));
+    const regen = () => run("?regen=1");
+    expect((await run()).status).toBe(200);
+    const again = await run();
+    expect((await again.json()).posts).toBe(0); // 같은 날 두 번째는 0
+    const r = await regen();
+    expect(r.status).toBe(200);
+    expect((await r.json()).posts).toBe(3);
+    expect(keys().every((k) => k.startsWith("forum:pv:"))).toBe(true);
+    expect(st.counters.get("rl:forum:pv:manual:d:" + new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10))).toBe(2); // regen은 일반 일 한도와 별도
+  });
   it("preview에서도 production 가드(run.ts)는 그대로 — runStoryAfterPush는 운영·cron 비밀 없이는 skipped", async () => {
     vi.resetModules();
     vi.stubEnv("VERCEL_ENV", "preview");

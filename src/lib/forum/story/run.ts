@@ -38,8 +38,9 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
 // VERCEL_ENV==='preview'에서만 동작(그 밖은 404), 비밀값·CRON_SECRET 0, 이름공간 pv 고정. 같은 함수 재사용(영업일만 무시, 나머지 규칙·검사·하루 1회 동일).
 import { StoryError } from "./errors";
 import { NS_LIMITS } from "./constants";
+import { mutateSnapshot } from "./store";
 
-export const MANUAL_LIMITS = { hour: 3, day: 5 } as const;
+export const MANUAL_LIMITS = { hour: 3, day: 5, regenDay: 3 } as const;
 export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number; trend: TrendStats; discards: Record<string, number> }
 
 export async function runStoryManualPreview(req: Request, now = Date.now()): Promise<ManualResult> {
@@ -52,10 +53,22 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
     taken.push(key);
     if (used > limit) { for (const k of taken) { try { await st.incrementCounter(k, -1, ttl); } catch { /* TTL */ } } throw new StoryError("limit-day-post", 429); }
   };
+  // regen=1: pv 샌드박스의 AI 정기 글(과 그 AI 종합·댓글)을 지우고 오늘 정기 글을 다시 만든다 — 대표·팀 확인용, 별도 일 3회 한도
+  const regen = new URL(req.url).searchParams.get("regen") === "1";
   await take(`rl:forum:pv:manual:h:${kst.slice(0, 13).replace(/\D/g, "")}`, MANUAL_LIMITS.hour, 7_500);
-  await take(`rl:forum:pv:manual:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.day, 90_000);
+  if (regen) await take(`rl:forum:pv:manual:regen:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.regenDay, 90_000);
+  else await take(`rl:forum:pv:manual:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.day, 90_000);
   const rt = getStoryRuntime(req);
   if (!rt.draft) throw new StoryError("write-off", 503);
+  if (regen) {
+    await mutateSnapshot(st, "pv", now, (s) => {
+      const gone = new Set(s.posts.filter((p) => p.h === "ai").map((p) => p.id));
+      s.posts = s.posts.filter((p) => !gone.has(p.id));
+      s.comments = s.comments.filter((c) => !gone.has(c.pid));
+      for (const id of gone) delete s.summaries[id];
+      delete s.aiDay;
+    });
+  }
   const trendStats = newTrendStats();
   const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: () => rt.reserve("pv"), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats) };
   const budget = { calls: 0, reasons: {} as Record<string, number> };
