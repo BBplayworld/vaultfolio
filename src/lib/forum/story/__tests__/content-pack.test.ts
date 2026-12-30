@@ -120,3 +120,16 @@ describe("모든 글에 '내 이유' 문장·'항목' 노출 금지·점검 글 
     expect(checkVoice({ text: "분야 비중을 점검해 봤어요. 삼성전자 비중이 35%예요." }, k)).toMatchObject({ ok: true });
   });
 });
+
+describe("계좌별 보유 가능 대상", () => {
+  it("연금저축·IRP는 국내 상장 ETF가 있을 때만, 해외직투는 해외 상장 종목이 있을 때만, ISA는 국내 상장이 있을 때만 배정", () => {
+    const stocksOnly = [{ key: "005930", pct5: 30 }, { key: "AAPL", pct5: 40 }, { key: "000660", pct5: 30 }]; // 개별주만
+    const f = feasibleContent("daon", stocksOnly);
+    expect(f.account).not.toContain("pension");
+    expect(f.account).not.toContain("irp");
+    const withEtf = [{ key: "360750", pct5: 40 }, { key: "005930", pct5: 30 }, { key: "AAPL", pct5: 30 }];
+    expect(feasibleContent("daon", withEtf).account).toContain("pension");
+    const g = feasibleContent("gaon", [{ key: "069500", pct5: 50 }, { key: "360750", pct5: 50 }]); // 해외 상장 종목 없음
+    expect(g.account).not.toContain("direct");
+  });
+});

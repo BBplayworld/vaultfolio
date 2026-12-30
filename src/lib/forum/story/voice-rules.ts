@@ -36,7 +36,7 @@ export const firstSentenceOk = (kind: PurposeKind, first: string): boolean => MA
 /** 사실 문장(비중·보유·구성 서술) 판별 — % 숫자·구성 말·종목 이름이 든 문장 */
 const FACT_WORDS = /\d+\s?%|비중|분야|ETF|해외|국내|지수|개별|종목|몰려|쏠려|몰렸|차지|섞여|담고/;
 /** 제3자 관찰 화법 — 내 자산을 남 얘기하듯 말하는 어미 */
-const OBS_END = /더라고요|던데요|나와\s?있네요|차지하고\s?있더라|로\s?보이네요|게\s?되더라고요|더라구요|더라니까요|보이더라/;
+const OBS_END = /확인되네요|담았네요|골랐네요|채웠네요|두었네요|들어\s?있어요|들어\s?있네요|더라고요|던데요|나와\s?있네요|차지하고\s?있더라|로\s?보이네요|게\s?되더라고요|더라구요|더라니까요|보이더라/;
 /** 강조형 '30%나'·'35%나' */
 const NA_EMPH = /\d+\s?%나(?![가-힣])/;
 export function obsHit(sentence: string, names: string[]): string | null {

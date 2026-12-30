@@ -448,3 +448,21 @@ describe("5.280 메타 도입 금지·이유-구성 일치", () => {
     expect(reasonContent("why", "haram", idx, () => 0).rk).toBe("plain");
   });
 });
+
+describe("5.280 계좌 이야기 자격 검사·관찰형 어미·물음 혼합", () => {
+  const c = { ...ctx("haram"), purposeKind: "share" as const, nums: ["35"], names: ["삼성전자", "애플"], reason: { tokens: ["연금저축"] }, allow: { account: ["연금저축"], strategy: [], mentor: [] }, acct: { token: "연금저축", okNames: ["코스피200 추종 ETF"], badNames: ["삼성전자", "애플"] } };
+  const code = (t: string) => { const r = checkVoice({ text: t }, c); return r.ok ? "ok" : r.code; };
+  it("자격 없는 보유·전체를 한 계좌로·대상 없음은 acct", () => {
+    expect(code("제 구성 공유해요. 애플을 연금저축에 오래 두려고 넣었어요.")).toBe("acct");
+    expect(code("제 구성 공유해요. 세금을 나중에 내려고 이 계좌로 골랐어요.")).toBe("acct");
+    expect(code("제 구성 공유해요. 오래 두려고 연금저축에 넣었어요.")).toBe("acct");
+    expect(code("제 구성 공유해요. 오래 두려고 코스피200 추종 ETF를 연금저축에 넣었어요.")).toBe("ok");
+  });
+  it("자기 보유 관찰형 어미(확인되네요·담았네요·들어 있어요)는 obs", () => {
+    for (const t of ["제 구성 점검해 봤어요. 삼성전자는 35%로 확인되네요.", "제 구성 공유해요. 삼성전자를 담았네요.", "제 구성 공유해요. 삼성전자가 들어 있어요."]) expect(code(t)).toBe("obs");
+  });
+  it("'~볼지 ~볼까요' 혼합은 gram", () => {
+    const r = checkVoice({ text: "제 구성 공유해요. 삼성전자는 35%예요. 따로 볼지 합쳐 볼까요?" }, { ...ctx("haram"), purposeKind: "share", nums: ["35"], names: ["삼성전자"] });
+    expect(r.ok ? "" : r.code).toBe("gram");
+  });
+});

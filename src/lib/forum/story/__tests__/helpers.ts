@@ -54,20 +54,21 @@ const OK_T: Record<string, ((n: string, r: string) => string)[]> = {
     (n, r) => `오랜만에 분야 구성 점검해 봤어요. ${r} 비중은 ${n}이 @@% 정도예요.`,
   ],
   질문: [
-    (n, r) => `분야 비중이 궁금한 게 있어요. ${r} @@%예요. 다들 ${n}은 분야로 어떻게 나누세요?`,
-    (n, r) => `${n} 비중이 궁금해서 물어봐요. ${r} @@%예요. ${n}이랑 분야 쏠림은 어느 정도까지 편하세요?`,
-    (n, r) => `질문이 있어요. ${r} @@%예요. 분야 비중에서 ${n}은 따로 나누는 게 맞는지 다들 ${n}은 어떻게 보세요?`,
-    (n, r) => `여쭤볼 게 있어요. ${r} @@%예요. ${n}이랑 분야 비중이 헷갈려요. 다들 ${n}은 어디까지 두세요?`,
+    (n, r) => `분야 비중이 궁금한 게 있어요. ${r} 지금 @@%예요. 다들 ${n}은 분야로 어떻게 나누세요?`,
+    (n, r) => `${n} 비중이 궁금해서 물어봐요. ${r} 그게 @@%예요. ${n}이랑 분야 쏠림은 어느 정도까지 편하세요?`,
+    (n, r) => `질문이 있어요. 분야 비중이 @@%예요. ${r} 이럴 때 ${n}은 따로 나누는 게 맞는지 다들 어떻게 보세요?`,
+    (n, r) => `여쭤볼 게 있어요. 분야 비중이 @@%예요. ${r} ${n}이랑 분야가 헷갈려요. 다들 ${n}은 어디까지 두세요?`,
   ],
 };
 const okCount: Record<string, number> = {};
+let rsCount = 0; // 이유 문장은 전체 호출에 걸쳐 돌려 쓴다(최근 글과 3어절 구절이 겹치는 flaky 방지)
 /** 소재 줄(`계좌: 연금저축 — …`·`참고한 사람: 린치 — …`)에서 '내 이유' 문장을 만든다 — 소재의 말(label)을 넣어 검증기 why0·scope를 통과 */
 const reasonSentence = (lines: string[] | undefined, n: number): string => {
   const m = (lines ?? [])[0]?.match(/^(계좌|전략|참고한 사람): ([^—]+?) —/);
   if (!m) return ["제가 오래 두려고 이 구성으로 골랐어요.", "제가 단순해서 이 구성으로 짰어요.", "제가 마음 편하려고 이렇게 나눴어요."][n % 3];
   const label = m[2].trim();
   if (m[1] === "참고한 사람") return [`${label} 말처럼 제가 단순하게 가려고 해요.`, `${label} 얘기를 보고 제가 따라가 보려고 해요.`, `제가 ${label} 원칙을 참고해서 짰어요.`][n % 3].replace(/그런데/, "");
-  return [`${label} 쪽은 제가 마음 편해서 골랐어요.`, `${label}은 제가 오래 두려고 담았어요.`, `제가 ${label}을 고른 건 단순해서예요.`][n % 3];
+  return [`${label}에는 ETF를 제가 마음 편해서 넣었어요.`, `${label}에는 ETF를 제가 오래 두려고 담았어요.`, `제가 ETF를 ${label}에 넣은 건 단순해서예요.`][n % 3];
 };
 /** 새 형식 모의 출력 — 입력 `유형`의 목적(고민·공유·점검·질문)에 맞는 템플릿을 돌려 쓴다(다양성 검사 통과) */
 export function okVoice(input: unknown): { text: string } {
@@ -76,5 +77,5 @@ export function okVoice(input: unknown): { text: string } {
   const kind = i.유형?.match(/이 글의 목적 — (고민|공유|점검|질문)/)?.[1] ?? "고민";
   const arr = OK_T[kind];
   const n = (okCount[kind] = (okCount[kind] ?? -1) + 1);
-  return { text: arr[n % arr.length](i.구성[0], reasonSentence(i.소재, n)).replace(/@@/g, pct) };
+  return { text: arr[n % arr.length](i.구성[0], reasonSentence(i.소재, rsCount++)).replace(/@@/g, pct) };
 }

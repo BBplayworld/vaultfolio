@@ -1,5 +1,5 @@
 // 5.280 — 최신 동향: 기관별 피드 파서(fixture)·수집 가드·text 검사·가상 투자자 글 통합(attach·trend·투영)
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { koSort } from "../attach";
 import { projectFeed } from "../project";
 import { runInvestorPosts } from "../ai";
@@ -83,6 +83,9 @@ describe("동향 text 검사", () => {
 });
 
 describe("가상 투자자 글: 글마다 새 구성 attach + 동향 줄", () => {
+  // 구성·유형 난수를 고정해 결정적으로(난수에 따라 목업 문구가 겹쳐 글 수가 흔들리던 flaky 제거)
+  beforeEach(() => { let a = 20261231; vi.spyOn(Math, "random").mockImplementation(() => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }); });
+  afterEach(() => { vi.restoreAllMocks(); });
   const T0 = Date.parse("2026-12-24T07:00:00Z"); // 목요일 — 도담 휴식
   const ops = { hidden: new Set<string>(), restored: new Set<string>() };
   const base = (st: ReturnType<typeof memStorage>, draft: (k: string, i: unknown) => unknown, trend = true) => ({

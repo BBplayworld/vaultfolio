@@ -1,5 +1,5 @@
 // 5.280 — 4번째 가상 투자자 도담(손실 구간 가정): 순환·분야 모양·금지어·역할 한정
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_POSTS_PER_DAY, PERSONA_ORDER, PERSONA_SECTORS, restingPersona } from "../../constants";
 import { personaForTopic } from "../ai-prompt";
 import { runInvestorPosts } from "../ai";
@@ -35,6 +35,9 @@ describe("도담 순환·규모", () => {
 });
 
 describe("도담 글 생성·투영", () => {
+  // 구성·유형 난수를 고정해 결정적으로(난수에 따라 목업 문구가 겹쳐 글 수가 흔들리던 flaky 제거)
+  beforeEach(() => { let a = 20261231; vi.spyOn(Math, "random").mockImplementation(() => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }); });
+  afterEach(() => { vi.restoreAllMocks(); });
   const GOOD = { issue: "처음 세운 이유를 어떤 기준으로 다시 볼지가 쟁점이에요", pros: ["처음 세운 이유가 지금도 맞는지를 먼저 보는 시각이 있어요", "한 분야에 모인 정도를 다시 따져 보는 시각이 있어요"], cons: ["처음 가격에 묶여 판단이 흐려지는 점을 짚는 시각이 있어요", "기다리는 기간에도 비용이 든다는 점을 짚는 시각이 있어요"], question: "구성을 다시 볼 때 무엇을 기준으로 보세요?" };
   const ops = { hidden: new Set<string>(), restored: new Set<string>() };
   // 2026-12-24 목요일 = 도담이 쉬는 날은 아님? 목(4)=도담 휴식 → 월~수·금으로 검증

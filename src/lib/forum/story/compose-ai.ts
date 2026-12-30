@@ -7,7 +7,7 @@ import { VIRTUAL_PORTFOLIOS, DISPLAY_ALIAS, STOCK_META } from "./portfolio";
 export { STOCK_META };
 import type { Attach, SPost } from "./types";
 import { tickerName } from "./attach";
-import { PERSONA_CONTENT, type AccountId, type ContentPick, type MentorId, type StrategyId } from "./content-pack";
+import { ACCOUNT_ELIGIBLE, PERSONA_CONTENT, type AccountId, type ContentPick, type MentorId, type StrategyId } from "./content-pack";
 
 export const POOL: readonly string[] = Object.keys(STOCK_META);
 const INDEX_ETFS = POOL.filter((t) => STOCK_META[t].index);
@@ -80,8 +80,8 @@ export function feasibleContent(persona: PersonaId, weights: { key: string; pct5
   const kr = share(weights, (k) => STOCK_META[k]?.region === "kr"), us = share(weights, (k) => STOCK_META[k]?.region === "us");
   const single = share(weights, (k) => !STOCK_META[k]?.etf), idx = share(weights, (k) => !!STOCK_META[k]?.index);
   const strategyOk: Record<StrategyId, boolean> = { covered: kinds.has("covered"), divgrowth: kinds.has("divgrowth"), highdiv: kinds.has("highdiv"), semi: kinds.has("semi"), concentrated: single >= 50, indexdca: idx >= 50 };
-  const accOk: Record<AccountId, boolean> = { isa: kr > 0, pension: idx > 0, irp: true, direct: us > 0, general: kr > 0, dca: idx > 0 };
-  return { account: kr > 0 && us > 0 ? m.account.filter((x) => accOk[x]) : [], strategy: m.strategy.filter((x) => strategyOk[x]), mentor: [...m.mentor] };
+  const accOk = (x: AccountId): boolean => (x === "dca" ? idx > 0 : weights.some((w) => ACCOUNT_ELIGIBLE[x](w.key, !!STOCK_META[w.key]?.etf))); // 그 계좌에 넣을 수 있는 보유가 카드에 있을 때만
+  return { account: kr > 0 && us > 0 ? m.account.filter(accOk) : [], strategy: m.strategy.filter((x) => strategyOk[x]), mentor: [...m.mentor] };
 }
 /** 구성에서 규칙으로 뽑는 주제 키 — 구성과 주제가 어긋나지 않는다 */
 export function topicOf(persona: PersonaId, weights: { key: string; pct5: number }[], rand: Rand): string {

@@ -53,12 +53,22 @@ export const ACCOUNT_TOKENS: readonly string[] = Object.values(ACCOUNTS).map((a)
 export const STRATEGY_TOKENS: readonly string[] = ["커버드콜", "배당성장", "고배당", "올웨더", "자산배분"];
 export const MENTOR_TOKENS: readonly string[] = Object.values(MENTORS).map((m) => m.token).concat("예일");
 
+/** 계좌별 보유 가능 대상(코드 상수) — key는 종목 코드: 6자리 숫자=국내 상장(주식·ETF), 그 밖=해외 상장. 연금저축·IRP는 국내 상장 ETF·펀드만(개별 종목 X) */
+export const ACCOUNT_ELIGIBLE: Record<AccountId, (key: string, etf: boolean) => boolean> = {
+  isa: (k) => /^\d{6}$/.test(k),
+  pension: (k, etf) => /^\d{6}$/.test(k) && etf,
+  irp: (k, etf) => /^\d{6}$/.test(k) && etf,
+  direct: (k) => !/^\d{6}$/.test(k),
+  general: (k) => /^\d{6}$/.test(k),
+  dca: () => true,
+};
 /** 모델에 주는 소재 줄(이유 문장) — 고른 계좌·전략·대가 각 1개 */
-export function contentLines(c: ContentPick | undefined, persona?: PersonaId): string[] {
+export function contentLines(c: ContentPick | undefined, persona?: PersonaId, acctNames?: string[]): string[] {
   if (!c) return [];
   return [
     ...(c.reason ? [`내 구성 이유: ${PERSONA_REASON[persona ?? "daon"][c.rk ?? "plain"]}`] : []),
     ...(c.account ? [`계좌: ${ACCOUNTS[c.account].label} — ${ACCOUNTS[c.account].line}`] : []),
+    ...(c.account && acctNames?.length ? [`계좌 대상: ${acctNames.join("·")} (이 계좌에 넣은 대상 — 같은 문장에 말하고, 전체 포트폴리오를 한 계좌로 말하지 않기)`] : []),
     ...(c.strategy ? [`전략: ${STRATEGIES[c.strategy].label} — ${STRATEGIES[c.strategy].line}`] : []),
     ...(c.mentor ? [`참고한 사람: ${MENTORS[c.mentor].label} — ${MENTORS[c.mentor].line}`] : []),
   ];

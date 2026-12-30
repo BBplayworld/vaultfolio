@@ -41,6 +41,8 @@ export interface VoiceCtx {
   /** 모든 정기 글은 '내 이유' 문장 1개가 있어야 한다 — tokens: 고른 소재의 말(계좌·전략·대가 이름)이 있으면 본문에 나와야 한다 */
   reason?: { tokens: string[] };
   allow?: { account: string[]; strategy: string[]; mentor: string[] };
+  /** 계좌 이야기 글: 그 계좌 이름이 든 문장은 넣은 대상(자격 있는 보유 이름·ETF 등)을 같이 말하고, 자격 없는 보유 이름·전체 포트폴리오를 한 계좌로 말하는 표현은 폐기 */
+  acct?: { token: string; okNames: string[]; badNames: string[] };
   /** 모델에 준 소재 문장(뜻으로 전달) — 본문이 연속 10자 이상 그대로 베끼면 copy 폐기 */
   material?: string[];
 }
@@ -133,6 +135,16 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
   if (/결을|결이|결로|결은|결만|결과\s?참고/.test(text)) return { ok: false, code: "leak", hit: text.match(/결[을이로은만]/)?.[0] }; // 프롬프트 지시어('결')가 본문에 샌 것
   { const cc = contentCheck(maskNames(text, ctx), sentences.map((x) => maskNames(x, ctx)), ctx.allow); if (cc) return { ok: false, code: cc.code, hit: cc.hit }; } // 계좌·전략·대가 소재 규칙
+  if (ctx.acct) {
+    const WHOLE = /계좌\s?구성|이\s?계좌로|계좌로\s?골|계좌에서\s?골/, TARGET = /ETF|지수\s?상품|지수\s?펀드|국내\s?상장|해외\s?상장|국내\s?(?:주식|종목)|해외\s?(?:주식|종목)|펀드/;
+    const hit = sentences.find((x) => x.includes(ctx.acct!.token));
+    if (WHOLE.test(text)) return { ok: false, code: "acct", hit: text.match(WHOLE)?.[0] };
+    if (hit) {
+      if (ctx.acct.badNames.some((nm) => nm && hit.includes(nm))) return { ok: false, code: "acct", hit: "자격 없는 보유" };
+      if (!ctx.acct.okNames.some((nm) => nm && hit.includes(nm)) && !TARGET.test(hit)) return { ok: false, code: "acct", hit: "대상 없음" };
+    }
+  }
+  if (/[가-힣]지\s[^.?!]*까요/.test(text)) return { ok: false, code: "gram", hit: "지~까요" }; // '~볼지 ~볼까요' 혼합 비문
   if (NAE_RE.test(text)) return { ok: false, code: "gram", hit: text.match(NAE_RE)?.[0] }; // '내 포트폴리오'·'내가' — 해요체 1인칭은 '제'
   for (const sen of sentences) if (connDouble(sen)) return { ok: false, code: "conn", hit: sen.slice(0, 24) }; // 한 문장에 '~라서 ~라' 이중 연결
   for (const sen of sentences) { const o = obsHit(sen, ctx.names); if (o) return { ok: false, code: "obs", hit: sen.slice(0, 24) }; } // 내 자산을 남 얘기하듯 말함('~더라고요'·'30%나' 등)
@@ -220,7 +232,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (ctx.purposeKind === "concern" && ctx.needPct && !/\d+\s?%/.test(text)) return { ok: false, code: "nopct", hit: sentences[0].slice(0, 20) }; // 고민 글은 카드 %를 1번 이상 말한다
   if (META_RE.test(text)) return { ok: false, code: "meta", hit: text.match(META_RE)?.[0] };
   if (ctx.material?.length) { const tx = stripText(text); for (const m of ctx.material) { const ms = stripText(m); for (let i = 0; i + 10 <= ms.length; i++) { const w = ms.slice(i, i + 10); if (tx.includes(w)) return { ok: false, code: "copy", hit: "소재" }; } } }
-  if (ctx.reason && !(REASON_MARK.test(text) && (ctx.reason.tokens.length === 0 || ctx.reason.tokens.some((t) => text.includes(t))))) return { ok: false, code: "why0", hit: ctx.reason.tokens[0] ?? "이유" }; // 글마다 '내 이유' 문장 1개 필수
+  if (ctx.reason && !(REASON_MARK.test(text) && (ctx.reason.tokens.length === 0 || ctx.reason.tokens.some((t) => text.includes(t))))) return { ok: false, code: "why0", hit: `${ctx.reason.tokens[0] ?? "이유"}/${REASON_MARK.test(text) ? "토큰" : "표지"}` }; // 글마다 '내 이유' 문장 1개 필수
   if (ctx.purposeKind) { // 글 목적: 첫 문장이 목적을 직접 말하고 마무리가 목적과 맞아야 한다
     if (!firstSentenceOk(ctx.purposeKind, sentences[0])) return { ok: false, code: "purpose0", hit: sentences[0].slice(0, 24) };
     if (ctx.purposeKind === "share") { const v = sentences.find((x) => vagueFeel(x, ctx.names)); if (v) return { ok: false, code: "vagfeel", hit: v.slice(0, 24) }; } // 공유 글의 느낌 문장도 구체 대상(분야·기간·종목)과 함께
