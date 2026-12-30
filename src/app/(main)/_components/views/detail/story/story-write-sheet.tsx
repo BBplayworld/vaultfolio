@@ -16,6 +16,7 @@ import { codeMessage } from "@/lib/forum/story/errors";
 import { canAttachHoldings, composeHoldings, composeSector, supportedHoldings, type DataSource } from "@/lib/forum/story/compose";
 import { checkStoryText, isTooLong, normBody, reasonLine, TOO_LONG_LINE } from "@/lib/forum/story/text";
 import type { Attach, FeedAttach, FeedPost } from "@/lib/forum/story/types";
+import { useCappedText } from "./use-capped-text";
 import { createStepGuard, lockMsFor } from "./step-guard";
 import { PostCard } from "./story-card";
 import { storyActions } from "./story-data";
@@ -35,7 +36,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const { assetData, exchangeRates } = useAssetData();
   const source: DataSource = isTrialMode() ? "trial" : "mine";
   const [step, setStep] = useState(1);
-  const [text, setText] = useState("");
+  const { text, setText, bind, count } = useCappedText(BODY_MAX);
   const [topic, setTopic] = useState<Topic | null>(null);
   const [mode, setMode] = useState<Mode>("none");
   const [picked, setPicked] = useState<string[]>([]);
@@ -138,9 +139,10 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
           {step === 1 && (
             <>
               <div className="flex flex-col gap-1">
-                <textarea data-testid="write-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="이야기하고 싶은 것을 한마디로 적어 주세요" aria-invalid={!!(l1 && !l1.ok)} className="min-h-[108px] w-full resize-none rounded-xl bg-background p-3 text-base font-semibold leading-[1.55] outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/40" />
+                <textarea data-testid="write-text" {...bind} placeholder="이야기하고 싶은 것을 한마디로 적어 주세요" aria-invalid={!!(l1 && !l1.ok)} className="min-h-[108px] w-full resize-none rounded-xl bg-background p-3 text-base font-semibold leading-[1.55] outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/40" />
                 <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
-                  <span aria-live="polite" className={tooLong || (l1 && !l1.ok) ? "text-foreground" : ""}>{tooLong ? TOO_LONG_LINE : l1 && !l1.ok ? reasonLine(l1.code) : "사고파는 권유·가격·시점은 쓸 수 없어요"}</span>
+                  <span aria-live="polite" className={tooLong || (l1 && !l1.ok) ? "text-foreground" : ""}>{tooLong ? TOO_LONG_LINE : l1 && !l1.ok ? reasonLine(l1.code) : "사고파는 권유·앞날 예측은 쓸 수 없어요"}</span>
+                  <span data-testid="write-count" className="tabular-nums">{count} / {BODY_MAX}</span>
                 </div>
               </div>
               <div role="group" aria-label="주제" className="grid grid-cols-2 gap-2">

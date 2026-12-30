@@ -62,11 +62,14 @@ describe("디자인 규약 소스 단언", () => {
   const dir = path.resolve(__dirname, "..");
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- 고정 디렉터리의 소스 파일 목록
   const files = readdirSync(dir).filter((f) => /\.tsx?$/.test(f)).map((f) => ({ f, s: readFileSync(path.join(dir, f), "utf8") }));
-  it("글자 수 제한 UI 없음 — maxLength·n / MAX 카운터 0, 댓글은 낙관적 추가(pending)", () => {
+  it("글자 수 상한 — n / 최대 카운터 명시, maxLength 대신 IME 안전 입력(use-capped-text), 댓글은 낙관적 추가(pending)", () => {
     const view = files.find((x) => x.f === "story-view.tsx")!.s, sheet = files.find((x) => x.f === "story-write-sheet.tsx")!.s;
-    for (const src of [view, sheet]) { expect(src.replace(/maxLength=\{NICK_MAX\}/g, "")).not.toMatch(/maxLength=/); expect(src).not.toMatch(/\/ \{(?:COMMENT_MAX|BODY_MAX)\}/); }
+    for (const src of [view, sheet]) { expect(src.replace(/maxLength=\{NICK_MAX\}/g, "")).not.toMatch(/maxLength=/); expect(src).toContain("useCappedText"); }
+    expect(view).toMatch(/\{count\} \/ \{COMMENT_MAX\}/); expect(sheet).toMatch(/\{count\} \/ \{BODY_MAX\}/);
+    const hook = files.find((x) => x.f === "use-capped-text.ts")!.s;
+    expect(hook).toContain("onCompositionStart"); expect(hook).toContain("onCompositionEnd"); expect(hook).not.toMatch(/maxLength=/);
     expect(view).toContain("setPending");
-    expect(view).toMatch(/setText\(""\); setPending/); // 올리는 즉시 입력을 비우고 임시 댓글을 보인다(서버 응답을 기다리지 않음)
+    expect(view).toMatch(/setText\(""\); setPending/);
   });
   it("hex 색은 story-theme의 gold 1개뿐(나머지는 MAIN_PALETTE·SHARE_ETC_COLOR 참조)", () => {
     for (const { f, s } of files) {

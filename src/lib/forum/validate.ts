@@ -133,14 +133,16 @@ export function otherNameHit(text: string, ownName: string): string | undefined 
 const hasAny = (text: string, words: string[]): string | undefined => words.find((w) => text.includes(w));
 
 /** 문자열 목록 하나(원문형·제거형)에 공통 규칙 ①②③⑤⑥⑨ 적용 */
-export function commonChecks(raws: string[], dict: string[] = DICT): ValidateResult | null {
+export function commonChecks(raws: string[], dict: string[] = DICT, skipNum = false): ValidateResult | null {
   for (const raw of raws) {
     const bp = bypassCheck(raw);
     if (bp && bp.code !== "dict") return { ok: false, code: bp.code, hit: bp.hit };
     const norm = normalizeText(raw);
     const stripped = stripText(raw);
-    for (const re of NUM_BOTH) for (const f of [norm, stripped]) if (re.test(f)) return { ok: false, code: "num", hit: f.match(re)?.[0] };
-    for (const re of NUM_NORM_ONLY) if (re.test(norm)) return { ok: false, code: "num", hit: norm.match(re)?.[0] };
+    if (!skipNum) {
+      for (const re of NUM_BOTH) for (const f of [norm, stripped]) if (re.test(f)) return { ok: false, code: "num", hit: f.match(re)?.[0] };
+      for (const re of NUM_NORM_ONLY) if (re.test(norm)) return { ok: false, code: "num", hit: norm.match(re)?.[0] };
+    }
     if (bp) return { ok: false, code: bp.code, hit: bp.hit };
     for (const f of [norm, stripped]) {
       const d = hasAny(f, dict);
@@ -232,11 +234,13 @@ const USER_TRADE_VERBS = new RegExp(TRADE_VERBS.source.replace("매수|매도|",
 const USER_ACTION_Q = new RegExp(ACTION_Q.source.replace("|비중", "")); // eslint-disable-line security/detect-non-literal-regexp -- 상수 가공
 /** 권유·예측 문맥(공백·기호 제거형 기준) — 권하는 말투·시점 단정만. 설명·질문으로 쓴 매수·매도는 걸리지 않는다 */
 export const USER_ADVICE = /사세요|사시길|사십시오|사두세요|사둬요|사라(?!지|졌|질|져|짐|면|진)|사야(?:해|돼|죠|합|한다)|파세요|파시길|팔아라|팔아야|팔라(?!는)|담으세요|담아라|담아두세요|담아보세요|들어가세요|들어가자|정리하세요|정리하자|정리해라|손절하세요|손절하자|익절하세요|물타세요|물타기|불타기|갈아타세요|갈아타자|(?:매수|매도)(?:하세요|하자|해라|하시|하라|해보세요|추천|타이밍이|적기|기회|시점이|정답|각이)|무조건(?:사|팔|담|오|내)|반드시(?:오|사|팔)|급등예정|상승예정|오를예정|오를거|오를것|내릴거|내릴것|확실히(?:오|내)/;
+const USER_PHONE = /01[016789]-?\d{3,4}-?\d{4}|\d{2,4}-\d{3,4}-\d{4}|\d{3,6}-\d{2,6}-\d{2,8}/;
 export function validateUserText(text: string): ValidateResult {
-  const c = commonChecks([text], USER_DICT);
+  const c = commonChecks([text], USER_DICT, true); // 숫자 자체는 허용(권유·예측은 문맥으로만 거절)
   if (c) return c.ok ? { ok: false, code: "dict" } : { ok: false, code: c.code };
   const stripped = stripText(text);
   const norm = normalizeText(text);
+  if (USER_PHONE.test(text.replace(/[\s.]/g, ""))) return { ok: false, code: "contact" }; // 숫자 허용 뒤에도 전화·계좌 번호 모양은 연락처로 거절
   if (USER_ADVICE.test(stripped) || USER_ADVICE.test(norm)) return { ok: false, code: "advice" };
   if (TIME_WORDS.test(stripped) && USER_TRADE_VERBS.test(stripped)) return { ok: false, code: "timetrade" };
   if (USER_ACTION_Q.test(norm) || USER_ACTION_Q.test(stripped) || ACTION_INTENT.test(stripped) || ACT_SENTENCE.test(stripped)) return { ok: false, code: "action" };

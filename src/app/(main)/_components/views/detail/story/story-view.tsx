@@ -9,13 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
 import { storyVisible } from "@/lib/forum/story/audit-flag";
-import { REPORT_REASONS, type ReportReason } from "@/lib/forum/story/constants";
+import { COMMENT_MAX, REPORT_REASONS, type ReportReason } from "@/lib/forum/story/constants";
 import { codeMessage } from "@/lib/forum/story/errors";
 import { deriveThreadKeys, readIdentity } from "@/lib/forum/story/identity";
 import { checkNick, NICK_LINE, NICK_MAX } from "@/lib/forum/story/nick";
 import { sanitizeNickname, useNickname } from "@/hooks/use-nickname";
 import { checkStoryText, normBody, reasonLine } from "@/lib/forum/story/text";
 import type { FeedPost, FeedStub } from "@/lib/forum/story/types";
+import { useCappedText } from "./use-capped-text";
 import { CommentRow, PostCard, AiBlock, AiLabel, AI_NOTE } from "./story-card";
 import { storyActions, useMineHashes, useStoryFeed, writeEnvLabel } from "./story-data";
 import { GOLD_TEXT, STORY_GOLD } from "./story-theme";
@@ -101,7 +102,7 @@ function StoryScreen() {
           <ul className="list-disc pl-5 text-sm leading-relaxed">
             <li>익명 닉네임으로 올린 공개 글만 저장돼요.</li>
             <li>내 자산 원본(금액·수량·계좌)은 서버에 저장되지 않아요.</li>
-            <li>사고파는 권유·가격·시점은 올릴 수 없어요.</li>
+            <li>사고파는 권유·앞날 예측은 올릴 수 없어요.</li>
           </ul>
           <p className="text-xs text-muted-foreground">불법 금융 피해는 1332(금융감독원)로 문의할 수 있어요.</p>
           <Button type="button" variant="brand" size="sm" data-testid="story-rules-ok" className="h-10 self-start px-4 font-bold" onClick={dismissRules}>알겠어요</Button>
@@ -148,7 +149,7 @@ function StoryScreen() {
 }
 
 function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost; mine: Set<string>; onBack: () => void; onChanged: () => void; paused: boolean }) {
-  const [text, setText] = useState("");
+  const { text, setText, bind, count } = useCappedText(COMMENT_MAX);
   const [err, setErr] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -234,11 +235,11 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
             </div>
           )}
           <div className="flex items-end gap-2">
-            <textarea data-testid="story-comment-input" value={text} rows={1} onChange={(e) => setText(e.target.value)} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none rounded-xl bg-background px-3 py-2.5 text-base outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60" />
+            <textarea data-testid="story-comment-input" {...bind} rows={1} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none rounded-xl bg-background px-3 py-2.5 text-base outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60" />
             <Button type="button" variant="brand" data-testid="story-comment-send" className="h-11 px-4 font-bold" disabled={!body || paused || !nickCheck.ok} onClick={send}>올리기</Button>
           </div>
           {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}
-          <p className="px-1 text-xs text-muted-foreground">{nickCheck.ok ? `${nickCheck.nick} 닉네임으로 공개돼요 · 사고파는 권유·가격·시점은 쓸 수 없어요` : "사고파는 권유·가격·시점은 쓸 수 없어요"}</p>
+          <p className="px-1 text-xs text-muted-foreground tabular-nums"><span data-testid="story-comment-count">{count} / {COMMENT_MAX}</span> · {nickCheck.ok ? `${nickCheck.nick} 닉네임으로 공개돼요 · 사고파는 권유·앞날 예측은 쓸 수 없어요` : "사고파는 권유·앞날 예측은 쓸 수 없어요"}</p>
         </div>
       )}
 

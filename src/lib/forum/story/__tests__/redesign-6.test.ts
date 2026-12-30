@@ -25,9 +25,13 @@ describe("사람 글·댓글 문맥 검사 — 거절(권유·예측·시점 단
   });
 });
 
-describe("댓글 상한", () => {
-  it("댓글도 글과 같은 서버 안전 상한, 화면 문구에 숫자 0", () => {
-    expect(COMMENT_MAX).toBe(BODY_MAX);
+describe("글자 수 상한·숫자 허용", () => {
+  it("상한은 댓글 500·글 1000 유지", () => { expect(COMMENT_MAX).toBe(500); expect(BODY_MAX).toBe(1000); });
+  it.each(["배당이 2번 나온다는 말이 궁금해요", "구성에서 한 분야가 40퍼센트라 어떻게 보세요?", "10년째 이어 가는 구성은 어떻게 점검하세요?", "1,000원 단위 표현이 헷갈려요", "3개 분야로 나눠 봤어요"])("숫자 포함 통과: %s", (t) => {
+    expect(checkStoryText(t, false)).toMatchObject({ ok: true });
+  });
+  it.each(["010-1234-5678로 연락 주세요", "계좌 123-45-678901 보내요", "내일 5000원에 사세요"])("전화·계좌 모양·권유는 숫자와 무관하게 거절: %s", (t) => {
+    expect(checkStoryText(t, false).ok).toBe(false);
   });
 });
 
