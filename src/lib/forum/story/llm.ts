@@ -4,8 +4,10 @@ import { FORUM_MODEL, FORUM_TEMPERATURE } from "../constants";
 import { L3_LABELS, type Classifier } from "./l3";
 import { buildAiPrompt, buildTrendPrompt, type AiKind, type TrendInput } from "./ai-prompt";
 
+const retryNote = (hint?: string): string => (hint ? `\n\n직전 초안에서 걸린 표현: ${hint.replace(/[^가-힣A-Za-z\s]/g, "").slice(0, 12)} — 이 표현과 같은 뜻 없이 처음부터 다시 쓰세요.` : "");
 export type DraftKind = AiKind | "trend";
-export type Drafter = (kind: DraftKind, input: object, signal?: AbortSignal) => Promise<unknown>;
+/** hint: 직전 초안에서 걸린 낱말(AI 출력 낱말뿐) — 재시도 프롬프트에만 붙는다 */
+export type Drafter = (kind: DraftKind, input: object, signal?: AbortSignal, hint?: string) => Promise<unknown>;
 const TREND_SCHEMA = { type: Type.OBJECT, properties: { text: { type: Type.STRING } }, required: ["text"] };
 
 const DRAFT_SCHEMA = {
@@ -33,12 +35,12 @@ export function createClassifier(apiKey: string): Classifier {
 }
 
 export function createDrafter(apiKey: string): Drafter {
-  return async (kind, input, signal) => {
+  return async (kind, input, signal, hint) => {
     const genAI = new GoogleGenAI({ apiKey });
     const result = await genAI.models.generateContent({
       model: FORUM_MODEL,
       config: { thinkingConfig: { thinkingBudget: 0 }, temperature: FORUM_TEMPERATURE, maxOutputTokens: kind === "trend" ? 256 : 1024, responseMimeType: "application/json", responseSchema: kind === "trend" ? TREND_SCHEMA : DRAFT_SCHEMA, abortSignal: signal },
-      contents: [{ role: "user", parts: [{ text: kind === "trend" ? buildTrendPrompt(input as TrendInput) : buildAiPrompt(kind, input) }] }],
+      contents: [{ role: "user", parts: [{ text: kind === "trend" ? buildTrendPrompt(input as TrendInput) : buildAiPrompt(kind, input) + retryNote(hint) }] }],
     });
     return JSON.parse(result.text?.trim() ?? ""); // 파싱 실패는 호출 쪽이 폐기로 센다
   };

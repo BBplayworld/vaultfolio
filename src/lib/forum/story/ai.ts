@@ -23,19 +23,27 @@ const AUTHOR_REF = /글쓴이|작성자|닉네임|누군가는|어떤\s*분은|�
 // 결과·방향 예측과 평가 서술(5.280 QA 재검 4) — 관점·확인 항목만 허용한다
 const DIR_WORDS = "상승|하락|오르|오른|내리|내린|성장|부진|호조|개선|악화|증가|감소";
 // eslint-disable-next-line security/detect-non-literal-regexp -- 고정 상수 낱말로만 조립(사용자 입력 0)
-const PREDICT = new RegExp(
-  [
-    `(?:주가|가격|시세|수익|실적|업황|경기)(?:이|가|은|는|을|를|도|의)?\\s*(?:${DIR_WORDS})`,
-    `(?:${DIR_WORDS})(?:하는|한|할|된|될)?\\s*(?:주가|가격|시세|실적|업황|경기)`,
-    "투자하는\\s*것이|투자해야|해야|야\\s*한다|야\\s*해요|야\\s*합니다|사야|팔아야|하는\\s*것이\\s*좋|좋다는|좋다고|바탕으로\\s*투자|늘어난다|늘어날|커진다|커질|떨어진다|떨어질|좋아진다|좋아질|줄어든다|줄어들|원금을?\\s*지킬|타이밍이?\\s*좋|요인|유발|이끈다|이끌|가져올|가져온|높일\\s*것|낮출\\s*것|할\\s*것|될\\s*것|일\\s*것|긍정적|부정적|기대|수익|투자\\s*매력|중요하지\\s*않|개선시|악화시",
-  ].join("|"),
-);
+const rx = (src: string) => new RegExp(src);
+/** 패턴 이름별 검사 — 이름은 preview story-run 응답의 폐기 상세(`post.predict:<이름>`)에 쓴다 */
+export const PREDICT_RULES: ReadonlyArray<{ name: string; re: RegExp }> = [
+  { name: "dir-subject", re: rx(`(?:주가|가격|시세|수익|실적|업황|경기)(?:이|가|은|는|을|를|도|의)?\\s*(?:${DIR_WORDS})`) },
+  { name: "dir-object", re: rx(`(?:${DIR_WORDS})(?:하는|한|할|된|될)?\\s*(?:주가|가격|시세|실적|업황|경기)`) },
+  // 권유·당위 — 권유 동사로 한정(따져 봐야 한다는 시각 같은 점검 서술은 허용)
+  { name: "advice", re: rx("투자하는\\s*것이|투자해야|사야|팔아야|담아야|줄여야|늘려야|해야\\s*한다는\\s*(?:의견|시각|쪽)|하는\\s*것이\\s*좋|좋다는|좋다고|바탕으로\\s*투자") },
+  { name: "weak", re: rx("늘어난다|늘어날|커진다|커질|떨어진다|떨어질|좋아진다|좋아질|줄어든다|줄어들|원금을?\\s*지킬|타이밍이?\\s*좋") },
+  { name: "assert", re: rx("요인|유발|이끈다|이끌|가져올|가져온|높일\\s*것|낮출\\s*것|할\\s*것|될\\s*것|일\\s*것|긍정적|부정적|기대|수익|투자\\s*매력|중요하지\\s*않|개선시|악화시") },
+];
 // 시각 bullet(pros·cons) 허용 어미 — 남의 관점 서술형
 const VIEW_END = /(?:쪽이|쪽도|시각이|시각도|의견이|의견도|분이|분도|관점이|관점도|우려가|우려도|점이|점도)\s*있어요\.?$/;
-export const predictHit = (t: string): boolean => PREDICT.test(normalizeText(t)) || PREDICT.test(strip(t));
+/** 걸린 규칙 이름과 매칭 낱말(AI 출력의 낱말뿐) — 없으면 null */
+export function predictMatch(t: string): { name: string; word: string } | null {
+  for (const h of [normalizeText(t), strip(t)]) for (const r of PREDICT_RULES) { const m = r.re.exec(h); if (m) return { name: r.name, word: m[0] }; }
+  return null;
+}
+export const predictHit = (t: string): boolean => predictMatch(t) !== null;
 export const viewFormOk = (t: string): boolean => VIEW_END.test(normalizeText(t).trim());
 
-export type AiCheck = { ok: true; body: AiBody } | { ok: false; code: string };
+export type AiCheck = { ok: true; body: AiBody } | { ok: false; code: string; hit?: string; word?: string };
 const strip = (s: string) => stripText(s);
 
 /** 입력과 12자 이상 연속 일치(공백·기호 제거 기준) — 권유 표현을 AI가 옮겨 퍼뜨리는 경로 차단 */
@@ -60,7 +68,7 @@ export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, 
     delete d.notes;
   }
   const v = validateDraft(d, { persona, name: "" });
-  if (!v.ok) return { ok: false, code: v.code };
+  if (!v.ok) return { ok: false, code: v.code, ...(v.hit ? { hit: v.hit.slice(0, 40), word: v.hit.slice(0, 12) } : {}) };
   const b = d as { issue: string; pros: string[]; cons: string[]; question: string };
   const all = [b.issue, ...b.pros, ...b.cons, b.question, ...(notes ?? [])];
   for (const t of [...b.pros, ...b.cons]) if (!viewFormOk(t)) return { ok: false, code: "form" };
@@ -73,7 +81,8 @@ export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, 
     if (!holdsEtf && all.some((t) => /ETF|펀드|상장지수/i.test(t))) return { ok: false, code: "scope" };
   }
   for (const t of all) {
-    if (predictHit(t)) return { ok: false, code: "predict" };
+    const pm = predictMatch(t);
+    if (pm) return { ok: false, code: "predict", hit: pm.name, word: pm.word };
     if (stockNameHit(t)) return { ok: false, code: "name" };
     const n = normalizeText(t);
     if (ADJUST.test(n) || ADJUST.test(strip(t))) return { ok: false, code: "adjust" };
@@ -86,8 +95,9 @@ export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, 
 }
 
 /** 한 번의 실행 예산 — reasons: 폐기 사유 코드별 건수(본문 0, preview story-run 응답용) */
-export interface Budget { calls: number; reasons?: Record<string, number> }
-const note = (b: Budget, kind: string, code: string) => { if (b.reasons) b.reasons[`${kind}.${code}`] = (b.reasons[`${kind}.${code}`] ?? 0) + 1; };
+export interface Budget { calls: number; reasons?: Record<string, number>; detail?: Record<string, number> }
+const bump = (m: Record<string, number> | undefined, k: string) => { if (m) m[k] = (m[k] ?? 0) + 1; };
+const note = (b: Budget, kind: string, code: string, hit?: string) => { bump(b.reasons, `${kind}.${code}`); if (hit) bump(b.detail, `${kind}.${code}:${hit}`); };
 
 export interface AiDeps {
   st: StoryStorage;
@@ -99,18 +109,22 @@ export interface AiDeps {
   /** 가상 투자자 정기 글의 동향 원재료 수집기(공식 기관 RSS) — 없거나 실패하면 동향 줄만 생략 */
   trend?: (persona: PersonaId, now: number, exclude?: ReadonlySet<string>) => Promise<TrendPick | null>;
 }
-/** 초안 1건 — 예약 → 호출 → 검사. 최대 2회 시도, 실패는 null(폐기) */
+/** 초안 1건 — 예약 → 호출 → 검사. 정기 글은 최대 3회, 첫 댓글·종합은 2회. 재시도에는 직전에 걸린 낱말을 알려 준다(AI 출력 낱말뿐). 실패는 null(폐기) */
 async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: Budget): Promise<AiBody | null> {
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const tries = kind === "post" ? 3 : 2;
+  let hint: string | undefined;
+  for (let attempt = 0; attempt < tries; attempt++) {
     if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null; // 한 번의 실행당 상한(전역은 forum 풀이 막는다)
     if (!(await deps.reserve())) return null;
     budget.calls += 1;
     try {
-      const out = await deps.draft(kind, input);
+      const out = await deps.draft(kind, input, undefined, hint);
       const r = checkAiOutput(out, kind, persona, texts);
       if (r.ok) return r.body;
-      note(budget, kind, r.code);
-    } catch { note(budget, kind, "error"); /* 파싱·네트워크 실패는 폐기 */ }
+      note(budget, kind, r.code, r.hit);
+      const w = (r.word ?? "").replace(/[^가-힣A-Za-z\s]/g, "").trim();
+      hint = w ? w.slice(0, 12) : r.code;
+    } catch { note(budget, kind, "error"); hint = undefined; /* 파싱·네트워크 실패는 폐기 */ }
   }
   return null;
 }

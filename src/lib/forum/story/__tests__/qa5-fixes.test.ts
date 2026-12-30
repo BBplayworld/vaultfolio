@@ -36,6 +36,31 @@ describe("ETF 미보유 투자자의 ETF 쟁점 폐기·동향 숫자 완화", (
   });
 });
 
+describe("권유 검사 한정·재시도 피드백·상세 사유", () => {
+  it("점검 서술('따져 봐야 한다는 시각')은 통과, 권유 동사는 폐기", () => {
+    for (const t of ["처음 세운 이유를 다시 따져 봐야 한다는 시각이 있어요", "기준을 먼저 정해 봐야 한다는 쪽이 있어요"]) expect(predictHit(t), t).toBe(false);
+    for (const t of ["지금 사야 한다는 쪽이 있어요", "더 담아야 한다는 의견이 있어요", "줄여야 한다는 시각이 있어요", "투자해야 한다는 의견도 있어요"]) expect(predictHit(t), t).toBe(true);
+  });
+  const BAD = { issue: "묶음 상품의 분배금을 어떻게 볼지가 쟁점이에요", pros: ["장기적인 성장성을 보고 투자해야 한다는 의견도 있어요", "개별 회사 소식에 덜 흔들린다는 점을 중요하게 보는 쪽이 있어요"], cons: ["회사마다 사정이 달라 분배금이 해마다 들쭉날쭉하다고 보는 쪽이 있어요", "운용 보수가 분배금을 조금씩 줄인다는 점을 짚는 쪽이 있어요"], question: "묶음 상품의 분배금은 어떻게 보시나요?" };
+  const GOOD = { ...BAD, pros: ["여러 회사의 배당이 모여 들어온다는 점을 안정감으로 보는 쪽이 있어요", BAD.pros[1]] };
+  const ops = { hidden: new Set<string>(), restored: new Set<string>() };
+  it("정기 글은 3회까지 시도하고 2번째부터 직전 걸린 낱말을 힌트로 받는다, 상세 사유 기록", async () => {
+    const hints: (string | undefined)[] = [];
+    const budget: Budget = { calls: 0, reasons: {}, detail: {} };
+    const T0 = Date.parse("2026-12-24T07:00:00Z");
+    let n = 0;
+    await runInvestorPosts({ st: memStorage(), ns: "u", reserve: async () => true, ops, now: () => T0,
+      draft: (async (_k: string, _i: object, _s?: AbortSignal, h?: string) => { hints.push(h); return ++n % 3 === 0 ? GOOD : BAD; }) as never }, T0 + 60_000, budget);
+    expect(hints.slice(0, 3)).toEqual([undefined, "투자해야", "투자해야"]);
+    expect(budget.reasons?.["post.predict"]).toBeGreaterThan(0);
+    expect(Object.keys(budget.detail ?? {})).toContain("post.predict:advice");
+    expect(JSON.stringify(budget.detail)).not.toMatch(/쟁점이에요/);
+  });
+  it("스키마 폐기는 상세로 어느 항목인지 남는다", () => {
+    expect(checkAiOutput({ ...GOOD, issue: "가".repeat(61) }, "post", "daon", [])).toMatchObject({ ok: false, code: "schema", hit: "issue" });
+  });
+});
+
 describe("같은 날 동향 중복 제외", () => {
   const items = [{ title: "A 발표", date: "2026-12-28" }, { title: "B 발표", date: "2026-12-27" }];
   const NOW = Date.parse("2026-12-29T03:00:00Z");
