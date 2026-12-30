@@ -58,10 +58,11 @@ describe("종목·비중", () => {
     expect(r.attach.otherPct5).toBe(20);
     expect(parseAttach(r.attach).kind).toBe("holdings");
   });
-  it("2~5개 밖·지원 밖 종목은 거절", () => {
+  it("1~5개 허용(1개도 가능)·지원 밖 종목은 거절", () => {
     rows();
-    expect(composeHoldings(input, ["005930"], false).ok).toBe(false);
-    expect(composeHoldings(input, ["005930", "ZZZ999"], false).ok).toBe(false);
+    expect(composeHoldings(input, ["005930"], false).ok).toBe(true);
+    expect(composeHoldings(input, [], false).ok).toBe(false);
+    expect(composeHoldings(input, ["ZZZ999"], false).ok).toBe(false);
   });
 });
 

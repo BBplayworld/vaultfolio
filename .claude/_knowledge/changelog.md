@@ -691,3 +691,7 @@
 - [5.280] AI 정기 글 후보 3개(한 호출 candidates 배열, 첫 통과안 채택·실패 사유 묶음 힌트), 상투어 3회 이상 폐기(2회 통과), purpose 판정 어휘 확대, ETF 합계는 concentration 주제 불가·'지수 상품' 지점, 프롬프트에 예측어 금지 맨 앞·비율어 1회·목적별 첫 문장 틀.
 - [5.280] 정기 글 모델 기본 gemini-2.5-flash(대표 결정, 환경변수 FORUM_STORY_MODEL로 flash-lite 복귀 가능, 첫 댓글·종합·동향·L3 현행), 짚을지점 표현 'ㅇㅇ — 표현: ...' 문장형(괄호 복사 방지, 본문 괄호는 벗기고 재검증), purpose는 첫 두 문장 판정, 폐기 샘플(purpose 앞 30자·eval 걸린 낱말)을 discardDetail에 노출.
 - [5.280] 동향 유형은 명사형(`trendNoun`)으로 전달, 본문에 '~했어요 소식' 이어붙임은 `voice.join` 폐기. KB 일괄 반영(components·state-and-utils·design-system·qa-full-test-plan).
+
+## [5.280] AI 말투·질문 칸 폐지·종목 1개 (12-30)
+- 정기 글 말투: 구어체 1~4문장(문장당 60자 이하), 반려 문형(나눠 보고 싶어요·바라봐야·설정이에요·합쇼체) 폐기(`speech`·`long`), few-shot 9개 중 호출마다 무작위 2~3개(`pickFewshot`), 최근 5글과 첫 어절·마지막 어미 같으면 재시도(`same`).
+- 새 AI 글은 question 빈 값, 물음은 본문 마지막 문장에만(구 글은 question 있으면 기존 표시). 종목 첨부 1~5개 허용(compose·attach), 쓰기 시트 스위치 행 넘침 수정.

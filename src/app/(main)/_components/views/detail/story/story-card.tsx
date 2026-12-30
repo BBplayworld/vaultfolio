@@ -92,8 +92,7 @@ export function AiBlock({ ai }: { ai: AiBody; kind?: "post" | "summary" }) {
     return (
       <div data-testid="story-ai-voice" className="flex flex-col gap-2 text-base leading-relaxed">
         <p className="whitespace-pre-wrap break-words text-pretty">{ai.voice.text}</p>
-        <Sub>묻고 싶어요</Sub>
-        <p className="font-semibold text-pretty">{ai.question}</p>
+        {ai.question && (<><Sub>묻고 싶어요</Sub><p className="font-semibold text-pretty">{ai.question}</p></>)}
       </div>
     );
   }

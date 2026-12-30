@@ -31,8 +31,11 @@ export const del = async (n: number, ts: number, threadId: string, targetId: str
   parseWriteBody(await buildDelete(seedOf(n), { threadId, targetId }, ts));
 
 /** 새 정기 글 검증기를 통과하는 목 본문 — 입력(구성·보유기간)에서 문장을 만든다 */
-export function okVoice(input: unknown): { text: string; question: string } {
+let okN = 0;
+const OK_LEAD = ["", "문득 ", "요즘 ", "그냥 ", "가끔 ", "새삼 "], OK_Q = ["따로 보세요?", "나눠 두세요?", "어떻게 가르세요?"], OK_MID = ["한쪽으로 모여 있는 건 아닌지 궁금하네요.", "한쪽으로 모인 건 아닌지 싶어요.", "한쪽으로 쏠렸나 모르겠어요."];
+/** 새 형식 모의 출력 — 호출마다 첫 어절·끝맺음이 달라 다양성 검사(최근 5글)를 통과한다 */
+export function okVoice(input: unknown): { text: string } {
   const i = input as { 구성: string[] };
-  const a = { 이름: i.구성[0] };
-  return { text: `제 가상 구성에서 ${a.이름}이 먼저 눈에 들어와요. 한쪽으로 모여 있는 건 아닌지 고민이 돼요.`, question: `${a.이름}을 기준으로 나뉘어 있다고 보세요?` };
+  const name = i.구성[0], k = okN++;
+  return { text: `${OK_LEAD[k % 6]}${name}이 눈에 들어와요. ${OK_MID[k % 3]} 다들 ${name}은 ${OK_Q[k % 3]}` };
 }

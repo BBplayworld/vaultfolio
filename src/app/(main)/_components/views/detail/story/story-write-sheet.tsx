@@ -27,7 +27,7 @@ import { sanitizeNickname, useNickname } from "@/hooks/use-nickname";
 
 type Mode = "none" | "sector" | "holdings";
 const MODE_LABEL: Record<Mode, string> = { none: "안 붙임", sector: "분야 모양", holdings: "종목 · 비중" };
-const MODE_HELP: Record<Mode, string> = { none: "글만 올려요", sector: "큰 분야 3개의 비중을 5% 단위로", holdings: "고른 종목 2~5개의 이름을 올려요" };
+const MODE_HELP: Record<Mode, string> = { none: "글만 올려요", sector: "큰 분야 3개의 비중을 5% 단위로", holdings: "고른 종목 1~5개의 이름을 올려요" };
 const STEPS = ["글", "구성", "미리보기"] as const;
 const BLOCK = "min-h-[46px] rounded-xl px-3 text-sm font-bold outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/40";
 const QTY_NOTE = "보유 수량이 '10~49주'처럼 범위로 공개돼요 · 정확한 수량·금액은 보내지 않아요";
@@ -120,7 +120,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   };
   const togglePick = (t: string) => setPicked((p) => (p.includes(t) ? p.filter((x) => x !== t) : p.length >= 5 ? p : [...p, t]));
   const canNext1 = body.length > 0 && !!topic && !tooLong;
-  const canNext2 = mode === "none" || !attachInvalid && (mode === "sector" || picked.length >= 2);
+  const canNext2 = mode === "none" || !attachInvalid && (mode === "sector" || picked.length >= 1);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -167,7 +167,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
               <div role="radiogroup" aria-label="구성 붙이기" className="flex flex-col gap-2">
                 {(["none", "sector", "holdings"] as Mode[]).map((m) => {
                   const disabled = (m === "sector" && !sector?.ok && source === "mine") || (m === "holdings" && !holdingsOk) || (m !== "none" && source !== "mine");
-                  const hint = m === "sector" && sector && !sector.ok ? (sector.reason === "single" ? "한 분야뿐이라 붙일 수 없어요" : "분야 정보가 아직 없어요") : m === "holdings" && !holdingsOk ? "지원 종목이 3개 이상일 때 붙일 수 있어요" : null;
+                  const hint = m === "sector" && sector && !sector.ok ? (sector.reason === "single" ? "한 분야뿐이라 붙일 수 없어요" : "분야 정보가 아직 없어요") : m === "holdings" && !holdingsOk ? "지원 종목이 있을 때 붙일 수 있어요" : null;
                   return (
                     <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={disabled} data-testid={`write-attach-${m}`} onClick={() => setMode(m)} className={`${BLOCK} tap min-h-[60px] text-left disabled:opacity-50 ${mode === m ? ON : ""}`}>
                       <span className="block">{MODE_LABEL[m]}</span>
@@ -178,21 +178,21 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                 })}
               </div>
               {mode === "holdings" && (
-                <div className="flex flex-col gap-2">
-                  <p className="text-xs text-muted-foreground">공개할 종목을 2~5개 골라 주세요 · 정확한 수량은 올라가지 않아요</p>
+                <div className="flex min-w-0 flex-col gap-2">
+                  <p className="text-xs text-muted-foreground">공개할 종목을 1~5개 골라 주세요 · 정확한 수량은 올라가지 않아요</p>
                   <div className="flex flex-wrap gap-2">
                     {holdings.map((h) => (
                       <button key={h.ticker} type="button" aria-pressed={picked.includes(h.ticker)} onClick={() => togglePick(h.ticker)} className={`tap min-h-10 rounded-full px-3 text-sm font-bold outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/40 ${picked.includes(h.ticker) ? ON : ""}`}>{h.name}</button>
                     ))}
                   </div>
-                  <label className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/50 px-3 text-sm font-bold">
-                    비중 보이기
-                    <button type="button" role="switch" aria-checked={showPct} data-testid="write-weights-toggle" onClick={() => setShowPct((v) => !v)} className={`relative h-7 w-12 rounded-lg outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 ${showPct ? "bg-brand" : "bg-background"}`}><span className={`absolute top-0.5 size-6 rounded-md bg-foreground motion-safe:transition-transform ${showPct ? "translate-x-[22px] bg-white" : "translate-x-0.5"}`} /></button>
+                  <label className="flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-muted/50 px-3 py-1 text-sm font-bold">
+                    <span className="min-w-0 flex-1">비중 보이기</span>
+                    <button type="button" role="switch" aria-checked={showPct} data-testid="write-weights-toggle" onClick={() => setShowPct((v) => !v)} className={`relative h-7 w-12 shrink-0 rounded-lg outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 ${showPct ? "bg-brand" : "bg-background"}`}><span className={`absolute top-0.5 size-6 rounded-md bg-foreground motion-safe:transition-transform ${showPct ? "translate-x-[22px] bg-white" : "translate-x-0.5"}`} /></button>
                   </label>
                   <p className="text-xs text-muted-foreground">켜도 5% 단위 구간으로만 보여요</p>
-                  <label className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/50 px-3 text-sm font-bold">
-                    보유 범위 함께 보이기
-                    <button type="button" role="switch" aria-checked={showQty} data-testid="write-qty-toggle" onClick={() => { setShowQty((v) => !v); setQtyConsent(false); }} className={`relative h-7 w-12 rounded-lg outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 ${showQty ? "bg-brand" : "bg-background"}`}><span className={`absolute top-0.5 size-6 rounded-md bg-foreground motion-safe:transition-transform ${showQty ? "translate-x-[22px] bg-white" : "translate-x-0.5"}`} /></button>
+                  <label className="flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-muted/50 px-3 py-1 text-sm font-bold">
+                    <span className="min-w-0 flex-1">보유 범위 함께 보이기</span>
+                    <button type="button" role="switch" aria-checked={showQty} data-testid="write-qty-toggle" onClick={() => { setShowQty((v) => !v); setQtyConsent(false); }} className={`relative h-7 w-12 shrink-0 rounded-lg outline-none ring-1 ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/60 ${showQty ? "bg-brand" : "bg-background"}`}><span className={`absolute top-0.5 size-6 rounded-md bg-foreground motion-safe:transition-transform ${showQty ? "translate-x-[22px] bg-white" : "translate-x-0.5"}`} /></button>
                   </label>
                   {showQty && <p data-testid="write-qty-note" className="text-xs font-bold">{QTY_NOTE}</p>}
                 </div>

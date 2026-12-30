@@ -10,7 +10,7 @@ const ok = (text: string, q = Q, c = ctx()) => checkVoice({ text, question: q },
 
 describe("정상 예시 통과(planner 예시 포함)", () => {
   it.each([
-    ["하람", "제 가상 구성에서 SK하이닉스와 삼성전자가 가장 커서 반도체 쪽으로 기운 모양이에요. 실적 발표를 하나씩 따라가 보려고 고른 설정인데, 같은 업황을 타는 회사들이라 한 이야기에 모여 있는 것 같기도 해요."],
+    ["하람", "AI 및 소프트웨어 분야 종목을 합친 비중이 절반이 넘게 잡혔는데요. 너무 한쪽으로 치우친 건 아닌지 의견이 궁금하네요."],
     ["기간", "오래 가져간 구성이에요. 처음에는 나눠 담았다는 설정이었는데 지금 보니 한쪽으로 기운 느낌이라 신경 쓰여요."],
     ["점검", "제 가상 구성을 다시 훑어봤어요. 삼성전자가 가장 크고, 같은 분야 종목이 모여 있는 모양이라는 생각이 들어요."],
   ])("%s", (_n, t) => { expect(ok(t)).toMatchObject({ ok: true }); });
@@ -44,7 +44,7 @@ describe("E1~E3 신규 금지", () => {
     for (const q of ["엔비디아를 더 담을까요?", "지금 팔까요, 둘까요?", "무엇을 더 사야 할까요?"]) expect(ok("제 가상 구성을 봤어요. 고민이 돼요.", q).ok).toBe(false);
   });
   it("구조: 키·문장 수·질문 문형", () => {
-    expect(checkVoice({ text: "한 문장이에요.", question: Q }, ctx()).ok).toBe(false);
+    expect(checkVoice({ text: "오래 가져간 구성이에요. 한쪽으로 기운 느낌이에요. 신경이 쓰여요. 한 번 더 봤어요. 다섯 번째예요.", question: Q }, ctx()).ok).toBe(false); // 5문장
     expect(checkVoice({ text: "제 가상 구성이에요. 고민이 돼요.", question: "질문이 아니에요" }, ctx()).ok).toBe(false);
     expect(checkVoice({ text: "제 가상 구성이에요. 고민이 돼요.", question: Q, extra: 1 }, ctx()).ok).toBe(false);
     expect(checkVoice("x", ctx()).ok).toBe(false);
@@ -125,7 +125,7 @@ describe("사실 지점(코드 계산)·비율어·1위 검사", () => {
     // 물음표 문장·질문 되풀이 문장은 제거한 뒤 2문장 이상이면 통과, 아니면 폐기
     expect(o2("제 가상 구성을 봤어요. 이 구성이 어떤가요? 고민이 돼요.")).toMatchObject({ ok: true, text: "제 가상 구성을 봤어요. 고민이 돼요." });
     expect(o2("제 가상 구성을 봤어요. 고민이 돼요. 회사가 여럿이어도 업종이 같으면 나뉘어 있다고 보시나요.")).toMatchObject({ ok: true, text: "제 가상 구성을 봤어요. 고민이 돼요." });
-    expect(o2("제 가상 구성을 봤어요. 이 구성이 어떤가요?").ok).toBe(false);
+    expect(o2("제 가상 구성을 봤어요. 이 구성이 어떤가요?").ok).toBe(true); // 1문장 남아도 허용(1~4문장)
     const c2 = { ...ctx("daon"), names: ["코스피200 추종 ETF"] };
     expect(checkVoice({ text: "제 가상 구성에서 코스피 쪽 상품이 하나 있어요. 나머지와 어떻게 나눠 볼지 고민이 돼요.", question: Q }, c2)).toMatchObject({ ok: true });
   });
@@ -133,10 +133,44 @@ describe("사실 지점(코드 계산)·비율어·1위 검사", () => {
     const c = { ...ctx("daon"), names: ["미국 S&P500 추종 ETF", "코스피200 추종 ETF", "삼성전자", "카카오"], ratio: ["셋 중 하나쯤", "작은 편"], qKeys: ["지수", "해외", "개별"], topOk: ["삼성전자", "ETF/펀드"], entities: ["미국 S&P500 추종 ETF", "코스피200 추종 ETF", "삼성전자", "카카오", "ETF/펀드"] };
     const g = { ...ctx("gaon"), names: ["테슬라", "알파벳", "NAVER"], ratio: ["넷 중 하나쯤"], qKeys: ["업황", "알파벳"], topOk: ["알파벳"], entities: ["테슬라", "알파벳", "NAVER"] };
     const A: [typeof c, string, string][] = [
-      [c, "제 가상 구성은 지수 상품과 삼성전자, 카카오를 함께 두는 설정이에요. 삼성전자가 가장 큰 비중인데 셋 중 하나쯤이라 개별 회사 쪽이 더 크게 느껴져요.", "지수 상품과 개별 회사를 따로 나눠서 보세요, 합쳐서 보세요?"],
-      [c, "코스피 상품과 미국 지수 상품이 같이 있어서 지역은 나뉘어 있다고 생각해요. 그래도 카카오는 작은 편이라 따로 볼지 고민이에요.", "해외와 국내를 어떤 기준으로 나눠 보는 게 편하세요?"],
-      [g, "알파벳이 가장 큰 비중이고 넷 중 하나쯤이에요. 테슬라와 NAVER는 업황이 달라서 같이 묶어도 되는지 궁금해요.", "업황이 다른 회사를 한 묶음으로 보시나요?"],
+      [c, "지수 상품이 셋 중 하나쯤이라 삼성전자, 카카오 같은 개별 종목이랑 같이 놓고 보는 게 맞나 싶어요.", "다들 지수 상품이랑 개별 종목은 따로 보세요?"],
+      [c, "코스피 상품과 미국 지수 상품이 같이 있는데요. 해외랑 국내를 나눠서 보는 게 편하더라고요.", "다들 해외랑 국내는 따로 보세요?"],
+      [g, "알파벳이 넷 중 하나쯤인데요. 테슬라와 NAVER는 업황이 달라서 같이 묶어도 되는지 궁금하네요.", "다들 업황이 다른 회사는 한 묶음으로 보세요?"],
     ];
     for (const [cc, t, q] of A) expect(checkVoice({ text: t, question: q }, cc)).toMatchObject({ ok: true });
+  });
+});
+
+describe("새 형식(질문 칸 없음) — 대표 말투 12-30", () => {
+  const c = { ...ctx("haram"), names: ["삼성전자"], qKeys: ["분야", "비중", "AI"], ratio: ["절반이 넘게"] };
+  it("질문 칸 없이 본문만 통과, 본문 끝 물음 허용", () => {
+    expect(checkVoice({ text: "AI 및 소프트웨어 분야 종목을 합친 비중이 절반이 넘게 잡혔는데요. 너무 한쪽으로 치우친 건 아닌지 의견이 궁금하네요." }, c)).toMatchObject({ ok: true, question: "" });
+    expect(checkVoice({ text: "분야 비중이 절반이 넘게 잡혔어요. 다들 한 분야 비중 어디까지 괜찮다고 보세요?" }, c)).toMatchObject({ ok: true });
+  });
+  it("물음이 중간에 있거나 2개면 폐기, 질문 핵심어 없으면 폐기", () => {
+    expect(checkVoice({ text: "분야 비중이 궁금한데요? 절반이 넘게 잡혔어요." }, c).ok).toBe(false);
+    expect(checkVoice({ text: "분야 비중이 절반이 넘게 잡혔어요. 어때요? 다들 비중은 어떠세요?" }, c).ok).toBe(false);
+    expect(checkVoice({ text: "분야 비중이 절반이 넘게 잡혔어요. 다들 요즘 어떠세요?" }, c).ok).toBe(false);
+  });
+  it("반려 문형·긴 문장·합쇼체 폐기", () => {
+    for (const t of ["분야 비중이 절반이 넘게 잡혔어요. 이걸 두고 의견을 구하고 싶어요.", "분야 비중이 절반이 넘게 잡혔어요. 어떤 기준으로 바라봐야 할지 고민이에요.", "분야 비중이 절반이 넘게 잡혔어요. 나눠 보고 싶어요.", "분야 비중이 절반이 넘게 잡혔습니다.", "분야 비중이 절반이 넘게 잡혀서 한쪽으로 치우친 건 아닌지 계속 생각하게 되고 의견도 듣고 싶고 다른 분들은 어떻게 하는지도 정말 궁금해서 적어 봤어요."])
+      expect(checkVoice({ text: t }, c).ok).toBe(false);
+  });
+  it("다양성: 최근 글과 첫 어절이 같으면 재시도", () => {
+    const t = "분야 비중이 절반이 넘게 잡혔는데요. 너무 한쪽인가 싶네요.";
+    expect(checkVoice({ text: t }, { ...c, recent: ["분야 구성을 보니 신기해요."] })).toMatchObject({ ok: false, code: "same" });
+    expect(checkVoice({ text: t }, { ...c, recent: ["요즘 구성을 보니 신기해요."] }).ok).toBe(true);
+  });
+});
+
+describe("few-shot 예시는 검증기를 통과한다(말투 기준 고정)", () => {
+  it("VOICE_FEWSHOT 9개 전부 ok", async () => {
+    const { VOICE_FEWSHOT } = await import("../ai-prompt");
+    expect(VOICE_FEWSHOT.length).toBeGreaterThanOrEqual(8);
+    for (const f of VOICE_FEWSHOT) {
+      const persona = f.label.startsWith("다온") ? "daon" : f.label.startsWith("하람") ? "haram" : f.label.startsWith("가온") ? "gaon" : "doam";
+      const c = { ...ctx(persona as never), names: ["삼성전자"], ratio: ["셋 중 하나쯤", "넷 중 하나쯤", "절반이 넘게"], qKeys: ["지수", "분야", "환율", "처음", "오래", "구성", "업황", "해외", "개별", "항목"], topOk: ["ETF/펀드", "삼성전자"], entities: ["ETF/펀드"] };
+      expect(checkVoice({ text: f.text }, c), f.label).toMatchObject({ ok: true });
+    }
   });
 });

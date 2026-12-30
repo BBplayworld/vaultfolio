@@ -7,7 +7,7 @@ import { buildAiPrompt, buildTrendPrompt, buildVoicePrompt, type AiKind, type Tr
 const retryNote = (hint?: string): string => (hint ? `\n\n직전 초안에서 걸린 표현: ${hint.replace(/[^가-힣A-Za-z\s]/g, "").slice(0, 12)} — 이 표현과 같은 뜻 없이 처음부터 다시 쓰세요.` : "");
 const VOICE_CODE: Record<string, string> = {
   predict: "오를·내릴·떨어질·반등·전망 같은 예측 표현", eval: "좋다·기회·확실 같은 평가 표현", ratio: "`짚을지점` 괄호 표현을 그대로 쓰지 않은 비율 표현('몫' 포함)", form: "'~라는 쪽에서는' 문형", qvague: "본문과 이어지지 않는 막연한 질문(분야·국내/해외·지수/개별 같은 핵심어 넣기)", top: "1위가 아닌 항목에 '가장 큰/많은'을 쓴 문장",
-  num: "아라비아 숫자", join: "동향 문장의 '~했어요'를 '소식' 앞에 그대로 붙인 비문(명사로 이어 쓰기)", cliche: "'고민이 돼요' 같은 막연한 말 반복", purpose: "첫 문장에 글의 목적(구성·분야·주제 말)이 없음", name: "구성에 없는 이름", qform: "기준을 묻는 문형이 아닌 질문", list: "종목 이름 나열", "text-q": "본문의 물음표 문장", dupq: "질문을 되풀이한 마지막 문장", act: "행동 계획 표현", second: "권유 표현",
+  num: "아라비아 숫자", speech: "사람이 안 쓰는 문어체 문형('나눠 보고 싶어요'·'바라봐야'·'설정이에요' 등)", long: "60자를 넘는 긴 문장(짧은 구어체로)", join: "동향 문장의 '~했어요'를 '소식' 앞에 그대로 붙인 비문(명사로 이어 쓰기)", cliche: "'고민이 돼요' 같은 막연한 말 반복", purpose: "첫 문장에 글의 목적(구성·분야·주제 말)이 없음", name: "구성에 없는 이름", qform: "기준을 묻는 문형이 아닌 질문", list: "종목 이름 나열", "text-q": "본문의 물음표 문장", dupq: "질문을 되풀이한 마지막 문장", act: "행동 계획 표현", second: "권유 표현",
 };
 /** 정기 글 재시도 힌트 — `code|걸린 문장 앞부분`. 이름·숫자를 기억시키지 않도록 문장은 한글·영문만 20자 */
 const voiceRetry = (hint?: string): string => {
@@ -30,7 +30,7 @@ const trendRetry = (hint?: string): string => (hint ? `\n\n직전 문장이 규�
 export type DraftKind = AiKind | "trend" | "voice";
 /** hint: 직전 초안에서 걸린 낱말(AI 출력 낱말뿐) — 재시도 프롬프트에만 붙는다 */
 export type Drafter = (kind: DraftKind, input: object, signal?: AbortSignal, hint?: string) => Promise<unknown>;
-const VOICE_ITEM = { type: Type.OBJECT, properties: { text: { type: Type.STRING }, question: { type: Type.STRING } }, required: ["text", "question"] };
+const VOICE_ITEM = { type: Type.OBJECT, properties: { text: { type: Type.STRING } }, required: ["text"] };
 /** 한 호출에 후보 3개 — 호출 수는 그대로, 각 후보를 따로 검증해 첫 통과안을 쓴다 */
 const VOICE_SCHEMA = { type: Type.OBJECT, properties: { candidates: { type: Type.ARRAY, items: VOICE_ITEM } }, required: ["candidates"] };
 const TREND_SCHEMA = { type: Type.OBJECT, properties: { text: { type: Type.STRING } }, required: ["text"] };

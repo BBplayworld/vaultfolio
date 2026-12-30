@@ -38,7 +38,7 @@ export function parseAttach(raw: unknown): Attach {
   }
   if (o.kind === "holdings") {
     if (Object.keys(o).some((k) => !["kind", "items", "otherPct5"].includes(k))) return bad();
-    if (!Array.isArray(o.items) || o.items.length < 2 || o.items.length > 5) return bad();
+    if (!Array.isArray(o.items) || o.items.length < 1 || o.items.length > 5) return bad();
     const seen = new Set<string>();
     const items = o.items.map((it) => {
       if (!it || typeof it !== "object" || Object.keys(it).some((k) => k !== "ticker" && k !== "pct5" && k !== "qb")) return bad();

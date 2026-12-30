@@ -34,7 +34,7 @@ export function supportedHoldings(input: { source: DataSource; stocks: Stock[]; 
   return [...by.entries()].sort((a, b) => b[1].v - a[1].v).map(([ticker, x]) => ({ ticker, name: x.name }));
 }
 /** `종목·비중`은 지원 종목이 3개 이상일 때만 */
-export const canAttachHoldings = (input: { source: DataSource; stocks: Stock[]; rates?: ExchangeRates }): boolean => supportedHoldings(input).length >= 3;
+export const canAttachHoldings = (input: { source: DataSource; stocks: Stock[]; rates?: ExchangeRates }): boolean => supportedHoldings(input).length >= 1;
 
 export type ComposeResult = { ok: true; attach: Attach; names?: Record<string, string> } | { ok: false; reason: "single" | "empty" };
 
@@ -49,12 +49,12 @@ export function composeSector(input: { source: DataSource; stocks: Stock[]; rate
   return { ok: true, attach: { kind: "sector", buckets: b.buckets, otherPct5: b.otherPct5 } };
 }
 
-/** 종목·비중 — 사용자가 고른 2~5개. 비중 보이기가 꺼져 있으면 종목 코드만(pct5 필드 0), 켜면 전체 주식 대비 5% 구간 + 그 외. 순서는 무작위로 섞는다 */
+/** 종목·비중 — 사용자가 고른 1~5개. 비중 보이기가 꺼져 있으면 종목 코드만(pct5 필드 0), 켜면 전체 주식 대비 5% 구간 + 그 외. 순서는 무작위로 섞는다 */
 export function composeHoldings(input: { source: DataSource; stocks: Stock[]; rates?: ExchangeRates }, chosen: string[], showPct: boolean, shuffle: (a: string[]) => string[] = defaultShuffle, showQty = false): ComposeResult {
   assertMine(input.source);
   const supported = new Set(supportedHoldings(input).map((h) => h.ticker));
   const picks = [...new Set(chosen)].filter((t) => supported.has(t));
-  if (picks.length < 2 || picks.length > 5) return { ok: false, reason: "empty" };
+  if (picks.length < 1 || picks.length > 5) return { ok: false, reason: "empty" };
   const names: Record<string, string> = {};
   for (const h of supportedHoldings(input)) if (picks.includes(h.ticker)) names[h.ticker] = h.name;
   // 보유 수량 구간 — 글마다 동의한 경우만. 같은 종목(증권사별 분리 항목)은 합산한 뒤 구간 코드로만 바꾼다(정확한 수량은 반환값에 없다)

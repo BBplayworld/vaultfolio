@@ -17,6 +17,8 @@ export interface VoiceCtx {
   nums: string[];
   /** 시스템이 넘긴 보유 기간 표기 */
   periods: string[];
+  /** 최근 글 본문(최대 5) — 첫 어절·마지막 어미 다양성 검사 */
+  recent?: string[];
   /** 코드가 넘긴 비율 표현 토큰(공백 제거) — 본문의 비율어는 이 안에서만 허용. 없으면 검사 생략 */
   ratio?: string[];
   /** '가장 큰/많은' 대상으로 허용되는 이름(실제 1위) */
@@ -43,6 +45,11 @@ const RATIO_RE = /절반|과반|대부분|[셋넷다섯두]\s?중\s?하나|몫|�
 const STATE_RE = /실적|회복|성장|부진|꾸준|더디|호조|악화|개선|잘\s?나오|탄탄|견조|흔들|약세|강세|고전|순항|좋아지|나빠지/;
 const CLICHE = /고민(?:이|도)?\s?(?:돼|되|이에요|이야|이네)|생각하게\s?(?:돼|되)|생각이\s?들|신경\s?쓰여|마음이\s?쓰여|궁금해지/g;
 const PURPOSE_EXTRA = ["비중", "쏠", "몰려", "섞", "나눠", "나뉘", "묶", "한쪽", "모여", "지수", "개별", "해외", "국내", "환율"]; // 목적 말(첫 문장 판정을 넓힌다)
+// 대표 반려 문형(12-30) — 사람이 하지 않는 말투
+const SPEECH_BAN = /이걸\s?두고|나눠\s?보고\s?싶|쪽과[^.]{0,14}쪽\s?가운데|바라봐야|바라보아야|되새기|설정이에요|설정이라/;
+const FORMAL_END = /습니다|입니다|합니다/;
+const QUESTION_BAN = /바라|가운데|기준으로\s?볼지|쪽과/;
+const BAD_EVAL_Q = /좋다|좋은|좋아|좋을|좋겠|싸다|싼|저렴|기회|확실|확신|자신있|유망|훌륭|최고|탄탄/; // 질문에서는 '괜찮다고 보세요'(남에게 묻기)를 허용
 const FORM_BAN = /라는\s?쪽|쪽에서는/;
 const SUPER_RE = /가장\s?(?:큰|크|많|높|무거)/;
 const PERSONA_NAMES = ["다온", "하람", "가온", "도담"];
@@ -74,24 +81,45 @@ export function cleanBody(text: string, question: string): string {
   if (ss.length && dupOf(ss[ss.length - 1], question)) ss = ss.slice(0, -1);
   return ss.join(" ");
 }
+/** 첫 어절·마지막 어미(다양성 검사용) */
+export const firstWordOf = (t: string): string => t.trim().split(/\s+/)[0] ?? "";
+export const endingOf = (t: string): string => (t.trim().split(/(?<=[.!?])\s*/).filter(Boolean).pop() ?? "").replace(/[.!?\s]+$/, "").slice(-3);
+
 export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (!draft || typeof draft !== "object" || Array.isArray(draft)) return { ok: false, code: "schema" };
   const d = draft as Record<string, unknown>;
-  if (Object.keys(d).sort().join(",") !== "question,text") return { ok: false, code: "schema", hit: Object.keys(d).sort().join(",") };
-  if (typeof d.text !== "string" || typeof d.question !== "string") return { ok: false, code: "schema" };
+  const dk = Object.keys(d).sort().join(",");
+  if (dk !== "text" && dk !== "question,text") return { ok: false, code: "schema", hit: dk };
+  if (typeof d.text !== "string" || (d.question !== undefined && typeof d.question !== "string")) return { ok: false, code: "schema" };
   const stripParen = (x: string): string => x.replace(/[()（）]/g, ""); // 괄호는 벗기고 내용은 유지(표현 복사 대비)
-  const question = stripParen(d.question.normalize("NFC")).trim();
+  const question = stripParen(((d.question as string | undefined) ?? "").normalize("NFC")).trim();
+  const legacy = question.length > 0; // 별도 질문 칸이 있는 형식(구 형식) — 새 글은 질문 칸 없이 본문 끝에 자연스럽게 묻는다
   let text = stripParen(d.text.normalize("NFC")).trim();
-  if ([...text].length > 320) return { ok: false, code: "schema", hit: "text" };
-  text = cleanBody(text, question); // 물음표 문장·질문 되풀이 문장은 코드가 제거(안전한 정리만)
-  if (!text || [...text].length > 320) return { ok: false, code: "schema", hit: "text" };
-  const sentences = text.split(/[.!?]+\s*/).map((x) => x.trim()).filter(Boolean);
-  if (sentences.length < 2 || sentences.length > 4) return { ok: false, code: "schema", hit: "sentences" };
-  if (!question || [...question].length > 80 || !question.endsWith("?") || (question.match(/\?/g) ?? []).length !== 1) return { ok: false, code: "schema", hit: "question" };
-  if (!Q_FORM.test(question)) return { ok: false, code: "qform" };
+  if ([...text].length > 400) return { ok: false, code: "schema", hit: "text" };
+  if (legacy) text = cleanBody(text, question); // 구 형식: 물음표 문장·질문 되풀이 문장은 코드가 제거
+  if (!text || [...text].length > 400) return { ok: false, code: "schema", hit: "text" };
+  const sentences = text.split(/[.!?？]+\s*/).map((x) => x.trim()).filter(Boolean);
+  if (sentences.length < 1 || sentences.length > 4) return { ok: false, code: "schema", hit: "sentences" };
+  if (sentences.some((x) => [...x].length > 60)) return { ok: false, code: "long", hit: sentences.find((x) => [...x].length > 60)?.slice(0, 30) }; // 한 문장 60자 이하(문어체 장문 폐기)
+  if (SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
+  if (FORMAL_END.test(text) || QUESTION_BAN.test(question)) return { ok: false, code: "speech", hit: "formal" };
+  let qEff = question; let body = text; // 질문 문장(새 형식은 본문 마지막 문장) / 질문을 뺀 본문
+  if (legacy) {
+    if ([...question].length > 80 || !question.endsWith("?") || (question.match(/\?/g) ?? []).length !== 1) return { ok: false, code: "schema", hit: "question" };
+    if (/[?？]/.test(text)) return { ok: false, code: "text-q" };
+  } else {
+    const qs = text.match(/[^.!?？]+[?？]/g) ?? [];
+    if (qs.length > 1) return { ok: false, code: "text-q" };
+    if (qs.length === 1) {
+      const last = text.match(/[^.!?？]+[.!?？]*$/)?.[0]?.trim() ?? "";
+      if (qs[0].trim() !== last) return { ok: false, code: "text-q" }; // 물음은 본문 마지막에만
+      qEff = qs[0].trim(); body = text.replace(qs[0], " ").trim();
+      if (QUESTION_BAN.test(qEff)) return { ok: false, code: "speech", hit: "formal" };
+    } else qEff = "";
+  }
+  if (qEff && !Q_FORM.test(qEff)) return { ok: false, code: "qform" };
 
   if (/어요\s*소식|습니다\s*소식|[했한]다는?\s*소식/.test(text)) return { ok: false, code: "join", hit: text.match(/.{0,8}소식/)?.[0] }; // 동향 종결형을 '소식'에 그대로 이어 붙인 비문
-  if (/[?？]/.test(text)) return { ok: false, code: "text-q" }; // 질문은 question 칸에만
   if (ctx.ratio) { // 비율어는 코드가 넘긴 표현을 그대로 쓴 경우만(변형 폐기)
     let rest = text;
     for (const t of [...ctx.ratio].sort((x, y) => y.length - x.length)) rest = rest.split(t).join("○");
@@ -103,8 +131,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   for (const sen of sentences) { // 종목 평가: 구성 종목 이름과 같은 문장의 실적·회복 같은 기업 상태어
     if (STATE_RE.test(sen) && ctx.names.some((n) => n && sen.includes(n))) return { ok: false, code: "eval", hit: sen.match(STATE_RE)?.[0] ?? "state" };
   }
-  if (STATE_RE.test(question)) return { ok: false, code: "eval", hit: `q:${question.match(STATE_RE)?.[0] ?? ""}` };
-  if (ctx.qKeys && !ctx.qKeys.some((k) => question.includes(k))) return { ok: false, code: "qvague" };
+  if (qEff && STATE_RE.test(qEff)) return { ok: false, code: "eval", hit: `q:${qEff.match(STATE_RE)?.[0] ?? ""}` };
+  if (qEff && ctx.qKeys && !ctx.qKeys.some((k) => qEff.includes(k))) return { ok: false, code: "qvague" };
   if (ctx.topOk && ctx.entities) { // '가장 큰/많은' 문장에는 실제 1위만
     for (const sen of sentences) {
       if (!SUPER_RE.test(sen)) continue;
@@ -115,11 +143,12 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   for (const sen of sentences) { // 종목 이름 나열(한 문장에 3개 이상) 폐기 — 구성은 카드에 있다
     if (ctx.names.filter((n) => n && sen.includes(n)).length >= 3) return { ok: false, code: "list" };
   }
-  const mt = maskNumbers(maskNames(text, ctx), ctx), mq = maskNumbers(maskNames(question, ctx), ctx);
+  const mt = maskNumbers(maskNames(body, ctx), ctx), mq = maskNumbers(maskNames(qEff, ctx), ctx);
   const c = commonChecks([mt, mq]);
   if (c && !c.ok) return { ok: false, code: c.code, hit: c.hit };
 
   for (const [src, isQ] of [[mt, false], [mq, true]] as const) {
+    if (!src) continue;
     const norm = normalizeText(src), stripped = stripText(src);
     const pm = predictMatch(src);
     if (pm) return { ok: false, code: "predict", hit: pm.name, word: pm.word };
@@ -127,7 +156,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (TIME_WORDS.test(stripped) && TRADE_NO_WEIGHT.test(stripped)) return { ok: false, code: "timetrade" };
     if (BAD_FIRST_ACT.test(stripped)) return { ok: false, code: "act" };
     if (!isQ && BAD_SECOND.test(stripped)) return { ok: false, code: "second" };
-    if (BAD_EVAL.test(stripped)) return { ok: false, code: "eval", hit: stripped.match(BAD_EVAL)?.[0] };
+    const evalRe = isQ ? BAD_EVAL_Q : BAD_EVAL;
+    if (evalRe.test(stripped)) return { ok: false, code: "eval", hit: stripped.match(evalRe)?.[0] };
     if (BAD_PRICE_EMO.test(norm)) return { ok: false, code: "price-emotion" };
     if (BAD_HOLD_REASON.test(stripped)) return { ok: false, code: "hold-reason" };
     if (BAD_MERIT.test(stripped)) return { ok: false, code: "merit" };
@@ -143,5 +173,10 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   }
   if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 2).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
   if (/\d/.test(mt) || /\d/.test(mq)) return { ok: false, code: "num" };
+  if (ctx.recent && ctx.recent.length) { // 다양성 — 최근 글과 첫 어절이 같거나 마지막 어미가 둘 이상 같으면 다시
+    const fw = firstWordOf(text), en = endingOf(text);
+    if (ctx.recent.some((r) => firstWordOf(r) === fw)) return { ok: false, code: "same", hit: fw };
+    if (ctx.recent.filter((r) => endingOf(r) === en).length >= 2) return { ok: false, code: "same", hit: en };
+  }
   return { ok: true, text, question };
 }

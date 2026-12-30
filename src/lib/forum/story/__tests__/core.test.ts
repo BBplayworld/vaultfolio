@@ -77,9 +77,11 @@ describe("attach strict 검증", () => {
     expect(() => parseAttach({ ...ok, extra: 1 })).toThrow();
     expect(() => parseAttach({ ...ok, buckets: [{ key: "AI 및 반도체", pct5: 52 }, { key: "금융 및 핀테크", pct5: 28 }] })).toThrow();
   });
-  it("종목·비중: 코드 2~5개, 비중 보이기 꺼짐이면 pct5 0·otherPct5 없음, 켜짐이면 합 100", () => {
+  it("종목·비중: 코드 1~5개, 비중 보이기 꺼짐이면 pct5 0·otherPct5 없음, 켜짐이면 합 100", () => {
     expect(parseAttach({ kind: "holdings", items: [{ ticker: "005930" }, { ticker: "000660" }] }).kind).toBe("holdings");
-    expect(() => parseAttach({ kind: "holdings", items: [{ ticker: "005930" }] })).toThrow();
+    expect(parseAttach({ kind: "holdings", items: [{ ticker: "005930" }] }).kind).toBe("holdings"); // 1종목 허용
+    expect(parseAttach({ kind: "holdings", items: [{ ticker: "005930", pct5: 100 }], otherPct5: 0 }).kind).toBe("holdings"); // 1종목 100%
+    expect(() => parseAttach({ kind: "holdings", items: [] })).toThrow();
     expect(() => parseAttach({ kind: "holdings", items: [{ ticker: "005930" }, { ticker: "ZZZZZZ" }] })).toThrow();
     expect(() => parseAttach({ kind: "holdings", items: [{ ticker: "005930" }, { ticker: "000660" }], otherPct5: 0 })).toThrow();
     expect(parseAttach({ kind: "holdings", items: [{ ticker: "005930", pct5: 60 }, { ticker: "NVDA", pct5: 40 }], otherPct5: 0 }).kind).toBe("holdings");
