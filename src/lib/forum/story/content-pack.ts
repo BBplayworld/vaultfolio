@@ -63,12 +63,14 @@ export const ACCOUNT_ELIGIBLE: Record<AccountId, (key: string, etf: boolean) => 
   dca: () => true,
 };
 /** 모델에 주는 소재 줄(이유 문장) — 고른 계좌·전략·대가 각 1개 */
-export function contentLines(c: ContentPick | undefined, persona?: PersonaId, acctNames?: string[]): string[] {
+/** 해외직투 소재 문구는 실제 배정 대상 종류(개별주/ETF)에 맞는 것만 — 둘 다면 둘 다 */
+export const DIRECT_LINES = { stock: "미국 회사를 직접 담음·달러로 들고 있는 분산·환전 시점이 고민", etf: "현지 ETF를 바로 담음·달러로 들고 있는 분산·환전 시점이 고민", both: "미국 회사와 현지 ETF를 바로 담음·달러로 들고 있는 분산·환전 시점이 고민" } as const;
+export function contentLines(c: ContentPick | undefined, persona?: PersonaId, acctNames?: string[], directKind?: keyof typeof DIRECT_LINES): string[] {
   if (!c) return [];
   return [
     ...(c.reason ? [`내 구성 이유: ${PERSONA_REASON[persona ?? "daon"][c.rk ?? "plain"]}`] : []),
-    ...(c.account ? [`계좌: ${ACCOUNTS[c.account].label} — ${ACCOUNTS[c.account].line}`] : []),
-    ...(c.account && acctNames?.length ? [`계좌 대상: ${acctNames.join("·")} (이 계좌에 넣은 대상 — 같은 문장에 말하고, 전체 포트폴리오를 한 계좌로 말하지 않기)`] : []),
+    ...(c.account ? [`계좌: ${ACCOUNTS[c.account].label} — ${c.account === "direct" && directKind ? DIRECT_LINES[directKind] : ACCOUNTS[c.account].line}`] : []),
+    ...(c.account && acctNames?.length ? [`계좌 대상: ${acctNames.join("·")} (이 계좌에 넣은 대상 — 같은 문장에 말하고, 전체 포트폴리오를 한 계좌로 말하지 않기. 문장 틀 예: "${acctNames[0]}은 ${ACCOUNTS[c.account].label}에 넣었어요")`] : []),
     ...(c.strategy ? [`전략: ${STRATEGIES[c.strategy].label} — ${STRATEGIES[c.strategy].line}`] : []),
     ...(c.mentor ? [`참고한 사람: ${MENTORS[c.mentor].label} — ${MENTORS[c.mentor].line}`] : []),
   ];

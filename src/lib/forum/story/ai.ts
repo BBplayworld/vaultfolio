@@ -239,7 +239,9 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const acctId = comp.content?.account;
   const elig = (i: { key: string }): boolean => !!acctId && persona !== "doam" && ACCOUNT_ELIGIBLE[acctId](i.key, !!STOCK_META[i.key]?.etf);
   const acctNames = acctId ? items.filter(elig).map((i) => i.name) : [];
-  const input = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, contentLines(comp.content, persona, acctNames));
+  const eligEtf = items.filter(elig).map((i) => !!STOCK_META[i.key]?.etf);
+  const directKind = acctId === "direct" && eligEtf.length ? (eligEtf.every(Boolean) ? "etf" : eligEtf.some(Boolean) ? "both" : "stock") as "etf" | "both" | "stock" : undefined;
+  const input = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, contentLines(comp.content, persona, acctNames, directKind));
   const heldTokens: string[] = [];
   for (const w of comp.weights) { const k = STOCK_META[w.key]?.kind; if (k === "covered") heldTokens.push("커버드콜"); else if (k === "divgrowth") heldTokens.push("배당성장"); else if (k === "highdiv") heldTokens.push("고배당"); }
   const ctx = { allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
@@ -259,7 +261,8 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
         note(budget, "voice", r.code, r.hit);
         const raw = (cand as { text?: unknown })?.text;
         const w = r.word ?? r.hit ?? "";
-        const sen = typeof raw === "string" ? raw.split(/(?<=[.!?])\s*/).find((x) => w && x.includes(w)) ?? "" : "";
+        const sen0 = typeof raw === "string" ? raw.split(/(?<=[.!?])\s*/).find((x) => w && x.includes(w)) ?? "" : "";
+        const sen = r.code === "acct" && acctNames[0] && ctx.acct ? `${acctNames[0]}은 ${ctx.acct.token}에 넣었어요` : sen0; // 계좌 폐기는 넣은 대상 이름이 든 문장 틀로 안내
         if (!hints.some((h) => h.startsWith(`${r.code}|`))) hints.push(`${r.code}|${sen}`);
       }
       hint = hints.length ? hints.join("\n") : undefined;

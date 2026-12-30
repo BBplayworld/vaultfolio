@@ -133,3 +133,12 @@ describe("계좌별 보유 가능 대상", () => {
     expect(g.account).not.toContain("direct");
   });
 });
+
+describe("해외직투 소재 문구는 배정 대상 종류별", () => {
+  it("개별주면 '회사를 직접', ETF면 '현지 ETF', 계좌 대상 줄에 문장 틀", () => {
+    expect(contentLines({ account: "direct" }, "gaon", ["알파벳"], "stock")[0]).toContain("미국 회사를 직접 담음");
+    expect(contentLines({ account: "direct" }, "gaon", ["알파벳"], "stock")[0]).not.toContain("현지 ETF");
+    expect(contentLines({ account: "direct" }, "gaon", ["미국 나스닥100 추종 ETF"], "etf")[0]).toContain("현지 ETF를 바로 담음");
+    expect(contentLines({ account: "direct" }, "gaon", ["알파벳"], "stock")[1]).toContain("알파벳은 해외직투에 넣었어요");
+  });
+});
