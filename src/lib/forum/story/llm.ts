@@ -12,10 +12,13 @@ const VOICE_CODE: Record<string, string> = {
 /** 정기 글 재시도 힌트 — `code|걸린 문장 앞부분`. 이름·숫자를 기억시키지 않도록 문장은 한글·영문만 20자 */
 const voiceRetry = (hint?: string): string => {
   if (!hint) return "";
-  const [code, ex] = hint.split("|");
-  const why = VOICE_CODE[code] ?? code.replace(/[^가-힣A-Za-z\s]/g, "");
-  const frag = (ex ?? "").replace(/[^가-힣A-Za-z\s]/g, "").trim().slice(0, 20);
-  return `\n\n직전 초안에서 걸린 부분: ${why}${frag ? ` ("${frag}…")` : ""} — 이 부분 없이 처음부터 다시 쓰세요.`;
+  const parts = hint.split("\n").slice(0, 3).map((h) => {
+    const [code, ex] = h.split("|");
+    const why = VOICE_CODE[code] ?? code.replace(/[^가-힣A-Za-z\s]/g, "");
+    const frag = (ex ?? "").replace(/[^가-힣A-Za-z\s]/g, "").trim().slice(0, 20);
+    return `${why}${frag ? ` ("${frag}…")` : ""}`;
+  });
+  return `\n\n직전 후보들이 걸린 부분: ${parts.join(" / ")} — 이 부분 없이 처음부터 다시 쓰세요.`;
 };
 const TREND_HINT: Record<string, string> = {
   overlap: "원문 제목 표현을 그대로 쓰지 말고 다른 낱말로 바꿔 쓰세요.",
@@ -27,7 +30,9 @@ const trendRetry = (hint?: string): string => (hint ? `\n\n직전 문장이 규�
 export type DraftKind = AiKind | "trend" | "voice";
 /** hint: 직전 초안에서 걸린 낱말(AI 출력 낱말뿐) — 재시도 프롬프트에만 붙는다 */
 export type Drafter = (kind: DraftKind, input: object, signal?: AbortSignal, hint?: string) => Promise<unknown>;
-const VOICE_SCHEMA = { type: Type.OBJECT, properties: { text: { type: Type.STRING }, question: { type: Type.STRING } }, required: ["text", "question"] };
+const VOICE_ITEM = { type: Type.OBJECT, properties: { text: { type: Type.STRING }, question: { type: Type.STRING } }, required: ["text", "question"] };
+/** 한 호출에 후보 3개 — 호출 수는 그대로, 각 후보를 따로 검증해 첫 통과안을 쓴다 */
+const VOICE_SCHEMA = { type: Type.OBJECT, properties: { candidates: { type: Type.ARRAY, items: VOICE_ITEM } }, required: ["candidates"] };
 const TREND_SCHEMA = { type: Type.OBJECT, properties: { text: { type: Type.STRING } }, required: ["text"] };
 
 const DRAFT_SCHEMA = {
@@ -59,7 +64,7 @@ export function createDrafter(apiKey: string): Drafter {
     const genAI = new GoogleGenAI({ apiKey });
     const result = await genAI.models.generateContent({
       model: FORUM_MODEL,
-      config: { thinkingConfig: { thinkingBudget: 0 }, temperature: FORUM_TEMPERATURE, maxOutputTokens: kind === "trend" ? 256 : 1024, responseMimeType: "application/json", responseSchema: kind === "trend" ? TREND_SCHEMA : kind === "voice" ? VOICE_SCHEMA : DRAFT_SCHEMA, abortSignal: signal },
+      config: { thinkingConfig: { thinkingBudget: 0 }, temperature: FORUM_TEMPERATURE, maxOutputTokens: kind === "trend" ? 256 : kind === "voice" ? 3072 : 1024, responseMimeType: "application/json", responseSchema: kind === "trend" ? TREND_SCHEMA : kind === "voice" ? VOICE_SCHEMA : DRAFT_SCHEMA, abortSignal: signal },
       contents: [{ role: "user", parts: [{ text: kind === "trend" ? buildTrendPrompt(input as TrendInput) + trendRetry(hint) : kind === "voice" ? buildVoicePrompt(input as VoiceInput) + voiceRetry(hint) : buildAiPrompt(kind, input) + retryNote(hint) }] }],
     });
     return JSON.parse(result.text?.trim() ?? ""); // 파싱 실패는 호출 쪽이 폐기로 센다

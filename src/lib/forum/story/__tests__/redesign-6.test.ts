@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { checkStoryText, reasonLine } from "../text";
 import { BODY_MAX, COMMENT_MAX } from "../constants";
 import { parseAttach, projectAiAttach, projectAttach } from "../attach";
-import { drawComposition, purposeOf, toAttach, VOICE_TYPES } from "../compose-ai";
+import { drawComposition, pointsOf, purposeOf, toAttach, VOICE_TYPES } from "../compose-ai";
 import { checkVoice } from "../voice-check";
 import { buildPost } from "../client";
 import { parseWriteBody } from "../request";
@@ -88,8 +88,9 @@ describe("목적·상투어", () => {
   });
   const ctx = { persona: "haram" as const, names: ["애플", "알파벳"], nums: [], periods: [], qKeys: ["애플", "분야"] };
   const Q = "애플을 분야로 보세요, 회사로 보세요?";
-  it("고민·생각 상투어 2회 이상은 폐기, 1회는 통과", () => {
-    expect(checkVoice({ text: "애플이 큰 구성이라 고민이 돼요. 같은 분야가 모여 있어서 신경 쓰여요.", question: Q }, ctx)).toMatchObject({ ok: false, code: "cliche" });
+  it("고민·생각 상투어 3회 이상은 폐기, 2회까지 통과", () => {
+    expect(checkVoice({ text: "애플이 큰 구성이라 고민이 돼요. 같은 분야가 모여 있어서 신경 쓰여요.", question: Q }, ctx)).toMatchObject({ ok: true });
+    expect(checkVoice({ text: "애플이 큰 구성이라 고민이 돼요. 같은 분야가 모여 있어서 신경 쓰여요. 그래서 생각하게 돼요.", question: Q }, ctx)).toMatchObject({ ok: false, code: "cliche" });
     expect(checkVoice({ text: "애플이 큰 구성이라 한 분야로 묶어 볼지 따로 볼지 정하고 싶어요. 그래서 고민이 돼요.", question: Q }, ctx)).toMatchObject({ ok: true });
   });
   it("첫 문장에 목적(구성·분야 말)이 없으면 폐기", () => {
@@ -114,5 +115,18 @@ describe("요청 본문 — qb 서명·왕복, OFF는 기존과 동일", () => {
     const b = await buildPost(seedOf(3), { topic: "sector", body: "구성이 궁금해요", attach: attach("10") }, Date.now(), tid(3));
     const t = JSON.parse(JSON.stringify(b)); t.attach.items[0].qb = "9000";
     expect(await verifyBody(t)).toBe(false);
+  });
+});
+
+describe("후보 3개·주제 규칙", () => {
+  it("ETF 합계는 concentration 주제가 되지 않고 '지수 상품' 지점으로만 나온다", () => {
+    let seed = 3;
+    const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    for (let k = 0; k < 80; k++) {
+      const c = drawComposition("daon", [], new Set(), rand);
+      const pt = pointsOf(c);
+      expect(pt.points.some((x) => x.includes("ETF/펀드 분야"))).toBe(false);
+      if (c.topic === "concentration") expect(c.weights.some((w) => w.key && true)).toBe(true);
+    }
   });
 });

@@ -74,7 +74,7 @@ export function topicOf(persona: PersonaId, weights: { key: string; pct5: number
   const bySector = new Map<string, number>();
   for (const w of weights) bySector.set(STOCK_META[w.key].sector, (bySector.get(STOCK_META[w.key].sector) ?? 0) + w.pct5);
   const cands: string[] = [];
-  if ([...bySector.values()].some((v) => v >= 40)) cands.push("concentration");
+  if ([...bySector.entries()].some(([k, v]) => k !== "ETF/펀드" && v >= 40)) cands.push("concentration"); // ETF 합계는 분야가 아니라 지수/개별 주제로만
   if (share(weights, (k) => STOCK_META[k].region === "us") >= 50) cands.push("fx");
   if (share(weights, (k) => !!STOCK_META[k].etf) >= 50) cands.push("index");
   if (share(weights, (k) => !STOCK_META[k].etf) >= 50) cands.push("single");
@@ -168,8 +168,10 @@ export function pointsOf(c: Composition): Points {
     for (const sc of bySec.keys()) { entities.add(sc); entities.add(secShort(sc)); }
     const maxSec = Math.max(...[...bySec.values()].map((v) => v.sum));
     for (const [sc, v] of bySec) if (v.sum === maxSec) { topOk.add(sc); topOk.add(secShort(sc)); }
-    const multi = [...bySec.entries()].filter(([, v]) => v.n >= 2).sort((a, b) => b[1].sum - a[1].sum)[0];
+    const multi = [...bySec.entries()].filter(([k, v]) => v.n >= 2 && k !== "ETF/펀드").sort((a, b) => b[1].sum - a[1].sum)[0];
     if (multi) add(`${multi[0]} 분야 종목들을 합친 비중`, multi[1].sum);
+    const etfSum = share(w, (k) => !!STOCK_META[k].etf);
+    if (etfSum >= 25) add("지수 상품(ETF)을 합친 비중", etfSum);
     const us = share(w, (k) => STOCK_META[k].region === "us"), kr = share(w, (k) => STOCK_META[k].region === "kr");
     if (us >= 25 && us >= kr) add("해외에 투자하는 자산(해외 종목·미국 지수 ETF 포함)을 합친 비중", us);
     else if (kr >= 25) add("국내에 투자하는 자산을 합친 비중", kr);

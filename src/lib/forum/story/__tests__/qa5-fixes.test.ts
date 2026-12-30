@@ -139,3 +139,24 @@ describe("해외 종목 한국어 통칭·시각 문장 마침표·동향 재시
     expect(seen.slice(0, 2)).toEqual([undefined, "overlap"]);
   });
 });
+
+describe("정기 글 후보 3개 — 첫 통과안 채택·실패 사유 묶음 힌트", () => {
+  const ops = { hidden: new Set<string>(), restored: new Set<string>() };
+  it("후보 중 하나만 통과해도 글이 되고, 모두 실패하면 사유가 묶여 다음 힌트로 간다", async () => {
+    const hints: (string | undefined)[] = [];
+    const budget: Budget = { calls: 0, reasons: {}, detail: {} };
+    const T0 = Date.parse("2026-12-24T07:00:00Z");
+    let n = 0;
+    const bad = { text: "제 가상 구성을 보면 장기적인 성장성을 보고 투자해야 한다고 생각해요. 그래서 고민이 돼요.", question: "어떻게 보시나요?" };
+    const made = await runInvestorPosts({ st: memStorage(), ns: "u", reserve: async () => true, ops, now: () => T0,
+      draft: (async (k: string, i: unknown, _s?: AbortSignal, h?: string) => {
+        if (k !== "voice") return {};
+        hints.push(h); n += 1;
+        return n === 1 ? { candidates: [bad, bad, bad] } : { candidates: [bad, okVoice(i), bad] };
+      }) as never }, T0 + 60_000, budget);
+    expect(made).toBeGreaterThan(0);
+    expect(hints[0]).toBeUndefined();
+    expect(hints[1]).toContain("|"); // 첫 호출의 실패 사유가 묶여 전달
+    expect(Object.keys(budget.reasons ?? {}).length).toBeGreaterThan(0); // 실패한 후보도 사유로 집계
+  });
+});

@@ -212,13 +212,19 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
     budget.calls += 1;
     try {
       const out = await deps.draft("voice", input, undefined, hint);
-      const r = checkVoice(out, ctx);
-      if (r.ok) return { text: r.text, question: r.question };
-      note(budget, "voice", r.code, r.hit);
-      const raw = (out as { text?: unknown })?.text;
-      const w = r.word ?? r.hit ?? "";
-      const sen = typeof raw === "string" ? raw.split(/(?<=[.!?])\s*/).find((x) => w && x.includes(w)) ?? "" : "";
-      hint = `${r.code}|${sen}`;
+      // 후보 3개(배열) — 단일 객체도 받는다(구 형식·테스트). 각 후보를 따로 검사해 첫 통과안을 쓰고, 실패 사유는 묶어 다음 시도 힌트로 준다
+      const cands = Array.isArray((out as { candidates?: unknown })?.candidates) ? ((out as { candidates: unknown[] }).candidates).slice(0, 3) : [out];
+      const hints: string[] = [];
+      for (const cand of cands) {
+        const r = checkVoice(cand, ctx);
+        if (r.ok) return { text: r.text, question: r.question };
+        note(budget, "voice", r.code, r.hit);
+        const raw = (cand as { text?: unknown })?.text;
+        const w = r.word ?? r.hit ?? "";
+        const sen = typeof raw === "string" ? raw.split(/(?<=[.!?])\s*/).find((x) => w && x.includes(w)) ?? "" : "";
+        if (!hints.some((h) => h.startsWith(`${r.code}|`))) hints.push(`${r.code}|${sen}`);
+      }
+      hint = hints.length ? hints.join("\n") : undefined;
     } catch { note(budget, "voice", "error"); hint = undefined; }
   }
   return null;

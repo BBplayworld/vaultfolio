@@ -42,6 +42,7 @@ const RATIO_RE = /절반|과반|대부분|[셋넷다섯두]\s?중\s?하나|몫|�
 // 회사 상태·실적 서술(종목 평가) — 구성 종목 이름과 같은 문장에서 금지
 const STATE_RE = /실적|회복|성장|부진|꾸준|더디|호조|악화|개선|잘\s?나오|탄탄|견조|흔들|약세|강세|고전|순항|좋아지|나빠지/;
 const CLICHE = /고민(?:이|도)?\s?(?:돼|되|이에요|이야|이네)|생각하게\s?(?:돼|되)|생각이\s?들|신경\s?쓰여|마음이\s?쓰여|궁금해지/g;
+const PURPOSE_EXTRA = ["비중", "쏠", "몰려", "섞", "나눠", "나뉘", "묶", "한쪽", "모여", "지수", "개별", "해외", "국내", "환율"]; // 목적 말(첫 문장 판정을 넓힌다)
 const FORM_BAN = /라는\s?쪽|쪽에서는/;
 const SUPER_RE = /가장\s?(?:큰|크|많|높|무거)/;
 const PERSONA_NAMES = ["다온", "하람", "가온", "도담"];
@@ -95,7 +96,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     const m = rest.match(RATIO_RE);
     if (m) return { ok: false, code: "ratio", hit: m[0] };
   }
-  if ((text.match(CLICHE) ?? []).length >= 2) return { ok: false, code: "cliche" }; // 막연한 고민·생각 상투어 반복
+  if ((text.match(CLICHE) ?? []).length >= 3) return { ok: false, code: "cliche" }; // 막연한 고민·생각 상투어 3회 이상(2회까지 통과)
   if (FORM_BAN.test(text)) return { ok: false, code: "form" };
   for (const sen of sentences) { // 종목 평가: 구성 종목 이름과 같은 문장의 실적·회복 같은 기업 상태어
     if (STATE_RE.test(sen) && ctx.names.some((n) => n && sen.includes(n))) return { ok: false, code: "eval", hit: "state" };
@@ -138,7 +139,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.persona === "haram" && HARAM_BAN.test(stripped)) return { ok: false, code: "persona" };
     if (ctx.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
   }
-  if (ctx.qKeys && !ctx.qKeys.some((k) => sentences[0].includes(k))) return { ok: false, code: "purpose" }; // 첫 문장에 글의 목적(구성·분야·주제 말)이 보여야 한다
+  if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences[0].includes(k))) return { ok: false, code: "purpose" }; // 첫 문장에 글의 목적(구성·분야·주제 말)이 보여야 한다
   if (/\d/.test(mt) || /\d/.test(mq)) return { ok: false, code: "num" };
   return { ok: true, text, question };
 }
