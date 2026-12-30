@@ -1,6 +1,6 @@
 # 📋 시크릿에셋 대시보드
 
-> **마지막 갱신: 2026-12-30 23:10 KST** · 운영 최신 **v5.273 상태로 되돌림** (main 7e4791e2, PR #622) · 지난 기록: [archive/DASHBOARD-2026-12-18.md](archive/DASHBOARD-2026-12-18.md)
+> **마지막 갱신: 2026-12-31 00:05 KST** (대표 말투 승인·내용 보강 지시, 착수) · 운영 최신 **v5.273 상태로 되돌림** (main 7e4791e2, PR #622) · 지난 기록: [archive/DASHBOARD-2026-12-18.md](archive/DASHBOARD-2026-12-18.md)
 
 ## 🟥 대표님 할 일
 - **AI 종목 이야기 검토 안건 7건 승인** (issues/5.277-616-stock-forum/owner-review-items.md) — 승인 전 #616 운영 반영 0
