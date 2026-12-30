@@ -175,7 +175,7 @@ describe("preview 전용 수동 실행(story-run)", () => {
     expect(keys()).toEqual([]);
     expect(st.counters.size).toBe(0);
   });
-  it("preview: forum:pv에만 쓰고(u·audit 0) 건수만 응답, 영업일 무시, 시간당 3회 초과는 429(일 5회)", async () => {
+  it("preview: forum:pv에만 쓰고(u·audit 0) 건수만 응답, 영업일 무시, 시간당 6회 초과는 429(일 10회)", async () => {
     const POST = await loadRun("preview", async (k: string, i: unknown) => (k === "voice" ? okVoice(i) : GOOD));
     const r = await call(POST);
     expect(r.status).toBe(200);
@@ -185,10 +185,10 @@ describe("preview 전용 수동 실행(story-run)", () => {
     expect(Object.keys(j).sort()).toEqual(["discardDetail", "discarded", "discards", "first", "geminiDailyLimit", "llmCalls", "ok", "posts", "summaries", "trend"]);
     expect(keys().length).toBeGreaterThan(0);
     expect(keys().every((k) => k.startsWith("forum:pv:"))).toBe(true);
-    await call(POST); await call(POST);
+    for (let i = 0; i < 5; i++) await call(POST);
     expect((await call(POST)).status).toBe(429);
   }, 20_000); // 로컬 0.3초 — CI 첫 동적 import(resetModules 후 전체 그래프) 콜드 스타트가 느려 5초를 넘긴 사례(run.ts 호출 횟수와 무관)
-  it("preview regen=1: pv의 AI 정기 글만 지우고 다시 만든다(사람 글 유지), 별도 일 10회 한도", async () => {
+  it("preview regen=1: pv의 AI 정기 글만 지우고 다시 만든다(사람 글 유지), 별도 일 30회 한도", async () => {
     const POST = await loadRun("preview", async (k: string, i: unknown) => (k === "voice" ? okVoice(i) : GOOD));
     const H = { "x-real-ip": "10.9.9.9" }; // 분당 L1 가드는 IP별 — 앞 테스트와 분리
     const run = (q = "") => POST(new Request(`https://x.test/api/forum/story-run${q}`, { method: "POST", headers: H }));
@@ -202,7 +202,7 @@ describe("preview 전용 수동 실행(story-run)", () => {
     expect(keys().every((k) => k.startsWith("forum:pv:"))).toBe(true);
     expect(st.counters.get("rl:forum:pv:manual:d:" + new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10))).toBe(2); // regen은 일반 일 한도와 별도
   }, 20_000);
-  it("preview reset=1: pv의 글·댓글·종합 전부(사람 글 포함)를 지우고 AI 글을 다시 만든다, 일 3회 한도, 운영은 404", async () => {
+  it("preview reset=1: pv의 글·댓글·종합 전부(사람 글 포함)를 지우고 AI 글을 다시 만든다, 일 10회 한도, 운영은 404", async () => {
     const POST = await loadRun("preview", async (k: string, i: unknown) => (k === "voice" ? okVoice(i) : GOOD));
     const H = { "x-real-ip": "10.8.8.8" };
     const run = (q = "") => POST(new Request(`https://x.test/api/forum/story-run${q}`, { method: "POST", headers: H }));
