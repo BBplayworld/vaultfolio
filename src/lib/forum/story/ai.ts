@@ -326,7 +326,14 @@ export function fillSlots(cand: unknown, slots: { tag: string; sentence: string 
   for (const s of slots) {
     const cnt = t.split(s.tag).length - 1;
     if (cnt === 0 && s.tag === "{사실2}") continue; // 두 번째 사실은 선택(0~1회)
-    if (cnt !== 1) return { ok: false, code: "slot", hit: s.tag + "|DBGR" + t.slice(0, 90) };
+    if (cnt === 0 && s.tag !== "{사실2}" && !(s.tag === "{계좌}" && /(?:계좌|ISA|IRP|연금저축|직투|해외 주식)[^.?!]*(?:넣|담|모)/.test(t))) { // 자리표시를 빠뜨리면 코드가 문장 뒤(사실1은 첫 문장 뒤, 계좌는 사실1 뒤)에 직접 넣는다
+      const parts = out.match(/[^.?!]+[.?!]?\s*/g) ?? [out];
+      const at = s.tag === "{계좌}" ? Math.max(0, parts.findIndex((x) => x.includes(slots[0]?.sentence ?? "\u0000"))) : 0;
+      parts.splice(at + 1, 0, `${s.sentence}. `);
+      out = parts.join("").trim();
+      continue;
+    }
+    if (cnt !== 1) return { ok: false, code: "slot", hit: s.tag + String(cnt) };
     const sen = t.split(/(?<=[.!?])\s*/).find((x) => x.includes(s.tag)) ?? "";
     if (sen.replace(/[.!?\s]+$/, "") !== s.tag) return { ok: false, code: "slot", hit: `${s.tag}문장` }; // 자리표시는 한 문장으로만
     out = out.replace(s.tag, s.sentence);

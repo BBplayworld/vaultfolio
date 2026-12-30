@@ -12,7 +12,9 @@ describe("사실 문장은 코드가 만든다(자리표시)", () => {
     expect((r as { cand: { text: string } }).cand.text).toBe("고민이에요. 삼성전자는 35%예요. 오래 두려고 골랐어요. 코스피200 ETF는 연금저축에 넣었어요. 다들 어떠세요?");
   });
   it("누락·중복·덧붙인 문장은 폐기(slot), 숫자·%를 직접 쓰면 num", () => {
-    expect(fillSlots({ text: "고민이에요. 오래 두려고 골랐어요. {계좌}." }, slots, [])).toMatchObject({ ok: false, code: "slot" });
+    // 빠뜨린 {사실1}·{계좌}는 코드가 직접 넣는다(첫 문장 뒤·사실1 뒤). 모델이 계좌 문장을 직접 쓰면 폐기
+    expect((fillSlots({ text: "고민이에요. 오래 두려고 골랐어요. {계좌}." }, slots, []) as { cand: { text: string } }).cand.text).toBe("고민이에요. 삼성전자는 35%예요. 오래 두려고 골랐어요. 코스피200 ETF는 연금저축에 넣었어요.");
+    expect(fillSlots({ text: "고민이에요. {사실1}. 삼성전자는 일반 계좌에 넣었어요." }, slots, ["삼성전자"])).toMatchObject({ ok: false, code: "slot" });
     expect(fillSlots({ text: "{사실1}. {사실1}. {계좌}." }, slots, [])).toMatchObject({ ok: false, code: "slot" });
     expect(fillSlots({ text: "{사실1} 많이 담았어요. {계좌}." }, slots, [])).toMatchObject({ ok: false, code: "slot" });
     expect(fillSlots({ text: "{사실1}. 35%가 걱정이에요. {계좌}." }, slots, ["삼성전자"])).toMatchObject({ ok: false, code: "num" });
