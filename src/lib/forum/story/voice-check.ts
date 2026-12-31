@@ -159,7 +159,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (/다들(?:은|이|을|의)(?![가-힣])|다들\s?분들/.test(text + " " + question) && !SK("gram")) return { ok: false, code: "gram", hit: (text + " " + question).match(/다들[은이을의]/)?.[0] ?? "다들" }; // '다들은' 같은 비문 — '다들'·'다른 분들은'
   if ((BLACKLIST.test(text) || BLACKLIST.test(question)) && !SK("speech")) return { ok: false, code: "speech", hit: (text + " " + question).match(BLACKLIST)?.[0] };
   if (/자산해외|포함을\s?합친|ETF\s?포함|[가-힣]포함[을를]/.test(text)) return { ok: false, code: "leak", hit: text.match(/자산해외|포함을|ETF\s?포함/)?.[0] }; // 입력 라벨 괄호 설명이 본문에 접합돼 샌 것
-  if (/적립식\s?계좌|자동\s?매매/.test(text)) return { ok: false, code: "acct", hit: text.match(/적립식\s?계좌|자동\s?매매/)?.[0] }; // 적립식은 계좌 종류가 아니다 · '자동 매매'는 자동 모으기와 다른 말
+  if (/적립식\s?계좌|적립식에\s?(?:넣|담)|자동\s?매매/.test(text)) return { ok: false, code: "acct", hit: text.match(/적립식\s?계좌|적립식에\s?(?:넣|담)|자동\s?매매/)?.[0] }; // 적립식은 계좌 종류가 아니다 · '자동 매매'는 자동 모으기와 다른 말
   if (/참고한 사람/.test(text)) return { ok: false, code: "leak", hit: "참고한 사람" }; // 소재 줄의 라벨이 본문에 샌 것
   if (ctx.mustPct != null && !(text.match(/(\d{1,3})\s?%/g) ?? []).some((m) => parseInt(m, 10) === ctx.mustPct)) return { ok: false, code: "link", hit: `${ctx.mustPct}%` }; // news: 소식과 연결된 항목의 %를 말해야 한다
   if (SPELLED.test(text) || SPELLED.test(question)) return { ok: false, code: "spell", hit: (text + question).match(SPELLED)?.[0] };

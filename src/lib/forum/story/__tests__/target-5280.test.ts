@@ -94,6 +94,7 @@ describe("실측에서 나온 결함 차단·계획 형식", () => {
   const ctx = { persona: "gaon" as const, names: ["엔비디아", "알파벳", "NAVER"], nums: ["30"], periods: [] as string[], target: true };
   it.each([
     ["제 구성 공유해요. 엔비디아는 적립식 계좌에 넣었어요.", "acct"],
+    ["제 구성 공유해요. 엔비디아는 적립식에 넣고 싶었어요.", "acct"],
     ["제 구성 공유해요. 참고한 사람처럼 골랐어요.", "leak"],
     ["제 구성 공유해요. 엔비디아, 알파벳, NAVER를 골랐어요.", "list"],
   ])("%s → %s", (text, code) => expect(checkVoice({ text }, { ...ctx, softOut: [] })).toMatchObject({ ok: false, code }));
