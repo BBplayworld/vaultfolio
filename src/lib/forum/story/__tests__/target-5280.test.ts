@@ -121,3 +121,18 @@ describe("모델이 직접 쓴 사실·계좌 문장", () => {
     expect(run("공유해요. {사실1}. 삼성전자는 일반 계좌에 안 넣었어요.").ok).toBe(false);
   });
 });
+
+describe("실측 후속 보정", () => {
+  it("이름 뒤 조사 오류를 바로잡는다", () => {
+    const r = fillSlots({ text: "공유해요. {사실1}. 해외직투에 엔비디아을 넣었어요." }, [{ tag: "{사실1}", sentence: "엔비디아는 30%예요" }], ["엔비디아"]) as { cand: { text: string } };
+    expect(r.cand.text).toContain("엔비디아를 넣었어요");
+  });
+  it("정기 글에서 같은 %를 두 번 말하면 폐기", () => {
+    const ctx = { persona: "gaon" as const, names: ["엔비디아"], nums: ["25"], periods: [] as string[], target: true };
+    expect(checkVoice({ text: "제 구성 공유해요. 엔비디아는 25%예요. 25%라 그대로 뒀어요." }, { ...ctx, softOut: [] })).toMatchObject({ ok: false, code: "dup" });
+  });
+  it("보글 원칙은 지수 상품 대상", () => {
+    const facts = [{ subj: "애플", pct: 30, single: true }, { subj: "지수 상품 쪽", pct: 40, single: false }];
+    expect(leadFact({ persona: "daon", weights: [], months: 1, topic: "mentor", top: "", content: { mentor: "bogle" } }, facts, [])?.subj).toBe("지수 상품 쪽");
+  });
+});

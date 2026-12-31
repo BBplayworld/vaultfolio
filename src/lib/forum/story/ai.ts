@@ -12,7 +12,7 @@ import { AI_OVERLAP_CHARS, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./c
 import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, buildVoiceInput, personaForKind, VOICE_TYPE_RULE, type AiKind, type TargetKind } from "./ai-prompt";
 import { SECTOR_KEYS } from "./attach";
 import { purposeKindOf, PURPOSE_RULE } from "./voice-rules";
-import { factSentence, josaEunNeun } from "./compose-ai";
+import { factSentence, josaEunNeun, josaEulReul } from "./compose-ai";
 import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens } from "./content-pack";
 import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice, type VoiceCtx } from "./voice-check";
@@ -392,12 +392,19 @@ export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: 
     const i1 = parts.findIndex((x) => x.includes(s1)), i2 = parts.findIndex((x) => x.includes(s2));
     if (i1 >= 0 && i2 >= 0 && Math.abs(i1 - i2) === 1) { parts.splice(i2, 1); out = parts.join("").trim(); }
   }
+  // 모델이 쓴 이름 뒤 조사 오류('엔비디아을')는 코드가 바로잡는다
+  for (const nm of names) {
+    if (!nm) continue;
+    // eslint-disable-next-line security/detect-non-literal-regexp -- 코드 상수 이름을 이스케이프해 만든 식(사용자 입력 0)
+    out = out.replace(new RegExp(`${esc(nm)}(은|는|을|를)(?![가-힣])`, "g"), (_m, j: string) => nm + (j === "은" || j === "는" ? josaEunNeun(nm) : josaEulReul(nm)));
+  }
   return { ok: true, cand: { ...(cand as object), text: out }, ...(noAcct ? { noAcct } : {}) };
 }
 /** 1인칭 겸양 결정적 치환(검토 뒤 최종 본문) — '내가'→'제가', '내 포트폴리오·구성·자산·비중'→'제 …' */
 export const honorific = (t: string): string => t.replace(/(?<![가-힣])내가(?![가-힣])/g, "제가").replace(/(?<![가-힣])내\s(포트폴리오|구성|자산|비중)/g, "제 $1");
 /** 구제 대상 하드 코드(대표 지시·표현 계열) — 안전·사실 규칙(predict·eval·act·num·name·spell·absent·ratio·top·link 등)은 구제하지 않는다 */
 const RESCUABLE: Record<string, string> = {
+  dup: "같은 %는 글 전체에서 한 번만 말하기",
   target: "마지막 물음·고민의 대상을 비중(%)을 말한 대상과 같게 하거나 대상 이름 없는 물음으로",
   acct: "계좌 문장에 넣은 대상 이름과 계좌를 같이 말하기(예: '<대상>은 <계좌>에 넣었어요'), 자격 없는 보유 이름은 빼기",
   why0: "내 이유 한 문장(~하려고/~해서/~싶어서)을 넣고 필요한 소재 이름(계좌·전략·참고한 사람)을 본문에 쓰기",
@@ -417,7 +424,7 @@ export function leadFact(comp: Composition, facts: Fact[], items: { key: string;
   if (comp.topic === "concentration") return facts.find((f) => / 쪽$/.test(f.subj) && !/^(?:국내|해외|지수 상품|ETF 합계) 쪽$/.test(f.subj) && f.pct >= 40);
   if (comp.topic === "single") return item((i) => !STOCK_META[i.key]?.etf && !!STOCK_META[i.key]);
   const st = comp.content?.strategy;
-  if (st === "indexdca") return by("지수 상품 쪽");
+  if (st === "indexdca" || comp.content?.mentor === "bogle" || comp.content?.mentor === "swensen") return by("지수 상품 쪽"); // 시장 전체를 말하는 원칙은 지수 상품 이야기로
   if (st === "covered" || st === "divgrowth" || st === "highdiv" || st === "semi") return item((i) => STOCK_META[i.key]?.kind === st);
   return undefined;
 }

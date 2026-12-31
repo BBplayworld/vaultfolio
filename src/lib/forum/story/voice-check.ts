@@ -235,7 +235,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
   }
   if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 3).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
-  { const pc = (text.match(/\d+\s?%/g) ?? []).map((x) => x.replace(/\s/g, "")); const dup = pc.find((x, i) => pc.indexOf(x) !== i); if (dup && !SK("dup")) return { ok: false, code: "dup", hit: dup }; } // 같은 % 숫자를 한 글에서 두 번 말하지 않는다
+  { const pc = (text.match(/\d+\s?%/g) ?? []).map((x) => x.replace(/\s/g, "")); const dup = pc.find((x, i) => pc.indexOf(x) !== i); if (dup && (ctx.target || !SK("dup"))) return { ok: false, code: "dup", hit: dup }; } // 같은 % 숫자를 한 글에서 두 번 말하지 않는다
   { const lastS = sentences[sentences.length - 1] ?? ""; if (EMPTY_END.test(lastS) && !SK("vague")) return { ok: false, code: "vague", hit: lastS.slice(-14) }; } // '명확해졌어요'·'한눈에 들어와요' 같은 내용 없는 소감 종결
   { const rp = hasRep(maskNames(text, ctx)); if (rp && !SK("rep")) return { ok: false, code: "rep", hit: rp }; } // 같은 구절(6자 이상) 반복 — 라벨을 통째로 되풀이하지 않기
   if (ctx.purposeKind === "concern" && ctx.needPct && !/\d+\s?%/.test(text)) return { ok: false, code: "nopct", hit: sentences[0].slice(0, 20) }; // 고민 글은 카드 %를 1번 이상 말한다

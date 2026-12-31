@@ -81,7 +81,7 @@ export function feasibleContent(persona: PersonaId, weights: { key: string; pct5
   const single = share(weights, (k) => !STOCK_META[k]?.etf), idx = share(weights, (k) => !!STOCK_META[k]?.index);
   const strategyOk: Record<StrategyId, boolean> = { covered: kinds.has("covered"), divgrowth: kinds.has("divgrowth"), highdiv: kinds.has("highdiv"), semi: kinds.has("semi"), concentrated: single >= 50, indexdca: idx >= 50 };
   const accOk = (x: AccountId): boolean => (x === "dca" ? idx > 0 : (x === "pension" ? idx > 0 : true) && weights.some((w) => ACCOUNT_ELIGIBLE[x](w.key, !!STOCK_META[w.key]?.etf))); // 그 계좌에 넣을 수 있는 보유가 카드에 있을 때만
-  return { account: kr > 0 && us > 0 ? m.account.filter(accOk) : [], strategy: m.strategy.filter((x) => strategyOk[x]), mentor: [...m.mentor] };
+  return { account: kr > 0 && us > 0 ? m.account.filter(accOk) : [], strategy: m.strategy.filter((x) => strategyOk[x]), mentor: m.mentor.filter((x) => (x !== "bogle" && x !== "swensen") || idx >= 25) }; // '시장 전체' 원칙은 지수 상품이 있는 구성에서만
 }
 /** 구성에서 규칙으로 뽑는 주제 키 — 구성과 주제가 어긋나지 않는다 */
 export function topicOf(persona: PersonaId, weights: { key: string; pct5: number }[], rand: Rand): string {
