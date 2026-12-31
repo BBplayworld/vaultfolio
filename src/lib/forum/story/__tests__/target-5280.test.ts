@@ -4,6 +4,7 @@ import { fillSlots, leadFact } from "../ai";
 import { checkVoice } from "../voice-check";
 import { targetMismatch } from "../voice-rules";
 import { buildVoicePrompt, buildVoiceInput, REVIEW_CRITERIA } from "../ai-prompt";
+import { voiceSchemaOf } from "../llm";
 
 const NAMES = ["엔비디아", "NAVER", "코스피200 ETF", "삼성전자", "국내 고배당 ETF"];
 const SECTORS = ["AI 및 반도체", "ETF/펀드"];
@@ -86,5 +87,23 @@ describe("설명 문구를 베끼면 자리표시로 되돌린다", () => {
   const slots = [{ tag: "{사실1}", sentence: "A는 35%예요", desc: "A 비중을 말하는 한 문장" }];
   it("설명 문구 → 코드 문장", () => {
     expect((fillSlots({ text: "고민이에요. A 비중을 말하는 한 문장. 다들 어때요?" }, slots, []) as { cand: { text: string } }).cand.text).toBe("고민이에요. A는 35%예요. 다들 어때요?");
+  });
+});
+
+describe("실측에서 나온 결함 차단·계획 형식", () => {
+  const ctx = { persona: "gaon" as const, names: ["엔비디아", "알파벳", "NAVER"], nums: ["30"], periods: [] as string[], target: true };
+  it.each([
+    ["제 구성 공유해요. 엔비디아는 적립식 계좌에 넣었어요.", "acct"],
+    ["제 구성 공유해요. 참고한 사람처럼 골랐어요.", "leak"],
+    ["제 구성 공유해요. 엔비디아, 알파벳, NAVER를 골랐어요.", "list"],
+  ])("%s → %s", (text, code) => expect(checkVoice({ text }, { ...ctx, softOut: [] })).toMatchObject({ ok: false, code }));
+  it("'분배금'은 배당 지점이 아니다", () => expect(off("궁금해요. NAVER는 30%예요. 분배금은 다들 어떻게 쓰세요?")).toBe(false));
+  it("대상이 있으면 계획을 본문보다 먼저 받고 대상·물음 대상은 enum, 없으면 기존 형식", () => {
+    const i = buildVoiceInput("haram", "유형", "주제", ["삼성전자"], ["삼성전자"], "목적");
+    const item = (voiceSchemaOf({ ...i, 대상: "삼성전자" }).properties.candidates as { items: { propertyOrdering?: string[]; properties: Record<string, unknown> } }).items;
+    expect(item.propertyOrdering).toEqual(["plan", "text"]);
+    expect(JSON.stringify(item.properties.plan)).toContain('"enum":["삼성전자"]');
+    expect(JSON.stringify(voiceSchemaOf(i))).not.toContain("plan");
+    expect(buildVoicePrompt({ ...i, 대상: "삼성전자", 필수단어: ["린치"] }, () => 0.1)).toMatch(/필수단어[\s\S]*린치/);
   });
 });

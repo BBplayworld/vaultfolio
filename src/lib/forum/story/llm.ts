@@ -66,20 +66,14 @@ export function createClassifier(apiKey: string): Classifier {
   };
 }
 
-/** preview 실험 a·b·d의 응답 형식 — 호출 수는 같고 JSON 모양만 다르다(propertyOrdering으로 계획을 본문보다 먼저 받는다) */
-function voiceSchemaOf(input: VoiceInput) {
-  if (input.실험 === "a") {
-    const t = input.대상 ?? "대상 없음";
-    const plan = { type: Type.OBJECT, properties: { purpose: { type: Type.STRING, enum: ["고민", "공유", "점검", "질문"] }, target: { type: Type.STRING, enum: [t] }, question_about: { type: Type.STRING, enum: [t, "대상 없는 물음", "물음 없음"] }, reason: { type: Type.STRING } }, required: ["purpose", "target", "question_about", "reason"], propertyOrdering: ["purpose", "target", "question_about", "reason"] };
-    return { type: Type.OBJECT, properties: { candidates: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { plan, text: { type: Type.STRING } }, required: ["plan", "text"], propertyOrdering: ["plan", "text"] } } }, required: ["candidates"] };
-  }
-  if (input.실험 === "b") {
-    const checks = { type: Type.OBJECT, properties: { target_ok: { type: Type.BOOLEAN }, no_digits: { type: Type.BOOLEAN }, account_ok: { type: Type.BOOLEAN } }, required: ["target_ok", "no_digits", "account_ok"] };
-    return { type: Type.OBJECT, properties: { candidates: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { text: { type: Type.STRING }, checks }, required: ["text", "checks"], propertyOrdering: ["text", "checks"] } } }, required: ["candidates"] };
-  }
-  return VOICE_SCHEMA;
+/** 정기 글 응답 형식 — 대상이 정해진 글은 후보마다 계획(대상·물음 대상은 enum)을 본문보다 먼저 받는다(propertyOrdering). 호출 수는 같다 */
+export function voiceSchemaOf(input: VoiceInput) {
+  const t = input.대상;
+  if (!t) return VOICE_SCHEMA;
+  const plan = { type: Type.OBJECT, properties: { purpose: { type: Type.STRING, enum: ["고민", "공유", "점검", "질문"] }, target: { type: Type.STRING, enum: [t] }, question_about: { type: Type.STRING, enum: [t, "대상 없는 물음", "물음 없음"] }, reason: { type: Type.STRING } }, required: ["purpose", "target", "question_about", "reason"], propertyOrdering: ["purpose", "target", "question_about", "reason"] };
+  return { type: Type.OBJECT, properties: { candidates: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { plan, text: { type: Type.STRING } }, required: ["plan", "text"], propertyOrdering: ["plan", "text"] } } }, required: ["candidates"] };
 }
-/** 후보에서 본문만 남긴다(plan·checks는 검증 대상이 아니다) */
+/** 후보에서 본문만 남긴다(plan은 검증 대상이 아니다) */
 const textOnly = (o: unknown): unknown => {
   const c = (o as { candidates?: unknown })?.candidates;
   return Array.isArray(c) ? { candidates: c.map((x) => ({ text: (x as { text?: unknown })?.text })) } : o;
@@ -96,10 +90,9 @@ export function createDrafter(apiKey: string): Drafter {
       return JSON.parse(rv.text?.trim() ?? "");
     }
     const reply = kind === "first" || kind === "summary"; // 첫 댓글·종합 — 정기 글과 같은 말투 규칙(후보 3개)
-    const exp = kind === "voice" ? (input as VoiceInput).실험 : undefined;
     const result = await genAI.models.generateContent({
       model: kind === "voice" || reply ? storyModelOf(process.env.FORUM_STORY_MODEL) : FORUM_MODEL,
-      config: { thinkingConfig: { thinkingBudget: 0 }, temperature: exp === "c" ? 0.3 : FORUM_TEMPERATURE, maxOutputTokens: kind === "trend" ? 256 : kind === "voice" ? (exp ? 5120 : 3072) : reply ? 1536 : 1024, responseMimeType: "application/json", responseSchema: kind === "trend" ? TREND_SCHEMA : kind === "voice" ? voiceSchemaOf(input as VoiceInput) : reply ? VOICE_SCHEMA : DRAFT_SCHEMA, abortSignal: signal },
+      config: { thinkingConfig: { thinkingBudget: 0 }, temperature: FORUM_TEMPERATURE, maxOutputTokens: kind === "trend" ? 256 : kind === "voice" ? 4096 : reply ? 1536 : 1024, responseMimeType: "application/json", responseSchema: kind === "trend" ? TREND_SCHEMA : kind === "voice" ? voiceSchemaOf(input as VoiceInput) : reply ? VOICE_SCHEMA : DRAFT_SCHEMA, abortSignal: signal },
       contents: [{ role: "user", parts: [{ text: kind === "trend" ? buildTrendPrompt(input as TrendInput) + trendRetry(hint) : kind === "voice" ? buildVoicePrompt(input as VoiceInput) + voiceRetry(hint) : reply ? buildAiPrompt(kind, input) + voiceRetry(hint) : buildAiPrompt(kind, input) + retryNote(hint) }] }],
     });
     const parsed = JSON.parse(result.text?.trim() ?? "");

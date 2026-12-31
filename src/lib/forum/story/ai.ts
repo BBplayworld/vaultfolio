@@ -117,8 +117,6 @@ export interface AiDeps {
   now: () => number;
   /** 가상 투자자 정기 글의 동향 원재료 수집기(공식 기관 RSS) — 없거나 실패하면 동향 줄만 생략 */
   trend?: (persona: PersonaId, now: number, exclude?: ReadonlySet<string>) => Promise<TrendPick | null>;
-  /** preview 실측 전용 실험 변형 */
-  variant?: string;
   /** 구성·유형 난수(테스트 주입, 기본 Math.random) — 시세·시장 데이터와 무관 */
   rand?: () => number;
 }
@@ -268,9 +266,9 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
     ...(f2 ? [{ tag: "{사실2}", sentence: factSentence(f2, rnd), desc: `${f2.subj} 비중을 말하는 한 문장` }] : []),
     ...(acctItem && acctId ? [{ tag: "{계좌}", sentence: `${acctItem.name}${josaEunNeun(acctItem.name)} ${ACCOUNTS[acctId].token}에 넣었어요`, desc: `${ACCOUNTS[acctId].label}에 넣은 대상을 말하는 한 문장` }] : []),
   ];
-  const variant = deps.variant ?? "";
   const base = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, contentLines(comp.content, persona, acctNames, directKind), Object.fromEntries(slots.map((x) => [x.tag, x.desc])));
-  const input = { ...base, ...(f1 ? { 대상: f1.subj } : {}), ...(variant ? { 실험: variant } : {}), ...(variant === "b" && slots.length ? { 사실표: Object.fromEntries(slots.map((x) => [x.tag, x.sentence])) } : {}) };
+  const must = acctItem ? [] : reasonTokens(comp.content).slice(0, 1); // 참고한 사람·전략 이름은 처음부터 쓰게 알려 준다(계좌 이름은 {계좌} 문장이 담당)
+  const input = { ...base, ...(f1 ? { 대상: f1.subj } : {}), ...(must.length ? { 필수단어: must } : {}) };
   const heldTokens: string[] = [];
   for (const w of comp.weights) { const k = STOCK_META[w.key]?.kind; if (k === "covered") heldTokens.push("커버드콜"); else if (k === "divgrowth") heldTokens.push("배당성장"); else if (k === "highdiv") heldTokens.push("고배당"); }
   const ctx = { target: true, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
@@ -284,7 +282,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
     try {
       const out = await deps.draft("voice", input, sigOf(deps, deadlineAt), hint);
       // 후보 3개(배열) — 단일 객체도 받는다(구 형식·테스트). 하드 규칙을 통과한 후보를 모아(소프트 규칙은 폐기하지 않고 검토자 힌트로) 검토자 1회에 넘긴다
-      const cands = Array.isArray((out as { candidates?: unknown })?.candidates) ? ((out as { candidates: unknown[] }).candidates).slice(0, 5) : [out];
+      const cands = Array.isArray((out as { candidates?: unknown })?.candidates) ? ((out as { candidates: unknown[] }).candidates).slice(0, 3) : [out];
       const hints: string[] = [];
       const passed: Passed[] = [];
       for (const cand0 of cands) {

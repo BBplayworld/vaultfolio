@@ -78,7 +78,7 @@ export function pointsIn(sentence: string, names: string[], sectors: string[] = 
     const short = x.replace(/^AI 및 /, "");
     for (const w of [x, `AI·${short}`, x.replace(/ 및 /g, "·"), short]) take(w, `s:${x}`);
   }
-  for (const [g, re] of [["국내", /국내|코스피/], ["해외", /해외|달러|환율|환전|미국/], ["지수", /지수\s?(?:상품|추종|펀드|ETF)|(?<![가-힣])지수/], ["ETF", /ETF/], ["배당", /배당|분배금/], ["커버드콜", /커버드콜/]] as const) if (re.test(s)) out.add(`g:${g}`);
+  for (const [g, re] of [["국내", /국내|코스피/], ["해외", /해외|달러|환율|환전|미국/], ["지수", /지수\s?(?:상품|추종|펀드|ETF)|(?<![가-힣])지수/], ["ETF", /ETF/], ["배당", /배당/], ["커버드콜", /커버드콜/]] as const) if (re.test(s)) out.add(`g:${g}`);
   return [...out];
 }
 const INDEX_NAME = /S&P\s?500|나스닥\s?100|코스피\s?200/;

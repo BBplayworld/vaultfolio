@@ -109,7 +109,7 @@ export function buildTrendPrompt(input: TrendInput): string {
 }
 
 /** 새 정기 글(1인칭 본문) 입력 — 구성·보유 기간·주제·유형은 코드가 정한다. 키 집합 고정(사용자 데이터 0) */
-export interface VoiceInput { /** 사실1의 대상 — 첫 문장·물음이 이 대상에 대한 것 */ 대상?: string; /** preview 실험 */ 실험?: string; 사실표?: Record<string, string>; persona: { id: PersonaId; viewpoint: string; tone: string; focus: string }; 유형: string; 주제: string; 구성: string[]; 짚을지점: string[]; 목적: string; 동향?: string; 소재?: string[]; /** 코드가 완성하는 문장 자리표시 — {사실1}·{사실2}·{계좌}: 설명 */ 자리표시?: Record<string, string> }
+export interface VoiceInput { /** 사실1의 대상 — 첫 문장·물음이 이 대상에 대한 것 */ 대상?: string; /** 이유 문장에 그대로 써야 하는 이름(참고한 사람·전략) */ 필수단어?: string[]; persona: { id: PersonaId; viewpoint: string; tone: string; focus: string }; 유형: string; 주제: string; 구성: string[]; 짚을지점: string[]; 목적: string; 동향?: string; 소재?: string[]; /** 코드가 완성하는 문장 자리표시 — {사실1}·{사실2}·{계좌}: 설명 */ 자리표시?: Record<string, string> }
 export const VOICE_INPUT_KEYS: readonly string[] = ["구성", "목적", "persona", "유형", "주제", "짚을지점"]; // 동향·소재는 있을 때만 추가
 export function buildVoiceInput(persona: PersonaId, type: string, topic: string, names: string[], points: string[], purpose: string, trend?: string, material?: string[], slots?: Record<string, string>): VoiceInput {
   return { persona: personaIn(persona), 유형: type, 주제: topic, 구성: names, 짚을지점: points, 목적: purpose, ...(trend ? { 동향: trend } : {}), ...(material && material.length ? { 소재: material } : {}), ...(slots && Object.keys(slots).length ? { 자리표시: slots } : {}) };
@@ -167,21 +167,11 @@ export function pickFewshot(rand: () => number = Math.random): { label: string; 
   return pool.slice(0, rand() < 0.5 ? 2 : 3);
 }
 /** 대상 일치 안내(5.280) — 물음 문장을 코드가 고정하지 않고 대상만 알려 준다 */
-const TARGET_RULE = "- 대상 일치(가장 중요): 첫 문장(목적)·걱정·마지막 물음은 입력 `대상`({사실1}이 말하는 대상)에 대한 것이어야 합니다. 대상 이름을 다시 쓰거나 '이 비중'으로 받거나, 대상 없이 '다들 어떻게 하세요?'처럼 물으세요. 사실 문장에 없는 다른 종목·국내/해외 쪽·지수 상품·배당 이야기로 넘어가지 마세요.";
-/** preview 실험 변형 지시 — a: 계획 먼저(JSON), b: 사실표·좋은 예/나쁜 예·자기 점검 */
-const VARIANT_RULES: Record<string, string[]> = {
-  a: ["- 후보마다 `plan`을 먼저 정하세요: purpose(글의 목적), target(글이 다루는 대상 — 목록에서 택1), question_about(물음의 대상 — 사실1 대상 또는 대상 없는 물음 또는 물음 없음), reason(이유 한 줄의 뜻). 그다음 `text`는 반드시 그 plan대로 쓰세요."],
-  b: [
-    "- `사실표`가 이 글에서 말할 수 있는 사실의 전부입니다. 본문에는 문장을 옮겨 쓰지 말고 {사실1} 같은 자리표시를 그 자리에 쓰되, 앞뒤 문장이 그 문장과 자연스럽게 이어지게 쓰세요. 사실표에 없는 수치·보유 사실은 쓰지 마세요.",
-    "- 좋은 예 1(사실1 '엔비디아는 25%예요'): '한 종목 비중이 고민이에요. {사실1}. 아는 회사라서 골랐어요. 다들 한 종목은 어디까지 두세요?'",
-    "- 좋은 예 2(사실1 '해외 쪽 비중은 70%예요'): '환율이 궁금한 게 있어요. {사실1}. 달러로 나눠 두려고 담았어요. 다들 환전은 어떻게 하세요?'",
-    "- 나쁜 예 1(사실1 '엔비디아는 25%예요'): '{사실1}. … 국내 쪽은 어느 정도가 알맞을까요?' — 사실은 엔비디아인데 물음은 국내.",
-    "- 나쁜 예 2(사실1 'NAVER는 30%예요'): '{사실1}. … 지수 상품 쪽 비중은 다들 어떠세요?' — 사실은 NAVER인데 물음은 지수 상품.",
-    "- 후보를 쓴 뒤 `checks`에 스스로 점검해 답하세요: target_ok(첫 문장·물음 대상이 사실 대상과 같음), no_digits(본문에 숫자를 직접 쓰지 않음), account_ok(계좌 이야기를 했다면 {계좌} 문장만 사용). 하나라도 false면 그 후보를 고쳐 쓴 뒤 답하세요.",
-  ],
-};
-export function buildVoicePrompt(input0: VoiceInput, rand: () => number = Math.random): string {
-  const { 실험, ...input } = input0;
+const TARGET_RULE = "- 대상 일치(가장 중요): 첫 문장(목적)·걱정·마지막 물음은 입력 `대상`({사실1}이 말하는 대상)에 대한 것이어야 합니다. 대상 이름을 다시 쓰거나 '이 비중'으로 받거나, 대상 없이 '다들 어떻게 하세요?'처럼 물으세요. 사실 문장에 없는 다른 종목·국내/해외 쪽·지수 상품·배당 이야기로 넘어가지 마세요. 대상 이름은 글 전체에서 한 번만 직접 쓰고 뒤의 물음은 '이 비중'이나 대상 없이 물으세요.";
+/** 계획 먼저(5.280 실측 채택) — 같은 호출의 JSON에서 본문보다 계획을 먼저 받는다 */
+const PLAN_RULE = "- 후보마다 `plan`을 먼저 정하세요: purpose(글의 목적), target(글이 다루는 대상 = `대상`), question_about(물음의 대상 — `대상` 또는 대상 없는 물음 또는 물음 없음), reason(이유 한 줄의 뜻). 그다음 `text`는 반드시 그 plan대로 쓰세요.";
+const MUST_RULE = "- 입력 `필수단어`가 있으면 내 이유 문장에 그 말을 글자 그대로 반드시 넣으세요(빠지면 폐기).";
+export function buildVoicePrompt(input: VoiceInput, rand: () => number = Math.random): string {
   const slotted = !!input.자리표시 && Object.keys(input.자리표시).length > 0;
   const shotText = (t: string): string => (slotted ? (t.match(/[^.?!]+[.?!]/g) ?? [t]).map((x) => (/\d+%/.test(x) ? "{사실1}." : x.trim())).filter((x, i, a) => x !== "{사실1}." || a.indexOf(x) === i).join(" ") : t); // 자리표시 입력이면 예시의 %문장을 {사실1}로 보인다
   const shots = pickFewshot(rand).map((f) => `  · [${f.label}] ${shotText(f.text)}`).join("\n");
@@ -189,11 +179,9 @@ export function buildVoicePrompt(input0: VoiceInput, rand: () => number = Math.r
   const SLOT_BONE = "- 뼈대(권장): 목적 첫 문장 → {사실1} → 내 이유 한 문장 → 느낌이나 물음 한 문장. 끝맺음은 -네요 / -거든요 / -것 같아요 / -중이에요 / -싶어요를 번갈아 쓰세요.";
   const SLOT_SHOT = "- 아래는 말투 예시 일부입니다. 예시의 종목은 이 글과 무관합니다. 예시를 베끼지 말고 말투만 참고하세요(문장 틀·단어를 그대로 쓰면 안 됩니다):";
   const rules = VOICE_RULES.map((r) => (r === "@@FEWSHOT@@" ? shots : !slotted ? r : /정확한 %로/.test(r) ? SLOT_RULE : /숫자로\(카드/.test(r) ? SLOT_BONE : r.startsWith("- 아래는 말투 예시") ? SLOT_SHOT : r));
-  const extra = [...(input.대상 ? [TARGET_RULE] : []), ...(VARIANT_RULES[실험 ?? ""] ?? [])];
-  const at = rules.findIndex((r) => r.startsWith("- 서로 다른 후보 3개"));
-  rules.splice(at, 0, ...extra);
-  const all = rules.join("\n");
-  return [실험 === "d" ? all.replace("후보 3개", "후보 5개") : all, "", "입력:", JSON.stringify(input, null, 2)].join("\n");
+  const extra = [...(input.대상 ? [TARGET_RULE, PLAN_RULE] : []), ...(input.필수단어 ? [MUST_RULE] : [])];
+  rules.splice(rules.findIndex((r) => r.startsWith("- 서로 다른 후보 3개")), 0, ...extra);
+  return [...rules, "", "입력:", JSON.stringify(input, null, 2)].join("\n");
 }
 export const VOICE_TYPE_RULE: Record<string, string> = {
   worry: "의견 구하기: 구성을 보다가 궁금한 점을 사람들에게 편하게 물어보는 글.",
