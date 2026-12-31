@@ -6,6 +6,8 @@ import { buildAiPrompt, buildReviewPrompt, buildTrendPrompt, buildVoicePrompt, t
 
 const retryNote = (hint?: string): string => (hint ? `\n\n직전 초안에서 걸린 표현: ${hint.replace(/[^가-힣A-Za-z\s]/g, "").slice(0, 12)} — 이 표현과 같은 뜻 없이 처음부터 다시 쓰세요.` : "");
 const VOICE_CODE: Record<string, string> = {
+  whyfact: "이유와 사실 문장의 대상이 안 맞음(개별 종목에 시장 전체·분산 이유, ETF에 아는 회사 이유)",
+  same0: "첫 문장 틀이 오늘 다른 글과 같음(다른 말로 시작)",
   dup: "같은 %를 두 번 말함(한 번만)",
   target: "물음·고민의 대상이 사실 문장의 대상과 다름(입력 `대상`에 대해 묻거나 대상 이름 없이 묻기)",
   acct: "계좌 이야기: 그 계좌에 넣은 대상(예: 지수 ETF)을 같은 문장에 말하고, 개별 종목은 연금저축·IRP에 못 넣으며 전체를 한 계좌로 말하지 않기",

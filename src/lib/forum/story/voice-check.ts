@@ -9,7 +9,7 @@ import {
 import type { PersonaId } from "../types";
 import { predictMatch } from "./predict-rules";
 import { REASON_MARK } from "./content-pack";
-import { contentCheck, connDouble, DEICTIC, targetMismatch, hasRep, endingCheck, firstSentenceOk, META_RE, NAE_RE, obsHit, vagueFeel, type PurposeKind } from "./voice-rules";
+import { contentCheck, connDouble, DEICTIC, targetMismatch, reasonMismatch, openingFrame, hasRep, endingCheck, firstSentenceOk, META_RE, NAE_RE, obsHit, vagueFeel, type PurposeKind } from "./voice-rules";
 
 export interface VoiceCtx {
   persona: PersonaId;
@@ -49,6 +49,8 @@ export interface VoiceCtx {
   material?: string[];
   /** 대상 일치 하드 검사(정기 글) — 물음·고민 대상이 사실·계좌 문장 대상과 같아야 한다 */
   target?: boolean;
+  /** 오늘 이미 쓴 글들의 첫 문장 — 같은 틀로 시작하면 폐기 */
+  todayFirsts?: string[];
 }
 export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
 
@@ -253,13 +255,21 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (ctx.purposeKind) { // 글 목적: 첫 문장이 목적을 직접 말하고 마무리가 목적과 맞아야 한다
     if (!firstSentenceOk(ctx.purposeKind, sentences[0])) return { ok: false, code: "purpose0", hit: sentences[0].slice(0, 24) };
     if (ctx.purposeKind === "share") { const v = sentences.find((x) => vagueFeel(x, ctx.names)); if (v && !SK("vagfeel")) return { ok: false, code: "vagfeel", hit: v.slice(0, 24) }; } // 공유 글의 느낌 문장도 구체 대상(분야·기간·종목)과 함께
-    const e = endingCheck(ctx.purposeKind, sentences, text, ctx.names, !!ctx.needPct);
+    const resultLine = !!ctx.target && ctx.purposeKind === "review"; // 정기 점검 글: %는 글 어딘가에 있으면 되고 마지막은 결과 한 줄
+    const e = resultLine ? (/[?？]\s*$/.test(text) || (ctx.needPct && !/\d+\s?%/.test(text)) ? "pend" : null) : endingCheck(ctx.purposeKind, sentences, text, ctx.names, !!ctx.needPct);
     if (e) return { ok: false, code: e, hit: sentences[sentences.length - 1].slice(-14) };
   }
   if (ctx.target) { // 대상 불일치('엔비디아 25%'를 말하고 '국내 쪽은?')는 내보내지 않는다
     const raw = text.match(/[^.!?？]+[.!?？]*/g)?.map((x) => x.trim()).filter(Boolean) ?? [];
     const off = targetMismatch(raw, ctx.names, (ctx.entities ?? []).filter((e) => !ctx.names.includes(e)));
     if (off) return { ok: false, code: "target", hit: off.slice(0, 24) };
+    if (ctx.persona !== "doam") {
+      const why = reasonMismatch(raw, ctx.names, (ctx.entities ?? []).filter((e) => !ctx.names.includes(e)));
+      if (why) return { ok: false, code: "whyfact", hit: why.slice(0, 24) };
+    }
+    const frame = openingFrame(raw[0] ?? "", ctx.names);
+    if (ctx.todayFirsts?.some((f) => openingFrame(f, ctx.names) === frame)) return { ok: false, code: "same0", hit: raw[0]?.slice(0, 24) };
+    if (ctx.purposeKind === "review" && CODE_FACT_RE.test((raw[raw.length - 1] ?? "").trim())) return { ok: false, code: "nofeel", hit: raw[raw.length - 1].slice(-14) }; // 점검 글은 사실 나열로 끝내지 않고 결과 한 줄
   }
   if (ctx.concrete && ctx.purposeKind !== "review") { // 점검 글: 마지막이 '~%예요/네요' 같은 사실 단정으로만 끝나면 폐기(느낌 어휘·물음이 있으면 통과)
     const last = sentences[sentences.length - 1];

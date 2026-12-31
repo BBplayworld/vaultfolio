@@ -4,6 +4,7 @@ import { buildComment, buildDelete, buildPost, buildReport } from "../client";
 import { parseWriteBody, type WriteBody } from "../request";
 import type { StoryStorage } from "../store";
 import type { Attach } from "../types";
+import { openingFrame } from "../voice-rules";
 
 export const NOTE_OK = "배당 소식이 궁금해요";
 export const seedOf = (n: number) => toBase64(new Uint8Array(32).fill(n));
@@ -66,6 +67,8 @@ const OK_T: Record<string, ((n: string, r: string) => string)[]> = {
   ],
 };
 const okCount: Record<string, number> = {};
+let tailCount = 0;
+const TAILS = ["생각보다 비중이 한쪽에 많이 모였어요.", "막상 보니 분야가 꽤 쏠린 편이에요.", "아직은 처음 정한 모습과 비슷해요.", "국내랑 해외가 예상보다 크게 벌어졌어요.", "지수 쪽은 그대로인 느낌이에요.", "개별 회사가 조금 많은 것 같아요."];
 let rsCount = 0; // 이유 문장은 전체 호출에 걸쳐 돌려 쓴다(최근 글과 3어절 구절이 겹치는 flaky 방지)
 /** 소재 줄(`계좌: 연금저축 — …`·`참고한 사람: 린치 — …`)에서 '내 이유' 문장을 만든다 — 소재의 말(label)을 넣어 검증기 why0·scope를 통과 */
 const reasonSentence = (lines: string[] | undefined, n: number): string => {
@@ -83,8 +86,14 @@ export function okVoice(input: unknown): { text: string } {
   const arr = OK_T[kind];
   const n = (okCount[kind] = (okCount[kind] ?? -1) + 1);
   const subj = (i as { 자리표시?: Record<string, string> }).자리표시?.["{사실1}"]?.replace(/ 비중을 말하는 한 문장$/, "") ?? i.구성[0];
-  const raw = arr[n % arr.length](subj, reasonSentence(i.소재, rsCount++));
+  // 오늘 이미 쓴 첫 문장 틀(입력 `오늘첫문장`)은 피한다
+  const used = ((i as { 오늘첫문장?: string[] }).오늘첫문장 ?? []).map((x) => openingFrame(x, i.구성));
+  const rs = reasonSentence(i.소재, rsCount++);
+  let k = 0;
+  while (k < arr.length - 1 && used.includes(openingFrame(arr[(n + k) % arr.length](subj, rs).split(/(?<=[.!?])\s+/)[0], i.구성))) k += 1;
+  const raw = arr[(n + k) % arr.length](subj, rs);
   const tags = Object.keys((i as { 자리표시?: Record<string, string> }).자리표시 ?? {});
+  const tail = kind === "점검" && tags.length ? ` ${TAILS[tailCount++ % TAILS.length]}` : ""; // 점검 글은 결과 한 줄로 끝낸다(최근 글과 겹치지 않게 돌려 씀)
   if (!tags.length) return { text: raw.replace(/@@/g, pct) };
   // 자리표시 입력이면 %가 든 문장을 {사실1}로 바꾸고(없으면 두 번째 자리에 삽입), 나머지 자리표시는 이어 붙인다
   const sens = raw.match(/[^.?!]+[.?!]/g) ?? [raw];
@@ -95,5 +104,5 @@ export function okVoice(input: unknown): { text: string } {
   else if (at >= 0) sens[at] = "분야 비중이 제일 커서 신경 쓰여요.";
   for (const t of rest) sens.splice(Math.min(2, sens.length), 0, `${t}.`);
   while (sens.length > (kind === "공유" ? 4 : 5)) { let k = sens.findIndex((x, j) => j > 0 && j < sens.length - 1 && !x.includes("{") && !x.includes("제가")); if (k < 0) k = sens.findIndex((x, j) => j > 0 && j < sens.length - 1 && !x.includes("{")); if (k < 0) break; sens.splice(k, 1); }
-  return { text: sens.map((x) => x.trim()).join(" ").replace(/@@/g, pct) };
+  return { text: sens.map((x) => x.trim()).join(" ").replace(/@@/g, pct) + tail };
 }

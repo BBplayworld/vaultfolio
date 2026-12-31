@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { fillSlots, leadFact } from "../ai";
 import { checkVoice } from "../voice-check";
-import { targetMismatch } from "../voice-rules";
+import { targetMismatch, reasonMismatch, shortenRepeats } from "../voice-rules";
 import { buildVoicePrompt, buildVoiceInput, REVIEW_CRITERIA } from "../ai-prompt";
 import { voiceSchemaOf } from "../llm";
 
@@ -135,5 +135,34 @@ describe("실측 후속 보정", () => {
   it("보글 원칙은 지수 상품 대상", () => {
     const facts = [{ subj: "애플", pct: 30, single: true }, { subj: "지수 상품 쪽", pct: 40, single: false }];
     expect(leadFact({ persona: "daon", weights: [], months: 1, topic: "mentor", top: "", content: { mentor: "bogle" } }, facts, [])?.subj).toBe("지수 상품 쪽");
+  });
+});
+
+describe("이유-사실 일치 · 이름 반복 · 첫 문장 틀 · 점검 마무리", () => {
+  const names = ["애플", "SK하이닉스", "코스피200 추종 ETF", "미국 커버드콜 ETF"];
+  const bad = (t: string) => reasonMismatch(t.match(/[^.!?？]+[.!?？]*/g)!.map((x) => x.trim()), names) !== null;
+  it.each([
+    "보글처럼 시장 전체와 길게 가고 싶어서 담았어요. 애플을 20% 담고 있어요.",
+    "노르웨이 전략을 참고해서 골랐거든요. SK하이닉스 비중은 25%예요.",
+    "한 나라에만 몰리지 않게 골랐어요. 애플은 25%예요.",
+    "제가 아는 회사 위주로 골랐어요. 코스피200 추종 ETF는 30%예요.",
+  ])("폐기: %s", (t) => expect(bad(t)).toBe(true));
+  it.each([
+    "보글처럼 시장 전체와 길게 가려고 담았어요. 지수 상품 쪽은 70%예요.",
+    "한 나라에만 몰리지 않게 골랐어요. 해외 쪽은 60%예요.",
+    "제가 아는 회사 위주로 골랐어요. 애플은 25%예요.",
+    "지수 ETF를 중심으로 나머지는 아는 회사예요. 코스피200 추종 ETF는 30%예요.",
+  ])("허용: %s", (t) => expect(bad(t)).toBe(false));
+  it("같은 이름 3번 이상이면 사실·계좌 문장 밖 두 번째부터 짧은 호칭", () => {
+    expect(shortenRepeats("코스피200 추종 ETF 비중이 궁금해요. 코스피200 추종 ETF 비중은 30%예요. 다들 코스피200 추종 ETF를 어떻게 보세요? 코스피200 추종 ETF 비중은 어때요?", names))
+      .toBe("코스피200 추종 ETF 비중이 궁금해요. 코스피200 추종 ETF 비중은 30%예요. 다들 이 ETF를 어떻게 보세요? 이 비중은 어때요?");
+    expect(shortenRepeats("애플이 궁금해요. 애플은 25%예요. 다들 애플은 어때요?", names)).toContain("다들 이 종목은 어때요?");
+    expect(shortenRepeats("애플이 궁금해요. 애플은 25%예요.", names)).toBe("애플이 궁금해요. 애플은 25%예요.");
+  });
+  it("같은 첫 문장 틀은 하루 글 사이에 폐기, 점검 글은 사실 문장으로 끝나면 폐기", () => {
+    const ctx = { persona: "haram" as const, names: ["애플"], nums: ["25"], periods: [] as string[], target: true };
+    expect(checkVoice({ text: "애플 비율이 궁금한 게 있어요. 애플은 25%예요." }, { ...ctx, todayFirsts: ["NAVER 비중에 대해 궁금한 점이 있어요."], softOut: [] })).toMatchObject({ ok: false, code: "same0" });
+    expect(checkVoice({ text: "제 구성을 점검해 봤어요. 애플은 25%예요." }, { ...ctx, purposeKind: "review" as const, softOut: [] })).toMatchObject({ ok: false, code: "nofeel" });
+    expect(checkVoice({ text: "제 구성을 점검해 봤어요. 애플은 25%예요. 생각보다 비중이 많이 커졌어요." }, { ...ctx, purposeKind: "review" as const, needPct: true, softOut: [] }).ok).toBe(true);
   });
 });

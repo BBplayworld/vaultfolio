@@ -103,8 +103,70 @@ export function targetMismatch(sentences: string[], names: string[], sectors: st
   }
   return null;
 }
+/** 이유가 말하는 대상 종류 — index: 시장 전체·지수, broad: 여러 곳 분산, single: 아는 회사 */
+export type ReasonKind = "index" | "broad" | "single";
+const REASON_KIND: [ReasonKind, RegExp][] = [
+  ["index", /보글|스웬슨|시장\s?전체/],
+  ["broad", /노르웨이|국민연금|달리오|여러\s?나라|전\s?세계|한\s?나라에만|국내와\s?해외를\s?(?:같이|함께)|덜\s?엮인/],
+  ["single", /린치|아는\s?(?:회사|기업|사업|곳)|설명할\s?수\s?있는\s?(?:회사|곳)/],
+];
+type SubjKind = "index" | "broad" | "other-etf" | "single" | "sector";
+const subjKinds = (points: string[]): SubjKind[] => points.map((p): SubjKind => {
+  if (p === "g:지수") return "index";
+  if (p === "g:해외" || p === "g:국내" || p === "g:ETF") return "broad";
+  if (p.startsWith("s:")) return "sector";
+  if (p.startsWith("g:")) return "other-etf";
+  return INDEX_NAME.test(p) ? "index" : /ETF$/.test(p) ? "other-etf" : "single";
+});
+/** 이유-사실 불일치(하드) — '시장 전체'를 말하며 개별 종목 %를 대거나, '아는 회사'를 말하며 ETF %를 대는 글. 불일치한 이유 문장을 돌려준다 */
+export function reasonMismatch(sentences: string[], names: string[], sectors: string[] = []): string | null {
+  const facts = sentences.filter((x) => /\d+\s?%/.test(x)).flatMap((x) => subjKinds(pointsIn(x, names, sectors)));
+  if (!facts.length) return null;
+  for (const x of sentences) {
+    if (/\d+\s?%|[?？]\s*$|궁금/.test(x)) continue;
+    for (const [kind, re] of REASON_KIND) {
+      if (!re.test(x) || (kind === "single" && /지수|ETF/.test(x))) continue; // '지수 ETF 중심·나머지는 아는 회사'는 지수 이유
+      const ok = kind === "single" ? facts.every((f) => f === "single" || f === "sector" || f === "broad") && !facts.includes("broad") : facts.every((f) => f === "index" || f === "broad");
+      if (!ok) return x;
+    }
+  }
+  return null;
+}
+/** 첫 문장 틀 — 같은 날 글끼리 겹치지 않게 비교한다 */
+export function openingFrame(first: string, names: string[] = []): string {
+  const marker = first.match(/궁금|여쭤|물어|공유|소개|점검|고민|걱정|훑|돌아/)?.[0];
+  if (marker) return marker;
+  return names.reduce((acc, n) => (n ? acc.split(n).join("") : acc), first).replace(/[\s.,!?？]/g, "");
+}
+/** 같은 이름이 3번 이상 나오면 두 번째부터 짧은 호칭으로 — 사실(%)·계좌 문장은 그대로 둔다 */
+export function shortenRepeats(text: string, names: string[]): string {
+  const parts = text.match(/[^.?!？]+[.?!？]*\s*/g);
+  if (!parts) return text;
+  for (const name of [...names].filter(Boolean).sort((a, b) => b.length - a.length)) {
+    if (parts.join("").split(name).length - 1 < 3) continue;
+    let seen = false;
+    const short = / 쪽$/.test(name) ? "이 비중" : /ETF$/.test(name) ? "이 ETF" : "이 종목";
+    const batchim = short !== "이 ETF";
+    for (let i = 0; i < parts.length; i++) {
+      const fact = /\d+\s?%/.test(parts[i]) || (ACCOUNT_TOKENS.some((t) => parts[i].includes(t)) && /넣[었어]/.test(parts[i]));
+      const bits = parts[i].split(name);
+      if (bits.length < 2) continue;
+      let out = bits[0];
+      for (let k = 1; k < bits.length; k++) {
+        let rest = bits[k];
+        if (!seen || fact) { out += name + rest; seen = true; continue; }
+        const weight = rest.match(/^[ 의]{0,3}(?=비중|비율)/);
+        if (weight) { out += "이 " + rest.slice(weight[0].length); continue; }
+        rest = rest.replace(/^(은|는|을|를|이|가)(?![가-힣])/, (j) => (/[은는]/.test(j) ? (batchim ? "은" : "는") : /[을를]/.test(j) ? (batchim ? "을" : "를") : batchim ? "이" : "가"));
+        out += short + rest;
+      }
+      parts[i] = out;
+    }
+  }
+  return parts.join("").trim();
+}
 /** 물음·후속 문장의 짧은 지시어('이 비중'·'그 분야'·'한 종목에 30%') — 앞 문장 대상을 가리키는 말로 인정 */
-export const DEICTIC = /이\s?비중|그\s?비중|이\s?분야|그\s?분야|이\s?쪽|그\s?쪽|이\s?구성|그\s?구성|한\s?종목|이\s?정도|\d+\s?%/;
+export const DEICTIC = /이\s?ETF|이\s?종목|이\s?비중|그\s?비중|이\s?분야|그\s?분야|이\s?쪽|그\s?쪽|이\s?구성|그\s?구성|한\s?종목|이\s?정도|\d+\s?%/;
 /** 한 글 안에서 6자 이상(공백 제외) 같은 구절이 2번 나오면 true — 이름은 ○로 가려 1회 재언급은 허용 */
 export function hasRep(maskedText: string): string | null {
   const t = maskedText.replace(/[\s.,!?？]/g, "");

@@ -205,6 +205,8 @@ export function factSentence(f: Fact, rand: () => number): string {
 export interface Points {
   /** 사실 문장 재료(최대 4) — 첫 항목이 가장 큰 비중 */
   facts: Fact[];
+  /** 자르지 않은 전체 사실 재료(이유에 맞는 대상 고르기용) */
+  all: Fact[];
   /** 모델에 넘기는 '짚을 지점'(사실 문장 + 괄호 안 정성 표현) */
   points: string[];
   /** 본문에서 `N%`로 쓸 수 있는 숫자(카드 비중 값·언급 대상 합) — 이 밖의 숫자·비율 표현어는 폐기 */
@@ -248,7 +250,8 @@ export function pointsOf(c: Composition): Points {
   for (const x of w) if (STOCK_META[x.key]?.kind && c.persona !== "doam") add(nm(x.key), x.pct5, false, undefined, nm(x.key)); // 소득형·테마 ETF는 전략 이야기용으로 이름과 %를 짚는다
   if (points.length === 0) points.push("여러 항목으로 나뉜 구성");
   const qKeys = [...entities, ...aliases, ...(TOPIC_Q[c.topic] ?? []), ...(c.persona === "doam" ? [] : ["해외", "국내", "지수", "개별"].filter((k) => points.some((p) => p.includes(k)) || (k === "지수" && w.some((x) => STOCK_META[x.key]?.index)) || (k === "개별" && w.some((x) => !STOCK_META[x.key]?.etf))))];
-  return { facts: facts.slice(0, 4).map((f) => (c.persona === "doam" ? { ...f, single: false } : f)), points: points.slice(0, 4), nums: [...nums], topOk: [...topOk], entities: [...entities], qKeys: [...new Set(qKeys)] };
+  const norm = (f: Fact): Fact => (c.persona === "doam" ? { ...f, single: false } : f);
+  return { all: facts.map(norm), facts: facts.slice(0, 4).map(norm), points: points.slice(0, 4), nums: [...nums], topOk: [...topOk], entities: [...entities], qKeys: [...new Set(qKeys)] };
 }
 /** 본문 허용 기간 표기 — `N개월`·`N년`·`N년 M개월` */
 export const allowedPeriods = (c: Composition): string[] => [monthsLabel(c.months), `${c.months}개월`];
