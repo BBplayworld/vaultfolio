@@ -107,3 +107,17 @@ describe("실측에서 나온 결함 차단·계획 형식", () => {
     expect(buildVoicePrompt({ ...i, 대상: "삼성전자", 필수단어: ["린치"] }, () => 0.1)).toMatch(/필수단어[\s\S]*린치/);
   });
 });
+
+describe("모델이 직접 쓴 사실·계좌 문장", () => {
+  const slots = [{ tag: "{사실1}", subj: "삼성전자", sentence: "삼성전자는 35%예요" }, { tag: "{계좌}", subj: "삼성전자", token: "일반 계좌", sentence: "삼성전자는 일반 계좌에 넣었어요" }];
+  const run = (text: string) => fillSlots({ text }, slots, ["삼성전자"]) as { ok: boolean; cand?: { text: string }; code?: string };
+  it("순수 사실 문장의 숫자는 코드 값으로 바꾼다", () => {
+    expect(run("고민이에요. 삼성전자 비중은 25%예요. 아는 회사라서 골랐어요.").cand?.text).toBe("고민이에요. 삼성전자는 35%예요. 아는 회사라서 골랐어요.");
+  });
+  it("다른 말이 섞인 숫자 문장은 num", () => expect(run("고민이에요. 삼성전자가 25%라 걱정이에요.")).toMatchObject({ ok: false, code: "num" }));
+  it("같은 대상·계좌의 긍정문은 받아들이고, 다른 대상·부정문은 폐기", () => {
+    expect(run("공유해요. {사실1}. 오래 두려고 삼성전자는 일반 계좌에 넣었어요.").cand?.text).toBe("공유해요. 삼성전자는 35%예요. 오래 두려고 삼성전자는 일반 계좌에 넣었어요.");
+    expect(run("공유해요. {사실1}. NAVER는 일반 계좌에 넣었어요.").ok).toBe(false);
+    expect(run("공유해요. {사실1}. 삼성전자는 일반 계좌에 안 넣었어요.").ok).toBe(false);
+  });
+});

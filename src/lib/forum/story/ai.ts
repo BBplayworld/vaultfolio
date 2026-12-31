@@ -261,12 +261,12 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const lead = link ? undefined : acctItem ? { subj: acctItem.name, pct: acctItem.pct, single: true } : leadFact(comp, facts, items);
   if (lead) facts.splice(0, facts.length, lead, ...facts.filter((f) => f.subj !== lead.subj));
   const f1 = facts[0], f2 = facts.find((f, i) => i > 0 && f1 && f.pct !== f1.pct && f.subj !== f1.subj);
-  const slots: { tag: string; sentence: string; desc: string }[] = [
-    ...(f1 ? [{ tag: "{사실1}", sentence: factSentence(f1, rnd), desc: `${f1.subj} 비중을 말하는 한 문장` }] : []),
-    ...(f2 ? [{ tag: "{사실2}", sentence: factSentence(f2, rnd), desc: `${f2.subj} 비중을 말하는 한 문장` }] : []),
-    ...(acctItem && acctId ? [{ tag: "{계좌}", sentence: `${acctItem.name}${josaEunNeun(acctItem.name)} ${ACCOUNTS[acctId].token}에 넣었어요`, desc: `${ACCOUNTS[acctId].label}에 넣은 대상을 말하는 한 문장` }] : []),
+  const slots: Slot[] = [
+    ...(f1 ? [{ tag: "{사실1}", subj: f1.subj, sentence: factSentence(f1, rnd), desc: `${f1.subj} 비중을 말하는 한 문장` }] : []),
+    ...(f2 ? [{ tag: "{사실2}", subj: f2.subj, sentence: factSentence(f2, rnd), desc: `${f2.subj} 비중을 말하는 한 문장` }] : []),
+    ...(acctItem && acctId ? [{ tag: "{계좌}", subj: acctItem.name, token: ACCOUNTS[acctId].token, sentence: `${acctItem.name}${josaEunNeun(acctItem.name)} ${ACCOUNTS[acctId].token}에 넣었어요`, desc: `${ACCOUNTS[acctId].label}에 넣은 대상을 말하는 한 문장` }] : []),
   ];
-  const base = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, contentLines(comp.content, persona, acctNames, directKind), Object.fromEntries(slots.map((x) => [x.tag, x.desc])));
+  const base = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, contentLines(comp.content, persona, acctNames, directKind), Object.fromEntries(slots.map((x) => [x.tag, x.desc ?? ""])));
   const must = acctItem ? [] : reasonTokens(comp.content).slice(0, 1); // 참고한 사람·전략 이름은 처음부터 쓰게 알려 준다(계좌 이름은 {계좌} 문장이 담당)
   const input = { ...base, ...(f1 ? { 대상: f1.subj } : {}), ...(must.length ? { 필수단어: must } : {}) };
   const heldTokens: string[] = [];
@@ -336,12 +336,32 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
 
 /** 계좌 이야기를 하는 글인지(이유 문장 등) */
 const ACCT_RELATED = /계좌|ISA|IRP|연금|직투|해외\s?주식|세금|노후|환전/;
+export interface Slot { tag: string; sentence: string; desc?: string; /** 말하는 대상 */ subj?: string; /** 계좌 이름 */ token?: string }
+const esc = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** 모델이 사실 대상의 %를 직접 쓴 순수 사실 문장은 자리표시로 바꾼다(숫자는 코드 값) — 자리표시가 이미 있으면 지운다. 다른 말이 섞인 문장은 그대로 두어 num으로 폐기 */
+function ownFacts(text: string, slots: Slot[]): string {
+  let out = text;
+  for (const s of slots) {
+    if (!s.subj || s.token) continue;
+    // eslint-disable-next-line security/detect-non-literal-regexp -- 코드 상수 이름을 이스케이프해 만든 식(사용자 입력 0)
+    const pure = new RegExp(`^${esc(s.subj)}(?:은|는|을|를| 비중은)?\\s?\\d{1,3}\\s?%(?:예요|이에요| 담고 있어요)[.]?$`);
+    const parts = out.match(/[^.?!]+[.?!]*\s*/g) ?? [out];
+    const i = parts.findIndex((x) => pure.test(x.trim()));
+    if (i < 0) continue;
+    parts.splice(i, 1, ...(out.includes(s.tag) ? [] : [`${s.tag}. `]));
+    out = parts.join("").trim();
+  }
+  return out;
+}
+/** 계좌 문장을 직접 썼지만 코드 문장과 같은 대상·계좌를 말하는 긍정문인지 */
+const ownAccount = (text: string, s: Slot): boolean => !!s.subj && !!s.token && text.split(/(?<=[.!?])\s*/).some((x) => x.includes(s.subj!) && x.includes(s.token!) && /(?:넣었|담았|담고|모았|모으|뒀|두고)/.test(x) && !/않|(?<![가-힣])(?:안|못)\s|[?？]/.test(x));
 /** 자리표시({사실1}·{사실2}·{계좌}) 치환 — 입력의 자리표시를 모두 정확히 한 번씩, 한 문장으로만 쓰고 숫자는 쓰지 않아야 한다(어기면 하드 폐기: num·slot). 치환 결과는 일반 검사(checkVoice)를 다시 거친다 */
-export function fillSlots(cand: unknown, slots: { tag: string; sentence: string; desc?: string }[], names: string[]): { ok: true; cand: unknown; noAcct?: boolean } | { ok: false; code: string; hit?: string } {
+export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: true; cand: unknown; noAcct?: boolean } | { ok: false; code: string; hit?: string } {
   const t0 = (cand as { text?: unknown } | null)?.text;
   if (typeof t0 !== "string") return { ok: true, cand }; // 형식 오류는 checkVoice가 schema로 센다
   // 자리표시 대신 설명 문구를 그대로 쓰면 그 자리표시로 되돌린다(문장은 어차피 코드가 만든다)
-  const t = slots.reduce((acc, x) => (x.desc && !acc.includes(x.tag) ? acc.split(`{${x.desc}}`).join(x.tag).split(x.desc).join(x.tag) : acc), t0);
+  const t1 = slots.reduce((acc, x) => (x.desc && !acc.includes(x.tag) ? acc.split(`{${x.desc}}`).join(x.tag).split(x.desc).join(x.tag) : acc), t0);
+  const t = ownFacts(t1, slots);
   const noTags = t.replace(/\{(?:사실[12]|계좌)\}/g, "");
   const noNames = [...names].sort((a, b) => b.length - a.length).reduce((acc, nm) => (nm ? acc.split(nm).join("") : acc), noTags).replace(/(?:S&P|나스닥|코스피)\s?\d{2,3}/g, "");
   if (/[0-9]/.test(noNames) || /[{}]/.test(noNames)) return { ok: false, code: "num", hit: `slot${noNames.match(/\d+\s?[%년개월주배]?/)?.[0] ?? "{}"}` }; // 모델은 숫자·%를 쓰지 않는다
@@ -351,6 +371,7 @@ export function fillSlots(cand: unknown, slots: { tag: string; sentence: string;
     const cnt = t.split(s.tag).length - 1;
     if (cnt === 0 && s.tag === "{사실2}") continue; // 두 번째 사실은 선택(0~1회)
     if (cnt === 0 && s.tag === "{계좌}" && !ACCT_RELATED.test(t)) { noAcct = true; continue; } // 글이 계좌 이야기를 하지 않으면 계좌 문장을 끼워 넣지 않는다
+    if (cnt === 0 && s.tag === "{계좌}" && ownAccount(t, s)) continue; // 모델이 쓴 계좌 문장이 코드 문장과 같은 사실이면 그대로 둔다(acct 검사는 그대로)
     if (cnt === 0 && !(s.tag === "{계좌}" && /(?:계좌|ISA|IRP|연금저축|직투|해외 주식)[^.?!]*(?:넣|담|모)/.test(t))) { // 자리표시를 빠뜨리면 코드가 문장 뒤(사실1은 첫 문장 뒤, 계좌는 사실1 뒤)에 직접 넣는다
       const parts = out.match(/[^.?!]+[.?!]?\s*/g) ?? [out];
       const at = s.tag === "{계좌}" ? Math.max(0, parts.findIndex((x) => x.includes(slots[0]?.sentence ?? "\u0000"))) : 0;
@@ -440,8 +461,9 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
   const topics = new Set<string>(); // 오늘 글들의 주제(서로 달라야 한다)
   const tops = new Set<string>(); // 오늘 글들의 최대 비중 종목(서로 달라야 한다, E4)
   const rest = restingPersona(new Date(`${today}T00:00:00Z`).getUTCDay()); // 4명 중 요일별 1명이 쉰다(하루 3글)
-  for (const persona of PERSONA_ORDER) {
-    if (persona === rest) continue;
+  // 통과 글만 게시 — 쉬는 투자자는 맨 뒤에 두고 오늘 통과 글이 0일 때만 대신 1회 시도한다(호출 추가는 0글인 날만)
+  for (const persona of [...PERSONA_ORDER.filter((p) => p !== rest), rest]) {
+    if (persona === rest && made.length > 0) break;
     if (made.length >= MAX_POSTS_PER_DAY) break;
     if (deadlineAt - deps.now() < MIN_TIME_BUDGET_MS) break;
     const comp = drawComposition(persona, hist, tops, rand, topics);
