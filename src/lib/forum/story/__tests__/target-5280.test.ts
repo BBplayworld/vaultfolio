@@ -1,7 +1,7 @@
 // 5.280 대상 일치(target) 하드 검사 · 계좌 문장 삽입 조건 · 사실 문장 연속 방지 · 사실 대상 정렬
 import { describe, expect, it } from "vitest";
-import { fillSlots, leadFact, oneAccount, tidy } from "../ai";
-import { feasibleContent, reasonContent } from "../compose-ai";
+import { dedupeNeighbors, fillSlots, leadFact, oneAccount, tidy } from "../ai";
+import { feasibleContent, isLopsided, reasonContent } from "../compose-ai";
 import { contentLines } from "../content-pack";
 import { checkVoice } from "../voice-check";
 import { targetMismatch, reasonMismatch, sectorReasonMismatch, shortenRepeats } from "../voice-rules";
@@ -230,5 +230,32 @@ describe("3차 실측 보정", () => {
     expect(shortenRepeats("애플이 궁금해요. 애플은 25%예요. 이 종목 애플 비중을 어떻게 보세요?", ["애플"])).toContain("세요");
     expect(shortenRepeats("애플이 궁금해요. 애플은 25%예요. 이 종목 애플 비중을 어떻게 보세요?", ["애플"])).not.toContain("이 종목 이 비중");
     expect(oneAccount("애플은 해외직투에 넣었어요. 미국 회사를 담고 싶어서 해외직투로 골랐어요.", "해외직투", "애플은 해외직투에 넣었어요")).toBe("애플은 해외직투에 넣었어요. 미국 회사를 담고 싶어서 골랐어요.");
+  });
+});
+
+describe("동결 전 다듬기", () => {
+  const ctx = { persona: "doam" as const, names: ["자율주행 및 모빌리티"], nums: ["25"], periods: [] as string[], target: true };
+  const run = (text: string, extra = {}) => checkVoice({ text }, { ...ctx, ...extra, softOut: [] });
+  it.each([
+    ["제 구성 공유해요. 비중이 한눈에 들어와요.", "speech"],
+    ["제 구성 공유해요. 이 비중이 크게 다가와요.", "speech"],
+    ["제 구성 공유해요. 일반 계좌로만 두고 싶어서 이쪽 분야를 잡았어요.", "whyfact"],
+    ["제 구성 공유해요. 일반 계좌에서 편하게 쓰려고 자율주행 및 모빌리티를 담았어요.", "whyfact"],
+  ])("폐기: %s → %s", (t, code) => expect(run(t)).toMatchObject({ ok: false, code }));
+  it("한쪽 70% 이상이면 '몰리지 않게' 이유 폐기, 아니면 허용", () => {
+    const t = "제 구성 공유해요. 한 나라에만 몰리지 않게 골랐어요.";
+    expect(run(t, { persona: "gaon", lopsided: true })).toMatchObject({ ok: false, code: "whyfact" });
+    expect(run(t, { persona: "gaon" }).ok).toBe(true);
+    expect(isLopsided([{ key: "005930", pct5: 80 }, { key: "AAPL", pct5: 20 }])).toBe(true);
+    expect(isLopsided([{ key: "005930", pct5: 50 }, { key: "AAPL", pct5: 50 }])).toBe(false);
+  });
+  it("이름보다 먼저 나온 지시어는 이름으로, 분야 이름에는 쓰지 않는다", () => {
+    expect(tidy("설명할 수 있는 회사만 담으려고 이 기업을 골랐거든요. 알파벳을 25% 담고 있어요.", ["알파벳"], "알파벳")).toContain("알파벳을 골랐거든요");
+    expect(tidy("알파벳이 좋아서요. 이 기업을 골랐어요.", ["알파벳"])).toContain("이 기업을");
+    expect(tidy("이 기업을 골랐어요.", ["AI 및 반도체"], "AI 및 반도체")).toContain("이 기업을");
+  });
+  it("같은 말을 하는 이웃 문장은 하나로", () => {
+    expect(dedupeNeighbors("알파벳을 25% 담고 있어요. 이 비중이 꽤 크게 느껴져요. 점검해 보니 비중이 커 보였어요.")).toBe("알파벳을 25% 담고 있어요. 이 비중이 꽤 크게 느껴져요.");
+    expect(dedupeNeighbors("오래 두려고 골랐어요. 다들 어떠세요?")).toBe("오래 두려고 골랐어요. 다들 어떠세요?");
   });
 });

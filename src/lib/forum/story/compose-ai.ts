@@ -121,10 +121,12 @@ export function contentOf(topic: string, persona: PersonaId, weights: { key: str
   if (topic === "mentor") { const a = one(f.mentor); return a ? { mentor: a } : undefined; }
   return undefined;
 }
+/** 국내 또는 해외 비중이 70% 이상인 구성 */
+export const isLopsided = (w: { key: string; pct5: number }[]): boolean => share(w, (k) => STOCK_META[k]?.region === "kr") >= 70 || share(w, (k) => STOCK_META[k]?.region === "us") >= 70;
 /** 모든 정기 글은 '내 이유' 소재 1개를 가진다 — 새 주제 밖 글은 구성 이유·계좌·전략·대가 중 구성에 맞는 것 하나(글당 각 1개 상한) */
 export function reasonContent(topic: string, persona: PersonaId, weights: { key: string; pct5: number }[], rand: Rand): ContentPick {
   const kr = share(weights, (k) => STOCK_META[k]?.region === "kr"), us = share(weights, (k) => STOCK_META[k]?.region === "us");
-  const condOk = persona === "daon" ? share(weights, (k) => !!STOCK_META[k]?.index) >= 50 : persona === "haram" ? share(weights, (k) => !STOCK_META[k]?.etf) >= 50 : persona === "gaon" ? kr > 0 && us > 0 : persona === "doam";
+  const condOk = persona === "daon" ? share(weights, (k) => !!STOCK_META[k]?.index) >= 50 : persona === "haram" ? share(weights, (k) => !STOCK_META[k]?.etf) >= 50 : persona === "gaon" ? kr > 0 && us > 0 && !isLopsided(weights) : persona === "doam";
   const why: ContentPick = { reason: true, rk: condOk ? "cond" : "plain" }; // 이유가 구성을 전제하면 그 조건을 만족할 때만
   if (topic === "why") return why;
   const f = feasibleContent(persona, weights);

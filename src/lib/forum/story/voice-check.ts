@@ -49,6 +49,8 @@ export interface VoiceCtx {
   material?: string[];
   /** 대상 일치 하드 검사(정기 글) — 물음·고민 대상이 사실·계좌 문장 대상과 같아야 한다 */
   target?: boolean;
+  /** 카드의 국내 또는 해외 비중이 70% 이상 — '한 나라에만 몰리지 않게' 이유와 모순 */
+  lopsided?: boolean;
   /** 오늘 이미 쓴 글들의 첫 문장 — 같은 틀로 시작하면 폐기 */
   todayFirsts?: string[];
 }
@@ -59,6 +61,11 @@ const PF_EVAL_OK = /고민|걱정|신경|궁금|모르겠|아닌지|것\s?같|�
 // 카드에 없는 규칙·기준 지어내기. '목표 비중'·'허용 범위'는 국민연금·스웬슨 소재를 준 글만
 const MADE_LIMIT = /정해진 한도|한도 안/;
 const MADE_TARGET = /목표 비중|정해\s?둔 (?:선|범위|한도)|처음 정한 (?:범위|비중)|허용 범위/;
+// 반려 관찰 표현(대표 지시) — 모든 AI 글에서 하드
+const SEEN_BAN = /한눈에\s?(?:들어|보이|보여)|다가[와오왔옵]/;
+const NATION_REASON = /한\s?나라에만|국내와\s?해외를\s?(?:같이|함께|나눠)/;
+// 계좌는 넣는 곳이지 분야·종목을 고른 이유가 아니다
+const ACCT_AS_WHY = /(?:계좌|ISA|IRP|연금저축|해외직투)[^.?!]{0,16}(?:싶어서|려고|라서|때문에|위해)[^.?!]{0,24}(?:골랐|잡았|선택|고른|정했|담았)/;
 const BAD_FIRST_ACT = /(?:살|사|팔|담|늘리|늘릴|줄이|줄일|바꾸|바꿀|옮기|옮길|정리|처분)(?:려고|려구|고싶(?!어서.{0,8}(?:했|골랐|넣었|샀|담았|모았|채웠|시작|만들))|볼까|을까|ㄹ까|까해|까싶|겠|ㄹ게|을게|을생각|을계획|ㄹ생각|ㄹ계획|생각이|계획이|예정)|더(?:살|사|담|늘|줄)|비중을(?:늘|줄|키|낮|높|조절)|(?:정리|처분|교체|조정)(?:해볼까|할까|하려|할생각|할계획)/;
 const BAD_SECOND = /세요|여러분|권해|추천|드립니다|하시길|해보시|보시길|하셔야|하시면/;
 const BAD_EVAL = /좋다|좋은|좋아|좋을|좋겠|싸다|싼|저렴|기회|확실|확신|자신있|유망|괜찮|훌륭|최고|탄탄/;
@@ -152,6 +159,11 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ev && !PF_EVAL_OK.test(sen) && !(/[?？]/.test(text) && text.includes(`${sen}?`))) return { ok: false, code: "eval", hit: ev };
   }
   if (ctx.target) {
+    for (const sen of sentences) {
+      const m = sen.match(ACCT_AS_WHY)?.[0];
+      if (m && (/분야|종목|업종/.test(m) || (ctx.persona === "doam" && ctx.names.some((n) => m.includes(n))))) return { ok: false, code: "whyfact", hit: m.slice(0, 24) };
+      if (ctx.lopsided && NATION_REASON.test(sen) && !/궁금|\d+\s?%/.test(sen) && !text.includes(`${sen}?`)) return { ok: false, code: "whyfact", hit: "한 나라 쏠림" }; // 국내·해외 한쪽이 70% 이상인데 '몰리지 않게'
+    }
     const acctTok = text.match(/IRP/)?.[0];
     const ruleOk = (ctx.allow?.mentor ?? []).some((m) => m === "국민연금" || m === "스웬슨" || m === "예일");
     for (const sen of sentences) {
@@ -259,6 +271,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 3).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
   { const pc = (text.match(/\d+\s?%/g) ?? []).map((x) => x.replace(/\s/g, "")); const dup = pc.find((x, i) => pc.indexOf(x) !== i); if (dup && (ctx.target || !SK("dup"))) return { ok: false, code: "dup", hit: dup }; } // 같은 % 숫자를 한 글에서 두 번 말하지 않는다
   { const lastS = sentences[sentences.length - 1] ?? ""; if (EMPTY_END.test(lastS) && !SK("vague")) return { ok: false, code: "vague", hit: lastS.slice(-14) }; } // '명확해졌어요'·'한눈에 들어와요' 같은 내용 없는 소감 종결
+  { const sb = text.match(SEEN_BAN)?.[0]; if (sb) return { ok: false, code: "speech", hit: sb }; }
   { const rp = hasRep(maskNames(text, ctx)); if (rp && !SK("rep")) return { ok: false, code: "rep", hit: rp }; } // 같은 구절(6자 이상) 반복 — 라벨을 통째로 되풀이하지 않기
   if (ctx.purposeKind === "concern" && ctx.needPct && !/\d+\s?%/.test(text)) return { ok: false, code: "nopct", hit: sentences[0].slice(0, 20) }; // 고민 글은 카드 %를 1번 이상 말한다
   if (ctx.reason && ctx.reason.tokens.length === 0) { // 구성 이유 글: 이유(담으려고)와 점검 행동이 한 문장에 섞이면 어색 — 점검은 목적 문장으로 분리

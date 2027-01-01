@@ -14,7 +14,7 @@ import { SECTOR_KEYS } from "./attach";
 import { purposeKindOf, shortenRepeats, PURPOSE_RULE, type ReasonKind } from "./voice-rules";
 import { factSentence, josaEunNeun, josaEulReul } from "./compose-ai";
 import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens } from "./content-pack";
-import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, topicFits, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
+import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, topicFits, isLopsided, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice, type VoiceCtx } from "./voice-check";
 import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { mentionsTrend } from "./compose-ai";
@@ -272,7 +272,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const input = { ...base, ...(f1 ? { 대상: f1.subj } : {}), ...(must.length ? { 필수단어: must } : {}), ...(todayFirsts.length ? { 오늘첫문장: todayFirsts } : {}) };
   const heldTokens: string[] = [];
   for (const w of comp.weights) { const k = STOCK_META[w.key]?.kind; if (k === "covered") heldTokens.push("커버드콜"); else if (k === "divgrowth") heldTokens.push("배당성장"); else if (k === "highdiv") heldTokens.push("고배당"); }
-  const ctx = { target: true, todayFirsts, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name), ...(acctId === "isa" ? { taxOk: !!acctItem && !!STOCK_META[acctItem.key]?.etf } : {}) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
+  const ctx = { target: true, lopsided: persona !== "doam" && isLopsided(comp.weights), todayFirsts, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name), ...(acctId === "isa" ? { taxOk: !!acctItem && !!STOCK_META[acctItem.key]?.etf } : {}) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
   let hint: string | undefined;
   let rescue: { text: string; code: string; hit?: string; ctx: typeof ctx } | undefined; // 3회 모두 하드에 걸릴 때 구제할 후보(구제 가능 코드 중 첫 후보)
   for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
@@ -305,7 +305,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
       if (passed.length) {
         const rv = await reviewPick(deps, passed, items.map((i) => `${i.name} ${i.pct}%`), `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, budget, deadlineAt, slots.map((x) => x.sentence).filter((x) => passed.every((c) => c.text.includes(x))));
         if (rv) { // 최종 본문(검토 뒤)을 하드 규칙(대상 일치 포함)으로 다시 검사
-          const fin = { text: shortenRepeats(honorific(rv.text), rv.ctx.names), question: honorific(rv.question) };
+          const fin = { text: shortenRepeats(tidy(honorific(rv.text), rv.ctx.names), rv.ctx.names), question: honorific(rv.question) };
           const tmp: string[] = [];
           const r2 = checkVoice({ text: fin.text }, { ...rv.ctx, softOut: tmp });
           if (r2.ok && !tmp.includes("meta")) return fin;
@@ -337,13 +337,31 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
 
 /** 계좌 이야기를 하는 글인지(이유 문장 등) */
 const ACCT_RELATED = /계좌|ISA|IRP|연금|직투|해외\s?주식|세금|노후|환전/;
-/** 겹말('걱정돼서 고민')을 줄이고, 이름보다 먼저 나온 '이 종목·이 ETF'는 이름으로 바꾼다(조사는 뒤에서 바로잡는다) */
+/** 같은 말을 하는 이웃 문장은 하나로 — 둘 다 비중 느낌이거나 글자 쌍이 절반 넘게 겹치면 뒤 문장을 뺀다(사실·계좌·물음·이유 문장은 그대로) */
+export function dedupeNeighbors(text: string): string {
+  const parts = text.match(/[^.?!]+[.?!]*\s*/g);
+  if (!parts) return text;
+  const plain = (x: string) => !/\d+\s?%|[?？]|넣었|려고|싶어서|라서/.test(x);
+  const grams = (x: string) => { const t = x.replace(/[\s.,!]/g, ""); return Array.from({ length: Math.max(0, t.length - 1) }, (_, i) => t.slice(i, i + 2)); };
+  for (let i = parts.length - 1; i > 0; i--) {
+    const x = parts[i - 1], y = parts[i];
+    if (!plain(x) || !plain(y)) continue;
+    const gx = new Set(grams(x)), gy = grams(y);
+    if ((/비중/.test(x) && /비중/.test(y)) || (gy.length && gy.filter((g) => gx.has(g)).length / gy.length >= 0.5)) parts.splice(i, 1);
+  }
+  return parts.join("").trim();
+}
+/** 겹말('걱정돼서 고민')을 줄이고, 이름보다 먼저 나온 '이 기업·이 종목·이 ETF'는 이름으로 바꾼다(조사는 뒤에서 바로잡는다) */
 export function tidy(text: string, names: string[], subj?: string): string {
   let out = text.replace(/(?:걱정|고민)(?:이\s)?(?:돼서|되어서|이라서|이어서|스러워서)\s?(?=고민|걱정)/g, "");
-  if (subj && names.includes(subj)) {
-    const ref = /ETF$/.test(subj) ? "이 ETF" : "이 종목";
-    const at = out.indexOf(ref), first = Math.min(...names.map((n) => (n && out.includes(n) ? out.indexOf(n) : Infinity)));
-    if (at >= 0 && at < first) out = out.slice(0, at) + subj + out.slice(at + ref.length);
+  const ref = out.match(/이 (?:기업|회사|종목|ETF)(?!들|마다|끼리)/);
+  if (ref) {
+    const etf = ref[0] === "이 ETF";
+    const fits = (n: string) => !!n && (etf ? /ETF$/.test(n) : !/ETF|및/.test(n)); // 분야 이름은 기업·종목이 아니다
+    const seen = names.filter((n) => fits(n) && out.includes(n)).sort((x, y) => out.indexOf(x) - out.indexOf(y))[0];
+    const name = seen ?? (subj && names.includes(subj) && fits(subj) ? subj : undefined);
+    const at = ref.index as number;
+    if (name && (!seen || at < out.indexOf(seen))) out = out.slice(0, at) + name + out.slice(at + ref[0].length);
   }
   return out;
 }
@@ -418,7 +436,7 @@ export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: 
     const i1 = parts.findIndex((x) => x.includes(s1)), i2 = parts.findIndex((x) => x.includes(s2));
     if (i1 >= 0 && i2 >= 0 && Math.abs(i1 - i2) === 1) { parts.splice(i2, 1); out = parts.join("").trim(); }
   }
-  out = tidy(out, names, slots.find((x) => x.tag === "{사실1}")?.subj);
+  out = tidy(dedupeNeighbors(out), names, slots.find((x) => x.tag === "{사실1}")?.subj);
   // 모델이 쓴 이름 뒤 조사 오류('엔비디아을')는 코드가 바로잡는다
   for (const nm of names) {
     if (!nm) continue;
