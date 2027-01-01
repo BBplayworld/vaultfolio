@@ -11,6 +11,7 @@
 - 서버: `/api/forum/story-write`·`story-feed`, 전역 한도만, 신고 3건(인정 키) 자동 숨김, 데드맨(`FORUM_WRITE_UNTIL`), preview `forum:pv:*` 샌드박스, 운영 병합 시 `FORUM_AUDIENCE='team'`(사용자 비공개)·`?story-audit=1` 실측.
 - 기기: `secretasset.forum_identity` 1키(seed, 백업·동기화·공유 제외). PRINCIPLES 2·3장 예외 문구 반영(대표 승인 2026-12-29).
 - 정리: 5.277~5.279의 종목 방·블록·30종목·42문장·방별 키·`/api/forum/feed·room-feed·write·cron` 제거.
+- AI 정기 글 품질: 사실·계좌 문장은 코드가 작성(슬롯), 계획 후 본문(구조화 출력), 규칙 검사 하드·검토 AI 1회·구제 1회. 대상 불일치·이유-사실 모순·지어낸 기준·근거 없는 평가·반려 관찰 표현·계좌를 선택 이유로 쓴 문장은 폐기, 통과한 글만 게시. 지시어·겹친 문장은 코드가 정리.
 
 ## 2026-12-30 (5.279)
 ### 종목 이야기 1-b 릴리스 A — 서버 코어(#616, risk:high, 화면 변화 없음)
