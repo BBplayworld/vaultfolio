@@ -1,6 +1,11 @@
 // 걸린 문장 표시(대표 지시) — 올리지 못한 글·댓글에서 고칠 문장만 강조하고 이유를 한 줄로 보인다. 위치·이유 코드만 받는다.
 import { splitSentences, WHY_LINE, type Blocked, type WhyCode } from "@/lib/forum/story/text";
 
+/** 올리기·다음을 눌렀는데 걸리면 안내 상자로 스크롤 — 거절 안내는 이 상자 한 곳에만 보인다 */
+export const scrollToBlocked = (): void => {
+  requestAnimationFrame(() => document.querySelector('[data-testid="story-blocked"]')?.scrollIntoView?.({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+};
+
 export function BlockedSentences({ body, at, why }: { body: string; at: Blocked[]; why: WhyCode }) {
   const sentences = splitSentences(body);
   const items = at.filter((x) => sentences[x.i]);

@@ -252,7 +252,7 @@ export function CommentRow({ c, mine, isAuthor, pendingId }: { c: FeedComment; m
   const ai = c.ai;
   const color = ai ? personaColor(ai.p) : undefined;
   return (
-    <li data-testid={ai ? "story-ai-first" : "story-comment"} data-pending-id={pendingId} className={`flex flex-col gap-1.5 py-3 ${ai ? "border-l-[5px] pl-3" : ""}`} style={ai ? { borderColor: color } : undefined}>
+    <li data-testid={ai ? "story-ai-first" : "story-comment"} data-pending-id={pendingId} className={`flex flex-col gap-1.5 py-3 ${ai ? "border-l-[5px] pl-3" : ""}`} style={ai ? { borderLeftColor: color } : undefined}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {ai ? <AiLabel persona={ai.p} /> : <span className="text-sm font-bold">{c.nick ?? nicknameOf(c.h)}</span>}
         {isAuthor && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">글쓴이</span>}

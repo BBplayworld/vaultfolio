@@ -16,8 +16,8 @@ import { deriveThreadKeys, readIdentity } from "@/lib/forum/story/identity";
 import { checkNick, NICK_LINE, NICK_MAX } from "@/lib/forum/story/nick";
 import { sanitizeNickname, useNickname } from "@/hooks/use-nickname";
 import { withoutArchiveNotice } from "@/lib/asset/asset-storage";
-import { checkStoryText, locateRule, normBody, reasonLine, whyOf, type Blocked, type WhyCode } from "@/lib/forum/story/text";
-import { BlockedSentences } from "./story-blocked";
+import { checkStoryText, locateRule, normBody, whyOf, type Blocked, type WhyCode } from "@/lib/forum/story/text";
+import { BlockedSentences, scrollToBlocked } from "./story-blocked";
 import type { FeedPost, FeedStub } from "@/lib/forum/story/types";
 import { feedScrollTarget } from "./scroll-restore";
 import { markStoryVisited } from "./use-story-entry";
@@ -200,10 +200,13 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
     setPending((p) => p.filter((x) => !(x.ok && (post.comments.some((c) => !c.ai && c.body === x.body && (!myH || c.h === myH)) || Date.now() - x.at > 90_000))));
   }, [post, myH]);
   const [confirmSend, setConfirmSend] = useState(false);
+  const sendRef = useRef<HTMLButtonElement>(null);
+  // 확인 창을 닫으면 초점을 올리기 버튼으로(올린 뒤엔 버튼이 비활성이라 입력칸으로)
+  const restoreFocus = (e: Event) => { e.preventDefault(); const b = sendRef.current; (b && !b.disabled ? b : inputRef.current)?.focus({ preventScroll: true }); };
   const [blocked, setBlocked] = useState<{ body: string; why: WhyCode; at: Blocked[] } | null>(null); // 걸린 문장(본문이 바뀌면 숨김)
   const askSend = () => {
     if (!body || paused || !nickCheck.ok) return;
-    if (l1 && !l1.ok) { setErr(reasonLine(l1.code)); setBlocked({ body, why: whyOf(l1.code), at: locateRule(body, false) }); return; }
+    if (l1 && !l1.ok) { setErr(null); setBlocked({ body, why: whyOf(l1.code), at: locateRule(body, false) }); scrollToBlocked(); return; }
     setErr(null); setBlocked(null); setConfirmSend(true);
   };
   const send = () => {
@@ -266,7 +269,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
           )}
           <div className="flex items-end gap-2">
             <textarea ref={inputRef} data-testid="story-comment-input" {...bind} rows={1} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none break-keep [overflow-wrap:anywhere] rounded-xl bg-muted/45 px-3 py-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-brand" />
-            <Button type="button" variant="brand" data-testid="story-comment-send" className={`h-11 px-4 ${BRAND_PILL}`} disabled={!body || paused || !nickCheck.ok} onClick={askSend}>올리기</Button>
+            <Button ref={sendRef} type="button" variant="brand" data-testid="story-comment-send" className={`h-11 px-4 ${BRAND_PILL}`} disabled={!body || paused || !nickCheck.ok} onClick={askSend}>올리기</Button>
           </div>
           {blocked && blocked.body === body && <BlockedSentences body={body} why={blocked.why} at={blocked.at} />}
           {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}
@@ -279,7 +282,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
         {post.comments.length + pending.length === 0 && <p className="py-3 text-sm text-muted-foreground">첫 댓글을 남겨 보세요</p>}
       </section>
       <AlertDialog open={confirmSend} onOpenChange={setConfirmSend}>
-        <AlertDialogContent data-testid="story-comment-confirm">
+        <AlertDialogContent data-testid="story-comment-confirm" onCloseAutoFocus={restoreFocus}>
           <AlertDialogHeader>
             <AlertDialogTitle>올리기 전 확인</AlertDialogTitle>
             <AlertDialogDescription>{nickCheck.ok ? `${nickCheck.nick} 닉네임으로 ` : ""}누구나 볼 수 있게 올라가고, 올린 댓글은 직접 지울 수 없어요.</AlertDialogDescription>
@@ -287,7 +290,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
           <p data-testid="story-comment-preview" className="max-h-48 overflow-y-auto whitespace-pre-wrap break-keep rounded-xl bg-muted/45 px-3 py-2.5 text-base leading-relaxed [overflow-wrap:anywhere]">{body}</p>
           <AlertDialogFooter>
             <AlertDialogCancel className="h-12 sm:h-10">취소</AlertDialogCancel>
-            <AlertDialogAction data-testid="story-comment-confirm-ok" className={`h-12 sm:h-10 ${buttonVariants({ variant: "brand" })}`} onClick={send}>올리기</AlertDialogAction>
+            <AlertDialogAction data-testid="story-comment-confirm-ok" className={`${buttonVariants({ variant: "brand" })} h-12 sm:h-10`} onClick={send}>올리기</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

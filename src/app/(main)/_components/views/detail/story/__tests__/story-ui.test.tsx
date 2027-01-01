@@ -127,5 +127,16 @@ describe("댓글 수·댓글 올리기 전 확인(대표 지시)", () => {
     expect(view).toContain("onClick={askSend}");
     expect(view).toMatch(/story-comment-confirm-ok[^\n]*variant: "brand"[^\n]*onClick=\{send\}/);
     expect(view).toContain("story-comment-preview");
+    // 높이 지정은 brand 변형 뒤(앞이면 h-9가 덮는다), 닫으면 초점 복귀
+    expect(view).toContain('className={`${buttonVariants({ variant: "brand" })} h-12 sm:h-10`}');
+    expect(view).toContain("onCloseAutoFocus={restoreFocus}");
+  });
+  it("규칙 거절 안내는 걸린 문장 상자 한 곳 — 오류 줄·카운터에 사유를 되풀이하지 않고 상자로 스크롤", () => {
+    const sources = { view: readFileSync(path.resolve(__dirname, "../story-view.tsx"), "utf8"), sheet: readFileSync(path.resolve(__dirname, "../story-write-sheet.tsx"), "utf8") };
+    for (const [f, s] of Object.entries(sources)) {
+      expect(s, f).not.toContain("reasonLine");
+      expect(s, f).toContain("scrollToBlocked()");
+      expect(s, f).toContain("<BlockedSentences");
+    }
   });
 });

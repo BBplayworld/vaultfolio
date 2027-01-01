@@ -16,8 +16,8 @@ import { isTrialMode } from "@/lib/trial/trial-mode";
 import { BODY_MAX, type Topic } from "@/lib/forum/story/constants";
 import { codeMessage } from "@/lib/forum/story/errors";
 import { canAttachHoldings, composeHoldings, composeSector, supportedHoldings, type DataSource } from "@/lib/forum/story/compose";
-import { checkStoryText, isTooLong, locateRule, normBody, reasonLine, TOO_LONG_LINE, whyOf, type Blocked, type WhyCode } from "@/lib/forum/story/text";
-import { BlockedSentences } from "./story-blocked";
+import { checkStoryText, isTooLong, locateRule, normBody, TOO_LONG_LINE, whyOf, type Blocked, type WhyCode } from "@/lib/forum/story/text";
+import { BlockedSentences, scrollToBlocked } from "./story-blocked";
 import type { Attach, FeedAttach, FeedPost } from "@/lib/forum/story/types";
 import { useCappedText } from "./use-capped-text";
 import { createStepGuard, lockMsFor } from "./step-guard";
@@ -120,7 +120,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
     setError(null);
     if (step === 1) { if (canNext1) setStep(2); return; }
     if (tooLong) { setError(TOO_LONG_LINE); return; }
-    if (l1 && !l1.ok) { setError(reasonLine(l1.code)); return; }
+    if (l1 && !l1.ok) { scrollToBlocked(); return; }
     setBusy(true);
     try { setPrep(await storyActions.prepare()); setStep(3); } catch { setError(codeMessage("store")); }
     setBusy(false);
@@ -272,7 +272,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
               <div className="flex flex-col gap-1">
                 <textarea data-testid="write-text" {...bind} placeholder={PLACEHOLDER[mode]} aria-invalid={!!(l1 && !l1.ok)} className={`${FOCUS} min-h-[180px] w-full resize-none break-keep [overflow-wrap:anywhere] rounded-xl bg-muted/45 p-3 text-base font-semibold leading-[1.55]`} />
                 <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
-                  <span aria-live="polite" className={tooLong || (l1 && !l1.ok) ? "text-foreground" : ""}>{tooLong ? TOO_LONG_LINE : l1 && !l1.ok ? reasonLine(l1.code) : "사고파는 권유·확정적인 예측은 쓸 수 없어요"}</span>
+                  <span aria-live="polite" className={tooLong ? "text-foreground" : ""}>{tooLong ? TOO_LONG_LINE : "사고파는 권유·확정적인 예측은 쓸 수 없어요"}</span>
                   <span data-testid="write-count" className="shrink-0 tabular-nums">{count} / {BODY_MAX}</span>
                 </div>
                 {ruleHit ?? serverHit}
