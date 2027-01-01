@@ -49,10 +49,9 @@ describe("이어 댓글 예시·간격·포기", () => {
   it("대기 시간은 틱 잠금보다 짧다", () => {
     for (const ns of ["u", "pv", "audit"] as const) expect(FOLLOW_COOLDOWN_SEC[ns]).toBeLessThan(TICK_INTERVAL_SEC[ns]);
   });
-  it("두 틱째에도 쓸 후보가 없으면 코드가 쓴 답을 달고, 새 사람 댓글이 오면 다시 만든다", async () => {
+  it("쓸 후보가 없으면 같은 틱에 코드가 쓴 답을 달고, 새 사람 댓글이 오면 다시 만든다", async () => {
     const { st, deps } = await setup([EXAMPLE], true);
     const run = () => runFollowups(deps, { deadlineAt: NOW + 30_000 });
-    expect(await run()).toMatchObject({ made: 0, calls: 3 });
     expect(await run()).toMatchObject({ made: 1, calls: 3 });
     expect(await run()).toMatchObject({ threads: 0, calls: 0 });
     await mutateSnapshot(st, "u", NOW, (s) => { s.comments.push({ id: "c-2", pid: post.id, h: "u1", body: "두 회사 비중 기준을 다시 생각해요", at: NOW + 500, st: "shown" }); });

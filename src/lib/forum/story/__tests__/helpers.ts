@@ -112,3 +112,15 @@ export function okVoice(input: unknown): { text: string } {
   while (sens.length > (kind === "공유" ? 4 : 5)) { let k = sens.findIndex((x, j) => j > 0 && j < sens.length - 1 && !x.includes("{") && !x.includes("제가")); if (k < 0) k = sens.findIndex((x, j) => j > 0 && j < sens.length - 1 && !x.includes("{")); if (k < 0) break; sens.splice(k, 1); }
   return { text: sens.map((x) => x.trim()).join(" ").replace(/@@/g, pct) + tail };
 }
+
+/** 카운터 만료까지 흉내내는 메모리 저장소 — Redis COUNTER_SCRIPT처럼 만료는 처음 만들 때만 건다 */
+export function ttlStorage(now: () => number) {
+  const st = memStorage(), until = new Map<string, number>();
+  st.incrementCounter = async (k: string, by: number, ttl: number) => {
+    if ((until.get(k) ?? Infinity) <= now()) { st.counters.delete(k); until.delete(k); }
+    const n = (st.counters.get(k) ?? 0) + by; st.counters.set(k, n);
+    if (!until.has(k)) until.set(k, now() + ttl * 1000);
+    return n;
+  };
+  return st;
+}

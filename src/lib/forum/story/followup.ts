@@ -15,7 +15,7 @@ import type { AiBody, SComment, SPost, StorySnapshot } from "./types";
 import { sha256Hex } from "@/lib/cloud-sync/crypto";
 
 const DAY_TTL = 2 * 86_400;
-const FAIL_TTL = 3600; // 실패 횟수는 1시간 뒤 지워져 다시 시도한다
+export const FAIL_TTL = 2 * 86_400; // 틱 간격보다 훨씬 길게(Redis 카운터는 만료를 갱신하지 않는다) — 사람 댓글 창(48시간)과 같다
 export { answers, followShape };
 
 /** AI 자동화(글·종합·댓글·이슈) 호출 예약 — 이름공간별 일 예산 안에서만. 사람 글 검사(L3)는 이 예산을 거치지 않아 항상 우선한다 */
@@ -117,10 +117,9 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
       if (saved) { res.made += 1; await deps.st.incrementCounter(dayKey, 1, DAY_TTL); }
       return saved;
     };
-    let rejected = false; // 판정에서 탈락
-    const fallback = async () => {
+    const fallback = async (): Promise<boolean> => {
       const line = fallbackReply(text, t.said, `${t.post.id}|${t.human.id}`, min);
-      if (line) await save({ p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: "follow", tp: "", mo: 0, text: line } });
+      return !!line && save({ p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: "follow", tp: "", mo: 0, text: line } });
     };
     for (let attempt = 0; attempt < 3 && judged < FOLLOW_JUDGE_PER_THREAD && res.calls < FOLLOW_CALLS_PER_TICK; attempt++) {
       if (!(await deps.reserve())) return res;
@@ -150,7 +149,7 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
           const at = await judgeReplies(deps, text, pool.map((p) => (p.ok ? p.body.voice!.text : "")), sigOf(deps, o.deadlineAt), budget.trace, "followup");
           if (at >= 0) body = pool[at];
           else if (at === -2 && passing[0]) body = passing[0]; // 판정 호출 실패일 때만
-          else { rejected = true; note(budget, "followup", "judge"); hints.unshift("judge|"); }
+          else { note(budget, "followup", "judge"); hints.unshift("judge|"); }
         }
         hint = hints.join("\n");
       } catch (e) { note(budget, "followup", "error"); budget.trace?.push({ kind: "followup", stage: "call-error", code: (e as Error).name }); hint = undefined; }
@@ -159,11 +158,8 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
       await save(body.body);
       break;
     }
-    // 판정에서 탈락하면 바로, 규칙 통과 후보가 없으면 두 번째 틱에 코드가 쓴 답을 단다(탈락한 후보는 쓰지 않는다)
-    if (tried && !passed) {
-      if (rejected) await fallback();
-      else if ((await deps.st.incrementCounter(failKey, 1, FAIL_TTL)) >= 2) await fallback();
-    }
+    // 쓸 후보가 없으면(규칙·판정 탈락, 호출 오류) 같은 틱에 코드가 쓴 답을 단다. 그것도 못 달면 실패로 세어 LLM을 계속 부르지 않는다
+    if (tried && !passed && !(await fallback())) await deps.st.incrementCounter(failKey, 1, FAIL_TTL);
   }
   return res;
 }

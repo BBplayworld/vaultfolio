@@ -15,7 +15,7 @@ const NOW = Date.parse("2026-12-30T03:00:00Z");
 const ops = { hidden: new Set<string>(), restored: new Set<string>() };
 const post: SPost = { id: tid(1), h: "u1", topic: "region", body: "한 분야 비중은 어느 정도까지 두는 편이세요?", at: NOW - 3600_000, st: "shown" };
 const A = "가장 큰 분야도 전체의 40%를 넘지 않게 맞춰요. 어떤 계기로 그렇게 보게 되셨어요?";
-const B = "제일 큰 쪽은 전체의 30%까지만 둬요. 어떤 때 조절하기 어려우셨어요?";
+const B = "제일 큰 분야는 전체의 30%까지만 둬요. 어떤 때 조절하기 어려우셨어요?";
 type Verdict = { 답: boolean; 자연: boolean; 어미: boolean };
 
 async function setup(verdicts: (n: number) => Verdict, comment = false) {

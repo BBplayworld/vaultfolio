@@ -68,10 +68,21 @@ export function selfRulePcts(text: string): { nums: string[]; bad?: string } {
   }
   return { nums };
 }
+// 분야를 물었으면 분야로, 종목을 물었으면 종목으로 크기를 답한다
+const asksSector = (asked: string) => /분야|업종/.test(asked) && !/종목|회사/.test(asked);
+export function wrongUnit(asked: string, text: string): boolean {
+  const said = splitSentences(text).filter((s) => /\d\s?(?:%|퍼센트)/.test(s)).join(" ");
+  if (!said) return false;
+  if (asksSector(asked)) return !/분야|업종/.test(said);
+  return /종목/.test(asked) && !/분야|업종/.test(asked) && /분야|업종/.test(said) && !/종목|회사/.test(said);
+}
+// 고정 답의 대상을 물음의 말(분야)로 바꾼다
+const TO_SECTOR: [string, string][] = [["한 종목이", "한 분야가"], ["한 곳이", "한 분야가"], ["한 곳을", "한 분야를"], ["한곳을", "한 분야를"], ["한곳에", "한 분야에"], ["가장 큰 곳도", "가장 큰 분야도"]];
+const bySector = (t: string) => TO_SECTOR.reduce((x, [a, b]) => x.split(a).join(b), t);
 /** 답글(첫 댓글·이어 댓글)의 알맹이 문제 코드 — 없으면 null */
 export function replyProblem(text: string, asked: string, ground = asked): "acting" | "empty" | "shape" | "copy" | "echo" | "target" | "ratio" | "weak" | null {
   const first = splitSentences(text)[0] ?? "";
-  const hard = followShape(text) ?? (WORD_RATIO.test(text) ? "ratio" : null) ?? (copied(text) ? "copy" : ANSWERS.slice(0, 2).some(([q, a]) => q.test(asked) && !a.test(first)) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) ? "target" : null);
+  const hard = followShape(text) ?? (WORD_RATIO.test(text) ? "ratio" : null) ?? (copied(text) ? "copy" : ANSWERS.slice(0, 2).some(([q, a]) => q.test(asked) && !a.test(first)) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) || wrongUnit(asked, text) ? "target" : null);
   return hard ?? (answers(asked, first) ? null : "weak");
 }
 
@@ -132,5 +143,5 @@ export function fallbackReply(asked: string, said: string[] = [], seed = "", min
   const from = [...seed].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0) % list.length;
   const all = [...list.slice(from), ...list.slice(0, from)];
   if (min > 0 && min <= 95 && all.some((t) => selfRulePcts(t).nums.length)) all.push(`저는 가장 큰 곳도 ${min}% 안에서만 두려고 해요. 그 선은 어떻게 보이세요?`); // 보유가 커서 남는 문장이 없을 때
-  return all.find((t) => !saidAlready(t, said, 0.75) && !belowOwn(t, min)) ?? null;
+  return (asksSector(asked) ? all.map(bySector) : all).find((t) => !saidAlready(t, said, 0.75) && !belowOwn(t, min)) ?? null;
 }
