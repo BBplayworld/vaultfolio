@@ -1,10 +1,10 @@
 // 5.280 대상 일치(target) 하드 검사 · 계좌 문장 삽입 조건 · 사실 문장 연속 방지 · 사실 대상 정렬
 import { describe, expect, it } from "vitest";
-import { fillSlots, leadFact, tidy } from "../ai";
-import { reasonContent } from "../compose-ai";
+import { fillSlots, leadFact, oneAccount, tidy } from "../ai";
+import { feasibleContent, reasonContent } from "../compose-ai";
 import { contentLines } from "../content-pack";
 import { checkVoice } from "../voice-check";
-import { targetMismatch, reasonMismatch, shortenRepeats } from "../voice-rules";
+import { targetMismatch, reasonMismatch, sectorReasonMismatch, shortenRepeats } from "../voice-rules";
 import { buildVoicePrompt, buildVoiceInput, REVIEW_CRITERIA } from "../ai-prompt";
 import { voiceSchemaOf } from "../llm";
 
@@ -202,5 +202,33 @@ describe("2차 실측 보정", () => {
     expect(tidy("이 종목을 골랐어요. 엔비디아는 30%예요.", ["엔비디아"], "엔비디아")).toBe("엔비디아을 골랐어요. 엔비디아는 30%예요.");
     const r = fillSlots({ text: "이 종목을 골랐어요. {사실1}." }, [{ tag: "{사실1}", subj: "엔비디아", sentence: "엔비디아는 30%예요" }], ["엔비디아"]) as { cand: { text: string } };
     expect(r.cand.text).toBe("엔비디아를 골랐어요. 엔비디아는 30%예요.");
+  });
+});
+
+describe("3차 실측 보정", () => {
+  const ctx = { persona: "haram" as const, names: ["애플"], nums: ["25"], periods: [] as string[], target: true, allow: { account: [] as string[], strategy: [] as string[], mentor: [] as string[] } };
+  const run = (text: string, extra = {}) => checkVoice({ text }, { ...ctx, ...extra, softOut: [] });
+  it.each([
+    ["전체 비중이 적당해요.", "eval"], ["비중이 적정하게 유지되고 있어요.", "eval"], ["한쪽에 쏠리지 않고 있어요.", "eval"], ["제 기준에 딱 맞게 들어가 있어요.", "eval"],
+    ["정해진 한도 안이에요.", "eval"], ["목표 비중대로예요.", "eval"], ["제 계좌를 점검했어요.", "acct"],
+  ])("하드: %s → %s", (tail, code) => expect(run(`제 구성 공유해요. 애플은 25%예요. ${tail}`)).toMatchObject({ ok: false, code }));
+  it("물음·고민, 국민연금 소재의 목표 비중은 허용", () => {
+    expect(run("비중이 궁금해요. 애플은 25%예요. 이 비중이 적당할까요?").ok).toBe(true);
+    expect(run("비중이 고민이에요. 애플은 25%예요. 적정한지 모르겠어요.").ok).toBe(true);
+    const so = run("제 구성 공유해요. 애플은 25%예요. 국민연금처럼 목표 비중대로 두고 있어요.", { allow: { ...ctx.allow, mentor: ["국민연금"] } });
+    expect(so.ok ? "" : so.code).not.toBe("eval");
+  });
+  it("도담(분야 카드)의 회사·아는 곳 이유는 폐기, 도담에 린치·집중 소재는 뽑지 않는다", () => {
+    expect(sectorReasonMismatch(["제 구성 보여 드려요.", "린치 방식처럼 익숙한 곳 위주로 담았어요.", "ETF/펀드 비중은 25%예요."])).not.toBeNull();
+    expect(sectorReasonMismatch(["잘 아는 회사 몇 곳에 집중했어요.", "AI 및 반도체는 25%예요."])).not.toBeNull();
+    expect(sectorReasonMismatch(["많이들 사는 분야라서 골랐어요.", "AI 및 반도체는 25%예요."])).toBeNull();
+    const f = feasibleContent("doam", []);
+    expect(f.mentor).not.toContain("lynch");
+    expect(f.strategy).not.toContain("concentrated");
+  });
+  it("'이 종목 이 비중' 합치기와 계좌 문장 하나로", () => {
+    expect(shortenRepeats("애플이 궁금해요. 애플은 25%예요. 이 종목 애플 비중을 어떻게 보세요?", ["애플"])).toContain("세요");
+    expect(shortenRepeats("애플이 궁금해요. 애플은 25%예요. 이 종목 애플 비중을 어떻게 보세요?", ["애플"])).not.toContain("이 종목 이 비중");
+    expect(oneAccount("애플은 해외직투에 넣었어요. 미국 회사를 담고 싶어서 해외직투로 골랐어요.", "해외직투", "애플은 해외직투에 넣었어요")).toBe("애플은 해외직투에 넣었어요. 미국 회사를 담고 싶어서 골랐어요.");
   });
 });

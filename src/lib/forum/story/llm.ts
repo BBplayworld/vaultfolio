@@ -6,6 +6,7 @@ import { buildAiPrompt, buildReviewPrompt, buildTrendPrompt, buildVoicePrompt, t
 
 const retryNote = (hint?: string): string => (hint ? `\n\n직전 초안에서 걸린 표현: ${hint.replace(/[^가-힣A-Za-z\s]/g, "").slice(0, 12)} — 이 표현과 같은 뜻 없이 처음부터 다시 쓰세요.` : "");
 const VOICE_CODE: Record<string, string> = {
+  auth: "참고한 사람을 말한 뒤 내 구성 이야기('제 …')로 돌아오지 않음",
   whyfact: "이유와 사실 문장의 대상이 안 맞음(개별 종목에 시장 전체·분산 이유, ETF에 아는 회사 이유)",
   same0: "첫 문장 틀이 오늘 다른 글과 같음(다른 말로 시작)",
   dup: "같은 %를 두 번 말함(한 번만)",

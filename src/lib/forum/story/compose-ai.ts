@@ -75,7 +75,7 @@ const share = (c: { key: string; pct5: number }[], f: (k: string) => boolean) =>
 /** 구성과 맞는 계좌·전략·대가 후보(자료집 5절 매핑 ∩ 구성) — 맞는 게 없으면 그 주제는 뽑지 않는다 */
 export function feasibleContent(persona: PersonaId, weights: { key: string; pct5: number }[]): { account: AccountId[]; strategy: StrategyId[]; mentor: MentorId[] } {
   const m = PERSONA_CONTENT[persona];
-  if (persona === "doam") return { account: [...m.account], strategy: [...m.strategy], mentor: [...m.mentor] }; // 분야 카드 — 구성 제약 없음
+  if (persona === "doam") return { account: [...m.account], strategy: m.strategy.filter((x) => x !== "concentrated"), mentor: m.mentor.filter((x) => x !== "lynch") }; // 분야 카드 — 구성 제약 없음
   const kinds = new Set(weights.map((w) => STOCK_META[w.key]?.kind).filter(Boolean));
   const kr = share(weights, (k) => STOCK_META[k]?.region === "kr"), us = share(weights, (k) => STOCK_META[k]?.region === "us");
   const single = share(weights, (k) => !STOCK_META[k]?.etf), idx = share(weights, (k) => !!STOCK_META[k]?.index);

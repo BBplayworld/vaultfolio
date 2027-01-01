@@ -9,7 +9,7 @@ import {
 import type { PersonaId } from "../types";
 import { predictMatch } from "./predict-rules";
 import { REASON_MARK } from "./content-pack";
-import { contentCheck, connDouble, DEICTIC, targetMismatch, reasonMismatch, openingFrame, hasRep, endingCheck, firstSentenceOk, META_RE, NAE_RE, obsHit, vagueFeel, type PurposeKind } from "./voice-rules";
+import { contentCheck, connDouble, DEICTIC, targetMismatch, reasonMismatch, sectorReasonMismatch, openingFrame, hasRep, endingCheck, firstSentenceOk, META_RE, NAE_RE, obsHit, vagueFeel, type PurposeKind } from "./voice-rules";
 
 export interface VoiceCtx {
   persona: PersonaId;
@@ -54,8 +54,11 @@ export interface VoiceCtx {
 }
 export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
 
-const PF_EVAL = /잘\s?분산|분산이?\s?잘|치우[쳐친쳤]|균형\s?(?:잡|이 잡|을 잡|이 맞|있)|안정적|알차|골고루 (?:잘|나뉘|분산|담겨)/;
+const PF_EVAL = /잘\s?분산|분산이?\s?잘|치우[쳐친쳤]|균형\s?(?:잡|이 잡|을 잡|이 맞|있)|안정적|알차|골고루 (?:잘|나뉘|분산|담겨)|적당해|적당한 편|적당하게|적정|알맞[아게은]|쏠리지 않|딱 맞|기준에 맞/;
 const PF_EVAL_OK = /고민|걱정|신경|궁금|모르겠|아닌지|것\s?같|않게|않으려|싶|려고|[?？]/;
+// 카드에 없는 규칙·기준 지어내기. '목표 비중'·'허용 범위'는 국민연금·스웬슨 소재를 준 글만
+const MADE_LIMIT = /정해진 한도|한도 안/;
+const MADE_TARGET = /목표 비중|정해\s?둔 (?:선|범위|한도)|처음 정한 (?:범위|비중)|허용 범위/;
 const BAD_FIRST_ACT = /(?:살|사|팔|담|늘리|늘릴|줄이|줄일|바꾸|바꿀|옮기|옮길|정리|처분)(?:려고|려구|고싶(?!어서.{0,8}(?:했|골랐|넣었|샀|담았|모았|채웠|시작|만들))|볼까|을까|ㄹ까|까해|까싶|겠|ㄹ게|을게|을생각|을계획|ㄹ생각|ㄹ계획|생각이|계획이|예정)|더(?:살|사|담|늘|줄)|비중을(?:늘|줄|키|낮|높|조절)|(?:정리|처분|교체|조정)(?:해볼까|할까|하려|할생각|할계획)/;
 const BAD_SECOND = /세요|여러분|권해|추천|드립니다|하시길|해보시|보시길|하셔야|하시면/;
 const BAD_EVAL = /좋다|좋은|좋아|좋을|좋겠|싸다|싼|저렴|기회|확실|확신|자신있|유망|괜찮|훌륭|최고|탄탄/;
@@ -147,6 +150,16 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   for (const sen of sentences) { // 근거 없는 포트폴리오 평가('잘 분산되어'·'크게 치우쳐'·'균형 잡혀') — 고민·물음·의도 형태는 허용
     const ev = sen.match(PF_EVAL)?.[0];
     if (ev && !PF_EVAL_OK.test(sen) && !(/[?？]/.test(text) && text.includes(`${sen}?`))) return { ok: false, code: "eval", hit: ev };
+  }
+  if (ctx.target) {
+    const acctTok = text.match(/IRP/)?.[0];
+    const ruleOk = (ctx.allow?.mentor ?? []).some((m) => m === "국민연금" || m === "스웬슨" || m === "예일");
+    for (const sen of sentences) {
+      const made = (acctTok ? null : sen.match(MADE_LIMIT)?.[0]) ?? (ruleOk ? null : sen.match(MADE_TARGET)?.[0]);
+      if (made && !PF_EVAL_OK.test(sen) && !text.includes(`${sen}?`)) return { ok: false, code: "eval", hit: made };
+    }
+    const acctWord = /계좌(?!\s?번호)/.test(text) && !(ctx.allow?.account ?? []).some((t) => t !== "적립식"); // '계좌'라는 말은 계좌 소재가 있을 때만
+    if (ctx.allow && acctWord) return { ok: false, code: "acct", hit: "계좌 소재 없음" };
   }
   if (/결을|결이|결로|결은|결만|결과\s?참고/.test(text)) return { ok: false, code: "leak", hit: text.match(/결[을이로은만]/)?.[0] }; // 프롬프트 지시어('결')가 본문에 샌 것
   { const cc = contentCheck(maskNames(text, ctx), sentences.map((x) => maskNames(x, ctx)), ctx.allow); if (cc) return { ok: false, code: cc.code, hit: cc.hit }; } // 계좌·전략·대가 소재 규칙
@@ -270,10 +283,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     const raw = text.match(/[^.!?？]+[.!?？]*/g)?.map((x) => x.trim()).filter(Boolean) ?? [];
     const off = targetMismatch(raw, ctx.names, (ctx.entities ?? []).filter((e) => !ctx.names.includes(e)));
     if (off) return { ok: false, code: "target", hit: off.slice(0, 24) };
-    if (ctx.persona !== "doam") {
-      const why = reasonMismatch(raw, ctx.names, (ctx.entities ?? []).filter((e) => !ctx.names.includes(e)));
-      if (why) return { ok: false, code: "whyfact", hit: why.slice(0, 24) };
-    }
+    const why = ctx.persona === "doam" ? sectorReasonMismatch(raw) : reasonMismatch(raw, ctx.names, (ctx.entities ?? []).filter((e) => !ctx.names.includes(e)));
+    if (why) return { ok: false, code: "whyfact", hit: why.slice(0, 24) };
     const frame = openingFrame(raw[0] ?? "", ctx.names);
     if (ctx.todayFirsts?.some((f) => openingFrame(f, ctx.names) === frame)) return { ok: false, code: "same0", hit: raw[0]?.slice(0, 24) };
     if (ctx.purposeKind === "review" && CODE_FACT_RE.test((raw[raw.length - 1] ?? "").trim())) return { ok: false, code: "nofeel", hit: raw[raw.length - 1].slice(-14) }; // 점검 글은 사실 나열로 끝내지 않고 결과 한 줄

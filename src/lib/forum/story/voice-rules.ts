@@ -108,7 +108,7 @@ export type ReasonKind = "index" | "broad" | "single";
 const REASON_KIND: [ReasonKind, RegExp][] = [
   ["index", /보글|스웬슨|시장\s?전체/],
   ["broad", /노르웨이|국민연금|달리오|여러\s?나라|전\s?세계|한\s?나라에만|국내와\s?해외를\s?(?:같이|함께)|덜\s?엮인/],
-  ["single", /린치|아는\s?(?:회사|기업|사업|곳)|설명할\s?수\s?있는\s?(?:회사|곳)/],
+  ["single", /린치|아는\s?(?:회사|기업|사업|곳)|익숙한\s?(?:곳|회사)|설명할\s?수\s?있는\s?(?:회사|곳)/],
 ];
 type SubjKind = "index" | "broad" | "other-etf" | "single" | "sector";
 const subjKinds = (points: string[]): SubjKind[] => points.map((p): SubjKind => {
@@ -131,6 +131,11 @@ export function reasonMismatch(sentences: string[], names: string[], sectors: st
     }
   }
   return null;
+}
+/** 분야 카드(도담) — 사실이 분야·ETF뿐이라 '회사'·'아는 곳' 이유는 맞지 않는다 */
+export function sectorReasonMismatch(sentences: string[]): string | null {
+  if (!sentences.some((x) => /\d+\s?%/.test(x))) return null;
+  return sentences.find((x) => !/\d+\s?%|[?？]\s*$|궁금/.test(x) && /린치|회사|기업|아는\s?곳|익숙한\s?곳|설명할\s?수\s?있는/.test(x)) ?? null;
 }
 /** 첫 문장 틀 — 같은 날 글끼리 겹치지 않게 비교한다 */
 export function openingFrame(first: string, names: string[] = []): string {
@@ -163,7 +168,7 @@ export function shortenRepeats(text: string, names: string[]): string {
       parts[i] = out;
     }
   }
-  return parts.join("").trim();
+  return parts.join("").trim().replace(/이 (?:종목|ETF)(?:의)? (?=이 비중)/g, ""); // '이 종목 이 비중' → '이 비중'
 }
 /** 물음·후속 문장의 짧은 지시어('이 비중'·'그 분야'·'한 종목에 30%') — 앞 문장 대상을 가리키는 말로 인정 */
 export const DEICTIC = /이\s?ETF|이\s?종목|이\s?비중|그\s?비중|이\s?분야|그\s?분야|이\s?쪽|그\s?쪽|이\s?구성|그\s?구성|한\s?종목|이\s?정도|\d+\s?%/;

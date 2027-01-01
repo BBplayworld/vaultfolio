@@ -171,7 +171,8 @@ const TARGET_RULE = "- 대상 일치(가장 중요): 첫 문장(목적)·걱정�
 /** 계획 먼저(5.280 실측 채택) — 같은 호출의 JSON에서 본문보다 계획을 먼저 받는다 */
 const PLAN_RULE = "- 후보마다 `plan`을 먼저 정하세요: purpose(글의 목적), target(글이 다루는 대상 = `대상`), question_about(물음의 대상 — `대상` 또는 대상 없는 물음 또는 물음 없음), reason(이유 한 줄의 뜻). 그다음 `text`는 반드시 그 plan대로 쓰세요.";
 const OPENING_RULE = "- 첫 문장은 입력 `오늘첫문장`과 다른 방식으로 시작하세요(거기에 '궁금'·'공유'·'점검'·'고민'·'물어' 중 하나가 있으면 그 말을 첫 문장에 쓰지 않기 — 예: 공유 대신 소개, 궁금 대신 여쭤보기).";
-const END_RULE = "- 이유는 {사실1} 대상에 맞게 쓰세요(개별 종목 사실에 '시장 전체·여러 나라' 이유, 지수·ETF 사실에 '아는 회사' 이유를 붙이지 않기). 점검 글은 {사실1}·{사실2}로 끝내지 말고 그 뒤에 점검 결과 한 줄(숫자 없이)을 붙이세요.";
+const END_RULE = "- 이유는 {사실1} 대상에 맞게 쓰세요(개별 종목 사실에 '시장 전체·여러 나라' 이유, 지수·ETF 사실에 '아는 회사' 이유를 붙이지 않기). 점검 글은 {사실1}·{사실2}로 끝내지 말고 그 뒤에 점검 결과 한 줄(숫자 없이)을 붙이세요. 결과는 내 느낌으로 쓰고('제 예상보다 큰 것 같아요') '적당해요·적정·알맞게·딱 맞게·쏠리지 않았어요' 같은 단정과 카드에 없는 한도·목표·기준은 쓰지 마세요. 계좌 소재가 없으면 '계좌'라는 말도 쓰지 마세요.";
+const MENTOR_RULE = "- 참고한 사람을 말했으면 바로 다음 문장에서 내 구성 이야기로 돌아오세요('제'로 시작). 예: '린치 말이 마음에 남았어요. 제 구성도 그렇게 짜 봤고요.' — 참고한 사람 문장으로 글을 끝내지 마세요.";
 const MUST_RULE = "- 입력 `필수단어`가 있으면 내 이유 문장에 그 말을 글자 그대로 반드시 넣으세요(빠지면 폐기).";
 export function buildVoicePrompt(input: VoiceInput, rand: () => number = Math.random): string {
   const slotted = !!input.자리표시 && Object.keys(input.자리표시).length > 0;
@@ -181,7 +182,7 @@ export function buildVoicePrompt(input: VoiceInput, rand: () => number = Math.ra
   const SLOT_BONE = "- 뼈대(권장): 목적 첫 문장 → {사실1} → 내 이유 한 문장 → 느낌이나 물음 한 문장. 끝맺음은 -네요 / -거든요 / -것 같아요 / -중이에요 / -싶어요를 번갈아 쓰세요.";
   const SLOT_SHOT = "- 아래는 말투 예시 일부입니다. 예시의 종목은 이 글과 무관합니다. 예시를 베끼지 말고 말투만 참고하세요(문장 틀·단어를 그대로 쓰면 안 됩니다):";
   const rules = VOICE_RULES.map((r) => (r === "@@FEWSHOT@@" ? shots : !slotted ? r : /정확한 %로/.test(r) ? SLOT_RULE : /숫자로\(카드/.test(r) ? SLOT_BONE : r.startsWith("- 아래는 말투 예시") ? SLOT_SHOT : r));
-  const extra = [...(input.대상 ? [TARGET_RULE, PLAN_RULE] : []), ...(input.필수단어 ? [MUST_RULE] : []), ...(input.오늘첫문장 ? [OPENING_RULE] : []), ...(slotted ? [END_RULE] : [])];
+  const extra = [...(input.대상 ? [TARGET_RULE, PLAN_RULE] : []), ...(input.필수단어 ? [MUST_RULE] : []), ...((input.소재 ?? []).some((x) => x.startsWith("참고한 사람")) ? [MENTOR_RULE] : []), ...(input.오늘첫문장 ? [OPENING_RULE] : []), ...(slotted ? [END_RULE] : [])];
   rules.splice(rules.findIndex((r) => r.startsWith("- 서로 다른 후보 3개")), 0, ...extra);
   return [...rules, "", "입력:", JSON.stringify(input, null, 2)].join("\n");
 }

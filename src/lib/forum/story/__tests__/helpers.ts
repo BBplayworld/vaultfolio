@@ -68,15 +68,15 @@ const OK_T: Record<string, ((n: string, r: string) => string)[]> = {
 };
 const okCount: Record<string, number> = {};
 let tailCount = 0;
-const TAILS = ["생각보다 비중이 한쪽에 많이 모였어요.", "막상 보니 분야가 꽤 쏠린 편이에요.", "아직은 처음 정한 모습과 비슷해요.", "국내랑 해외가 예상보다 크게 벌어졌어요.", "지수 쪽은 그대로인 느낌이에요.", "개별 회사가 조금 많은 것 같아요."];
+const TAILS = ["생각보다 비중이 한쪽에 많이 모였어요.", "막상 보니 분야가 꽤 쏠린 편이에요.", "아직은 처음 정한 모습과 비슷해요.", "국내랑 해외가 생각보다 크게 벌어졌어요.", "지수 쪽은 그대로인 느낌이에요.", "개별 회사가 조금 많은 것 같아요."];
 let rsCount = 0; // 이유 문장은 전체 호출에 걸쳐 돌려 쓴다(최근 글과 3어절 구절이 겹치는 flaky 방지)
 /** 소재 줄(`계좌: 연금저축 — …`·`참고한 사람: 린치 — …`)에서 '내 이유' 문장을 만든다 — 소재의 말(label)을 넣어 검증기 why0·scope를 통과 */
 const reasonSentence = (lines: string[] | undefined, n: number): string => {
   const m = (lines ?? [])[0]?.match(/^(계좌|전략|참고한 사람): ([^—]+?) —/);
   if (!m) return ["제가 오래 두려고 이 구성으로 골랐어요.", "제가 단순해서 이 구성으로 짰어요.", "제가 마음 편하려고 이렇게 나눴어요.", "제가 따로 볼 게 적어서 이렇게 골랐어요.", "제가 자주 안 보려고 이렇게 모았어요.", "제가 하나씩 챙기기 싫어서 이렇게 묶었어요."][n % 6];
   const label = m[2].trim();
-  if (m[1] === "참고한 사람") return [`${label} 말처럼 제가 단순하게 가려고 해요.`, `${label} 얘기를 보고 제가 따라가 보려고 해요.`, `제가 ${label} 원칙을 참고해서 짰어요.`, `${label}처럼 제가 한 가지만 보려고 잡았어요.`, `제가 ${label}의 방식을 닮고 싶어서 골랐어요.`, `${label} 이야기를 읽고 제가 이렇게 정했어요.`][n % 6].replace(/그런데/, "");
-  return [`${label}에는 ETF를 제가 마음 편해서 넣었어요.`, `${label}에는 ETF를 제가 오래 두려고 담았어요.`, `제가 ETF를 ${label}에 넣은 건 단순해서예요.`, `${label}에는 ETF를 제가 편하게 쓰려고 넣었어요.`, `제가 ETF는 ${label}에 따로 모아 뒀어요.`, `${label}에 ETF를 제가 깔끔하게 두려고 넣었어요.`][n % 6];
+  if (m[1] === "참고한 사람") return [`${label} 말처럼 제가 단순하게 가려고 해요.`, `${label} 얘기를 보고 제가 따라가 보려고 해요.`, `제가 ${label} 원칙을 참고해서 짰어요.`, `${label}처럼 제가 한 가지만 보려고 잡았어요.`, `제가 ${label}의 방식을 닮고 싶어서 골랐어요.`, `${label} 이야기를 읽고 닮고 싶어서 제가 이렇게 정했어요.`][n % 6].replace(/그런데/, "");
+  return [`${label}에는 ETF를 제가 마음 편해서 넣었어요.`, `${label}에는 ETF를 제가 오래 두려고 담았어요.`, `제가 ETF를 ${label}에 넣은 건 단순해서예요.`, `${label}에는 ETF를 제가 편하게 쓰려고 넣었어요.`, `제가 ETF는 ${label}에 따로 두려고 모아 뒀어요.`, `${label}에 ETF를 제가 깔끔하게 두려고 넣었어요.`][n % 6];
 };
 /** 새 형식 모의 출력 — 입력 `유형`의 목적(고민·공유·점검·질문)에 맞는 템플릿을 돌려 쓴다(다양성 검사 통과) */
 export function okVoice(input: unknown): { text: string } {
@@ -103,6 +103,7 @@ export function okVoice(input: unknown): { text: string } {
   if (tags.includes("{사실1}")) { if (at >= 0) sens[at] = (sens[at].trim().endsWith("?") ? "" : "") + "{사실1}."; else sens.splice(Math.min(2, sens.length), 0, "{사실1}."); }
   else if (at >= 0) sens[at] = "분야 비중이 제일 커서 신경 쓰여요.";
   for (const t of rest) sens.splice(Math.min(2, sens.length), 0, `${t}.`);
+  if (sens.length > 5) { const o = sens.findIndex((x) => x.includes("{사실2}")); if (o >= 0) sens.splice(o, 1); } // 선택 항목부터 뺀다(이유 문장 보존)
   while (sens.length > (kind === "공유" ? 4 : 5)) { let k = sens.findIndex((x, j) => j > 0 && j < sens.length - 1 && !x.includes("{") && !x.includes("제가")); if (k < 0) k = sens.findIndex((x, j) => j > 0 && j < sens.length - 1 && !x.includes("{")); if (k < 0) break; sens.splice(k, 1); }
   return { text: sens.map((x) => x.trim()).join(" ").replace(/@@/g, pct) + tail };
 }

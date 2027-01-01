@@ -347,6 +347,20 @@ export function tidy(text: string, names: string[], subj?: string): string {
   }
   return out;
 }
+/** 계좌 이야기가 두 번이면 하나로 — 첫 계좌 문장(코드 문장이 있으면 그것)만 계좌를 말하고, 나머지 이유 문장에서는 계좌 말을 뺀다.
+ *  코드 문장과 이유 문장이 함께 있으면 코드 문장을 남긴다(대상이 정확함) */
+export function oneAccount(text: string, token: string, code: string): string {
+  const parts = text.match(/[^.?!]+[.?!]*\s*/g);
+  if (!parts) return text;
+  const has = parts.map((x, i) => (x.includes(token) ? i : -1)).filter((i) => i >= 0);
+  if (has.length < 2) return text;
+  const coded = has.find((i) => parts[i].includes(code));
+  const keep = coded ?? has[0];
+  // eslint-disable-next-line security/detect-non-literal-regexp -- 코드 상수 계좌 이름을 이스케이프해 만든 식(사용자 입력 0)
+  const drop = new RegExp(`${esc(token)}(?: 계좌)?(?:에는|에서|에|으로|로) `, "g");
+  for (const i of has) if (i !== keep) parts[i] = parts[i].replace(drop, "");
+  return parts.join("").trim();
+}
 export interface Slot { tag: string; sentence: string; desc?: string; /** 말하는 대상 */ subj?: string; /** 계좌 이름 */ token?: string }
 const esc = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** 모델이 사실 대상의 %를 직접 쓴 순수 사실 문장은 자리표시로 바꾼다(숫자는 코드 값) — 자리표시가 이미 있으면 지운다. 다른 말이 섞인 문장은 그대로 두어 num으로 폐기 */
@@ -396,6 +410,7 @@ export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: 
     out = out.replace(s.tag, s.sentence);
   }
   if (/[{}]/.test(out)) return { ok: false, code: "slot", hit: "미지정" }; // 입력에 없는 자리표시
+  for (const s of slots) if (s.token) out = oneAccount(out, s.token, s.sentence);
   // 사실 문장 2개 연속(목록형) 방지 — {사실2}가 {사실1} 바로 앞뒤에 붙으면 뺀다
   const s1 = slots.find((x) => x.tag === "{사실1}")?.sentence, s2 = slots.find((x) => x.tag === "{사실2}")?.sentence;
   if (s1 && s2) {

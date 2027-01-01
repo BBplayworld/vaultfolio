@@ -160,7 +160,7 @@ describe("구제 경로(rescue)·1인칭 겸양 치환", () => {
       let okText = "";
       const draft: Drafter = async (k, i) => {
         if (k === "review") return { pick: 0, fixed: fix((i as { 후보: { 본문: string }[] }).후보[0].본문.replace(/ 해외 쪽이 크게 [^.]*\./, "")) };
-        if (k === "voice") { okText = okVoice(i).text; const ss = okText.match(/[^.?!]+[.?!]/g) ?? [okText]; while (ss.length > 4) { let k = -1; ss.forEach((x, j) => { if (j > 0 && j < ss.length - 1 && !x.includes("{") && !x.includes("제가")) k = j; /* 마지막 문장(물음·점검 결과)은 남긴다 */ }); if (k < 0) break; ss.splice(k, 1); } const base0 = ss.join(" "); return { candidates: [{ text: base0 + " 해외 쪽이 크게 자리 잡고 있어요." }, { text: base0 + " 해외 쪽이 크게 자리 잡았네요." }] }; }
+        if (k === "voice") { okText = okVoice(i).text; const ss = okText.match(/[^.?!]+[.?!]/g) ?? [okText]; while (ss.length > 4) { let k = -1; ss.forEach((x, j) => { if (j > 0 && j < ss.length - 1 && !x.includes("{") && !x.includes("제가")) k = j; /* 마지막 문장(물음·점검 결과)은 남긴다 */ }); if (k < 0) break; ss.splice(k, 1); } const put = (x: string) => [...ss.slice(0, -1), x, ss[ss.length - 1]].join(" "); return { candidates: [{ text: put("해외 쪽이 크게 자리 잡혀 있어요.") }, { text: put("해외 쪽이 크게 자리 잡았네요.") }] }; } /* 물음·점검 결과가 마지막에 남게 앞에 끼운다 */
         return { text: "연준이 대형 은행의 자본 요건을 유지한다고 밝혔어요" };
       };
       const budget: Budget = { calls: 0, reasons: {}, detail: {} };
