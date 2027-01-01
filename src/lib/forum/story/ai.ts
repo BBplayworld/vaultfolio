@@ -9,6 +9,7 @@ import type { PersonaId } from "../types";
 import { stripText } from "../text-guard";
 import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
 import { AI_OVERLAP_CHARS, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
+import { ISSUE_INTRO, checkReaction, commentLine, issuePrompt, matchIssue, parseIssues, type Issue, type Searcher } from "./issues";
 import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, buildVoiceInput, personaForKind, VOICE_TYPE_RULE, type AiKind, type TargetKind } from "./ai-prompt";
 import { SECTOR_KEYS } from "./attach";
 import { purposeKindOf, shortenRepeats, PURPOSE_RULE, type ReasonKind } from "./voice-rules";
@@ -133,6 +134,8 @@ export interface AiDeps {
   now: () => number;
   /** 가상 투자자 정기 글의 동향 원재료 수집기(공식 기관 RSS) — 없거나 실패하면 동향 줄만 생략 */
   trend?: (persona: PersonaId, now: number, exclude?: ReadonlySet<string>) => Promise<TrendPick | null>;
+  /** 오늘의 이슈 검색(Gemini 그라운딩) — 없으면 이슈 글·댓글 없이 기존대로 */
+  search?: Searcher;
   /** 구성·유형 난수(테스트 주입, 기본 Math.random) — 시세·시장 데이터와 무관 */
   rand?: () => number;
 }
@@ -199,6 +202,11 @@ export async function runFirstComment(deps: AiDeps, postId: string, budget: Budg
   const input = buildFirstInput(p.topic, sectorsOf(p), p.body, kind);
   const ai = await makeDraft(deps, "first", persona, input, [p.body], budget, sectorsOf(p));
   if (!ai) return false;
+  // 첨부 종목·분야와 태그가 맞는 오늘 이슈가 있을 때만 출처를 붙인 한 줄을 덧붙인다(캐시만 읽는다)
+  const att = p.attach;
+  const held = att?.kind === "holdings" ? att.items.map((i) => ({ name: STOCK_META[i.ticker] && !STOCK_META[i.ticker].etf ? displayName(i.ticker, "gaon") : "", sector: STOCK_META[i.ticker]?.sector ?? "", pct: i.pct5 ?? 1 })) : att?.kind === "sector" ? att.buckets.map((b) => ({ name: "", sector: b.key, pct: b.pct5 })) : [];
+  const news = held.length ? matchIssue(await loadIssues(deps, budget, false), held) : undefined;
+  if (news && ai.voice) ai.voice.text = `${endDot(ai.voice.text)} ${commentLine(news.issue)}`;
   return mutateSnapshot(deps.st, deps.ns, deps.now(), (s) => {
     const cur = s.posts.find((x) => x.id === postId);
     if (!cur || cur.st !== "shown" || s.comments.some((c) => c.id === id)) return false;
@@ -290,7 +298,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   // 종목·분야를 고른 이유 — 대상 유형에 맞는 소재 하나(참고한 사람·전략·계좌 글은 각자 이유가 있다)
   const whyKey = persona === "doam" ? undefined : items.find((i) => i.name === f1?.subj)?.key;
   const whyType = persona === "doam" ? "sector" : whyKey ? targetTypeOf(whyKey, STOCK_META[whyKey]) : undefined;
-  const why = whyType && !acctItem && !comp.content?.mentor && !comp.content?.strategy ? whyFor(whyType, recent.length + (f1?.pct ?? 0) / 5, recent) : undefined;
+  const why = whyType && !acctItem && !comp.content?.account && !comp.content?.mentor && !comp.content?.strategy ? whyFor(whyType, recent.length + (f1?.pct ?? 0) / 5, recent) : undefined;
   const lines = [...contentLines(comp.content, persona, acctNames, directKind, acctItem && STOCK_META[acctItem.key]?.etf ? "etf" : "stock"), ...(why ? [`고른 이유(${f1?.subj ?? "구성"}): ${why}`] : [])];
   const base = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, lines, Object.fromEntries(slots.map((x) => [x.tag, x.desc ?? ""])));
   const must = acctItem ? [] : reasonTokens(comp.content).slice(0, 1); // 참고한 사람·전략 이름은 처음부터 쓰게 알려 준다(계좌 이름은 {계좌} 문장이 담당)
@@ -572,6 +580,41 @@ async function reviewPick(deps: AiDeps, passed: Passed[], card: string[], purpos
   } catch { st.failed += 1; return keep(base); }
 }
 
+const issueKey = (ns: Ns, day: string) => `forum:${ns}:issues:${day}`;
+/** 오늘의 이슈 — 날짜 키 캐시, 하루 1회 수집(실패도 빈 목록으로 기록해 다시 부르지 않는다). collect=false면 캐시만 읽는다 */
+export async function loadIssues(deps: AiDeps, budget: Budget, collect: boolean, force = false): Promise<Issue[]> {
+  const day = kstDate(deps.now());
+  try {
+    const cached = await deps.st.forumGet<Issue[]>(issueKey(deps.ns, day));
+    if (cached && !force) return cached;
+    if (!collect || !deps.search || !(await deps.reserve())) return cached ?? [];
+    budget.calls += 1;
+    let list: Issue[] = [];
+    try { list = parseIssues(await deps.search(issuePrompt(deps.now()), AbortSignal.timeout(ISSUE_TIMEOUT_MS)), deps.now()); } catch { note(budget, "issue", "error"); }
+    await deps.st.forumSet(issueKey(deps.ns, day), list, 2 * 86_400);
+    return list;
+  } catch { return []; }
+}
+const ISSUE_TIMEOUT_MS = 12_000;
+const ISSUE_MIN_MS = 40_000; // 남은 시간이 이보다 적으면 수집하지 않는다(정기 글 우선)
+/** 이슈 이야기 1글 — 소식 요약은 카드 위 '참고한 소식' 줄, 도입·비중 문장은 코드, 느낌 한 문장만 모델. 2회 안에 통과 못 하면 null(보통 글로) */
+async function makeIssueText(deps: AiDeps, hit: NonNullable<ReturnType<typeof matchIssue>>, budget: Budget, rand: () => number, deadlineAt: number): Promise<string | null> {
+  const fact = factSentence({ subj: hit.subj, pct: hit.pct, single: hit.single }, rand);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (deadlineAt - deps.now() < ATTEMPT_MIN_MS || !(await deps.reserve())) return null;
+    budget.calls += 1;
+    try {
+      const out = (await deps.draft("issue", { 소식: hit.issue.text, 내보유: fact }, sigOf(deps, deadlineAt))) as { candidates?: { text?: unknown }[] } | null;
+      for (const c of out?.candidates ?? []) {
+        const t = typeof c.text === "string" ? honorific(c.text.trim()) : "";
+        if (checkReaction(t, hit.issue.text)) return `${ISSUE_INTRO[Math.floor(rand() * ISSUE_INTRO.length)]} ${fact}. ${endDot(t)}`;
+        note(budget, "issue", "reaction", t.slice(0, 24));
+      }
+    } catch { note(budget, "issue", "error"); }
+  }
+  return null;
+}
+
 export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget: Budget = { calls: 0 }, opts: { ignoreBusinessDay?: boolean } = {}): Promise<number> {
   const now = deps.now();
   const today = kstDate(now);
@@ -585,12 +628,23 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
   const topics = new Set<string>(); // 오늘 글들의 주제(서로 달라야 한다)
   const tops = new Set<string>(); // 오늘 글들의 최대 비중 종목(서로 달라야 한다, E4)
   const rest = restingPersona(new Date(`${today}T00:00:00Z`).getUTCDay()); // 4명 중 요일별 1명이 쉰다(하루 3글)
+  const issues = deadlineAt - deps.now() >= ISSUE_MIN_MS ? await loadIssues(deps, budget, true) : await loadIssues(deps, budget, false);
+  let issueDone = false; // 이슈 이야기는 하루 최대 1글
   // 통과 글만 게시 — 쉬는 투자자는 맨 뒤에 두고 오늘 통과 글이 0일 때만 대신 1회 시도한다(호출 추가는 0글인 날만)
   for (const persona of [...PERSONA_ORDER.filter((p) => p !== rest), rest]) {
     if (persona === rest && made.length > 0) break;
     if (made.length >= MAX_POSTS_PER_DAY) break;
     if (deadlineAt - deps.now() < MIN_TIME_BUDGET_MS) break;
     const comp = drawComposition(persona, hist, tops, rand, topics);
+    const hit = !issueDone && persona !== "doam" ? matchIssue(issues, comp.weights.map((w) => ({ name: displayName(w.key, persona), sector: STOCK_META[w.key]?.sector ?? "", pct: w.pct5 }))) : undefined;
+    const issueText = hit ? await makeIssueText(deps, hit, budget, rand, deadlineAt) : null;
+    if (hit && issueText) {
+      issueDone = true;
+      const post: SPost = { id: (await sha256Hex(`ai-post|${today}|${persona}`)).slice(0, 32), h: "ai", topic: TOPIC_OF[comp.topic] ?? "sector", ai: { p: persona, issue: "", pros: [], cons: [], question: "", trend: { text: hit.issue.text, src: hit.issue.src, date: hit.issue.date }, voice: { t: "news", tp: comp.topic, mo: comp.months, text: issueText } }, ...(STOCK_META[comp.top]?.sector ? { sector: STOCK_META[comp.top]?.sector } : {}), attach: toAttach(comp), at: now + made.length, st: "shown" };
+      tops.add(comp.top); topics.add(comp.topic); made.push(post);
+      await mutateSnapshot(deps.st, deps.ns, deps.now(), (s: StorySnapshot) => { if (!s.posts.some((x) => x.id === post.id)) s.posts.push(post); s.aiDay = today; });
+      continue;
+    }
     let trend: AiTrend | undefined; let pick: TrendPick | null = null;
     if (deps.trend) { // 동향은 가상 투자자 글에만 — 실패해도 글은 동향 줄 없이 게시
       try {

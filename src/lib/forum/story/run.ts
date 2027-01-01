@@ -5,7 +5,7 @@ import { getCacheStorage } from "@/lib/cache-storage";
 import { isCronAuthorized } from "@/lib/push/cron-run";
 import { currentNs, hiddenIds, restoredIds } from "./ops";
 import { defaultTrendFetcher, makeTrendFetcher, newTrendStats, type TrendStats } from "./trend";
-import { runBackfill, runInvestorPosts, runSummaries } from "./ai";
+import { loadIssues, runBackfill, runInvestorPosts, runSummaries } from "./ai";
 import { getStoryRuntime } from "./runtime";
 
 export const STORY_MAX_DURATION_MS = 60_000;
@@ -23,7 +23,7 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
     if (!ns) return { status: "skipped", reason: "closed" };
     const rt = getStoryRuntime(req);
     if (!rt.draft) return { status: "skipped", reason: "no-key" };
-    const deps = { st: getCacheStorage(), ns, draft: rt.draft, reserve: () => rt.reserve(ns), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: defaultTrendFetcher };
+    const deps = { st: getCacheStorage(), ns, draft: rt.draft, reserve: () => rt.reserve(ns), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: defaultTrendFetcher, search: rt.search };
     const budget: { calls: number; reasons: Record<string, number>; review?: import("./ai").ReviewStats; rescue?: import("./ai").RescueStats } = { calls: 0, reasons: {} };
     const deadline = startedAt + STORY_MAX_DURATION_MS;
     const t0 = Date.now();
@@ -46,7 +46,7 @@ import { NS_LIMITS } from "./constants";
 import { mutateSnapshot } from "./store";
 
 export const MANUAL_LIMITS = { hour: 30, day: 100, regenDay: 100, resetDay: 100 } as const; // 대표 지시: 이야기 완성 전까지 preview 수동 실행 여유 한도(운영 영향 0)
-export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number; trend: TrendStats; discards: Record<string, number>; discardDetail: Record<string, number>; review?: import("./ai").ReviewStats; rescue?: import("./ai").RescueStats; ms?: { posts: number; total: number } }
+export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number; trend: TrendStats; discards: Record<string, number>; discardDetail: Record<string, number>; review?: import("./ai").ReviewStats; rescue?: import("./ai").RescueStats; ms?: { posts: number; total: number }; /** 오늘의 이슈(공개 뉴스 요약) */ issues?: import("./issues").Issue[] }
 
 export async function runStoryManualPreview(req: Request, now = Date.now()): Promise<ManualResult> {
   if (process.env.VERCEL_ENV !== "preview") throw new StoryError("not-found", 404);
@@ -80,12 +80,13 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
     });
   }
   const trendStats = newTrendStats();
-  const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: () => rt.reserve("pv"), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats) };
+  const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: () => rt.reserve("pv"), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats), search: rt.search };
   const budget = { calls: 0, reasons: {} as Record<string, number>, detail: {} as Record<string, number> };
   const t0 = Date.now();
+  if (q.get("issues") === "1") await loadIssues(deps, budget, true, true); // 이슈 다시 수집(확인용)
   const posts = await runInvestorPosts(deps, now + 50_000, budget, { ignoreBusinessDay: true });
   const tPosts = Date.now() - t0;
   const summaries = await runSummaries(deps, budget, now + 50_000);
   const first = await runBackfill(deps, budget, now + 50_000);
-  return { posts, summaries, first, llmCalls: budget.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail, review: (budget as { review?: import("./ai").ReviewStats }).review, rescue: (budget as { rescue?: import("./ai").RescueStats }).rescue, ms: { posts: tPosts, total: Date.now() - t0 } };
+  return { ...(q.get("issues") === "1" ? { issues: await loadIssues(deps, budget, false) } : {}), posts, summaries, first, llmCalls: budget.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail, review: (budget as { review?: import("./ai").ReviewStats }).review, rescue: (budget as { rescue?: import("./ai").RescueStats }).rescue, ms: { posts: tPosts, total: Date.now() - t0 } };
 }
