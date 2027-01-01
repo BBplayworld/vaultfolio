@@ -6,7 +6,7 @@ import { isAutoPaused, isHidden, type OpsSets } from "./moderation";
 import type { WriteBody } from "./request";
 import { roomHashOf, signingMessage, verifyBody } from "./sign";
 import { mutateSnapshot, readAutopause, readSnapshot, readReports, toCommentTombstone, toTombstone, writeReports, type StoryStorage } from "./store";
-import { checkStoryText } from "./text";
+import { checkStoryText, locateRule, whyOf } from "./text";
 import { kRep } from "./constants";
 import type { SComment, SPost } from "./types";
 
@@ -20,7 +20,7 @@ export async function verifyAndCheck(body: WriteBody, now: number): Promise<void
   if (!(await verifyBody(body))) throw new StoryError("signature", 401);
   if (body.action === "post" || body.action === "comment") {
     const r = checkStoryText(body.body, body.action === "post" && !!body.attach);
-    if (!r.ok) throw new StoryError("text-rule", 400);
+    if (!r.ok) throw new StoryError("text-rule", 400, { why: whyOf(r.code), at: locateRule(body.body, body.action === "post" && !!body.attach) });
   }
 }
 

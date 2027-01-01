@@ -16,7 +16,8 @@ import { isTrialMode } from "@/lib/trial/trial-mode";
 import { BODY_MAX, type Topic } from "@/lib/forum/story/constants";
 import { codeMessage } from "@/lib/forum/story/errors";
 import { canAttachHoldings, composeHoldings, composeSector, supportedHoldings, type DataSource } from "@/lib/forum/story/compose";
-import { checkStoryText, isTooLong, normBody, reasonLine, TOO_LONG_LINE } from "@/lib/forum/story/text";
+import { checkStoryText, isTooLong, locateRule, normBody, reasonLine, TOO_LONG_LINE, whyOf, type Blocked, type WhyCode } from "@/lib/forum/story/text";
+import { BlockedSentences } from "./story-blocked";
 import type { Attach, FeedAttach, FeedPost } from "@/lib/forum/story/types";
 import { useCappedText } from "./use-capped-text";
 import { createStepGuard, lockMsFor } from "./step-guard";
@@ -52,6 +53,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const [showQty, setShowQty] = useState(false); // 보유 범위 함께 보이기 — 글마다 OFF에서 시작
   const [qtyConsent, setQtyConsent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [blocked, setBlocked] = useState<{ body: string; why: WhyCode; at: Blocked[] } | null>(null); // 서버가 거절한 글의 걸린 문장(본문이 바뀌면 숨김)
   const [error, setError] = useState<string | null>(null);
   const [prep, setPrep] = useState<{ threadId: string; h: string } | null>(null);
   const [showMore, setShowMore] = useState(false);
@@ -85,7 +87,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const nickOk = anon || nickCheck.ok;
   const nickLine = anon ? null : !nickname ? "닉네임을 정해 주세요" : nickCheck.ok ? null : NICK_LINE[nickCheck.code];
 
-  useEffect(() => { if (!open) return; setStep(1); setError(null); setPrep(null); setShowMore(false); setShowQty(false); setQtyConsent(false); }, [open]);
+  useEffect(() => { if (!open) return; setStep(1); setError(null); setBlocked(null); setPrep(null); setShowMore(false); setShowQty(false); setQtyConsent(false); }, [open]);
 
   // 구성 결과(기기 안 계산) — 미리보기·올리기가 같은 값을 쓴다
   const composed = useMemo(() => {
@@ -125,10 +127,14 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   };
   const submit = async () => {
     if (!prep || busy || paused || !nickOk || !guard.current.open()) return;
-    setBusy(true); setError(null);
+    setBusy(true); setError(null); setBlocked(null);
     const r = await storyActions.post({ threadId: prep.threadId, topic, body, attach: composed?.attach, nick: anon || !nickCheck.ok ? undefined : nickCheck.nick });
     setBusy(false);
-    if (!r.ok) { setError(r.code === "text-rule" ? "이 표현은 올릴 수 없어요. 고쳐서 다시 올려 주세요" : codeMessage(r.code ?? "")); return; }
+    if (!r.ok) {
+      if (r.code === "text-rule" || r.code === "l3-reject") setBlocked({ body, why: r.why ?? "other", at: r.at ?? [] });
+      else setError(codeMessage(r.code ?? ""));
+      return;
+    }
     if (!anon && nickCheck.ok && nickCheck.nick !== savedNick) saveNick(nickCheck.nick); // 올리기에 성공했을 때만 자산 닉네임에 저장
     setNickDraft(null);
     track("feature_use", { category: "story_write" });
@@ -155,17 +161,24 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const title = step === 1 ? "글 쓰기" : step === 2 ? "내용 쓰기" : "올리기 전 확인";
   const hint = step === 1 && mode === "holdings" && picked.length < 1 ? "종목을 1개 이상 골라 주세요" : null;
 
-  /** 대상 카드(포트폴리오·종목) — 선택 = ring-2 골드, 비선택 = 링 0(그림자만) */
-  const card = (m: Mode, disabled: boolean, reason: string | null, icon: React.ReactNode, titleText: string, desc: string, preview: React.ReactNode) => (
-    <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={disabled} data-testid={`write-attach-${m}`} onClick={() => setPick(m)} className={`${SOFT_CARD} ${FOCUS} tap flex w-full min-w-0 flex-col gap-3 p-4 text-left motion-safe:transition-shadow disabled:opacity-50 ${m === "none" ? "md:col-span-2" : ""} ${mode === m ? "ring-2 ring-amber-500" : ""}`}>
+  /** 대상 카드 — 선택 = ring-2 골드, 비선택 = 링 0(그림자만). 하위 내용(sub)은 같은 표면 안에 펼쳐 한 덩어리로 보인다 */
+  const card = (m: Mode, disabled: boolean, reason: string | null, icon: React.ReactNode, titleText: string, desc: string, preview: React.ReactNode, sub?: React.ReactNode) => (
+    <div key={m} data-testid={`write-card-${m}`} className={`${SOFT_CARD} flex min-w-0 flex-col motion-safe:transition-shadow ${m === "none" || detail ? "md:col-span-2" : ""} ${mode === m ? "ring-2 ring-amber-500" : ""}`}>
+    <button type="button" role="radio" aria-checked={mode === m} disabled={disabled} data-testid={`write-attach-${m}`} onClick={() => setPick(m)} className={`${FOCUS} tap flex w-full min-w-0 flex-col gap-3 rounded-[20px] p-4 text-left disabled:opacity-50`}>
       <span className="flex items-center gap-3">
         <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl text-black" style={{ background: KIND_COLOR[m] }}>{icon}</span>
         <span className="flex min-w-0 flex-1 flex-col"><span className="text-lg font-bold">{titleText}</span><span className="text-sm text-muted-foreground">{reason ?? desc}</span></span>
         <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full ${mode === m ? "text-black" : "bg-muted/60"}`} style={mode === m ? { background: STORY_GOLD } : undefined}>{mode === m && <Check className="size-4" />}</span>
       </span>
-      {!disabled && preview}
+      {!disabled && !sub && preview}
     </button>
+    {sub && <div data-testid={`write-sub-${m}`} className="mx-4 mb-4 border-t border-foreground/10 pt-3 pl-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-150">{sub}</div>}
+    </div>
   );
+
+  const detail = mode === "holdings" && holdingsOk; // 종목 상세 입력은 그 카드 안에 붙여 펼치고, 다른 대상은 묶음 제목으로 떼어 놓는다
+  const ruleHit = l1 && !l1.ok ? <BlockedSentences body={body} why={whyOf(l1.code)} at={locateRule(body, mode !== "none")} /> : null;
+  const serverHit = blocked && blocked.body === body ? <BlockedSentences body={body} why={blocked.why} at={blocked.at} /> : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -214,29 +227,30 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                 {card("sector", !sectorOk, sectorHint, <PieChart aria-hidden className="size-5" />, "내 포트폴리오", "주식 분야 비중이 자동으로 붙어요",
                   sectorAttach && <SectorRing attach={sectorAttach} compact testId="write-sector-preview" />)}
                 {card("holdings", !holdingsOk, source === "mine" && !holdingsOk ? "지원 종목이 있을 때 고를 수 있어요" : null, <List aria-hidden className="size-5" />, "종목 · 비중", "종목 1~5개를 골라 이야기해요",
-                  <span className="flex flex-wrap gap-1.5 text-xs font-bold">{holdings.slice(0, 3).map((h) => <span key={h.ticker} className="max-w-full truncate rounded-full bg-muted/60 px-2.5 py-1">{h.name}</span>)}{holdings.length > 3 && <span className="rounded-full bg-muted/60 px-2.5 py-1">+{holdings.length - 3}</span>}</span>)}
-              {mode === "holdings" && (
-                <div className="flex min-w-0 flex-col gap-3 md:col-span-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-150">
-                  <p className="text-sm font-bold">종목 고르기 · <span data-testid="write-pick-count" className="tabular-nums">{picked.length} / 5 선택</span></p>
-                  <div className="flex flex-wrap gap-x-2 gap-y-2.5 py-1">
-                    {holdings.map((h) => {
-                      const on = picked.includes(h.ticker);
-                      return <button key={h.ticker} type="button" aria-pressed={on} aria-disabled={!on && picked.length >= 5} onClick={() => togglePick(h.ticker)} className={`${FOCUS} tap min-h-11 max-w-full truncate rounded-full px-4 text-sm font-bold ${on ? ON : OFF} ${!on && picked.length >= 5 ? "opacity-50" : ""}`}>{on && "✓ "}{h.name}</button>;
-                    })}
-                  </div>
-                  <label className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/45 px-3">
-                    <span className="min-w-0 flex-1 break-keep text-sm font-bold">비중 보이기</span>
-                    <Switch className="shrink-0" data-testid="write-weights-toggle" checked={showPct} onCheckedChange={setShowPct} />
-                  </label>
-                  <p className="text-xs text-muted-foreground">켜도 5% 단위 구간으로만 보여요</p>
-                  <label className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/45 px-3">
-                    <span className="min-w-0 flex-1 break-keep text-sm font-bold">보유 범위 함께 보이기</span>
-                    <Switch className="shrink-0" data-testid="write-qty-toggle" checked={showQty} onCheckedChange={(v) => { setShowQty(v); setQtyConsent(false); }} />
-                  </label>
-                  {showQty && <p data-testid="write-qty-note" className="text-xs font-bold">{QTY_NOTE}</p>}
-                  {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-                </div>
-              )}
+                  <span className="flex flex-wrap gap-1.5 text-xs font-bold">{holdings.slice(0, 3).map((h) => <span key={h.ticker} className="max-w-full truncate rounded-full bg-muted/60 px-2.5 py-1">{h.name}</span>)}{holdings.length > 3 && <span className="rounded-full bg-muted/60 px-2.5 py-1">+{holdings.length - 3}</span>}</span>,
+                  detail ? (
+                    <div className="flex min-w-0 flex-col gap-3">
+                      <p className="text-sm font-bold">종목 고르기 · <span data-testid="write-pick-count" className="tabular-nums">{picked.length} / 5 선택</span></p>
+                      <div className="flex flex-wrap gap-x-2 gap-y-2.5 py-1">
+                        {holdings.map((h) => {
+                          const on = picked.includes(h.ticker);
+                          return <button key={h.ticker} type="button" aria-pressed={on} aria-disabled={!on && picked.length >= 5} onClick={() => togglePick(h.ticker)} className={`${FOCUS} tap min-h-11 max-w-full truncate rounded-full px-4 text-sm font-bold ${on ? ON : OFF} ${!on && picked.length >= 5 ? "opacity-50" : ""}`}>{on && "✓ "}{h.name}</button>;
+                        })}
+                      </div>
+                      <label className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/45 px-3">
+                        <span className="min-w-0 flex-1 break-keep text-sm font-bold">비중 보이기</span>
+                        <Switch className="shrink-0" data-testid="write-weights-toggle" checked={showPct} onCheckedChange={setShowPct} />
+                      </label>
+                      <p className="text-xs text-muted-foreground">켜도 5% 단위 구간으로만 보여요</p>
+                      <label className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/45 px-3">
+                        <span className="min-w-0 flex-1 break-keep text-sm font-bold">보유 범위 함께 보이기</span>
+                        <Switch className="shrink-0" data-testid="write-qty-toggle" checked={showQty} onCheckedChange={(v) => { setShowQty(v); setQtyConsent(false); }} />
+                      </label>
+                      {showQty && <p data-testid="write-qty-note" className="text-xs font-bold">{QTY_NOTE}</p>}
+                      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+                    </div>
+                  ) : undefined)}
+                {detail && <h3 data-testid="write-other-group" className="mt-2 border-t border-foreground/10 pt-4 text-sm font-bold text-muted-foreground md:col-span-2">다른 이야기</h3>}
                 {card("none", false, null, <MessageCircle aria-hidden className="size-5" />, "그냥 이야기", "아무것도 붙이지 않고 글만 올려요", null)}
               </div>
             </>
@@ -261,11 +275,13 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                   <span aria-live="polite" className={tooLong || (l1 && !l1.ok) ? "text-foreground" : ""}>{tooLong ? TOO_LONG_LINE : l1 && !l1.ok ? reasonLine(l1.code) : "사고파는 권유·앞날 예측은 쓸 수 없어요"}</span>
                   <span data-testid="write-count" className="shrink-0 tabular-nums">{count} / {BODY_MAX}</span>
                 </div>
+                {ruleHit ?? serverHit}
               </div>
             </>
           )}
           {step === 3 && preview && (
             <>
+              {serverHit}
               <p data-testid="write-confirm" className="text-xs font-bold">아래 미리보기 내용만 공개 글로 저장돼요.</p>
               {qtyOn && (
                 <label data-testid="write-qty-consent" className="flex items-start gap-2.5 rounded-2xl bg-muted/45 p-3 text-sm font-bold">

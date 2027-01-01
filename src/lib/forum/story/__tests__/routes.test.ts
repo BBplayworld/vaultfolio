@@ -258,3 +258,13 @@ describe("preview 읽기 틱(수동 호출 0)", () => {
     vi.unstubAllGlobals();
   }, 20_000);
 });
+
+describe("거절 응답 — 걸린 문장 위치만", () => {
+  it("L3 거절: code·why·at(문장 번호와 이유)만, 본문 반환·저장 0", async () => {
+    const { write } = await load(OPEN, "preview");
+    label = "price";
+    const res = await write.POST(await req("/api/forum/story-write", 1, "2027년은 크게 달라지겠죠?"));
+    expect(await res.json()).toEqual({ ok: false, code: "l3-reject", why: "predict", at: [{ i: 0, why: "predict" }] });
+    expect(keys().some((k) => k === "forum:pv:feed")).toBe(false);
+  });
+});

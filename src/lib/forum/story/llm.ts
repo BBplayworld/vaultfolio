@@ -79,6 +79,14 @@ export function createSearcher(apiKey: string): Searcher {
 export function createClassifier(apiKey: string): Classifier {
   return async (req, signal) => {
     const genAI = new GoogleGenAI({ apiKey });
+    if (req.문장) { // 거절 뒤 걸린 문장 찾기
+      const located = await genAI.models.generateContent({
+        model: FORUM_MODEL,
+        config: { thinkingConfig: { thinkingBudget: 0 }, temperature: 0, maxOutputTokens: 512, responseMimeType: "application/json", responseSchema: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { i: { type: Type.INTEGER }, label: { type: Type.STRING, enum: [...L3_LABELS] } }, required: ["i", "label"] } }, abortSignal: signal },
+        contents: [{ role: "user", parts: [{ text: `${req.지시문}\n\n${JSON.stringify({ 문장: req.문장 })}` }] }],
+      });
+      return located.text ?? "[]";
+    }
     const result = await genAI.models.generateContent({
       model: FORUM_MODEL,
       config: { thinkingConfig: { thinkingBudget: 0 }, temperature: 0, maxOutputTokens: 8, responseMimeType: "text/x.enum", responseSchema: { type: Type.STRING, enum: [...L3_LABELS] }, abortSignal: signal },

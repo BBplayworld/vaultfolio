@@ -4,7 +4,7 @@ export type StoryErrorCode =
   | "limit-day-post" | "limit-hour-post" | "limit-day-comment" | "limit-day-report" | "limit-key-report" | "comments-full" | "own-report" | "l3-reject" | "l3-error" | "nick";
 
 export class StoryError extends Error {
-  constructor(public code: StoryErrorCode, public status: number) {
+  constructor(public code: StoryErrorCode, public status: number, /** 걸린 문장 위치·이유 코드(본문 0) */ public detail?: { why?: string; at?: { i: number; why: string }[] }) {
     super(code);
   }
 }

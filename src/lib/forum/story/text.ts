@@ -23,6 +23,24 @@ export function reasonLine(code: string): string {
   if (code === "event") return "구성을 붙인 글에서는 바꾼 이야기를 쓸 수 없어요";
   return "이 표현은 쓸 수 없어요";
 }
+// ── 걸린 문장 표시(대표 지시) — 기기와 서버가 같은 방식으로 문장을 나눈다. 서버는 문장 위치와 이유 코드만 돌려준다(본문 저장·반환 0) ──
+export type WhyCode = "advice" | "predict" | "contact" | "private" | "abuse" | "event" | "other";
+export interface Blocked { i: number; why: WhyCode }
+export const splitSentences = (s: string): string[] => s.split(/(?<=[.!?…？。])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+export const WHY_LINE: Record<WhyCode, string> = {
+  advice: "사고파는 권유로 읽혀요", predict: "앞날 예측(오르내림 전망)으로 읽혀요", contact: "외부 유도(연락처·링크)로 읽혀요",
+  private: "개인정보·금액 공개로 읽혀요", abuse: "욕설·비방으로 읽혀요", event: "구성을 붙인 글에는 바꾼 이야기를 쓸 수 없어요", other: "올릴 수 없는 표현이에요",
+};
+/** 규칙(L1·L2) 코드·AI 분류(L3) 라벨 → 이유 코드 */
+export function whyOf(code: string): WhyCode {
+  if (["advice", "action", "timetrade", "dict"].includes(code)) return "advice";
+  if (code === "predict" || code === "price" || code === "screen") return "predict";
+  return code === "contact" || code === "private" || code === "abuse" || code === "event" ? code : "other";
+}
+/** 규칙에 걸리는 문장 — 한 문장만으로는 안 걸리는 경우(문장 걸침)는 빈 목록 */
+export function locateRule(body: string, hasAttach: boolean): Blocked[] {
+  return splitSentences(body).flatMap((s, i) => { const r = checkStoryText(s, hasAttach); return r.ok ? [] : [{ i, why: whyOf(r.code) }]; });
+}
 /** 한마디 정규화 — 기기와 서버가 같은 값으로 서명·검증한다(B12) */
 export const normBody = (s: string): string => s.normalize("NFC").trim();
 

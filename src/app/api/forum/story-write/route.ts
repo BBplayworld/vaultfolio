@@ -2,7 +2,8 @@ import { after, NextResponse } from "next/server";
 import { getCacheStorage } from "@/lib/cache-storage";
 import { MAX_BODY_BYTES } from "@/lib/forum/story/constants";
 import { StoryError } from "@/lib/forum/story/errors";
-import { runL3, l3Throw } from "@/lib/forum/story/l3";
+import { locateL3, runL3, l3Throw } from "@/lib/forum/story/l3";
+import { whyOf } from "@/lib/forum/story/text";
 import { currentNs, deadmanExpired, hiddenIds, restoredIds, writeResumeAfter, writeSwitchOn } from "@/lib/forum/story/ops";
 import { parseWriteBody } from "@/lib/forum/story/request";
 import { getStoryRuntime } from "@/lib/forum/story/runtime";
@@ -20,7 +21,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
-const fail = (code: string, status: number) => NextResponse.json({ ok: false, code }, { status, headers: NO_STORE });
+const fail = (code: string, status: number, detail?: StoryError["detail"]) => NextResponse.json({ ok: false, code, ...detail }, { status, headers: NO_STORE });
 
 export async function POST(request: Request) {
   const blocked = guardRequest(request, { route: "forum-write", maxBodyBytes: MAX_BODY_BYTES, l1PerMinute: 20 });
@@ -42,8 +43,10 @@ export async function POST(request: Request) {
     if (body.action === "post" || body.action === "comment") {
       await preflightWrite(st, ns, body, { now, ops, resumeAfter: writeResumeAfter() }); // 중복·없는 글은 Gemini 호출 전에 거절
       // L3 — 모든 글·댓글. 오류는 fail-closed(입력은 화면에 남는다)
-      const out = rt.classify ? await runL3(rt.classify, () => rt.reserve(ns), body.body) : "error";
+      let label = "";
+      const out = rt.classify ? await runL3(rt.classify, () => rt.reserve(ns), body.body, undefined, undefined, (l) => { label = l; }) : "error";
       await recordClassifierOutcome(st, ns, now, out);
+      if (out === "labelReject" && rt.classify) throw new StoryError("l3-reject", 400, { why: whyOf(label), at: await locateL3(rt.classify, () => rt.reserve(ns), body.body, label) });
       l3Throw(out);
     }
     const res = await executeWrite(st, ns, body, { now, ops, resumeAfter: writeResumeAfter() });
@@ -57,7 +60,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ ok: true, ...(res.id ? { id: res.id } : {}) }, { headers: NO_STORE });
   } catch (e) {
-    if (e instanceof StoryError) return fail(e.code, e.status);
+    if (e instanceof StoryError) return fail(e.code, e.status, e.detail);
     return fail("store", 503);
   }
 }

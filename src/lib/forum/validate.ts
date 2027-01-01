@@ -240,6 +240,9 @@ const USER_CONTACT = /https?:|www\.|\.(?:com|net|kr|io|me|ly|co|app)\b|@|t\.me|�
 const USER_TRADE_VERBS = /사야|팔아야|사세요|파세요|들어가야|들어가세요|들어갈|담아야|담으세요|담을때|살때|팔때|살만|팔만|살까|팔까|늘려야|줄여야|갈아타|처분해야|정리해야|손절|익절/;
 // 사람 글·댓글의 행동 권유 — 낱말 조각('상담·농담·지출을 줄이니·담고 있어요')이 아니라 권하는 말투(2인칭 존칭·명령·청유)만 거절한다. AI용 ACTION_Q는 그대로(엄격)
 const USER_ACTION_Q = /사시겠|파시겠|들고\s*가시겠|지금\s*들어가(?:세요|라|시|자)|계속\s*(?:들고|가져)\s*(?:가세요|가라|가시|가자)|갈아타(?:세요|라|시길|자|야\s*(?:해|돼|합))|(?:정리하|줄이|늘리|덜어내|덜어|담으|넣으|사|파)(?:세요|시길|십시오)|(?:담|넣|정리하|줄이|늘리|덜어내)(?:자|읍시다|ㅂ시다)(?![가-힣])|(?:사|팔|파)(?:읍시다|ㅂ시다|아봅시다)|(?<!(?:에서|에는|에|의|와|과)\s?)(?:사|파)자$|(?:담아|넣어|줄여|늘려|정리해|덜어내|갈아타|들고\s*가)(?:라|두세요|야\s*(?:해(?!서)|돼(?!서)|합|죠))/;
+// '5년 동안 팔지 않았어요' 같은 자기 기록은 통과 — '팔지 말까요·팔지 않는 게·않아야'처럼 권하거나 의향을 묻는 말만 거절(AI용 ACTION_INTENT는 그대로)
+// eslint-disable-next-line security/detect-non-literal-regexp -- 상수 패턴에서 만든다(외부 입력 0)
+const USER_ACTION_INTENT = new RegExp(ACTION_INTENT.source.replace("(?:까|지)", "(?:까|지(?!않))").replace("(?:말|않)", "(?:말|않(?:는게|는편이|아야|으면|을까))"));
 /** 권유·예측 문맥(공백·기호 제거형 기준) — 권하는 말투·시점 단정만. 설명·질문으로 쓴 매수·매도는 걸리지 않는다 */
 export const USER_ADVICE = /사세요|사시길|사십시오|사두세요|사둬요|사라(?!지|졌|질|져|짐|면|진)|사야(?:해|돼|죠|합|한다)|파세요|파시길|팔아라|팔아야|팔라(?!는)|담으세요|담아라|담아두세요|담아보세요|들어가세요|들어가자|정리하세요|정리하자|정리해라|손절하세요|손절하자|익절하세요|물타세요|물타기|불타기|갈아타세요|갈아타자|(?:매수|매도)(?:하세요|하자|해라|하시|하라|해보세요|추천|타이밍이|적기|기회|시점이|정답|각이)|무조건(?:사|팔|담|오|내)|반드시(?:오|사|팔)|급등예정|상승예정|(?<![카디리])오를(?:예정|거|것)|내릴거|내릴것|확실히(?:오|내)|따라(?:사|하|해|오세요|가세요|와요|가요)|(?:탑승|하차)(?:하세요|하자|해라|각|타이밍)|(?:바닥|천장)(?:이|은|을)?(?:다왔|확인|찍|근처|이다|입니다|이에요|예요|같)/;
 const USER_PHONE = /01[016789]-?\d{3,4}-?\d{4}|\d{2,4}-\d{3,4}-\d{4}|\d{3,6}-\d{2,6}-\d{2,8}/;
@@ -252,6 +255,6 @@ export function validateUserText(text: string): ValidateResult {
   if (USER_PHONE.test(text.replace(/[\s.]/g, ""))) return { ok: false, code: "contact" }; // 숫자 허용 뒤에도 전화·계좌 번호 모양은 연락처로 거절
   if (USER_ADVICE.test(stripped) || USER_ADVICE.test(norm)) return { ok: false, code: "advice" };
   if (TIME_WORDS.test(stripped) && USER_TRADE_VERBS.test(stripped)) return { ok: false, code: "timetrade" };
-  if (USER_ACTION_Q.test(norm) || USER_ACTION_Q.test(stripped) || ACTION_INTENT.test(stripped) || ACT_SENTENCE.test(stripped)) return { ok: false, code: "action" };
+  if (USER_ACTION_Q.test(norm) || USER_ACTION_Q.test(stripped) || USER_ACTION_INTENT.test(stripped) || ACT_SENTENCE.test(stripped)) return { ok: false, code: "action" };
   return { ok: true };
 }

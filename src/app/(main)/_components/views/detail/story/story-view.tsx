@@ -16,7 +16,8 @@ import { deriveThreadKeys, readIdentity } from "@/lib/forum/story/identity";
 import { checkNick, NICK_LINE, NICK_MAX } from "@/lib/forum/story/nick";
 import { sanitizeNickname, useNickname } from "@/hooks/use-nickname";
 import { withoutArchiveNotice } from "@/lib/asset/asset-storage";
-import { checkStoryText, normBody, reasonLine } from "@/lib/forum/story/text";
+import { checkStoryText, locateRule, normBody, reasonLine, whyOf, type Blocked, type WhyCode } from "@/lib/forum/story/text";
+import { BlockedSentences } from "./story-blocked";
 import type { FeedPost, FeedStub } from "@/lib/forum/story/types";
 import { feedScrollTarget } from "./scroll-restore";
 import { markStoryVisited } from "./use-story-entry";
@@ -199,10 +200,11 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
     setPending((p) => p.filter((x) => !(x.ok && (post.comments.some((c) => !c.ai && c.body === x.body && (!myH || c.h === myH)) || Date.now() - x.at > 90_000))));
   }, [post, myH]);
   const [confirmSend, setConfirmSend] = useState(false);
+  const [blocked, setBlocked] = useState<{ body: string; why: WhyCode; at: Blocked[] } | null>(null); // 걸린 문장(본문이 바뀌면 숨김)
   const askSend = () => {
     if (!body || paused || !nickCheck.ok) return;
-    if (l1 && !l1.ok) { setErr(reasonLine(l1.code)); return; }
-    setErr(null); setConfirmSend(true);
+    if (l1 && !l1.ok) { setErr(reasonLine(l1.code)); setBlocked({ body, why: whyOf(l1.code), at: locateRule(body, false) }); return; }
+    setErr(null); setBlocked(null); setConfirmSend(true);
   };
   const send = () => {
     if (!body || paused || !nickCheck.ok) return;
@@ -213,7 +215,8 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
       if (!r.ok) {
         setPending((p) => p.filter((x) => x.id !== tmp.id));
         setText((cur) => (cur ? cur : tmp.body));
-        setErr(r.code === "text-rule" ? "이 표현은 올릴 수 없어요. 고쳐서 다시 올려 주세요" : codeMessage(r.code ?? ""));
+        if (r.code === "text-rule" || r.code === "l3-reject") setBlocked({ body: tmp.body, why: r.why ?? "other", at: r.at ?? [] });
+        else setErr(codeMessage(r.code ?? ""));
         return;
       }
       setPending((p) => p.map((x) => (x.id === tmp.id ? { ...x, ok: true } : x)));
@@ -265,6 +268,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
             <textarea ref={inputRef} data-testid="story-comment-input" {...bind} rows={1} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none break-keep [overflow-wrap:anywhere] rounded-xl bg-muted/45 px-3 py-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-brand" />
             <Button type="button" variant="brand" data-testid="story-comment-send" className={`h-11 px-4 ${BRAND_PILL}`} disabled={!body || paused || !nickCheck.ok} onClick={askSend}>올리기</Button>
           </div>
+          {blocked && blocked.body === body && <BlockedSentences body={body} why={blocked.why} at={blocked.at} />}
           {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}
           <p className="break-keep px-1 text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]"><span data-testid="story-comment-count">{count} / {COMMENT_MAX}</span> · {nickCheck.ok ? `${nickCheck.nick} 닉네임으로 공개돼요 · 사고파는 권유·앞날 예측은 쓸 수 없어요` : "사고파는 권유·앞날 예측은 쓸 수 없어요"}</p>
         </div>
