@@ -291,6 +291,8 @@ describe("시간 고정", () => {
 });
 
 describe("C1 미리 고르는 연결 계좌(defaultLinkValue)", () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); }); // "이번 달" 판정이 실제 날짜에 매이지 않게 고정
+  afterEach(() => { vi.useRealTimers(); });
   const t = { type: "buy" as const, currency: "KRW" as const, date: "2026-12-10" };
   it("후보가 정확히 1개면 그것(현금 1 + 대출 0)", () => {
     expect(defaultLinkValue(base({ loans: [] }), t)).toBe("cash:a");
