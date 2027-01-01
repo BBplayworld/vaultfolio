@@ -1,6 +1,7 @@
 // 새 정기 글(1인칭 본문 + 기준 질문 1개) 검증기(5.280 재설계, CEO 조건 E1~E3·E5) — 자기 가상 구성 말하기와 고민·느낌은 허용하고
 // 앞으로의 행동 의도·남에게 권하기·예측·평가 단정·가격 변동 감정·보유 근거 판단·시스템이 넘기지 않은 숫자는 폐기한다.
 // 재검 4~6에서 폐기된 문장은 전부 이 검증기에서도 폐기되어야 한다(voice-check.test.ts 회귀).
+import { SECTOR_WORDS } from "./issues";
 import { stripText } from "../text-guard";
 import {
   ACTION_INTENT, ACT_SENTENCE, DAON_TIME, DOAM_BAN, EVENT_TIME, GAON_BAN, HARAM_BAN, TIME_WORDS, TRADE_VERBS,
@@ -72,7 +73,13 @@ const CODE_TAX = new Set(Object.values(TAX_LINES).map((t) => t.line));
 // 자기 선택을 남 일처럼 쓰는 말
 // 앞으로 사고팔겠다는 계획 말
 const PLAN_ACT = /조절(?:해야|이\s?필요|할\s?필요|해\s?볼|하려)|(?:줄여|늘려|바꿔|정리해|덜어)야/;
-const SELF_OBS = /(?:담았|골랐|넣었|뒀|두었|채웠|모았|나눴|짰)네요/;
+// 대가는 원칙만 말한다 — 대가가 비중을 정했거나 이 분야·종목을 고르게 한 것처럼 쓰지 않는다
+const MASTER = /달리오|스웬슨|린치|버핏|보글|국부\s?펀드/;
+// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 입력 길이 상한
+const MASTER_SHARE = /(?:정한|정해\s?[준둔]|권한|추천한|제시한|말한|알려\s?준)\s?(?:이\s?)?(?:비중|비율)/;
+const MASTER_PICK = /(?:골랐|골라|담았|담아|담게|선택|택했)/;
+const EMPTY_WHY = /비중을\s?정해\s?(?:두|놓)고\s?싶어서/;
+const SELF_OBS = /(?:담았|골랐|넣었|뒀|두었|채웠|모았|나눴|짰)네요|지켜보게\s?(?:되|돼|됐|됩)/;
 const TAX_WORD = /세금|과세|양도세|소득세|절세|세율|세제|공제|세액/;
 const TAX_ADVICE = /절세|유리|이득|아끼|아낄|아껴/;
 // 분야·비중 이유를 계좌에 붙이는 말
@@ -180,6 +187,10 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (bad) return { ok: false, code: "tax", hit: bad.slice(0, 24) };
   }
   if (ctx.target) {
+    const ew = text.match(EMPTY_WHY)?.[0];
+    if (ew) return { ok: false, code: "whyfact", hit: ew };
+    const master = text.split(/(?<=[.?!])\s+/).find((x) => MASTER.test(x) && (MASTER_SHARE.test(x) || (MASTER_PICK.test(x) && (/이\s?(?:분야|종목|회사)/.test(x) || Object.keys(SECTOR_WORDS).some((k) => x.includes(k)) || ctx.names.some((n) => x.includes(n))))));
+    if (master) return { ok: false, code: "whyfact", hit: master.match(MASTER)?.[0] ?? "" };
     const wa = text.match(WHY_TO_ACCT)?.[0];
     if (wa) return { ok: false, code: "whyfact", hit: wa.slice(0, 24) };
     const so = text.match(SELF_OBS)?.[0];

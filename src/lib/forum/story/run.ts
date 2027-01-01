@@ -5,7 +5,7 @@ import { getCacheStorage } from "@/lib/cache-storage";
 import { isCronAuthorized } from "@/lib/push/cron-run";
 import { currentNs, hiddenIds, restoredIds } from "./ops";
 import { defaultTrendFetcher, makeTrendFetcher, newTrendStats, type TrendStats } from "./trend";
-import { fetchPublished } from "./issues";
+import { fetchArticle } from "./issues";
 import { loadIssues, runBackfill, runInvestorPosts, runSummaries } from "./ai";
 import { getStoryRuntime } from "./runtime";
 
@@ -24,7 +24,7 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
     if (!ns) return { status: "skipped", reason: "closed" };
     const rt = getStoryRuntime(req);
     if (!rt.draft) return { status: "skipped", reason: "no-key" };
-    const deps = { st: getCacheStorage(), ns, draft: rt.draft, reserve: () => rt.reserve(ns), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: defaultTrendFetcher, search: rt.search, published: fetchPublished };
+    const deps = { st: getCacheStorage(), ns, draft: rt.draft, reserve: () => rt.reserve(ns), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: defaultTrendFetcher, search: rt.search, article: fetchArticle };
     const budget: { calls: number; reasons: Record<string, number>; review?: import("./ai").ReviewStats; rescue?: import("./ai").RescueStats } = { calls: 0, reasons: {} };
     const deadline = startedAt + STORY_MAX_DURATION_MS;
     const t0 = Date.now();
@@ -81,7 +81,7 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
     });
   }
   const trendStats = newTrendStats();
-  const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: () => rt.reserve("pv"), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats), search: rt.search, published: fetchPublished };
+  const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: () => rt.reserve("pv"), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats), search: rt.search, article: fetchArticle };
   const budget = { calls: 0, reasons: {} as Record<string, number>, detail: {} as Record<string, number> };
   const t0 = Date.now();
   if (q.get("issues") === "1") await loadIssues(deps, budget, true, true); // 이슈 다시 수집(확인용)

@@ -77,7 +77,7 @@ export const TYPE_WHY: Record<TargetType, string[]> = {
   krEtf: ["종목 하나를 고르기 어려워서 묶음으로 담음", "한 번에 여러 회사를 담고 싶었음"],
   usEtf: ["해외 회사를 한 번에 나눠 담고 싶었음", "종목 하나를 고르기 어려워서 묶음으로 담음"],
   divEtf: ["배당이 들어오는 흐름이 좋아서", "분배금이 들어오는 날이 있으면 오래 두기 편함"],
-  sector: ["평소에 자주 접하는 분야라서", "분야 비중을 정해 두고 싶어서"],
+  sector: ["평소에 자주 접하는 분야라서", "회사 하나보다 분야 전체를 보고 싶어서"],
 };
 /** 이유 소재의 말 — 오늘(최근) 글에 이미 나온 유형은 다시 배정하지 않는다(모델이 풀어쓰므로 핵심 낱말로 본다) */
 export const WHY_MARK: Record<string, RegExp> = {
@@ -91,7 +91,7 @@ export const WHY_MARK: Record<string, RegExp> = {
   "배당이 들어오는 흐름이 좋아서": /배당이?\s?들어오는\s?흐름/,
   "분배금이 들어오는 날이 있으면 오래 두기 편함": /분배금|들어오는\s?날/,
   "평소에 자주 접하는 분야라서": /자주\s?접/,
-  "분야 비중을 정해 두고 싶어서": /비중을\s?정해/,
+  "회사 하나보다 분야 전체를 보고 싶어서": /분야\s?전체/,
 };
 export function whyFor(type: TargetType, turn: number, used: string[] = []): string | undefined {
   const free = TYPE_WHY[type].filter((w) => !used.some((u) => WHY_MARK[w]?.test(u)));

@@ -1,64 +1,71 @@
-// 오늘의 이슈(5.280, 대표 지시 01-01) — Gemini google_search 그라운딩으로 경제·산업·기업 소식을 하루 1회 모은다. 보내는 값은 코드 상수(대상 이름)와 오늘 날짜뿐(사용자 데이터 0).
-// 출처(그라운딩 메타데이터)·오늘/어제 날짜·대상 태그가 확인되고 전망·평가·숫자·민감 소식이 없는 요약만 남긴다. 실패하면 이슈 없이 기존 흐름.
+// 오늘의 이슈(5.280, 대표 지시 01-01) — Gemini google_search 그라운딩은 기사 주소를 찾는 데만 쓴다. 보내는 값은 코드 상수(대상 이름)와 오늘 날짜뿐(사용자 데이터 0).
+// 게시하는 소식은 모델 문장이 아니라 기사 페이지의 제목(또는 설명 첫 문장) 그대로다. 발행일 오늘·어제, 주체 고유명사, 전망·평가·숫자·민감 소식 0. 실패하면 이슈 없이 기존 흐름.
 import { STOCK_META, DISPLAY_ALIAS } from "./portfolio";
 import { tickerName } from "./attach";
 import { predictMatch } from "./predict-rules";
 
-export interface Issue { text: string; src: string; date: string; tags: string[] }
-export interface Grounded { text: string; chunks: { title?: string; uri?: string }[]; supports: { text: string; chunks: number[] }[] }
+export interface Issue { text: string; src: string; date: string; tags: string[]; /** 기사 원 제목(대조용) */ title: string }
+export interface Grounded { chunks: { uri?: string }[] }
 export type Searcher = (prompt: string, signal?: AbortSignal) => Promise<Grounded>;
+export interface Article { title: string; desc: string; date: string | null; host: string }
+export type ArticleReader = (uri: string) => Promise<Article | null>;
 
 export const ISSUE_MAX = 5;
 export const ISSUE_TEXT_MAX = 80;
-/** 분야 태그와 요약에 있어야 하는 낱말 */
+export const ISSUE_LINKS_MAX = 12;
+/** 분야 태그 — 문장에 이 낱말이 있어야 한다 */
 export const SECTOR_WORDS: Record<string, RegExp> = {
-  "AI 및 반도체": /반도체|메모리|파운드리|칩/,
-  "AI 및 소프트웨어": /AI|인공지능|소프트웨어|클라우드|플랫폼/,
-  "방산 및 우주항공": /방산|방위|우주|항공|위성/,
-  "자율주행 및 모빌리티": /자율주행|전기차|자동차|모빌리티|로보택시/,
+  "AI 및 반도체": /반도체|메모리|파운드리|D램|HBM/,
+  "AI 및 소프트웨어": /AI|인공지능|소프트웨어|클라우드/,
+  "방산 및 우주항공": /방산|방위산업|우주|항공우주|위성|전투기/,
+  "자율주행 및 모빌리티": /자율주행|전기차|모빌리티|로보택시/,
 };
 export const companyTags = (): string[] => [...new Set(Object.entries(STOCK_META).filter(([, m]) => !m.etf).map(([k]) => DISPLAY_ALIAS[k] ?? tickerName(k)))];
-const SENSITIVE = /선거|대통령|정당|국회|정부|전쟁|공습|군사|사망|사고|재난|지진|화재|테러|시위|파업|범죄|수사|재판|소송|탄핵|제재/;
-const FORECAST = /전망|예상|예측|기대|가능성|우려|것으로|할\s?것|될\s?것|보인다|수혜|호재|악재|추진할|예정/;
-const PRICE = /주가|가격|급등|급락|상승|하락|올랐|내렸|수익률|시세|목표가|시가총액|매수|매도/;
-const PAST = /(?:았|었|였|했|됐|렸|혔|겼|냈|왔|갔|랐|웠|켰|섰)(?:어요|다고 해요)\.?$/;
-
-export function checkIssueText(t: string): boolean {
-  return !!t && [...t].length <= ISSUE_TEXT_MAX && PAST.test(t) && !/[\d%]/.test(t) && !SENSITIVE.test(t) && !FORECAST.test(t) && !PRICE.test(t) && !predictMatch(t);
-}
-const squash = (s: string) => s.replace(/[\s*`"'.]/g, "");
+const ALIAS: Record<string, RegExp> = { 알파벳: /알파벳|구글/, 마이크로소프트: /마이크로소프트|\bMS(?![A-Za-z])/ };
+const named = (text: string, name: string): boolean => (ALIAS[name] ? ALIAS[name].test(text) : text.includes(name));
+// 주체가 될 수 있는 회사·기관 — 이 가운데 하나도 없으면 일반론으로 보고 버린다
+const OTHER_ENTITY = /TSMC|ASML|마이크론|인텔|AMD|퀄컴|브로드컴|오라클|IBM|아마존|메타|테슬라|오픈AI|앤트로픽|팔란티어|현대차|현대모비스|기아|LG|SK|삼성|네이버|카카오|한화|LIG|KAI|한국항공우주|현대로템|스페이스X|블루오리진|보잉|록히드|웨이모|모빌아이|BYD|CATL/;
+export const hasSubject = (text: string): boolean => OTHER_ENTITY.test(text) || companyTags().some((n) => named(text, n));
+const SENSITIVE = /선거|대통령|정당|국회|정부|전쟁|공습|군사|사망|사고|재난|지진|화재|테러|시위|파업|범죄|수사|재판|소송|탄핵|제재|해킹|유출|해고|감원/;
+const FORECAST = /전망|예상|예측|기대|가능성|우려|것으로|할\s?것|될\s?것|보인다|수혜|호재|악재|추진할|예정|되나|할까|될까/;
+const PRICE = /주가|가격|급등|급락|상승|하락|올랐|내렸|수익률|시세|목표가|시가총액|시총|매수|매도|주식|종목|증시|투자자/;
+const HYPE = /대박|폭발|충격|쇼크|질주|돌풍|훨훨|웃었|울었|[?？!！]/;
 const ymd = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
-const DOMAIN = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i; // eslint-disable-line security/detect-unsafe-regex -- 짧은 그라운딩 제목에만 적용
 
-/** 응답 한 줄 `날짜|대상,대상|요약` — 근거 구간이 겹치는 출처가 없으면 버린다 */
-export function parseIssues(g: Grounded, now: number, dropped: (why: string, line: string) => void = () => {}, links?: Map<string, string>): Issue[] {
+/** 게시해도 되는 소식 문장 — 제품 이름에 붙은 숫자(HBM4 등) 말고 숫자는 없어야 한다 */
+export function checkIssueText(t: string): boolean {
+  const n = [...t].length;
+  return n >= 12 && n <= ISSUE_TEXT_MAX && /[가-힣]/.test(t) && !/[\d%]/.test(t.replace(/[A-Za-z]+-?\d+[A-Za-z]*/g, "")) && !SENSITIVE.test(t) && !FORECAST.test(t) && !PRICE.test(t) && !HYPE.test(t) && !predictMatch(t);
+}
+const ENT: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", middot: "·", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”" };
+const decodeEntities = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => (e[0] === "#" ? String.fromCodePoint(Number(e[1] === "x" || e[1] === "X" ? `0x${e.slice(2)}` : e.slice(1)) || 32) : (ENT[e.toLowerCase()] ?? m)));
+const oneLine = (s: string) => decodeEntities(s).replace(/\s+/g, " ").trim();
+/** 말머리·매체 이름 꼬리를 뗀 제목 */
+// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 입력 길이 상한
+export const cleanTitle = (t: string): string => t.replace(/^(?:\s*[[【(<][^\]】)>]{0,20}[\]】)>])+/, "").split(/\s(?:\||<|-|–|—|::)\s/)[0].trim();
+/** 설명 첫 문장 — '다.'로 끝난 온전한 문장만 */
+// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 입력 길이 상한
+export const firstSentence = (d: string): string => /^.*?다\./.exec(d.replace(/^.{0,40}?(?:기자|특파원)\s?=\s?/, "").replace(/^(?:\s*[[【(][^\]】)]{0,30}[\]】)])+\s*/, ""))?.[0] ?? "";
+
+/** 기사들 → 게시 가능한 소식(발행일 오늘·어제, 제목 먼저·아니면 설명 첫 문장 그대로) */
+export function pickIssues(articles: (Article | null)[], now: number, dropped: (why: string, line: string) => void = () => {}): Issue[] {
   const ok = new Set([ymd(now), ymd(now - 86_400_000)]);
-  const companies = new Set(companyTags());
   const out: Issue[] = [];
-  for (const line of g.text.split("\n")) {
-    const [date, tagPart, ...rest] = line.replace(/^[\s*\-•]+/, "").split("|").map((x) => x.trim());
-    const text = rest.join("|").replace(/\s*\[[\d,\s]+\]/g, "").trim();
-    if (!line.trim()) continue;
-    if (!text) { dropped("format", line); continue; }
-    if (!ok.has(date)) { dropped("date", line); continue; }
-    if (!checkIssueText(text)) { dropped("text", line); continue; }
-    const tags = (tagPart ?? "").split(",").map((x) => x.trim()).filter((x) => (companies.has(x) ? text.includes(x) : !!SECTOR_WORDS[x]?.test(text)));
-    if (!tags.length) { dropped("tag", line); continue; }
-    const key = squash(text).slice(0, 14);
-    const sup = g.supports.find((s) => { const a = squash(s.text); return a.includes(key) || (a.length >= 14 && squash(text).includes(a.slice(0, 14))); });
-    const src = sup?.chunks.map((i) => g.chunks[i]?.title ?? "").find((x) => DOMAIN.test(x));
-    if (!src) { dropped("src", `${g.chunks.length}/${g.supports.length} ${line}`); continue; }
+  for (const a of articles) {
+    if (!a) { dropped("fetch", "열지 못함"); continue; }
+    const title = cleanTitle(a.title);
+    if (!a.date || !ok.has(a.date)) { dropped("date", `${a.date ?? "미확인"} ${a.host} ${title}`); continue; }
+    const text = [title, firstSentence(a.desc)].find((x) => checkIssueText(x) && hasSubject(x));
+    if (!text) { dropped("text", `${a.host} ${title}`); continue; }
+    const tags = [...companyTags().filter((n) => named(text, n)), ...Object.keys(SECTOR_WORDS).filter((k) => SECTOR_WORDS[k].test(text))];
+    if (!tags.length) { dropped("tag", `${a.host} ${title}`); continue; }
     if (out.some((o) => o.text === text)) continue;
-    const uri = sup?.chunks.map((n) => g.chunks[n]?.uri).find(Boolean);
-    if (uri) links?.set(text, uri);
-    out.push({ text, src: src.replace(/^www\./, ""), date, tags });
+    out.push({ text, src: a.host, date: a.date, tags, title: a.title });
     if (out.length >= ISSUE_MAX) break;
   }
   return out;
 }
 
-/** 근거 기사의 발행일(KST) — 모델이 적은 날짜는 믿지 않는다. 그라운딩 링크만 열고, 날짜 표기가 없으면 null */
-export type Published = (uri: string) => Promise<string | null>;
 const GROUND_HOST = "vertexaisearch.cloud.google.com";
 // eslint-disable-next-line security/detect-unsafe-regex -- 길이 상한 있는 고정 패턴, 입력 300KB 상한
 const PUB_META = /(?:article:published_time|datePublished|article_date_original|og:regDate|pubdate)["']?[^>]{0,40}?(?:content=|:\s*)["'](\d{4})[-./]?(\d{2})[-./]?(\d{2})(T[\d:.+\-Z]+)?/i;
@@ -69,39 +76,40 @@ export function publishedFromHtml(html: string): string | null {
   const ms = time && /(?:Z|[+-]\d{2}:?\d{2})$/.test(time) ? Date.parse(`${y}-${mo}-${d}${time}`) : NaN;
   return Number.isFinite(ms) ? ymd(ms) : `${y}-${mo}-${d}`;
 }
-export const fetchPublished: Published = async (uri) => {
+function metaContent(html: string, key: string): string {
+  const tag = (html.match(/<meta\b[^>]{0,2000}>/gi) ?? []).find((x) => x.includes(`"${key}"`) || x.includes(`'${key}'`));
+  const m = tag ? /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag) : null;
+  return oneLine(m?.[1] ?? m?.[2] ?? "");
+}
+export function articleFromHtml(html: string, host: string): Article | null {
+  const title = metaContent(html, "og:title") || oneLine(/<title[^>]{0,200}>([^<]{0,400})<\/title>/i.exec(html)?.[1] ?? "");
+  return title ? { title, desc: metaContent(html, "og:description") || metaContent(html, "description"), date: publishedFromHtml(html), host: host.replace(/^www\./, "") } : null;
+}
+/** 그라운딩 링크만 연다 */
+export const fetchArticle: ArticleReader = async (uri) => {
   try {
     const u = new URL(uri);
     if (u.protocol !== "https:" || u.hostname !== GROUND_HOST) return null;
     const res = await fetch(uri, { redirect: "follow", signal: AbortSignal.timeout(4_000), headers: { accept: "text/html" } });
     if (!res.ok || !res.url.startsWith("https://") || !res.body) return null;
-    const reader = res.body.getReader(), dec = new TextDecoder();
-    let html = "";
-    while (html.length < 300_000) { const { done, value } = await reader.read(); if (done) break; html += dec.decode(value, { stream: true }); }
+    const reader = res.body.getReader();
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    while (size < 400_000) { const { done, value } = await reader.read(); if (done || !value) break; parts.push(value); size += value.length; }
     await reader.cancel().catch(() => {});
-    return publishedFromHtml(html);
+    const bytes = Buffer.concat(parts);
+    const charset = /charset=["']?([\w-]+)/i.exec(`${res.headers.get("content-type") ?? ""} ${bytes.subarray(0, 4_000).toString("latin1")}`)?.[1] ?? "utf-8";
+    return articleFromHtml(new TextDecoder(charset).decode(bytes), new URL(res.url).hostname);
   } catch { return null; }
 };
-/** 발행일이 오늘·어제로 확인된 것만(표시 날짜도 확인값으로) */
-export async function verifyIssues(list: Issue[], links: Map<string, string>, published: Published, now: number, dropped: (why: string, line: string) => void = () => {}): Promise<Issue[]> {
-  const ok = new Set([ymd(now), ymd(now - 86_400_000)]);
-  const dates = await Promise.all(list.map((x) => { const uri = links.get(x.text); return uri ? published(uri) : Promise.resolve(null); }));
-  return list.flatMap((x, n) => {
-    const d = dates[n];
-    if (d && ok.has(d)) return [{ ...x, date: d }];
-    dropped("pub", `${d ?? "미확인"} ${x.src} ${x.text}`);
-    return [];
-  });
-}
 
 export function issuePrompt(now: number): string {
+  const targets = [...companyTags(), "반도체", "AI 소프트웨어", "방산·우주항공", "자율주행·전기차"];
   return [
-    `오늘은 ${ymd(now)}(한국 시간)입니다. Google 검색으로 오늘 또는 어제 보도된 국제 경제·산업·기업 뉴스를 최대 ${ISSUE_MAX}건 찾으세요.`,
-    `대상(이 중 하나와 관련된 것만): ${[...companyTags(), ...Object.keys(SECTOR_WORDS)].join(", ")}`,
-    "한 건은 한 줄, 형식은 `YYYY-MM-DD|대상|요약`. 날짜는 보도 날짜, 대상은 위 목록의 표기 그대로.",
-    "요약은 한국어 과거형 한 문장(70자 이하, '~했어요'로 끝남). 일어난 사실만 쓰세요. 대상이 회사면 요약 문장에 그 회사 이름을 목록 표기 그대로 주어로 넣고, 분야면 분야 낱말(반도체·AI·방산·우주·자율주행 등)을 넣으세요. 가능하면 서로 다른 대상으로 3건 이상 찾으세요.",
-    "숫자·금액·퍼센트·주가·전망·평가·권유는 쓰지 마세요. 정치·선거·전쟁·사고·재난·범죄·소송 소식은 빼세요.",
-    "검색으로 확인하지 못한 것은 쓰지 말고, 다른 설명 없이 해당 줄만 출력하세요.",
+    `오늘은 ${ymd(now)}(한국 시간)입니다. 아래 대상마다 따로 Google 검색을 해서(예: "대상 이름 오늘 뉴스") 오늘 또는 어제 보도된 한국어 기업·산업 기사를 찾으세요.`,
+    `대상: ${targets.join(", ")}`,
+    "회사가 실제로 한 일(출시·계약·투자·협력·생산 등)을 다룬 기사만 고르세요. 주가·증시·전망·정치·전쟁·사고·범죄·소송 기사는 빼세요.",
+    "대상마다 한 줄씩 '대상: 기사 내용' 형식으로 적으세요. 검색으로 확인하지 못한 대상은 건너뛰세요.",
   ].join("\n");
 }
 
@@ -122,7 +130,7 @@ export function matchIssue(issues: Issue[], items: { name: string; sector: strin
 
 // 모델의 느낌 한 문장 검사 — 사실 추가·전망·평가·권유·행동 계획 0
 const FEEL_MARK = /저|제\s|궁금|생각|살펴|신경|지켜|눈[이에]|마음|보게|싶|[?？]/;
-const REACTION_BAN = /오를|내릴|올라|내려|떨어|반등|좋[아은을]|나쁘|기회|위험|사세요|파세요|담아야|늘려|줄여|늘릴|줄일|더\s?담|살까|팔까|사야|팔아|추천|더라고|던데|습니다|합니다/;
+const REACTION_BAN = /오를|내릴|올라|내려|떨어|반등|지켜보게|좋[아은을]|나쁘|기회|위험|사세요|파세요|담아야|늘려|줄여|늘릴|줄일|더\s?담|살까|팔까|사야|팔아|추천|더라고|던데|습니다|합니다/;
 // 비중·숫자는 코드 문장이 말한다
 const NO_SHARE = /비중|비율|퍼센트|프로\b|뼛|잘나가|잘\s?나가|대단|[일이삼사오육칠팔구]십/;
 const FACT_ADD = /발표|출시|인수|합병|계약|수주|실적|매출|이익|증가|감소|확대|축소|규제|관세|금리|환율|공장|투자/;
@@ -135,4 +143,4 @@ export function checkReaction(t: string, issueText: string): boolean {
   return !companyTags().some((n) => s.includes(n) && !issueText.includes(n));
 }
 export const ISSUE_INTRO = ["이 소식을 보고 제 구성을 다시 봤어요.", "이 소식을 읽고 제 보유 구성이 떠올랐어요.", "소식을 보다가 제 구성도 한번 열어 봤어요."];
-export const commentLine = (i: Issue): string => { const [, m, d] = i.date.split("-"); return `참고로 ${i.text.replace(/\.$/, "")}. (${i.src}, ${Number(m)}/${Number(d)})`; };
+export const commentLine = (i: Issue): string => { const [, m, d] = i.date.split("-"); return `참고한 기사예요. 「${i.text.replace(/\.$/, "")}」 (${i.src}, ${Number(m)}/${Number(d)})`; };
