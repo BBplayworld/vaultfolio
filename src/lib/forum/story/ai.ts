@@ -9,7 +9,7 @@ import type { PersonaId } from "../types";
 import { stripText } from "../text-guard";
 import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
 import { AI_OVERLAP_CHARS, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
-import { ISSUE_INTRO, checkReaction, commentLine, issuePrompt, matchIssue, parseIssues, type Issue, type Searcher } from "./issues";
+import { ISSUE_INTRO, checkReaction, commentLine, issuePrompt, matchIssue, parseIssues, verifyIssues, type Issue, type Published, type Searcher } from "./issues";
 import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, buildVoiceInput, personaForKind, VOICE_TYPE_RULE, type AiKind, type TargetKind } from "./ai-prompt";
 import { SECTOR_KEYS } from "./attach";
 import { purposeKindOf, shortenRepeats, PURPOSE_RULE, type ReasonKind } from "./voice-rules";
@@ -136,6 +136,8 @@ export interface AiDeps {
   trend?: (persona: PersonaId, now: number, exclude?: ReadonlySet<string>) => Promise<TrendPick | null>;
   /** 오늘의 이슈 검색(Gemini 그라운딩) — 없으면 이슈 글·댓글 없이 기존대로 */
   search?: Searcher;
+  /** 근거 기사 발행일 확인(없으면 확인 생략 — 테스트) */
+  published?: Published;
   /** 구성·유형 난수(테스트 주입, 기본 Math.random) — 시세·시장 데이터와 무관 */
   rand?: () => number;
 }
@@ -592,7 +594,10 @@ export async function loadIssues(deps: AiDeps, budget: Budget, collect: boolean,
     let list: Issue[] = [];
     try {
       const found = await deps.search(issuePrompt(deps.now()), AbortSignal.timeout(ISSUE_TIMEOUT_MS));
-      list = parseIssues(found, deps.now(), (why, line) => bump(budget.detail, `issue.${why}:${line.slice(0, 90)}`)); // 공개 뉴스 줄만(사용자 값 0)
+      const links = new Map<string, string>();
+      const dropped = (why: string, line: string) => bump(budget.detail, `issue.${why}:${line.slice(0, 90)}`); // 공개 뉴스 줄만(사용자 값 0)
+      list = parseIssues(found, deps.now(), dropped, links);
+      if (deps.published) list = await verifyIssues(list, links, deps.published, deps.now(), dropped);
       bump(budget.detail, `issue.raw:${found.text.length}/${found.chunks.length}/${found.supports.length}`);
     } catch (e) { note(budget, "issue", "error", e instanceof Error ? e.name : undefined); }
     await deps.st.forumSet(issueKey(deps.ns, day), list, 2 * 86_400);
@@ -608,7 +613,7 @@ async function makeIssueText(deps: AiDeps, hit: NonNullable<ReturnType<typeof ma
     if (deadlineAt - deps.now() < ATTEMPT_MIN_MS || !(await deps.reserve())) return null;
     budget.calls += 1;
     try {
-      const out = (await deps.draft("issue", { 소식: hit.issue.text, 내보유: fact }, sigOf(deps, deadlineAt))) as { candidates?: { text?: unknown }[] } | null;
+      const out = (await deps.draft("issue", { 소식: hit.issue.text, 대상: hit.subj }, sigOf(deps, deadlineAt))) as { candidates?: { text?: unknown }[] } | null;
       for (const c of out?.candidates ?? []) {
         const t = typeof c.text === "string" ? honorific(c.text.trim()) : "";
         if (checkReaction(t, hit.issue.text)) return `${ISSUE_INTRO[Math.floor(rand() * ISSUE_INTRO.length)]} ${fact}. ${endDot(t)}`;

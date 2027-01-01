@@ -70,6 +70,8 @@ const NATION_REASON = /한\s?나라에만|국내와\s?해외를\s?(?:같이|함�
 const ACCT_AS_WHY = /(?:계좌|ISA|IRP|연금저축|해외직투)[^.?!]{0,16}(?:싶어서|려고|라서|때문에|위해)[^.?!]{0,24}(?:골랐|잡았|선택|고른|정했|담았)/;
 const CODE_TAX = new Set(Object.values(TAX_LINES).map((t) => t.line));
 // 자기 선택을 남 일처럼 쓰는 말
+// 앞으로 사고팔겠다는 계획 말
+const PLAN_ACT = /조절(?:해야|이\s?필요|할\s?필요|해\s?볼|하려)|(?:줄여|늘려|바꿔|정리해|덜어)야/;
 const SELF_OBS = /(?:담았|골랐|넣었|뒀|두었|채웠|모았|나눴|짰)네요/;
 const TAX_WORD = /세금|과세|양도세|소득세|절세|세율|세제|공제|세액/;
 const TAX_ADVICE = /절세|유리|이득|아끼|아낄|아껴/;
@@ -167,6 +169,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     const ev = sen.match(PF_EVAL)?.[0];
     if (ev && !PF_EVAL_OK.test(sen) && !(/[?？]/.test(text) && text.includes(`${sen}?`))) return { ok: false, code: "eval", hit: ev };
   }
+  const plan = text.match(PLAN_ACT)?.[0];
+  if (ctx.target && plan) return { ok: false, code: "act", hit: plan };
   if (ctx.taxLines) {
     const early = ctx.taxLines.find((t) => text.includes(t) && !/\d+\s?%/.test(text.slice(0, text.indexOf(t))));
     if (early) return { ok: false, code: "tax", hit: "종목보다 먼저" };
