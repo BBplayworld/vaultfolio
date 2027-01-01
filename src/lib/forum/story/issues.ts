@@ -121,7 +121,7 @@ export function macroPrompt(now: number): string {
   return [
     `오늘은 ${ymd(now)}(한국 시간)입니다. 아래 주제마다 따로 Google 검색을 해서 오늘 또는 어제 보도된 한국어 경제 기사를 찾으세요.`,
     "주제: 중앙은행 기준금리 결정, 소비자물가 지표, 고용 지표, 환율 제도·외환시장, 국제 유가와 산유국 결정, 글로벌 공급망, 경제 제재·관세",
-    "주제마다 검색을 한 번 이상 하고 기사 2건씩 찾으세요. 제목에 %·금액·지수 숫자가 없는 기사를 먼저 고르세요(예: 금리 동결 결정, 산유국 생산 합의, 관세 발효, 지원 조치 발표).",
+    "주제마다 검색을 한 번 이상 하고 기사 2건씩 찾으세요. 통계 기관·중앙은행이 공식 발표한 수치(기준금리, 물가·고용 지표)는 괜찮아요. 시세(주가·지수·환율·유가)와 전망치를 다룬 기사는 빼세요.",
     "발표된 지표나 결정처럼 이미 일어난 일을 다룬 기사만 고르세요. 전망·주가·증시·국내 정치·선거·전투·사상자·사고·범죄 기사는 빼세요.",
     "주제마다 한 줄씩 '주제: 기사 내용' 형식으로 적으세요. 검색으로 확인하지 못한 주제는 건너뛰세요.",
   ].join("\n");
@@ -129,9 +129,14 @@ export function macroPrompt(now: number): string {
 /** 사상자·폭력 묘사 — 제목·설명 어디에든 있으면 기사를 버린다 */
 const VIOLENCE = /사망|사상자|부상|숨[져진졌]|희생|학살|살해|참사|시신|유혈|공습|폭격|폭발|피격|테러|미사일|드론\s?공격|전사자|교전|포격|살상|붕괴|추락|사고|재난|지진|화재|전투/;
 const MACRO_BAN = /선거|대통령|정당|국회|탄핵|시위|범죄|수사|재판|소송|논란|비리|횡령|압수|구속|기소/;
-// 시세·가격 숫자 — %·포인트·통화 액수·지수 등락
-const MACRO_NUM = /%|퍼센트|[↑↓▲▼]|\d[\d,.]*\s?(?:조|억|만)?\s?(?:달러|원(?![가-힣])|엔(?![가-힣])|위안|유로|포인트|bp|선(?![가-힣]))|\$\s?\d/;
-const MACRO_PRICE = /주가|주식|종목|증시|코스피|코스닥|나스닥|투자자|매수|매도|수익률|시세|목표가|시총|시가총액|급등|급락|폭등|폭락|돌파|신고가|최고가|최저가|껑충/;
+// 공식 발표된 지표·결정 수치(기준금리·물가·고용·수출입·관세)는 허용(팀 결정 01-01). 시장 가격(주가·지수·환율·유가 시세)·등락률·수익률·목표가·전망치는 폐기
+const MACRO_MARKET = /주가|주식|종목|증시|코스피|코스닥|나스닥|다우|(?<!물가|생산|심리)지수|(?:환율|유가)[^.]{0,20}\d|원유\s?가격|배럴|휘발유|경유|금값|시세|국채|채권\s?금리|수익률|목표가|시총|시가총액|투자자|매수|매도|급등|급락|폭등|폭락|돌파|신고가|최고가|최저가|껑충|[↑↓▲▼]|\d\s?(?:포인트|선(?![가-힣]))|컨센서스|추정치/;
+const MACRO_AMOUNT = /\d[\d,.]*\s?(?:조|억|만)?\s?(?:달러|원(?![가-힣])|엔(?![가-힣])|위안|유로)|\$\s?\d/;
+const MACRO_RATE = /\d\s?(?:%|퍼센트|bp)/;
+const TRADE_STAT = /수출|수입|무역|경상수지|GDP|국내총생산/;
+const OFFICIAL_STAT = /기준금리|정책금리|물가|CPI|PPI|고용|실업|취업자|일자리|GDP|국내총생산|성장률|수출|수입|무역|경상수지|산업생산|소매판매|관세/;
+/** 숫자가 공식 지표·결정 수치일 때만 — 금액은 수출입·GDP 통계만, 비율은 공식 지표 말이 함께 있을 때만 */
+const officialNumberOk = (t: string): boolean => (!MACRO_AMOUNT.test(t) || TRADE_STAT.test(t)) && (!MACRO_RATE.test(t) || OFFICIAL_STAT.test(t));
 export const MACRO_SUBJECT = /한국은행|한은|금통위|금융통화위원회|연준|연방준비|FOMC|ECB|유럽중앙은행|일본은행|BOJ|영란은행|인민은행|통계청|데이터처|기획재정부|재정경제부|기재부|재경부|관세청|산업(?:통상)?(?:자원)?부|고용노동부|노동부|상무부|재무부|OPEC|IMF|OECD|세계은행|WTO|한국|미국|중국|일본|유럽|EU|러시아|우크라이나|이란|이스라엘|중동|홍해|호르무즈/;
 const MACRO_KINDS: [MacroKind, RegExp][] = [
   ["rate", /금리|통화정책|금통위|FOMC|중앙은행|연준/],
@@ -141,7 +146,7 @@ const MACRO_KINDS: [MacroKind, RegExp][] = [
 export const macroKind = (t: string): MacroKind | undefined => MACRO_KINDS.find(([, re]) => re.test(t))?.[0];
 export function checkMacroText(t: string): boolean {
   const n = [...t].length;
-  return n >= 12 && n <= ISSUE_TEXT_MAX && /[가-힣]/.test(t) && !MACRO_NUM.test(t) && !MACRO_PRICE.test(t) && !VIOLENCE.test(t) && !MACRO_BAN.test(t) && !FORECAST.test(t) && !HYPE.test(t) && !predictMatch(t);
+  return n >= 12 && n <= ISSUE_TEXT_MAX && /[가-힣]/.test(t) && !MACRO_MARKET.test(t) && officialNumberOk(t) && !VIOLENCE.test(t) && !MACRO_BAN.test(t) && !FORECAST.test(t) && !HYPE.test(t) && !predictMatch(t);
 }
 export function pickMacroIssues(articles: (Article | null)[], now: number, dropped: (why: string, line: string) => void = () => {}): Issue[] {
   const ok = new Set([ymd(now), ymd(now - 86_400_000)]);

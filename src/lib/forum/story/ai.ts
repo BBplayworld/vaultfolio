@@ -677,13 +677,16 @@ async function postIssue(deps: AiDeps, issues: Issue[], done: IssueKind[], first
   return undefined;
 }
 
-export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget: Budget = { calls: 0 }, opts: { ignoreBusinessDay?: boolean } = {}): Promise<number> {
+export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget: Budget = { calls: 0 }, opts: { ignoreBusinessDay?: boolean; /** 이번 회차의 모자란 글만 채운다(운영 읽기 틱) */ fillOnly?: boolean } = {}): Promise<number> {
   const now = deps.now();
   const today = kstDate(now);
   if (!opts.ignoreBusinessDay && !isKrBusinessDay(new Date(`${today}T00:00:00Z`))) return 0; // preview 수동 실행만 영업일을 무시한다
   const slot = new Date(now + 9 * 3600_000).getUTCHours() < 16 ? "am" : "pm"; // 하루 2회(09:00·16:00 KST cron)
   const snap = await readSnapshot(deps.st, deps.ns);
-  if (snap.aiDay === today && (snap.aiSlot ?? "am") === slot) return 0; // 구간 기록이 없는 이전 실행분은 오전 실행으로 본다
+  // 같은 회차: 정기 글이 목표(2)보다 적으면 1회만 더 실행해 채운다. 기록이 없는 이전 실행분은 채우지 않는다(구간 없음 = 오전)
+  const fill = snap.aiDay === today && (snap.aiSlot ?? "am") === slot;
+  if (fill && ((snap.aiN ?? MAX_POSTS_PER_RUN) >= MAX_POSTS_PER_RUN || (snap.aiTry ?? 1) >= 2)) return 0;
+  if (opts.fillOnly && !fill) return 0;
   const who = snap.aiDay === today ? (snap.aiWho ?? []) : [];
   const issueDone = (snap.aiDay === today ? (snap.aiIss ?? []) : []) as IssueKind[];
   const rand = deps.rand ?? Math.random;
@@ -699,10 +702,12 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
   const save = (post: SPost, mark: (s: StorySnapshot) => void) => mutateSnapshot(deps.st, deps.ns, deps.now(), (s: StorySnapshot) => {
     if (!s.posts.some((x) => x.id === post.id)) s.posts.push(post);
     if (s.aiDay !== today) { s.aiWho = []; s.aiIss = []; }
-    s.aiDay = today; s.aiSlot = slot; mark(s);
+    if (s.aiDay !== today || s.aiSlot !== slot) s.aiN = 0;
+    s.aiDay = today; s.aiSlot = slot; s.aiTry = fill ? 2 : 1; mark(s);
   });
-  const news = await postIssue(deps, issues, issueDone, slot === "am" ? "mac" : "co", hist, budget, deadlineAt, (post, kind) => save(post, (s) => { s.aiIss = [...(s.aiIss ?? []), kind]; }));
-  let voiced = 0;
+  const news = fill ? undefined : await postIssue(deps, issues, issueDone, slot === "am" ? "mac" : "co", hist, budget, deadlineAt, (post, kind) => save(post, (s) => { s.aiIss = [...(s.aiIss ?? []), kind]; }));
+  let voiced = fill ? (snap.aiN ?? 0) : 0;
+  const before = voiced;
   // 통과 글만 게시 — 실행당 정기 글 ≤2, 하루에 같은 투자자는 1글
   for (const persona of [...PERSONA_ORDER.filter((p) => p !== rest), rest].filter((p) => !who.includes(p))) {
     if (voiced >= MAX_POSTS_PER_RUN) break;
@@ -732,8 +737,9 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     const sector = persona === "doam" ? comp.top : STOCK_META[comp.top]?.sector;
     const post: SPost = { id, h: "ai", topic: TOPIC_OF[comp.topic] ?? "sector", ai, ...(sector ? { sector } : {}), attach: toAttach(comp), at: now + made.length, st: "shown" };
     made.push(post); voiced += 1;
-    await save(post, (s) => { s.aiWho = [...(s.aiWho ?? []), persona]; });
+    await save(post, (s) => { s.aiWho = [...(s.aiWho ?? []), persona]; s.aiN = (s.aiN ?? 0) + 1; });
   }
+  if (fill && voiced === before) await mutateSnapshot(deps.st, deps.ns, deps.now(), (s: StorySnapshot) => { s.aiTry = 2; });
   return made.length + (news ? 1 : 0);
 }
 

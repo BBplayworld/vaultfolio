@@ -48,6 +48,8 @@ export interface StorySnapshot {
   aiDay?: string; // 가상 투자자 글을 쓴 마지막 KST 날짜
   aiSlot?: "am" | "pm"; // 그날 마지막 실행 구간(하루 2회)
   aiWho?: string[]; // aiDay에 정기 글을 쓴 투자자
+  aiN?: number; // 이번 회차에 올린 정기 글 수(목표 2)
+  aiTry?: number; // 이번 회차 실행 수 — 모자라면 1회만 더
   aiIss?: string[]; // aiDay에 올린 이슈 글 종류(co·mac)
 }
 

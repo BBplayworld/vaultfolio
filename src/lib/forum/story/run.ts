@@ -30,13 +30,14 @@ export async function runStoryTick(req: Request, ns: Ns, startedAt: number): Pro
     const deadlineAt = startedAt + TICK_MAX_MS;
     const budget = { calls: 0, reasons: {} as Record<string, number> };
     let posts = 0, first = 0;
-    const before = ns !== "pv" ? undefined : async () => {
+    const before = async () => {
       const full = { ...deps, trend: defaultTrendFetcher, search: rt.search, article: fetchArticle };
+      if (ns !== "pv") { posts = await runInvestorPosts(full, deadlineAt, budget, { fillOnly: true }); return; } // 운영: cron이 못 채운 회차만 1회 보충
       posts = await runInvestorPosts(full, deadlineAt, budget, { ignoreBusinessDay: true });
       first = await runBackfill(full, budget, deadlineAt);
     };
     const r = await runTick(deps, { deadlineAt, usage: usageOf(st) }, before);
-    if (r && (posts || first || r.threads)) console.info("[story-tick]", JSON.stringify({ posts, first, follow: r, calls: budget.calls }));
+    if (r && (posts || first || r.threads)) console.info("[story-tick]", JSON.stringify({ posts, first, follow: r, calls: budget.calls, discards: budget.reasons }));
   } catch { /* 본문 로그 0 */ }
 }
 const TICK_MAX_MS = 55_000; // story-feed maxDuration 60초 안
@@ -108,7 +109,7 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
       s.comments = s.comments.filter((c) => !gone.has(c.pid));
       for (const id of gone) delete s.summaries[id];
       if (reset) { s.comments = []; s.summaries = {}; }
-      delete s.aiDay; delete s.aiSlot; delete s.aiWho; delete s.aiIss;
+      delete s.aiDay; delete s.aiSlot; delete s.aiWho; delete s.aiIss; delete s.aiN; delete s.aiTry;
     });
   }
   const trendStats = newTrendStats();

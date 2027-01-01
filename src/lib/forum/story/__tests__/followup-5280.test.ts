@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { askPhrase, honorific, loadIssues, runInvestorPosts, type Budget } from "../ai";
-import { aiReserve, followTargets, runFollowups, runTick, topicWords } from "../followup";
+import { aiReserve, followShape, followTargets, ownFact, runFollowups, runTick, topicWords } from "../followup";
 import { articleFromHtml, checkIssueText, checkMacroText, macroKind, pickMacroIssues, type Article } from "../issues";
 import type { Drafter } from "../llm";
 import { mutateSnapshot, readSnapshot } from "../store";
@@ -15,7 +15,7 @@ const AI: AiBody = { p: "gaon", issue: "", pros: [], cons: [], question: "", voi
 const aiPost: SPost = { id: "a".repeat(32), h: "ai", topic: "region", ai: AI, at: NOW - 20 * H, st: "shown" };
 const humanC = (id: string, at: number, body = "저도 환전 시점이 늘 고민이에요", pid = aiPost.id): SComment => ({ id, pid, h: "u1", body, at, st: "shown" });
 const aiC = (id: string, at: number, p: AiBody["p"] = "gaon", pid = aiPost.id): SComment => ({ id, pid, h: "ai", ai: { ...AI, p, voice: { t: "follow", tp: "", mo: 0, text: "x" } }, at, st: "shown" });
-const REPLY = "환전 시점은 저도 늘 헷갈리는 부분이라 반가운 말이에요. 어떤 기준으로 정하세요?";
+const REPLY = "환전 시점은 한 번에 정하기보다 나눠 보는 쪽을 기준으로 삼아요. 어떤 기준으로 정하세요?";
 const reply: Drafter = async () => ({ candidates: [{ text: REPLY }] });
 
 async function seed(comments: SComment[], posts: SPost[] = [aiPost]) {
@@ -57,11 +57,26 @@ describe("AI 이어 댓글 — 실행", () => {
     expect(added[0].ai?.voice).toMatchObject({ t: "follow", text: expect.stringContaining("환전") });
     expect(await runFollowups(deps(st), opts)).toMatchObject({ threads: 0, made: 0, calls: 0 });
   });
-  it("주제어가 없는 답·권유 답·관찰 말투는 버리고 2회 뒤 건너뜀", async () => {
+  it("주제어가 없는 답·권유 답·관찰 말투는 버리고 3회 뒤 건너뜀", async () => {
     for (const text of ["그 마음 저도 알 것 같아요.", "환전은 지금 사는 게 좋아요.", "환전은 나눠서 하는 편이 마음은 편하더군요.", "환전 시점을 챙기는 좋은 선택이네요."]) {
       const st = await seed([humanC("c-1", NOW - 1000)]);
-      expect(await runFollowups(deps(st, async () => ({ candidates: [{ text }] })), opts), text).toMatchObject({ made: 0, calls: 2 });
+      expect(await runFollowups(deps(st, async () => ({ candidates: [{ text }] })), opts), text).toMatchObject({ made: 0, calls: 3 });
     }
+  });
+  it("하지 않은 행동·빈 공감·물음 없는 답은 폐기", () => {
+    expect(followShape(REPLY)).toBeNull();
+    expect(followShape("기존 내용과 다른지 직접 비교해보는 중이에요. 저도 궁금해서 자꾸 보게 되네요.")).toBe("acting");
+    expect(followShape("환전 시점은 저도 늘 궁금해요. 어떤 기준으로 정하세요?")).toBe("empty");
+    expect(followShape("환전 시점은 저 역시 잘 모르겠네요. 어떻게 하세요?")).toBe("empty");
+    expect(followShape("환전 시점은 나눠 보는 편이에요.")).toBe("shape");
+  });
+  it("글쓴 AI가 비중 물음에 답하면 카드의 가상 비중 한 문장을 코드가 넣는다", async () => {
+    const post: SPost = { ...aiPost, attach: { kind: "holdings", items: [{ ticker: "005930", pct5: 35 }, { ticker: "360750", pct5: 20 }], otherPct5: 45 } };
+    expect(ownFact(post, "gaon", "비중 기준이 궁금해요")).toMatch(/^제 구성에서 .+ 비중은 35%예요\.$/);
+    expect(ownFact(post, "daon", "비중 기준이 궁금해요")).toBeUndefined();
+    const st = await seed([humanC("c-1", NOW - 1000, "분야 비중은 어떤 기준으로 정하세요")], [post]);
+    expect(await runFollowups(deps(st, async () => ({ candidates: [{ text: "비중은 한쪽에 몰리지 않는지를 기준으로 봐요. 어떤 기준을 두세요?" }] })), opts)).toMatchObject({ made: 1 });
+    expect((await readSnapshot(st, "u")).comments.find((c) => c.ai)?.ai?.voice?.text).toMatch(/기준으로 봐요\. 제 구성에서 .+ 35%예요\. 어떤 기준을 두세요\?$/);
   });
   it("틱당 3스레드, 일 상한·전역 70% 초과면 중지", async () => {
     const posts = [0, 1, 2, 3, 4].map((i) => ({ ...aiPost, id: String(i).repeat(32) }));
@@ -112,15 +127,28 @@ describe("거시 이슈", () => {
     expect(checkIssueText("마이크로소프트 AI 대표 “내년 통제 상실 올 수도”")).toBe(false);
     expect(articleFromHtml('<meta property="og:title" content="삼성전자 &amp;quot;메모리&amp;quot; 생산">', "a.com")?.title).toBe('삼성전자 "메모리" 생산');
   });
-  it("금리·물가·유가·제재는 통과, 예측·%·가격 숫자·시세·사상자·폭력·국내 정치는 폐기", () => {
-    for (const t of ["한국은행, 기준금리 동결 결정", "미국 소비자물가 지표 발표", "OPEC, 원유 감산 연장 합의", "미국, 러시아 원유 제재 확대 발표"]) expect(checkMacroText(t), t).toBe(true);
-    for (const t of ["한국은행, 기준금리 추가 인하 전망", "미국 소비자물가 3% 올라", "국제 유가 배럴당 80달러 넘어", "연준 결정에 코스피 출렁", "러시아 공습에 우크라이나 곡물 수출 차질", "대통령, 한국은행 총재와 금리 논의"]) expect(checkMacroText(t), t).toBe(false);
+  it("금리·물가·유가·제재는 통과, 공식 지표 수치는 통과, 전망·시장 가격·사상자·폭력·국내 정치는 폐기", () => {
+    for (const t of ["한국은행, 기준금리 동결 결정", "미국 소비자물가 지표 발표", "OPEC, 원유 감산 연장 합의", "12월 소비자물가 상승률 2.9%…통계청 발표", "미국, 구리 관세 15% 부과 결정", "한국은행, 기준금리 2.5% 동결", "12월 수출 600억달러로 집계", "미국, 러시아 원유 제재 확대 발표"]) expect(checkMacroText(t), t).toBe(true);
+    for (const t of ["한국은행, 기준금리 추가 인하 전망", "국제 유가 배럴당 80달러 넘어", "원·달러 환율 1325원 마감", "국채 금리 4% 넘어", "연준, 기준금리 4.75% 전망", "반도체 기업 영업이익 30% 늘어", "연준 결정에 코스피 출렁", "러시아 공습에 우크라이나 곡물 수출 차질", "대통령, 한국은행 총재와 금리 논의"]) expect(checkMacroText(t), t).toBe(false);
     expect([macroKind("연준, 금리 동결"), macroKind("원화 환율 제도 개편"), macroKind("소비자물가 지표 발표")]).toEqual(["rate", "fx", "cycle"]);
   });
   it("기사 설명에 사상자 말이 있으면 제목이 깨끗해도 폐기, 주체 없으면 폐기", () => {
     expect(pickMacroIssues([art("러시아 곡물 수출 항구 운영 중단", "공격으로 사망자가 나왔다.")], NOW)).toEqual([]);
     expect(pickMacroIssues([art("해상 공급망 지연 길어져")], NOW)).toEqual([]);
     expect(pickMacroIssues([art("한국은행, 기준금리 동결 결정")], NOW)).toMatchObject([{ macro: "rate", src: "example.com", date: "2026-12-30", tags: [] }]);
+  });
+  it("정기 글이 회차 목표(2)보다 적으면 1회만 더 실행해 채운다", async () => {
+    const st = memStorage();
+    let fail = true;
+    let voices = 0;
+    const draft: Drafter = async (k, i) => (k === "voice" ? (fail && (voices += 1) > 1 ? {} : okVoice(i)) : {});
+    const d = { st, ns: "pv" as const, draft, reserve: async () => true, ops, now: () => NOW };
+    const run = () => runInvestorPosts(d, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
+    expect(await run()).toBe(1);
+    fail = false;
+    expect(await run()).toBe(1);
+    expect(await run()).toBe(0);
+    expect((await readSnapshot(st, "pv")).posts).toHaveLength(2);
   });
   it("거시 글: 가온이 쓰고 구성 연결 문장은 코드, 이슈 글은 종류별 하루 1개(최대 2)", async () => {
     const st = memStorage();

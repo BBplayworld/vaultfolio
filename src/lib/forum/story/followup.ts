@@ -1,6 +1,8 @@
 // AI 이어 댓글(5.280, 대표 지시) — 최근 48시간에 사람 댓글이 새로 달린 스레드에만, 그 댓글에 답하는 댓글 1개를 단다. AI끼리 이어 달기 0.
 // 실행: 푸시 cron 뒤 story 단계 + story-feed 읽기 뒤 `after()` 틱(전역 잠금·운영 60분·KST 07~24시). 새 cron·비밀값 0. 입력은 공개 글·댓글뿐(사용자 자산 값 0).
 import { PERSONA_ORDER } from "../constants";
+import { displayName } from "./compose-ai";
+import { splitSentences } from "./text";
 import type { PersonaId } from "../types";
 import { stockNameHit } from "../validate";
 import { checkReply, kstDate, note, sectorsOf, sigOf, type AiDeps, type Budget } from "./ai";
@@ -31,6 +33,31 @@ export function topicWords(text: string): string[] {
   const words = (text.match(/[가-힣]{2,}|[A-Za-z]{2,}/g) ?? []).map((w) => (w.length > 2 ? w.replace(JOSA, "") : w));
   return [...new Set(words.filter((w) => w.length >= 2 && !STOP.test(w) && !PREDICATE.test(w) && !stockNameHit(w)))].slice(0, 4);
 }
+
+// 답의 모양 — 답·보탬 1~2문장 + 되묻는 물음 1문장. 하지 않은 행동·빈 공감은 폐기
+const ACTING = /(?:비교|찾아|지켜|살펴|알아|확인|공부|들여다|읽어)[가-힣]{0,3}\s?(?:보)?는\s?중|(?:하는|보는)\s?중이|자꾸\s?(?:보게|찾게|생각)|(?:고민해|생각해|살펴|찾아|알아|따져)\s?보게\s?(?:돼|되)|(?:비교해|찾아|살펴|알아|읽어)\s?봤/;
+const EMPTY = /(?:저도|저\s?역시)[^.!?]{0,30}(?:궁금|고민|모르|생각)|잘\s?모르|모르겠|궁금(?:해요|하네요|해지네요|했어요)[.!]?$|생각하게\s?(?:돼|되)|^(?:좋은\s?(?:말씀|질문|지적)|공감|맞아요|그렇군요)[^.!]{0,10}[.!]$/;
+export function followShape(text: string): "acting" | "empty" | "shape" | null {
+  const s = splitSentences(text);
+  if (ACTING.test(text)) return "acting";
+  if (s.length < 2 || s.length > 3 || !/[?？]$/.test(s[s.length - 1]) || /[?？]$/.test(s[0])) return "shape";
+  return s.slice(0, -1).some((x) => EMPTY.test(x)) ? "empty" : null;
+}
+/** 자기 구성 한 문장 — 글쓴 AI가 비중·구성 물음에 답할 때만, 카드의 가상 보유 값으로 코드가 쓴다 */
+export function ownFact(post: SPost, persona: PersonaId, comment: string): string | undefined {
+  if (post.ai?.p !== persona || !post.attach || !/비중|비율|구성|분산|분야|종목|포트/.test(comment)) return undefined;
+  const list = post.attach.kind === "holdings"
+    ? post.attach.items.map((i) => ({ name: displayName(i.ticker, persona), pct: i.pct5 }))
+    : post.attach.buckets.map((b) => ({ name: `${b.key} 분야`, pct: b.pct5 }));
+  const withPct = list.filter((x): x is { name: string; pct: number } => x.pct != null).sort((a, b) => b.pct - a.pct);
+  const hit = withPct.find((x) => comment.includes(x.name.replace(/ 분야$/, ""))) ?? withPct[0];
+  return hit ? `제 구성에서 ${hit.name} 비중은 ${hit.pct}%예요.` : undefined;
+}
+const withFact = (text: string, fact: string | undefined): string => {
+  if (!fact) return text;
+  const s = splitSentences(text);
+  return [...s.slice(0, -1), fact, s[s.length - 1]].join(" ");
+};
 
 export interface FollowTarget { post: SPost; human: SComment; lastAi?: PersonaId; must: string[] }
 /** 답할 스레드 — 최신 사람 활동순. cooldownMs=0은 저장 직전 재확인·preview 수동 확인용 */
@@ -71,11 +98,12 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
     if ((await deps.st.incrementCounter(dayKey, 0, DAY_TTL)) >= NS_LIMITS[deps.ns].follow) return { ...res, skipped: "daily" };
     res.threads += 1;
     const persona = followPersona(t);
-    const postText = t.post.body ?? t.post.ai?.voice?.text ?? t.post.ai?.issue ?? "";
+    const news = t.post.ai?.trend?.text;
+    const postText = t.post.body ?? [t.post.ai?.voice?.text ?? t.post.ai?.issue ?? "", news ? `참고 기사: ${news}` : ""].filter(Boolean).join(" ");
     const text = t.human.body as string;
     const input = buildFollowInput(persona, t.post.topic, sectorsOf(t.post), postText, text, t.must, !!t.post.ai);
     let hint: string | undefined;
-    for (let attempt = 0; attempt < 2 && res.calls < FOLLOW_CALLS_PER_TICK; attempt++) {
+    for (let attempt = 0; attempt < 3 && res.calls < FOLLOW_CALLS_PER_TICK; attempt++) {
       if (!(await deps.reserve())) return res;
       res.calls += 1; budget.calls += 1;
       let body: ReturnType<typeof checkReply> | undefined;
@@ -84,15 +112,16 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
         const hints: string[] = [];
         for (const cand of (out?.candidates ?? []).slice(0, 3)) {
           const r = checkReply(cand, "followup", persona, [text, postText], sectorsOf(t.post));
-          if (r.ok && t.must.some((w) => r.body.voice!.text.includes(w))) { body = r; break; }
-          const code = r.ok ? "keyword" : r.code;
+          const shape = r.ok ? followShape(r.body.voice!.text) : null;
+          if (r.ok && !shape && t.must.some((w) => r.body.voice!.text.includes(w))) { body = r; break; }
+          const code = r.ok ? (shape ?? "keyword") : r.code;
           note(budget, "followup", code, r.ok ? undefined : r.hit);
-          hints.push(`${code}|${r.ok ? t.must.join(" ") : (r.hit ?? "").slice(0, 20)}`);
+          hints.push(`${code}|${r.ok ? (code === "keyword" ? t.must.join(" ") : "답 1문장 + 되묻는 물음 1문장") : (r.hit ?? "").slice(0, 20)}`);
         }
         hint = hints.join("\n");
       } catch { note(budget, "followup", "error"); hint = undefined; }
       if (!body?.ok) continue;
-      const ai = body.body;
+      const ai = { ...body.body, voice: { ...body.body.voice!, text: withFact(body.body.voice!.text, ownFact(t.post, persona, text)) } };
       const id = `c-${(await sha256Hex(`ai-follow|${t.post.id}|${t.human.id}`)).slice(0, 12)}`;
       const saved = await mutateSnapshot(deps.st, deps.ns, deps.now(), (s) => {
         const cur = followTargets(s, deps.now(), deps.ops, 0).find((x) => x.post.id === t.post.id);
