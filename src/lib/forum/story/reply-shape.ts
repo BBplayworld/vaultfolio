@@ -54,13 +54,15 @@ const WORD_RATIO = /(?:열|스무|백|다섯|여섯|일곱|여덟|아홉|네|넷
 // AI가 %를 쓸 수 있는 곳은 자기 가상 구성의 규칙 문장뿐 — 5% 단위, 물음·권유·수익 이야기와 섞이면 폐기
 const PCT = /(\d[\d.]*)\s?(?:%|퍼센트)/g;
 const RULE_SAY = /넘기(?:지|면)|넘(?:지|으면)|까지|이하|안에서|안쪽|상한|정도/;
+// % 문장에는 무엇의 크기인지가 있어야 한다('저는 35%까지만 둬요' 폐기)
+const RULE_TARGET = /종목|분야|업종|회사|상품|ETF|주식|배당|지수|채권|현금|리츠|한\s?(?:곳|쪽)|큰\s?(?:곳|쪽|것)/;
 const NOT_OWN_RULE = /두세요|하세요|보세요|가세요|시길|시는\s?게|해야|해\s?보|좋아|좋겠|좋습|추천|권(?:해|하|장)|낫|적당|바람직|드려|다들|보통|여러분|수익|손실|이익|오르|오를|내리|내릴|빠지|하락|상승|목표|금리|환율|세금|세율|배당률|분배율/;
 export function selfRulePcts(text: string): { nums: string[]; bad?: string } {
   const nums: string[] = [];
   for (const s of splitSentences(text)) {
     for (const m of s.matchAll(PCT)) {
       const n = Number(m[1]);
-      if (!Number.isInteger(n) || n < 5 || n > 95 || n % 5 !== 0 || /[?？]$/.test(s) || !RULE_SAY.test(s) || NOT_OWN_RULE.test(s)) return { nums, bad: m[0] };
+      if (!Number.isInteger(n) || n < 5 || n > 95 || n % 5 !== 0 || /[?？]$/.test(s) || !RULE_SAY.test(s) || !RULE_TARGET.test(s) || NOT_OWN_RULE.test(s)) return { nums, bad: m[0] };
       nums.push(String(n));
     }
   }

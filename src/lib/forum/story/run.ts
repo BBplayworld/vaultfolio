@@ -112,6 +112,13 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
       delete s.aiDay; delete s.aiSlot; delete s.aiWho; delete s.aiIss; delete s.aiN; delete s.aiTry;
     });
   }
+  if (reset && !reply) { // 확인용 빈 한도로 시작 — pv의 오늘 글·댓글·이어 댓글 카운터만 0으로(키에 pv가 고정돼 운영 영향 0)
+    const day = kst.slice(0, 10), hour = kst.slice(0, 13).replace(/\D/g, "");
+    for (const k of [`rl:forum:pv:post:${day}`, `rl:forum:pv:post:h:${hour}`, `rl:forum:pv:comment:${day}`, `rl:forum:pv:follow:${day}`]) {
+      const used = await st.incrementCounter(k, 0, 90_000);
+      if (used) await st.incrementCounter(k, -used, 90_000);
+    }
+  }
   const trendStats = newTrendStats();
   const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: aiReserve(st, "pv", () => rt.reserve("pv")), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats), search: rt.search, article: fetchArticle };
   const budget = { calls: 0, reasons: {} as Record<string, number>, detail: {} as Record<string, number> };

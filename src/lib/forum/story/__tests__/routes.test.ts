@@ -226,8 +226,11 @@ describe("preview 전용 수동 실행(story-run)", () => {
       snap.posts.push({ id: "human-1", h: "abc", topic: "dividend", body: "사람 글", at: Date.now(), st: "shown" } as never);
       snap.comments.push({ id: "c-1", pid: "human-1", h: "abc", body: "댓글", at: Date.now(), st: "shown" } as never);
     });
+    const day = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+    for (const k of ["post", "comment", "follow"]) { st.counters.set(`rl:forum:pv:${k}:${day}`, 9); st.counters.set(`rl:forum:u:${k}:${day}`, 9); }
     const r = await run("?reset=1");
     expect(r.status).toBe(200);
+    for (const k of ["post", "comment", "follow"]) expect([st.counters.get(`rl:forum:pv:${k}:${day}`), st.counters.get(`rl:forum:u:${k}:${day}`)]).toEqual([0, 9]); // pv만 비운다
     expect((await r.json()).posts).toBe(2);
     const { readSnapshot } = await import("../store");
     const snap = await readSnapshot(st, "pv");
