@@ -1,3 +1,7 @@
+# 📋 (운영 중단) 시크릿에셋 대시보드
+
+> **2027-01-01 22:20 KST 대표 결정으로 갱신 중단.** 현황판만 유지: https://claude.ai/artifact/N9kbhTKzv3dJiCZS9rjkSR (DECISIONS 참고)
+
 # 📋 시크릿에셋 대시보드
 
 > **마지막 갱신: 2027-01-01 22:10 KST** �� 과제 없음) · 운영 최신 **v5.273** (main 7e4791e2, PR #622로 되돌린 상태) · 지난 기록: [archive/DASHBOARD-2026-12-18.md](archive/DASHBOARD-2026-12-18.md)
