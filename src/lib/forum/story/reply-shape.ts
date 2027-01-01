@@ -1,5 +1,7 @@
 // AI 댓글(첫 댓글·이어 댓글)의 알맹이 검사 — 답 1~2문장 + 되묻는 물음 1문장, 빈말·하지 않은 행동·예시 베끼기 폐기
 import { splitSentences } from "./text";
+import type { PersonaId } from "../types";
+import type { SPost } from "./types";
 
 // 답의 모양 — 답·보탬 1~2문장 + 되묻는 물음 1문장. 하지 않은 행동·빈 공감은 폐기
 const ACTING = /(?:비교|찾아|지켜|살펴|알아|확인|공부|들여다|읽어)[가-힣]{0,3}\s?(?:보)?는\s?중|(?:하는|보는)\s?중이|자꾸\s?(?:보게|찾게|생각)|(?:고민해|생각해|살펴|찾아|알아|따져)\s?보게\s?(?:돼|되)|(?:비교해|찾아|살펴|알아|읽어)\s?봤|(?:해|아|어|려|켜|워|와|써|봐)\s?(?:봤|보았)|(?:매일|날마다|아침마다|틈틈이)[^.?!]{0,25}(?:확인|챙겨|들여다|체크)/;
@@ -40,7 +42,7 @@ export function followShape(text: string): "acting" | "empty" | "shape" | null {
 
 // 되묻는 물음이 사람이 이미 물은 것과 같은 뜻인지 — 물음 종류(기준·정도·주기)가 겹치거나 글자가 절반 넘게 같다
 // eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 500자 이하 댓글에만 적용
-const ASKS: RegExp[] = [/기준|(?:어떤|무슨)\s?(?:점|것|걸)(?:을|를)?\s?(?:(?:주로|먼저|가장)\s?)?(?:중요|보|살피|따지)|(?:주로|먼저)\s?(?:보|살피|따지)|(?:무엇|뭘)\s?(?:을\s?)?(?:보|살피|따지)|보는\s?점/, /어느\s?정도|얼마나(?!\s?자주)|어디까지|몇\s?(?:퍼|프로)/, /주기|얼마나\s?자주|언제/];
+const ASKS: RegExp[] = [/기준|(?:어떤|무슨)\s?(?:점|것|걸)(?:을|를)?\s?(?:(?:주로|먼저|가장)\s?)?(?:중요|보|살피|따지)|(?:주로|먼저)\s?(?:보|살피|따지)|(?:무엇|뭘)\s?(?:을\s?)?(?:보|살피|따지)|보는\s?점|(?:어떤|무슨)\s?(?:방식|방법|원칙|잣대)|어떻게\s?(?:정하|정해|나누|나눠|맞추|맞춰)/, /어느\s?정도|얼마나(?!\s?자주)|어디까지|몇\s?(?:퍼|프로)/, /주기|얼마나\s?자주|언제/];
 export function echoes(text: string, asked: string): boolean {
   const back = splitSentences(text).at(-1) ?? "";
   if (ASKS.some((q) => q.test(asked) && q.test(back))) return true;
@@ -86,6 +88,10 @@ export function copied(text: string): boolean {
   });
 }
 
+/** 그 AI가 글에 붙인 가상 구성들의 가장 큰 보유 % — 이보다 작은 상한을 말하면 자기 구성과 어긋난다 */
+export const personaMax = (posts: SPost[], persona: PersonaId): number =>
+  Math.max(0, ...posts.flatMap((p) => (p.ai?.p !== persona || !p.attach ? [] : p.attach.kind === "holdings" ? p.attach.items.map((i) => i.pct5 ?? 0) : p.attach.buckets.map((b) => b.pct5))));
+export const belowOwn = (text: string, min: number): boolean => selfRulePcts(text).nums.some((n) => Number(n) < min);
 /** 두 글에 거의 같은 문장이 있는가(글자 두 개 묶음 겹침). 답 문장(물음 아님)은 말머리·핵심이 같고 끝만 바꾼 것도 같은 말로 본다 */
 export const saidAlready = (text: string, said: string[], min = 0.85): boolean =>
   splitSentences(text).some((a) => said.some((x) => splitSentences(x).some((b) => overlap(grams(a), grams(b)) >= (/[?？]$/.test(a) || /[?？]$/.test(b) ? min : Math.min(min, 0.6)))));
@@ -122,5 +128,7 @@ const FALLBACK: [RegExp, string[]][] = [
 export function fallbackReply(asked: string, said: string[] = [], seed = "", min = 0): string | null {
   const list = FALLBACK.find(([q]) => q.test(asked))![1];
   const from = [...seed].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0) % list.length;
-  return [...list.slice(from), ...list.slice(0, from)].find((t) => !saidAlready(t, said, 0.75) && !selfRulePcts(t).nums.some((n) => Number(n) < min)) ?? null;
+  const all = [...list.slice(from), ...list.slice(0, from)];
+  if (min > 0 && min <= 95 && all.some((t) => selfRulePcts(t).nums.length)) all.push(`저는 가장 큰 곳도 ${min}% 안에서만 두려고 해요. 그 선은 어떻게 보이세요?`); // 보유가 커서 남는 문장이 없을 때
+  return all.find((t) => !saidAlready(t, said, 0.75) && !belowOwn(t, min)) ?? null;
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { checkReply } from "../ai";
+import { checkReply, runFirstComment } from "../ai";
 import { runFollowups } from "../followup";
 import type { Drafter } from "../llm";
-import { fallbackReply, replyProblem, saidAlready, selfRulePcts } from "../reply-shape";
+import { belowOwn, echoes, fallbackReply, personaMax, replyProblem, saidAlready, selfRulePcts } from "../reply-shape";
 import { mutateSnapshot, readSnapshot } from "../store";
 import type { SPost } from "../types";
 import { memStorage, tid } from "./helpers";
@@ -35,7 +35,7 @@ describe("코드가 쓰는 답(F1·F2·G1)", () => {
     const first = fallbackReply(q, [], "a")!;
     expect(fallbackReply(q, [first], "a")).not.toBe(first);
     expect(Number(fallbackReply(q, [], "a", 45)!.match(/(\d+)%/)![1])).toBeGreaterThanOrEqual(45);
-    expect(fallbackReply(q, [], "a", 60)).toBeNull();
+    expect(fallbackReply(q, [], "a", 60)).toContain("60% 안에서");
   });
   it("같은 글에 두 번째 이어 댓글도 다른 문장이다", async () => {
     const st = memStorage();
@@ -95,5 +95,40 @@ describe("같은 말 반복(실측)", () => {
     const first = "제 기준은 한 종목은 20%를 넘기지 않게 잡아요. 어떤 계기로 이 비중을 정하게 되었나요?";
     expect(saidAlready("제 기준은 한 종목은 20%를 넘기지 않게 따로 나눠 담는 편이에요. 어떤 때 어려웠나요?", [first])).toBe(true);
     expect(saidAlready("저는 돈을 쓸 시점부터 따져서 나눠요. 어떤 때 어려웠나요?", [first])).toBe(false);
+  });
+});
+
+describe("상한 일관성·되묻기 중복", () => {
+  const NOW = Date.parse("2026-12-30T03:00:00Z");
+  const own: SPost = { id: tid(9), h: "ai", topic: "region", at: NOW - 7200_000, st: "shown", ai: { p: "daon", issue: "", pros: [], cons: [], question: "" }, attach: { kind: "holdings", items: [{ ticker: "360750", pct5: 25 }], otherPct5: 75 } };
+  it("그 AI의 가상 구성에서 가장 큰 보유보다 작은 상한은 어긋난다", () => {
+    expect(personaMax([own], "daon")).toBe(25);
+    expect(personaMax([own], "haram")).toBe(0);
+    expect(belowOwn("저는 한 종목이 10%를 넘지 않게 둬요.", 25)).toBe(true);
+    expect(belowOwn("저는 한 종목이 25%를 넘지 않게 둬요.", 25)).toBe(false);
+  });
+  it("다른 사람 글에 다는 첫 댓글·이어 댓글도 자기 구성보다 작은 상한은 쓰지 않는다", async () => {
+    const q = "한 종목 비중은 어느 정도까지 두는 편이세요?";
+    const human: SPost = { id: tid(1), h: "u1", topic: "region", body: q, at: NOW - 3600_000, st: "shown" };
+    const low = "저는 한 종목이 전체의 10%를 넘기지 않게 둬요. 어떤 때 지키기 어려웠나요?";
+    for (const comment of [false, true]) {
+      const st = memStorage();
+      await mutateSnapshot(st, "u", NOW, (s) => { s.posts.push(own, human); if (comment) s.comments.push({ id: "c-1", pid: human.id, h: "u1", body: q, at: NOW - 1000, st: "shown" }); });
+      const draft: Drafter = async (k, i) => (k === "judge" ? { 판정: (i as { 후보: { 번호: number }[] }).후보.map((c) => ({ 번호: c.번호, 답: true, 자연: true, 어미: true })) } : { candidates: [{ text: low }] });
+      const deps = { st, ns: "u" as const, draft, reserve: async () => true, ops: { hidden: new Set<string>(), restored: new Set<string>() }, now: () => NOW };
+      if (comment) { await runFollowups(deps, { deadlineAt: NOW + 30_000, cooldown: false }); await runFollowups(deps, { deadlineAt: NOW + 30_000, cooldown: false }); }
+      else await runFirstComment(deps, human.id);
+      const said = (await readSnapshot(st, "u")).comments.filter((c) => c.ai);
+      expect(said).toHaveLength(1);
+      const persona = said[0].ai!.p;
+      expect(said[0].ai!.voice!.text).not.toBe(low);
+      expect(belowOwn(said[0].ai!.voice!.text, personaMax([own], persona))).toBe(false);
+    }
+  });
+  it("사람이 기준을 물었는데 같은 종류를 되묻는 물음은 폐기한다", () => {
+    const q = "비중을 다시 맞출 때 어떤 기준으로 정하세요?";
+    for (const back of ["정할 때 어떤 방식을 주로 쓰나요?", "보통 어떻게 나누세요?", "어떤 원칙을 두고 계세요?"]) expect(echoes(`저는 쓸 시점부터 따져요. ${back}`, q), back).toBe(true);
+    expect(echoes("저는 쓸 시점부터 따져요. 어떤 때 지키기 어려웠나요?", q)).toBe(false);
+    expect(replyProblem("저는 돈을 쓸 시점부터 따져서 나눠요. 정할 때 어떤 방식을 주로 쓰나요?", q, q)).toBe("echo");
   });
 });

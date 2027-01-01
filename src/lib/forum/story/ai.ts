@@ -17,7 +17,7 @@ import { factSentence, josaEunNeun, josaEulReul } from "./compose-ai";
 import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens, targetTypeOf, taxLineFor, whyFor } from "./content-pack";
 import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, topicFits, isLopsided, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice, type VoiceCtx } from "./voice-check";
-import { fallbackReply, replyProblem, selfRulePcts } from "./reply-shape";
+import { belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts } from "./reply-shape";
 import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { mentionsTrend } from "./compose-ai";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
@@ -161,7 +161,7 @@ export async function judgeReplies(deps: Pick<AiDeps, "draft">, asked: string, t
 }
 
 /** 초안 1건 — 예약 → 호출 → 검사. 정기 글은 최대 3회, 첫 댓글·종합은 2회. 재시도에는 직전에 걸린 낱말을 알려 준다(AI 출력 낱말뿐). 실패는 null(폐기) */
-async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: Budget, attached: string[] = []): Promise<AiBody | null> {
+async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: Budget, attached: string[] = [], min = 0): Promise<AiBody | null> {
   const tries = kind === "post" ? 3 : 2;
   let hint: string | undefined;
   for (let attempt = 0; attempt < tries; attempt++) {
@@ -176,7 +176,7 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
         const passing: AiBody[] = [], weakOnly: AiBody[] = [];
         for (const cand of cands) {
           const rr = checkReply(cand, kind as ReplyKind, persona, texts, attached);
-          const weak = rr.ok && kind === "first" ? replyProblem(rr.body.voice!.text, texts[0], `${texts.join(" ")} ${attached.join(" ")}`) : null;
+          const weak = rr.ok && kind === "first" ? (belowOwn(rr.body.voice!.text, min) ? "ratio" : null) ?? replyProblem(rr.body.voice!.text, texts[0], `${texts.join(" ")} ${attached.join(" ")}`) : null;
           if (rr.ok && !weak) {
             if (kind !== "first") return rr.body;
             passing.push(rr.body);
@@ -239,10 +239,11 @@ export async function runFirstComment(deps: AiDeps, postId: string, budget: Budg
   if (snap.comments.some((c) => c.id === id)) return false;
   const kind: TargetKind = p.attach?.kind === "sector" || p.attach?.kind === "holdings" ? p.attach.kind : "none";
   const persona = personaForKind(kind);
-  const input = buildFirstInput(p.topic, sectorsOf(p), p.body, kind);
-  const drafted = await makeDraft(deps, "first", persona, input, [p.body], budget, sectorsOf(p));
+  const min = personaMax(snap.posts, persona);
+  const input = { ...buildFirstInput(p.topic, sectorsOf(p), p.body, kind), ...(min ? { 내최대비중: `${min}%` } : {}) };
+  const drafted = await makeDraft(deps, "first", persona, input, [p.body], budget, sectorsOf(p), min);
   // 첫 댓글은 반드시 단다 — 쓸 후보가 없거나 판정에서 모두 탈락하면 코드가 쓴 답
-  const ai: AiBody = drafted ?? { p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: "reply", tp: "", mo: 0, text: fallbackReply(p.body, [], p.id)! } };
+  const ai: AiBody = drafted ?? { p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: "reply", tp: "", mo: 0, text: fallbackReply(p.body, [], p.id, min)! } };
   if (!drafted) budget.trace?.push({ kind: "first", stage: "ok", code: "fallback" });
   // 첨부 종목·분야와 태그가 맞는 오늘 이슈가 있을 때만 출처를 붙인 한 줄을 덧붙인다(캐시만 읽는다)
   const att = p.attach;

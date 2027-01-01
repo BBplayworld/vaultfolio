@@ -2,7 +2,7 @@
 // 실행: 푸시 cron 뒤 story 단계 + story-feed 읽기 뒤 `after()` 틱(전역 잠금·운영 60분·KST 07~24시). 새 cron·비밀값 0. 입력은 공개 글·댓글뿐(사용자 자산 값 0).
 import { PERSONA_ORDER } from "../constants";
 import { displayName } from "./compose-ai";
-import { answers, fallbackReply, followShape, replyProblem, saidAlready, selfRulePcts } from "./reply-shape";
+import { answers, fallbackReply, followShape, belowOwn, personaMax, replyProblem, saidAlready } from "./reply-shape";
 import { splitSentences } from "./text";
 import type { PersonaId } from "../types";
 import { stockNameHit } from "../validate";
@@ -49,9 +49,6 @@ export function ownFact(post: SPost, persona: PersonaId, comment: string): strin
   const hit = withPct.find((x) => comment.includes(word(x))) ?? withPct.filter((x) => said.includes(word(x))).sort((a, b) => said.indexOf(word(a)) - said.indexOf(word(b)))[0] ?? withPct[0];
   return hit ? `제 구성에서 ${hit.name} 비중은 ${hit.pct}%예요.` : undefined;
 }
-/** 글쓴 AI 자신의 가장 큰 보유 % — 그보다 작은 상한을 말하면 구성과 어긋난다 */
-const ownMax = (post: SPost, persona: PersonaId): number =>
-  post.ai?.p !== persona || !post.attach ? 0 : Math.max(0, ...(post.attach.kind === "holdings" ? post.attach.items.map((i) => i.pct5 ?? 0) : post.attach.buckets.map((b) => b.pct5)));
 const withFact = (text: string, fact: string | undefined, said: string[]): string => {
   if (!fact || /\d\s?(?:%|퍼센트)/.test(text) || said.some((x) => x.includes(fact.replace(/[.]$/, "")))) return text; // 이미 %를 말했거나 같은 글에 있는 문장은 붙이지 않는다
   const s = splitSentences(text);
@@ -91,7 +88,8 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
   const res: FollowResult = { threads: 0, made: 0, calls: 0 };
   if (o.usage && (await o.usage()) >= GLOBAL_USAGE_STOP) return { ...res, skipped: "usage" };
   const dayKey = `rl:forum:${deps.ns}:follow:${kstDate(deps.now())}`;
-  const targets = followTargets(await readSnapshot(deps.st, deps.ns), deps.now(), deps.ops, o.cooldown === false ? 0 : FOLLOW_COOLDOWN_SEC[deps.ns] * 1000);
+  const snap = await readSnapshot(deps.st, deps.ns);
+  const targets = followTargets(snap, deps.now(), deps.ops, o.cooldown === false ? 0 : FOLLOW_COOLDOWN_SEC[deps.ns] * 1000);
   for (const t of targets) {
     if (res.threads >= FOLLOW_PER_TICK) break;
     const failKey = `rl:forum:${deps.ns}:ffail:${t.post.id}:${t.human.id}`; // 새 사람 댓글이 달리면 키가 바뀌어 다시 시도한다
@@ -100,10 +98,11 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
     if ((await deps.st.incrementCounter(dayKey, 0, DAY_TTL)) >= NS_LIMITS[deps.ns].follow) return { ...res, skipped: "daily" };
     res.threads += 1;
     const persona = followPersona(t);
+    const min = personaMax(snap.posts, persona);
     const news = t.post.ai?.trend?.text;
     const postText = t.post.body ?? [t.post.ai?.voice?.text ?? t.post.ai?.issue ?? "", news ? `참고 기사: ${news}` : ""].filter(Boolean).join(" ");
     const text = t.human.body as string;
-    const input = buildFollowInput(persona, t.post.topic, sectorsOf(t.post), postText, text, t.must, !!t.post.ai);
+    const input = { ...buildFollowInput(persona, t.post.topic, sectorsOf(t.post), postText, text, t.must, !!t.post.ai), ...(min ? { 내최대비중: `${min}%` } : {}) };
     let hint: string | undefined;
     let tried = false, passed = false, judged = 0;
     const save = async (draftBody: AiBody) => {
@@ -120,7 +119,7 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
     };
     let rejected = false; // 판정에서 탈락
     const fallback = async () => {
-      const line = fallbackReply(text, t.said, `${t.post.id}|${t.human.id}`, ownMax(t.post, persona));
+      const line = fallbackReply(text, t.said, `${t.post.id}|${t.human.id}`, min);
       if (line) await save({ p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: "follow", tp: "", mo: 0, text: line } });
     };
     for (let attempt = 0; attempt < 3 && judged < FOLLOW_JUDGE_PER_THREAD && res.calls < FOLLOW_CALLS_PER_TICK; attempt++) {
@@ -134,7 +133,7 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
         for (const cand of (out?.candidates ?? []).slice(0, 3)) {
           const r = checkReply(cand, "followup", persona, [text, postText], sectorsOf(t.post));
           const shape = r.ok ? replyProblem(r.body.voice!.text, text, `${text} ${postText} ${sectorsOf(t.post).join(" ")}`) : null;
-          const clash = !r.ok ? null : saidAlready(r.body.voice!.text, t.said) ? "copy" : selfRulePcts(r.body.voice!.text).nums.some((n) => Number(n) < ownMax(t.post, persona)) ? "ratio" : null;
+          const clash = !r.ok ? null : saidAlready(r.body.voice!.text, t.said) ? "copy" : belowOwn(r.body.voice!.text, min) ? "ratio" : null;
           const keyed = r.ok && t.must.some((w) => r.body.voice!.text.includes(w));
           if (r.ok && !clash && !shape && keyed) { passing.push(r); continue; }
           if (r.ok && !clash && (!shape || shape === "weak")) weakOnly.push(r); // 낱말 확인만 못 넘은 후보는 판정에 맡긴다
