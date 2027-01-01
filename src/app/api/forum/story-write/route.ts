@@ -18,7 +18,7 @@ import { guardRequest } from "@/server/api-guard";
 // 이름공간: preview=pv(샌드박스) / 운영 audience=team은 `?audit=1`만 audit(격리) / public만 u. 그 밖은 write-off.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 const fail = (code: string, status: number, detail?: StoryError["detail"]) => NextResponse.json({ ok: false, code, ...detail }, { status, headers: NO_STORE });

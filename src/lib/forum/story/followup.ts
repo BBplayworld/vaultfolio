@@ -2,7 +2,7 @@
 // 실행: 푸시 cron 뒤 story 단계 + story-feed 읽기 뒤 `after()` 틱(전역 잠금·운영 60분·KST 07~24시). 새 cron·비밀값 0. 입력은 공개 글·댓글뿐(사용자 자산 값 0).
 import { PERSONA_ORDER } from "../constants";
 import { displayName } from "./compose-ai";
-import { answers, followShape, replyProblem } from "./reply-shape";
+import { answers, fallbackReply, followShape, replyProblem } from "./reply-shape";
 import { splitSentences } from "./text";
 import type { PersonaId } from "../types";
 import { stockNameHit } from "../validate";
@@ -11,10 +11,11 @@ import { buildFollowInput, personaForKind, type TargetKind } from "./ai-prompt";
 import { COMMENTS_PER_POST, FOLLOW_AI_PER_THREAD, FOLLOW_CALLS_PER_TICK, FOLLOW_COOLDOWN_SEC, FOLLOW_GIVE_UP, FOLLOW_JUDGE_PER_THREAD, FOLLOW_PER_TICK, FOLLOW_WINDOW_MS, GLOBAL_USAGE_STOP, NS_LIMITS, TICK_INTERVAL_SEC, type Ns } from "./constants";
 import { isHidden } from "./moderation";
 import { mutateSnapshot, readSnapshot, type StoryStorage } from "./store";
-import type { SComment, SPost, StorySnapshot } from "./types";
+import type { AiBody, SComment, SPost, StorySnapshot } from "./types";
 import { sha256Hex } from "@/lib/cloud-sync/crypto";
 
 const DAY_TTL = 2 * 86_400;
+const FAIL_TTL = 3600; // 실패 횟수는 1시간 뒤 지워져 다시 시도한다
 export { answers, followShape };
 
 /** AI 자동화(글·종합·댓글·이슈) 호출 예약 — 이름공간별 일 예산 안에서만. 사람 글 검사(L3)는 이 예산을 거치지 않아 항상 우선한다 */
@@ -91,7 +92,7 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
   for (const t of targets) {
     if (res.threads >= FOLLOW_PER_TICK) break;
     const failKey = `rl:forum:${deps.ns}:ffail:${t.post.id}:${t.human.id}`; // 새 사람 댓글이 달리면 키가 바뀌어 다시 시도한다
-    if (!budget.force && (await deps.st.incrementCounter(failKey, 0, DAY_TTL)) >= FOLLOW_GIVE_UP) { budget.trace?.push({ kind: "followup", stage: "giveup", text: t.human.body }); continue; }
+    if (!budget.force && (await deps.st.incrementCounter(failKey, 0, FAIL_TTL)) >= FOLLOW_GIVE_UP) { budget.trace?.push({ kind: "followup", stage: "giveup", text: t.human.body }); continue; }
     if (o.deadlineAt - deps.now() < 6_000 || res.calls >= FOLLOW_CALLS_PER_TICK) break;
     if ((await deps.st.incrementCounter(dayKey, 0, DAY_TTL)) >= NS_LIMITS[deps.ns].follow) return { ...res, skipped: "daily" };
     res.threads += 1;
@@ -102,36 +103,8 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
     const input = buildFollowInput(persona, t.post.topic, sectorsOf(t.post), postText, text, t.must, !!t.post.ai);
     let hint: string | undefined;
     let tried = false, passed = false, judged = 0;
-    for (let attempt = 0; attempt < 3 && judged < FOLLOW_JUDGE_PER_THREAD && res.calls < FOLLOW_CALLS_PER_TICK; attempt++) {
-      if (!(await deps.reserve())) return res;
-      res.calls += 1; budget.calls += 1; tried = true;
-      let body: ReturnType<typeof checkReply> | undefined;
-      try {
-        const out = (await deps.draft("followup", input, sigOf(deps, o.deadlineAt), hint)) as { candidates?: unknown[] } | null;
-        const hints: string[] = [];
-        const passing: ReturnType<typeof checkReply>[] = [];
-        for (const cand of (out?.candidates ?? []).slice(0, 3)) {
-          const r = checkReply(cand, "followup", persona, [text, postText], sectorsOf(t.post));
-          const shape = r.ok ? replyProblem(r.body.voice!.text, text, `${text} ${postText} ${sectorsOf(t.post).join(" ")}`) : null;
-          if (r.ok && !shape && t.must.some((w) => r.body.voice!.text.includes(w))) { passing.push(r); continue; }
-          const code = r.ok ? (shape ?? "keyword") : r.code;
-          note(budget, "followup", code, r.ok ? undefined : r.hit);
-          budget.trace?.push({ kind: "followup", stage: "rule", code, text: r.ok ? r.body.voice!.text : String((cand as { text?: unknown })?.text ?? "") });
-          hints.push(`${code}|${r.ok ? (code === "keyword" ? t.must.join(" ") : "답 1문장 + 되묻는 물음 1문장") : (r.hit ?? "").slice(0, 20)}`);
-        }
-        // 규칙을 통과한 후보를 한 번에 판정 — 탈락하면 한 번만 다시 생성한다
-        if (passing.length && res.calls < FOLLOW_CALLS_PER_TICK) {
-          if (!(await deps.reserve())) return res;
-          res.calls += 1; budget.calls += 1; judged += 1;
-          const at = await judgeReplies(deps, text, passing.map((p) => (p.ok ? p.body.voice!.text : "")), sigOf(deps, o.deadlineAt), budget.trace, "followup");
-          if (at >= 0) body = passing[at];
-          else { note(budget, "followup", "judge"); hints.unshift("judge|"); }
-        }
-        hint = hints.join("\n");
-      } catch (e) { note(budget, "followup", "error"); budget.trace?.push({ kind: "followup", stage: "call-error", code: (e as Error).name }); hint = undefined; }
-      if (!body?.ok) continue;
-      passed = true;
-      const ai = { ...body.body, voice: { ...body.body.voice!, text: withFact(body.body.voice!.text, ownFact(t.post, persona, text)) } };
+    const save = async (draftBody: AiBody) => {
+      const ai = { ...draftBody, voice: { ...draftBody.voice!, text: withFact(draftBody.voice!.text, ownFact(t.post, persona, text)) } };
       const id = `c-${(await sha256Hex(`ai-follow|${t.post.id}|${t.human.id}`)).slice(0, 12)}`;
       const saved = await mutateSnapshot(deps.st, deps.ns, deps.now(), (s) => {
         const cur = followTargets(s, deps.now(), deps.ops, 0).find((x) => x.post.id === t.post.id);
@@ -140,9 +113,51 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
         return true;
       });
       if (saved) { res.made += 1; await deps.st.incrementCounter(dayKey, 1, DAY_TTL); }
+      return saved;
+    };
+    let best: ReturnType<typeof checkReply> | undefined; // 규칙은 통과했지만 판정 통과가 없을 때 쓸 후보
+    for (let attempt = 0; attempt < 3 && judged < FOLLOW_JUDGE_PER_THREAD && res.calls < FOLLOW_CALLS_PER_TICK; attempt++) {
+      if (!(await deps.reserve())) return res;
+      res.calls += 1; budget.calls += 1; tried = true;
+      let body: ReturnType<typeof checkReply> | undefined;
+      try {
+        const out = (await deps.draft("followup", input, sigOf(deps, o.deadlineAt), hint)) as { candidates?: unknown[] } | null;
+        const hints: string[] = [];
+        const passing: ReturnType<typeof checkReply>[] = [], weakOnly: ReturnType<typeof checkReply>[] = [];
+        for (const cand of (out?.candidates ?? []).slice(0, 3)) {
+          const r = checkReply(cand, "followup", persona, [text, postText], sectorsOf(t.post));
+          const shape = r.ok ? replyProblem(r.body.voice!.text, text, `${text} ${postText} ${sectorsOf(t.post).join(" ")}`) : null;
+          const keyed = r.ok && t.must.some((w) => r.body.voice!.text.includes(w));
+          if (r.ok && !shape && keyed) { passing.push(r); continue; }
+          if (r.ok && (!shape || shape === "weak")) weakOnly.push(r); // 낱말 확인만 못 넘은 후보는 판정에 맡긴다
+          const code = r.ok ? (shape ?? "keyword") : r.code;
+          note(budget, "followup", code, r.ok ? undefined : r.hit);
+          budget.trace?.push({ kind: "followup", stage: "rule", code, text: r.ok ? r.body.voice!.text : String((cand as { text?: unknown })?.text ?? "") });
+          hints.push(`${code}|${r.ok ? (code === "keyword" ? t.must.join(" ") : "답 1문장 + 되묻는 물음 1문장") : (r.hit ?? "").slice(0, 20)}`);
+        }
+        // 규칙을 통과한 후보를 한 번에 판정 — 탈락하면 한 번만 다시 생성한다
+        const pool = [...passing, ...weakOnly];
+        best ??= passing[0];
+        if (pool.length && res.calls < FOLLOW_CALLS_PER_TICK) {
+          if (!(await deps.reserve())) return res;
+          res.calls += 1; budget.calls += 1; judged += 1;
+          const at = await judgeReplies(deps, text, pool.map((p) => (p.ok ? p.body.voice!.text : "")), sigOf(deps, o.deadlineAt), budget.trace, "followup");
+          if (at >= 0) body = pool[at];
+          else if (at === -2 && best) body = best;
+          else { note(budget, "followup", "judge"); hints.unshift("judge|"); }
+        }
+        hint = hints.join("\n");
+      } catch (e) { note(budget, "followup", "error"); budget.trace?.push({ kind: "followup", stage: "call-error", code: (e as Error).name }); hint = undefined; }
+      if (!body?.ok) continue;
+      passed = true;
+      await save(body.body);
       break;
     }
-    if (tried && !passed) await deps.st.incrementCounter(failKey, 1, DAY_TTL);
+    // 판정 통과가 없으면 규칙 통과 후보, 그것도 없이 두 번째 틱이면 코드가 쓴 답 — 댓글이 끝내 안 달리는 일을 막는다
+    if (tried && !passed) {
+      if (best?.ok) await save(best.body);
+      else if ((await deps.st.incrementCounter(failKey, 1, FAIL_TTL)) >= 2) await save({ p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: "follow", tp: "", mo: 0, text: fallbackReply(text) } });
+    }
   }
   return res;
 }

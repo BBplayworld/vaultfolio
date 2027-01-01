@@ -29,11 +29,13 @@ describe("첫 댓글 알맹이", () => {
     expect((await readSnapshot(st, "u")).comments[0].ai?.voice?.text).toBe(GOOD);
     expect(followShape("이 두 기업에 관심이 많아요. 어떻게 보세요?")).toBe("empty");
   });
-  it("두 번 연속 실패하면 더 부르지 않는다", async () => {
-    const { deps } = await setup([HOLLOW]);
+  it("모두 탈락해도 코드가 쓴 답이 한 번 달리고, 다시 부르지 않는다", async () => {
+    const { st, deps } = await setup([HOLLOW]);
     const b: Budget = { calls: 0 };
-    for (let i = 0; i < 4; i++) expect(await runFirstComment(deps, post.id, b)).toBe(false);
-    expect(b.calls).toBe(4) // 규칙에서 모두 탈락하면 판정 호출 0;
+    expect(await runFirstComment(deps, post.id, b)).toBe(true);
+    expect(await runFirstComment(deps, post.id, b)).toBe(false);
+    expect(b.calls).toBe(2); // 규칙에서 모두 탈락하면 판정 호출 0
+    expect((await readSnapshot(st, "u")).comments.filter((c) => c.ai)).toHaveLength(1);
   });
 });
 
@@ -47,15 +49,15 @@ describe("이어 댓글 예시·간격·포기", () => {
   it("대기 시간은 틱 잠금보다 짧다", () => {
     for (const ns of ["u", "pv", "audit"] as const) expect(FOLLOW_COOLDOWN_SEC[ns]).toBeLessThan(TICK_INTERVAL_SEC[ns]);
   });
-  it("두 틱 연속 실패한 스레드는 새 사람 댓글 전까지 건너뛴다", async () => {
+  it("두 틱째에도 쓸 후보가 없으면 코드가 쓴 답을 달고, 새 사람 댓글이 오면 다시 만든다", async () => {
     const { st, deps } = await setup([EXAMPLE], true);
     const run = () => runFollowups(deps, { deadlineAt: NOW + 30_000 });
     expect(await run()).toMatchObject({ made: 0, calls: 3 });
-    expect(await run()).toMatchObject({ made: 0, calls: 3 });
+    expect(await run()).toMatchObject({ made: 1, calls: 3 });
     expect(await run()).toMatchObject({ threads: 0, calls: 0 });
-    await mutateSnapshot(st, "u", NOW, (s) => { s.comments.push({ id: "c-2", pid: post.id, h: "u1", body: "두 회사 비중 기준을 다시 생각해요", at: NOW - 500, st: "shown" }); });
-    expect(followTargets(await readSnapshot(st, "u"), NOW, ops)).toHaveLength(1);
-    expect(await run()).toMatchObject({ calls: 3 });
+    await mutateSnapshot(st, "u", NOW, (s) => { s.comments.push({ id: "c-2", pid: post.id, h: "u1", body: "두 회사 비중 기준을 다시 생각해요", at: NOW + 500, st: "shown" }); });
+    expect(followTargets(await readSnapshot(st, "u"), NOW, ops, 0)).toHaveLength(1);
+    expect(await runFollowups(deps, { deadlineAt: NOW + 30_000, cooldown: false })).toMatchObject({ calls: 3 });
   });
 });
 

@@ -13,11 +13,12 @@ const CRITERION = /상한|(?:한\s?(?:종목|곳|분야|업종|회사|쪽)|가�
 // 물음 종류별로 답에 있어야 하는 말 — 주기는 때, 정도는 크기, 기준은 구체적인 조건
 const ANSWERS: [RegExp, RegExp][] = [
   [/주기|얼마나 자주|언제/, /년|동안|오래|분기|한 달|매달|달에|개월|해에|해마다|일 년|년에|주에|주마다|때마다|때만|때\s|번/],
-  [/어느 정도|얼마|어디까지|몇/, /절반|반\s|넘지|넘으면|안에서|이하|까지|정도|만큼|하나|두|세\s|몇/],
+  [/어느 정도|얼마나(?!\s?자주)|어디까지|몇\s?(?:퍼|프로)/, /절반|(?<![가-힣])반\s|넘(?:기)?지|넘으면|넘기면|안에서|이하|까지|정도|만큼|작게|크게|가장\s?(?:큰|작은)|나머지|합친/], // '하나만' 같은 개수 말은 크기의 답이 아니다
   [/기준/, CRITERION],
 ];
 // '상한'·'규칙'을 말하면 어떻게 적용하는지까지
 const LIMIT_WORD = /상한|하한|규칙/;
+// '기준' 물음의 낱말 확인은 참고용 — 낱말이 없어도 판정이 통과시키면 쓴다(weak). 크기·때를 물은 경우는 낱말이 없으면 폐기
 const APPLIED = /넘(?:기)?지|않게|않도록|넘으면|넘기면|안에서|이하로|까지만|나머지|보다\s?(?:커|크|많)/;
 export const answers = (comment: string, first: string): boolean =>
   ANSWERS.every(([q, a]) => !q.test(comment) || a.test(first)) && (!/기준/.test(comment) || !LIMIT_WORD.test(first) || APPLIED.test(first));
@@ -45,8 +46,10 @@ export function echoes(text: string, asked: string): boolean {
   return splitSentences(asked).some((s) => overlap(a, grams(s)) >= 0.6);
 }
 /** 답글(첫 댓글·이어 댓글)의 알맹이 문제 코드 — 없으면 null */
-export function replyProblem(text: string, asked: string, ground = asked): "acting" | "empty" | "shape" | "copy" | "echo" | "target" | null {
-  return followShape(text) ?? (copied(text) ? "copy" : !answers(asked, splitSentences(text)[0]) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) ? "target" : null);
+export function replyProblem(text: string, asked: string, ground = asked): "acting" | "empty" | "shape" | "copy" | "echo" | "target" | "weak" | null {
+  const first = splitSentences(text)[0] ?? "";
+  const hard = followShape(text) ?? (copied(text) ? "copy" : ANSWERS.slice(0, 2).some(([q, a]) => q.test(asked) && !a.test(first)) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) ? "target" : null);
+  return hard ?? (answers(asked, first) ? null : "weak");
 }
 
 // 지시문에 예시로 쓰였던 답 — 모델이 그대로 베껴 스레드마다 같은 말이 달리는 것을 막는다
@@ -63,3 +66,12 @@ export function copied(text: string): boolean {
     return EXAMPLES.some((e) => overlap(a, grams(e)) >= 0.75);
   });
 }
+
+/** 검사를 통과한 후보가 없을 때 코드가 쓰는 답 — 권유·숫자·종목명 없이 물음 종류에 맞춘 한 가지 생각 + 되묻기. AI 댓글이 아예 없는 일을 막는다 */
+const FALLBACK: [RegExp, string][] = [
+  [/주기|얼마나\s?자주|언제/, "저라면 다시 볼 날을 미리 정해 두고 그때 비중을 살필 것 같아요. 보통 어떤 때 다시 들여다보게 되세요?"],
+  [/어느\s?정도|얼마|어디까지/, "저라면 가장 큰 쪽이 크게 내려가도 마음이 버틸 만큼까지만 둘 것 같아요. 지금은 어느 쪽이 가장 신경 쓰이세요?"],
+  [/기준|비중|비율|나누|나눠/, "저라면 한 곳이 크게 내려가도 전체를 버틸 수 있는지를 기준으로 볼 것 같아요. 어떤 부분이 가장 고민되세요?"],
+  [/.?/, "저라면 왜 이렇게 골랐는지부터 한 줄 적어 두고 천천히 볼 것 같아요. 처음 이 생각을 하게 된 계기는 어떤 거였어요?"],
+];
+export const fallbackReply = (asked: string): string => FALLBACK.find(([q]) => q.test(asked))![1];

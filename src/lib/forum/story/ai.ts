@@ -8,7 +8,7 @@ import { MAX_LLM_CALLS_PER_DAY, MIN_TIME_BUDGET_MS, PERSONA_ORDER, PERSONA_SECTO
 import type { PersonaId } from "../types";
 import { stripText } from "../text-guard";
 import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
-import { AI_OVERLAP_CHARS, MAX_POSTS_PER_RUN, SUMMARY_MIN_COMMENTS, type Ns, type Topic, FOLLOW_GIVE_UP } from "./constants";
+import { AI_OVERLAP_CHARS, MAX_POSTS_PER_RUN, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
 import { ISSUE_FALLBACK, ISSUE_INTRO, ISSUE_LINKS_MAX, MACRO_INTRO, checkReaction, commentLine, issuePrompt, macroPrompt, matchIssue, pickIssues, pickMacroIssues, type ArticleReader, type Issue, type Searcher } from "./issues";
 import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, buildVoiceInput, personaForKind, VOICE_TYPE_RULE, type AiKind, type ReplyKind, type TargetKind } from "./ai-prompt";
 import { SECTOR_KEYS } from "./attach";
@@ -17,7 +17,7 @@ import { factSentence, josaEunNeun, josaEulReul } from "./compose-ai";
 import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens, targetTypeOf, taxLineFor, whyFor } from "./content-pack";
 import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, topicFits, isLopsided, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice, type VoiceCtx } from "./voice-check";
-import { replyProblem } from "./reply-shape";
+import { fallbackReply, replyProblem } from "./reply-shape";
 import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { mentionsTrend } from "./compose-ai";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
@@ -147,31 +147,32 @@ export interface AiDeps {
   /** 구성·유형 난수(테스트 주입, 기본 Math.random) — 시세·시장 데이터와 무관 */
   rand?: () => number;
 }
-/** 답글 판정 1회 — 세 가지가 모두 참인 첫 후보의 위치, 없거나 호출·형식 실패면 -1(통과시키지 않는다). 호출 예약은 호출 쪽이 한다 */
+/** 답글 판정 1회 — 세 가지가 모두 참인 첫 후보의 위치, 모두 탈락이면 -1, 호출·형식 실패면 -2(호출 쪽은 규칙을 통과한 후보를 쓴다). 호출 예약은 호출 쪽이 한다 */
 export async function judgeReplies(deps: Pick<AiDeps, "draft">, asked: string, texts: string[], signal?: AbortSignal, trace?: Trace[], kind = "reply"): Promise<number> {
   try {
     const out = (await deps.draft("judge", { 원글: asked, 후보: texts.map((t, i) => ({ 번호: i, 댓글: t })) }, signal)) as { 판정?: { 번호?: unknown; 답?: unknown; 자연?: unknown; 어미?: unknown }[] } | null;
     const ok = (out?.판정 ?? []).filter((x) => x.답 === true && x.자연 === true && x.어미 === true).map((x) => x.번호).filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < texts.length);
     (out?.판정 ?? []).forEach((x) => trace?.push({ kind, stage: "judge", code: `답=${String(x.답)} 자연=${String(x.자연)} 어미=${String(x.어미)}`, text: texts[Number(x.번호)] }));
-    if (!out?.판정?.length) trace?.push({ kind, stage: "judge-error", code: "format" });
+    if (!out?.판정?.length) { trace?.push({ kind, stage: "judge-error", code: "format" }); return -2; }
     return ok.length ? Math.min(...ok) : -1;
-  } catch (e) { trace?.push({ kind, stage: "judge-error", code: (e as Error).name }); return -1; }
+  } catch (e) { trace?.push({ kind, stage: "judge-error", code: (e as Error).name }); return -2; }
 }
 
 /** 초안 1건 — 예약 → 호출 → 검사. 정기 글은 최대 3회, 첫 댓글·종합은 2회. 재시도에는 직전에 걸린 낱말을 알려 준다(AI 출력 낱말뿐). 실패는 null(폐기) */
 async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: Budget, attached: string[] = []): Promise<AiBody | null> {
   const tries = kind === "post" ? 3 : 2;
   let hint: string | undefined;
+  let best: AiBody | null = null; // 첫 댓글: 규칙은 통과했지만 판정에서 탈락한 후보 — 끝까지 판정 통과가 없으면 쓴다
   for (let attempt = 0; attempt < tries; attempt++) {
-    if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null; // 한 번의 실행당 상한(전역은 forum 풀이 막는다)
-    if (!(await deps.reserve())) return null;
+    if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return best; // 한 번의 실행당 상한(전역은 forum 풀이 막는다)
+    if (!(await deps.reserve())) return best;
     budget.calls += 1;
     try {
       const out = await deps.draft(kind, input, undefined, hint);
       const cands = kind !== "post" && Array.isArray((out as { candidates?: unknown })?.candidates) ? ((out as { candidates: unknown[] }).candidates).slice(0, 3) : null;
       if (cands) { // 새 형식(1인칭 구어체 댓글 후보 3개) — 첫 통과안을 쓰고 실패 사유는 묶어 다음 힌트로 준다
         const hints: string[] = [];
-        const passing: AiBody[] = [];
+        const passing: AiBody[] = [], weakOnly: AiBody[] = [];
         for (const cand of cands) {
           const rr = checkReply(cand, kind as ReplyKind, persona, texts, attached);
           const weak = rr.ok && kind === "first" ? replyProblem(rr.body.voice!.text, texts[0], `${texts.join(" ")} ${attached.join(" ")}`) : null;
@@ -180,16 +181,20 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
             passing.push(rr.body);
             continue;
           }
+          if (rr.ok && weak === "weak") weakOnly.push(rr.body);
           const code = rr.ok ? weak! : rr.code;
           budget.trace?.push({ kind, stage: "rule", code, text: rr.ok ? rr.body.voice!.text : String((cand as { text?: unknown })?.text ?? "") });
           note(budget, kind, code, rr.ok ? undefined : rr.hit);
           hints.push(`${code}|${rr.ok ? "답 1문장 + 되묻는 물음 1문장" : (rr.hit ?? "").slice(0, 20)}`);
         }
-        if (passing.length) { // 첫 댓글은 판정까지 통과해야 쓴다(탈락하면 한 번 다시 생성)
-          if (!(await deps.reserve())) return null;
+        const pool = [...passing, ...weakOnly];
+        if (pool.length) { // 첫 댓글은 판정까지 — 탈락하면 한 번 다시 생성, 판정 호출이 실패하면 규칙 통과 후보를 쓴다
+          if (!(await deps.reserve())) return best ?? passing[0] ?? null;
           budget.calls += 1;
-          const at = await judgeReplies(deps, texts[0], passing.map((b) => b.voice!.text), undefined, budget.trace, kind);
-          if (at >= 0) return passing[at];
+          const at = await judgeReplies(deps, texts[0], pool.map((b) => b.voice!.text), AbortSignal.timeout(6_000), budget.trace, kind);
+          if (at >= 0) return pool[at];
+          best ??= passing[0] ?? null;
+          if (at === -2 && best) return best;
           note(budget, kind, "judge");
           hints.unshift("judge|");
         }
@@ -203,7 +208,7 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
       hint = w ? w.slice(0, 12) : r.code;
     } catch (e) { note(budget, kind, "error"); budget.trace?.push({ kind, stage: "call-error", code: (e as Error).name }); hint = undefined; /* 파싱·네트워크 실패는 폐기 */ }
   }
-  return null;
+  return best;
 }
 /** 동향 1줄 — 공식 기관 제목 1건 → LLM 요약 → 검사(과거형 사실 1문장·숫자/URL/전망 0·원문 12자 일치 0). 최대 2회, 실패는 null(줄 생략) */
 async function makeTrend(deps: AiDeps, pick: TrendPick, budget: Budget, persona: PersonaId) {
@@ -232,17 +237,13 @@ export async function runFirstComment(deps: AiDeps, postId: string, budget: Budg
   if (!p || p.st !== "shown" || p.ai || !p.body || isHidden(snap, p.id, deps.now(), deps.ops)) return false;
   const id = await aiCommentId(p.id);
   if (snap.comments.some((c) => c.id === id)) return false;
-  const failKey = `rl:forum:${deps.ns}:ffail:${p.id}:first`;
-  if (!budget.force && (await deps.st.incrementCounter(failKey, 0, 2 * 86_400)) >= FOLLOW_GIVE_UP) { budget.trace?.push({ kind: "first", stage: "giveup" }); return false; }
   const kind: TargetKind = p.attach?.kind === "sector" || p.attach?.kind === "holdings" ? p.attach.kind : "none";
   const persona = personaForKind(kind);
   const input = buildFirstInput(p.topic, sectorsOf(p), p.body, kind);
-  const before = budget.calls;
-  const ai = await makeDraft(deps, "first", persona, input, [p.body], budget, sectorsOf(p));
-  if (!ai) {
-    if (budget.calls > before) await deps.st.incrementCounter(failKey, 1, 2 * 86_400);
-    return false;
-  }
+  const drafted = await makeDraft(deps, "first", persona, input, [p.body], budget, sectorsOf(p));
+  // 첫 댓글은 반드시 단다 — 쓸 후보가 없으면 코드가 쓴 답
+  const ai: AiBody = drafted ?? { p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: "reply", tp: "", mo: 0, text: fallbackReply(p.body) } };
+  if (!drafted) budget.trace?.push({ kind: "first", stage: "ok", code: "fallback" });
   // 첨부 종목·분야와 태그가 맞는 오늘 이슈가 있을 때만 출처를 붙인 한 줄을 덧붙인다(캐시만 읽는다)
   const att = p.attach;
   const held = att?.kind === "holdings" ? att.items.map((i) => ({ name: STOCK_META[i.ticker] && !STOCK_META[i.ticker].etf ? displayName(i.ticker, "gaon") : "", sector: STOCK_META[i.ticker]?.sector ?? "", pct: i.pct5 ?? 1 })) : att?.kind === "sector" ? att.buckets.map((b) => ({ name: "", sector: b.key, pct: b.pct5 })) : [];

@@ -38,17 +38,18 @@ describe("댓글 판정", () => {
     expect((await readSnapshot(st, "u")).comments[0].ai?.voice?.text).toBe(B);
     expect(calls).toEqual({ draft: 1, judge: 1 });
   });
-  it("모두 탈락하면 한 번 다시 생성하고 버린다 — 첫 댓글·이어 댓글 모두 최대 초안 2·판정 2", async () => {
+  it("모두 탈락하면 한 번 다시 생성하고, 그래도 탈락하면 규칙 통과 후보를 쓴다 — 초안 2·판정 2", async () => {
     for (const comment of [false, true]) {
       const { st, calls, deps } = await setup(() => ({ ...ALL, 자연: false }), comment);
-      if (comment) expect(await runFollowups(deps, { deadlineAt: NOW + 30_000 })).toMatchObject({ made: 0, calls: 4 });
-      else expect(await runFirstComment(deps, post.id)).toBe(false);
+      if (comment) expect(await runFollowups(deps, { deadlineAt: NOW + 30_000 })).toMatchObject({ made: 1, calls: 4 });
+      else expect(await runFirstComment(deps, post.id)).toBe(true);
       expect(calls).toEqual({ draft: 2, judge: 2 });
-      expect((await readSnapshot(st, "u")).comments.filter((c) => c.ai)).toHaveLength(0);
+      expect((await readSnapshot(st, "u")).comments.filter((c) => c.ai)).toHaveLength(1);
     }
   });
-  it("호출 실패·형식 오류는 통과시키지 않고, 지시문은 세 가지를 묻는다", async () => {
-    expect(await judgeReplies({ draft: async () => { throw new Error("x"); } }, "q", [A])).toBe(-1);
+  it("판정 호출 실패·형식 오류는 -2(규칙 통과 후보 사용), 값이 참이 아니면 -1, 지시문은 세 가지를 묻는다", async () => {
+    expect(await judgeReplies({ draft: async () => { throw new Error("x"); } }, "q", [A])).toBe(-2);
+    expect(await judgeReplies({ draft: async () => ({}) }, "q", [A])).toBe(-2);
     expect(await judgeReplies({ draft: async () => ({ 판정: [{ 번호: 5, ...ALL }, { 번호: 0, 답: "true", 자연: true, 어미: true }] }) }, "q", [A])).toBe(-1);
     const p = buildJudgePrompt({ 원글: "q", 후보: [{ 번호: 0, 댓글: A }] });
     for (const w of ["- 답:", "- 자연:", "- 어미:", "정도를 물었는데 기간으로 답하는"]) expect(p).toContain(w);

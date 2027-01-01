@@ -28,7 +28,7 @@ export const TICK_INTERVAL_SEC: Record<Ns, number> = { u: 3600, pv: 600, audit: 
 /** 같은 스레드의 AI 댓글 간격 — 틱 잠금보다 조금 짧아야 다음 틱에서 바로 대상이 된다 */
 export const FOLLOW_COOLDOWN_SEC: Record<Ns, number> = { u: 3300, pv: 540, audit: 3300 };
 /** 한 사람 댓글(글)에 연속 이만큼 생성에 실패하면 새 사람 활동 전까지 건너뛴다 */
-export const FOLLOW_GIVE_UP = 2;
+export const FOLLOW_GIVE_UP = 4;
 /** 이어 댓글 1개에 쓰는 판정 호출 상한(처음 + 다시 생성 1회) */
 export const FOLLOW_JUDGE_PER_THREAD = 2;
 export const GLOBAL_USAGE_STOP = 0.7; // 서버 전역 일 Gemini 사용량이 이 비율을 넘으면 이어 댓글 중지
@@ -40,7 +40,7 @@ export interface NsLimits { dayPost: number; hourPost: number; dayComment: numbe
 const DAY = 86_400;
 export const NS_LIMITS: Record<Ns, NsLimits> = {
   u: { dayPost: 50, hourPost: 10, dayComment: 150, dayReport: 200, keyReportPerDay: 10, gemini: 300, aiCalls: 150, follow: 40, ttlSec: 90 * DAY },
-  pv: { dayPost: 5, hourPost: 1, dayComment: 15, dayReport: 20, keyReportPerDay: 10, gemini: 1000, aiCalls: 1000, follow: 15, ttlSec: DAY }, // 공개 한도의 1/10(Gemini는 이야기 완성 전까지 preview regen 반복용 1000)
+  pv: { dayPost: 30, hourPost: 10, dayComment: 60, dayReport: 20, keyReportPerDay: 10, gemini: 1000, aiCalls: 1000, follow: 15, ttlSec: DAY }, // 공개 한도의 1/10(Gemini는 이야기 완성 전까지 preview regen 반복용 1000)
   audit: { dayPost: 10, hourPost: 10, dayComment: 30, dayReport: 30, keyReportPerDay: 10, gemini: 40, aiCalls: 40, follow: 10, ttlSec: 72 * 3600 },
 };
 export const kFeed = (ns: Ns) => `forum:${ns}:feed`;

@@ -76,7 +76,7 @@ describe("글·댓글·삭제", () => {
 describe("전역 한도만(키·기기 한도 없음)", () => {
   it("운영 한도 값 고정", () => {
     expect(NS_LIMITS.u).toMatchObject({ dayPost: 50, hourPost: 10, dayComment: 150, dayReport: 200, keyReportPerDay: 10 });
-    expect(NS_LIMITS.pv).toMatchObject({ dayPost: 5, hourPost: 1, dayComment: 15, dayReport: 20 }); // 공개의 1/10
+    expect(NS_LIMITS.pv).toMatchObject({ dayPost: 30, hourPost: 10, dayComment: 60, dayReport: 20 }); // 이야기 기능 완성 전까지 여유 있게(B4에서 5·1·15로 되돌림)
   });
   it("같은 기기가 글을 연달아 써도 키·기기 한도에는 걸리지 않는다(전역 시간당만)", async () => {
     const st = memStorage();
@@ -98,10 +98,10 @@ describe("전역 한도만(키·기기 한도 없음)", () => {
     const day = [...st.counters.entries()].filter(([k]) => k.includes(":post:2026")).map(([, v]) => v);
     expect(day.every((v) => v === 1)).toBe(true);
   });
-  it("preview 샌드박스는 시간당 1·하루 5", async () => {
+  it("preview 샌드박스는 시간당 10·하루 30", async () => {
     const st = memStorage();
-    await run(st, await post(1, T0), T0, "pv");
-    expect(await code(run(st, await post(2, T0 + 5), T0 + 5, "pv"))).toBe("limit-hour-post");
+    for (let i = 1; i <= 10; i++) await run(st, await post(i, T0 + i), T0 + i, "pv");
+    expect(await code(run(st, await post(11, T0 + 50), T0 + 50, "pv"))).toBe("limit-hour-post");
   });
 });
 

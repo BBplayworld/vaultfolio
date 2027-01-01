@@ -1,3 +1,4 @@
+import { fallbackReply } from "../reply-shape";
 // 5.280 — AI 참여: 입력 계약(소스 단언)·주입 대비·12자 일치 폐기·종합 연동·가상 투자자 글
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -101,14 +102,14 @@ describe("첫 댓글·종합·가상 투자자", () => {
     await write(st, await del(1, T0 + 7000, id!, id!), T0 + 7000);
     expect((await readSnapshot(st, "u")).comments).toHaveLength(0);
   });
-  it("검사에 걸리면 첫 댓글을 만들지 않고(2회 시도 후) 글은 그대로", async () => {
+  it("검사에 모두 걸리면 2회 시도 후 코드가 쓴 답을 단다(검사에 걸린 문장은 쓰지 않는다)", async () => {
     const st = memStorage();
     const { id } = await write(st, await post(1, T0, { body: "구성이 궁금해요" }), T0);
     let n = 0;
     const d = deps(st, async () => { n += 1; return { ...GOOD, issue: "삼성전자가 쟁점이에요" }; });
-    expect(await runFirstComment(d, id!)).toBe(false);
+    expect(await runFirstComment(d, id!)).toBe(true);
     expect(n).toBe(2);
-    expect((await readSnapshot(st, "u")).posts).toHaveLength(1);
+    expect((await readSnapshot(st, "u")).comments.map((c) => c.ai?.voice?.text)).toEqual([fallbackReply("구성이 궁금해요")]);
   });
   it("사람 댓글 3개 미만이면 종합 0, 3개 이상이면 글당 하루 1개, 댓글 삭제 시 즉시 비노출", async () => {
     const st = memStorage();
