@@ -91,7 +91,7 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
   for (const t of targets) {
     if (res.threads >= FOLLOW_PER_TICK) break;
     const failKey = `rl:forum:${deps.ns}:ffail:${t.post.id}:${t.human.id}`; // 새 사람 댓글이 달리면 키가 바뀌어 다시 시도한다
-    if ((await deps.st.incrementCounter(failKey, 0, DAY_TTL)) >= FOLLOW_GIVE_UP) continue;
+    if (!budget.force && (await deps.st.incrementCounter(failKey, 0, DAY_TTL)) >= FOLLOW_GIVE_UP) { budget.trace?.push({ kind: "followup", stage: "giveup", text: t.human.body }); continue; }
     if (o.deadlineAt - deps.now() < 6_000 || res.calls >= FOLLOW_CALLS_PER_TICK) break;
     if ((await deps.st.incrementCounter(dayKey, 0, DAY_TTL)) >= NS_LIMITS[deps.ns].follow) return { ...res, skipped: "daily" };
     res.threads += 1;
@@ -116,18 +116,19 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
           if (r.ok && !shape && t.must.some((w) => r.body.voice!.text.includes(w))) { passing.push(r); continue; }
           const code = r.ok ? (shape ?? "keyword") : r.code;
           note(budget, "followup", code, r.ok ? undefined : r.hit);
+          budget.trace?.push({ kind: "followup", stage: "rule", code, text: r.ok ? r.body.voice!.text : String((cand as { text?: unknown })?.text ?? "") });
           hints.push(`${code}|${r.ok ? (code === "keyword" ? t.must.join(" ") : "답 1문장 + 되묻는 물음 1문장") : (r.hit ?? "").slice(0, 20)}`);
         }
         // 규칙을 통과한 후보를 한 번에 판정 — 탈락하면 한 번만 다시 생성한다
         if (passing.length && res.calls < FOLLOW_CALLS_PER_TICK) {
           if (!(await deps.reserve())) return res;
           res.calls += 1; budget.calls += 1; judged += 1;
-          const at = await judgeReplies(deps, text, passing.map((p) => (p.ok ? p.body.voice!.text : "")), sigOf(deps, o.deadlineAt));
+          const at = await judgeReplies(deps, text, passing.map((p) => (p.ok ? p.body.voice!.text : "")), sigOf(deps, o.deadlineAt), budget.trace, "followup");
           if (at >= 0) body = passing[at];
           else { note(budget, "followup", "judge"); hints.unshift("judge|"); }
         }
         hint = hints.join("\n");
-      } catch { note(budget, "followup", "error"); hint = undefined; }
+      } catch (e) { note(budget, "followup", "error"); budget.trace?.push({ kind: "followup", stage: "call-error", code: (e as Error).name }); hint = undefined; }
       if (!body?.ok) continue;
       passed = true;
       const ai = { ...body.body, voice: { ...body.body.voice!, text: withFact(body.body.voice!.text, ownFact(t.post, persona, text)) } };

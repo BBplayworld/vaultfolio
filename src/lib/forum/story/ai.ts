@@ -125,7 +125,9 @@ export function checkReply(cand: unknown, kind: ReplyKind, persona: PersonaId, i
 export interface ReviewStats { called: number; picked: number; adopted: number; rejected: number; failed: number }
 /** 구제 집계(본문 0) — called 3회 모두 하드에 걸려 수정 요청, adopted 하드 전부 통과해 채택, failed 거절·실패 */
 export interface RescueStats { called: number; adopted: number; failed: number }
-export interface Budget { calls: number; reasons?: Record<string, number>; detail?: Record<string, number>; review?: ReviewStats; rescue?: RescueStats }
+/** preview 수동 실행 진단 — 후보별 결과(AI 출력과 코드뿐). stage: rule 규칙 폐기 · judge 판정 탈락 · judge-error 판정 호출·형식 오류 · call-error 초안 호출 오류 */
+export interface Trace { kind: string; stage: "rule" | "judge" | "judge-error" | "call-error" | "ok" | "giveup"; code?: string; text?: string }
+export interface Budget { trace?: Trace[]; force?: boolean; calls: number; reasons?: Record<string, number>; detail?: Record<string, number>; review?: ReviewStats; rescue?: RescueStats }
 const bump = (m: Record<string, number> | undefined, k: string) => { if (m) m[k] = (m[k] ?? 0) + 1; };
 export const note = (b: Budget, kind: string, code: string, hit?: string) => { bump(b.reasons, `${kind}.${code}`); if (hit) bump(b.detail, `${kind}.${code}:${hit}`); };
 
@@ -146,12 +148,14 @@ export interface AiDeps {
   rand?: () => number;
 }
 /** 답글 판정 1회 — 세 가지가 모두 참인 첫 후보의 위치, 없거나 호출·형식 실패면 -1(통과시키지 않는다). 호출 예약은 호출 쪽이 한다 */
-export async function judgeReplies(deps: Pick<AiDeps, "draft">, asked: string, texts: string[], signal?: AbortSignal): Promise<number> {
+export async function judgeReplies(deps: Pick<AiDeps, "draft">, asked: string, texts: string[], signal?: AbortSignal, trace?: Trace[], kind = "reply"): Promise<number> {
   try {
     const out = (await deps.draft("judge", { 원글: asked, 후보: texts.map((t, i) => ({ 번호: i, 댓글: t })) }, signal)) as { 판정?: { 번호?: unknown; 답?: unknown; 자연?: unknown; 어미?: unknown }[] } | null;
     const ok = (out?.판정 ?? []).filter((x) => x.답 === true && x.자연 === true && x.어미 === true).map((x) => x.번호).filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < texts.length);
+    (out?.판정 ?? []).forEach((x) => trace?.push({ kind, stage: "judge", code: `답=${String(x.답)} 자연=${String(x.자연)} 어미=${String(x.어미)}`, text: texts[Number(x.번호)] }));
+    if (!out?.판정?.length) trace?.push({ kind, stage: "judge-error", code: "format" });
     return ok.length ? Math.min(...ok) : -1;
-  } catch { return -1; }
+  } catch (e) { trace?.push({ kind, stage: "judge-error", code: (e as Error).name }); return -1; }
 }
 
 /** 초안 1건 — 예약 → 호출 → 검사. 정기 글은 최대 3회, 첫 댓글·종합은 2회. 재시도에는 직전에 걸린 낱말을 알려 준다(AI 출력 낱말뿐). 실패는 null(폐기) */
@@ -177,13 +181,14 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
             continue;
           }
           const code = rr.ok ? weak! : rr.code;
+          budget.trace?.push({ kind, stage: "rule", code, text: rr.ok ? rr.body.voice!.text : String((cand as { text?: unknown })?.text ?? "") });
           note(budget, kind, code, rr.ok ? undefined : rr.hit);
           hints.push(`${code}|${rr.ok ? "답 1문장 + 되묻는 물음 1문장" : (rr.hit ?? "").slice(0, 20)}`);
         }
         if (passing.length) { // 첫 댓글은 판정까지 통과해야 쓴다(탈락하면 한 번 다시 생성)
           if (!(await deps.reserve())) return null;
           budget.calls += 1;
-          const at = await judgeReplies(deps, texts[0], passing.map((b) => b.voice!.text));
+          const at = await judgeReplies(deps, texts[0], passing.map((b) => b.voice!.text), undefined, budget.trace, kind);
           if (at >= 0) return passing[at];
           note(budget, kind, "judge");
           hints.unshift("judge|");
@@ -196,7 +201,7 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
       note(budget, kind, r.code, r.hit);
       const w = (r.word ?? "").replace(/[^가-힣A-Za-z\s]/g, "").trim();
       hint = w ? w.slice(0, 12) : r.code;
-    } catch { note(budget, kind, "error"); hint = undefined; /* 파싱·네트워크 실패는 폐기 */ }
+    } catch (e) { note(budget, kind, "error"); budget.trace?.push({ kind, stage: "call-error", code: (e as Error).name }); hint = undefined; /* 파싱·네트워크 실패는 폐기 */ }
   }
   return null;
 }
@@ -228,7 +233,7 @@ export async function runFirstComment(deps: AiDeps, postId: string, budget: Budg
   const id = await aiCommentId(p.id);
   if (snap.comments.some((c) => c.id === id)) return false;
   const failKey = `rl:forum:${deps.ns}:ffail:${p.id}:first`;
-  if ((await deps.st.incrementCounter(failKey, 0, 2 * 86_400)) >= FOLLOW_GIVE_UP) return false;
+  if (!budget.force && (await deps.st.incrementCounter(failKey, 0, 2 * 86_400)) >= FOLLOW_GIVE_UP) { budget.trace?.push({ kind: "first", stage: "giveup" }); return false; }
   const kind: TargetKind = p.attach?.kind === "sector" || p.attach?.kind === "holdings" ? p.attach.kind : "none";
   const persona = personaForKind(kind);
   const input = buildFirstInput(p.topic, sectorsOf(p), p.body, kind);
