@@ -26,6 +26,7 @@ describe("AI 첫 댓글 — 지어낸 보유·글에 없는 주제·관찰 말�
     expect(run("두 종목 비중은 저도 궁금했던 점이에요. 어떤 기준으로 정하셨어요?")).toMatchObject({ ok: true });
     expect(run("환율은 저도 궁금했던 점이에요. 어떻게 보세요?", "환율이 신경 쓰여요")).toMatchObject({ ok: true });
   });
+  it.each(["저도 이 점이 궁금해서 계속 생각하고 있어요.", "저도 한 분야가 커서 비슷한 생각을 해 봤어요."])("보유 주장이 아닌 소감은 통과: %s", (t) => expect(run(t)).toMatchObject({ ok: true }));
   it("첫 댓글 입력·지시에 페르소나 관심사와 1인칭 경험 요청이 없다", () => {
     const input = buildFirstInput("etc" as never, [], BODY, "holdings");
     expect(JSON.stringify(input)).not.toMatch(/환율|금리|focus|viewpoint/);
