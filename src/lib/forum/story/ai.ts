@@ -8,7 +8,7 @@ import { MAX_LLM_CALLS_PER_DAY, MIN_TIME_BUDGET_MS, PERSONA_ORDER, PERSONA_SECTO
 import type { PersonaId } from "../types";
 import { stripText } from "../text-guard";
 import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
-import { AI_OVERLAP_CHARS, MAX_POSTS_PER_RUN, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
+import { AI_OVERLAP_CHARS, MAX_POSTS_PER_RUN, SUMMARY_MIN_COMMENTS, type Ns, type Topic, FOLLOW_GIVE_UP } from "./constants";
 import { ISSUE_FALLBACK, ISSUE_INTRO, ISSUE_LINKS_MAX, MACRO_INTRO, checkReaction, commentLine, issuePrompt, macroPrompt, matchIssue, pickIssues, pickMacroIssues, type ArticleReader, type Issue, type Searcher } from "./issues";
 import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, buildVoiceInput, personaForKind, VOICE_TYPE_RULE, type AiKind, type ReplyKind, type TargetKind } from "./ai-prompt";
 import { SECTOR_KEYS } from "./attach";
@@ -17,6 +17,8 @@ import { factSentence, josaEunNeun, josaEulReul } from "./compose-ai";
 import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens, targetTypeOf, taxLineFor, whyFor } from "./content-pack";
 import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, topicFits, isLopsided, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice, type VoiceCtx } from "./voice-check";
+import { answers, copied, followShape } from "./reply-shape";
+import { splitSentences } from "./text";
 import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { mentionsTrend } from "./compose-ai";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
@@ -144,6 +146,9 @@ export interface AiDeps {
   /** 구성·유형 난수(테스트 주입, 기본 Math.random) — 시세·시장 데이터와 무관 */
   rand?: () => number;
 }
+/** 첫 댓글의 알맹이 — 글의 물음에 답(또는 내용 보태기) 뒤 되묻기. 빈말·예시 베끼기는 폐기 */
+const firstShape = (text: string, post: string): string | null => followShape(text) ?? (copied(text) ? "copy" : answers(post, splitSentences(text)[0]) ? null : "empty");
+
 /** 초안 1건 — 예약 → 호출 → 검사. 정기 글은 최대 3회, 첫 댓글·종합은 2회. 재시도에는 직전에 걸린 낱말을 알려 준다(AI 출력 낱말뿐). 실패는 null(폐기) */
 async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: Budget, attached: string[] = []): Promise<AiBody | null> {
   const tries = kind === "post" ? 3 : 2;
@@ -159,9 +164,11 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
         const hints: string[] = [];
         for (const cand of cands) {
           const rr = checkReply(cand, kind as ReplyKind, persona, texts, attached);
-          if (rr.ok) return rr.body;
-          note(budget, kind, rr.code, rr.hit);
-          hints.push(`${rr.code}|${(rr.hit ?? "").slice(0, 20)}`);
+          const weak = rr.ok && kind === "first" ? firstShape(rr.body.voice!.text, texts[0]) : null;
+          if (rr.ok && !weak) return rr.body;
+          const code = rr.ok ? weak! : rr.code;
+          note(budget, kind, code, rr.ok ? undefined : rr.hit);
+          hints.push(`${code}|${rr.ok ? "답 1문장 + 되묻는 물음 1문장" : (rr.hit ?? "").slice(0, 20)}`);
         }
         hint = hints.slice(0, 3).join("\n");
         continue;
@@ -202,11 +209,17 @@ export async function runFirstComment(deps: AiDeps, postId: string, budget: Budg
   if (!p || p.st !== "shown" || p.ai || !p.body || isHidden(snap, p.id, deps.now(), deps.ops)) return false;
   const id = await aiCommentId(p.id);
   if (snap.comments.some((c) => c.id === id)) return false;
+  const failKey = `rl:forum:${deps.ns}:ffail:${p.id}:first`;
+  if ((await deps.st.incrementCounter(failKey, 0, 2 * 86_400)) >= FOLLOW_GIVE_UP) return false;
   const kind: TargetKind = p.attach?.kind === "sector" || p.attach?.kind === "holdings" ? p.attach.kind : "none";
   const persona = personaForKind(kind);
   const input = buildFirstInput(p.topic, sectorsOf(p), p.body, kind);
+  const before = budget.calls;
   const ai = await makeDraft(deps, "first", persona, input, [p.body], budget, sectorsOf(p));
-  if (!ai) return false;
+  if (!ai) {
+    if (budget.calls > before) await deps.st.incrementCounter(failKey, 1, 2 * 86_400);
+    return false;
+  }
   // 첨부 종목·분야와 태그가 맞는 오늘 이슈가 있을 때만 출처를 붙인 한 줄을 덧붙인다(캐시만 읽는다)
   const att = p.attach;
   const held = att?.kind === "holdings" ? att.items.map((i) => ({ name: STOCK_META[i.ticker] && !STOCK_META[i.ticker].etf ? displayName(i.ticker, "gaon") : "", sector: STOCK_META[i.ticker]?.sector ?? "", pct: i.pct5 ?? 1 })) : att?.kind === "sector" ? att.buckets.map((b) => ({ name: "", sector: b.key, pct: b.pct5 })) : [];
@@ -346,7 +359,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
       if (passed.length) {
         const rv = await reviewPick(deps, passed, items.map((i) => `${i.name} ${i.pct}%`), `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, budget, deadlineAt, slots.map((x) => x.sentence).filter((x) => passed.every((c) => c.text.includes(x))));
         if (rv) { // 최종 본문(검토 뒤)을 하드 규칙(대상 일치 포함)으로 다시 검사
-          const fin = { text: endDot(placeTax(shortenRepeats(tidy(honorific(rv.text), rv.ctx.names), rv.ctx.names), slots)), question: honorific(rv.question) };
+          const fin = { text: endDot(mergeAccountFact(placeTax(shortenRepeats(tidy(honorific(rv.text), rv.ctx.names), rv.ctx.names), slots), slots)), question: honorific(rv.question) };
           const tmp: string[] = [];
           const r2 = checkVoice({ text: fin.text }, { ...rv.ctx, softOut: tmp });
           if (r2.ok && !tmp.includes("meta")) return fin;
@@ -440,6 +453,22 @@ function ownFacts(text: string, slots: Slot[]): string {
 /** 계좌 문장을 직접 썼지만 코드 문장과 같은 대상·계좌를 말하는 긍정문인지 */
 const ownAccount = (text: string, s: Slot): boolean => !!s.subj && !!s.token && text.split(/(?<=[.!?])\s*/).some((x) => x.includes(s.subj!) && x.includes(s.token!) && /(?:넣었|담았|담고|모았|모으|뒀|두고)/.test(x) && !/않|(?<![가-힣])(?:안|못)\s|[?？]/.test(x));
 /** 자리표시({사실1}·{사실2}·{계좌}) 치환 — 입력의 자리표시를 모두 정확히 한 번씩, 한 문장으로만 쓰고 숫자는 쓰지 않아야 한다(어기면 하드 폐기: num·slot). 치환 결과는 일반 검사(checkVoice)를 다시 거친다 */
+/** 같은 대상을 계좌 문장과 비중 문장으로 두 번 말하면 한 문장으로 — 'S는 30% 비중으로 ISA에 넣었어요' */
+export function mergeAccountFact(text: string, slots: Slot[]): string {
+  const acct = slots.find((x) => x.tag === "{계좌}");
+  if (!acct?.subj || !acct.token) return text;
+  const parts = (text.match(/[^.?!]+[.?!]*\s*/g) ?? [text]).map((x) => x.trim()).filter(Boolean);
+  const subj = esc(acct.subj);
+  // eslint-disable-next-line security/detect-non-literal-regexp -- 코드 상수 이름을 이스케이프해 만든 식(사용자 입력 0)
+  const fact = new RegExp(`^${subj}(?:(?:은|는|을|를)| 비중은)\\s?(\\d{1,3})%(?:예요| 담고 있어요)[.]?$`);
+  const a = parts.findIndex((x) => x.replace(/[.]$/, "") === acct.sentence);
+  const b = parts.findIndex((x) => fact.test(x));
+  if (a < 0 || b < 0) return text;
+  const merged = `${acct.subj}${josaEunNeun(acct.subj)} ${fact.exec(parts[b])![1]}% 비중으로 ${acct.token}에 넣었어요.`;
+  parts[Math.min(a, b)] = merged;
+  parts.splice(Math.max(a, b), 1);
+  return parts.join(" ");
+}
 /** 끝 문장부호 보정 */
 export const endDot = (t: string): string => (/[.?!？…~]$/.test(t.trim()) || !t.trim() ? t.trim() : `${t.trim()}.`);
 /** 세금 문장은 그 대상의 사실(%·계좌) 문장 바로 뒤에만 — 사실 문장이 없으면 뺀다 */
@@ -506,7 +535,7 @@ export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: 
   }
   out = out.replace(/([.?!])(?=[가-힣A-Za-z])/g, "$1 "); // 코드가 끼운 문장 뒤 띄어쓰기
   out = shortenRepeats(out, [...names, ...slots.flatMap((x) => (x.subj && / 쪽$/.test(x.subj) ? [x.subj] : []))]);
-  out = endDot(placeTax(out, slots));
+  out = endDot(mergeAccountFact(placeTax(out, slots), slots));
   return { ok: true, cand: { ...(cand as object), text: out }, ...(noAcct ? { noAcct } : {}) };
 }
 /** 1인칭 겸양 결정적 치환(검토 뒤 최종 본문) — '내가'→'제가', '내 포트폴리오·구성·자산·비중'→'제 …' */

@@ -25,6 +25,10 @@ export const FOLLOW_CALLS_PER_TICK = 12;
 export const FOLLOW_AI_PER_THREAD = 6;
 /** 읽기 틱 간격이자 스레드 쿨다운 — 운영 60분, preview(pv)는 확인 편의로 10분 */
 export const TICK_INTERVAL_SEC: Record<Ns, number> = { u: 3600, pv: 600, audit: 3600 };
+/** 같은 스레드의 AI 댓글 간격 — 틱 잠금보다 조금 짧아야 다음 틱에서 바로 대상이 된다 */
+export const FOLLOW_COOLDOWN_SEC: Record<Ns, number> = { u: 3300, pv: 540, audit: 3300 };
+/** 한 사람 댓글(글)에 연속 이만큼 생성에 실패하면 새 사람 활동 전까지 건너뛴다 */
+export const FOLLOW_GIVE_UP = 2;
 export const GLOBAL_USAGE_STOP = 0.7; // 서버 전역 일 Gemini 사용량이 이 비율을 넘으면 이어 댓글 중지
 export const REPORTS_PER_TARGET = 10;
 export const NAME_MAX = 24; // 응답에 투영하는 종목 이름 말줄임

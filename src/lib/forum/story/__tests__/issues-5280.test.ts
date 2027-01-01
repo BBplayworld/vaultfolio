@@ -21,7 +21,7 @@ const PAGES: Record<string, Article | null> = {
 const search: Searcher = async () => ({ chunks: Object.keys(PAGES).map((uri) => ({ uri })) });
 const article: ArticleReader = async (u) => PAGES[u];
 const pages = () => Object.values(PAGES);
-const draft: Drafter = async (k, i) => (k === "issue" ? { candidates: [{ text: "주가가 오를 것 같아요" }, { text: "반도체 생산이 어떻게 이어질지 궁금해요" }, { text: "클라우드 서비스가 어떻게 이어질지 궁금해요" }] } : k === "voice" ? okVoice(i) : k === "first" ? { candidates: [{ text: "저도 그 점이 궁금했어요. 어떤 기준으로 보세요?" }] } : { text: "" });
+const draft: Drafter = async (k, i) => (k === "issue" ? { candidates: [{ text: "주가가 오를 것 같아요" }, { text: "반도체 생산이 어떻게 이어질지 궁금해요" }, { text: "클라우드 서비스가 어떻게 이어질지 궁금해요" }] } : k === "voice" ? okVoice(i) : k === "first" ? { candidates: [{ text: "분야가 한곳에 몰리는지를 기준으로 보는 편이에요. 어떤 기준으로 보세요?" }] } : { text: "" });
 const deps = (st = memStorage()) => ({ st, ns: "pv" as const, draft, search, article, reserve: async () => true, ops, now: () => NOW });
 
 describe("오늘의 이슈", () => {

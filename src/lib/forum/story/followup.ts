@@ -2,18 +2,20 @@
 // 실행: 푸시 cron 뒤 story 단계 + story-feed 읽기 뒤 `after()` 틱(전역 잠금·운영 60분·KST 07~24시). 새 cron·비밀값 0. 입력은 공개 글·댓글뿐(사용자 자산 값 0).
 import { PERSONA_ORDER } from "../constants";
 import { displayName } from "./compose-ai";
+import { answers, copied, followShape } from "./reply-shape";
 import { splitSentences } from "./text";
 import type { PersonaId } from "../types";
 import { stockNameHit } from "../validate";
 import { checkReply, kstDate, note, sectorsOf, sigOf, type AiDeps, type Budget } from "./ai";
 import { buildFollowInput, personaForKind, type TargetKind } from "./ai-prompt";
-import { COMMENTS_PER_POST, FOLLOW_AI_PER_THREAD, FOLLOW_CALLS_PER_TICK, FOLLOW_PER_TICK, FOLLOW_WINDOW_MS, GLOBAL_USAGE_STOP, NS_LIMITS, TICK_INTERVAL_SEC, type Ns } from "./constants";
+import { COMMENTS_PER_POST, FOLLOW_AI_PER_THREAD, FOLLOW_CALLS_PER_TICK, FOLLOW_COOLDOWN_SEC, FOLLOW_GIVE_UP, FOLLOW_PER_TICK, FOLLOW_WINDOW_MS, GLOBAL_USAGE_STOP, NS_LIMITS, TICK_INTERVAL_SEC, type Ns } from "./constants";
 import { isHidden } from "./moderation";
 import { mutateSnapshot, readSnapshot, type StoryStorage } from "./store";
 import type { SComment, SPost, StorySnapshot } from "./types";
 import { sha256Hex } from "@/lib/cloud-sync/crypto";
 
 const DAY_TTL = 2 * 86_400;
+export { answers, followShape };
 
 /** AI 자동화(글·종합·댓글·이슈) 호출 예약 — 이름공간별 일 예산 안에서만. 사람 글 검사(L3)는 이 예산을 거치지 않아 항상 우선한다 */
 export function aiReserve(st: Pick<StoryStorage, "incrementCounter">, ns: Ns, reserve: () => Promise<boolean>, now: () => number = Date.now): () => Promise<boolean> {
@@ -34,25 +36,6 @@ export function topicWords(text: string): string[] {
   return [...new Set(words.filter((w) => w.length >= 2 && !STOP.test(w) && !PREDICATE.test(w) && !stockNameHit(w)))].slice(0, 4);
 }
 
-// 답의 모양 — 답·보탬 1~2문장 + 되묻는 물음 1문장. 하지 않은 행동·빈 공감은 폐기
-const ACTING = /(?:비교|찾아|지켜|살펴|알아|확인|공부|들여다|읽어)[가-힣]{0,3}\s?(?:보)?는\s?중|(?:하는|보는)\s?중이|자꾸\s?(?:보게|찾게|생각)|(?:고민해|생각해|살펴|찾아|알아|따져)\s?보게\s?(?:돼|되)|(?:비교해|찾아|살펴|알아|읽어)\s?봤/;
-const EMPTY = /(?:저도|저\s?역시)[^.!?]{0,30}(?:궁금|고민|모르|생각)|잘\s?모르|모르겠|궁금(?:해요|하네요|해지네요|했어요)[.!]?$|생각하게\s?(?:돼|되)|^(?:좋은\s?(?:말씀|질문|지적)|공감|맞아요|그렇군요)[^.!]{0,10}[.!]$/;
-// 알맹이 없는 답('제 생각을 먼저 살펴봐요·장기 관점을 유지해요')과 이상한 되물음
-// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 500자 이하 AI 댓글에만 적용
-const HOLLOW = /제\s?생각을|(?:방식|관점|부분|흐름)을?\s?(?:먼저\s?)?(?:살펴|유지|생각|고려)|살피며|궁금해하시는/;
-// 물음 종류별로 답에 있어야 하는 말 — 주기는 때, 정도는 크기, 기준은 조건
-const ANSWERS: [RegExp, RegExp][] = [
-  [/주기|얼마나 자주|언제/, /분기|한 달|매달|달에|개월|해에|해마다|일 년|년에|주에|주마다|때마다|때만|때\s|번/],
-  [/어느 정도|얼마|어디까지|몇/, /절반|반\s|넘지|넘으면|안에서|이하|까지|정도|만큼|하나|두|세\s|몇/],
-  [/기준/, /기준|는지|인지|는가|이면|라면|지 않|보다|위주|먼저/],
-];
-export const answers = (comment: string, first: string): boolean => ANSWERS.every(([q, a]) => !q.test(comment) || a.test(first));
-export function followShape(text: string): "acting" | "empty" | "shape" | null {
-  const s = splitSentences(text);
-  if (ACTING.test(text)) return "acting";
-  if (s.length < 2 || s.length > 3 || !/[?？]$/.test(s[s.length - 1]) || /[?？]$/.test(s[0])) return "shape";
-  return s.slice(0, -1).some((x) => EMPTY.test(x)) || HOLLOW.test(text) ? "empty" : null;
-}
 /** 자기 구성 한 문장 — 글쓴 AI가 비중·구성 물음에 답할 때만, 카드의 가상 보유 값으로 코드가 쓴다 */
 export function ownFact(post: SPost, persona: PersonaId, comment: string): string | undefined { // 대상: 댓글이 부른 항목 → 글이 먼저 말한 항목 → 가장 큰 비중
   if (post.ai?.p !== persona || !post.attach || !/비중|비율|구성|분산|분야|종목|포트/.test(comment)) return undefined;
@@ -73,7 +56,7 @@ const withFact = (text: string, fact: string | undefined): string => {
 
 export interface FollowTarget { post: SPost; human: SComment; lastAi?: PersonaId; must: string[] }
 /** 답할 스레드 — 최신 사람 활동순. cooldownMs=0은 저장 직전 재확인·preview 수동 확인용 */
-export function followTargets(snap: StorySnapshot, now: number, ops: AiDeps["ops"], cooldownMs = TICK_INTERVAL_SEC.u * 1000): FollowTarget[] {
+export function followTargets(snap: StorySnapshot, now: number, ops: AiDeps["ops"], cooldownMs = FOLLOW_COOLDOWN_SEC.u * 1000): FollowTarget[] {
   const out: FollowTarget[] = [];
   for (const post of snap.posts) {
     if (post.st !== "shown" || isHidden(snap, post.id, now, ops)) continue;
@@ -104,8 +87,11 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
   const res: FollowResult = { threads: 0, made: 0, calls: 0 };
   if (o.usage && (await o.usage()) >= GLOBAL_USAGE_STOP) return { ...res, skipped: "usage" };
   const dayKey = `rl:forum:${deps.ns}:follow:${kstDate(deps.now())}`;
-  const targets = followTargets(await readSnapshot(deps.st, deps.ns), deps.now(), deps.ops, o.cooldown === false ? 0 : TICK_INTERVAL_SEC[deps.ns] * 1000);
-  for (const t of targets.slice(0, FOLLOW_PER_TICK)) {
+  const targets = followTargets(await readSnapshot(deps.st, deps.ns), deps.now(), deps.ops, o.cooldown === false ? 0 : FOLLOW_COOLDOWN_SEC[deps.ns] * 1000);
+  for (const t of targets) {
+    if (res.threads >= FOLLOW_PER_TICK) break;
+    const failKey = `rl:forum:${deps.ns}:ffail:${t.post.id}:${t.human.id}`; // 새 사람 댓글이 달리면 키가 바뀌어 다시 시도한다
+    if ((await deps.st.incrementCounter(failKey, 0, DAY_TTL)) >= FOLLOW_GIVE_UP) continue;
     if (o.deadlineAt - deps.now() < 6_000 || res.calls >= FOLLOW_CALLS_PER_TICK) break;
     if ((await deps.st.incrementCounter(dayKey, 0, DAY_TTL)) >= NS_LIMITS[deps.ns].follow) return { ...res, skipped: "daily" };
     res.threads += 1;
@@ -115,16 +101,17 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
     const text = t.human.body as string;
     const input = buildFollowInput(persona, t.post.topic, sectorsOf(t.post), postText, text, t.must, !!t.post.ai);
     let hint: string | undefined;
+    let tried = false, passed = false;
     for (let attempt = 0; attempt < 3 && res.calls < FOLLOW_CALLS_PER_TICK; attempt++) {
       if (!(await deps.reserve())) return res;
-      res.calls += 1; budget.calls += 1;
+      res.calls += 1; budget.calls += 1; tried = true;
       let body: ReturnType<typeof checkReply> | undefined;
       try {
         const out = (await deps.draft("followup", input, sigOf(deps, o.deadlineAt), hint)) as { candidates?: unknown[] } | null;
         const hints: string[] = [];
         for (const cand of (out?.candidates ?? []).slice(0, 3)) {
           const r = checkReply(cand, "followup", persona, [text, postText], sectorsOf(t.post));
-          const shape = r.ok ? (followShape(r.body.voice!.text) ?? (answers(text, splitSentences(r.body.voice!.text)[0]) ? null : "empty")) : null;
+          const shape = r.ok ? (followShape(r.body.voice!.text) ?? (copied(r.body.voice!.text) ? "copy" : answers(text, splitSentences(r.body.voice!.text)[0]) ? null : "empty")) : null;
           if (r.ok && !shape && t.must.some((w) => r.body.voice!.text.includes(w))) { body = r; break; }
           const code = r.ok ? (shape ?? "keyword") : r.code;
           note(budget, "followup", code, r.ok ? undefined : r.hit);
@@ -133,6 +120,7 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
         hint = hints.join("\n");
       } catch { note(budget, "followup", "error"); hint = undefined; }
       if (!body?.ok) continue;
+      passed = true;
       const ai = { ...body.body, voice: { ...body.body.voice!, text: withFact(body.body.voice!.text, ownFact(t.post, persona, text)) } };
       const id = `c-${(await sha256Hex(`ai-follow|${t.post.id}|${t.human.id}`)).slice(0, 12)}`;
       const saved = await mutateSnapshot(deps.st, deps.ns, deps.now(), (s) => {
@@ -144,6 +132,7 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
       if (saved) { res.made += 1; await deps.st.incrementCounter(dayKey, 1, DAY_TTL); }
       break;
     }
+    if (tried && !passed) await deps.st.incrementCounter(failKey, 1, DAY_TTL);
   }
   return res;
 }
