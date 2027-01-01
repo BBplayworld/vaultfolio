@@ -140,6 +140,7 @@ const QUESTION_END = /궁금(?:해요|하네요)[.?？]?$/;
 // eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 60자 이하 문장에만 적용
 const HOLD_SELF = /(?:제가|저도|저는)\s?(?:가진|담은|담고\s?있는|보유(?:한|하고\s?있는|\s?중인))|(?<![가-힣])제\s?(?:보유(?:\s?종목)?|구성)/g;
 // '제가 가진·담은' 뒤에는 보유 대상(종목·회사·분야)만 — '제가 가진 소프트웨어 개발' 같은 지어내기 폐기
+// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 60자 이하 문장에만 적용
 const HELD_NEXT = /^(?:\S+\s)?(?:종목|주식|회사|기업|분야|구성)/;
 const holdsOther = (s: string): boolean => [...s.matchAll(HOLD_SELF)].some((m) => !/구성|종목/.test(m[0]) && !((rest) => HELD_NEXT.test(rest) || companyTags().some((n) => rest.startsWith(n)))(s.slice(m.index + m[0].length).trimStart()));
 const SELF_WORD = /(?<![가-힣])(?:저는|저도|제가|내가|나는|저|제|내|나)(?![가-힣])/;
