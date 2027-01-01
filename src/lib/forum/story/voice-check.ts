@@ -69,6 +69,8 @@ const NATION_REASON = /한\s?나라에만|국내와\s?해외를\s?(?:같이|함�
 // 계좌는 넣는 곳이지 분야·종목을 고른 이유가 아니다
 const ACCT_AS_WHY = /(?:계좌|ISA|IRP|연금저축|해외직투)[^.?!]{0,16}(?:싶어서|려고|라서|때문에|위해)[^.?!]{0,24}(?:골랐|잡았|선택|고른|정했|담았)/;
 const CODE_TAX = new Set(Object.values(TAX_LINES).map((t) => t.line));
+// 자기 선택을 남 일처럼 쓰는 말
+const SELF_OBS = /(?:담았|골랐|넣었|뒀|두었|채웠|모았|나눴|짰)네요/;
 const TAX_WORD = /세금|과세|양도세|소득세|절세|세율|세제|공제|세액/;
 const TAX_ADVICE = /절세|유리|이득|아끼|아낄|아껴/;
 const BAD_FIRST_ACT = /(?:살|사|팔|담|늘리|늘릴|줄이|줄일|바꾸|바꿀|옮기|옮길|정리|처분)(?:려고|려구|고싶(?!어서.{0,8}(?:했|골랐|넣었|샀|담았|모았|채웠|시작|만들))|볼까|을까|ㄹ까|까해|까싶|겠|ㄹ게|을게|을생각|을계획|ㄹ생각|ㄹ계획|생각이|계획이|예정)|더(?:살|사|담|늘|줄)|비중을(?:늘|줄|키|낮|높|조절)|(?:정리|처분|교체|조정)(?:해볼까|할까|하려|할생각|할계획)/;
@@ -164,12 +166,21 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ev && !PF_EVAL_OK.test(sen) && !(/[?？]/.test(text) && text.includes(`${sen}?`))) return { ok: false, code: "eval", hit: ev };
   }
   if (ctx.taxLines) {
+    const early = ctx.taxLines.find((t) => text.includes(t) && !/\d+\s?%/.test(text.slice(0, text.indexOf(t))));
+    if (early) return { ok: false, code: "tax", hit: "종목보다 먼저" };
     const adv = text.match(TAX_ADVICE)?.[0];
     if (adv) return { ok: false, code: "tax", hit: adv };
     const bad = sentences.find((x) => TAX_WORD.test(x) && !ctx.taxLines!.some((t) => x.replace(/[.!?\s]+$/, "").trim() === t));
     if (bad) return { ok: false, code: "tax", hit: bad.slice(0, 24) };
   }
   if (ctx.target) {
+    const so = text.match(SELF_OBS)?.[0];
+    if (so) return { ok: false, code: "vague", hit: so };
+    // 'X 중심·위주'는 X가 가장 큰 비중(종목·분야)일 때만
+    for (const e of [...ctx.names, ...(ctx.entities ?? [])]) {
+      const i = e ? text.indexOf(e) : -1;
+      if (i >= 0 && ctx.topOk && !ctx.topOk.includes(e) && /^\s?(?:을|를)?\s?(?:중심|위주)/.test(text.slice(i + e.length))) return { ok: false, code: "whyfact", hit: `${e} 중심` };
+    }
     for (const sen of sentences) {
       const m = sen.match(ACCT_AS_WHY)?.[0];
       if (m && (/분야|종목|업종/.test(m) || (ctx.persona === "doam" && ctx.names.some((n) => m.includes(n))))) return { ok: false, code: "whyfact", hit: m.slice(0, 24) };

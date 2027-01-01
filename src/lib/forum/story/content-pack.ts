@@ -79,16 +79,33 @@ export const TYPE_WHY: Record<TargetType, string[]> = {
   divEtf: ["배당이 들어오는 흐름이 좋아서", "분배금이 들어오는 날이 있으면 오래 두기 편함"],
   sector: ["평소에 자주 접하는 분야라서", "분야 비중을 정해 두고 싶어서"],
 };
+/** 이유 소재의 말 — 오늘(최근) 글에 이미 나온 유형은 다시 배정하지 않는다(모델이 풀어쓰므로 핵심 낱말로 본다) */
+export const WHY_MARK: Record<string, RegExp> = {
+  "사업을 설명할 수 있어서 골랐음": /설명할\s?수/,
+  "국내 회사라 소식을 챙겨 보기 편함": /소식|챙겨\s?보/,
+  "서비스를 직접 써 봐서 익숙함": /써\s?[봐봤보]|익숙|친숙/,
+  "해외에도 나눠 두고 싶었음": /해외에도/,
+  "종목 하나를 고르기 어려워서 묶음으로 담음": /고르기\s?어려|묶음/,
+  "한 번에 여러 회사를 담고 싶었음": /여러\s?회사/,
+  "해외 회사를 한 번에 나눠 담고 싶었음": /해외\s?회사/,
+  "배당이 들어오는 흐름이 좋아서": /배당이?\s?들어오는\s?흐름/,
+  "분배금이 들어오는 날이 있으면 오래 두기 편함": /분배금|들어오는\s?날/,
+  "평소에 자주 접하는 분야라서": /자주\s?접/,
+  "분야 비중을 정해 두고 싶어서": /비중을\s?정해/,
+};
+export function whyFor(type: TargetType, turn: number, used: string[] = []): string | undefined {
+  const free = TYPE_WHY[type].filter((w) => !used.some((u) => WHY_MARK[w]?.test(u)));
+  return free.length ? free[turn % free.length] : undefined;
+}
 /** 세금 이유 문장 — 코드가 그대로 쓴다(모델의 세금 서술은 폐기). 숫자·세율·금액·권유 0, 계좌 이름 0(계좌 문장과 겹치지 않게).
- *  출처(korea.kr): 국내 상장주식 148949309 · 해외주식 148972646 · 배당 원천징수(국세청) · 종합과세 148978460 · ISA 156067884 · 연금 148957316 — dev-notes 참고 */
-export type TaxId = "krSell" | "usSell" | "krDividend" | "comprehensive" | "isa" | "pension";
+ *  출처(korea.kr): 국내 상장주식 148949309 · 해외주식 148972646 · 배당 원천징수(국세청) · 종합과세 148978460 · 배당 148782263 · ISA 156067884 (연금 과세이연은 직접 근거를 못 찾아 제외) — dev-notes 참고 */
+export type TaxId = "krSell" | "usSell" | "krDividend" | "comprehensive" | "isa";
 export const TAX_LINES: Record<TaxId, { accounts: (AccountId | "none")[]; types: TargetType[]; line: string }> = {
   krSell: { accounts: ["none", "general"], types: ["krStock"], line: "대주주가 아니면 국내 주식은 팔 때 차익에 세금이 없는 점도 봤어요" },
   usSell: { accounts: ["none", "direct"], types: ["usStock"], line: "해외 주식은 팔 때 차익에 양도세 신고가 필요한 점도 따져 봤어요" },
   krDividend: { accounts: ["none", "general"], types: ["krStock"], line: "배당은 배당소득세를 떼고 들어온다는 점도 따져 봤어요" },
   comprehensive: { accounts: ["none", "general"], types: ["krStock"], line: "배당과 이자가 많아지면 종합과세가 되는 점도 알아봤어요" },
   isa: { accounts: ["isa"], types: ["krEtf", "divEtf"], line: "이 계좌는 손익을 합쳐 세금을 매기는 점을 보고 골랐어요" },
-  pension: { accounts: ["pension", "irp"], types: ["krEtf", "divEtf"], line: "이 계좌는 세금을 미뤘다가 연금으로 받을 때 내는 점을 봤어요" },
 };
 /** 대상에 맞는 세금 문장 — 오늘 글에 이미 쓴 문장은 빼고 첫 번째 */
 export function taxLineFor(account: AccountId | "none", type: TargetType, used: string[] = []): string | undefined {

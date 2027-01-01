@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkReply, fillSlots } from "../ai";
 import { checkVoice } from "../voice-check";
-import { TAX_LINES, TYPE_WHY, taxLineFor, targetTypeOf, type TaxId } from "../content-pack";
+import { TAX_LINES, TYPE_WHY, WHY_MARK, taxLineFor, targetTypeOf, whyFor, type TaxId } from "../content-pack";
 
 const base = { persona: "gaon" as const, names: ["삼성전자", "애플"], nums: ["25"], periods: [] as string[], target: true };
 const check = (text: string, taxLines: string[]) => checkVoice({ text }, { ...base, taxLines, softOut: [] });
@@ -24,7 +24,7 @@ describe("세금 이유 — 고정 문장만, 대상 유형에 맞게", () => {
     expect(taxLineFor("direct", "usStock")).toBe(TAX_LINES.usSell.line);
     expect(taxLineFor("isa", "krStock")).toBeUndefined();
     expect(taxLineFor("pension", "usStock")).toBeUndefined();
-    expect(taxLineFor("irp", "krEtf")).toBe(TAX_LINES.pension.line);
+    expect(taxLineFor("irp", "krEtf")).toBeUndefined(); // 연금 과세이연 문구는 직접 근거가 없어 목록에서 뺐다
     expect(taxLineFor("none", "usEtf")).toBeUndefined();
     expect(taxLineFor("none", "krStock", [`어제 글. ${TAX_LINES.krSell.line}.`])).toBe(TAX_LINES.krDividend.line);
     expect(targetTypeOf("005930")).toBe("krStock");
@@ -57,6 +57,27 @@ describe("세금 이유 — 고정 문장만, 대상 유형에 맞게", () => {
     expect(r.ok ? "ok" : r.code).not.toBe("pend");
     const f = fillSlots({ text: "제 구성 공유해요. {사실1}." }, [{ tag: "{사실1}", subj: "애플", sentence: "애플은 25%예요" }, { tag: "{세금}", sentence: tax }], ["애플"]);
     expect(f.ok && (f.cand as { text: string }).text).not.toMatch(/\.[가-힣]/);
+  });
+  it("세금 문장은 사실 문장 뒤로 옮기고, 사실보다 앞서면 폐기", () => {
+    const tax = TAX_LINES.usSell.line;
+    const slots = [{ tag: "{사실1}", subj: "애플", sentence: "애플은 25%예요" }, { tag: "{세금}", sentence: tax }];
+    const r = fillSlots({ text: "제 구성 공유해요. {세금}. 제 이유를 말해요. {사실1}. 오래 두려고 골랐어요" }, slots, ["애플"]);
+    const text = r.ok ? (r.cand as { text: string }).text : "";
+    expect(text).toContain(`애플은 25%예요. ${tax}.`);
+    expect(text.endsWith(".")).toBe(true);
+    expect(checkVoice({ text: `제 구성 공유해요. ${tax}. 애플은 25%예요.` }, { ...base, taxLines: [tax], softOut: [] })).toMatchObject({ ok: false, code: "tax" });
+  });
+  it("'X 중심'은 X가 최대 비중일 때만, '담았네요'는 폐기", () => {
+    const c = { ...base, topOk: ["애플"], softOut: [] as string[] };
+    expect(checkVoice({ text: "삼성전자 중심의 구성 공유해요. 삼성전자는 25%예요." }, c)).toMatchObject({ ok: false, code: "whyfact" });
+    expect(checkVoice({ text: "애플 위주로 구성한 걸 공유해요. 애플은 25%예요." }, c).ok).toBe(true);
+    expect(checkVoice({ text: "제 구성 공유해요. 애플은 25%예요. 오래 두려고 담았네요." }, c)).toMatchObject({ ok: false, code: "vague" });
+  });
+  it("이유 소재는 최근 글에 나온 유형을 다시 배정하지 않는다", () => {
+    expect(whyFor("usStock", 0)).toBe(TYPE_WHY.usStock[0]);
+    expect(whyFor("usStock", 0, ["서비스를 직접 써 봐서 골랐어요."])).toBe(TYPE_WHY.usStock[1]);
+    expect(whyFor("usStock", 0, ["익숙해서요.", "해외에도 나눠 뒀어요."])).toBeUndefined();
+    for (const w of Object.values(TYPE_WHY).flat()) expect(WHY_MARK[w]).toBeDefined();
   });
   it("첫 댓글의 '저도 이 비중을 맞출지 고민 중'은 자기 보유 서술", () => {
     expect(checkReply({ text: "저도 이 비중을 어떻게 맞출지 고민 중이에요." }, "first", "gaon", ["비중이 궁금해요"])).toMatchObject({ ok: false, code: "own" });

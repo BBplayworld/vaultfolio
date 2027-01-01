@@ -13,7 +13,7 @@ import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, bu
 import { SECTOR_KEYS } from "./attach";
 import { purposeKindOf, shortenRepeats, PURPOSE_RULE, type ReasonKind } from "./voice-rules";
 import { factSentence, josaEunNeun, josaEulReul } from "./compose-ai";
-import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens, TYPE_WHY, targetTypeOf, taxLineFor } from "./content-pack";
+import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens, targetTypeOf, taxLineFor, whyFor } from "./content-pack";
 import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, topicFits, isLopsided, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice, type VoiceCtx } from "./voice-check";
 import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
@@ -290,7 +290,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   // 종목·분야를 고른 이유 — 대상 유형에 맞는 소재 하나(참고한 사람·전략·계좌 글은 각자 이유가 있다)
   const whyKey = persona === "doam" ? undefined : items.find((i) => i.name === f1?.subj)?.key;
   const whyType = persona === "doam" ? "sector" : whyKey ? targetTypeOf(whyKey, STOCK_META[whyKey]) : undefined;
-  const why = whyType && !acctItem && !comp.content?.mentor && !comp.content?.strategy ? TYPE_WHY[whyType][(recent.length + (f1?.pct ?? 0) / 5) % TYPE_WHY[whyType].length] : undefined;
+  const why = whyType && !acctItem && !comp.content?.mentor && !comp.content?.strategy ? whyFor(whyType, recent.length + (f1?.pct ?? 0) / 5, recent) : undefined;
   const lines = [...contentLines(comp.content, persona, acctNames, directKind, acctItem && STOCK_META[acctItem.key]?.etf ? "etf" : "stock"), ...(why ? [`고른 이유(${f1?.subj ?? "구성"}): ${why}`] : [])];
   const base = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, lines, Object.fromEntries(slots.map((x) => [x.tag, x.desc ?? ""])));
   const must = acctItem ? [] : reasonTokens(comp.content).slice(0, 1); // 참고한 사람·전략 이름은 처음부터 쓰게 알려 준다(계좌 이름은 {계좌} 문장이 담당)
@@ -330,7 +330,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
       if (passed.length) {
         const rv = await reviewPick(deps, passed, items.map((i) => `${i.name} ${i.pct}%`), `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, budget, deadlineAt, slots.map((x) => x.sentence).filter((x) => passed.every((c) => c.text.includes(x))));
         if (rv) { // 최종 본문(검토 뒤)을 하드 규칙(대상 일치 포함)으로 다시 검사
-          const fin = { text: shortenRepeats(tidy(honorific(rv.text), rv.ctx.names), rv.ctx.names), question: honorific(rv.question) };
+          const fin = { text: endDot(placeTax(shortenRepeats(tidy(honorific(rv.text), rv.ctx.names), rv.ctx.names), slots)), question: honorific(rv.question) };
           const tmp: string[] = [];
           const r2 = checkVoice({ text: fin.text }, { ...rv.ctx, softOut: tmp });
           if (r2.ok && !tmp.includes("meta")) return fin;
@@ -424,6 +424,19 @@ function ownFacts(text: string, slots: Slot[]): string {
 /** 계좌 문장을 직접 썼지만 코드 문장과 같은 대상·계좌를 말하는 긍정문인지 */
 const ownAccount = (text: string, s: Slot): boolean => !!s.subj && !!s.token && text.split(/(?<=[.!?])\s*/).some((x) => x.includes(s.subj!) && x.includes(s.token!) && /(?:넣었|담았|담고|모았|모으|뒀|두고)/.test(x) && !/않|(?<![가-힣])(?:안|못)\s|[?？]/.test(x));
 /** 자리표시({사실1}·{사실2}·{계좌}) 치환 — 입력의 자리표시를 모두 정확히 한 번씩, 한 문장으로만 쓰고 숫자는 쓰지 않아야 한다(어기면 하드 폐기: num·slot). 치환 결과는 일반 검사(checkVoice)를 다시 거친다 */
+/** 끝 문장부호 보정 */
+export const endDot = (t: string): string => (/[.?!？…~]$/.test(t.trim()) || !t.trim() ? t.trim() : `${t.trim()}.`);
+/** 세금 문장은 그 대상의 사실(%·계좌) 문장 바로 뒤에만 — 사실 문장이 없으면 뺀다 */
+export function placeTax(text: string, slots: Slot[]): string {
+  const tax = slots.find((x) => x.tag === "{세금}")?.sentence;
+  if (!tax || !text.includes(tax)) return text;
+  const parts = (text.match(/[^.?!]+[.?!]*\s*/g) ?? [text]).map((x) => x.trim()).filter(Boolean);
+  const rest = parts.filter((x) => !x.includes(tax));
+  const facts = slots.filter((x) => x.tag === "{사실1}" || x.tag === "{계좌}").map((x) => x.sentence);
+  const at = rest.reduce((last, x, i) => (facts.some((f) => x.includes(f)) ? i : last), -1);
+  if (at >= 0) rest.splice(at + 1, 0, `${tax}.`);
+  return rest.join(" ");
+}
 export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: true; cand: unknown; noAcct?: boolean } | { ok: false; code: string; hit?: string } {
   const t0 = (cand as { text?: unknown } | null)?.text;
   if (typeof t0 !== "string") return { ok: true, cand }; // 형식 오류는 checkVoice가 schema로 센다
@@ -477,6 +490,7 @@ export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: 
   }
   out = out.replace(/([.?!])(?=[가-힣A-Za-z])/g, "$1 "); // 코드가 끼운 문장 뒤 띄어쓰기
   out = shortenRepeats(out, [...names, ...slots.flatMap((x) => (x.subj && / 쪽$/.test(x.subj) ? [x.subj] : []))]);
+  out = endDot(placeTax(out, slots));
   return { ok: true, cand: { ...(cand as object), text: out }, ...(noAcct ? { noAcct } : {}) };
 }
 /** 1인칭 겸양 결정적 치환(검토 뒤 최종 본문) — '내가'→'제가', '내 포트폴리오·구성·자산·비중'→'제 …' */
@@ -590,6 +604,7 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     const recent = [...made.map((m) => m.ai?.voice?.text ?? "").reverse(), ...[...snap.posts].filter((p) => p.ai?.voice).sort((x, y) => y.at - x.at).map((p) => p.ai!.voice!.text)].filter(Boolean).slice(0, 5); // 최근 5글(오늘 쓴 것 먼저)
     const voice = await makeVoice(deps, comp, type, trend, budget, recent, deadlineAt, made.map((m) => (m.ai?.voice?.text ?? "").split(/(?<=[.!?])\s+/)[0]).filter(Boolean));
     if (!voice) continue;
+    if (voice) voice.text = endDot(voice.text); // 검토·구제 경로까지 끝 문장부호 보정
     // 동향 줄은 news 유형이고 본문이 그 소식을 실제로 말할 때만 저장한다(대표 지적: 본문과 무관한 동향 표시 금지). 제목은 원문 명사형
     const noun = trend ? trendNoun(trend.text) : undefined;
     const keepTrend = !!trend && type === "news" && !!noun && mentionsTrend(voice.text, noun);
