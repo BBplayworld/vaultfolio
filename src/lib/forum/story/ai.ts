@@ -590,7 +590,11 @@ export async function loadIssues(deps: AiDeps, budget: Budget, collect: boolean,
     if (!collect || !deps.search || !(await deps.reserve())) return cached ?? [];
     budget.calls += 1;
     let list: Issue[] = [];
-    try { list = parseIssues(await deps.search(issuePrompt(deps.now()), AbortSignal.timeout(ISSUE_TIMEOUT_MS)), deps.now()); } catch { note(budget, "issue", "error"); }
+    try {
+      const found = await deps.search(issuePrompt(deps.now()), AbortSignal.timeout(ISSUE_TIMEOUT_MS));
+      list = parseIssues(found, deps.now(), (why, line) => bump(budget.detail, `issue.${why}:${line.slice(0, 90)}`)); // 공개 뉴스 줄만(사용자 값 0)
+      bump(budget.detail, `issue.raw:${found.text.length}/${found.chunks.length}/${found.supports.length}`);
+    } catch (e) { note(budget, "issue", "error", e instanceof Error ? e.name : undefined); }
     await deps.st.forumSet(issueKey(deps.ns, day), list, 2 * 86_400);
     return list;
   } catch { return []; }

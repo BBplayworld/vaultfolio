@@ -31,20 +31,24 @@ const ymd = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 1
 const DOMAIN = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i; // eslint-disable-line security/detect-unsafe-regex -- 짧은 그라운딩 제목에만 적용
 
 /** 응답 한 줄 `날짜|대상,대상|요약` — 근거 구간이 겹치는 출처가 없으면 버린다 */
-export function parseIssues(g: Grounded, now: number): Issue[] {
+export function parseIssues(g: Grounded, now: number, dropped: (why: string, line: string) => void = () => {}): Issue[] {
   const ok = new Set([ymd(now), ymd(now - 86_400_000)]);
   const companies = new Set(companyTags());
   const out: Issue[] = [];
   for (const line of g.text.split("\n")) {
     const [date, tagPart, ...rest] = line.replace(/^[\s*\-•]+/, "").split("|").map((x) => x.trim());
     const text = rest.join("|").replace(/\s*\[[\d,\s]+\]/g, "").trim();
-    if (!ok.has(date) || !checkIssueText(text)) continue;
+    if (!line.trim()) continue;
+    if (!text) { dropped("format", line); continue; }
+    if (!ok.has(date)) { dropped("date", line); continue; }
+    if (!checkIssueText(text)) { dropped("text", line); continue; }
     const tags = (tagPart ?? "").split(",").map((x) => x.trim()).filter((x) => (companies.has(x) ? text.includes(x) : !!SECTOR_WORDS[x]?.test(text)));
-    if (!tags.length) continue;
+    if (!tags.length) { dropped("tag", line); continue; }
     const key = squash(text).slice(0, 14);
     const sup = g.supports.find((s) => { const a = squash(s.text); return a.includes(key) || (a.length >= 14 && squash(text).includes(a.slice(0, 14))); });
     const src = sup?.chunks.map((i) => g.chunks[i]?.title ?? "").find((x) => DOMAIN.test(x));
-    if (!src || out.some((o) => o.text === text)) continue;
+    if (!src) { dropped("src", `${g.chunks.length}/${g.supports.length} ${line}`); continue; }
+    if (out.some((o) => o.text === text)) continue;
     out.push({ text, src: src.replace(/^www\./, ""), date, tags });
     if (out.length >= ISSUE_MAX) break;
   }
