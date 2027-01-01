@@ -37,20 +37,31 @@ export function topicWords(text: string): string[] {
 // 답의 모양 — 답·보탬 1~2문장 + 되묻는 물음 1문장. 하지 않은 행동·빈 공감은 폐기
 const ACTING = /(?:비교|찾아|지켜|살펴|알아|확인|공부|들여다|읽어)[가-힣]{0,3}\s?(?:보)?는\s?중|(?:하는|보는)\s?중이|자꾸\s?(?:보게|찾게|생각)|(?:고민해|생각해|살펴|찾아|알아|따져)\s?보게\s?(?:돼|되)|(?:비교해|찾아|살펴|알아|읽어)\s?봤/;
 const EMPTY = /(?:저도|저\s?역시)[^.!?]{0,30}(?:궁금|고민|모르|생각)|잘\s?모르|모르겠|궁금(?:해요|하네요|해지네요|했어요)[.!]?$|생각하게\s?(?:돼|되)|^(?:좋은\s?(?:말씀|질문|지적)|공감|맞아요|그렇군요)[^.!]{0,10}[.!]$/;
+// 알맹이 없는 답('제 생각을 먼저 살펴봐요·장기 관점을 유지해요')과 이상한 되물음
+const HOLLOW = /제\s?생각을|(?:방식|관점|부분|흐름)을?\s?(?:먼저\s?)?(?:살펴|유지|생각|고려)|살피며|궁금해하시는/;
+// 물음 종류별로 답에 있어야 하는 말 — 주기는 때, 정도는 크기, 기준은 조건
+const ANSWERS: [RegExp, RegExp][] = [
+  [/주기|얼마나 자주|언제/, /분기|한 달|매달|달에|개월|해에|해마다|일 년|년에|주에|주마다|때마다|때만|때\s|번/],
+  [/어느 정도|얼마|어디까지|몇/, /절반|반\s|넘지|넘으면|안에서|이하|까지|정도|만큼|하나|두|세\s|몇/],
+  [/기준/, /기준|는지|인지|는가|이면|라면|지 않|보다|위주|먼저/],
+];
+export const answers = (comment: string, first: string): boolean => ANSWERS.every(([q, a]) => !q.test(comment) || a.test(first));
 export function followShape(text: string): "acting" | "empty" | "shape" | null {
   const s = splitSentences(text);
   if (ACTING.test(text)) return "acting";
   if (s.length < 2 || s.length > 3 || !/[?？]$/.test(s[s.length - 1]) || /[?？]$/.test(s[0])) return "shape";
-  return s.slice(0, -1).some((x) => EMPTY.test(x)) ? "empty" : null;
+  return s.slice(0, -1).some((x) => EMPTY.test(x)) || HOLLOW.test(text) ? "empty" : null;
 }
 /** 자기 구성 한 문장 — 글쓴 AI가 비중·구성 물음에 답할 때만, 카드의 가상 보유 값으로 코드가 쓴다 */
-export function ownFact(post: SPost, persona: PersonaId, comment: string): string | undefined {
+export function ownFact(post: SPost, persona: PersonaId, comment: string): string | undefined { // 대상: 댓글이 부른 항목 → 글이 먼저 말한 항목 → 가장 큰 비중
   if (post.ai?.p !== persona || !post.attach || !/비중|비율|구성|분산|분야|종목|포트/.test(comment)) return undefined;
   const list = post.attach.kind === "holdings"
     ? post.attach.items.map((i) => ({ name: displayName(i.ticker, persona), pct: i.pct5 }))
     : post.attach.buckets.map((b) => ({ name: `${b.key} 분야`, pct: b.pct5 }));
   const withPct = list.filter((x): x is { name: string; pct: number } => x.pct != null).sort((a, b) => b.pct - a.pct);
-  const hit = withPct.find((x) => comment.includes(x.name.replace(/ 분야$/, ""))) ?? withPct[0];
+  const word = (x: { name: string }) => x.name.replace(/ 분야$/, "");
+  const said = post.ai?.voice?.text ?? "";
+  const hit = withPct.find((x) => comment.includes(word(x))) ?? withPct.filter((x) => said.includes(word(x))).sort((a, b) => said.indexOf(word(a)) - said.indexOf(word(b)))[0] ?? withPct[0];
   return hit ? `제 구성에서 ${hit.name} 비중은 ${hit.pct}%예요.` : undefined;
 }
 const withFact = (text: string, fact: string | undefined): string => {
@@ -112,7 +123,7 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
         const hints: string[] = [];
         for (const cand of (out?.candidates ?? []).slice(0, 3)) {
           const r = checkReply(cand, "followup", persona, [text, postText], sectorsOf(t.post));
-          const shape = r.ok ? followShape(r.body.voice!.text) : null;
+          const shape = r.ok ? (followShape(r.body.voice!.text) ?? (answers(text, splitSentences(r.body.voice!.text)[0]) ? null : "empty")) : null;
           if (r.ok && !shape && t.must.some((w) => r.body.voice!.text.includes(w))) { body = r; break; }
           const code = r.ok ? (shape ?? "keyword") : r.code;
           note(budget, "followup", code, r.ok ? undefined : r.hit);

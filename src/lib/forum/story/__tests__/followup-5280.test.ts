@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { askPhrase, honorific, loadIssues, runInvestorPosts, type Budget } from "../ai";
-import { aiReserve, followShape, followTargets, ownFact, runFollowups, runTick, topicWords } from "../followup";
+import { aiReserve, answers, followShape, followTargets, ownFact, runFollowups, runTick, topicWords } from "../followup";
 import { articleFromHtml, checkIssueText, checkMacroText, macroKind, pickMacroIssues, type Article } from "../issues";
 import type { Drafter } from "../llm";
 import { mutateSnapshot, readSnapshot } from "../store";
@@ -77,6 +77,14 @@ describe("AI 이어 댓글 — 실행", () => {
     const st = await seed([humanC("c-1", NOW - 1000, "분야 비중은 어떤 기준으로 정하세요")], [post]);
     expect(await runFollowups(deps(st, async () => ({ candidates: [{ text: "비중은 한쪽에 몰리지 않는지를 기준으로 봐요. 어떤 기준을 두세요?" }] })), opts)).toMatchObject({ made: 1 });
     expect((await readSnapshot(st, "u")).comments.find((c) => c.ai)?.ai?.voice?.text).toMatch(/기준으로 봐요\. 제 구성에서 .+ 35%예요\. 어떤 기준을 두세요\?$/);
+  });
+  it("물음에 답하지 않은 말은 폐기", () => {
+    expect(followShape("저는 이 비중을 정할 때 제 생각을 먼저 살펴봐요. 어떻게 정하셨어요?")).toBe("empty");
+    expect(followShape("저는 일상을 살피며 장기 관점을 유지해요. 어떤 주기를 두시나요?")).toBe("empty");
+    expect(answers("점검 주기는 어떻게 두세요", "분기에 한 번쯤 다시 보는 편이에요.")).toBe(true);
+    expect(answers("점검 주기는 어떻게 두세요", "마음 편한 쪽으로 두는 편이에요.")).toBe(false);
+    expect(answers("어느 정도까지 편하세요", "가장 큰 것이 절반을 넘지 않게 두는 편이에요.")).toBe(true);
+    expect(answers("어느 정도까지 편하세요", "개별 비중을 나누는 방식이에요.")).toBe(false);
   });
   it("틱당 3스레드, 일 상한·전역 70% 초과면 중지", async () => {
     const posts = [0, 1, 2, 3, 4].map((i) => ({ ...aiPost, id: String(i).repeat(32) }));
