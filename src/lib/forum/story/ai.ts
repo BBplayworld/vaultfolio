@@ -14,7 +14,7 @@ import { SECTOR_KEYS } from "./attach";
 import { purposeKindOf, shortenRepeats, PURPOSE_RULE, type ReasonKind } from "./voice-rules";
 import { factSentence, josaEunNeun, josaEulReul } from "./compose-ai";
 import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens } from "./content-pack";
-import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
+import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, topicFits, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice, type VoiceCtx } from "./voice-check";
 import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { mentionsTrend } from "./compose-ai";
@@ -257,7 +257,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const rnd = deps.rand ?? Math.random;
   const facts = [...(link ? [{ subj: /^해외/.test(link.label) ? "해외 쪽" : /^국내/.test(link.label) ? "국내 쪽" : "AI·반도체 쪽", pct: link.pct, single: false }] : []), ...pt.facts];
   // 사실 문장의 대상을 글의 주제·계좌에 맞춘다(환율 주제 → 해외 쪽, 계좌 글 → 그 계좌에 넣은 대상) — 첫 문장·사실·물음이 처음부터 한 대상이 되게
-  const acctItem = acctId && acctId !== "dca" && persona !== "doam" && acctNames.length ? (() => { const nm = acctNames[Math.floor(rnd() * acctNames.length)]; return items.find((i) => i.name === nm)!; })() : undefined;
+  const acctItem = acctId && acctId !== "dca" && persona !== "doam" && acctNames.length ? (() => { const fit = items.filter((i) => elig(i) && topicFits(comp.topic, i.key)).map((i) => i.name); const pool = fit.length ? fit : acctNames; const nm = pool[Math.floor(rnd() * pool.length)]; return items.find((i) => i.name === nm)!; })() : undefined;
   const wanted = acctItem ? null : reasonKindOf(comp);
   const lead = link ? undefined : acctItem ? { subj: acctItem.name, pct: acctItem.pct, single: true } : leadFact(comp, pt.all, items);
   if (lead) facts.splice(0, facts.length, lead, ...facts.filter((f) => f.subj !== lead.subj));
@@ -267,12 +267,12 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
     ...(f2 ? [{ tag: "{사실2}", subj: f2.subj, sentence: factSentence(f2, rnd), desc: `${f2.subj} 비중을 말하는 한 문장` }] : []),
     ...(acctItem && acctId ? [{ tag: "{계좌}", subj: acctItem.name, token: ACCOUNTS[acctId].token, sentence: `${acctItem.name}${josaEunNeun(acctItem.name)} ${ACCOUNTS[acctId].token}에 넣었어요`, desc: `${ACCOUNTS[acctId].label}에 넣은 대상을 말하는 한 문장` }] : []),
   ];
-  const base = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, contentLines(comp.content, persona, acctNames, directKind), Object.fromEntries(slots.map((x) => [x.tag, x.desc ?? ""])));
+  const base = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, contentLines(comp.content, persona, acctNames, directKind, acctItem && STOCK_META[acctItem.key]?.etf ? "etf" : "stock"), Object.fromEntries(slots.map((x) => [x.tag, x.desc ?? ""])));
   const must = acctItem ? [] : reasonTokens(comp.content).slice(0, 1); // 참고한 사람·전략 이름은 처음부터 쓰게 알려 준다(계좌 이름은 {계좌} 문장이 담당)
   const input = { ...base, ...(f1 ? { 대상: f1.subj } : {}), ...(must.length ? { 필수단어: must } : {}), ...(todayFirsts.length ? { 오늘첫문장: todayFirsts } : {}) };
   const heldTokens: string[] = [];
   for (const w of comp.weights) { const k = STOCK_META[w.key]?.kind; if (k === "covered") heldTokens.push("커버드콜"); else if (k === "divgrowth") heldTokens.push("배당성장"); else if (k === "highdiv") heldTokens.push("고배당"); }
-  const ctx = { target: true, todayFirsts, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
+  const ctx = { target: true, todayFirsts, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name), ...(acctId === "isa" ? { taxOk: !!acctItem && !!STOCK_META[acctItem.key]?.etf } : {}) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
   let hint: string | undefined;
   let rescue: { text: string; code: string; hit?: string; ctx: typeof ctx } | undefined; // 3회 모두 하드에 걸릴 때 구제할 후보(구제 가능 코드 중 첫 후보)
   for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
@@ -337,6 +337,16 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
 
 /** 계좌 이야기를 하는 글인지(이유 문장 등) */
 const ACCT_RELATED = /계좌|ISA|IRP|연금|직투|해외\s?주식|세금|노후|환전/;
+/** 겹말('걱정돼서 고민')을 줄이고, 이름보다 먼저 나온 '이 종목·이 ETF'는 이름으로 바꾼다(조사는 뒤에서 바로잡는다) */
+export function tidy(text: string, names: string[], subj?: string): string {
+  let out = text.replace(/(?:걱정|고민)(?:이\s)?(?:돼서|되어서|이라서|이어서|스러워서)\s?(?=고민|걱정)/g, "");
+  if (subj && names.includes(subj)) {
+    const ref = /ETF$/.test(subj) ? "이 ETF" : "이 종목";
+    const at = out.indexOf(ref), first = Math.min(...names.map((n) => (n && out.includes(n) ? out.indexOf(n) : Infinity)));
+    if (at >= 0 && at < first) out = out.slice(0, at) + subj + out.slice(at + ref.length);
+  }
+  return out;
+}
 export interface Slot { tag: string; sentence: string; desc?: string; /** 말하는 대상 */ subj?: string; /** 계좌 이름 */ token?: string }
 const esc = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** 모델이 사실 대상의 %를 직접 쓴 순수 사실 문장은 자리표시로 바꾼다(숫자는 코드 값) — 자리표시가 이미 있으면 지운다. 다른 말이 섞인 문장은 그대로 두어 num으로 폐기 */
@@ -393,11 +403,12 @@ export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: 
     const i1 = parts.findIndex((x) => x.includes(s1)), i2 = parts.findIndex((x) => x.includes(s2));
     if (i1 >= 0 && i2 >= 0 && Math.abs(i1 - i2) === 1) { parts.splice(i2, 1); out = parts.join("").trim(); }
   }
+  out = tidy(out, names, slots.find((x) => x.tag === "{사실1}")?.subj);
   // 모델이 쓴 이름 뒤 조사 오류('엔비디아을')는 코드가 바로잡는다
   for (const nm of names) {
     if (!nm) continue;
     // eslint-disable-next-line security/detect-non-literal-regexp -- 코드 상수 이름을 이스케이프해 만든 식(사용자 입력 0)
-    out = out.replace(new RegExp(`${esc(nm)}(은|는|을|를)(?![가-힣])`, "g"), (_m, j: string) => nm + (j === "은" || j === "는" ? josaEunNeun(nm) : josaEulReul(nm)));
+    out = out.replace(new RegExp(`${esc(nm)}(은|는|을|를|이|가)(?![가-힣])`, "g"), (_m, j: string) => nm + (j === "은" || j === "는" ? josaEunNeun(nm) : j === "을" || j === "를" ? josaEulReul(nm) : josaEunNeun(nm) === "은" ? "이" : "가"));
   }
   out = shortenRepeats(out, [...names, ...slots.flatMap((x) => (x.subj && / 쪽$/.test(x.subj) ? [x.subj] : []))]);
   return { ok: true, cand: { ...(cand as object), text: out }, ...(noAcct ? { noAcct } : {}) };
@@ -406,6 +417,8 @@ export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: 
 export const honorific = (t: string): string => t.replace(/(?<![가-힣])내가(?![가-힣])/g, "제가").replace(/(?<![가-힣])내\s(포트폴리오|구성|자산|비중)/g, "제 $1");
 /** 구제 대상 하드 코드(대표 지시·표현 계열) — 안전·사실 규칙(predict·eval·act·num·name·spell·absent·ratio·top·link 등)은 구제하지 않는다 */
 const RESCUABLE: Record<string, string> = {
+  speech: "대표 반려 말투('눈에 밟혀요'·'차분히 훑어'·'마음이 묶이')를 쉬운 말로",
+  dangle: "'~는데요.'로 끝내지 말고 할 말을 마저 하기",
   dup: "같은 %는 글 전체에서 한 번만 말하기",
   nofeel: "점검 글은 사실 문장 뒤에 점검 결과 한 줄(숫자 없이)로 끝내기",
   same0: "첫 문장을 오늘 다른 글과 다른 방식으로 시작하기",

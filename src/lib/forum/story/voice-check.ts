@@ -44,7 +44,7 @@ export interface VoiceCtx {
   /** 소프트 규칙 수집 — 있으면 문체 규칙(conn·long·rep·cliche·speech·vagfeel·form·dangle·join·meta·copy·gram)은 폐기하지 않고 여기에 코드만 모은다(검토자 힌트) */
   softOut?: string[];
   /** 계좌 이야기 글: 그 계좌 이름이 든 문장은 넣은 대상(자격 있는 보유 이름·ETF 등)을 같이 말하고, 자격 없는 보유 이름·전체 포트폴리오를 한 계좌로 말하는 표현은 폐기 */
-  acct?: { token: string; okNames: string[]; badNames: string[] };
+  acct?: { token: string; okNames: string[]; badNames: string[]; taxOk?: boolean };
   /** 모델에 준 소재 문장(뜻으로 전달) — 본문이 연속 10자 이상 그대로 베끼면 copy 폐기 */
   material?: string[];
   /** 대상 일치 하드 검사(정기 글) — 물음·고민 대상이 사실·계좌 문장 대상과 같아야 한다 */
@@ -54,6 +54,8 @@ export interface VoiceCtx {
 }
 export type VoiceCheck = { ok: true; text: string; question: string } | { ok: false; code: string; hit?: string; word?: string };
 
+const PF_EVAL = /잘\s?분산|분산이?\s?잘|치우[쳐친쳤]|균형\s?(?:잡|이 잡|을 잡|이 맞|있)|안정적|알차|골고루 (?:잘|나뉘|분산|담겨)/;
+const PF_EVAL_OK = /고민|걱정|신경|궁금|모르겠|아닌지|것\s?같|않게|않으려|싶|려고|[?？]/;
 const BAD_FIRST_ACT = /(?:살|사|팔|담|늘리|늘릴|줄이|줄일|바꾸|바꿀|옮기|옮길|정리|처분)(?:려고|려구|고싶(?!어서.{0,8}(?:했|골랐|넣었|샀|담았|모았|채웠|시작|만들))|볼까|을까|ㄹ까|까해|까싶|겠|ㄹ게|을게|을생각|을계획|ㄹ생각|ㄹ계획|생각이|계획이|예정)|더(?:살|사|담|늘|줄)|비중을(?:늘|줄|키|낮|높|조절)|(?:정리|처분|교체|조정)(?:해볼까|할까|하려|할생각|할계획)/;
 const BAD_SECOND = /세요|여러분|권해|추천|드립니다|하시길|해보시|보시길|하셔야|하시면/;
 const BAD_EVAL = /좋다|좋은|좋아|좋을|좋겠|싸다|싼|저렴|기회|확실|확신|자신있|유망|괜찮|훌륭|최고|탄탄/;
@@ -75,7 +77,7 @@ const SPEECH_BAN = /비중\s?비율|비율\s?비중|이걸\s?두고|나눠\s?보
 // 종목 이름 속 숫자를 한글로 풀어 쓴 것(코스피이백·이티에프 등) — 이름은 카드에 적힌 그대로 써야 한다
 const SPELLED = /이티에프|에스앤피|(?:코스피|나스닥|지수)\s?(?:일백|이백|오백|이십|오십|백)(?![가-힣]*[0-9])|(?:이십|이백|오백|일백)\s?(?:추종|이티|ETF)/;
 // 문어체·번역체 블랙리스트(business-pm 문형집 2절) — 사람이 안 쓰는 표현
-const BLACKLIST = /눈에\s?밟|마음이\s?묶|되짚|결이\s?다|바라보|차분히\s?훑|맴돌|고찰|성찰|쟁점이에요|유효성|유효한지|여정|곱씹|직면|함에\s?있어|[를을]\s?통해|염두에\s?두|균형을\s?찾|조화|흐름을\s?읽|진정한|본질적|저해|기인|그\s?자체로|시각이\s?있어요|쪽이\s?있어요/;
+const BLACKLIST = /눈에\s?밟|마음이\s?묶|되짚|결이\s?다|바라보|차분히\s?훑|맴돌|들어\s?[차찼찬]|고찰|성찰|쟁점이에요|유효성|유효한지|여정|곱씹|직면|함에\s?있어|[를을]\s?통해|염두에\s?두|균형을\s?찾|조화|흐름을\s?읽|진정한|본질적|저해|기인|그\s?자체로|시각이\s?있어요|쪽이\s?있어요/;
 const FEEL = /생각나|생각이\s?나|떠올|보는\s?중|살펴보는|궁금|신경|걸려|걸리|고민|모르겠|어려|불안|편해|무거|헷갈|같아요|싶어요|더라고요|보게\s?돼|느껴/;
 const EMPTY_END = /알게\s?(?:되었|됐)|깨달|느꼈|특정\s?(?:비중|분야|종목)|명확해졌|분명해졌|한눈에\s?(?:들어|보이|보여)|깔끔해졌|정리가?\s?됐|한결\s?(?:편|나|가벼)|뚜렷해졌|시작했는데요/;
 const GENERIC_FIRST = new Set(["제", "저는", "저", "요즘", "오늘", "이번", "사실", "솔직히", "다들", "그냥", "문득", "가끔"]);
@@ -141,12 +143,17 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   const sentences = text.split(/[.!?？]+\s*/).map((x) => x.trim()).filter(Boolean);
   if (sentences.length < 1 || sentences.length > 5) return { ok: false, code: "schema", hit: "sentences" };
   if (sentences.some((x) => [...x].length > 60) && !SK("long")) return { ok: false, code: "long", hit: sentences.find((x) => [...x].length > 60)?.slice(0, 30) }; // 한 문장 60자 이하(문어체 장문 폐기)
-  if ((SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) && !SK("speech")) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
+  if ((SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) && (ctx.target || !SK("speech"))) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
+  for (const sen of sentences) { // 근거 없는 포트폴리오 평가('잘 분산되어'·'크게 치우쳐'·'균형 잡혀') — 고민·물음·의도 형태는 허용
+    const ev = sen.match(PF_EVAL)?.[0];
+    if (ev && !PF_EVAL_OK.test(sen) && !(/[?？]/.test(text) && text.includes(`${sen}?`))) return { ok: false, code: "eval", hit: ev };
+  }
   if (/결을|결이|결로|결은|결만|결과\s?참고/.test(text)) return { ok: false, code: "leak", hit: text.match(/결[을이로은만]/)?.[0] }; // 프롬프트 지시어('결')가 본문에 샌 것
   { const cc = contentCheck(maskNames(text, ctx), sentences.map((x) => maskNames(x, ctx)), ctx.allow); if (cc) return { ok: false, code: cc.code, hit: cc.hit }; } // 계좌·전략·대가 소재 규칙
   if (ctx.acct) {
     const WHOLE = /계좌\s?구성|이\s?계좌로|계좌로\s?골|계좌에서\s?골/, TARGET = /ETF|지수\s?상품|지수\s?펀드|국내\s?상장|해외\s?상장|국내\s?(?:주식|종목)|해외\s?(?:주식|종목)|펀드/;
     const hit = sentences.find((x) => x.includes(ctx.acct!.token));
+    if (ctx.acct.taxOk === false && /손익|세금|과세|절세/.test(text)) return { ok: false, code: "acct", hit: "개별주 세금 서술" }; // ISA의 개별 국내 주식에는 세금 이유를 붙이지 않는다
     if (WHOLE.test(text)) return { ok: false, code: "acct", hit: text.match(WHOLE)?.[0] };
     if (hit) {
       if (ctx.acct.badNames.some((nm) => nm && hit.includes(nm))) return { ok: false, code: "acct", hit: "자격 없는 보유" };
@@ -157,9 +164,9 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (NAE_RE.test(text) && !SK("gram")) return { ok: false, code: "gram", hit: text.match(NAE_RE)?.[0] }; // '내 포트폴리오'·'내가' — 해요체 1인칭은 '제'
   for (const sen of sentences) if (connDouble(sen) && !SK("conn")) return { ok: false, code: "conn", hit: sen.slice(0, 24) }; // 한 문장에 '~라서 ~라' 이중 연결
   for (const sen of sentences) { const o = obsHit(sen, ctx.names); if (o) return { ok: false, code: "obs", hit: sen.slice(0, 24) }; } // 내 자산을 남 얘기하듯 말함('~더라고요'·'30%나' 등)
-  if (/(?:는|은|인|던)데요$/.test(sentences[sentences.length - 1]) && !/[?？]\s*$/.test(text) && !SK("dangle")) return { ok: false, code: "dangle", hit: sentences[sentences.length - 1].slice(-14) }; // '~봤는데요.'로 끝나며 뒤에 내용이 없음
+  if (/(?:는|은|인|던)데요$/.test(sentences[sentences.length - 1]) && !/[?？]\s*$/.test(text) && (ctx.target || !SK("dangle"))) return { ok: false, code: "dangle", hit: sentences[sentences.length - 1].slice(-14) }; // '~봤는데요.'로 끝나며 뒤에 내용이 없음
   if (/다들(?:은|이|을|의)(?![가-힣])|다들\s?분들/.test(text + " " + question) && !SK("gram")) return { ok: false, code: "gram", hit: (text + " " + question).match(/다들[은이을의]/)?.[0] ?? "다들" }; // '다들은' 같은 비문 — '다들'·'다른 분들은'
-  if ((BLACKLIST.test(text) || BLACKLIST.test(question)) && !SK("speech")) return { ok: false, code: "speech", hit: (text + " " + question).match(BLACKLIST)?.[0] };
+  if ((BLACKLIST.test(text) || BLACKLIST.test(question)) && (ctx.target || !SK("speech"))) return { ok: false, code: "speech", hit: (text + " " + question).match(BLACKLIST)?.[0] };
   if (/자산해외|포함을\s?합친|ETF\s?포함|[가-힣]포함[을를]/.test(text)) return { ok: false, code: "leak", hit: text.match(/자산해외|포함을|ETF\s?포함/)?.[0] }; // 입력 라벨 괄호 설명이 본문에 접합돼 샌 것
   if (/적립식\s?계좌|적립식에\s?(?:넣|담)|자동\s?매매/.test(text)) return { ok: false, code: "acct", hit: text.match(/적립식\s?계좌|적립식에\s?(?:넣|담)|자동\s?매매/)?.[0] }; // 적립식은 계좌 종류가 아니다 · '자동 매매'는 자동 모으기와 다른 말
   if (/참고한 사람/.test(text)) return { ok: false, code: "leak", hit: "참고한 사람" }; // 소재 줄의 라벨이 본문에 샌 것

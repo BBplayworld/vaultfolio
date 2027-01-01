@@ -9,7 +9,7 @@ export interface ContentPick { account?: AccountId; strategy?: StrategyId; mento
 
 /** 계좌·방식 — token은 본문에 나오면 이 글에서 고른 계좌인지 검사하는 말, line은 모델에 주는 이유 문장(1인칭으로 풀어쓰기) */
 export const ACCOUNTS: Record<AccountId, { token: string; label: string; line: string }> = {
-  isa: { token: "ISA", label: "ISA", line: "한 계좌 안에서 손익을 합쳐 세금 계산·국내 상장 ETF 모아 두기 편함·몇 년 묶이는 점이 고민" },
+  isa: { token: "ISA", label: "ISA", line: "국내 상장 주식·ETF를 한 계좌에 모아 관리·몇 년 묶이는 점이 고민" },
   pension: { token: "연금저축", label: "연금저축", line: "세금을 나중에 냄·오래 둘 해외 지수 ETF·중간에 빼기 어려운 점" },
   irp: { token: "IRP", label: "IRP", line: "노후까지 오래 둘 돈·중간에 빼기 어려움·위험자산에 둘 수 있는 비중 제한이 신경 쓰임" },
   direct: { token: "해외직투", label: "해외직투", line: "미국 개별 기업·현지 ETF를 바로 담음·달러로 들고 있는 분산·환전 시점이 고민" },
@@ -62,14 +62,16 @@ export const ACCOUNT_ELIGIBLE: Record<AccountId, (key: string, etf: boolean) => 
   general: (k) => /^\d{6}$/.test(k),
   dca: () => true,
 };
+/** ISA 소재 문구 — 세금(손익 합산) 이유는 ETF 대상에만, 국내 개별 주식은 모아 관리하는 이유만 */
+export const ISA_LINES = { stock: "국내 상장 주식을 한 계좌에 모아 관리하기 편함·몇 년 묶이는 점이 고민", etf: "한 계좌 안에서 손익을 합쳐 세금 계산·국내 상장 ETF 모아 두기 편함·몇 년 묶이는 점이 고민" } as const;
 /** 모델에 주는 소재 줄(이유 문장) — 고른 계좌·전략·대가 각 1개 */
 /** 해외직투 소재 문구는 실제 배정 대상 종류(개별주/ETF)에 맞는 것만 — 둘 다면 둘 다 */
 export const DIRECT_LINES = { stock: "미국 회사를 직접 담음·달러로 들고 있는 분산·환전 시점이 고민", etf: "현지 ETF를 바로 담음·달러로 들고 있는 분산·환전 시점이 고민", both: "미국 회사와 현지 ETF를 바로 담음·달러로 들고 있는 분산·환전 시점이 고민" } as const;
-export function contentLines(c: ContentPick | undefined, persona?: PersonaId, acctNames?: string[], directKind?: keyof typeof DIRECT_LINES): string[] {
+export function contentLines(c: ContentPick | undefined, persona?: PersonaId, acctNames?: string[], directKind?: keyof typeof DIRECT_LINES, isaKind: keyof typeof ISA_LINES = "stock"): string[] {
   if (!c) return [];
   return [
     ...(c.reason ? [`내 구성 이유: ${PERSONA_REASON[persona ?? "daon"][c.rk ?? "plain"]}`] : []),
-    ...(c.account ? [`계좌: ${ACCOUNTS[c.account].label} — ${c.account === "direct" && directKind ? DIRECT_LINES[directKind] : ACCOUNTS[c.account].line}`] : []),
+    ...(c.account ? [`계좌: ${ACCOUNTS[c.account].label} — ${c.account === "direct" && directKind ? DIRECT_LINES[directKind] : c.account === "isa" ? ISA_LINES[isaKind] : ACCOUNTS[c.account].line}`] : []),
     ...(c.account && acctNames?.length ? [`계좌 대상: ${acctNames.join("·")} (이 계좌에 넣은 대상 — 같은 문장에 말하고, 전체 포트폴리오를 한 계좌로 말하지 않기. 문장 틀 예: "${acctNames[0]}은 ${ACCOUNTS[c.account].label}에 넣었어요")`] : []),
     ...(c.strategy ? [`전략: ${STRATEGIES[c.strategy].label} — ${STRATEGIES[c.strategy].line}`] : []),
     ...(c.mentor ? [`참고한 사람: ${MENTORS[c.mentor].label} — ${MENTORS[c.mentor].line}`] : []),

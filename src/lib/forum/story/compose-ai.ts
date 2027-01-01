@@ -103,6 +103,15 @@ export function topicOf(persona: PersonaId, weights: { key: string; pct5: number
   if (f.mentor.length) cands.push("mentor");
   return cands[int(0, cands.length - 1, rand)];
 }
+/** 글 주제와 계좌 대상이 맞는지 — 환율은 해외 상장, 지수는 지수 ETF, 개별 회사 주제는 개별 종목 */
+export const topicFits = (topic: string, key: string): boolean => {
+  const m = STOCK_META[key];
+  if (!m) return true;
+  return topic === "fx" ? m.region === "us" : topic === "index" ? !!m.index : topic === "single" ? !m.etf : true;
+};
+/** 주제와 모순되지 않는 계좌인지(적립식은 계좌 문장이 없어 환율 주제만 제외) */
+const accountFits = (topic: string, a: AccountId, weights: { key: string }[]): boolean =>
+  a === "dca" ? topic !== "fx" : weights.some((w) => ACCOUNT_ELIGIBLE[a](w.key, !!STOCK_META[w.key]?.etf) && topicFits(topic, w.key));
 /** 새 주제가 쓸 소재 1개씩 뽑기 — 계좌·전략·대가 중 그 주제 것만(글 1개당 각 1개 상한) */
 export function contentOf(topic: string, persona: PersonaId, weights: { key: string; pct5: number }[], rand: Rand): ContentPick | undefined {
   const f = feasibleContent(persona, weights);
@@ -119,7 +128,7 @@ export function reasonContent(topic: string, persona: PersonaId, weights: { key:
   const why: ContentPick = { reason: true, rk: condOk ? "cond" : "plain" }; // 이유가 구성을 전제하면 그 조건을 만족할 때만
   if (topic === "why") return why;
   const f = feasibleContent(persona, weights);
-  const opts: ContentPick[] = [why, ...f.account.map((account) => ({ account })), ...f.strategy.map((strategy) => ({ strategy })), ...f.mentor.map((mentor) => ({ mentor }))];
+  const opts: ContentPick[] = [why, ...f.account.filter((a) => persona === "doam" || accountFits(topic, a, weights)).map((account) => ({ account })), ...f.strategy.map((strategy) => ({ strategy })), ...f.mentor.map((mentor) => ({ mentor }))];
   return opts[int(0, opts.length - 1, rand)];
 }
 /** 새 주제 → 글 유형(기존 목적 고민·공유·점검·질문과 연결): why·account=공유(계좌는 가끔 질문), strategy=고민·질문, mentor=점검 */

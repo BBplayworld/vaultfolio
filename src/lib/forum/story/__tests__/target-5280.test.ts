@@ -1,6 +1,8 @@
 // 5.280 대상 일치(target) 하드 검사 · 계좌 문장 삽입 조건 · 사실 문장 연속 방지 · 사실 대상 정렬
 import { describe, expect, it } from "vitest";
-import { fillSlots, leadFact } from "../ai";
+import { fillSlots, leadFact, tidy } from "../ai";
+import { reasonContent } from "../compose-ai";
+import { contentLines } from "../content-pack";
 import { checkVoice } from "../voice-check";
 import { targetMismatch, reasonMismatch, shortenRepeats } from "../voice-rules";
 import { buildVoicePrompt, buildVoiceInput, REVIEW_CRITERIA } from "../ai-prompt";
@@ -164,5 +166,41 @@ describe("이유-사실 일치 · 이름 반복 · 첫 문장 틀 · 점검 마�
     expect(checkVoice({ text: "애플 비율이 궁금한 게 있어요. 애플은 25%예요." }, { ...ctx, todayFirsts: ["NAVER 비중에 대해 궁금한 점이 있어요."], softOut: [] })).toMatchObject({ ok: false, code: "same0" });
     expect(checkVoice({ text: "제 구성을 점검해 봤어요. 애플은 25%예요." }, { ...ctx, purposeKind: "review" as const, softOut: [] })).toMatchObject({ ok: false, code: "nofeel" });
     expect(checkVoice({ text: "제 구성을 점검해 봤어요. 애플은 25%예요. 생각보다 비중이 많이 커졌어요." }, { ...ctx, purposeKind: "review" as const, needPct: true, softOut: [] }).ok).toBe(true);
+  });
+});
+
+describe("2차 실측 보정", () => {
+  const ctx = { persona: "haram" as const, names: ["NAVER", "엔비디아"], nums: ["30"], periods: [] as string[], target: true };
+  const run = (text: string, extra = {}) => checkVoice({ text }, { ...ctx, ...extra, softOut: [] });
+  it.each([
+    ["제 구성 공유해요. NAVER는 30%예요. 요즘 계속 눈에 밟혀요.", "speech"],
+    ["제 구성 공유해요. NAVER는 30%예요. 차분히 훑어봤어요.", "speech"],
+    ["제 구성 공유해요. NAVER는 30%예요. 여러 곳이 들어차 있어요.", "speech"],
+    ["제 구성 공유해요. NAVER는 30%예요. 편해서 담았는데요.", "dangle"],
+    ["제 구성 공유해요. NAVER는 30%예요. 잘 분산되어 있어요.", "eval"],
+    ["제 구성 공유해요. NAVER는 30%예요. 비중이 크게 치우쳐 있어요.", "eval"],
+    ["제 구성 공유해요. NAVER는 30%예요. 균형 잡혀 있어요.", "eval"],
+  ])("하드: %s → %s", (text, code) => expect(run(text)).toMatchObject({ ok: false, code }));
+  it.each([
+    "비중이 고민이에요. NAVER는 30%예요. 한쪽에 치우친 것 같아 고민이에요.",
+    "비중이 고민이에요. NAVER는 30%예요. 너무 치우쳐 있나요?",
+    "제 구성 공유해요. NAVER는 30%예요. 한쪽에 치우치지 않게 골랐어요.",
+  ])("평가어라도 고민·물음·의도는 허용: %s", (t) => expect(run(t).ok).toBe(true));
+  it("ISA 개별 국내 주식에는 손익·세금 서술 폐기, ETF는 허용", () => {
+    const acct = { token: "ISA", okNames: ["NAVER"], badNames: [] as string[], taxOk: false };
+    const t = "제 구성 공유해요. NAVER는 30%예요. NAVER는 ISA에 넣었어요. 손익을 묶어 세금을 나중에 내려고 골랐어요.";
+    expect(run(t, { acct })).toMatchObject({ ok: false, code: "acct" });
+    expect(contentLines({ account: "isa" }, "gaon", ["NAVER"], undefined, "stock")[0]).not.toMatch(/세금|손익/);
+    expect(contentLines({ account: "isa" }, "gaon", ["국내 고배당 ETF"], undefined, "etf")[0]).toMatch(/세금/);
+  });
+  it("환율 주제에는 국내 계좌를 붙이지 않는다", () => {
+    const w = [{ key: "035420", pct5: 30 }, { key: "069500", pct5: 20 }, { key: "NVDA", pct5: 50 }];
+    for (let i = 0; i < 50; i++) { const c = reasonContent("fx", "gaon", w, () => (i + 0.5) / 50); expect(c.account === undefined || c.account === "direct", String(c.account)).toBe(true); }
+  });
+  it("겹말·이름보다 앞선 지시어 보정", () => {
+    expect(tidy("비중이 걱정돼서 고민이에요.", [])).toBe("비중이 고민이에요.");
+    expect(tidy("이 종목을 골랐어요. 엔비디아는 30%예요.", ["엔비디아"], "엔비디아")).toBe("엔비디아을 골랐어요. 엔비디아는 30%예요.");
+    const r = fillSlots({ text: "이 종목을 골랐어요. {사실1}." }, [{ tag: "{사실1}", subj: "엔비디아", sentence: "엔비디아는 30%예요" }], ["엔비디아"]) as { cand: { text: string } };
+    expect(r.cand.text).toBe("엔비디아를 골랐어요. 엔비디아는 30%예요.");
   });
 });
