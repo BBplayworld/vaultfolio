@@ -111,7 +111,7 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
         const hints: string[] = [];
         for (const cand of (out?.candidates ?? []).slice(0, 3)) {
           const r = checkReply(cand, "followup", persona, [text, postText], sectorsOf(t.post));
-          const shape = r.ok ? replyProblem(r.body.voice!.text, text) : null;
+          const shape = r.ok ? replyProblem(r.body.voice!.text, text, `${text} ${postText} ${sectorsOf(t.post).join(" ")}`) : null;
           if (r.ok && !shape && t.must.some((w) => r.body.voice!.text.includes(w))) { body = r; break; }
           const code = r.ok ? (shape ?? "keyword") : r.code;
           note(budget, "followup", code, r.ok ? undefined : r.hit);

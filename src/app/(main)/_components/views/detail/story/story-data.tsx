@@ -14,8 +14,15 @@ import type { Attach, StoryFeed } from "@/lib/forum/story/types";
 export type FeedState = { status: "loading" } | { status: "error" } | { status: "ready"; feed: StoryFeed };
 const SAMPLE_FEED: StoryFeed = { paused: false, writeOn: false, priority: false, posts: [] };
 
+/** 전송 뒤 AI 댓글이 보이도록 다시 읽는 시점 — 한 번씩만(주기 갱신 아님) */
+export const AFTER_WRITE_MS = [6_000, 20_000] as const;
+export const scheduleAfterWrite = (read: () => void): (() => void) => {
+  const timers = AFTER_WRITE_MS.map((ms) => setTimeout(read, ms));
+  return () => timers.forEach(clearTimeout);
+};
+
 /** 피드 읽기 — 체험(예시 금고)은 네트워크 없이 빈 예시 상태, 쓰기 0 */
-export function useStoryFeed(): { state: FeedState; reload: () => void } {
+export function useStoryFeed(): { state: FeedState; reload: () => void; afterWrite: () => void } {
   const [state, setState] = useState<FeedState>(() => (isTrialMode() ? { status: "ready", feed: SAMPLE_FEED } : { status: "loading" }));
   const [n, setN] = useState(0);
   useEffect(() => {
@@ -31,7 +38,18 @@ export function useStoryFeed(): { state: FeedState; reload: () => void } {
     const t = window.setInterval(() => { if (!document.hidden) reload(); }, 60_000);
     return () => window.clearInterval(t);
   }, [reload]);
-  return { state, reload };
+  // 글·댓글 전송 직후: 지금 한 번 + 6초·20초 뒤 캐시를 건너뛰어 읽는다. 상태를 비우지 않아 스크롤·입력은 그대로, 화면을 벗어나면 취소
+  const cancel = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancel.current?.(), []);
+  const afterWrite = useCallback(() => {
+    reload();
+    if (isTrialMode()) return;
+    cancel.current?.();
+    cancel.current = scheduleAfterWrite(() => {
+      void fetchStoryFeed(storyAuditQuery(), true).then((f) => { if (f) setState({ status: "ready", feed: f }); });
+    });
+  }, [reload]);
+  return { state, reload, afterWrite };
 }
 
 /** 내 글 해시 집합 — 피드의 글·댓글 `h`와 이 기기 seed에서 글마다 다시 계산한 값을 대조한다(내 글 목록은 어디에도 저장하지 않는다) */

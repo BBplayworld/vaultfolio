@@ -13,14 +13,17 @@ export const maxDuration = 60; // 응답 뒤 이어 댓글 틱(after)
 
 const OK_HEADERS = { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=60" } as const;
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
+const FRESH_PER_MINUTE = 60;
 
 export async function GET(req?: Request) {
   let audit = false;
+  let fresh = false; // 글·댓글 전송 직후 재읽기(after=1) — CDN 60초 캐시를 건너뛴다
   if (req) {
     const q = new URL(req.url).searchParams;
     const keys = [...q.keys()];
-    if (keys.length > 0 && !(keys.length === 1 && q.get("audit") === "1")) return NextResponse.json({ error: "no query" }, { status: 400, headers: NO_STORE });
+    if (new Set(keys).size !== keys.length || keys.some((k) => (k !== "audit" && k !== "after") || q.get(k) !== "1")) return NextResponse.json({ error: "no query" }, { status: 400, headers: NO_STORE });
     audit = q.get("audit") === "1";
+    fresh = q.get("after") === "1";
   }
   const now = Date.now();
   const r = currentNs(audit, now);
@@ -30,12 +33,14 @@ export async function GET(req?: Request) {
   }
   try {
     const st = getCacheStorage();
+    // 캐시를 건너뛰는 읽기는 전역 분당 상한(IP 없음) — 넘으면 429, 화면은 보던 내용을 유지한다
+    if (fresh && (await st.incrementCounter(`rl:forum:${r.ns}:fresh:${Math.floor(now / 60_000)}`, 1, 120)) > FRESH_PER_MINUTE) return NextResponse.json({ error: "busy" }, { status: 429, headers: NO_STORE });
     const snap = await readSnapshot(st, r.ns);
     const feed = projectFeed(snap, { now, ops: { hidden: hiddenIds(), restored: restoredIds() }, switchOn: writeSwitchOn(now), paused: await readAutopause(st, r.ns), resumeAfter: writeResumeAfter() });
     if (req) {
       try { after(() => runStoryTick(req, r.ns, now)); } catch { /* after 등록 실패는 읽기 영향 0 */ }
     }
-    return NextResponse.json(feed, { headers: r.ns === "u" ? OK_HEADERS : NO_STORE });
+    return NextResponse.json(feed, { headers: r.ns === "u" && !fresh ? OK_HEADERS : NO_STORE });
   } catch {
     return NextResponse.json({ error: "feed unavailable" }, { status: 503, headers: NO_STORE });
   }

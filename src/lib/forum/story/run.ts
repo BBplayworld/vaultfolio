@@ -36,7 +36,7 @@ export async function runStoryTick(req: Request, ns: Ns, startedAt: number): Pro
       posts = await runInvestorPosts(full, deadlineAt, budget, { ignoreBusinessDay: true });
       first = await runBackfill(full, budget, deadlineAt);
     };
-    const r = await runTick(deps, { deadlineAt, usage: usageOf(st) }, before);
+    const r = await runTick(deps, { deadlineAt, ...(ns === "pv" ? {} : { usage: usageOf(st) }) }, before); // pv는 전역 카운터와 분리
     if (r && (posts || first || r.threads)) console.info("[story-tick]", JSON.stringify({ posts, first, follow: r, calls: budget.calls, discards: budget.reasons }));
   } catch { /* 본문 로그 0 */ }
 }
@@ -117,7 +117,7 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
   const budget = { calls: 0, reasons: {} as Record<string, number>, detail: {} as Record<string, number> };
   const t0 = Date.now();
   if (reply) {
-    const r = await runFollowups(deps, { deadlineAt: now + 50_000, cooldown: false, usage: usageOf(st) }, budget);
+    const r = await runFollowups(deps, { deadlineAt: now + 50_000, cooldown: false }, budget);
     return { reply: r, posts: 0, summaries: 0, first: 0, llmCalls: budget.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail, ms: { posts: 0, total: Date.now() - t0 } };
   }
   if (q.get("issues") === "1") await loadIssues(deps, budget, true, true); // 이슈 다시 수집(확인용)

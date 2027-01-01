@@ -248,11 +248,14 @@ const USER_CERTAIN = new RegExp([
   // 지수 단언 — '코스피는 삼천 간다'·'삼천피 갑니다'·'코스닥 더 간다'
   "(?:코스피|코스닥|나스닥|다우|지수|주가)(?:는|은|가|도|이)?[^.?!]{0,6}?(?:[0-9]{3,}|[일이삼사오육칠팔구]?[천만](?:[일이삼사오육칠팔구]?[백천])?)(?:선|피|까지|은|는|도)?(?:간다|갑니다|갈거|갈것|갈겁|갈듯|찍|돌파|넘는다|넘을)",
   "[일이삼사오육칠팔구]?[천만]피(?:는|도)?(?:간다|갑니다|갈|찍|돌파)",
-  "(?:코스피|코스닥|나스닥|다우)(?:는|은|가|도)?(?:더|훨씬|쭉|계속)?(?:간다|갑니다)(?![가-힣])",
   `${UNIT}(?:은|는|까지|도|을|를|선|대)?(?:는|도|은)?${REACH}`,
   `[0-9]{3,}(?:선|까지|은|는|도)?${REACH}`,
   "(?:두|세|네|다섯|열|몇|[0-9])배(?:는|도|이상|까지|로)?(?:간다|갑니다|갈|가겠|오른|오를|올라|뛴|뛸|뜁|됩니다|된다|될|먹)",
 ].join("|"));
+// '코스닥 더 간다·나스닥은 더 간다니까요' — 띄어쓰기를 둔 문장 단위로 본다(뒤 문장과 붙으면 끝을 알 수 없다). '간다는 말'·'간다고 생각해요'는 통과
+// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 길이 상한을 통과한 사람 글에만 적용
+const USER_INDEX_GO = /(?:코스피|코스닥|나스닥|다우|지수)(?:는|은|가|도)?\s?(?:(?:더|훨씬|쭉|계속|무조건)\s?)*(?:간다(?:니까요?|니깐요?|구요?|고요|요)?|간대요?|간답니다|갑니다|갈\s?겁니다|갈\s?거예요|갈\s?거야)(?![가-힣])/;
+const sentencesOf = (s: string): string[] => s.split(/(?<=[.!?…。])|\n+/).filter((x) => x.trim());
 // 계좌·연락·링크라는 낱말 자체가 아니라 연락처·송금·외부 유도 모양만(ISA 계좌·'연락이 뜸했네요'·'카카오톡 개편'은 통과)
 const USER_CONTACT = /https?:|www\.|\.(?:com|net|kr|io|me|ly|co|app)\b|@|t\.me|텔레그램|오픈톡|단톡|채팅방|리딩방|(?:카톡|카카오톡|디엠)(?:아이디|id|주세요|주시|주면|하세요|해주|방|으로(?:연락|문의|오|와|보내))|계좌번호|계좌(?:로|에)?(?:보내|입금|송금|이체)|입금(?:해|하|주|바)|연락(?:주|해|바|처)|전화번호|전화주|문자보내|문자주|디엠|링크(?:클릭|타고|남겨|드려|드림|보내|주)/i;
 // 시점 + 매매 판단 말투만 — '지금 들고 있는'·'올해부터 보유'·'오늘 처음 담아 봤어요' 같은 자기 기록은 통과
@@ -278,7 +281,7 @@ export function validateUserText(text: string): ValidateResult {
   if (USER_PHONE.test(text.replace(/[\s.]/g, ""))) return { ok: false, code: "contact" }; // 숫자 허용 뒤에도 전화·계좌 번호 모양은 연락처로 거절
   if (USER_ADVICE.test(stripped) || USER_ADVICE.test(norm)) return { ok: false, code: "advice" };
   if (USER_PRESSURE.test(stripped)) return { ok: false, code: "advice" };
-  if (USER_SURE.test(stripped) || USER_SURE.test(norm) || USER_CERTAIN.test(stripped) || /100\s?%\s?(?:올|상승|수익|오른|오를|간다)/.test(norm)) return { ok: false, code: "predict" };
+  if (USER_SURE.test(stripped) || USER_SURE.test(norm) || USER_CERTAIN.test(stripped) || sentencesOf(norm).some((x) => USER_INDEX_GO.test(x) || USER_CERTAIN.test(stripText(x))) || /100\s?%\s?(?:올|상승|수익|오른|오를|간다)/.test(norm)) return { ok: false, code: "predict" };
   if (TIME_WORDS.test(stripped) && USER_TRADE_VERBS.test(stripped)) return { ok: false, code: "timetrade" };
   if (USER_ACTION_Q.test(norm) || USER_ACTION_Q.test(stripped) || USER_ACTION_INTENT.test(stripped) || ACT_SENTENCE.test(stripped)) return { ok: false, code: "action" };
   return { ok: true };

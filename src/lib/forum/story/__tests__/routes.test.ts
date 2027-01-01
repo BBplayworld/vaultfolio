@@ -154,6 +154,17 @@ describe("story-feed", () => {
     expect(ok.headers.get("set-cookie")).toBeNull();
     expect(await ok.json()).toEqual({ paused: false, writeOn: true, priority: false, posts: [] });
   });
+  it("after=1(전송 직후 재읽기)은 캐시 없이, 분당 60회를 넘으면 429", async () => {
+    const { feed } = await load({ ...OPEN, audience: "public" }, "production");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const read = () => feed.GET(new Request("https://x.test/api/forum/story-feed?after=1"));
+    const first = await read();
+    expect([first.status, first.headers.get("cache-control")]).toEqual([200, "private, no-store"]);
+    for (let i = 1; i < 60; i++) await read();
+    expect((await read()).status).toBe(429);
+    expect((await feed.GET(new Request("https://x.test/api/forum/story-feed?after=2"))).status).toBe(400);
+    vi.useRealTimers();
+  });
 });
 
 describe("preview 전용 수동 실행(story-run)", () => {

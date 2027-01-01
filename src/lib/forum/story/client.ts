@@ -39,9 +39,9 @@ export async function postWrite(body: object, audit = false): Promise<WriteOutco
     return { ok: false, status: 0, code: "network" };
   }
 }
-export async function fetchStoryFeed(audit = false): Promise<StoryFeed | null> {
+export async function fetchStoryFeed(audit = false, fresh = false): Promise<StoryFeed | null> {
   try {
-    const res = await fetch(`${FEED_URL}${q(audit)}`, { ...FETCH_BASE, method: "GET" });
+    const res = await fetch(`${FEED_URL}${q(audit)}${fresh ? `${audit ? "&" : "?"}after=1` : ""}`, { ...FETCH_BASE, method: "GET" });
     return res.ok ? ((await res.json()) as StoryFeed) : null;
   } catch {
     return null;

@@ -169,6 +169,14 @@ describe("reserveGeminiCalls (IP 없는 한도)", () => {
     expect(await storage.incrementCounter(hourKeyNow(), 0, 3600)).toBe(GEMINI_GLOBAL_HOURLY_LIMIT);
   });
 
+  it("이야기 preview 풀(forum-pv)은 전역 시간·일 카운터를 깎지 않는다", async () => {
+    const storage = getCacheStorage();
+    const daily = vi.spyOn(Object.getPrototypeOf(storage), "reserveGeminiDaily");
+    expect(await reserveGeminiCalls(req("http://a.test/api"), 1, "limit", { name: "forum-pv", dailyLimit: 1000 })).toBeNull();
+    expect(daily).not.toHaveBeenCalled();
+    expect(await storage.incrementCounter(hourKeyNow(), 0, 3600)).toBe(0);
+  });
+
   it("다른 IP도 같은 전역 카운터를 공유한다(IP로 구분하지 않음)", async () => {
     const storage = getCacheStorage();
     vi.spyOn(Object.getPrototypeOf(storage), "reserveGeminiDaily").mockResolvedValue(1);

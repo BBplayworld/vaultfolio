@@ -48,7 +48,7 @@ export function StoryView() {
 
 function StoryScreen() {
   useEffect(() => { markStoryVisited(); }, []); // 첫 진입 표식 — 홈 아이콘 점·소개 줄 숨김
-  const { state, reload } = useStoryFeed();
+  const { state, reload, afterWrite } = useStoryFeed();
   const [openId, setOpenId] = useState<string | null>(null);
   const [writeOpen, setWriteOpen] = useState(false);
   const [rulesSeen, setRulesSeen] = useState(true);
@@ -87,7 +87,7 @@ function StoryScreen() {
   });
   const open = openId ? posts.find((p) => p.id === openId) : undefined;
   if (openId && open && isPost(open)) {
-    return <StoryDetail post={open} mine={mine} onBack={closePost} onChanged={reload} paused={paused} />;
+    return <StoryDetail post={open} mine={mine} onBack={closePost} onChanged={reload} onSent={afterWrite} paused={paused} />;
   }
 
   // 날짜별 묶음 — 시간순(최신 먼저)
@@ -158,12 +158,12 @@ function StoryScreen() {
           <Button type="button" variant="brand" data-testid="story-write-fab" className={`pointer-events-auto h-12 gap-1.5 px-5 text-base ${BRAND_PILL}`} onClick={() => setWriteOpen(true)}><PenLine aria-hidden className="size-4" />글 쓰기</Button>
         </div>
       )}
-      <WriteSheet open={writeOpen} onOpenChange={setWriteOpen} paused={paused} onPosted={reload} banner={banner} />
+      <WriteSheet open={writeOpen} onOpenChange={setWriteOpen} paused={paused} onPosted={afterWrite} banner={banner} />
     </div>
   );
 }
 
-function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost; mine: Set<string>; onBack: () => void; onChanged: () => void; paused: boolean }) {
+function StoryDetail({ post, mine, onBack, onChanged, onSent, paused }: { post: FeedPost; mine: Set<string>; onBack: () => void; onChanged: () => void; onSent: () => void; paused: boolean }) {
   const { text, setText, bind, count } = useCappedText(COMMENT_MAX);
   // 댓글 칸 자동 높이 — 내용만큼 44px(min-h-11)에서 112px(max-h-28)까지, 비우면 원래 높이
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -224,7 +224,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
       }
       setPending((p) => p.map((x) => (x.id === tmp.id ? { ...x, ok: true } : x)));
       withoutArchiveNotice(() => { if (!savedCheck.ok) saveNick(tmp.nick); }); // 올리기에 성공했을 때만 자산 닉네임으로 저장
-      onChanged();
+      onSent();
       window.setTimeout(() => setPending((p) => p.filter((x) => x.id !== tmp.id)), 90_000);
     });
   };

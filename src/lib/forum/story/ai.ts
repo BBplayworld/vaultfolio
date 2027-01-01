@@ -160,7 +160,7 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
         const hints: string[] = [];
         for (const cand of cands) {
           const rr = checkReply(cand, kind as ReplyKind, persona, texts, attached);
-          const weak = rr.ok && kind === "first" ? replyProblem(rr.body.voice!.text, texts[0]) : null;
+          const weak = rr.ok && kind === "first" ? replyProblem(rr.body.voice!.text, texts[0], `${texts.join(" ")} ${attached.join(" ")}`) : null;
           if (rr.ok && !weak) return rr.body;
           const code = rr.ok ? weak! : rr.code;
           note(budget, kind, code, rr.ok ? undefined : rr.hit);
@@ -466,6 +466,8 @@ export function mergeAccountFact(text: string, slots: Slot[]): string {
   return parts.join(" ");
 }
 /** 끝 문장부호 보정 */
+const CLOSING_ASKS = ["다들 이런 구성은 어떻게 보세요?", "다른 분들은 어떤 기준으로 나누세요?", "다들 점검할 때 어떤 점을 먼저 보세요?"];
+const withoutClosing = (t: string): string => CLOSING_ASKS.reduce((acc, q) => acc.replace(q, "").trim(), t);
 export const endDot = (t: string): string => (/[.?!？…~]$/.test(t.trim()) || !t.trim() ? t.trim() : `${t.trim()}.`);
 /** 세금 문장은 그 대상의 사실(%·계좌) 문장 바로 뒤에만 — 사실 문장이 없으면 뺀다 */
 export function placeTax(text: string, slots: Slot[]): string {
@@ -748,10 +750,12 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     }
     const types = VOICE_TYPES.filter((t) => (t !== "news" || (!!trend && !!trendNoun(trend.text) && persona !== "doam" && !!newsLink(comp, trendNoun(trend.text) ?? ""))));
     const type = typeOfContentTopic(comp.topic, rand) ?? types[Math.floor(rand() * types.length)];
-    const recent = [...made.map((m) => m.ai?.voice?.text ?? "").reverse(), ...[...snap.posts].filter((p) => p.ai?.voice).sort((x, y) => y.at - x.at).map((p) => p.ai!.voice!.text)].filter(Boolean).slice(0, 5); // 최근 5글(오늘 쓴 것 먼저)
+    const recent = [...made.map((m) => m.ai?.voice?.text ?? "").reverse(), ...[...snap.posts].filter((p) => p.ai?.voice).sort((x, y) => y.at - x.at).map((p) => p.ai!.voice!.text)].map(withoutClosing).filter(Boolean).slice(0, 5); // 최근 5글(오늘 쓴 것 먼저, 코드가 붙인 끝 물음은 겹침 비교에서 뺀다)
     const voice = await makeVoice(deps, comp, type, trend, budget, recent, deadlineAt, made.map((m) => (m.ai?.voice?.text ?? "").split(/(?<=[.!?])\s+/)[0]).filter(Boolean));
     if (!voice) continue;
     if (voice) voice.text = endDot(voice.text); // 검토·구제 경로까지 끝 문장부호 보정
+    // 정기 글은 물음으로 끝난다 — 점검·공유 글처럼 물음 없이 끝나면 코드가 짧은 물음 1개를 붙인다
+    if (!voice.question && !/[?？]$/.test(voice.text)) voice.text = `${voice.text} ${CLOSING_ASKS[voice.text.length % CLOSING_ASKS.length]}`;
     // 동향 줄은 news 유형이고 본문이 그 소식을 실제로 말할 때만 저장한다(대표 지적: 본문과 무관한 동향 표시 금지). 제목은 원문 명사형
     const noun = trend ? trendNoun(trend.text) : undefined;
     const keepTrend = !!trend && type === "news" && !!noun && mentionsTrend(voice.text, noun);
