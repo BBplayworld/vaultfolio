@@ -75,8 +75,8 @@ describe("AI 이어 댓글 — 실행", () => {
     expect(ownFact(post, "gaon", "비중 기준이 궁금해요")).toMatch(/^제 구성에서 .+ 비중은 35%예요\.$/);
     expect(ownFact(post, "daon", "비중 기준이 궁금해요")).toBeUndefined();
     const st = await seed([humanC("c-1", NOW - 1000, "분야 비중은 어떤 기준으로 정하세요")], [post]);
-    expect(await runFollowups(deps(st, async () => ({ candidates: [{ text: "비중은 한쪽에 몰리지 않는지를 기준으로 봐요. 어떤 기준을 두세요?" }] })), opts)).toMatchObject({ made: 1 });
-    expect((await readSnapshot(st, "u")).comments.find((c) => c.ai)?.ai?.voice?.text).toMatch(/기준으로 봐요\. 제 구성에서 .+ 35%예요\. 어떤 기준을 두세요\?$/);
+    expect(await runFollowups(deps(st, async () => ({ candidates: [{ text: "비중은 한쪽에 몰리지 않는지를 기준으로 봐요. 어떤 계기로 그렇게 정하셨어요?" }] })), opts)).toMatchObject({ made: 1 });
+    expect((await readSnapshot(st, "u")).comments.find((c) => c.ai)?.ai?.voice?.text).toMatch(/기준으로 봐요\. 제 구성에서 .+ 35%예요\. 어떤 계기로 그렇게 정하셨어요\?$/);
   });
   it("물음에 답하지 않은 말은 폐기", () => {
     expect(followShape("저는 이 비중을 정할 때 제 생각을 먼저 살펴봐요. 어떻게 정하셨어요?")).toBe("empty");
@@ -151,7 +151,8 @@ describe("거시 이슈", () => {
     let fail = true;
     let voices = 0;
     const draft: Drafter = async (k, i) => (k === "voice" ? (fail && (voices += 1) > 1 ? {} : okVoice(i)) : {});
-    const d = { st, ns: "pv" as const, draft, reserve: async () => true, ops, now: () => NOW };
+    let n = 0; // 구성 난수 고정 — 무작위면 stub 문장이 구성에 따라 검사에 걸려 간헐 실패
+    const d = { st, ns: "pv" as const, draft, reserve: async () => true, ops, now: () => NOW, rand: () => ((n += 1) * 0.37) % 1 };
     const run = () => runInvestorPosts(d, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
     expect(await run()).toBe(1);
     fail = false;

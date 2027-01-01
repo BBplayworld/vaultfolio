@@ -17,8 +17,7 @@ import { factSentence, josaEunNeun, josaEulReul } from "./compose-ai";
 import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens, targetTypeOf, taxLineFor, whyFor } from "./content-pack";
 import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, topicFits, isLopsided, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice, type VoiceCtx } from "./voice-check";
-import { answers, copied, followShape } from "./reply-shape";
-import { splitSentences } from "./text";
+import { replyProblem } from "./reply-shape";
 import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { mentionsTrend } from "./compose-ai";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
@@ -146,9 +145,6 @@ export interface AiDeps {
   /** 구성·유형 난수(테스트 주입, 기본 Math.random) — 시세·시장 데이터와 무관 */
   rand?: () => number;
 }
-/** 첫 댓글의 알맹이 — 글의 물음에 답(또는 내용 보태기) 뒤 되묻기. 빈말·예시 베끼기는 폐기 */
-const firstShape = (text: string, post: string): string | null => followShape(text) ?? (copied(text) ? "copy" : answers(post, splitSentences(text)[0]) ? null : "empty");
-
 /** 초안 1건 — 예약 → 호출 → 검사. 정기 글은 최대 3회, 첫 댓글·종합은 2회. 재시도에는 직전에 걸린 낱말을 알려 준다(AI 출력 낱말뿐). 실패는 null(폐기) */
 async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: Budget, attached: string[] = []): Promise<AiBody | null> {
   const tries = kind === "post" ? 3 : 2;
@@ -164,7 +160,7 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
         const hints: string[] = [];
         for (const cand of cands) {
           const rr = checkReply(cand, kind as ReplyKind, persona, texts, attached);
-          const weak = rr.ok && kind === "first" ? firstShape(rr.body.voice!.text, texts[0]) : null;
+          const weak = rr.ok && kind === "first" ? replyProblem(rr.body.voice!.text, texts[0]) : null;
           if (rr.ok && !weak) return rr.body;
           const code = rr.ok ? weak! : rr.code;
           note(budget, kind, code, rr.ok ? undefined : rr.hit);

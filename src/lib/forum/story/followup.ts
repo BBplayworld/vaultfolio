@@ -2,7 +2,7 @@
 // 실행: 푸시 cron 뒤 story 단계 + story-feed 읽기 뒤 `after()` 틱(전역 잠금·운영 60분·KST 07~24시). 새 cron·비밀값 0. 입력은 공개 글·댓글뿐(사용자 자산 값 0).
 import { PERSONA_ORDER } from "../constants";
 import { displayName } from "./compose-ai";
-import { answers, copied, followShape } from "./reply-shape";
+import { answers, followShape, replyProblem } from "./reply-shape";
 import { splitSentences } from "./text";
 import type { PersonaId } from "../types";
 import { stockNameHit } from "../validate";
@@ -111,7 +111,7 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
         const hints: string[] = [];
         for (const cand of (out?.candidates ?? []).slice(0, 3)) {
           const r = checkReply(cand, "followup", persona, [text, postText], sectorsOf(t.post));
-          const shape = r.ok ? (followShape(r.body.voice!.text) ?? (copied(r.body.voice!.text) ? "copy" : answers(text, splitSentences(r.body.voice!.text)[0]) ? null : "empty")) : null;
+          const shape = r.ok ? replyProblem(r.body.voice!.text, text) : null;
           if (r.ok && !shape && t.must.some((w) => r.body.voice!.text.includes(w))) { body = r; break; }
           const code = r.ok ? (shape ?? "keyword") : r.code;
           note(budget, "followup", code, r.ok ? undefined : r.hit);
