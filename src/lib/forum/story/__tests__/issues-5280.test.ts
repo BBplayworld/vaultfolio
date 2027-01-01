@@ -29,7 +29,7 @@ describe("오늘의 이슈", () => {
     const got = pickIssues(pages(), NOW);
     expect(got.map((x) => x.text)).toEqual(["삼성전자, 차세대 메모리 반도체 생산 시작", "네이버, AI 클라우드 서비스 새로 선보여"]);
     expect(got[0]).toMatchObject({ src: "example.com", tags: ["삼성전자", "AI 및 반도체"], title: "삼성전자, 차세대 메모리 반도체 생산 시작 - 예시신문" });
-    for (const t of ["삼성전자 반도체 수요 늘 것으로 보여", "선거 뒤 삼성전자 반도체 정책 변화", "삼성전자 반도체 수율 20% 개선", "삼성전자 반도체 덕에 환율 수혜", "삼성전자 시총 500조 돌파"]) expect(checkIssueText(t)).toBe(false);
+    for (const t of ["삼성전자 반도체 수요 늘 것으로 보여", "선거 뒤 삼성전자 반도체 정책 변화", "삼성전자 반도체 수율 20% 개선", "삼성전자 반도체 덕에 환율 수혜", "삼성전자 시총 500조 돌파", "용인 SK하이닉스 반도체 건설 현장서 외주 직원 부상", "삼성전자, 영업이익 늘려 새해엔 더 큰 성과 바라본다"]) expect(checkIssueText(t)).toBe(false);
     expect(checkIssueText("삼성전자, CES 2027서 반도체 신제품 공개")).toBe(true);
     expect(checkIssueText("삼성전자, HBM4 반도체 양산 시작")).toBe(true);
   });
@@ -43,7 +43,7 @@ describe("오늘의 이슈", () => {
     expect(publishedFromHtml("<p>날짜 없음</p>")).toBeNull();
   });
   it("느낌 문장: 전망·권유·새 사실·숫자는 폐기", () => {
-    for (const t of ["곧 오를 것 같아요", "저는 더 담아야겠어요", "저는 실적 발표가 궁금해요", "저는 30%가 궁금해요", "반도체가 공개됐어요", "우리 기술이 넓은 세상에 닿는 모습에 마음이 뭉클하네요", "저는 참 좋네요"]) expect(checkReaction(t, "업체들이 반도체 생산을 시작했어요")).toBe(false);
+    for (const t of ["곧 오를 것 같아요", "저는 더 담아야겠어요", "저는 실적 발표가 궁금해요", "저는 30%가 궁금해요", "반도체가 공개됐어요", "우리 기술이 넓은 세상에 닿는 모습에 마음이 뭉클하네요", "저는 참 좋네요", "제가 가진 대상이 궁금해요"]) expect(checkReaction(t, "업체들이 반도체 생산을 시작했어요")).toBe(false);
     expect(checkReaction("저는 이 소식이 계속 눈에 남아요", "업체들이 반도체 생산을 시작했어요")).toBe(true);
   });
   it("비중을 조절해야겠다는 계획 말은 폐기, 느낌 문장의 비중 말도 폐기", () => {
@@ -57,6 +57,7 @@ describe("오늘의 이슈", () => {
     expect(checkVoice({ text: "제 구성 공유해요. 스웬슨 뜻대로 나누고 싶어서 이 분야를 골랐거든요." }, c)).toMatchObject({ ok: false, code: "whyfact" });
     expect(checkVoice({ text: "제 구성 공유해요. 분야 비중을 정해 두고 싶어서 담았어요." }, c)).toMatchObject({ ok: false, code: "whyfact" });
     expect(checkVoice({ text: "제 구성 공유해요. 일반 계좌에서 언제든 뺄 수 있게 골랐거든요." }, { ...c, names: ["삼성전자"] })).toMatchObject({ ok: false, code: "whyfact" });
+    expect(checkVoice({ text: "제 구성 공유해요. 환전 시점도 같이 고민하게 되더라고요." }, c)).toMatchObject({ ok: false });
     expect(checkVoice({ text: "제 구성 공유해요. 따로 담아봤네요." }, c)).toMatchObject({ ok: false, code: "vague" });
     expect(checkVoice({ text: "제 구성 공유해요. 제가 가진 종목을 계속 지켜보게 되네요." }, c)).toMatchObject({ ok: false, code: "vague" });
   });
