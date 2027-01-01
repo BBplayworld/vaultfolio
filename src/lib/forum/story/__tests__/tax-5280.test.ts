@@ -50,6 +50,14 @@ describe("세금 이유 — 고정 문장만, 대상 유형에 맞게", () => {
     expect(text.endsWith("다들 어떠세요?")).toBe(true);
     expect(checkVoice({ text: `제 구성 공유해요. 애플은 25%예요. ${tax}.` }, { ...base, taxLines: [tax], reason: { tokens: [] } }).ok).toBe(true);
   });
+  it("공유 글은 세금 문장이 더해져도 끝맺음 검사에 걸리지 않고, 끼운 문장 뒤는 띄어 쓴다", () => {
+    const tax = TAX_LINES.usSell.line;
+    const text = `제 포트폴리오 공유해요. 애플은 25%예요. ${tax}. 서비스를 직접 써 봐서 골랐어요. 오래 두고 있어요.`;
+    const r = checkVoice({ text }, { ...base, taxLines: [tax], purposeKind: "share", softOut: [] });
+    expect(r.ok ? "ok" : r.code).not.toBe("pend");
+    const f = fillSlots({ text: "제 구성 공유해요. {사실1}." }, [{ tag: "{사실1}", subj: "애플", sentence: "애플은 25%예요" }, { tag: "{세금}", sentence: tax }], ["애플"]);
+    expect(f.ok && (f.cand as { text: string }).text).not.toMatch(/\.[가-힣]/);
+  });
   it("첫 댓글의 '저도 이 비중을 맞출지 고민 중'은 자기 보유 서술", () => {
     expect(checkReply({ text: "저도 이 비중을 어떻게 맞출지 고민 중이에요." }, "first", "gaon", ["비중이 궁금해요"])).toMatchObject({ ok: false, code: "own" });
   });

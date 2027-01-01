@@ -300,7 +300,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (!firstSentenceOk(ctx.purposeKind, sentences[0])) return { ok: false, code: "purpose0", hit: sentences[0].slice(0, 24) };
     if (ctx.purposeKind === "share") { const v = sentences.find((x) => vagueFeel(x, ctx.names)); if (v && !SK("vagfeel")) return { ok: false, code: "vagfeel", hit: v.slice(0, 24) }; } // 공유 글의 느낌 문장도 구체 대상(분야·기간·종목)과 함께
     const resultLine = !!ctx.target && ctx.purposeKind === "review"; // 정기 점검 글: %는 글 어딘가에 있으면 되고 마지막은 결과 한 줄
-    const e = resultLine ? (/[?？]\s*$/.test(text) || (ctx.needPct && !/\d+\s?%/.test(text)) ? "pend" : null) : endingCheck(ctx.purposeKind, sentences, text, ctx.names, !!ctx.needPct);
+    const e = resultLine ? (/[?？]\s*$/.test(text) || (ctx.needPct && !/\d+\s?%/.test(text)) ? "pend" : null) : endingCheck(ctx.purposeKind, ctx.taxLines?.some((t) => text.includes(t)) ? sentences.filter((x) => !CODE_TAX.has(x)) : sentences, text, ctx.names, !!ctx.needPct); // 코드 세금 문장은 문장 수·끝맺음 계산에서 뺀다
     if (e) return { ok: false, code: e, hit: sentences[sentences.length - 1].slice(-14) };
   }
   if (ctx.target) { // 대상 불일치('엔비디아 25%'를 말하고 '국내 쪽은?')는 내보내지 않는다

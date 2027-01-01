@@ -475,6 +475,7 @@ export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: 
     // eslint-disable-next-line security/detect-non-literal-regexp -- 코드 상수 이름을 이스케이프해 만든 식(사용자 입력 0)
     out = out.replace(new RegExp(`${esc(nm)}(은|는|을|를|이|가)(?![가-힣])`, "g"), (_m, j: string) => nm + (j === "은" || j === "는" ? josaEunNeun(nm) : j === "을" || j === "를" ? josaEulReul(nm) : josaEunNeun(nm) === "은" ? "이" : "가"));
   }
+  out = out.replace(/([.?!])(?=[가-힣A-Za-z])/g, "$1 "); // 코드가 끼운 문장 뒤 띄어쓰기
   out = shortenRepeats(out, [...names, ...slots.flatMap((x) => (x.subj && / 쪽$/.test(x.subj) ? [x.subj] : []))]);
   return { ok: true, cand: { ...(cand as object), text: out }, ...(noAcct ? { noAcct } : {}) };
 }
