@@ -133,11 +133,14 @@ const FEEL_MARK = /저|제\s|궁금|생각|살펴|신경|지켜|눈[이에]|마�
 const REACTION_BAN = /오를|내릴|올라|내려|떨어|반등|지켜보게|좋[아은을]|나쁘|기회|위험|사세요|파세요|담아야|늘려|줄여|늘릴|줄일|더\s?담|살까|팔까|사야|팔아|추천|더라고|던데|습니다|합니다/;
 // 비중·숫자는 코드 문장이 말한다
 const NO_SHARE = /비중|비율|퍼센트|프로\b|뼛|잘나가|잘\s?나가|대단|[일이삼사오육칠팔구]십/;
+// 느낌은 중립 어미로만 끝난다(감탄·평가 배제)
+const NEUTRAL_END = /(?:궁금(?:해요|해지네요|했어요|하네요)|생각하게\s?(?:돼요|되네요|됐어요)|살펴보게\s?(?:돼요|되네요|됐어요)|생각해\s?(?:봤어요|보게\s?돼요)|신경\s?(?:쓰여요|쓰이네요)|눈에\s?(?:띄었어요|남아요|들어왔어요)|까요|나요|세요)[.?!？]?$/;
+const FEEL_HYPE = /뭉클|감동|자랑|반갑|반가|설레|뿌듯|세상|우리/;
 const FACT_ADD = /발표|출시|인수|합병|계약|수주|실적|매출|이익|증가|감소|확대|축소|규제|관세|금리|환율|공장|투자/;
 export function checkReaction(t: string, issueText: string): boolean {
   const s = t.trim();
   if (!s || [...s].length > 60 || (s.match(/[.?!？](?=\s|$)/g)?.length ?? 0) > 1 || /\d|%/.test(s)) return false;
-  if (!FEEL_MARK.test(s) || NO_SHARE.test(s) || !/(?:요|까|죠)[.?!？]?$/.test(s) || REACTION_BAN.test(s) || FORECAST.test(s) || PRICE.test(s) || SENSITIVE.test(s) || predictMatch(s)) return false;
+  if (!FEEL_MARK.test(s) || NO_SHARE.test(s) || !NEUTRAL_END.test(s) || FEEL_HYPE.test(s) || REACTION_BAN.test(s) || FORECAST.test(s) || PRICE.test(s) || SENSITIVE.test(s) || predictMatch(s)) return false;
   const add = s.match(FACT_ADD)?.[0];
   if (add && !issueText.includes(add)) return false;
   return !companyTags().some((n) => s.includes(n) && !issueText.includes(n));
