@@ -28,7 +28,7 @@ const named = (text: string, name: string): boolean => (ALIAS[name] ? ALIAS[name
 const OTHER_ENTITY = /TSMC|ASML|마이크론|인텔|AMD|퀄컴|브로드컴|오라클|IBM|아마존|메타|테슬라|오픈AI|앤트로픽|팔란티어|현대차|현대모비스|기아|LG|SK|삼성|네이버|카카오|한화|LIG|KAI|한국항공우주|현대로템|스페이스X|블루오리진|보잉|록히드|웨이모|모빌아이|BYD|CATL/;
 export const hasSubject = (text: string): boolean => OTHER_ENTITY.test(text) || companyTags().some((n) => named(text, n));
 const SENSITIVE = /선거|대통령|정당|국회|정부|전쟁|공습|군사|사망|사고|재난|지진|화재|테러|시위|파업|범죄|수사|재판|소송|탄핵|제재|해킹|유출|해고|감원|부상|숨[져진졌]|추락|붕괴|폭발|중상|경상|산재|중대재해|감전|끼임|질식|논란|갑질|횡령|배임|압수|구속|기소|적발|과징금|리콜|결함|피해|사기|비리|징계|갈등|분쟁/;
-const FORECAST = /전망|예상|예측|기대|가능성|우려|것으로|할\s?것|될\s?것|보인다|수혜|호재|악재|추진할|예정|되나|할까|될까|바라본|바라봐|내다|넘본|눈앞|목표|노린다|간다/;
+const FORECAST = /전망|예상|예측|기대|가능성|우려|것으로|할\s?것|될\s?것|보인다|수혜|호재|악재|추진할|예정|되나|할까|될까|바라본|바라봐|내다|넘본|눈앞|목표|노린다|간다|(?:올|될|할|날)\s?수(?:도|\s?있)/;
 const PRICE = /주가|가격|급등|급락|상승|하락|올랐|내렸|수익률|시세|목표가|시가총액|시총|매수|매도|주식|종목|증시|투자자/;
 const HYPE = /대박|폭발|충격|쇼크|질주|돌풍|훨훨|웃었|울었|[?？!！]/;
 const ymd = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
@@ -42,7 +42,7 @@ export function checkIssueText(t: string): boolean {
 }
 const ENT: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", middot: "·", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”" };
 const decodeEntities = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => (e[0] === "#" ? String.fromCodePoint(Number(e[1] === "x" || e[1] === "X" ? `0x${e.slice(2)}` : e.slice(1)) || 32) : (ENT[e.toLowerCase()] ?? m)));
-const oneLine = (s: string) => decodeEntities(s).replace(/\s+/g, " ").trim();
+const oneLine = (s: string) => decodeEntities(decodeEntities(s)) /* 이중 인코딩(&amp;quot;) 대응 */.replace(/\s+/g, " ").trim();
 /** 말머리·매체 이름 꼬리를 뗀 제목 */
 // eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 입력 길이 상한
 export const cleanTitle = (t: string): string => t.replace(/^(?:\s*[[【(<][^\]】)>]{0,20}[\]】)>])+/, "").split(/\s(?:\||<|-|–|—|::)\s/)[0].trim();

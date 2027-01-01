@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { askPhrase, honorific, loadIssues, runInvestorPosts, type Budget } from "../ai";
 import { aiReserve, followTargets, runFollowups, runTick, topicWords } from "../followup";
-import { checkMacroText, macroKind, pickMacroIssues, type Article } from "../issues";
+import { articleFromHtml, checkIssueText, checkMacroText, macroKind, pickMacroIssues, type Article } from "../issues";
 import type { Drafter } from "../llm";
 import { mutateSnapshot, readSnapshot } from "../store";
 import type { AiBody, SComment, SPost } from "../types";
@@ -108,6 +108,10 @@ describe("말투 — 'N에 대해 궁금한 게 있어요'", () => {
 
 const art = (title: string, desc = "", date = "2026-12-30"): Article => ({ title, desc, date, host: "example.com" });
 describe("거시 이슈", () => {
+  it("전망 말 '올 수도'는 폐기, 이중 인코딩 따옴표는 푼다", () => {
+    expect(checkIssueText("마이크로소프트 AI 대표 “내년 통제 상실 올 수도”")).toBe(false);
+    expect(articleFromHtml('<meta property="og:title" content="삼성전자 &amp;quot;메모리&amp;quot; 생산">', "a.com")?.title).toBe('삼성전자 "메모리" 생산');
+  });
   it("금리·물가·유가·제재는 통과, 예측·%·가격 숫자·시세·사상자·폭력·국내 정치는 폐기", () => {
     for (const t of ["한국은행, 기준금리 동결 결정", "미국 소비자물가 지표 발표", "OPEC, 원유 감산 연장 합의", "미국, 러시아 원유 제재 확대 발표"]) expect(checkMacroText(t), t).toBe(true);
     for (const t of ["한국은행, 기준금리 추가 인하 전망", "미국 소비자물가 3% 올라", "국제 유가 배럴당 80달러 넘어", "연준 결정에 코스피 출렁", "러시아 공습에 우크라이나 곡물 수출 차질", "대통령, 한국은행 총재와 금리 논의"]) expect(checkMacroText(t), t).toBe(false);
