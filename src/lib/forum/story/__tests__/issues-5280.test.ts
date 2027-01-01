@@ -55,6 +55,7 @@ describe("오늘의 이슈", () => {
     expect(checkVoice({ text: "제 구성 공유해요. 스웬슨이 정한 비중을 지키며 담아 봤어요." }, c)).toMatchObject({ ok: false, code: "whyfact" });
     expect(checkVoice({ text: "제 구성 공유해요. 스웬슨 뜻대로 나누고 싶어서 이 분야를 골랐거든요." }, c)).toMatchObject({ ok: false, code: "whyfact" });
     expect(checkVoice({ text: "제 구성 공유해요. 분야 비중을 정해 두고 싶어서 담았어요." }, c)).toMatchObject({ ok: false, code: "whyfact" });
+    expect(checkVoice({ text: "제 구성 공유해요. 따로 담아봤네요." }, c)).toMatchObject({ ok: false, code: "vague" });
     expect(checkVoice({ text: "제 구성 공유해요. 제가 가진 종목을 계속 지켜보게 되네요." }, c)).toMatchObject({ ok: false, code: "vague" });
   });
   it("태그가 맞는 보유가 없으면 매칭하지 않는다", () => {
