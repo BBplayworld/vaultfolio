@@ -19,7 +19,7 @@ export function reasonLine(code: string): string {
   if (code === "contact") return "연락처·링크는 쓸 수 없어요";
   if (code === "advice" || code === "action" || code === "timetrade") return "사고파는 권유로 읽혀요. 궁금한 점이나 내 생각으로 바꿔 주세요";
   if (code === "dict") return "사고파는 구호·은어로 읽혀요. 다른 표현으로 바꿔 주세요";
-  if (code === "predict") return "오르내림을 점치는 말로 읽혀요. 지금 구성에 대한 생각으로 바꿔 주세요";
+  if (code === "predict") return "확정적 예측으로 읽혀요. 내 생각이나 궁금한 점으로 바꿔 주세요";
   if (code === "event") return "구성을 붙인 글에서는 바꾼 이야기를 쓸 수 없어요";
   return "이 표현은 쓸 수 없어요";
 }
@@ -28,13 +28,13 @@ export type WhyCode = "advice" | "predict" | "contact" | "private" | "abuse" | "
 export interface Blocked { i: number; why: WhyCode }
 export const splitSentences = (s: string): string[] => s.split(/(?<=[.!?…？。])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
 export const WHY_LINE: Record<WhyCode, string> = {
-  advice: "사고파는 권유로 읽혀요", predict: "앞날 예측(오르내림 전망)으로 읽혀요", contact: "외부 유도(연락처·링크)로 읽혀요",
+  advice: "사고파는 권유로 읽혀요", predict: "확정적 예측으로 읽혀요", contact: "외부 유도(연락처·링크)로 읽혀요",
   private: "개인정보·금액 공개로 읽혀요", abuse: "욕설·비방으로 읽혀요", event: "구성을 붙인 글에는 바꾼 이야기를 쓸 수 없어요", other: "올릴 수 없는 표현이에요",
 };
 /** 규칙(L1·L2) 코드·AI 분류(L3) 라벨 → 이유 코드 */
 export function whyOf(code: string): WhyCode {
-  if (["advice", "action", "timetrade", "dict"].includes(code)) return "advice";
-  if (code === "predict" || code === "price" || code === "screen") return "predict";
+  if (["advice", "action", "timetrade", "dict", "screen"].includes(code)) return "advice";
+  if (code === "predict" || code === "price") return "predict";
   return code === "contact" || code === "private" || code === "abuse" || code === "event" ? code : "other";
 }
 /** 규칙에 걸리는 문장 — 한 문장만으로는 안 걸리는 경우(문장 걸침)는 빈 목록 */

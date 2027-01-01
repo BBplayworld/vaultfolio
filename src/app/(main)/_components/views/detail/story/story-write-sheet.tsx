@@ -272,7 +272,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
               <div className="flex flex-col gap-1">
                 <textarea data-testid="write-text" {...bind} placeholder={PLACEHOLDER[mode]} aria-invalid={!!(l1 && !l1.ok)} className={`${FOCUS} min-h-[180px] w-full resize-none break-keep [overflow-wrap:anywhere] rounded-xl bg-muted/45 p-3 text-base font-semibold leading-[1.55]`} />
                 <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
-                  <span aria-live="polite" className={tooLong || (l1 && !l1.ok) ? "text-foreground" : ""}>{tooLong ? TOO_LONG_LINE : l1 && !l1.ok ? reasonLine(l1.code) : "사고파는 권유·앞날 예측은 쓸 수 없어요"}</span>
+                  <span aria-live="polite" className={tooLong || (l1 && !l1.ok) ? "text-foreground" : ""}>{tooLong ? TOO_LONG_LINE : l1 && !l1.ok ? reasonLine(l1.code) : "사고파는 권유·확정적인 예측은 쓸 수 없어요"}</span>
                   <span data-testid="write-count" className="shrink-0 tabular-nums">{count} / {BODY_MAX}</span>
                 </div>
                 {ruleHit ?? serverHit}

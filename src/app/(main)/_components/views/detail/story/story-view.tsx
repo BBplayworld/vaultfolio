@@ -117,7 +117,7 @@ function StoryScreen() {
           <ul className="list-disc break-keep pl-5 text-sm leading-relaxed [overflow-wrap:anywhere]">
             <li>익명 닉네임으로 올린 공개 글만 저장돼요.</li>
             <li>내 자산 원본(금액·수량·계좌)은 서버에 저장되지 않아요.</li>
-            <li>사고파는 권유·앞날 예측은 올릴 수 없어요.</li>
+            <li>사고파는 권유·확정적인 예측은 올릴 수 없어요.</li>
           </ul>
           <p className="break-keep text-xs text-muted-foreground [overflow-wrap:anywhere]">불법 금융 피해는 1332(금융감독원)로 문의할 수 있어요.</p>
           <Button type="button" variant="brand" size="sm" data-testid="story-rules-ok" className="h-10 self-start px-4 font-bold" onClick={dismissRules}>알겠어요</Button>
@@ -270,7 +270,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
           </div>
           {blocked && blocked.body === body && <BlockedSentences body={body} why={blocked.why} at={blocked.at} />}
           {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}
-          <p className="break-keep px-1 text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]"><span data-testid="story-comment-count">{count} / {COMMENT_MAX}</span> · {nickCheck.ok ? `${nickCheck.nick} 닉네임으로 공개돼요 · 사고파는 권유·앞날 예측은 쓸 수 없어요` : "사고파는 권유·앞날 예측은 쓸 수 없어요"}</p>
+          <p className="break-keep px-1 text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]"><span data-testid="story-comment-count">{count} / {COMMENT_MAX}</span> · {nickCheck.ok ? `${nickCheck.nick} 닉네임으로 공개돼요 · 사고파는 권유·확정적인 예측은 쓸 수 없어요` : "사고파는 권유·확정적인 예측은 쓸 수 없어요"}</p>
         </div>
         <ul className="flex flex-col divide-y divide-foreground/10">
           {[...aiFirst, ...rest].map((c) => <CommentRow key={c.id} c={c} isAuthor={!c.ai && c.h === post.h} mine={mine.has(c.h)} />)}
