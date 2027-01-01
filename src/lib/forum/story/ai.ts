@@ -104,6 +104,8 @@ export function checkReply(cand: unknown, kind: ReplyKind, persona: PersonaId, i
   const t = r.text;
   const own = kind !== "summary" ? t.match(OWN_CLAIM)?.[0] : undefined;
   if (own) return { ok: false, code: "own", hit: own.slice(0, 20) };
+  const praise = kind === "followup" ? t.match(/(?:선택|구성|결정|전략|포트폴리오)(?:이네요|이군요|이시네요|하셨네요|하셨군요)/)?.[0] : undefined; // 상대·자기 선택을 품평하는 말
+  if (praise) return { ok: false, code: "eval", hit: praise };
   const watch = t.match(/더라고|더라구|더군요|던데/)?.[0];
   if (watch) return { ok: false, code: "obs", hit: watch };
   const ground = `${src} ${attached.join(" ")}`;
@@ -592,7 +594,7 @@ async function reviewPick(deps: AiDeps, passed: Passed[], card: string[], purpos
   } catch { st.failed += 1; return keep(base); }
 }
 
-const issueKey = (ns: Ns, day: string) => `forum:${ns}:issues:${day}`;
+const issueKey = (ns: Ns, day: string) => `forum:${ns}:issues:v2:${day}`;
 /** 오늘의 이슈 — 날짜 키 캐시, 하루 1회 수집(실패도 빈 목록으로 기록해 다시 부르지 않는다). collect=false면 캐시만 읽는다 */
 export async function loadIssues(deps: AiDeps, budget: Budget, collect: boolean, force = false): Promise<Issue[]> {
   const day = kstDate(deps.now());
@@ -681,7 +683,7 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
   if (!opts.ignoreBusinessDay && !isKrBusinessDay(new Date(`${today}T00:00:00Z`))) return 0; // preview 수동 실행만 영업일을 무시한다
   const slot = new Date(now + 9 * 3600_000).getUTCHours() < 16 ? "am" : "pm"; // 하루 2회(09:00·16:00 KST cron)
   const snap = await readSnapshot(deps.st, deps.ns);
-  if (snap.aiDay === today && (snap.aiSlot ?? slot) === slot) return 0;
+  if (snap.aiDay === today && (snap.aiSlot ?? "am") === slot) return 0; // 구간 기록이 없는 이전 실행분은 오전 실행으로 본다
   const who = snap.aiDay === today ? (snap.aiWho ?? []) : [];
   const issueDone = (snap.aiDay === today ? (snap.aiIss ?? []) : []) as IssueKind[];
   const rand = deps.rand ?? Math.random;

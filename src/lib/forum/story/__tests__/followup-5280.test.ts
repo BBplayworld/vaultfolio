@@ -58,7 +58,7 @@ describe("AI 이어 댓글 — 실행", () => {
     expect(await runFollowups(deps(st), opts)).toMatchObject({ threads: 0, made: 0, calls: 0 });
   });
   it("주제어가 없는 답·권유 답·관찰 말투는 버리고 2회 뒤 건너뜀", async () => {
-    for (const text of ["그 마음 저도 알 것 같아요.", "환전은 지금 사는 게 좋아요.", "환전은 나눠서 하는 편이 마음은 편하더군요."]) {
+    for (const text of ["그 마음 저도 알 것 같아요.", "환전은 지금 사는 게 좋아요.", "환전은 나눠서 하는 편이 마음은 편하더군요.", "환전 시점을 챙기는 좋은 선택이네요."]) {
       const st = await seed([humanC("c-1", NOW - 1000)]);
       expect(await runFollowups(deps(st, async () => ({ candidates: [{ text }] })), opts), text).toMatchObject({ made: 0, calls: 2 });
     }

@@ -73,7 +73,7 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
     const persona = followPersona(t);
     const postText = t.post.body ?? t.post.ai?.voice?.text ?? t.post.ai?.issue ?? "";
     const text = t.human.body as string;
-    const input = buildFollowInput(persona, t.post.topic, sectorsOf(t.post), postText, text, t.must);
+    const input = buildFollowInput(persona, t.post.topic, sectorsOf(t.post), postText, text, t.must, !!t.post.ai);
     let hint: string | undefined;
     for (let attempt = 0; attempt < 2 && res.calls < FOLLOW_CALLS_PER_TICK; attempt++) {
       if (!(await deps.reserve())) return res;

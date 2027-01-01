@@ -7,7 +7,7 @@ import { AI_INPUT_MAX_CHARS, TOPIC_LABEL, type Topic } from "./constants";
 
 export type AiKind = "post" | "first" | "summary" | "followup";
 export type ReplyKind = Exclude<AiKind, "post">;
-export interface FollowInput { persona: { id: PersonaId; tone: string }; topic: string; sectors: string[]; 자료: { 본문: string; 댓글: string[] }; 필수단어: string[] }
+export interface FollowInput { persona: { id: PersonaId; tone: string }; topic: string; sectors: string[]; 자료: { 본문: string; 댓글: string[] }; 필수단어: string[]; 본문작성자: "나" | "다른 사람" }
 export interface PostInput { persona: { id: PersonaId; viewpoint: string; tone: string; focus: string }; topic: string; sector: string; date: string; angle: string }
 export interface FirstInput { persona: { id: PersonaId; tone: string }; topic: string; sectors: string[]; 자료: { 본문: string } }
 export interface SummaryInput { persona: { id: PersonaId; viewpoint: string; tone: string; focus: string }; topic: string; sectors: string[]; 자료: { 본문: string; 댓글: string[] } }
@@ -15,7 +15,7 @@ export const INPUT_KEYS: Record<AiKind, readonly string[]> = {
   post: ["angle", "date", "persona", "sector", "topic"],
   first: ["persona", "sectors", "topic", "자료"],
   summary: ["persona", "sectors", "topic", "자료"],
-  followup: ["persona", "sectors", "topic", "자료", "필수단어"],
+  followup: ["persona", "sectors", "topic", "자료", "필수단어", "본문작성자"],
 };
 
 export const personaForTopic = (t: Topic): PersonaId => (t === "dividend" ? "daon" : t === "sector" || t === "industry" || t === "etf" ? "haram" : "gaon");
@@ -45,10 +45,10 @@ export function buildFirstInput(topic: Topic, sectors: string[], body: string, k
   const { id, tone } = personaIn(kind ? personaForKind(kind) : personaForTopic(topic)); // 관점·관심사는 주지 않는다 — 글에 없는 주제가 샌다
   return { persona: { id, tone }, topic: kind ? TARGET_LABEL[kind] : TOPIC_LABEL[topic], sectors, 자료: { 본문: fitTexts(body, []).body } };
 }
-export function buildFollowInput(persona: PersonaId, topic: Topic, sectors: string[], body: string, comment: string, must: string[]): FollowInput {
+export function buildFollowInput(persona: PersonaId, topic: Topic, sectors: string[], body: string, comment: string, must: string[], mine: boolean): FollowInput {
   const f = fitTexts(body, [comment]);
   const { id, tone } = personaIn(persona);
-  return { persona: { id, tone }, topic: TOPIC_LABEL[topic], sectors, 자료: { 본문: f.body, 댓글: f.comments }, 필수단어: must };
+  return { persona: { id, tone }, topic: TOPIC_LABEL[topic], sectors, 자료: { 본문: f.body, 댓글: f.comments }, 필수단어: must, 본문작성자: mine ? "나" : "다른 사람" };
 }
 export function buildSummaryInput(topic: Topic, sectors: string[], body: string, comments: string[], kind?: TargetKind): SummaryInput {
   const f = fitTexts(body, comments);
@@ -78,7 +78,7 @@ const KIND_RULE: Record<"post" | "first" | "summary", string> = {
 /** 첫 댓글·종합 — 정기 글과 같은 말투 규칙(SPEECH_COMMON)으로 쓰는 1인칭 구어체 댓글 후보 3개 */
 const TAX_RULE = "- 세금·과세·절세 이야기는 직접 쓰지 마세요. 자리표시에 {세금}이 있으면 그 자리표시만 한 문장으로 두세요(코드가 문장을 씁니다). {세금} 문장이 곧 이유이므로 다른 이유 문장은 줄이고 전체 5문장 이하로 쓰세요.";
 const REPLY_KIND_RULE: Record<ReplyKind, string> = {
-  followup: "- `자료.댓글`을 쓴 사람에게 이어서 답하는 짧은 댓글 1개(1~3문장). `필수단어` 중 하나를 글자 그대로 넣어 그 댓글이 말한 것에 바로 답하세요. 물음을 받았으면 살펴보는 기준이나 자기 생각을 1인칭 소감으로 말하고, 이어 말할 짧은 물음은 있어도 되고 없어도 됩니다. 당신은 보유 구성이 없어요 — '저도 담고 있어요' 같은 자기 보유·계좌·경험을 말하지 마세요. 상대의 자산·선택을 평가하거나 권하지 말고, 본문·댓글에 없는 다른 주제를 꺼내지 마세요. '~더라고요' 말투는 쓰지 마세요.",
+  followup: "- `자료.댓글`을 쓴 사람에게 이어서 답하는 짧은 댓글 1개(1~3문장). `필수단어` 중 하나를 글자 그대로 넣어 그 댓글이 말한 것에 바로 답하세요. `본문작성자`가 '나'면 본문은 당신이 쓴 글이니 글쓴 사람으로서 답하고, 당신 구성을 남의 것처럼 '선택이네요'라고 말하지 마세요. 상대 말을 되풀이해 품평하지 말고, 물음을 받았으면 살펴보는 기준이나 자기 생각을 1인칭 소감으로 말하고, 이어 말할 짧은 물음은 있어도 되고 없어도 됩니다. 본문에 없는 새 보유·계좌·경험은 말하지 마세요('저도 담고 있어요' 금지). 상대의 자산·선택을 평가하거나 권하지 말고, 본문·댓글에 없는 다른 주제를 꺼내지 마세요. '~더라고요' 말투는 쓰지 마세요.",
   first: "- `자료.본문`을 쓴 사람의 글에 답하는 댓글 1개. 공감하거나 '저도 그 점이 궁금했어요'처럼 자기 생각만 1인칭으로 말하고, 이어 말하기 좋은 짧은 물음 1개를 마지막에 붙여도 됩니다(없어도 됨). 본문 글쓴이의 자산·선택을 평가하거나 권하지 마세요. 당신은 보유 구성이 없어요 — '저도 비슷한 비율로 담고 있어요' 같은 자기 보유·계좌·경험을 말하지 마세요. 본문이 묻는 주제와 첨부 분야만 말하고, 본문에 없는 다른 주제(환율·금리·실적 등)를 꺼내지 마세요. '~더라고요' 말투는 쓰지 마세요.",
   summary: "- `자료`의 본문과 댓글에서 나온 이야기를 짧게 모아 주는 정리 댓글 1개. '댓글을 보니 ~라는 이야기도, ~라는 이야기도 있네요'처럼 갈린 지점을 구어체로 말하고 남은 물음 1개를 붙여도 됩니다. 반응 수·비율·순위는 쓰지 마세요.",
 };
