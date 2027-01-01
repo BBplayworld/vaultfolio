@@ -10,10 +10,12 @@ const EMPTY = /관심(?:이|을)?\s?(?:많|가요|갑니다|가네|가져|생|�
 const HOLLOW = /제\s?생각을|(?:방식|관점|부분|흐름)을?\s?(?:먼저\s?)?(?:살펴|유지|생각|고려)|살피며|궁금해하시는/;
 // 기준 물음의 답에 있어야 하는 구체적인 기준 — 한 곳의 상한, 나누는 방식, 들고 갈 기간·쓸 돈, 겹침. '시기를 먼저 봐요'처럼 항목 이름만 대는 답은 통과하지 못한다
 const CRITERION = /상한|(?:한\s?(?:종목|곳|분야|업종|회사|쪽)|가장\s?큰\s?(?:곳|종목|것|분야|쪽))[^.?!]{0,20}(?:넘|이하|안에서|까지|정도|몰)|(?:지수|묶음)[^.?!]{0,20}(?:개별|회사|종목)|(?:개별|회사)[^.?!]{0,20}(?:지수|묶음)|보유\s?기간|(?:들고|가져|묶어)\s?(?:갈|둘)\s?(?:수\s?있|기간)|(?:몇|여러)\s?해|오래\s?(?:들고|가져|둘|갈)|(?:쓸|필요한)\s?(?:돈|시점|때|일)|(?:돈|자금)[^.?!]{0,10}(?:쓸|쓰|필요)|겹치|몰리|치우치|(?:흔들|내려|떨어)[^.?!]{0,20}(?:버틸|견딜|감당|잠)|배당[^.?!]{0,15}(?:꾸준|유지|이어|줄지)|이해(?:할\s?수\s?있|하는|되는)[^.?!]{0,10}(?:회사|사업|곳|상품)|사업[^.?!]{0,20}이해|기간[^.?!]{0,12}(?:길|짧|따라)|현금\s?흐름|변동[^.?!]{0,10}(?:크|작|감당)/;
+// 비중·크기를 '어느 정도'로 묻는 말
+const SIZE_ASK = /^(?=[\s\S]*(?:비중|비율|퍼|프로|담|두는|두세|둘|까지))[\s\S]*(?:어느 정도|얼마나(?!\s?자주)|어디까지|몇\s?(?:퍼|프로))/;
 // 물음 종류별로 답에 있어야 하는 말 — 주기는 때, 정도는 크기, 기준은 구체적인 조건
 const ANSWERS: [RegExp, RegExp][] = [
   [/주기|얼마나 자주|언제/, /년|동안|오래|분기|한 달|매달|달에|개월|해에|해마다|일 년|년에|주에|주마다|때마다|때만|때\s|번/],
-  [/어느 정도|얼마나(?!\s?자주)|어디까지|몇\s?(?:퍼|프로)/, /절반|(?<![가-힣])반\s|넘(?:기)?지|넘으면|넘기면|안에서|이하|까지|정도|만큼|작게|크게|가장\s?(?:큰|작은)|나머지|합친/], // '하나만' 같은 개수 말은 크기의 답이 아니다
+  [SIZE_ASK, /\d+\s?(?:%|퍼센트)/], // 크기를 물었으면 자기 규칙을 %로 답한다('넘기지 않게'만으로는 답이 아니다)
   [/기준/, CRITERION],
 ];
 // '상한'·'규칙'을 말하면 어떻게 적용하는지까지
@@ -45,11 +47,27 @@ export function echoes(text: string, asked: string): boolean {
   const a = grams(back);
   return splitSentences(asked).some((s) => overlap(a, grams(s)) >= 0.6);
 }
-const WORD_RATIO = /(?:열|스무|백)\s?(?:칸|조각)?\s?(?:중|가운데)|(?:다섯|네|세|두)\s?(?:칸|조각)\s?(?:중|가운데)|[0-9일이삼사오십]\s?분의\s?[0-9일이삼]/; // 숫자를 말로 푼 비율(예: '열 칸 가운데 하나')
+// 숫자를 말로 푼 비율('열에 하나'·'네 개 중 하나'·'10분의 1') — %로 쓰게 한다
+const WORD_RATIO = /(?:열|스무|백|다섯|여섯|일곱|여덟|아홉|네|넷|세|셋)\s?(?:칸|조각|개|곳)?\s?(?:에|중에?|가운데)\s?(?:하나|한|둘|두|셋|세|넷|아홉)|두\s?(?:칸|조각|개)\s?(?:중에?|가운데)|[0-9일이삼사오십]\s?분의\s?[0-9일이삼]|[이삼사]\s?할(?:까지|정도|만큼|을|이하|로)/;
+// AI가 %를 쓸 수 있는 곳은 자기 가상 구성의 규칙 문장뿐 — 5% 단위, 물음·권유·수익 이야기와 섞이면 폐기
+const PCT = /(\d[\d.]*)\s?(?:%|퍼센트)/g;
+const RULE_SAY = /넘기(?:지|면)|넘(?:지|으면)|까지|이하|안에서|안쪽|상한|정도/;
+const NOT_OWN_RULE = /두세요|하세요|보세요|가세요|시길|시는\s?게|해야|해\s?보|좋아|좋겠|좋습|추천|권(?:해|하|장)|낫|적당|바람직|드려|다들|보통|여러분|수익|손실|이익|오르|오를|내리|내릴|빠지|하락|상승|목표|금리|환율|세금|세율|배당률|분배율/;
+export function selfRulePcts(text: string): { nums: string[]; bad?: string } {
+  const nums: string[] = [];
+  for (const s of splitSentences(text)) {
+    for (const m of s.matchAll(PCT)) {
+      const n = Number(m[1]);
+      if (!Number.isInteger(n) || n < 5 || n > 95 || n % 5 !== 0 || /[?？]$/.test(s) || !RULE_SAY.test(s) || NOT_OWN_RULE.test(s)) return { nums, bad: m[0] };
+      nums.push(String(n));
+    }
+  }
+  return { nums };
+}
 /** 답글(첫 댓글·이어 댓글)의 알맹이 문제 코드 — 없으면 null */
-export function replyProblem(text: string, asked: string, ground = asked): "acting" | "empty" | "shape" | "copy" | "echo" | "target" | "weak" | null {
+export function replyProblem(text: string, asked: string, ground = asked): "acting" | "empty" | "shape" | "copy" | "echo" | "target" | "ratio" | "weak" | null {
   const first = splitSentences(text)[0] ?? "";
-  const hard = followShape(text) ?? (WORD_RATIO.test(text) ? "shape" : null) ?? (copied(text) ? "copy" : ANSWERS.slice(0, 2).some(([q, a]) => q.test(asked) && !a.test(first)) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) ? "target" : null);
+  const hard = followShape(text) ?? (WORD_RATIO.test(text) ? "ratio" : null) ?? (copied(text) ? "copy" : ANSWERS.slice(0, 2).some(([q, a]) => q.test(asked) && !a.test(first)) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) ? "target" : null);
   return hard ?? (answers(asked, first) ? null : "weak");
 }
 
@@ -68,11 +86,41 @@ export function copied(text: string): boolean {
   });
 }
 
-/** 검사를 통과한 후보가 없을 때 코드가 쓰는 답 — 권유·숫자·종목명 없이 물음 종류에 맞춘 한 가지 생각 + 되묻기. AI 댓글이 아예 없는 일을 막는다 */
-const FALLBACK: [RegExp, string][] = [
-  [/주기|얼마나\s?자주|언제/, "저라면 다시 볼 날을 미리 정해 두고 그때 비중을 살필 것 같아요. 보통 어떤 때 다시 들여다보게 되세요?"],
-  [/어느\s?정도|얼마|어디까지/, "저라면 가장 큰 쪽이 크게 내려가도 마음이 버틸 만큼까지만 둘 것 같아요. 지금은 어느 쪽이 가장 신경 쓰이세요?"],
-  [/기준|비중|비율|나누|나눠/, "저라면 한 곳이 크게 내려가도 전체를 버틸 수 있는지를 기준으로 볼 것 같아요. 어떤 부분이 가장 고민되세요?"],
-  [/.?/, "저라면 왜 이렇게 골랐는지부터 한 줄 적어 두고 천천히 볼 것 같아요. 처음 이 생각을 하게 된 계기는 어떤 거였어요?"],
+/** 두 글에 거의 같은 문장이 있는가(글자 두 개 묶음 겹침) */
+export const saidAlready = (text: string, said: string[], min = 0.85): boolean =>
+  splitSentences(text).some((a) => said.some((x) => splitSentences(x).some((b) => overlap(grams(a), grams(b)) >= min)));
+
+/** 검사를 통과한 후보가 없거나 판정에서 모두 탈락했을 때 코드가 쓰는 답 — 물음 종류별 여러 문장. %는 자기 규칙 5% 단위뿐 */
+const FALLBACK: [RegExp, string[]][] = [
+  [/주기|얼마나\s?자주|언제/, [
+    "저라면 다시 볼 날을 미리 정해 두고 그때 비중을 살필 것 같아요. 보통 어떤 때 다시 들여다보게 되세요?",
+    "저는 달이 바뀔 때 한 번 몰아서 보는 편이에요. 중간에 다시 열어 보는 건 어떤 때세요?",
+    "제 경우에는 석 달에 한 번쯤을 정해 두고 봐요. 그 사이에 궁금해질 때는 어떻게 하세요?",
+    "저는 새로 돈을 넣는 날에 같이 살펴보는 편이에요. 어떤 날을 기준으로 삼으세요?",
+  ]],
+  [SIZE_ASK, [
+    "저는 한 종목이 전체의 20%를 넘기지 않게 두는 편이에요. 지금은 어느 쪽이 가장 신경 쓰이세요?",
+    "제 경우에는 한 곳을 25%까지만 두려고 해요. 비중이 커졌다고 느낄 때는 어떻게 하세요?",
+    "저는 가장 큰 곳도 30% 안에서 두는 편이에요. 어떤 때 지키기 어려우셨어요?",
+    "저는 한곳을 40% 안에서만 두려고 해요. 요즘 마음이 가는 곳은 어디세요?",
+    "제 상한은 한곳에 50%까지예요. 어떤 계기로 그 선을 고민하게 되셨어요?",
+  ]],
+  [/기준|비중|비율|나누|나눠/, [
+    "저라면 한 곳이 크게 내려가도 전체를 버틸 수 있는지를 기준으로 볼 것 같아요. 어떤 부분이 가장 고민되세요?",
+    "저는 그 돈을 언제 쓸지부터 따져서 나누는 편이에요. 돈을 쓸 때는 어떻게 잡아 두셨어요?",
+    "제 경우에는 왜 담았는지 한 줄로 말할 수 있는지를 먼저 봐요. 그때 가장 끌린 점은 무엇이었어요?",
+    "저는 겹치는 회사가 많은지부터 확인하고 나눠요. 겹친다고 느낀 곳은 어떤 쪽이었어요?",
+  ]],
+  [/.?/, [
+    "저라면 왜 이렇게 골랐는지부터 한 줄 적어 두고 천천히 볼 것 같아요. 처음 이 생각을 하게 된 계기는 어떤 거였어요?",
+    "저는 오래 둘 기간을 먼저 정해 두는 편이에요. 어떤 기간을 생각하고 계세요?",
+    "제 경우에는 마음이 불편해지는 때를 적어 두고 다시 읽어요. 어떤 순간이 가장 신경 쓰였어요?",
+    "저는 새 이야기를 들으면 담은 이유와 맞는지부터 맞춰 봐요. 요즘 눈여겨보는 부분은 어디세요?",
+  ]],
 ];
-export const fallbackReply = (asked: string): string => FALLBACK.find(([q]) => q.test(asked))![1];
+/** 같은 글에 이미 있는 문장(said)을 피해 고른다. min: 글쓴 AI의 가장 큰 보유 % — 그보다 작은 상한은 말하지 않는다. 남는 문장이 없으면 null */
+export function fallbackReply(asked: string, said: string[] = [], seed = "", min = 0): string | null {
+  const list = FALLBACK.find(([q]) => q.test(asked))![1];
+  const from = [...seed].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0) % list.length;
+  return [...list.slice(from), ...list.slice(0, from)].find((t) => !saidAlready(t, said, 0.75) && !selfRulePcts(t).nums.some((n) => Number(n) < min)) ?? null;
+}

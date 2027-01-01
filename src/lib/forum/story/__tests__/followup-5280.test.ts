@@ -83,7 +83,8 @@ describe("AI 이어 댓글 — 실행", () => {
     expect(followShape("저는 일상을 살피며 장기 관점을 유지해요. 어떤 주기를 두시나요?")).toBe("empty");
     expect(answers("점검 주기는 어떻게 두세요", "분기에 한 번쯤 다시 보는 편이에요.")).toBe(true);
     expect(answers("점검 주기는 어떻게 두세요", "마음 편한 쪽으로 두는 편이에요.")).toBe(false);
-    expect(answers("어느 정도까지 편하세요", "가장 큰 것이 절반을 넘지 않게 두는 편이에요.")).toBe(true);
+    expect(answers("어느 정도까지 편하세요", "가장 큰 것은 전체의 30%를 넘지 않게 두는 편이에요.")).toBe(true);
+    expect(answers("어느 정도까지 편하세요", "가장 큰 것이 넘기지 않게 두는 편이에요.")).toBe(false);
     expect(answers("어느 정도까지 편하세요", "개별 비중을 나누는 방식이에요.")).toBe(false);
   });
   it("틱당 3스레드, 일 상한·전역 70% 초과면 중지", async () => {

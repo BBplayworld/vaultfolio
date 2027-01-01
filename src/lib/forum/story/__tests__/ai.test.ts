@@ -109,7 +109,7 @@ describe("첫 댓글·종합·가상 투자자", () => {
     const d = deps(st, async () => { n += 1; return { ...GOOD, issue: "삼성전자가 쟁점이에요" }; });
     expect(await runFirstComment(d, id!)).toBe(true);
     expect(n).toBe(2);
-    expect((await readSnapshot(st, "u")).comments.map((c) => c.ai?.voice?.text)).toEqual([fallbackReply("구성이 궁금해요")]);
+    expect((await readSnapshot(st, "u")).comments.map((c) => c.ai?.voice?.text)).toEqual([fallbackReply("구성이 궁금해요", [], id!)]);
   });
   it("사람 댓글 3개 미만이면 종합 0, 3개 이상이면 글당 하루 1개, 댓글 삭제 시 즉시 비노출", async () => {
     const st = memStorage();

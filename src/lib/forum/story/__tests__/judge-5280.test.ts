@@ -14,8 +14,8 @@ import { memStorage, tid } from "./helpers";
 const NOW = Date.parse("2026-12-30T03:00:00Z");
 const ops = { hidden: new Set<string>(), restored: new Set<string>() };
 const post: SPost = { id: tid(1), h: "u1", topic: "region", body: "한 분야 비중은 어느 정도까지 두는 편이세요?", at: NOW - 3600_000, st: "shown" };
-const A = "가장 큰 분야가 나머지를 합친 정도를 넘지 않게 맞춰요. 어떤 계기로 그렇게 보게 되셨어요?";
-const B = "제일 큰 쪽은 다른 분야를 모두 더한 정도까지만 둬요. 어떤 때 조절하기 어려우셨어요?";
+const A = "가장 큰 분야도 전체의 40%를 넘지 않게 맞춰요. 어떤 계기로 그렇게 보게 되셨어요?";
+const B = "제일 큰 쪽은 전체의 30%까지만 둬요. 어떤 때 조절하기 어려우셨어요?";
 type Verdict = { 답: boolean; 자연: boolean; 어미: boolean };
 
 async function setup(verdicts: (n: number) => Verdict, comment = false) {
@@ -38,13 +38,26 @@ describe("댓글 판정", () => {
     expect((await readSnapshot(st, "u")).comments[0].ai?.voice?.text).toBe(B);
     expect(calls).toEqual({ draft: 1, judge: 1 });
   });
-  it("모두 탈락하면 한 번 다시 생성하고, 그래도 탈락하면 규칙 통과 후보를 쓴다 — 초안 2·판정 2", async () => {
+  it("모두 탈락하면 한 번 다시 생성하고, 그래도 탈락하면 탈락 후보가 아니라 코드가 쓴 답을 단다 — 초안 2·판정 2", async () => {
     for (const comment of [false, true]) {
-      const { st, calls, deps } = await setup(() => ({ ...ALL, 자연: false }), comment);
+      const { st, calls, deps } = await setup(() => ({ ...ALL, 답: false }), comment);
       if (comment) expect(await runFollowups(deps, { deadlineAt: NOW + 30_000 })).toMatchObject({ made: 1, calls: 4 });
       else expect(await runFirstComment(deps, post.id)).toBe(true);
       expect(calls).toEqual({ draft: 2, judge: 2 });
-      expect((await readSnapshot(st, "u")).comments.filter((c) => c.ai)).toHaveLength(1);
+      const said = (await readSnapshot(st, "u")).comments.filter((c) => c.ai).map((c) => c.ai!.voice!.text);
+      expect(said).toHaveLength(1);
+      expect([A, B]).not.toContain(said[0]);
+      expect(said[0]).toMatch(/\d+%/); // 정도 물음의 고정 답도 크기를 말한다
+    }
+  });
+  it("판정 호출이 실패하면 규칙 통과 후보를 쓴다", async () => {
+    for (const comment of [false, true]) {
+      const { st, deps } = await setup(() => ALL, comment);
+      const draft: Drafter = async (k, i, ...rest) => { if (k === "judge") throw new Error("timeout"); return deps.draft(k, i, ...rest); };
+      const d = { ...deps, draft };
+      if (comment) await runFollowups(d, { deadlineAt: NOW + 30_000 });
+      else await runFirstComment(d, post.id);
+      expect((await readSnapshot(st, "u")).comments.find((c) => c.ai)?.ai?.voice?.text).toBe(A);
     }
   });
   it("판정 호출 실패·형식 오류는 -2(규칙 통과 후보 사용), 값이 참이 아니면 -1, 지시문은 세 가지를 묻는다", async () => {
