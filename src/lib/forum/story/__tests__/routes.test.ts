@@ -184,7 +184,7 @@ describe("preview 전용 수동 실행(story-run)", () => {
     expect(r.status).toBe(200);
     const j = await r.json();
     expect(j.ok).toBe(true);
-    expect(j.posts).toBe(3);
+    expect(j.posts).toBe(2);
     expect(Object.keys(j).sort()).toEqual(["discardDetail", "discarded", "discards", "first", "geminiDailyLimit", "llmCalls", "ms", "ok", "posts", "review", "summaries", "trend"]);
     expect(keys().length).toBeGreaterThan(0);
     expect(keys().every((k) => k.startsWith("forum:pv:"))).toBe(true);
@@ -201,7 +201,7 @@ describe("preview 전용 수동 실행(story-run)", () => {
     expect((await again.json()).posts).toBe(0); // 같은 날 두 번째는 0
     const r = await regen();
     expect(r.status).toBe(200);
-    expect((await r.json()).posts).toBe(3);
+    expect((await r.json()).posts).toBe(2);
     expect(keys().every((k) => k.startsWith("forum:pv:"))).toBe(true);
     expect(st.counters.get("rl:forum:pv:manual:d:" + new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10))).toBe(2); // regen은 일반 일 한도와 별도
   }, 20_000);
@@ -217,7 +217,7 @@ describe("preview 전용 수동 실행(story-run)", () => {
     });
     const r = await run("?reset=1");
     expect(r.status).toBe(200);
-    expect((await r.json()).posts).toBe(3);
+    expect((await r.json()).posts).toBe(2);
     const { readSnapshot } = await import("../store");
     const snap = await readSnapshot(st, "pv");
     expect(snap.posts.some((p) => p.id === "human-1")).toBe(false);
@@ -238,4 +238,23 @@ describe("preview 전용 수동 실행(story-run)", () => {
     const { runStoryAfterPush } = await import("@/lib/forum/story/run");
     expect((await runStoryAfterPush(new Request("https://x.test/"), Date.now())).status).toBe("skipped");
   });
+});
+
+describe("preview 읽기 틱(수동 호출 0)", () => {
+  it("story-feed 읽기 뒤 틱: pv에 그 회차 정기 글 생성, 10분 안 두 번째는 0, 운영 이름공간 키 0", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.doMock("@/lib/cache-storage", () => ({ getCacheStorage: () => Object.assign(st, { getGeminiDailyCount: async () => 0 }), GEMINI_SERVER_DAILY_LIMIT: 1500 }));
+    vi.doMock("@/lib/forum/story/runtime", () => ({ getStoryRuntime: () => ({ classify: null, draft: async (k: string, i: unknown) => (k === "voice" ? okVoice(i) : {}), reserve: async () => true }) }));
+    vi.resetModules();
+    const { runStoryTick } = await import("@/lib/forum/story/run");
+    const { readSnapshot } = await import("@/lib/forum/story/store");
+    vi.stubGlobal("fetch", async () => { throw new Error("no network"); });
+    await runStoryTick(new Request("https://x.test/api/forum/story-feed"), "pv", Date.now());
+    const n = (await readSnapshot(st, "pv")).posts.filter((p) => p.h === "ai").length;
+    expect(n).toBeGreaterThan(0);
+    await runStoryTick(new Request("https://x.test/api/forum/story-feed"), "pv", Date.now());
+    expect((await readSnapshot(st, "pv")).posts.length).toBe(n);
+    expect(keys().every((k) => k.startsWith("forum:pv:"))).toBe(true);
+    vi.unstubAllGlobals();
+  }, 20_000);
 });

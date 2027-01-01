@@ -41,16 +41,20 @@ describe("도담 글 생성·투영", () => {
   const GOOD = { issue: "처음 세운 이유를 어떤 기준으로 다시 볼지가 쟁점이에요", pros: ["처음 세운 이유가 지금도 맞는지를 먼저 보는 시각이 있어요", "한 분야에 모인 정도를 다시 따져 보는 시각이 있어요"], cons: ["처음 가격에 묶여 판단이 흐려지는 점을 짚는 시각이 있어요", "기다리는 기간에도 비용이 든다는 점을 짚는 시각이 있어요"], question: "구성을 다시 볼 때 무엇을 기준으로 보세요?" };
   const ops = { hidden: new Set<string>(), restored: new Set<string>() };
   // 2026-12-24 목요일 = 도담이 쉬는 날은 아님? 목(4)=도담 휴식 → 월~수·금으로 검증
+  // 하루 2회 — 오전(KST 09:00) 2글 뒤 오후(KST 16:00) 2글
   const run = async (iso: string, draft: (k: string, i: unknown) => unknown) => {
     const st = memStorage();
     const T = Date.parse(iso);
-    const n = await runInvestorPosts({ st, ns: "u", draft: (async (k: string, i: unknown) => draft(k, i)) as never, reserve: async () => true, ops, now: () => T }, T + 60_000);
-    return { n, snap: await readSnapshot(st, "u"), T };
+    const one = (t: number) => runInvestorPosts({ st, ns: "u", draft: (async (k: string, i: unknown) => draft(k, i)) as never, reserve: async () => true, ops, now: () => t }, t + 60_000);
+    const n1 = await one(T - 7 * 3600_000);
+    const am = (await readSnapshot(st, "u")).posts.map((p) => p.ai!.p);
+    const n = n1 + (await one(T));
+    return { n, am, snap: await readSnapshot(st, "u"), T };
   };
-  it("도담이 쉬지 않는 날(화): 도담 글은 분야 모양(종목 0)·가나다순, 하루 3글", async () => {
+  it("도담이 쉬지 않는 날(화): 도담 글은 분야 모양(종목 0)·가나다순, 하루 4글", async () => {
     const { n, snap, T } = await run("2026-12-29T07:00:00Z", (k, i) => (k === "voice" ? okVoice(i) : GOOD)); // 화요일(휴식=하람)
-    expect(n).toBe(3);
-    expect(snap.posts.map((p) => p.ai?.p).sort()).toEqual(["daon", "doam", "gaon"]);
+    expect(n).toBe(4);
+    expect(snap.posts.map((p) => p.ai?.p).sort()).toEqual(["daon", "doam", "gaon", "haram"]);
     const feed = projectFeed(snap, { now: T + 60_000, ops, switchOn: true, paused: null, resumeAfter: null });
     const doam = (feed.posts as FeedPost[]).find((p) => p.ai?.p === "doam")!;
     if (doam.attach?.kind !== "sector") throw new Error("sector");
@@ -61,9 +65,10 @@ describe("도담 글 생성·투영", () => {
     expect(doam.attach.buckets.reduce((a, b) => a + b.pct5, 0)).toBe(100);
     expect(JSON.stringify(doam)).not.toMatch(/ticker|005930/);
   });
-  it("도담이 쉬는 날(목): 다온·하람·가온이 쓴다", async () => {
-    const { snap } = await run("2026-12-24T07:00:00Z", (k, i) => (k === "voice" ? okVoice(i) : GOOD));
-    expect(snap.posts.map((p) => p.ai?.p).sort()).toEqual(["daon", "gaon", "haram"]);
+  it("도담이 쉬는 순번인 날(목): 오전 2글에 도담 없음, 오후 맨 뒤 순번", async () => {
+    const { am } = await run("2026-12-24T07:00:00Z", (k, i) => (k === "voice" ? okVoice(i) : GOOD));
+    expect(am).toHaveLength(2);
+    expect(am).not.toContain("doam");
   });
   it("도담 글에 회복·반등 등 금지어가 있으면 폐기, 다른 페르소나에는 과차단 0", () => {
     const bad = { ...GOOD, pros: ["본전을 되찾는 쪽으로 보는 시각이 있어요", GOOD.pros[1]] };

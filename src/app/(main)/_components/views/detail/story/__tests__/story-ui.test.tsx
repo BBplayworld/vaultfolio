@@ -112,3 +112,20 @@ describe("v9 카테고리 배지·대상 규약", () => {
     expect(s).toContain("BRAND_PILL");
   });
 });
+
+describe("댓글 수·댓글 올리기 전 확인(대표 지시)", () => {
+  const dir = path.resolve(__dirname, "..");
+  it("목록 카드: 댓글이 있으면 수(tabular-nums), 0이면 '댓글 달기'", () => {
+    const none = renderToStaticMarkup(<PostCard post={human} onOpen={() => {}} />);
+    expect(none).toContain("댓글 달기");
+    const two = renderToStaticMarkup(<PostCard post={{ ...human, comments: [{ id: "c-1", h: "x", body: "a", at: 1 }, { id: "c-2", h: "x", body: "b", at: 2 }] }} onOpen={() => {}} />);
+    expect(two).toContain("댓글 2");
+    expect(two).toContain("tabular-nums");
+  });
+  it("올리기 버튼은 확인 창을 열고, 확인 버튼(brand)에서만 전송한다", () => {
+    const view = readFileSync(path.join(dir, "story-view.tsx"), "utf8");
+    expect(view).toContain("onClick={askSend}");
+    expect(view).toMatch(/story-comment-confirm-ok[^\n]*variant: "brand"[^\n]*onClick=\{send\}/);
+    expect(view).toContain("story-comment-preview");
+  });
+});

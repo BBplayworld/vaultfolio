@@ -51,7 +51,8 @@ describe("권유 검사 한정·재시도 피드백·상세 사유", () => {
     const budget: Budget = { calls: 0, reasons: {}, detail: {} };
     const T0 = Date.parse("2026-12-24T07:00:00Z");
     let n = 0;
-    await runInvestorPosts({ st: memStorage(), ns: "u", reserve: async () => true, ops, now: () => T0,
+    let seed = 20261224; const rand = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // 난수 고정(flaky 제거)
+    await runInvestorPosts({ st: memStorage(), ns: "u", rand, reserve: async () => true, ops, now: () => T0,
       draft: (async (k: string, i: unknown, _s?: AbortSignal, h?: string) => {
         if (k !== "voice") return {};
         hints.push(h); n += 1;

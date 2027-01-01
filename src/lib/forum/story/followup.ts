@@ -1,0 +1,117 @@
+// AI 이어 댓글(5.280, 대표 지시) — 최근 48시간에 사람 댓글이 새로 달린 스레드에만, 그 댓글에 답하는 댓글 1개를 단다. AI끼리 이어 달기 0.
+// 실행: 푸시 cron 뒤 story 단계 + story-feed 읽기 뒤 `after()` 틱(전역 잠금·운영 60분·KST 07~24시). 새 cron·비밀값 0. 입력은 공개 글·댓글뿐(사용자 자산 값 0).
+import { PERSONA_ORDER } from "../constants";
+import type { PersonaId } from "../types";
+import { stockNameHit } from "../validate";
+import { checkReply, kstDate, note, sectorsOf, sigOf, type AiDeps, type Budget } from "./ai";
+import { buildFollowInput, personaForKind, type TargetKind } from "./ai-prompt";
+import { COMMENTS_PER_POST, FOLLOW_AI_PER_THREAD, FOLLOW_CALLS_PER_TICK, FOLLOW_PER_TICK, FOLLOW_WINDOW_MS, GLOBAL_USAGE_STOP, NS_LIMITS, TICK_INTERVAL_SEC, type Ns } from "./constants";
+import { isHidden } from "./moderation";
+import { mutateSnapshot, readSnapshot, type StoryStorage } from "./store";
+import type { SComment, SPost, StorySnapshot } from "./types";
+import { sha256Hex } from "@/lib/cloud-sync/crypto";
+
+const DAY_TTL = 2 * 86_400;
+
+/** AI 자동화(글·종합·댓글·이슈) 호출 예약 — 이름공간별 일 예산 안에서만. 사람 글 검사(L3)는 이 예산을 거치지 않아 항상 우선한다 */
+export function aiReserve(st: Pick<StoryStorage, "incrementCounter">, ns: Ns, reserve: () => Promise<boolean>, now: () => number = Date.now): () => Promise<boolean> {
+  return async () => {
+    const key = `rl:forum:${ns}:aicalls:${kstDate(now())}`;
+    if ((await st.incrementCounter(key, 1, DAY_TTL)) <= NS_LIMITS[ns].aiCalls && (await reserve())) return true;
+    await st.incrementCounter(key, -1, DAY_TTL);
+    return false;
+  };
+}
+
+// 주제어 — 댓글에서 답에 그대로 넣을 수 있는 낱말(서술어·접속어·지시어·종목명 제외)
+const STOP = /^(?:저도|저는|제가|우리|다들|여러분|그냥|정말|진짜|요즘|지금|이번|오늘|어제|때문|어떻게|어떤|얼마|정도|생각|이거|그거|저거|이게|그게|혹시|근데|그런데|그리고|하지만|약간|조금|많이|너무|계속|아직|다시|같이|그럼|일단|보통|역시|아마|거의|별로|완전|궁금|고민|감사|동감|공감|좋은|댓글)/;
+const PREDICATE = /(?:다|요|죠|까|네|서|고|며|면|랑|듯|음|함|던|는|은|을|한|할|된|될|게)$/;
+const JOSA = /(?:에서|에게|으로|까지|부터|이나|이랑|처럼|보다|은|는|이|가|을|를|의|에|와|과|로|도|만|랑)$/;
+export function topicWords(text: string): string[] {
+  const words = (text.match(/[가-힣]{2,}|[A-Za-z]{2,}/g) ?? []).map((w) => (w.length > 2 ? w.replace(JOSA, "") : w));
+  return [...new Set(words.filter((w) => w.length >= 2 && !STOP.test(w) && !PREDICATE.test(w) && !stockNameHit(w)))].slice(0, 4);
+}
+
+export interface FollowTarget { post: SPost; human: SComment; lastAi?: PersonaId; must: string[] }
+/** 답할 스레드 — 최신 사람 활동순. cooldownMs=0은 저장 직전 재확인·preview 수동 확인용 */
+export function followTargets(snap: StorySnapshot, now: number, ops: AiDeps["ops"], cooldownMs = TICK_INTERVAL_SEC.u * 1000): FollowTarget[] {
+  const out: FollowTarget[] = [];
+  for (const post of snap.posts) {
+    if (post.st !== "shown" || isHidden(snap, post.id, now, ops)) continue;
+    const list = snap.comments.filter((c) => c.pid === post.id && c.st === "shown").sort((a, b) => a.at - b.at);
+    if (list.length >= COMMENTS_PER_POST) continue;
+    const ais = list.filter((c) => c.ai);
+    if (ais.length >= FOLLOW_AI_PER_THREAD) continue;
+    const human = list.filter((c) => !c.ai && c.body && !isHidden(snap, c.id, now, ops)).at(-1);
+    const ai = ais.at(-1);
+    if (!human || now - human.at > FOLLOW_WINDOW_MS || (ai && (human.at <= ai.at || now - ai.at < cooldownMs))) continue;
+    const must = topicWords(human.body as string);
+    if (must.length) out.push({ post, human, ...(ai?.ai ? { lastAi: ai.ai.p } : {}), must });
+  }
+  return out.sort((a, b) => b.human.at - a.human.at);
+}
+
+/** 답하는 AI — AI 글은 글쓴 투자자, 사람 글은 대상에 맞는 투자자. 직전 AI와 같으면 다음 투자자(연속 금지) */
+export function followPersona(t: FollowTarget): PersonaId {
+  const kind: TargetKind = t.post.attach?.kind === "sector" || t.post.attach?.kind === "holdings" ? t.post.attach.kind : "none";
+  const first = t.post.ai?.p ?? personaForKind(kind);
+  return first !== t.lastAi ? first : PERSONA_ORDER[(PERSONA_ORDER.indexOf(first) + 1) % PERSONA_ORDER.length];
+}
+
+export interface FollowResult { threads: number; made: number; calls: number; skipped?: "daily" | "usage" }
+export interface FollowOpts { deadlineAt: number; cooldown?: boolean; /** 서버 전역 오늘 Gemini 사용 비율(0~1) */ usage?: () => Promise<number> }
+
+export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget = { calls: 0 }): Promise<FollowResult> {
+  const res: FollowResult = { threads: 0, made: 0, calls: 0 };
+  if (o.usage && (await o.usage()) >= GLOBAL_USAGE_STOP) return { ...res, skipped: "usage" };
+  const dayKey = `rl:forum:${deps.ns}:follow:${kstDate(deps.now())}`;
+  const targets = followTargets(await readSnapshot(deps.st, deps.ns), deps.now(), deps.ops, o.cooldown === false ? 0 : TICK_INTERVAL_SEC[deps.ns] * 1000);
+  for (const t of targets.slice(0, FOLLOW_PER_TICK)) {
+    if (o.deadlineAt - deps.now() < 6_000 || res.calls >= FOLLOW_CALLS_PER_TICK) break;
+    if ((await deps.st.incrementCounter(dayKey, 0, DAY_TTL)) >= NS_LIMITS[deps.ns].follow) return { ...res, skipped: "daily" };
+    res.threads += 1;
+    const persona = followPersona(t);
+    const postText = t.post.body ?? t.post.ai?.voice?.text ?? t.post.ai?.issue ?? "";
+    const text = t.human.body as string;
+    const input = buildFollowInput(persona, t.post.topic, sectorsOf(t.post), postText, text, t.must);
+    let hint: string | undefined;
+    for (let attempt = 0; attempt < 2 && res.calls < FOLLOW_CALLS_PER_TICK; attempt++) {
+      if (!(await deps.reserve())) return res;
+      res.calls += 1; budget.calls += 1;
+      let body: ReturnType<typeof checkReply> | undefined;
+      try {
+        const out = (await deps.draft("followup", input, sigOf(deps, o.deadlineAt), hint)) as { candidates?: unknown[] } | null;
+        const hints: string[] = [];
+        for (const cand of (out?.candidates ?? []).slice(0, 3)) {
+          const r = checkReply(cand, "followup", persona, [text, postText], sectorsOf(t.post));
+          if (r.ok && t.must.some((w) => r.body.voice!.text.includes(w))) { body = r; break; }
+          const code = r.ok ? "keyword" : r.code;
+          note(budget, "followup", code, r.ok ? undefined : r.hit);
+          hints.push(`${code}|${r.ok ? t.must.join(" ") : (r.hit ?? "").slice(0, 20)}`);
+        }
+        hint = hints.join("\n");
+      } catch { note(budget, "followup", "error"); hint = undefined; }
+      if (!body?.ok) continue;
+      const ai = body.body;
+      const id = `c-${(await sha256Hex(`ai-follow|${t.post.id}|${t.human.id}`)).slice(0, 12)}`;
+      const saved = await mutateSnapshot(deps.st, deps.ns, deps.now(), (s) => {
+        const cur = followTargets(s, deps.now(), deps.ops, 0).find((x) => x.post.id === t.post.id);
+        if (!cur || cur.human.id !== t.human.id || s.comments.some((c) => c.id === id)) return false; // 그 사이 삭제·새 댓글·중복이면 버린다
+        s.comments.push({ id, pid: t.post.id, h: "ai", ai, at: deps.now(), st: "shown" });
+        return true;
+      });
+      if (saved) { res.made += 1; await deps.st.incrementCounter(dayKey, 1, DAY_TTL); }
+      break;
+    }
+  }
+  return res;
+}
+
+/** 읽기 뒤 자동 틱 — 전역 잠금은 풀지 않고 TTL로 만료시켜 간격을 만든다(운영 60분·pv 10분). 운영·audit은 KST 07~24시만.
+ * before = 같은 잠금 안에서 먼저 할 일(pv의 정기 글·첫 댓글 보충) */
+export async function runTick(deps: AiDeps, o: FollowOpts, before?: () => Promise<unknown>): Promise<FollowResult | null> {
+  if (deps.ns !== "pv" && new Date(deps.now() + 9 * 3600_000).getUTCHours() < 7) return null;
+  if (!(await deps.st.acquireLock(`forum:${deps.ns}:tick`, TICK_INTERVAL_SEC[deps.ns]))) return null;
+  if (before) await before();
+  return runFollowups(deps, o);
+}

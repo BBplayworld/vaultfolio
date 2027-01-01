@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import { askPhrase, honorific, loadIssues, runInvestorPosts, type Budget } from "../ai";
+import { aiReserve, followTargets, runFollowups, runTick, topicWords } from "../followup";
+import { checkMacroText, macroKind, pickMacroIssues, type Article } from "../issues";
+import type { Drafter } from "../llm";
+import { mutateSnapshot, readSnapshot } from "../store";
+import type { AiBody, SComment, SPost } from "../types";
+import { memStorage, okVoice } from "./helpers";
+
+const NOW = Date.parse("2026-12-30T03:00:00Z"); // KST 12:00
+const NIGHT = Date.parse("2026-12-29T20:00:00Z"); // KST 05:00
+const H = 3600_000;
+const ops = { hidden: new Set<string>(), restored: new Set<string>() };
+const AI: AiBody = { p: "gaon", issue: "", pros: [], cons: [], question: "", voice: { t: "ask", tp: "fx", mo: 6, text: "해외 비중에 대해 궁금한 게 있어요." } };
+const aiPost: SPost = { id: "a".repeat(32), h: "ai", topic: "region", ai: AI, at: NOW - 20 * H, st: "shown" };
+const humanC = (id: string, at: number, body = "저도 환전 시점이 늘 고민이에요", pid = aiPost.id): SComment => ({ id, pid, h: "u1", body, at, st: "shown" });
+const aiC = (id: string, at: number, p: AiBody["p"] = "gaon", pid = aiPost.id): SComment => ({ id, pid, h: "ai", ai: { ...AI, p, voice: { t: "follow", tp: "", mo: 0, text: "x" } }, at, st: "shown" });
+const REPLY = "환전 시점은 저도 늘 헷갈리는 부분이라 반가운 말이에요. 어떤 기준으로 정하세요?";
+const reply: Drafter = async () => ({ candidates: [{ text: REPLY }] });
+
+async function seed(comments: SComment[], posts: SPost[] = [aiPost]) {
+  const st = memStorage();
+  await mutateSnapshot(st, "u", NOW, (s) => { s.posts.push(...posts); s.comments.push(...comments); });
+  return st;
+}
+const deps = (st: ReturnType<typeof memStorage>, draft: Drafter = reply, now = () => NOW) => ({ st, ns: "u" as const, draft, reserve: async () => true, ops, now });
+const opts = { deadlineAt: NOW + 30_000 };
+
+describe("AI 이어 댓글 — 대상", () => {
+  it("48시간 안의 사람 댓글이 마지막 AI 댓글보다 새로울 때만, 최신 활동순", async () => {
+    const other: SPost = { ...aiPost, id: "b".repeat(32) };
+    const st = await seed([humanC("c-1", NOW - 3 * H), humanC("c-2", NOW - 1000, "배당 주기가 궁금해요", other.id)], [aiPost, other]);
+    const snap = await readSnapshot(st, "u");
+    expect(followTargets(snap, NOW, ops).map((t) => t.post.id)).toEqual([other.id, aiPost.id]);
+    expect(followTargets(snap, NOW + 49 * H, ops)).toEqual([]);
+  });
+  it("AI가 마지막이면 0(AI끼리 연쇄 금지), 쿨다운, 스레드당 AI ≤6, 주제어 없는 호응은 건너뜀", async () => {
+    const t = async (cs: SComment[], cooldownMs = H) => followTargets(await readSnapshot(await seed(cs), "u"), NOW, ops, cooldownMs).length;
+    expect(await t([humanC("c-1", NOW - 3 * H), aiC("c-a", NOW - 2 * H)])).toBe(0);
+    expect(await t([aiC("c-a", NOW - H / 2), humanC("c-1", NOW - 1000)])).toBe(0);
+    expect(await t([aiC("c-a", NOW - H / 2), humanC("c-1", NOW - 1000)], 0)).toBe(1);
+    expect(await t([...Array.from({ length: 6 }, (_, i) => aiC(`c-a${i}`, NOW - 10 * H + i)), humanC("c-1", NOW - 1000)])).toBe(0);
+    expect(await t([humanC("c-1", NOW - 1000, "좋아요 저도요")])).toBe(0);
+  });
+  it("주제어 = 서술어·접속어·종목명을 뺀 낱말", () => {
+    expect(topicWords("저도 배당 때문에 삼성전자를 담았어요. 세금은 어떻게 하세요?")).toEqual(["배당", "세금"]);
+  });
+});
+
+describe("AI 이어 댓글 — 실행", () => {
+  it("사람 댓글에 답 1개(주제어 포함), 같은 AI 연속 금지, 두 번째 실행 0", async () => {
+    const st = await seed([aiC("c-a", NOW - 5 * H, "gaon"), humanC("c-1", NOW - 1000)]);
+    expect(await runFollowups(deps(st), opts)).toMatchObject({ threads: 1, made: 1, calls: 1 });
+    const added = (await readSnapshot(st, "u")).comments.filter((c) => c.ai && c.at === NOW);
+    expect(added).toHaveLength(1);
+    expect(added[0].ai?.p).not.toBe("gaon");
+    expect(added[0].ai?.voice).toMatchObject({ t: "follow", text: expect.stringContaining("환전") });
+    expect(await runFollowups(deps(st), opts)).toMatchObject({ threads: 0, made: 0, calls: 0 });
+  });
+  it("주제어가 없는 답·권유 답·관찰 말투는 버리고 2회 뒤 건너뜀", async () => {
+    for (const text of ["그 마음 저도 알 것 같아요.", "환전은 지금 사는 게 좋아요.", "환전은 나눠서 하는 편이 마음은 편하더군요."]) {
+      const st = await seed([humanC("c-1", NOW - 1000)]);
+      expect(await runFollowups(deps(st, async () => ({ candidates: [{ text }] })), opts), text).toMatchObject({ made: 0, calls: 2 });
+    }
+  });
+  it("틱당 3스레드, 일 상한·전역 70% 초과면 중지", async () => {
+    const posts = [0, 1, 2, 3, 4].map((i) => ({ ...aiPost, id: String(i).repeat(32) }));
+    const st = await seed(posts.map((p, i) => humanC(`c-${i}`, NOW - 1000 - i, undefined, p.id)), posts);
+    expect(await runFollowups(deps(st), opts)).toMatchObject({ threads: 3, made: 3 });
+    st.counters.set("rl:forum:u:follow:2026-12-30", 40);
+    expect(await runFollowups(deps(st), opts)).toMatchObject({ made: 0, skipped: "daily" });
+    expect(await runFollowups(deps(st), { ...opts, usage: async () => 0.71 })).toMatchObject({ made: 0, skipped: "usage" });
+  });
+  it("틱: KST 07시 전에는 0, 잠금으로 간격 안 두 번째 0", async () => {
+    const st = await seed([humanC("c-1", NOW - 1000)]);
+    expect(await runTick(deps(st, reply, () => NIGHT), opts)).toBeNull();
+    expect(await runTick(deps(st), opts)).toMatchObject({ made: 1 });
+    expect(await runTick(deps(st), opts)).toBeNull();
+  });
+  it("틱: pv는 시간대 제한 없이, 같은 잠금 안에서 앞일(정기 글)을 먼저 실행", async () => {
+    const st = memStorage();
+    let ran = 0;
+    const d = { ...deps(st, reply, () => NIGHT), ns: "pv" as const };
+    expect(await runTick(d, opts, async () => { ran += 1; })).toMatchObject({ threads: 0 });
+    expect(await runTick(d, opts, async () => { ran += 1; })).toBeNull();
+    expect(ran).toBe(1);
+  });
+  it("자동화 호출 일 예산 150 — 넘으면 예약 0(사람 글 L3 예약과 별개)", async () => {
+    const st = memStorage();
+    let n = 0;
+    const r = aiReserve(st, "u", async () => { n += 1; return true; }, () => NOW);
+    st.counters.set("rl:forum:u:aicalls:2026-12-30", 149);
+    expect([await r(), await r()]).toEqual([true, false]);
+    expect(n).toBe(1);
+    expect(st.counters.get("rl:forum:u:aicalls:2026-12-30")).toBe(150);
+  });
+});
+
+describe("말투 — 'N에 대해 궁금한 게 있어요'", () => {
+  it("N이/가 궁금한 → N에 대해, 제가·내가·다른 말은 그대로", () => {
+    expect(askPhrase("내 펀드 비중이 궁금한 게 있어요.")).toBe("내 펀드 비중에 대해 궁금한 게 있어요.");
+    expect(askPhrase("국내·해외 비율이 궁금한 게 있어요")).toBe("국내·해외 비율에 대해 궁금한 게 있어요");
+    expect(askPhrase("배당 주기가 궁금한 점이 있어요")).toBe("배당 주기에 대해 궁금한 점이 있어요");
+    for (const t of ["제가 궁금한 게 있어요", "환율 때문에 궁금한 게 있어요", "비중에 대해 궁금한 게 있어요", "차이 궁금한 게 있어요"]) expect(askPhrase(t)).toBe(t);
+    expect(honorific("내 비중이 궁금한 게 있어요")).toBe("제 비중에 대해 궁금한 게 있어요");
+  });
+});
+
+const art = (title: string, desc = "", date = "2026-12-30"): Article => ({ title, desc, date, host: "example.com" });
+describe("거시 이슈", () => {
+  it("금리·물가·유가·제재는 통과, 예측·%·가격 숫자·시세·사상자·폭력·국내 정치는 폐기", () => {
+    for (const t of ["한국은행, 기준금리 동결 결정", "미국 소비자물가 지표 발표", "OPEC, 원유 감산 연장 합의", "미국, 러시아 원유 제재 확대 발표"]) expect(checkMacroText(t), t).toBe(true);
+    for (const t of ["한국은행, 기준금리 추가 인하 전망", "미국 소비자물가 3% 올라", "국제 유가 배럴당 80달러 넘어", "연준 결정에 코스피 출렁", "러시아 공습에 우크라이나 곡물 수출 차질", "대통령, 한국은행 총재와 금리 논의"]) expect(checkMacroText(t), t).toBe(false);
+    expect([macroKind("연준, 금리 동결"), macroKind("원화 환율 제도 개편"), macroKind("소비자물가 지표 발표")]).toEqual(["rate", "fx", "cycle"]);
+  });
+  it("기사 설명에 사상자 말이 있으면 제목이 깨끗해도 폐기, 주체 없으면 폐기", () => {
+    expect(pickMacroIssues([art("러시아 곡물 수출 항구 운영 중단", "공격으로 사망자가 나왔다.")], NOW)).toEqual([]);
+    expect(pickMacroIssues([art("해상 공급망 지연 길어져")], NOW)).toEqual([]);
+    expect(pickMacroIssues([art("한국은행, 기준금리 동결 결정")], NOW)).toMatchObject([{ macro: "rate", src: "example.com", date: "2026-12-30", tags: [] }]);
+  });
+  it("거시 글: 가온이 쓰고 구성 연결 문장은 코드, 이슈 글은 종류별 하루 1개(최대 2)", async () => {
+    const st = memStorage();
+    const pages: Record<string, Article> = { m1: art("한국은행, 기준금리 동결 결정"), c1: art("삼성전자, 차세대 메모리 반도체 생산 시작") };
+    let draws = 0;
+    const draft: Drafter = async (k, i) => (k === "voice" ? okVoice(i) : k === "issue" ? { candidates: [] } : {});
+    const at = (now: number) => ({ st, ns: "pv" as const, draft, search: async (p: string) => ({ chunks: [{ uri: p.includes("경제 기사") ? "m1" : "c1" }] }), article: async (u: string) => pages[u], reserve: async () => true, ops, now: () => now, rand: () => ((draws += 1) * 0.37) % 1 });
+    const budget: Budget = { calls: 0 };
+    await loadIssues(at(NOW), budget, true);
+    for (const t of [NOW, NOW + 4 * H]) await runInvestorPosts(at(t), t + 60_000, budget, { ignoreBusinessDay: true });
+    const news = (await readSnapshot(st, "pv")).posts.filter((p) => p.ai?.trend?.src === "example.com");
+    const macro = news.filter((p) => p.ai?.trend?.text.startsWith("한국은행"));
+    expect(macro).toHaveLength(1);
+    expect(macro[0].ai?.p).toBe("gaon");
+    expect(macro[0].ai?.voice?.text).toMatch(/^금리 소식이라 제 구성부터 다시 열어 봤어요\. .*\d+%/);
+    expect(news.length).toBeLessThanOrEqual(2);
+  });
+});

@@ -1,17 +1,45 @@
 // 푸시 cron 뒤 이야기 AI 단계(5.280) — 푸시 발송·발송 표시가 끝난 뒤에만 실행하고, 예외·지연이 푸시에 영향 0이도록 전부 삼킨다.
 // 가상 투자자 글·AI 종합·첫 댓글 보충. 운영만(preview 0). audience=team이면 audit 이름공간, public이면 u. 수동 트리거 0(cron 비밀값 필요).
 import { FORUM_AI_ON } from "@/config/forum-ops";
-import { getCacheStorage } from "@/lib/cache-storage";
+import { GEMINI_SERVER_DAILY_LIMIT, getCacheStorage } from "@/lib/cache-storage";
 import { isCronAuthorized } from "@/lib/push/cron-run";
 import { currentNs, hiddenIds, restoredIds } from "./ops";
 import { defaultTrendFetcher, makeTrendFetcher, newTrendStats, type TrendStats } from "./trend";
 import { fetchArticle } from "./issues";
 import { loadIssues, runBackfill, runInvestorPosts, runSummaries } from "./ai";
 import { getStoryRuntime } from "./runtime";
+import { aiReserve, runFollowups, runTick } from "./followup";
+import type { Ns } from "./constants";
 
 export const STORY_MAX_DURATION_MS = 60_000;
 /** 끄기 — env `FORUM_AI_ENABLED=off` 또는 운영 상수 `FORUM_AI_ON=false`면 AI 단계만 건너뛴다(푸시 그대로) */
 export const forumEnabled = (): boolean => process.env.FORUM_AI_ENABLED !== "off" && FORUM_AI_ON;
+
+/** 서버 전역 오늘 Gemini 사용 비율 — 70%를 넘으면 이어 댓글을 멈춘다 */
+const usageOf = (st: ReturnType<typeof getCacheStorage>) => async (): Promise<number> =>
+  (await st.getGeminiDailyCount(new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10))) / GEMINI_SERVER_DAILY_LIMIT;
+
+/** story-feed 읽기 뒤 틱 — 이어 댓글. preview(pv)는 cron이 없으므로 같은 틱에서 그 회차(09·16시) 정기 글과 빠진 첫 댓글도 만든다(수동 호출 0). 예외는 전부 삼킨다(읽기 영향 0), 로그는 건수만 */
+export async function runStoryTick(req: Request, ns: Ns, startedAt: number): Promise<void> {
+  try {
+    if (!forumEnabled() || (process.env.VERCEL_ENV !== "production" && process.env.VERCEL_ENV !== "preview")) return;
+    const rt = getStoryRuntime(req);
+    if (!rt.draft) return;
+    const st = getCacheStorage();
+    const deps = { st, ns, draft: rt.draft, reserve: aiReserve(st, ns, () => rt.reserve(ns)), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now };
+    const deadlineAt = startedAt + TICK_MAX_MS;
+    const budget = { calls: 0, reasons: {} as Record<string, number> };
+    let posts = 0, first = 0;
+    const before = ns !== "pv" ? undefined : async () => {
+      const full = { ...deps, trend: defaultTrendFetcher, search: rt.search, article: fetchArticle };
+      posts = await runInvestorPosts(full, deadlineAt, budget, { ignoreBusinessDay: true });
+      first = await runBackfill(full, budget, deadlineAt);
+    };
+    const r = await runTick(deps, { deadlineAt, usage: usageOf(st) }, before);
+    if (r && (posts || first || r.threads)) console.info("[story-tick]", JSON.stringify({ posts, first, follow: r, calls: budget.calls }));
+  } catch { /* 본문 로그 0 */ }
+}
+const TICK_MAX_MS = 55_000; // story-feed maxDuration 60초 안
 
 export async function runStoryAfterPush(req: Request, startedAt: number): Promise<{ status: "skipped" | "ran"; posts?: number; summaries?: number; first?: number; reason?: string }> {
   try {
@@ -24,7 +52,8 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
     if (!ns) return { status: "skipped", reason: "closed" };
     const rt = getStoryRuntime(req);
     if (!rt.draft) return { status: "skipped", reason: "no-key" };
-    const deps = { st: getCacheStorage(), ns, draft: rt.draft, reserve: () => rt.reserve(ns), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: defaultTrendFetcher, search: rt.search, article: fetchArticle };
+    const st = getCacheStorage();
+    const deps = { st, ns, draft: rt.draft, reserve: aiReserve(st, ns, () => rt.reserve(ns)), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: defaultTrendFetcher, search: rt.search, article: fetchArticle };
     const budget: { calls: number; reasons: Record<string, number>; review?: import("./ai").ReviewStats; rescue?: import("./ai").RescueStats } = { calls: 0, reasons: {} };
     const deadline = startedAt + STORY_MAX_DURATION_MS;
     const t0 = Date.now();
@@ -32,8 +61,9 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
     const tPosts = Date.now() - t0;
     const summaries = await runSummaries(deps, budget, deadline);
     const first = await runBackfill(deps, budget, deadline);
+    const follow = await runFollowups(deps, { deadlineAt: deadline, usage: usageOf(st) }, budget);
     // 운영 관측(본문 0): 글 수·폐기 코드 집계·검토 수정 채택 여부·단계별 시간(ms) — cron 60초 예산 확인용
-    console.info("[story-cron]", JSON.stringify({ posts, summaries, first, calls: budget.calls, discards: budget.reasons, review: budget.review, rescue: budget.rescue, ms: { posts: tPosts, total: Date.now() - t0, sincePushStart: Date.now() - startedAt } }));
+    console.info("[story-cron]", JSON.stringify({ posts, summaries, first, follow, calls: budget.calls, discards: budget.reasons, review: budget.review, rescue: budget.rescue, ms: { posts: tPosts, total: Date.now() - t0, sincePushStart: Date.now() - startedAt } }));
     return { status: "ran", posts, summaries, first };
   } catch {
     return { status: "skipped", reason: "error" }; // 본문·입력 로그 0
@@ -47,7 +77,7 @@ import { NS_LIMITS } from "./constants";
 import { mutateSnapshot } from "./store";
 
 export const MANUAL_LIMITS = { hour: 30, day: 100, regenDay: 100, resetDay: 100 } as const; // 대표 지시: 이야기 완성 전까지 preview 수동 실행 여유 한도(운영 영향 0)
-export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number; trend: TrendStats; discards: Record<string, number>; discardDetail: Record<string, number>; review?: import("./ai").ReviewStats; rescue?: import("./ai").RescueStats; ms?: { posts: number; total: number }; /** 오늘의 이슈(공개 뉴스 요약) */ issues?: import("./issues").Issue[] }
+export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number; trend: TrendStats; discards: Record<string, number>; discardDetail: Record<string, number>; review?: import("./ai").ReviewStats; rescue?: import("./ai").RescueStats; ms?: { posts: number; total: number }; /** 오늘의 이슈(공개 뉴스 요약) */ issues?: import("./issues").Issue[]; /** ?reply=1 수동 틱 건수 */ reply?: import("./followup").FollowResult }
 
 export async function runStoryManualPreview(req: Request, now = Date.now()): Promise<ManualResult> {
   if (process.env.VERCEL_ENV !== "preview") throw new StoryError("not-found", 404);
@@ -63,9 +93,10 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
   const q = new URL(req.url).searchParams;
   // reset=1: pv 스냅샷의 글·댓글·종합 전부(사람 글 포함)를 지우고 AI 정기 글을 다시 만든다 — preview 전용, 별도 일 100회 한도(이야기 완성 전까지 여유)(운영 경로 0)
   const reset = q.get("reset") === "1";
-  const regen = reset || q.get("regen") === "1";
+  const reply = q.get("reply") === "1"; // 이어 댓글 수동 틱 — 글 재생성 없이 이어 댓글만(시간대·60분 간격·쿨다운 생략)
+  const regen = !reply && (reset || q.get("regen") === "1");
   await take(`rl:forum:pv:manual:h:${kst.slice(0, 13).replace(/\D/g, "")}`, MANUAL_LIMITS.hour, 7_500);
-  if (reset) await take(`rl:forum:pv:manual:reset:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.resetDay, 90_000);
+  if (reset && !reply) await take(`rl:forum:pv:manual:reset:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.resetDay, 90_000);
   else if (regen) await take(`rl:forum:pv:manual:regen:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.regenDay, 90_000);
   else await take(`rl:forum:pv:manual:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.day, 90_000);
   const rt = getStoryRuntime(req);
@@ -77,13 +108,17 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
       s.comments = s.comments.filter((c) => !gone.has(c.pid));
       for (const id of gone) delete s.summaries[id];
       if (reset) { s.comments = []; s.summaries = {}; }
-      delete s.aiDay;
+      delete s.aiDay; delete s.aiSlot; delete s.aiWho; delete s.aiIss;
     });
   }
   const trendStats = newTrendStats();
-  const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: () => rt.reserve("pv"), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats), search: rt.search, article: fetchArticle };
+  const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: aiReserve(st, "pv", () => rt.reserve("pv")), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats), search: rt.search, article: fetchArticle };
   const budget = { calls: 0, reasons: {} as Record<string, number>, detail: {} as Record<string, number> };
   const t0 = Date.now();
+  if (reply) {
+    const r = await runFollowups(deps, { deadlineAt: now + 50_000, cooldown: false, usage: usageOf(st) }, budget);
+    return { reply: r, posts: 0, summaries: 0, first: 0, llmCalls: budget.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail, ms: { posts: 0, total: Date.now() - t0 } };
+  }
   if (q.get("issues") === "1") await loadIssues(deps, budget, true, true); // 이슈 다시 수집(확인용)
   const posts = await runInvestorPosts(deps, now + 50_000, budget, { ignoreBusinessDay: true });
   const tPosts = Date.now() - t0;

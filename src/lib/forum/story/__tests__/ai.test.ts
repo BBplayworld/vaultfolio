@@ -129,13 +129,17 @@ describe("첫 댓글·종합·가상 투자자", () => {
     expect(show().summary).toBeUndefined();
     expect(await runSummaries(d)).toBe(0); // 남은 사람 댓글 2개 → 재생성 0
   });
-  it("가상 투자자 글: 영업일 1회·≤3글, 같은 날 두 번째 실행 0, 휴장일 0, 입력에 종목 0", async () => {
+  it("가상 투자자 글: 영업일 하루 2회·회당 ≤2글, 같은 구간 두 번째 실행 0, 휴장일 0, 입력에 종목 0", async () => {
     const st = memStorage();
     const seen: object[] = [];
     let a = 20261231; const rand = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // 난수 고정(flaky 제거)
     const d = { ...deps(st, async (k, i) => { seen.push(i); return k === "voice" ? okVoice(i) : GOOD; }), rand };
-    expect(await runInvestorPosts(d, T0 + 60_000)).toBe(3);
+    expect(await runInvestorPosts(d, T0 + 60_000)).toBe(2);
     expect(await runInvestorPosts(d, T0 + 60_000)).toBe(0);
+    const PM = T0 + 4 * 3600_000; // KST 16:00 — 오후 실행
+    expect(await runInvestorPosts({ ...d, now: () => PM }, PM + 60_000)).toBe(2);
+    expect(await runInvestorPosts({ ...d, now: () => PM }, PM + 60_000)).toBe(0);
+    expect(new Set((await readSnapshot(st, "u")).posts.map((p) => p.ai?.p)).size).toBe(4); // 하루 4글, 투자자마다 1글
     const snap = await readSnapshot(st, "u");
     expect(snap.posts.every((p) => p.h === "ai" && p.ai && !p.body)).toBe(true);
     expect(JSON.stringify(seen)).not.toMatch(/ticker|pct5|quantity|avgPrice/);

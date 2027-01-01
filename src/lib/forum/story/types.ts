@@ -46,6 +46,9 @@ export interface StorySnapshot {
   keys: Record<string, number>; // 신고 키 h → 처음 나타난 시각
   summaries: Record<string, SSummary>;
   aiDay?: string; // 가상 투자자 글을 쓴 마지막 KST 날짜
+  aiSlot?: "am" | "pm"; // 그날 마지막 실행 구간(하루 2회)
+  aiWho?: string[]; // aiDay에 정기 글을 쓴 투자자
+  aiIss?: string[]; // aiDay에 올린 이슈 글 종류(co·mac)
 }
 
 // story-feed 응답 — sig·전체 공개키·신고 원문·키 장부 없음

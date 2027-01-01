@@ -9,6 +9,7 @@ import { getStoryRuntime } from "@/lib/forum/story/runtime";
 import { executeWrite, preflightWrite, verifyAndCheck } from "@/lib/forum/story/service";
 import { recordClassifierOutcome } from "@/lib/forum/story/store";
 import { runFirstComment } from "@/lib/forum/story/ai";
+import { aiReserve } from "@/lib/forum/story/followup";
 import { forumEnabled } from "@/lib/forum/story/run";
 import { guardRequest } from "@/server/api-guard";
 
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
       const draft = rt.draft;
       try {
         after(async () => { // AI 첫 댓글은 응답 뒤에 만든다(쓰기 지연 0, 실패는 삼킨다)
-          try { await runFirstComment({ st, ns, draft, reserve: () => rt.reserve(ns), ops, now: Date.now }, res.id as string); } catch { /* 폐기 */ }
+          try { await runFirstComment({ st, ns, draft, reserve: aiReserve(st, ns, () => rt.reserve(ns)), ops, now: Date.now }, res.id as string); } catch { /* 폐기 */ }
         });
       } catch { /* after 등록 실패도 응답에 영향 0 */ }
     }

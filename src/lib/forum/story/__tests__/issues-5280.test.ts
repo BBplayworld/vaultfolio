@@ -91,20 +91,20 @@ describe("오늘의 이슈", () => {
     expect(matchIssue(issues, [{ name: "KB금융", sector: "금융", pct: 100 }])).toBeUndefined();
     expect(matchIssue(issues, [{ name: "SK하이닉스", sector: "AI 및 반도체", pct: 30 }])).toMatchObject({ subj: "AI 및 반도체 분야", pct: 30 });
   });
-  it("수집은 하루 1회(캐시), 이슈 글은 하루 최대 1개·출처 표기", async () => {
+  it("수집은 하루 1회(캐시, 기업·거시 검색 각 1), 실행당 이슈 글 1개·출처 표기", async () => {
     const st = memStorage();
     let calls = 0;
     const d = { ...deps(st), search: (async () => { calls += 1; return search(""); }) as Searcher };
     const budget: Budget = { calls: 0 };
     await loadIssues(d, budget, true); await loadIssues(d, budget, true);
-    expect(calls).toBe(1);
+    expect(calls).toBe(2);
     await runInvestorPosts(d, NOW + 60_000, budget, { ignoreBusinessDay: true });
     const news = (await readSnapshot(st, "pv")).posts.filter((p) => p.ai?.voice?.t === "news");
     expect(news).toHaveLength(1);
     expect(news[0].ai?.trend?.src).toBe("example.com");
     expect(news[0].ai?.voice?.text).toMatch(/%.*(?:반도체 생산|클라우드 서비스)이?가? 어떻게 이어질지 궁금해요\.$/);
     expect(news[0].ai?.voice?.text).not.toContain("오를");
-    expect(calls).toBe(1);
+    expect(calls).toBe(2);
   });
   it("검색 실패·태그 불일치면 이슈 글 없이 기존대로", async () => {
     const st = memStorage();

@@ -5,7 +5,8 @@
 import { ArrowLeft, MoreHorizontal, PenLine } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { isPreviewEnv } from "@/lib/cloud-sync/config";
 import { storyVisible } from "@/lib/forum/story/audit-flag";
@@ -176,7 +177,8 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
   const [reportOpen, setReportOpen] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
   const isMine = mine.has(post.h);
-  const aiFirst = post.comments.filter((c) => c.ai);
+  const aiFirst = post.comments.filter((c) => c.ai && c.ai.voice?.t !== "follow"); // 첫 댓글만 맨 위
+  const rest = post.comments.filter((c) => !aiFirst.includes(c)); // 사람 댓글과 AI 이어 댓글은 시간순
   const humans = post.comments.filter((c) => !c.ai);
   const body = normBody(text);
   const l1 = body ? checkStoryText(body, false) : null;
@@ -196,9 +198,14 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
   useEffect(() => {
     setPending((p) => p.filter((x) => !(x.ok && (post.comments.some((c) => !c.ai && c.body === x.body && (!myH || c.h === myH)) || Date.now() - x.at > 90_000))));
   }, [post, myH]);
-  const send = () => {
+  const [confirmSend, setConfirmSend] = useState(false);
+  const askSend = () => {
     if (!body || paused || !nickCheck.ok) return;
     if (l1 && !l1.ok) { setErr(reasonLine(l1.code)); return; }
+    setErr(null); setConfirmSend(true);
+  };
+  const send = () => {
+    if (!body || paused || !nickCheck.ok) return;
     const tmp = { id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, body, nick: nickCheck.nick, at: Date.now(), ok: false };
     setErr(null); setText(""); setPending((p) => [...p, tmp]);
     requestAnimationFrame(() => document.querySelector(`[data-pending-id="${tmp.id}"]`)?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
@@ -256,17 +263,30 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
           )}
           <div className="flex items-end gap-2">
             <textarea ref={inputRef} data-testid="story-comment-input" {...bind} rows={1} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none break-keep [overflow-wrap:anywhere] rounded-xl bg-muted/45 px-3 py-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-brand" />
-            <Button type="button" variant="brand" data-testid="story-comment-send" className={`h-11 px-4 ${BRAND_PILL}`} disabled={!body || paused || !nickCheck.ok} onClick={send}>올리기</Button>
+            <Button type="button" variant="brand" data-testid="story-comment-send" className={`h-11 px-4 ${BRAND_PILL}`} disabled={!body || paused || !nickCheck.ok} onClick={askSend}>올리기</Button>
           </div>
           {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}
           <p className="break-keep px-1 text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]"><span data-testid="story-comment-count">{count} / {COMMENT_MAX}</span> · {nickCheck.ok ? `${nickCheck.nick} 닉네임으로 공개돼요 · 사고파는 권유·앞날 예측은 쓸 수 없어요` : "사고파는 권유·앞날 예측은 쓸 수 없어요"}</p>
         </div>
         <ul className="flex flex-col divide-y divide-foreground/10">
-          {[...aiFirst, ...humans].map((c) => <CommentRow key={c.id} c={c} isAuthor={!c.ai && c.h === post.h} mine={mine.has(c.h)} />)}
+          {[...aiFirst, ...rest].map((c) => <CommentRow key={c.id} c={c} isAuthor={!c.ai && c.h === post.h} mine={mine.has(c.h)} />)}
           {pending.map((x) => <CommentRow key={x.id} pendingId={x.id} c={{ id: x.id, h: myH, body: x.body, nick: x.nick, at: x.at }} isAuthor={!!myH && myH === post.h} mine />)}
         </ul>
         {post.comments.length + pending.length === 0 && <p className="py-3 text-sm text-muted-foreground">첫 댓글을 남겨 보세요</p>}
       </section>
+      <AlertDialog open={confirmSend} onOpenChange={setConfirmSend}>
+        <AlertDialogContent data-testid="story-comment-confirm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>올리기 전 확인</AlertDialogTitle>
+            <AlertDialogDescription>{nickCheck.ok ? `${nickCheck.nick} 닉네임으로 ` : ""}누구나 볼 수 있게 올라가고, 올린 댓글은 직접 지울 수 없어요.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <p data-testid="story-comment-preview" className="max-h-48 overflow-y-auto whitespace-pre-wrap break-keep rounded-xl bg-muted/45 px-3 py-2.5 text-base leading-relaxed [overflow-wrap:anywhere]">{body}</p>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-12 sm:h-10">취소</AlertDialogCancel>
+            <AlertDialogAction data-testid="story-comment-confirm-ok" className={`h-12 sm:h-10 ${buttonVariants({ variant: "brand" })}`} onClick={send}>올리기</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <ReportSheet open={reportOpen} onOpenChange={setReportOpen} threadId={post.id} targetId={post.id} />
       <Sheet open={confirmDel} onOpenChange={setConfirmDel}>
         <SheetContent side="bottom" hideClose className="gap-3 rounded-t-[20px] p-4">

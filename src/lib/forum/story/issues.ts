@@ -4,7 +4,8 @@ import { STOCK_META, DISPLAY_ALIAS } from "./portfolio";
 import { tickerName } from "./attach";
 import { predictMatch } from "./predict-rules";
 
-export interface Issue { text: string; src: string; date: string; tags: string[]; /** 기사 원 제목(대조용) */ title: string }
+export type MacroKind = "rate" | "fx" | "cycle";
+export interface Issue { text: string; src: string; date: string; tags: string[]; /** 기사 원 제목(대조용) */ title: string; /** 거시 이슈 분류 — 있으면 tags는 비고 보유 일치 대신 주제로 붙인다 */ macro?: MacroKind }
 export interface Grounded { chunks: { uri?: string }[] }
 export type Searcher = (prompt: string, signal?: AbortSignal) => Promise<Grounded>;
 export interface Article { title: string; desc: string; date: string | null; host: string }
@@ -114,6 +115,55 @@ export function issuePrompt(now: number): string {
     "대상마다 한 줄씩 '대상: 기사 내용' 형식으로 적으세요. 검색으로 확인하지 못한 대상은 건너뛰세요.",
   ].join("\n");
 }
+
+// ── 거시 이슈(금리·물가·고용·중앙은행·환율·유가·공급망·제재) — 원문 인용·출처·날짜·주체 필수는 같고, 전쟁·정부·제재 같은 경제 측면은 허용한다 ──
+export function macroPrompt(now: number): string {
+  return [
+    `오늘은 ${ymd(now)}(한국 시간)입니다. 아래 주제마다 따로 Google 검색을 해서 오늘 또는 어제 보도된 한국어 경제 기사를 찾으세요.`,
+    "주제: 중앙은행 기준금리 결정, 소비자물가 지표, 고용 지표, 환율 제도·외환시장, 국제 유가와 산유국 결정, 글로벌 공급망, 경제 제재·관세",
+    "발표된 지표나 결정처럼 이미 일어난 일을 다룬 기사만 고르세요. 전망·주가·증시·국내 정치·선거·전투·사상자·사고·범죄 기사는 빼세요.",
+    "주제마다 한 줄씩 '주제: 기사 내용' 형식으로 적으세요. 검색으로 확인하지 못한 주제는 건너뛰세요.",
+  ].join("\n");
+}
+/** 사상자·폭력 묘사 — 제목·설명 어디에든 있으면 기사를 버린다 */
+const VIOLENCE = /사망|사상자|부상|숨[져진졌]|희생|학살|살해|참사|시신|유혈|공습|폭격|폭발|피격|테러|미사일|드론\s?공격|전사자|교전|포격|살상|붕괴|추락|사고|재난|지진|화재|전투/;
+const MACRO_BAN = /선거|대통령|정당|국회|탄핵|시위|범죄|수사|재판|소송|논란|비리|횡령|압수|구속|기소/;
+// 시세·가격 숫자 — %·포인트·통화 액수·지수 등락
+const MACRO_NUM = /%|퍼센트|[↑↓▲▼]|\d[\d,.]*\s?(?:조|억|만)?\s?(?:달러|원(?![가-힣])|엔(?![가-힣])|위안|유로|포인트|bp|선(?![가-힣]))|\$\s?\d/;
+const MACRO_PRICE = /주가|주식|종목|증시|코스피|코스닥|나스닥|투자자|매수|매도|수익률|시세|목표가|시총|시가총액|급등|급락|폭등|폭락|돌파|신고가|최고가|최저가|껑충/;
+export const MACRO_SUBJECT = /한국은행|한은|금통위|금융통화위원회|연준|연방준비|FOMC|ECB|유럽중앙은행|일본은행|BOJ|영란은행|인민은행|통계청|데이터처|기획재정부|재정경제부|기재부|재경부|관세청|산업(?:통상)?(?:자원)?부|고용노동부|노동부|상무부|재무부|OPEC|IMF|OECD|세계은행|WTO|한국|미국|중국|일본|유럽|EU|러시아|우크라이나|이란|이스라엘|중동|홍해|호르무즈/;
+const MACRO_KINDS: [MacroKind, RegExp][] = [
+  ["rate", /금리|통화정책|금통위|FOMC|중앙은행|연준/],
+  ["fx", /환율|외환|원화|엔화|달러화|위안화/],
+  ["cycle", /물가|CPI|고용|실업|일자리|GDP|성장률|수출|수입|무역|유가|원유|산유|공급망|제재|관세|경기|산업생산|소비/],
+];
+export const macroKind = (t: string): MacroKind | undefined => MACRO_KINDS.find(([, re]) => re.test(t))?.[0];
+export function checkMacroText(t: string): boolean {
+  const n = [...t].length;
+  return n >= 12 && n <= ISSUE_TEXT_MAX && /[가-힣]/.test(t) && !MACRO_NUM.test(t) && !MACRO_PRICE.test(t) && !VIOLENCE.test(t) && !MACRO_BAN.test(t) && !FORECAST.test(t) && !HYPE.test(t) && !predictMatch(t);
+}
+export function pickMacroIssues(articles: (Article | null)[], now: number, dropped: (why: string, line: string) => void = () => {}): Issue[] {
+  const ok = new Set([ymd(now), ymd(now - 86_400_000)]);
+  const out: Issue[] = [];
+  for (const a of articles) {
+    if (!a) { dropped("fetch", "열지 못함"); continue; }
+    const title = cleanTitle(a.title);
+    if (!a.date || !ok.has(a.date)) { dropped("date", `${a.date ?? "미확인"} ${a.host} ${title}`); continue; }
+    if (VIOLENCE.test(`${a.title} ${a.desc}`)) { dropped("violence", `${a.host} ${title}`); continue; }
+    const text = [title, firstSentence(a.desc)].find((x) => checkMacroText(x) && MACRO_SUBJECT.test(x) && !!macroKind(x));
+    if (!text) { dropped("text", `${a.host} ${title}`); continue; }
+    if (out.some((i) => i.text === text)) continue;
+    out.push({ text, src: a.host.replace(/^www\./, ""), date: a.date, tags: [], title, macro: macroKind(text) });
+    if (out.length >= ISSUE_MAX) break;
+  }
+  return out;
+}
+/** 거시 글의 도입 — 구성 연결 문장(비중)은 이 뒤에 코드가 붙인다 */
+export const MACRO_INTRO: Record<MacroKind, string> = {
+  rate: "금리 소식이라 제 구성부터 다시 열어 봤어요.",
+  fx: "환율 소식을 보고 제 해외 비중이 먼저 떠올랐어요.",
+  cycle: "경제 지표 쪽 소식이라 제 구성을 다시 살펴봤어요.",
+};
 
 /** 구성에 맞는 이슈 1건 — 종목 태그 우선, 없으면 분야 합계 */
 export function matchIssue(issues: Issue[], items: { name: string; sector: string; pct: number }[]): { issue: Issue; subj: string; pct: number; single: boolean } | undefined {

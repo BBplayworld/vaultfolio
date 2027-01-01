@@ -1,7 +1,7 @@
 "use client";
 
 // 이야기 글 카드·댓글·구성 블록(5.280, ui v7 §2.2) — 목록·상세·미리보기가 같은 컴포넌트를 쓴다.
-// 소프트 카드(테두리 0·radius 20), AI는 라벨 텍스트 + 주제색 틴트·글로우, 사람은 라벨·그림자 0. 댓글·반응 수 없음. 손익색 0.
+// 소프트 카드(테두리 0·radius 20), AI는 라벨 텍스트 + 주제색 틴트·글로우, 사람은 라벨·그림자 0. 목록 하단에 댓글 수 표시(대표 지시), 반응 수 없음. 손익색 0.
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { qbLabel } from "@/lib/forum/story/qty-band";
@@ -240,7 +240,7 @@ export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { po
         </div>
         {onOpen && (
           <button type="button" data-testid="story-post-open" onClick={onOpen} className={`tap-row -mr-1 ml-auto flex min-h-10 shrink-0 items-center gap-0.5 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${GOLD_TEXT}`}>
-            댓글 보기 <ChevronRight aria-hidden className="size-4" />
+            {post.comments.length ? <span data-testid="story-comment-total" className="tabular-nums">댓글 {post.comments.length}</span> : "댓글 달기"} <ChevronRight aria-hidden className="size-4" />
           </button>
         )}
       </div>

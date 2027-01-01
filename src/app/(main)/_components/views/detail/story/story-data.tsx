@@ -21,10 +21,16 @@ export function useStoryFeed(): { state: FeedState; reload: () => void } {
   useEffect(() => {
     if (isTrialMode()) return;
     let live = true;
-    void fetchStoryFeed(storyAuditQuery()).then((f) => { if (live) setState(f ? { status: "ready", feed: f } : { status: "error" }); });
+    void fetchStoryFeed(storyAuditQuery()).then((f) => { if (live) setState((cur) => (f ? { status: "ready", feed: f } : cur.status === "ready" ? cur : { status: "error" })); });
     return () => { live = false; };
   }, [n]);
   const reload = useCallback(() => setN((x) => x + 1), []);
+  // preview만: 화면을 열어 둔 채 AI 글·댓글이 붙는지 확인할 수 있게 60초마다 다시 읽는다(보이는 탭만)
+  useEffect(() => {
+    if (!isPreviewEnv() || isTrialMode()) return;
+    const t = window.setInterval(() => { if (!document.hidden) reload(); }, 60_000);
+    return () => window.clearInterval(t);
+  }, [reload]);
   return { state, reload };
 }
 

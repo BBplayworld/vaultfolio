@@ -16,16 +16,26 @@ export const MAX_BODY_BYTES = 4096; // 글 1000자(한글 3KB)+서명·첨부 �
 export const POST_CAP = 100; // spec 9절: 이름 24자 → 글 200 → 댓글 400 순으로 줄이는 중 첫 두 단계를 미리 적용
 export const COMMENT_CAP = 140;
 export const COMMENTS_PER_POST = 20;
+export const MAX_POSTS_PER_RUN = 2; // AI 정기 글 실행당 — 하루 2회(09:00·16:00 KST) 실행
+export const ISSUE_POSTS_PER_DAY = 2; // 기업·산업 1 + 거시 1
+// AI 이어 댓글(5.280)
+export const FOLLOW_WINDOW_MS = 48 * 3600_000;
+export const FOLLOW_PER_TICK = 3;
+export const FOLLOW_CALLS_PER_TICK = 12;
+export const FOLLOW_AI_PER_THREAD = 6;
+/** 읽기 틱 간격이자 스레드 쿨다운 — 운영 60분, preview(pv)는 확인 편의로 10분 */
+export const TICK_INTERVAL_SEC: Record<Ns, number> = { u: 3600, pv: 600, audit: 3600 };
+export const GLOBAL_USAGE_STOP = 0.7; // 서버 전역 일 Gemini 사용량이 이 비율을 넘으면 이어 댓글 중지
 export const REPORTS_PER_TARGET = 10;
 export const NAME_MAX = 24; // 응답에 투영하는 종목 이름 말줄임
 
 export type Ns = "u" | "pv" | "audit";
-export interface NsLimits { dayPost: number; hourPost: number; dayComment: number; dayReport: number; keyReportPerDay: number; gemini: number; ttlSec: number }
+export interface NsLimits { dayPost: number; hourPost: number; dayComment: number; dayReport: number; keyReportPerDay: number; gemini: number; /** AI 자동화 호출 일 예산(사람 글 L3 제외) */ aiCalls: number; /** AI 이어 댓글 일 상한 */ follow: number; ttlSec: number }
 const DAY = 86_400;
 export const NS_LIMITS: Record<Ns, NsLimits> = {
-  u: { dayPost: 50, hourPost: 10, dayComment: 150, dayReport: 200, keyReportPerDay: 10, gemini: 300, ttlSec: 90 * DAY },
-  pv: { dayPost: 5, hourPost: 1, dayComment: 15, dayReport: 20, keyReportPerDay: 10, gemini: 1000, ttlSec: DAY }, // 공개 한도의 1/10(Gemini는 이야기 완성 전까지 preview regen 반복용 1000)
-  audit: { dayPost: 10, hourPost: 10, dayComment: 30, dayReport: 30, keyReportPerDay: 10, gemini: 40, ttlSec: 72 * 3600 },
+  u: { dayPost: 50, hourPost: 10, dayComment: 150, dayReport: 200, keyReportPerDay: 10, gemini: 300, aiCalls: 150, follow: 40, ttlSec: 90 * DAY },
+  pv: { dayPost: 5, hourPost: 1, dayComment: 15, dayReport: 20, keyReportPerDay: 10, gemini: 1000, aiCalls: 1000, follow: 15, ttlSec: DAY }, // 공개 한도의 1/10(Gemini는 이야기 완성 전까지 preview regen 반복용 1000)
+  audit: { dayPost: 10, hourPost: 10, dayComment: 30, dayReport: 30, keyReportPerDay: 10, gemini: 40, aiCalls: 40, follow: 10, ttlSec: 72 * 3600 },
 };
 export const kFeed = (ns: Ns) => `forum:${ns}:feed`;
 export const kLock = (ns: Ns) => `forum:${ns}:w`;

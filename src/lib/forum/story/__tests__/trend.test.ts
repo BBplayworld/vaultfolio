@@ -96,7 +96,7 @@ describe("가상 투자자 글: 글마다 새 구성 attach + 동향 줄", () =>
   it("4~6종목·5% 단위·각 10~40%·합 100, voice·trend 저장, 응답은 ETF 성격명·분야·이유·가나다순", async () => {
     const st = memStorage();
     const n = await runInvestorPosts(base(st, drafts), T0 + 60_000);
-    expect(n).toBe(3);
+    expect(n).toBe(2);
     const snap = await readSnapshot(st, "u");
     for (const p of snap.posts) {
       expect(p.attach?.kind).toBe("holdings");
@@ -128,7 +128,7 @@ describe("가상 투자자 글: 글마다 새 구성 attach + 동향 줄", () =>
     const st = memStorage();
     await runInvestorPosts(base(st, drafts, false), T0 + 60_000);
     const snap = await readSnapshot(st, "u");
-    expect(snap.posts).toHaveLength(3);
+    expect(snap.posts).toHaveLength(2);
     expect(snap.posts.every((p) => !p.ai?.trend && p.attach)).toBe(true);
   });
   it("가상 구성 상수에 사용자 데이터 0(구성 상수·기관 제목뿐)", () => {

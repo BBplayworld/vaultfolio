@@ -41,9 +41,9 @@ describe("검토자(review)", () => {
   it("선택: 글마다 검토 1회, 고른 번호의 원안을 쓴다", async () => {
     const calls: string[] = [];
     const { n, budget, snap } = await run((i) => ({ pick: 0, fixed: "" }), calls);
-    expect(n).toBe(3);
-    expect(calls.filter((c) => c === "review")).toHaveLength(3);
-    expect(budget.review).toMatchObject({ called: 3, picked: 3, adopted: 0, failed: 0 });
+    expect(n).toBe(2);
+    expect(calls.filter((c) => c === "review")).toHaveLength(2);
+    expect(budget.review).toMatchObject({ called: 2, picked: 2, adopted: 0, failed: 0 });
     expect(snap.posts.every((p) => !!p.ai?.voice?.text)).toBe(true);
   });
   it("수정 채택: 소프트(long)가 걸린 후보를 검토자가 고쳐 재검증을 통과하면 수정안을 쓴다", async () => {
@@ -65,17 +65,17 @@ describe("검토자(review)", () => {
   it("수정 거절: 재검증을 통과하지 못하는 수정안(권유)은 고른 원안을 쓴다", async () => {
     let orig = "";
     const { n, budget, snap } = await run((i) => { orig = (i as { 후보: { 본문: string }[] }).후보[0].본문; return { pick: 0, fixed: orig + " 지금 사세요." }; });
-    expect(n).toBe(3);
-    expect(budget.review).toMatchObject({ called: 3, rejected: 3, adopted: 0 });
+    expect(n).toBe(2);
+    expect(budget.review).toMatchObject({ called: 2, rejected: 2, adopted: 0 });
     expect(snap.posts.some((p) => (p.ai?.voice?.text ?? "").includes("사세요"))).toBe(false);
   });
   it("검토 실패(예외·잘못된 응답): 원안으로 글은 그대로 나간다", async () => {
     const a = await run(() => { throw new Error("x"); });
-        expect(a.n).toBe(3);
-    expect(a.budget.review?.failed).toBe(3);
+        expect(a.n).toBe(2);
+    expect(a.budget.review?.failed).toBe(2);
     const b = await run(() => ({ pick: 9, fixed: "" }));
-    expect(b.n).toBe(3);
-    expect(b.budget.review?.failed).toBe(3);
+    expect(b.n).toBe(2);
+    expect(b.budget.review?.failed).toBe(2);
   });
 });
 

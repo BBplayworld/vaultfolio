@@ -120,7 +120,7 @@ export function createDrafter(apiKey: string): Drafter {
       });
       return JSON.parse(rs.text?.trim() ?? "");
     }
-    const reply = kind === "first" || kind === "summary"; // 첫 댓글·종합 — 정기 글과 같은 말투 규칙(후보 3개)
+    const reply = kind === "first" || kind === "summary" || kind === "followup"; // 첫 댓글·종합 — 정기 글과 같은 말투 규칙(후보 3개)
     const result = await genAI.models.generateContent({
       model: kind === "voice" || reply ? storyModelOf(process.env.FORUM_STORY_MODEL) : FORUM_MODEL,
       config: { thinkingConfig: { thinkingBudget: 0 }, temperature: FORUM_TEMPERATURE, maxOutputTokens: kind === "trend" ? 256 : kind === "voice" ? 4096 : reply ? 1536 : 1024, responseMimeType: "application/json", responseSchema: kind === "trend" ? TREND_SCHEMA : kind === "voice" ? voiceSchemaOf(input as VoiceInput) : reply ? VOICE_SCHEMA : DRAFT_SCHEMA, abortSignal: signal },

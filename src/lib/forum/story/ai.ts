@@ -4,13 +4,13 @@ import { predictHit, predictMatch } from "./predict-rules";
 export { predictHit, predictMatch, PREDICT_RULES } from "./predict-rules";
 import { sha256Hex } from "@/lib/cloud-sync/crypto";
 import { isKrBusinessDay } from "@/lib/finance/kr-holidays";
-import { MAX_LLM_CALLS_PER_DAY, MAX_POSTS_PER_DAY, MIN_TIME_BUDGET_MS, PERSONA_ORDER, PERSONA_SECTORS, PERSONA_TOPICS, ANGLES, pickIndexes, restingPersona } from "../constants";
+import { MAX_LLM_CALLS_PER_DAY, MIN_TIME_BUDGET_MS, PERSONA_ORDER, PERSONA_SECTORS, PERSONA_TOPICS, ANGLES, pickIndexes, restingPersona } from "../constants";
 import type { PersonaId } from "../types";
 import { stripText } from "../text-guard";
 import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
-import { AI_OVERLAP_CHARS, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
-import { ISSUE_FALLBACK, ISSUE_INTRO, ISSUE_LINKS_MAX, checkReaction, commentLine, issuePrompt, matchIssue, pickIssues, type ArticleReader, type Issue, type Searcher } from "./issues";
-import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, buildVoiceInput, personaForKind, VOICE_TYPE_RULE, type AiKind, type TargetKind } from "./ai-prompt";
+import { AI_OVERLAP_CHARS, MAX_POSTS_PER_RUN, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
+import { ISSUE_FALLBACK, ISSUE_INTRO, ISSUE_LINKS_MAX, MACRO_INTRO, checkReaction, commentLine, issuePrompt, macroPrompt, matchIssue, pickIssues, pickMacroIssues, type ArticleReader, type Issue, type Searcher } from "./issues";
+import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, buildVoiceInput, personaForKind, VOICE_TYPE_RULE, type AiKind, type ReplyKind, type TargetKind } from "./ai-prompt";
 import { SECTOR_KEYS } from "./attach";
 import { purposeKindOf, shortenRepeats, PURPOSE_RULE, type ReasonKind } from "./voice-rules";
 import { factSentence, josaEunNeun, josaEulReul } from "./compose-ai";
@@ -95,14 +95,14 @@ const REPLY_TOPICS = ["환율", "환차", "금리", "업황", "실적", "수출"
 const BAD_ACCT = /(?:IRP|연금\s?저축)[^.?!]{0,24}(?:개별\s?(?:주|종목)|해외\s?(?:개별|주식|종목)|미국\s?주식)|(?:개별\s?(?:주|종목)|해외\s?주식|미국\s?주식)[^.?!]{0,24}(?:IRP|연금\s?저축)|ISA[^.?!]{0,24}(?:해외\s?(?:개별|주식|종목)|미국\s?주식)|(?:해외\s?주식|해외\s?개별\s?주식|미국\s?주식)[^.?!]{0,24}ISA/;
 
 /** 첫 댓글·종합 후보 1개 검사 — 정기 글과 같은 말투 검사(checkVoice)에 숫자·종목명 0·글쓴이 지칭 0·입력 복사 0을 더한다 */
-export function checkReply(cand: unknown, kind: "first" | "summary", persona: PersonaId, inputs: string[], attached: string[] = []): AiCheck {
+export function checkReply(cand: unknown, kind: ReplyKind, persona: PersonaId, inputs: string[], attached: string[] = []): AiCheck {
   const src = inputs.join(" ");
   // 답글은 입력 글에 나온 계좌·전략·대가·자산 유형 말만 쓸 수 있다(없는 계좌 자격·카드에 없는 채권·현금·배당 말하기 금지)
   const allow = { account: ACCOUNT_TOKENS.filter((t) => src.includes(t)), strategy: STRATEGY_TOKENS.filter((t) => src.includes(t)), mentor: MENTOR_TOKENS.filter((t) => src.includes(t)), free: ["채권", "국채", "현금", "리츠", "원자재", "골드", "금", "배당"].filter((t) => src.includes(t)) };
   const r = checkVoice(cand, { persona, names: [], nums: [], periods: [], ratio: [], allow });
   if (!r.ok) return { ok: false, code: r.code, ...(r.hit ? { hit: r.hit } : {}) };
   const t = r.text;
-  const own = kind === "first" ? t.match(OWN_CLAIM)?.[0] : undefined;
+  const own = kind !== "summary" ? t.match(OWN_CLAIM)?.[0] : undefined;
   if (own) return { ok: false, code: "own", hit: own.slice(0, 20) };
   const watch = t.match(/더라고|더라구|더군요|던데/)?.[0];
   if (watch) return { ok: false, code: "obs", hit: watch };
@@ -114,7 +114,7 @@ export function checkReply(cand: unknown, kind: "first" | "summary", persona: Pe
   if (AUTHOR_REF.test(normalizeText(t)) || AUTHOR_REF.test(strip(t))) return { ok: false, code: "author" };
   if (stockNameHit(t)) return { ok: false, code: "name" };
   if (overlapsInput([t], inputs)) return { ok: false, code: "overlap" };
-  return { ok: true, body: { p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: kind === "first" ? "reply" : "sum", tp: "", mo: 0, text: t } } };
+  return { ok: true, body: { p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: kind === "first" ? "reply" : kind === "followup" ? "follow" : "sum", tp: "", mo: 0, text: askPhrase(t) } } };
 }
 
 /** 한 번의 실행 예산 — reasons: 폐기 사유 코드별 건수(본문 0, preview story-run 응답용) */
@@ -124,7 +124,7 @@ export interface ReviewStats { called: number; picked: number; adopted: number; 
 export interface RescueStats { called: number; adopted: number; failed: number }
 export interface Budget { calls: number; reasons?: Record<string, number>; detail?: Record<string, number>; review?: ReviewStats; rescue?: RescueStats }
 const bump = (m: Record<string, number> | undefined, k: string) => { if (m) m[k] = (m[k] ?? 0) + 1; };
-const note = (b: Budget, kind: string, code: string, hit?: string) => { bump(b.reasons, `${kind}.${code}`); if (hit) bump(b.detail, `${kind}.${code}:${hit}`); };
+export const note = (b: Budget, kind: string, code: string, hit?: string) => { bump(b.reasons, `${kind}.${code}`); if (hit) bump(b.detail, `${kind}.${code}:${hit}`); };
 
 export interface AiDeps {
   st: StoryStorage;
@@ -152,11 +152,11 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
     budget.calls += 1;
     try {
       const out = await deps.draft(kind, input, undefined, hint);
-      const cands = (kind === "first" || kind === "summary") && Array.isArray((out as { candidates?: unknown })?.candidates) ? ((out as { candidates: unknown[] }).candidates).slice(0, 3) : null;
+      const cands = kind !== "post" && Array.isArray((out as { candidates?: unknown })?.candidates) ? ((out as { candidates: unknown[] }).candidates).slice(0, 3) : null;
       if (cands) { // 새 형식(1인칭 구어체 댓글 후보 3개) — 첫 통과안을 쓰고 실패 사유는 묶어 다음 힌트로 준다
         const hints: string[] = [];
         for (const cand of cands) {
-          const rr = checkReply(cand, kind as "first" | "summary", persona, texts, attached);
+          const rr = checkReply(cand, kind as ReplyKind, persona, texts, attached);
           if (rr.ok) return rr.body;
           note(budget, kind, rr.code, rr.hit);
           hints.push(`${rr.code}|${(rr.hit ?? "").slice(0, 20)}`);
@@ -190,7 +190,7 @@ async function makeTrend(deps: AiDeps, pick: TrendPick, budget: Budget, persona:
   }
   return null;
 }
-const sectorsOf = (p: SPost): string[] => (p.attach?.kind === "sector" ? p.attach.buckets.map((b) => b.key) : []);
+export const sectorsOf = (p: SPost): string[] => (p.attach?.kind === "sector" ? p.attach.buckets.map((b) => b.key) : []);
 const aiCommentId = async (pid: string) => `c-${(await sha256Hex(`ai-first|${pid}`)).slice(0, 12)}`;
 
 /** 사람 글의 AI 첫 댓글 1개(없을 때만). 글이 삭제·숨김이면 만들지 않는다 */
@@ -218,7 +218,7 @@ export async function runFirstComment(deps: AiDeps, postId: string, budget: Budg
   });
 }
 
-const kstDate = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
+export const kstDate = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
 const ANCHOR = Date.parse("2026-01-01T00:00:00Z");
 export function businessDayNo(date: string): number {
   let n = 0;
@@ -263,7 +263,7 @@ export async function runSummaries(deps: AiDeps, budget: Budget = { calls: 0 }, 
 /** 정기 글 시도 횟수 — 5회. 일 호출 최악 3글×5 + 동향 3×2 + 첫 댓글·종합 ≤12 ≈ 33회로 운영 u gemini 300·실행당 상한(MAX_LLM_CALLS_PER_DAY×10=60) 안 */
 const VOICE_TRIES = 3; // 검토자(고르기+최소 수정)와 소프트 규칙 덕에 통과 후보가 늘어 5→3(시간 예산: 푸시와 60초 공유)
 const REVIEW_MIN_MS = 10_000; // 남은 시간이 이보다 적으면 검토 없이 원안
-const sigOf = (deps: AiDeps, deadlineAt?: number): AbortSignal | undefined => (deadlineAt ? AbortSignal.timeout(Math.max(2_000, Math.min(20_000, deadlineAt - deps.now() - 3_000))) : undefined); // LLM 호출이 남은 시간을 넘기지 않게
+export const sigOf = (deps: AiDeps, deadlineAt?: number): AbortSignal | undefined => (deadlineAt ? AbortSignal.timeout(Math.max(2_000, Math.min(20_000, deadlineAt - deps.now() - 3_000))) : undefined); // LLM 호출이 남은 시간을 넘기지 않게
 const ATTEMPT_MIN_MS = 15_000; // 남은 시간이 이보다 적으면(60초 함수에서 45초 경과) 새 시도를 하지 않는다
 const CONCRETE_ITEMS = ["분야", "국내", "해외", "지수", "개별", "처음", "이유", "비중"]; // 점검·기록 글이 직접 말해야 하는 항목 말
 async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend: AiTrend | undefined, budget: Budget, recent: string[], deadlineAt?: number, todayFirsts: string[] = []): Promise<{ text: string; question: string } | null> {
@@ -508,7 +508,13 @@ export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: 
   return { ok: true, cand: { ...(cand as object), text: out }, ...(noAcct ? { noAcct } : {}) };
 }
 /** 1인칭 겸양 결정적 치환(검토 뒤 최종 본문) — '내가'→'제가', '내 포트폴리오·구성·자산·비중'→'제 …' */
-export const honorific = (t: string): string => t.replace(/(?<![가-힣])내가(?![가-힣])/g, "제가").replace(/(?<![가-힣])내\s(포트폴리오|구성|자산|비중)/g, "제 $1");
+/** 'N이/가 궁금한 게 있어요' → 'N에 대해 궁금한 게 있어요'(대표 지적 말투). '제가·내가 궁금한'은 그대로 — 받침과 조사가 맞을 때만 고친다 */
+export const askPhrase = (t: string): string => t.replace(/([가-힣A-Za-z0-9]+?)(이|가)(?=\s궁금한\s?(?:게|것이|점이)\s?있)/g, (m: string, noun: string, josa: string) => {
+  if (/^(?:제|내|네|저|누|뭐|누군)$/.test(noun)) return m;
+  const c = noun.charCodeAt(noun.length - 1) - 0xac00;
+  return c >= 0 && c <= 11171 && (c % 28 !== 0) !== (josa === "이") ? m : `${noun}에 대해`;
+});
+export const honorific = (t: string): string => askPhrase(t).replace(/(?<![가-힣])내가(?![가-힣])/g, "제가").replace(/(?<![가-힣])내\s(포트폴리오|구성|자산|비중)/g, "제 $1");
 /** 구제 대상 하드 코드(대표 지시·표현 계열) — 안전·사실 규칙(predict·eval·act·num·name·spell·absent·ratio·top·link 등)은 구제하지 않는다 */
 const RESCUABLE: Record<string, string> = {
   speech: "대표 반려 말투('눈에 밟혀요'·'차분히 훑어'·'마음이 묶이')를 쉬운 말로",
@@ -593,16 +599,23 @@ export async function loadIssues(deps: AiDeps, budget: Budget, collect: boolean,
   try {
     const cached = await deps.st.forumGet<Issue[]>(issueKey(deps.ns, day));
     if (cached && !force) return cached;
-    if (!collect || !deps.search || !(await deps.reserve())) return cached ?? [];
+    const search = deps.search;
+    if (!collect || !search || !(await deps.reserve())) return cached ?? [];
     budget.calls += 1;
-    let list: Issue[] = [];
-    try {
-      const found = await deps.search(issuePrompt(deps.now()), AbortSignal.timeout(ISSUE_TIMEOUT_MS));
-      const uris = [...new Set(found.chunks.map((c) => c.uri).filter((u): u is string => !!u))].slice(0, ISSUE_LINKS_MAX);
-      const articles = deps.article ? await Promise.all(uris.map(deps.article)) : [];
-      list = pickIssues(articles, deps.now(), (why, line) => bump(budget.detail, `issue.${why}:${line.slice(0, 90)}`)); // 공개 기사 제목만(사용자 값 0)
-      bump(budget.detail, `issue.raw:links ${uris.length}/kept ${list.length}`);
-    } catch (e) { note(budget, "issue", "error", e instanceof Error ? e.name : undefined); }
+    const gather = async (prompt: string, tag: string, pick: typeof pickIssues): Promise<Issue[]> => {
+      try {
+        const found = await search(prompt, AbortSignal.timeout(ISSUE_TIMEOUT_MS));
+        const uris = [...new Set(found.chunks.map((c) => c.uri).filter((u): u is string => !!u))].slice(0, ISSUE_LINKS_MAX);
+        const articles = deps.article ? await Promise.all(uris.map(deps.article)) : [];
+        const list = pick(articles, deps.now(), (why, line) => bump(budget.detail, `${tag}.${why}:${line.slice(0, 90)}`)); // 공개 기사 제목만(사용자 값 0)
+        bump(budget.detail, `${tag}.raw:links ${uris.length}/kept ${list.length}`);
+        return list;
+      } catch (e) { note(budget, tag, "error", e instanceof Error ? e.name : undefined); return []; }
+    };
+    const macroOk = await deps.reserve(); // 거시 검색은 별도 1회 — 예약이 안 되면 기업 소식만
+    if (macroOk) budget.calls += 1;
+    const [company, macro] = await Promise.all([gather(issuePrompt(deps.now()), "issue", pickIssues), macroOk ? gather(macroPrompt(deps.now()), "macro", pickMacroIssues) : Promise.resolve([])]);
+    const list = [...company, ...macro];
     await deps.st.forumSet(issueKey(deps.ns, day), list, 2 * 86_400);
     return list;
   } catch { return []; }
@@ -610,9 +623,10 @@ export async function loadIssues(deps: AiDeps, budget: Budget, collect: boolean,
 const ISSUE_TIMEOUT_MS = 12_000;
 const ISSUE_MIN_MS = 40_000; // 남은 시간이 이보다 적으면 수집하지 않는다(정기 글 우선)
 /** 이슈 이야기 1글 — 소식 요약은 카드 위 '참고한 소식' 줄, 도입·비중 문장은 코드, 느낌 한 문장만 모델. 2회 안에 통과 못 하면 고정 문구 */
-async function makeIssueText(deps: AiDeps, hit: NonNullable<ReturnType<typeof matchIssue>>, budget: Budget, rand: () => number, deadlineAt: number): Promise<string> {
+async function makeIssueText(deps: AiDeps, hit: IssueHit, budget: Budget, rand: () => number, deadlineAt: number): Promise<string> {
   const fact = factSentence({ subj: hit.subj, pct: hit.pct, single: hit.single }, rand);
-  const say = (feel: string) => `${ISSUE_INTRO[Math.floor(rand() * ISSUE_INTRO.length)]} ${fact}. ${feel}`;
+  const intro = hit.issue.macro ? MACRO_INTRO[hit.issue.macro] : ISSUE_INTRO[Math.floor(rand() * ISSUE_INTRO.length)];
+  const say = (feel: string) => `${intro} ${fact}. ${feel}`;
   for (let attempt = 0; attempt < 2; attempt++) {
     if (deadlineAt - deps.now() < ATTEMPT_MIN_MS || !(await deps.reserve())) break;
     budget.calls += 1;
@@ -628,36 +642,70 @@ async function makeIssueText(deps: AiDeps, hit: NonNullable<ReturnType<typeof ma
   return say(ISSUE_FALLBACK[Math.floor(rand() * ISSUE_FALLBACK.length)]); // 통과 문장이 없으면 고정 문구(글 수 유지)
 }
 
+type IssueHit = NonNullable<ReturnType<typeof matchIssue>>;
+type IssueKind = "co" | "mac";
+/** 거시 소식과 구성 연결 — 환율은 해외 비중(없으면 건너뜀), 금리·경기는 가장 큰 비중 */
+function macroHit(issue: Issue, comp: Composition): IssueHit | undefined {
+  const facts = pointsOf(comp).facts;
+  const f = issue.macro === "fx" ? facts.find((x) => x.subj === "해외 쪽") : [...facts].sort((a, b) => b.pct - a.pct)[0];
+  return f ? { issue, subj: f.subj, pct: f.pct, single: f.single } : undefined;
+}
+/** 이슈 글 1개 — 오전 실행은 거시, 오후는 기업 소식을 먼저 고르고 없으면 다른 쪽. 종류별 하루 1글 */
+async function postIssue(deps: AiDeps, issues: Issue[], done: IssueKind[], first: IssueKind, hist: ReturnType<typeof historyOf>, budget: Budget, deadlineAt: number, save: (post: SPost, kind: IssueKind) => Promise<void>): Promise<SPost | undefined> {
+  const rand = deps.rand ?? Math.random;
+  for (const kind of first === "mac" ? (["mac", "co"] as const) : (["co", "mac"] as const)) {
+    if (done.includes(kind) || deadlineAt - deps.now() < ATTEMPT_MIN_MS) continue;
+    const list = issues.filter((i) => !!i.macro === (kind === "mac"));
+    if (!list.length) continue;
+    // 거시는 금리·환율·경기를 다루는 투자자(관심 주제 일치), 기업 소식은 그 종목·분야를 가상 보유한 투자자
+    const personas = PERSONA_ORDER.filter((p) => (kind === "mac" ? list.some((i) => PERSONA_TOPICS[p].includes(i.macro as string)) : p !== "doam"));
+    for (const persona of personas) {
+      const comp = drawComposition(persona, hist, new Set(), rand, new Set());
+      const hit = kind === "mac"
+        ? list.filter((i) => PERSONA_TOPICS[persona].includes(i.macro as string)).map((i) => macroHit(i, comp)).find(Boolean)
+        : matchIssue(list, comp.weights.map((w) => ({ name: displayName(w.key, persona), sector: STOCK_META[w.key]?.sector ?? "", pct: w.pct5 })));
+      if (!hit) continue;
+      const text = await makeIssueText(deps, hit, budget, rand, deadlineAt);
+      const today = kstDate(deps.now());
+      const post: SPost = { id: (await sha256Hex(`ai-issue|${today}|${kind}`)).slice(0, 32), h: "ai", topic: TOPIC_OF[comp.topic] ?? "sector", ai: { p: persona, issue: "", pros: [], cons: [], question: "", trend: { text: hit.issue.text, src: hit.issue.src, date: hit.issue.date }, voice: { t: "news", tp: hit.issue.macro ?? comp.topic, mo: comp.months, text } }, ...(STOCK_META[comp.top]?.sector ? { sector: STOCK_META[comp.top]?.sector } : {}), attach: toAttach(comp), at: deps.now(), st: "shown" };
+      await save(post, kind);
+      return post;
+    }
+  }
+  return undefined;
+}
+
 export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget: Budget = { calls: 0 }, opts: { ignoreBusinessDay?: boolean } = {}): Promise<number> {
   const now = deps.now();
   const today = kstDate(now);
   if (!opts.ignoreBusinessDay && !isKrBusinessDay(new Date(`${today}T00:00:00Z`))) return 0; // preview 수동 실행만 영업일을 무시한다
+  const slot = new Date(now + 9 * 3600_000).getUTCHours() < 16 ? "am" : "pm"; // 하루 2회(09:00·16:00 KST cron)
   const snap = await readSnapshot(deps.st, deps.ns);
-  if (snap.aiDay === today) return 0;
+  if (snap.aiDay === today && (snap.aiSlot ?? slot) === slot) return 0;
+  const who = snap.aiDay === today ? (snap.aiWho ?? []) : [];
+  const issueDone = (snap.aiDay === today ? (snap.aiIss ?? []) : []) as IssueKind[];
   const rand = deps.rand ?? Math.random;
   const hist = historyOf(snap.posts);
+  const todays = hist.filter((h) => kstDate(h.at) === today);
   const made: SPost[] = [];
   const usedTrend = new Set<string>(); // 오늘 이미 쓴 동향 — 글마다 다른 발표를 쓴다
-  const topics = new Set<string>(); // 오늘 글들의 주제(서로 달라야 한다)
-  const tops = new Set<string>(); // 오늘 글들의 최대 비중 종목(서로 달라야 한다, E4)
-  const rest = restingPersona(new Date(`${today}T00:00:00Z`).getUTCDay()); // 4명 중 요일별 1명이 쉰다(하루 3글)
+  const topics = new Set<string>(todays.map((h) => h.topic)); // 오늘 글들의 주제(서로 달라야 한다)
+  const tops = new Set<string>(todays.map((h) => h.top)); // 오늘 글들의 최대 비중 종목(서로 달라야 한다, E4)
+  const rest = restingPersona(new Date(`${today}T00:00:00Z`).getUTCDay()); // 요일별 1명은 맨 뒤 순서(오후 실행 몫)
   const issues = deadlineAt - deps.now() >= ISSUE_MIN_MS ? await loadIssues(deps, budget, true) : await loadIssues(deps, budget, false);
-  let issueDone = false; // 이슈 이야기는 하루 최대 1글
-  // 통과 글만 게시 — 쉬는 투자자는 맨 뒤에 두고 오늘 통과 글이 0일 때만 대신 1회 시도한다(호출 추가는 0글인 날만)
-  for (const persona of [...PERSONA_ORDER.filter((p) => p !== rest), rest]) {
-    if (persona === rest && made.length > 0) break;
-    if (made.length >= MAX_POSTS_PER_DAY) break;
+  // 글마다 즉시 저장 — 뒤 글에서 시간이 끊겨도(60초 함수 종료) 앞 글은 남는다
+  const save = (post: SPost, mark: (s: StorySnapshot) => void) => mutateSnapshot(deps.st, deps.ns, deps.now(), (s: StorySnapshot) => {
+    if (!s.posts.some((x) => x.id === post.id)) s.posts.push(post);
+    if (s.aiDay !== today) { s.aiWho = []; s.aiIss = []; }
+    s.aiDay = today; s.aiSlot = slot; mark(s);
+  });
+  const news = await postIssue(deps, issues, issueDone, slot === "am" ? "mac" : "co", hist, budget, deadlineAt, (post, kind) => save(post, (s) => { s.aiIss = [...(s.aiIss ?? []), kind]; }));
+  let voiced = 0;
+  // 통과 글만 게시 — 실행당 정기 글 ≤2, 하루에 같은 투자자는 1글
+  for (const persona of [...PERSONA_ORDER.filter((p) => p !== rest), rest].filter((p) => !who.includes(p))) {
+    if (voiced >= MAX_POSTS_PER_RUN) break;
     if (deadlineAt - deps.now() < MIN_TIME_BUDGET_MS) break;
     const comp = drawComposition(persona, hist, tops, rand, topics);
-    const hit = !issueDone && persona !== "doam" ? matchIssue(issues, comp.weights.map((w) => ({ name: displayName(w.key, persona), sector: STOCK_META[w.key]?.sector ?? "", pct: w.pct5 }))) : undefined;
-    const issueText = hit ? await makeIssueText(deps, hit, budget, rand, deadlineAt) : null;
-    if (hit && issueText) {
-      issueDone = true;
-      const post: SPost = { id: (await sha256Hex(`ai-post|${today}|${persona}`)).slice(0, 32), h: "ai", topic: TOPIC_OF[comp.topic] ?? "sector", ai: { p: persona, issue: "", pros: [], cons: [], question: "", trend: { text: hit.issue.text, src: hit.issue.src, date: hit.issue.date }, voice: { t: "news", tp: comp.topic, mo: comp.months, text: issueText } }, ...(STOCK_META[comp.top]?.sector ? { sector: STOCK_META[comp.top]?.sector } : {}), attach: toAttach(comp), at: now + made.length, st: "shown" };
-      tops.add(comp.top); topics.add(comp.topic); made.push(post);
-      await mutateSnapshot(deps.st, deps.ns, deps.now(), (s: StorySnapshot) => { if (!s.posts.some((x) => x.id === post.id)) s.posts.push(post); s.aiDay = today; });
-      continue;
-    }
     let trend: AiTrend | undefined; let pick: TrendPick | null = null;
     if (deps.trend) { // 동향은 가상 투자자 글에만 — 실패해도 글은 동향 줄 없이 게시
       try {
@@ -681,11 +729,10 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     const id = (await sha256Hex(`ai-post|${today}|${persona}`)).slice(0, 32);
     const sector = persona === "doam" ? comp.top : STOCK_META[comp.top]?.sector;
     const post: SPost = { id, h: "ai", topic: TOPIC_OF[comp.topic] ?? "sector", ai, ...(sector ? { sector } : {}), attach: toAttach(comp), at: now + made.length, st: "shown" };
-    made.push(post);
-    // 글마다 즉시 저장 — 뒤 글에서 시간이 끊겨도(60초 함수 종료) 앞 글은 남는다
-    await mutateSnapshot(deps.st, deps.ns, deps.now(), (s: StorySnapshot) => { if (!s.posts.some((x) => x.id === post.id)) s.posts.push(post); s.aiDay = today; });
+    made.push(post); voiced += 1;
+    await save(post, (s) => { s.aiWho = [...(s.aiWho ?? []), persona]; });
   }
-  return made.length;
+  return made.length + (news ? 1 : 0);
 }
 
 /** 첫 댓글이 빠진 최근 사람 글을 보충(가장 오래된 순 ≤5) — 쓰기 직후 after()가 실패했을 때의 재시도 */
