@@ -135,6 +135,7 @@ describe("거시 이슈", () => {
   it("기사 설명에 사상자 말이 있으면 제목이 깨끗해도 폐기, 주체 없으면 폐기", () => {
     expect(pickMacroIssues([art("러시아 곡물 수출 항구 운영 중단", "공격으로 사망자가 나왔다.")], NOW)).toEqual([]);
     expect(pickMacroIssues([art("해상 공급망 지연 길어져")], NOW)).toEqual([]);
+    expect(pickMacroIssues([art("올해 소비자물가 2.7% 상승 ‘3년만에 최고’")], NOW)).toMatchObject([{ macro: "cycle" }]);
     expect(pickMacroIssues([art("한국은행, 기준금리 동결 결정")], NOW)).toMatchObject([{ macro: "rate", src: "example.com", date: "2026-12-30", tags: [] }]);
   });
   it("정기 글이 회차 목표(2)보다 적으면 1회만 더 실행해 채운다", async () => {
