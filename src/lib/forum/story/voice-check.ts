@@ -79,7 +79,7 @@ const MASTER = /달리오|스웬슨|린치|버핏|보글|국부\s?펀드/;
 const MASTER_SHARE = /(?:정한|정해\s?[준둔]|권한|추천한|제시한|말한|알려\s?준)\s?(?:이\s?)?(?:비중|비율)/;
 const MASTER_PICK = /(?:골랐|골라|담았|담아|담게|선택|택했)/;
 const EMPTY_WHY = /비중을\s?정해\s?(?:두|놓)고\s?싶어서/;
-const SELF_OBS = /(?:담았|골랐|넣었|뒀|두었|채웠|모았|나눴|짰|(?:담아|골라|넣어|나눠)\s?봤)네요|지켜보게\s?(?:되|돼|됐|됩)|게\s?되더라고/;
+const SELF_OBS = /(?:담았|골랐|넣었|뒀|두었|채웠|모았|나눴|짰)네요|봤네요|(?:점검|확인|정리|공유|소개|선택|구성)\s?했네요|지켜보게\s?(?:되|돼|됐|됩)|게\s?되더라고/;
 const TAX_WORD = /세금|과세|양도세|소득세|절세|세율|세제|공제|세액/;
 const TAX_ADVICE = /절세|유리|이득|아끼|아낄|아껴/;
 // 분야·비중 이유를 계좌에 붙이는 말
@@ -198,6 +198,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (said && !text.split(/(?<=[.?!])\s+/).some((x) => ACCT_PLACE.test(x) && ctx.names.some((n) => x.includes(n)))) return { ok: false, code: "whyfact", hit: said.slice(0, 24) };
     const wa = text.match(WHY_TO_ACCT)?.[0];
     if (wa) return { ok: false, code: "whyfact", hit: wa.slice(0, 24) };
+    if (text.includes("차분히") || text.includes("차분하게")) return { ok: false, code: "speech", hit: "차분" }; // 대표 반려 말투
     const so = text.match(SELF_OBS)?.[0];
     if (so) return { ok: false, code: "vague", hit: so };
     // 'X 중심·위주'는 X가 가장 큰 비중(종목·분야)일 때만

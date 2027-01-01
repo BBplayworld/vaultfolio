@@ -23,18 +23,22 @@ export const buildL3Request = (text: string): L3Request => ({ 지시문: L3_INST
 export type Classifier = (req: L3Request, signal?: AbortSignal) => Promise<string>;
 export type L3Outcome = "labelOk" | "labelReject" | "error";
 
-/** 통과 시 "labelOk". 거절·오류는 StoryError(l3-reject / l3-error)로 던지고, 집계는 호출 쪽이 outcome으로 한다 */
-export async function runL3(classify: Classifier, reserve: () => Promise<boolean>, text: string, timeoutMs = 8000): Promise<L3Outcome> {
-  try {
-    if (!(await reserve())) throw new Error("quota");
+/** 통과 시 "labelOk". 거절·오류는 StoryError(l3-reject / l3-error)로 던지고, 집계는 호출 쪽이 outcome으로 한다.
+ *  분류 호출이 실패(시간 초과·일시 오류)하면 짧은 시간 제한으로 1회만 다시 부른다(한도 소진은 재시도 없음) */
+export async function runL3(classify: Classifier, reserve: () => Promise<boolean>, text: string, timeoutMs = 8000, retryMs = 4000): Promise<L3Outcome> {
+  for (const ms of [timeoutMs, retryMs]) {
+    try {
+      if (!(await reserve())) return "error";
+    } catch {
+      return "error";
+    }
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), timeoutMs);
-    let out: string;
-    try { out = await classify(buildL3Request(text), ctl.signal); } finally { clearTimeout(timer); }
-    return out.trim() === "none" ? "labelOk" : "labelReject";
-  } catch {
-    return "error";
+    const timer = setTimeout(() => ctl.abort(), ms);
+    try {
+      return (await classify(buildL3Request(text), ctl.signal)).trim() === "none" ? "labelOk" : "labelReject";
+    } catch { /* 다음 시도 */ } finally { clearTimeout(timer); }
   }
+  return "error";
 }
 export function l3Throw(o: L3Outcome): void {
   if (o === "labelReject") throw new StoryError("l3-reject", 400);

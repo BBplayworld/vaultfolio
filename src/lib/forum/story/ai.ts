@@ -264,7 +264,7 @@ export async function runSummaries(deps: AiDeps, budget: Budget = { calls: 0 }, 
 const VOICE_TRIES = 3; // 검토자(고르기+최소 수정)와 소프트 규칙 덕에 통과 후보가 늘어 5→3(시간 예산: 푸시와 60초 공유)
 const REVIEW_MIN_MS = 10_000; // 남은 시간이 이보다 적으면 검토 없이 원안
 const sigOf = (deps: AiDeps, deadlineAt?: number): AbortSignal | undefined => (deadlineAt ? AbortSignal.timeout(Math.max(2_000, Math.min(20_000, deadlineAt - deps.now() - 3_000))) : undefined); // LLM 호출이 남은 시간을 넘기지 않게
-const ATTEMPT_MIN_MS = 12_000; // 남은 시간이 이보다 적으면 새 시도를 하지 않는다
+const ATTEMPT_MIN_MS = 15_000; // 남은 시간이 이보다 적으면(60초 함수에서 45초 경과) 새 시도를 하지 않는다
 const CONCRETE_ITEMS = ["분야", "국내", "해외", "지수", "개별", "처음", "이유", "비중"]; // 점검·기록 글이 직접 말해야 하는 항목 말
 async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend: AiTrend | undefined, budget: Budget, recent: string[], deadlineAt?: number, todayFirsts: string[] = []): Promise<{ text: string; question: string } | null> {
   const persona = comp.persona;
