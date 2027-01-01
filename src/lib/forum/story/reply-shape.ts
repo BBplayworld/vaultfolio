@@ -45,10 +45,11 @@ export function echoes(text: string, asked: string): boolean {
   const a = grams(back);
   return splitSentences(asked).some((s) => overlap(a, grams(s)) >= 0.6);
 }
+const WORD_RATIO = /(?:열|스무|백)\s?(?:칸|조각)?\s?(?:중|가운데)|(?:다섯|네|세|두)\s?(?:칸|조각)\s?(?:중|가운데)|[0-9일이삼사오십]\s?분의\s?[0-9일이삼]/; // 숫자를 말로 푼 비율(예: '열 칸 가운데 하나')
 /** 답글(첫 댓글·이어 댓글)의 알맹이 문제 코드 — 없으면 null */
 export function replyProblem(text: string, asked: string, ground = asked): "acting" | "empty" | "shape" | "copy" | "echo" | "target" | "weak" | null {
   const first = splitSentences(text)[0] ?? "";
-  const hard = followShape(text) ?? (copied(text) ? "copy" : ANSWERS.slice(0, 2).some(([q, a]) => q.test(asked) && !a.test(first)) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) ? "target" : null);
+  const hard = followShape(text) ?? (WORD_RATIO.test(text) ? "shape" : null) ?? (copied(text) ? "copy" : ANSWERS.slice(0, 2).some(([q, a]) => q.test(asked) && !a.test(first)) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) ? "target" : null);
   return hard ?? (answers(asked, first) ? null : "weak");
 }
 
