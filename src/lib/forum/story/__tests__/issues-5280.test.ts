@@ -51,6 +51,11 @@ describe("오늘의 이슈", () => {
     for (const t of ["삼성전자 소식이 궁금해요", "제가 가진 삼성전자의 생산 소식이 궁금하네요", "메모리 쪽이 어떻게 될지 봐요"]) expect(checkReaction(t, news)).toBe(true);
     for (const t of ["삼성전자 소식이 눈에 남아요", "앞으로가 궁금해요", "저는 삼성전자를 써 봐서 궁금해요", "제 일에도 반도체가 필요한지 궁금해요", "저도 메모리 생산을 하면서 궁금해요"]) expect(checkReaction(t, news)).toBe(false);
   });
+  it("기사에 있는 제품 이름의 숫자는 허용, 그 밖의 숫자는 폐기", () => {
+    const news = "한화에어로스페이스가 개량형 ‘K9A2’ 개발을 마쳤다.";
+    expect(checkReaction("제가 가진 한화에어로스페이스의 K9A2 소식이 궁금해요", news)).toBe(true);
+    for (const t of ["K9A3 소식이 궁금해요", "한화에어로스페이스 3분기가 궁금해요"]) expect(checkReaction(t, news)).toBe(false);
+  });
   it("통과 문장이 없으면 고정 문구로 게시한다(글 수 유지)", async () => {
     const st = memStorage();
     const d = { ...deps(st), draft: (async (k, i) => (k === "issue" ? { candidates: [{ text: "주가가 오를 것 같아요" }] } : draft(k, i))) as Drafter };

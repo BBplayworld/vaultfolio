@@ -152,7 +152,7 @@ const FEEL_HYPE = /(?<![가-힣])내\s|작업|업무|직장|차분|대상|흐름
 const FACT_ADD = /발표|출시|인수|합병|계약|수주|실적|매출|이익|증가|감소|확대|축소|규제|관세|금리|환율|공장|투자/;
 export function checkReaction(t: string, issueText: string): boolean {
   const s = t.trim();
-  if (!s || [...s].length > 60 || (s.match(/[.?!？](?=\s|$)/g)?.length ?? 0) > 1 || /\d|%/.test(s)) return false;
+  if (!s || [...s].length > 60 || (s.match(/[.?!？](?=\s|$)/g)?.length ?? 0) > 1 || /\d|%/.test(s.replace(/[A-Za-z]+\d+[A-Za-z0-9]*/g, (w) => (issueText.includes(w) ? "" : w)))) return false; // 기사에 있는 제품 이름(K9A2·HBM4)의 숫자는 이름이다
   if (NO_SHARE.test(s) || !QUESTION_END.test(s) || SELF_WORD.test(s.replace(HOLD_SELF, "")) || !issueNouns(issueText).some((n) => s.includes(n)) || FEEL_HYPE.test(s) || REACTION_BAN.test(s) || FORECAST.test(s) || PRICE.test(s) || SENSITIVE.test(s) || predictMatch(s)) return false;
   const add = s.match(FACT_ADD)?.[0];
   if (add && !issueText.includes(add)) return false;
