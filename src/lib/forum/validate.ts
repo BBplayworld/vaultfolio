@@ -133,7 +133,7 @@ export function otherNameHit(text: string, ownName: string): string | undefined 
 const hasAny = (text: string, words: string[]): string | undefined => words.find((w) => text.includes(w));
 
 /** 문자열 목록 하나(원문형·제거형)에 공통 규칙 ①②③⑤⑥⑨ 적용 */
-export function commonChecks(raws: string[], dict: string[] = DICT, skipNum = false): ValidateResult | null {
+export function commonChecks(raws: string[], dict: string[] = DICT, skipNum = false, predict: string[] = PREDICT, contact: RegExp = CONTACT): ValidateResult | null {
   for (const raw of raws) {
     const bp = bypassCheck(raw);
     if (bp && bp.code !== "dict") return { ok: false, code: bp.code, hit: bp.hit };
@@ -147,12 +147,12 @@ export function commonChecks(raws: string[], dict: string[] = DICT, skipNum = fa
     for (const f of [norm, stripped]) {
       const d = hasAny(f, dict);
       if (d) return { ok: false, code: "dict", hit: d };
-      const p = hasAny(f, PREDICT);
+      const p = hasAny(f, predict);
       if (p) return { ok: false, code: "predict", hit: p };
       if (PREDICT_ASSERT.test(f)) return { ok: false, code: "predict", hit: "assert" };
       const sc = hasAny(f, SCREEN);
       if (sc) return { ok: false, code: "screen", hit: sc };
-      if (CONTACT.test(f)) return { ok: false, code: "contact" };
+      if (contact.test(f)) return { ok: false, code: "contact" };
     }
   }
   return null;
@@ -229,18 +229,26 @@ export function stockNameHit(text: string): string | undefined {
 
 
 // ── 사람 글·댓글 검사(5.280 대표 지시 6) — '매수·매도' 낱말 자체가 아니라 타인에게 권하는 문맥만 거절한다 ──
-const USER_DICT = [...DICT.filter((w) => !["매수", "매도", "사라", "팔라"].includes(w)), "인증", "물량", "비중늘"]; // 사라·팔라는 USER_ADVICE가 문맥으로 본다(`사라진`)
-const USER_TRADE_VERBS = new RegExp(TRADE_VERBS.source.replace("매수|매도|", "").replace("|비중", "")); // eslint-disable-line security/detect-non-literal-regexp -- 상수 가공
+// 일상 말과 겹치는 낱말(회사야·지하철 하차·본인 인증·바닥 청소)은 낱말만으로 거절하지 않고 USER_ADVICE·USER_PREDICT가 문맥으로 본다
+const USER_DICT = [...DICT.filter((w) => !["매수", "매도", "사라", "팔라", "사야", "하차", "탑승", "단타", "올인"].includes(w)), "수익인증", "계좌인증", "인증샷", "물량", "비중늘"];
+// 띄어쓰기를 지우면 다른 말에 섞이는 낱말(카카오를→오를 · 먼저 점검→저점 · 그리고 점심→고점 · 간단 타이핑→단타)은 띄어쓰기를 둔 글에서 낱말 경계로 본다
+const USER_PREDICT = PREDICT.filter((w) => !["바닥", "천장", "오를", "내릴", "고점", "저점"].includes(w));
+const USER_WORDS = /(?<![가-힣])(?:고점|저점|단타|올인(?!테))|(?<![카디리])오를\s?(?:것|거(?!래)|까|듯|만|예정)|내릴\s?(?:것|거(?!래)|까|듯|만|예정)/;
+// 계좌·연락·링크라는 낱말 자체가 아니라 연락처·송금·외부 유도 모양만(ISA 계좌·'연락이 뜸했네요'·'카카오톡 개편'은 통과)
+const USER_CONTACT = /https?:|www\.|\.(?:com|net|kr|io|me|ly|co|app)\b|@|t\.me|텔레그램|오픈톡|단톡|채팅방|리딩방|(?:카톡|카카오톡|디엠)(?:아이디|id|주세요|주시|주면|하세요|해주|방|으로(?:연락|문의|오|와|보내))|계좌번호|계좌(?:로|에)?(?:보내|입금|송금|이체)|입금(?:해|하|주|바)|연락(?:주|해|바|처)|전화번호|전화주|문자보내|문자주|디엠|링크(?:클릭|타고|남겨|드려|드림|보내|주)/i;
+// 시점 + 매매 판단 말투만 — '지금 들고 있는'·'올해부터 보유'·'오늘 처음 담아 봤어요' 같은 자기 기록은 통과
+const USER_TRADE_VERBS = /사야|팔아야|사세요|파세요|들어가야|들어가세요|들어갈|담아야|담으세요|담을때|살때|팔때|살만|팔만|살까|팔까|늘려야|줄여야|갈아타|처분해야|정리해야|손절|익절/;
 // 사람 글·댓글의 행동 권유 — 낱말 조각('상담·농담·지출을 줄이니·담고 있어요')이 아니라 권하는 말투(2인칭 존칭·명령·청유)만 거절한다. AI용 ACTION_Q는 그대로(엄격)
 const USER_ACTION_Q = /사시겠|파시겠|들고\s*가시겠|지금\s*들어가(?:세요|라|시|자)|계속\s*(?:들고|가져)\s*(?:가세요|가라|가시|가자)|갈아타(?:세요|라|시길|자|야\s*(?:해|돼|합))|(?:정리하|줄이|늘리|덜어내|덜어|담으|넣으|사|파)(?:세요|시길|십시오)|(?:담|넣|정리하|줄이|늘리|덜어내)(?:자|읍시다|ㅂ시다)(?![가-힣])|(?:사|팔|파)(?:읍시다|ㅂ시다|아봅시다)|(?<!(?:에서|에는|에|의|와|과)\s?)(?:사|파)자$|(?:담아|넣어|줄여|늘려|정리해|덜어내|갈아타|들고\s*가)(?:라|두세요|야\s*(?:해(?!서)|돼(?!서)|합|죠))/;
 /** 권유·예측 문맥(공백·기호 제거형 기준) — 권하는 말투·시점 단정만. 설명·질문으로 쓴 매수·매도는 걸리지 않는다 */
-export const USER_ADVICE = /사세요|사시길|사십시오|사두세요|사둬요|사라(?!지|졌|질|져|짐|면|진)|사야(?:해|돼|죠|합|한다)|파세요|파시길|팔아라|팔아야|팔라(?!는)|담으세요|담아라|담아두세요|담아보세요|들어가세요|들어가자|정리하세요|정리하자|정리해라|손절하세요|손절하자|익절하세요|물타세요|물타기|불타기|갈아타세요|갈아타자|(?:매수|매도)(?:하세요|하자|해라|하시|하라|해보세요|추천|타이밍이|적기|기회|시점이|정답|각이)|무조건(?:사|팔|담|오|내)|반드시(?:오|사|팔)|급등예정|상승예정|오를예정|오를거|오를것|내릴거|내릴것|확실히(?:오|내)|따라(?:사|하|해|오세요|가세요|와요|가요)/;
+export const USER_ADVICE = /사세요|사시길|사십시오|사두세요|사둬요|사라(?!지|졌|질|져|짐|면|진)|사야(?:해|돼|죠|합|한다)|파세요|파시길|팔아라|팔아야|팔라(?!는)|담으세요|담아라|담아두세요|담아보세요|들어가세요|들어가자|정리하세요|정리하자|정리해라|손절하세요|손절하자|익절하세요|물타세요|물타기|불타기|갈아타세요|갈아타자|(?:매수|매도)(?:하세요|하자|해라|하시|하라|해보세요|추천|타이밍이|적기|기회|시점이|정답|각이)|무조건(?:사|팔|담|오|내)|반드시(?:오|사|팔)|급등예정|상승예정|(?<![카디리])오를(?:예정|거|것)|내릴거|내릴것|확실히(?:오|내)|따라(?:사|하|해|오세요|가세요|와요|가요)|(?:탑승|하차)(?:하세요|하자|해라|각|타이밍)|(?:바닥|천장)(?:이|은|을)?(?:다왔|확인|찍|근처|이다|입니다|이에요|예요|같)/;
 const USER_PHONE = /01[016789]-?\d{3,4}-?\d{4}|\d{2,4}-\d{3,4}-\d{4}|\d{3,6}-\d{2,6}-\d{2,8}/;
 export function validateUserText(text: string): ValidateResult {
-  const c = commonChecks([text], USER_DICT, true); // 숫자 자체는 허용(권유·예측은 문맥으로만 거절)
+  const c = commonChecks([text], USER_DICT, true, USER_PREDICT, USER_CONTACT); // 숫자 자체는 허용(권유·예측은 문맥으로만 거절)
   if (c) return c.ok ? { ok: false, code: "dict" } : { ok: false, code: c.code };
   const stripped = stripText(text);
   const norm = normalizeText(text);
+  if (USER_WORDS.test(norm)) return { ok: false, code: "predict" };
   if (USER_PHONE.test(text.replace(/[\s.]/g, ""))) return { ok: false, code: "contact" }; // 숫자 허용 뒤에도 전화·계좌 번호 모양은 연락처로 거절
   if (USER_ADVICE.test(stripped) || USER_ADVICE.test(norm)) return { ok: false, code: "advice" };
   if (TIME_WORDS.test(stripped) && USER_TRADE_VERBS.test(stripped)) return { ok: false, code: "timetrade" };

@@ -84,6 +84,9 @@ const TAX_WORD = /세금|과세|양도세|소득세|절세|세율|세제|공제|
 const TAX_ADVICE = /절세|유리|이득|아끼|아낄|아껴/;
 // 분야·비중 이유를 계좌에 붙이는 말
 const WHY_TO_ACCT = /(?:분야|비중|종목)[^.?!]{0,24}(?:싶어서|려고)[^.?!]{0,30}계좌(?:로|에)/;
+// 계좌를 골랐다는 말은 어떤 대상을 넣었는지 말하는 문장이 있어야 한다
+const ACCT_SAID = /(?:계좌|ISA|IRP|연금저축|해외직투)[^.?!]{0,40}(?:골랐|골라|담았|담아|넣었|넣어|두고|뒀)/;
+const ACCT_PLACE = /(?:계좌|ISA|IRP|연금저축|직투)[^.?!]{0,8}(?:에|로)[^.?!]{0,8}(?:넣|담|모|두)/;
 const BAD_FIRST_ACT = /(?:살|사|팔|담|늘리|늘릴|줄이|줄일|바꾸|바꿀|옮기|옮길|정리|처분)(?:려고|려구|고싶(?!어서.{0,8}(?:했|골랐|넣었|샀|담았|모았|채웠|시작|만들))|볼까|을까|ㄹ까|까해|까싶|겠|ㄹ게|을게|을생각|을계획|ㄹ생각|ㄹ계획|생각이|계획이|예정)|더(?:살|사|담|늘|줄)|비중을(?:늘|줄|키|낮|높|조절)|(?:정리|처분|교체|조정)(?:해볼까|할까|하려|할생각|할계획)/;
 const BAD_SECOND = /세요|여러분|권해|추천|드립니다|하시길|해보시|보시길|하셔야|하시면/;
 const BAD_EVAL = /좋다|좋은|좋아|좋을|좋겠|싸다|싼|저렴|기회|확실|확신|자신있|유망|괜찮|훌륭|최고|탄탄/;
@@ -191,6 +194,8 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ew) return { ok: false, code: "whyfact", hit: ew };
     const master = text.split(/(?<=[.?!])\s+/).find((x) => MASTER.test(x) && (MASTER_SHARE.test(x) || (MASTER_PICK.test(x) && (/이\s?(?:분야|종목|회사)/.test(x) || Object.keys(SECTOR_WORDS).some((k) => x.includes(k)) || ctx.names.some((n) => x.includes(n))))));
     if (master) return { ok: false, code: "whyfact", hit: master.match(MASTER)?.[0] ?? "" };
+    const said = ctx.names.length ? (ctx.taxLines ?? []).reduce((s, t) => s.split(t).join(""), text).match(ACCT_SAID)?.[0] : undefined; // 코드 세금 문장은 제외
+    if (said && !text.split(/(?<=[.?!])\s+/).some((x) => ACCT_PLACE.test(x) && ctx.names.some((n) => x.includes(n)))) return { ok: false, code: "whyfact", hit: said.slice(0, 24) };
     const wa = text.match(WHY_TO_ACCT)?.[0];
     if (wa) return { ok: false, code: "whyfact", hit: wa.slice(0, 24) };
     const so = text.match(SELF_OBS)?.[0];

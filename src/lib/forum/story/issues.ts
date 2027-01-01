@@ -1,5 +1,5 @@
 // 오늘의 이슈(5.280, 대표 지시 01-01) — Gemini google_search 그라운딩은 기사 주소를 찾는 데만 쓴다. 보내는 값은 코드 상수(대상 이름)와 오늘 날짜뿐(사용자 데이터 0).
-// 게시하는 소식은 모델 문장이 아니라 기사 페이지의 제목(또는 설명 첫 문장) 그대로다. 발행일 오늘·어제, 주체 고유명사, 전망·평가·숫자·민감 소식 0. 실패하면 이슈 없이 기존 흐름.
+// 게시하는 소식은 모델 문장이 아니라 기사 페이지의 제목(또는 설명 첫 문장) 그대로다. 발행일 오늘·어제, 주체 고유명사, 전망·평가·시세 수치·민감 소식 0. 실패하면 이슈 없이 기존 흐름.
 import { STOCK_META, DISPLAY_ALIAS } from "./portfolio";
 import { tickerName } from "./attach";
 import { predictMatch } from "./predict-rules";
@@ -32,10 +32,12 @@ const PRICE = /주가|가격|급등|급락|상승|하락|올랐|내렸|수익률
 const HYPE = /대박|폭발|충격|쇼크|질주|돌풍|훨훨|웃었|울었|[?？!！]/;
 const ymd = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
 
-/** 게시해도 되는 소식 문장 — 제품 이름에 붙은 숫자(HBM4 등) 말고 숫자는 없어야 한다 */
+// 주가·등락률·수익률·환율 수치 — 제목에 있으면 버린다(투자 금액·연도 같은 숫자는 제목 그대로 인용)
+const MARKET = /%|퍼센트|프로\s?(?:↑|↓)|환율|등락|신고가|최고가|최저가|돌파|폭등|폭락|껑충|[↑↓▲▼]/;
+/** 게시해도 되는 소식 문장 */
 export function checkIssueText(t: string): boolean {
   const n = [...t].length;
-  return n >= 12 && n <= ISSUE_TEXT_MAX && /[가-힣]/.test(t) && !/[\d%]/.test(t.replace(/[A-Za-z]+-?\d+[A-Za-z]*/g, "")) && !SENSITIVE.test(t) && !FORECAST.test(t) && !PRICE.test(t) && !HYPE.test(t) && !predictMatch(t);
+  return n >= 12 && n <= ISSUE_TEXT_MAX && /[가-힣]/.test(t) && !MARKET.test(t) && !SENSITIVE.test(t) && !FORECAST.test(t) && !PRICE.test(t) && !HYPE.test(t) && !predictMatch(t);
 }
 const ENT: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", middot: "·", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”" };
 const decodeEntities = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => (e[0] === "#" ? String.fromCodePoint(Number(e[1] === "x" || e[1] === "X" ? `0x${e.slice(2)}` : e.slice(1)) || 32) : (ENT[e.toLowerCase()] ?? m)));

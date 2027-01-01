@@ -29,11 +29,12 @@ describe("오늘의 이슈", () => {
     const got = pickIssues(pages(), NOW);
     expect(got.map((x) => x.text)).toEqual(["삼성전자, 차세대 메모리 반도체 생산 시작", "네이버, AI 클라우드 서비스 새로 선보여"]);
     expect(got[0]).toMatchObject({ src: "example.com", tags: ["삼성전자", "AI 및 반도체"], title: "삼성전자, 차세대 메모리 반도체 생산 시작 - 예시신문" });
-    for (const t of ["삼성전자 반도체 수요 늘 것으로 보여", "선거 뒤 삼성전자 반도체 정책 변화", "삼성전자 반도체 3분기 생산 확대"]) expect(checkIssueText(t)).toBe(false);
+    for (const t of ["삼성전자 반도체 수요 늘 것으로 보여", "선거 뒤 삼성전자 반도체 정책 변화", "삼성전자 반도체 수율 20% 개선", "삼성전자 반도체 덕에 환율 수혜", "삼성전자 시총 500조 돌파"]) expect(checkIssueText(t)).toBe(false);
+    expect(checkIssueText("삼성전자, CES 2027서 반도체 신제품 공개")).toBe(true);
     expect(checkIssueText("삼성전자, HBM4 반도체 양산 시작")).toBe(true);
   });
-  it("제목에 숫자가 있으면 설명 첫 문장을 그대로 쓴다", () => {
-    const [got] = pickIssues([art("삼성전자 10조 투자", "2026-12-30", "[서울=예시] 홍길동 기자 = 삼성전자가 반도체 생산시설 투자 계획을 밝혔다. 이어 설명했다.")], NOW);
+  it("제목이 걸리면 설명 첫 문장을 그대로 쓴다", () => {
+    const [got] = pickIssues([art("삼성전자 주가 급등", "2026-12-30", "[서울=예시] 홍길동 기자 = 삼성전자가 반도체 생산시설 투자 계획을 밝혔다. 이어 설명했다.")], NOW);
     expect(got.text).toBe("삼성전자가 반도체 생산시설 투자 계획을 밝혔다.");
   });
   it("페이지에서 제목·설명·발행일을 읽는다", () => {
@@ -55,6 +56,7 @@ describe("오늘의 이슈", () => {
     expect(checkVoice({ text: "제 구성 공유해요. 스웬슨이 정한 비중을 지키며 담아 봤어요." }, c)).toMatchObject({ ok: false, code: "whyfact" });
     expect(checkVoice({ text: "제 구성 공유해요. 스웬슨 뜻대로 나누고 싶어서 이 분야를 골랐거든요." }, c)).toMatchObject({ ok: false, code: "whyfact" });
     expect(checkVoice({ text: "제 구성 공유해요. 분야 비중을 정해 두고 싶어서 담았어요." }, c)).toMatchObject({ ok: false, code: "whyfact" });
+    expect(checkVoice({ text: "제 구성 공유해요. 일반 계좌에서 언제든 뺄 수 있게 골랐거든요." }, { ...c, names: ["삼성전자"] })).toMatchObject({ ok: false, code: "whyfact" });
     expect(checkVoice({ text: "제 구성 공유해요. 따로 담아봤네요." }, c)).toMatchObject({ ok: false, code: "vague" });
     expect(checkVoice({ text: "제 구성 공유해요. 제가 가진 종목을 계속 지켜보게 되네요." }, c)).toMatchObject({ ok: false, code: "vague" });
   });

@@ -275,6 +275,9 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const pk0 = purposeKindOf(type, () => (comp.top.length % 2 ? 0.2 : 0.8)); // 고민/질문은 구성에서 정해 같은 구성이면 같은 목적
   const pk = pk0 === "concern" && !pt.points.some((x) => /\d%/.test(x)) ? "ask" : pk0; // 고민 글은 카드 %를 말해야 하는데 짚을지점에 %가 없으면(동률 구성) 질문 글로
   const names = items.map((i) => i.name).sort((x, y) => x.localeCompare(y, "ko")); // 순서로 크기가 새지 않게 가나다순
+  // 계좌 이유는 그 계좌에 넣은 대상 문장({계좌})이 있을 때만 — 넣을 대상이 없는 계좌 소재는 뺀다
+  const wantAcct = comp.content?.account;
+  if (wantAcct && wantAcct !== "dca" && (persona === "doam" || !items.some((i) => ACCOUNT_ELIGIBLE[wantAcct](i.key, !!STOCK_META[i.key]?.etf)))) comp = { ...comp, content: { ...comp.content, account: undefined } };
   const acctId = comp.content?.account;
   const elig = (i: { key: string }): boolean => !!acctId && persona !== "doam" && ACCOUNT_ELIGIBLE[acctId](i.key, !!STOCK_META[i.key]?.etf);
   const acctNames = acctId ? items.filter(elig).map((i) => i.name) : [];
