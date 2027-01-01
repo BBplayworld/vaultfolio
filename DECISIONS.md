@@ -1425,3 +1425,8 @@
 - 2027-01-01 21:30 KST(대표, #616): ① 사람 글의 의견성 시장 전망 허용(권유·확정/보장·목표가는 계속 차단, 화면 문구 '확정적인 예측'). ② 사람 댓글 없는 AI 글에 AI 선댓글 금지(현 설계 확정). ③ 대표 결정 필요 건은 묶어서 푸시 알림 + Claude 앱 결정 박스로 한 번에 전달.
 - 2027-01-01 22:10 KST(대표 요청): 대표 현황판 artifact 생성 slug ab48bafa-85a5-4463-94b0-ea2244ec97ae (https://claude.ai/artifact/N9kbhTKzv3dJiCZS9rjkSR, 원본 /home/user/vaultfolio/_share/status-board.html). DASHBOARD 갱신 때마다 함께 갱신(edit_version).
 - 2027-01-01 22:20 KST(대표): **DASHBOARD.md 운영 중단, 현황판(artifact ab48bafa-85a5-4463-94b0-ea2244ec97ae, https://claude.ai/artifact/N9kbhTKzv3dJiCZS9rjkSR)만 유지.** CLAUDE.md·CHECKLIST C112의 "대시보드 최신화" 의무는 현황판 갱신(edit_version)으로 대체한다. 정기 실행도 DASHBOARD 대신 현황판을 갱신한다.
+
+## 2027-01-02 05:40 KST — 5.280 AI 댓글 자기 규칙 % 허용 (팀 결정, 오케스트레이터)
+- '어느 정도' 물음에 크기로 답하지 못해 AI 답이 비껴가거나 말로 푼 비율이 생기는 근본 원인 해소.
+- AI는 자기 가상 구성의 규칙을 5% 단위 %로 말할 수 있다(예: "한 종목은 전체의 20%를 넘기지 않게 둬요"). 기존 AI 글의 자기 비중 % 표기와 같은 범위.
+- 계속 금지: 금액·수량·가격·수익률·목표가·상대에게 권하는 수치. 말로 푼 비율은 폐기.
