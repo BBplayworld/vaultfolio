@@ -131,18 +131,29 @@ export function matchIssue(issues: Issue[], items: { name: string; sector: strin
 }
 
 // 모델의 느낌 한 문장 검사 — 사실 추가·전망·평가·권유·행동 계획 0
-const FEEL_MARK = /저|제\s|궁금|생각|살펴|신경|지켜|눈[이에]|마음|보게|싶|[?？]/;
 const REACTION_BAN = /오를|내릴|올라|내려|떨어|반등|지켜보게|좋[아은을]|나쁘|기회|위험|사세요|파세요|담아야|늘려|줄여|늘릴|줄일|더\s?담|살까|팔까|사야|팔아|추천|더라고|던데|습니다|합니다/;
 // 비중·숫자는 코드 문장이 말한다
 const NO_SHARE = /비중|비율|퍼센트|프로\b|뼛|잘나가|잘\s?나가|대단|[일이삼사오육칠팔구]십/;
-// 느낌은 중립 어미로만 끝난다(감탄·평가 배제)
-const NEUTRAL_END = /(?:궁금(?:해요|해지네요|했어요|하네요)|생각하게\s?(?:돼요|되네요|됐어요)|살펴보게\s?(?:돼요|되네요|됐어요)|생각해\s?(?:봤어요|보게\s?돼요)|신경\s?(?:쓰여요|쓰이네요)|눈에\s?(?:띄었어요|남아요|들어왔어요)|까요|나요|세요)[.?!？]?$/;
+// 느낌 문장은 물음·궁금 어미로만 끝난다
+const QUESTION_END = /(?:궁금(?:해요|하네요|해지네요|했어요)|[될할]지\s?(?:봐요|지켜봐요)|(?:일|을|볼)까요)[.?？]?$/;
+// 1인칭은 보유·구성을 말할 때만 — 그 밖의 '저는·제·내'(내 작업·제 회사 같은 생활 지어내기)는 폐기
+// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 60자 이하 문장에만 적용
+const HOLD_SELF = /(?:제가|저도|저는)\s?(?:가진|담은|담고\s?있는|보유(?:한|하고\s?있는|\s?중인))|(?<![가-힣])제\s?(?:보유(?:\s?종목)?|구성)/g;
+const SELF_WORD = /(?<![가-힣])(?:저는|저도|제가|내가|나는|저|제|내|나)(?![가-힣])/;
+const NOUN_STOP = /^(?:위해|통해|대한|관련|새로|올해|내년|이번|오늘|어제|함께|지난|최초|처음|있는|없는|것을|것이)|(?:다|했|한|된|하는|해요|어요)$/;
+const JOSA = /(?:에서|에게|으로|까지|부터|은|는|이|가|을|를|의|에|와|과|로|도|만)$/;
+/** 기사 문장의 주체 이름·핵심 낱말 */
+export function issueNouns(text: string): string[] {
+  const words = (text.match(/[가-힣A-Za-z]{2,}/g) ?? []).map((w) => (w.length > 2 ? w.replace(JOSA, "") : w)).filter((w) => w.length >= 2 && !NOUN_STOP.test(w));
+  return [...new Set([...companyTags().filter((n) => named(text, n)), ...words])];
+}
+export const ISSUE_FALLBACK = ["이 소식이 제 구성에는 어떻게 닿을지 궁금해요.", "앞으로 어떤 이야기가 더 나올지 궁금해요.", "다른 분들은 이 소식을 어떻게 보셨는지 궁금해요."];
 const FEEL_HYPE = /(?<![가-힣])내\s|작업|업무|직장|차분|대상|흐름|뭉클|감동|자랑|반갑|반가|설레|뿌듯|세상|우리/;
 const FACT_ADD = /발표|출시|인수|합병|계약|수주|실적|매출|이익|증가|감소|확대|축소|규제|관세|금리|환율|공장|투자/;
 export function checkReaction(t: string, issueText: string): boolean {
   const s = t.trim();
   if (!s || [...s].length > 60 || (s.match(/[.?!？](?=\s|$)/g)?.length ?? 0) > 1 || /\d|%/.test(s)) return false;
-  if (!FEEL_MARK.test(s) || NO_SHARE.test(s) || !NEUTRAL_END.test(s) || FEEL_HYPE.test(s) || REACTION_BAN.test(s) || FORECAST.test(s) || PRICE.test(s) || SENSITIVE.test(s) || predictMatch(s)) return false;
+  if (NO_SHARE.test(s) || !QUESTION_END.test(s) || SELF_WORD.test(s.replace(HOLD_SELF, "")) || !issueNouns(issueText).some((n) => s.includes(n)) || FEEL_HYPE.test(s) || REACTION_BAN.test(s) || FORECAST.test(s) || PRICE.test(s) || SENSITIVE.test(s) || predictMatch(s)) return false;
   const add = s.match(FACT_ADD)?.[0];
   if (add && !issueText.includes(add)) return false;
   return !companyTags().some((n) => s.includes(n) && !issueText.includes(n));

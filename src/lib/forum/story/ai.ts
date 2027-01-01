@@ -9,7 +9,7 @@ import type { PersonaId } from "../types";
 import { stripText } from "../text-guard";
 import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
 import { AI_OVERLAP_CHARS, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
-import { ISSUE_INTRO, ISSUE_LINKS_MAX, checkReaction, commentLine, issuePrompt, matchIssue, pickIssues, type ArticleReader, type Issue, type Searcher } from "./issues";
+import { ISSUE_FALLBACK, ISSUE_INTRO, ISSUE_LINKS_MAX, checkReaction, commentLine, issuePrompt, matchIssue, pickIssues, type ArticleReader, type Issue, type Searcher } from "./issues";
 import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, buildVoiceInput, personaForKind, VOICE_TYPE_RULE, type AiKind, type TargetKind } from "./ai-prompt";
 import { SECTOR_KEYS } from "./attach";
 import { purposeKindOf, shortenRepeats, PURPOSE_RULE, type ReasonKind } from "./voice-rules";
@@ -609,22 +609,23 @@ export async function loadIssues(deps: AiDeps, budget: Budget, collect: boolean,
 }
 const ISSUE_TIMEOUT_MS = 12_000;
 const ISSUE_MIN_MS = 40_000; // 남은 시간이 이보다 적으면 수집하지 않는다(정기 글 우선)
-/** 이슈 이야기 1글 — 소식 요약은 카드 위 '참고한 소식' 줄, 도입·비중 문장은 코드, 느낌 한 문장만 모델. 2회 안에 통과 못 하면 null(보통 글로) */
-async function makeIssueText(deps: AiDeps, hit: NonNullable<ReturnType<typeof matchIssue>>, budget: Budget, rand: () => number, deadlineAt: number): Promise<string | null> {
+/** 이슈 이야기 1글 — 소식 요약은 카드 위 '참고한 소식' 줄, 도입·비중 문장은 코드, 느낌 한 문장만 모델. 2회 안에 통과 못 하면 고정 문구 */
+async function makeIssueText(deps: AiDeps, hit: NonNullable<ReturnType<typeof matchIssue>>, budget: Budget, rand: () => number, deadlineAt: number): Promise<string> {
   const fact = factSentence({ subj: hit.subj, pct: hit.pct, single: hit.single }, rand);
+  const say = (feel: string) => `${ISSUE_INTRO[Math.floor(rand() * ISSUE_INTRO.length)]} ${fact}. ${feel}`;
   for (let attempt = 0; attempt < 2; attempt++) {
-    if (deadlineAt - deps.now() < ATTEMPT_MIN_MS || !(await deps.reserve())) return null;
+    if (deadlineAt - deps.now() < ATTEMPT_MIN_MS || !(await deps.reserve())) break;
     budget.calls += 1;
     try {
       const out = (await deps.draft("issue", { 소식: hit.issue.text, 대상: hit.subj }, sigOf(deps, deadlineAt))) as { candidates?: { text?: unknown }[] } | null;
       for (const c of out?.candidates ?? []) {
         const t = typeof c.text === "string" ? honorific(c.text.trim()) : "";
-        if (checkReaction(t, hit.issue.text)) return `${ISSUE_INTRO[Math.floor(rand() * ISSUE_INTRO.length)]} ${fact}. ${endDot(t)}`;
+        if (checkReaction(t, hit.issue.text)) return say(endDot(t));
         note(budget, "issue", "reaction", t.slice(0, 24));
       }
     } catch { note(budget, "issue", "error"); }
   }
-  return null;
+  return say(ISSUE_FALLBACK[Math.floor(rand() * ISSUE_FALLBACK.length)]); // 통과 문장이 없으면 고정 문구(글 수 유지)
 }
 
 export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget: Budget = { calls: 0 }, opts: { ignoreBusinessDay?: boolean } = {}): Promise<number> {

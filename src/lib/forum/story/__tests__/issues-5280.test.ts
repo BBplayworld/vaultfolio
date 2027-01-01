@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadIssues, runFirstComment, runInvestorPosts, type Budget } from "../ai";
-import { articleFromHtml, checkIssueText, checkReaction, matchIssue, pickIssues, publishedFromHtml, type Article, type ArticleReader, type Searcher } from "../issues";
+import { ISSUE_FALLBACK, articleFromHtml, checkIssueText, checkReaction, matchIssue, pickIssues, publishedFromHtml, type Article, type ArticleReader, type Searcher } from "../issues";
 import { checkVoice } from "../voice-check";
 import type { Drafter } from "../llm";
 import { executeWrite } from "../service";
@@ -21,7 +21,7 @@ const PAGES: Record<string, Article | null> = {
 const search: Searcher = async () => ({ chunks: Object.keys(PAGES).map((uri) => ({ uri })) });
 const article: ArticleReader = async (u) => PAGES[u];
 const pages = () => Object.values(PAGES);
-const draft: Drafter = async (k, i) => (k === "issue" ? { candidates: [{ text: "주가가 오를 것 같아요" }, { text: "저는 이 소식이 계속 눈에 남아요" }] } : k === "voice" ? okVoice(i) : k === "first" ? { candidates: [{ text: "저도 그 점이 궁금했어요. 어떤 기준으로 보세요?" }] } : { text: "" });
+const draft: Drafter = async (k, i) => (k === "issue" ? { candidates: [{ text: "주가가 오를 것 같아요" }, { text: "반도체 생산이 어떻게 이어질지 궁금해요" }, { text: "클라우드 서비스가 어떻게 이어질지 궁금해요" }] } : k === "voice" ? okVoice(i) : k === "first" ? { candidates: [{ text: "저도 그 점이 궁금했어요. 어떤 기준으로 보세요?" }] } : { text: "" });
 const deps = (st = memStorage()) => ({ st, ns: "pv" as const, draft, search, article, reserve: async () => true, ops, now: () => NOW });
 
 describe("오늘의 이슈", () => {
@@ -44,7 +44,20 @@ describe("오늘의 이슈", () => {
   });
   it("느낌 문장: 전망·권유·새 사실·숫자는 폐기", () => {
     for (const t of ["곧 오를 것 같아요", "저는 더 담아야겠어요", "저는 실적 발표가 궁금해요", "저는 30%가 궁금해요", "반도체가 공개됐어요", "우리 기술이 넓은 세상에 닿는 모습에 마음이 뭉클하네요", "저는 참 좋네요", "제가 가진 대상이 궁금해요", "내 소프트웨어 작업에 필요한 태도인지 궁금해요"]) expect(checkReaction(t, "업체들이 반도체 생산을 시작했어요")).toBe(false);
-    expect(checkReaction("저는 이 소식이 계속 눈에 남아요", "업체들이 반도체 생산을 시작했어요")).toBe(true);
+    expect(checkReaction("반도체 생산이 어떻게 이어질지 궁금해요", "업체들이 반도체 생산을 시작했어요")).toBe(true);
+  });
+  it("느낌 문장은 물음 어미·기사 낱말·보유 1인칭만", () => {
+    const news = "삼성전자, 차세대 메모리 반도체 생산 시작";
+    for (const t of ["삼성전자 소식이 궁금해요", "제가 가진 삼성전자의 생산 소식이 궁금하네요", "메모리 쪽이 어떻게 될지 봐요"]) expect(checkReaction(t, news)).toBe(true);
+    for (const t of ["삼성전자 소식이 눈에 남아요", "앞으로가 궁금해요", "저는 삼성전자를 써 봐서 궁금해요", "제 일에도 반도체가 필요한지 궁금해요", "저도 메모리 생산을 하면서 궁금해요"]) expect(checkReaction(t, news)).toBe(false);
+  });
+  it("통과 문장이 없으면 고정 문구로 게시한다(글 수 유지)", async () => {
+    const st = memStorage();
+    const d = { ...deps(st), draft: (async (k, i) => (k === "issue" ? { candidates: [{ text: "주가가 오를 것 같아요" }] } : draft(k, i))) as Drafter };
+    await loadIssues(d, { calls: 0 }, true);
+    await runInvestorPosts(d, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
+    const [news] = (await readSnapshot(st, "pv")).posts.filter((p) => p.ai?.voice?.t === "news");
+    expect(ISSUE_FALLBACK.some((x) => news.ai?.voice?.text.endsWith(x))).toBe(true);
   });
   it("비중을 조절해야겠다는 계획 말은 폐기, 느낌 문장의 비중 말도 폐기", () => {
     const c = { persona: "gaon" as const, names: [], nums: [], periods: [], target: true, softOut: [] as string[] };
@@ -77,7 +90,7 @@ describe("오늘의 이슈", () => {
     const news = (await readSnapshot(st, "pv")).posts.filter((p) => p.ai?.voice?.t === "news");
     expect(news).toHaveLength(1);
     expect(news[0].ai?.trend?.src).toBe("example.com");
-    expect(news[0].ai?.voice?.text).toMatch(/%.*저는 이 소식이 계속 눈에 남아요\.$/);
+    expect(news[0].ai?.voice?.text).toMatch(/%.*(?:반도체 생산|클라우드 서비스)이?가? 어떻게 이어질지 궁금해요\.$/);
     expect(news[0].ai?.voice?.text).not.toContain("오를");
     expect(calls).toBe(1);
   });
