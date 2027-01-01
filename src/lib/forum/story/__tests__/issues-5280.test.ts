@@ -48,8 +48,8 @@ describe("오늘의 이슈", () => {
   });
   it("느낌 문장은 물음 어미·기사 낱말·보유 1인칭만", () => {
     const news = "삼성전자, 차세대 메모리 반도체 생산 시작";
-    for (const t of ["삼성전자 소식이 궁금해요", "제가 가진 삼성전자의 생산 소식이 궁금하네요", "메모리 쪽이 어떻게 될지 봐요"]) expect(checkReaction(t, news)).toBe(true);
-    for (const t of ["삼성전자 소식이 눈에 남아요", "앞으로가 궁금해요", "저는 삼성전자를 써 봐서 궁금해요", "제 일에도 반도체가 필요한지 궁금해요", "저도 메모리 생산을 하면서 궁금해요"]) expect(checkReaction(t, news)).toBe(false);
+    for (const t of ["삼성전자 소식이 궁금해요", "제가 가진 삼성전자의 생산 소식이 궁금하네요"]) expect(checkReaction(t, news)).toBe(true);
+    for (const t of ["메모리 쪽이 어떻게 될지 봐요", "메모리 생산이 계속될까요", "삼성전자 소식이 눈에 남아요", "앞으로가 궁금해요", "저는 삼성전자를 써 봐서 궁금해요", "제 일에도 반도체가 필요한지 궁금해요", "저도 메모리 생산을 하면서 궁금해요"]) expect(checkReaction(t, news)).toBe(false);
   });
   it("기사에 있는 제품 이름의 숫자는 허용, 그 밖의 숫자는 폐기", () => {
     const news = "한화에어로스페이스가 개량형 ‘K9A2’ 개발을 마쳤다.";
@@ -78,6 +78,13 @@ describe("오늘의 이슈", () => {
     expect(checkVoice({ text: "제 구성 공유해요. 환전 시점도 같이 고민하게 되더라고요." }, c)).toMatchObject({ ok: false });
     expect(checkVoice({ text: "제 구성 공유해요. 따로 담아봤네요." }, c)).toMatchObject({ ok: false, code: "vague" });
     expect(checkVoice({ text: "제 구성 공유해요. 제가 가진 종목을 계속 지켜보게 되네요." }, c)).toMatchObject({ ok: false, code: "vague" });
+  });
+  it("크기 판단은 가장 큰 보유에만, 반대되는 이유·번역투는 폐기", () => {
+    const c = { persona: "gaon" as const, names: ["삼성전자"], nums: ["15", "40", "60"], periods: [], target: true, softOut: [] as string[], maxPct: 40 };
+    for (const t of ["삼성전자는 15%예요. 이 비중이 큰 것 같아요.", "삼성전자는 15%예요. 한쪽에 많이 쏠려 있어요.", "국내 쪽은 40%예요. 무게가 느껴져요."]) expect(checkVoice({ text: `제 구성 공유해요. ${t}` }, c)).toMatchObject({ ok: false, code: "whyfact" });
+    for (const t of ["삼성전자는 40%예요. 이 비중이 큰 것 같아요.", "국내 쪽은 60%예요. 무게가 느껴져요."]) { const r = checkVoice({ text: `제 구성 공유해요. ${t}` }, c); expect(r.ok ? "ok" : r.code).not.toBe("whyfact"); }
+    expect(checkVoice({ text: "제 구성 공유해요. 넓게 나누고 싶어서 골랐어요. 계속 한 자리로 모아두려고 해요." }, c)).toMatchObject({ ok: false });
+    expect(checkVoice({ text: "제 구성 공유해요. 한쪽이 묵직하다는 점검 결과를 얻었어요." }, c)).toMatchObject({ ok: false, code: "nofeel" });
   });
   it("태그가 맞는 보유가 없으면 매칭하지 않는다", () => {
     const issues = pickIssues(pages(), NOW);

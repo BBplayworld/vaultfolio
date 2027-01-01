@@ -26,6 +26,8 @@ export interface VoiceCtx {
   ratio?: string[];
   /** '가장 큰/많은' 대상으로 허용되는 이름(실제 1위) */
   topOk?: string[];
+  /** 가장 큰 보유(종목·분야)의 % — 있으면 크기 판단은 그만큼 큰 대상에만 */
+  maxPct?: number;
   /** 같은 문장에서 1위 대상 검사를 받는 이름·분야 */
   entities?: string[];
   /** 질문에 1개 이상 있어야 하는 핵심어 — 없으면 막연한 질문으로 폐기 */
@@ -87,6 +89,23 @@ const WHY_TO_ACCT = /(?:분야|비중|종목)[^.?!]{0,24}(?:싶어서|려고)[^.
 // 계좌를 골랐다는 말은 어떤 대상을 넣었는지 말하는 문장이 있어야 한다
 const ACCT_SAID = /(?:계좌|ISA|IRP|연금저축|해외직투)[^.?!]{0,40}(?:골랐|골라|담았|담아|넣었|넣어|두고|뒀)/;
 const ACCT_PLACE = /(?:계좌|ISA|IRP|연금저축|직투)[^.?!]{0,8}(?:에|로)[^.?!]{0,8}(?:넣|담|모|두)/;
+// 크기 판단 — 가장 큰 보유(또는 절반 이상)를 두고만 말한다
+const SIZE_SAY = /큰\s?(?:것\s?같|편)|크게\s?느껴|훨씬\s?크|많아\s?보|많이\s?(?:모였|모여|담겨)|쏠려|쏠린|쏠림|몰려|몰린|무게|묵직|무거|버거/;
+const SPREAD_SAY = /넓게\s?나[누눠눌]|여러\s?곳에\s?나[누눠눌]|골고루/;
+const GATHER_SAY = /한\s?(?:자리|곳)(?:로|에)\s?모[아으]/;
+const RESULT_SAY = /결과를\s?얻|점검\s?결과를/; // 번역투
+/** 크기 판단 문장이 가리키는 %(같은 문장, 없으면 앞 문장)가 최대 보유보다 작으면 그 말 */
+function smallButBig(sentences: string[], maxPct: number): string | null {
+  let ref: { pct: number; region: boolean } | undefined;
+  for (const sen of sentences) {
+    const pct = [...sen.matchAll(/(\d+)\s?%/g)].pop()?.[1];
+    if (pct) ref = { pct: Number(pct), region: /(?:국내|해외)\s?쪽/.test(sen) };
+    const say = sen.match(SIZE_SAY)?.[0];
+    if (!say || !ref || /궁금|[?？]/.test(sen)) continue;
+    if (ref.pct < 50 && (ref.region || ref.pct < maxPct)) return say;
+  }
+  return null;
+}
 const BAD_FIRST_ACT = /(?:살|사|팔|담|늘리|늘릴|줄이|줄일|바꾸|바꿀|옮기|옮길|정리|처분)(?:려고|려구|고싶(?!어서.{0,8}(?:했|골랐|넣었|샀|담았|모았|채웠|시작|만들))|볼까|을까|ㄹ까|까해|까싶|겠|ㄹ게|을게|을생각|을계획|ㄹ생각|ㄹ계획|생각이|계획이|예정)|더(?:살|사|담|늘|줄)|비중을(?:늘|줄|키|낮|높|조절)|(?:정리|처분|교체|조정)(?:해볼까|할까|하려|할생각|할계획)/;
 const BAD_SECOND = /세요|여러분|권해|추천|드립니다|하시길|해보시|보시길|하셔야|하시면/;
 const BAD_EVAL = /좋다|좋은|좋아|좋을|좋겠|싸다|싼|저렴|기회|확실|확신|자신있|유망|괜찮|훌륭|최고|탄탄/;
@@ -199,6 +218,11 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     const wa = text.match(WHY_TO_ACCT)?.[0];
     if (wa) return { ok: false, code: "whyfact", hit: wa.slice(0, 24) };
     if (text.includes("차분히") || text.includes("차분하게")) return { ok: false, code: "speech", hit: "차분" }; // 대표 반려 말투
+    const small = ctx.maxPct ? smallButBig(sentences, ctx.maxPct) : null;
+    if (small) return { ok: false, code: "whyfact", hit: small };
+    if (SPREAD_SAY.test(text) && GATHER_SAY.test(text)) return { ok: false, code: "whyfact", hit: "나눔·모음 반대" };
+    const rs = text.match(RESULT_SAY)?.[0];
+    if (rs) return { ok: false, code: "nofeel", hit: rs };
     const so = text.match(SELF_OBS)?.[0];
     if (so) return { ok: false, code: "vague", hit: so };
     // 'X 중심·위주'는 X가 가장 큰 비중(종목·분야)일 때만
