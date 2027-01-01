@@ -139,6 +139,9 @@ const QUESTION_END = /궁금(?:해요|하네요)[.?？]?$/;
 // 1인칭은 보유·구성을 말할 때만 — 그 밖의 '저는·제·내'(내 작업·제 회사 같은 생활 지어내기)는 폐기
 // eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 60자 이하 문장에만 적용
 const HOLD_SELF = /(?:제가|저도|저는)\s?(?:가진|담은|담고\s?있는|보유(?:한|하고\s?있는|\s?중인))|(?<![가-힣])제\s?(?:보유(?:\s?종목)?|구성)/g;
+// '제가 가진·담은' 뒤에는 보유 대상(종목·회사·분야)만 — '제가 가진 소프트웨어 개발' 같은 지어내기 폐기
+const HELD_NEXT = /^(?:\S+\s)?(?:종목|주식|회사|기업|분야|구성)/;
+const holdsOther = (s: string): boolean => [...s.matchAll(HOLD_SELF)].some((m) => !/구성|종목/.test(m[0]) && !((rest) => HELD_NEXT.test(rest) || companyTags().some((n) => rest.startsWith(n)))(s.slice(m.index + m[0].length).trimStart()));
 const SELF_WORD = /(?<![가-힣])(?:저는|저도|제가|내가|나는|저|제|내|나)(?![가-힣])/;
 const NOUN_STOP = /^(?:위해|통해|대한|관련|새로|올해|내년|이번|오늘|어제|함께|지난|최초|처음|있는|없는|것을|것이)|(?:다|했|한|된|하는|해요|어요)$/;
 const JOSA = /(?:에서|에게|으로|까지|부터|은|는|이|가|을|를|의|에|와|과|로|도|만)$/;
@@ -153,7 +156,7 @@ const FACT_ADD = /발표|출시|인수|합병|계약|수주|실적|매출|이익
 export function checkReaction(t: string, issueText: string): boolean {
   const s = t.trim();
   if (!s || [...s].length > 60 || (s.match(/[.?!？](?=\s|$)/g)?.length ?? 0) > 1 || /\d|%/.test(s.replace(/[A-Za-z]+\d+[A-Za-z0-9]*/g, (w) => (issueText.includes(w) ? "" : w)))) return false; // 기사에 있는 제품 이름(K9A2·HBM4)의 숫자는 이름이다
-  if (NO_SHARE.test(s) || !QUESTION_END.test(s) || SELF_WORD.test(s.replace(HOLD_SELF, "")) || !issueNouns(issueText).some((n) => s.includes(n)) || FEEL_HYPE.test(s) || REACTION_BAN.test(s) || FORECAST.test(s) || PRICE.test(s) || SENSITIVE.test(s) || predictMatch(s)) return false;
+  if (NO_SHARE.test(s) || !QUESTION_END.test(s) || SELF_WORD.test(s.replace(HOLD_SELF, "")) || holdsOther(s) || !issueNouns(issueText).some((n) => s.includes(n)) || FEEL_HYPE.test(s) || REACTION_BAN.test(s) || FORECAST.test(s) || PRICE.test(s) || SENSITIVE.test(s) || predictMatch(s)) return false;
   const add = s.match(FACT_ADD)?.[0];
   if (add && !issueText.includes(add)) return false;
   return !companyTags().some((n) => s.includes(n) && !issueText.includes(n));
