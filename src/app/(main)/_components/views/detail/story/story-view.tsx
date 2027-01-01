@@ -14,6 +14,7 @@ import { codeMessage } from "@/lib/forum/story/errors";
 import { deriveThreadKeys, readIdentity } from "@/lib/forum/story/identity";
 import { checkNick, NICK_LINE, NICK_MAX } from "@/lib/forum/story/nick";
 import { sanitizeNickname, useNickname } from "@/hooks/use-nickname";
+import { withoutArchiveNotice } from "@/lib/asset/asset-storage";
 import { checkStoryText, normBody, reasonLine } from "@/lib/forum/story/text";
 import type { FeedPost, FeedStub } from "@/lib/forum/story/types";
 import { feedScrollTarget } from "./scroll-restore";
@@ -133,7 +134,7 @@ function StoryScreen() {
         <div data-testid="story-empty" className="flex flex-col items-center gap-2 py-10 text-center">
           <div aria-hidden className="grid grid-cols-2 gap-1"><span className="size-6 rounded-lg bg-brand" /><span className="size-6 rounded-lg bg-foreground" /><span className="size-6 rounded-lg bg-muted" /><span className="size-6 rounded-lg" style={{ background: STORY_GOLD }} /></div>
           <p className="text-lg font-bold">아직 이야기가 없어요</p>
-          <p className="max-w-[18rem] text-sm text-muted-foreground text-pretty">첫 글을 남기면 다른 사람과 AI가 함께 이야기해요. 금액·수량은 올라가지 않아요.</p>
+          <p className="max-w-[18rem] break-keep text-sm text-muted-foreground text-pretty [overflow-wrap:anywhere]">첫 글을 남기면 다른 사람과 AI가 함께 이야기해요. 금액·수량은 올라가지 않아요.</p>
           {writeBtn("mt-1", "story-empty-write")}
         </div>
       )}
@@ -162,6 +163,14 @@ function StoryScreen() {
 
 function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost; mine: Set<string>; onBack: () => void; onChanged: () => void; paused: boolean }) {
   const { text, setText, bind, count } = useCappedText(COMMENT_MAX);
+  // 댓글 칸 자동 높이 — 내용만큼 44px(min-h-11)에서 112px(max-h-28)까지, 비우면 원래 높이
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "";
+    if (text) el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
+  }, [text]);
   const [err, setErr] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -201,7 +210,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
         return;
       }
       setPending((p) => p.map((x) => (x.id === tmp.id ? { ...x, ok: true } : x)));
-      if (!savedCheck.ok) saveNick(tmp.nick); // 올리기에 성공했을 때만 자산 닉네임으로 저장
+      withoutArchiveNotice(() => { if (!savedCheck.ok) saveNick(tmp.nick); }); // 올리기에 성공했을 때만 자산 닉네임으로 저장
       onChanged();
       window.setTimeout(() => setPending((p) => p.filter((x) => x.id !== tmp.id)), 90_000);
     });
@@ -246,7 +255,7 @@ function StoryDetail({ post, mine, onBack, onChanged, paused }: { post: FeedPost
             </div>
           )}
           <div className="flex items-end gap-2">
-            <textarea data-testid="story-comment-input" {...bind} rows={1} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none break-keep [overflow-wrap:anywhere] rounded-xl bg-muted/45 px-3 py-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-brand" />
+            <textarea ref={inputRef} data-testid="story-comment-input" {...bind} rows={1} placeholder="댓글을 남겨 보세요" className="max-h-28 min-h-11 flex-1 resize-none break-keep [overflow-wrap:anywhere] rounded-xl bg-muted/45 px-3 py-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-brand" />
             <Button type="button" variant="brand" data-testid="story-comment-send" className={`h-11 px-4 ${BRAND_PILL}`} disabled={!body || paused || !nickCheck.ok} onClick={send}>올리기</Button>
           </div>
           {(err || paused) && <p role="alert" className="px-1 text-xs font-bold">{err ?? "글쓰기는 잠시 쉬고 있어요"}</p>}

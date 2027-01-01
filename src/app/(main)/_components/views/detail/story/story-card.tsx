@@ -65,7 +65,7 @@ export function SectorRing({ attach, testId = "story-attach-sector", compact }: 
   if (compact) { // 글쓰기 카드용 — 링 88px + 범례, 링 밖 라벨 0
     return (
       <div data-testid={testId} role="img" aria-label={label} className="flex items-center gap-3 [--ring-divider:var(--card)]">
-        <div className="w-[88px] shrink-0"><PortfolioRingCard segments={segments} responsive hideMarks pctDigits={0} sideExtra={0} hideLabels /></div>
+        <div className="w-[88px] shrink-0"><PortfolioRingCard segments={segments} responsive hideMarks trueArcs pctDigits={0} sideExtra={0} hideLabels /></div>
         <ul className="flex min-w-0 flex-1 flex-col gap-1">
           {cells.map((c, i) => (
             <li key={c.key} className="flex items-center gap-2 text-xs">
@@ -82,7 +82,7 @@ export function SectorRing({ attach, testId = "story-attach-sector", compact }: 
     <div data-testid={testId} className="flex flex-col gap-1.5">
       <span className="text-xs font-bold text-muted-foreground">포트폴리오</span>
       <div ref={ref} role="img" aria-label={label} className={`mx-auto w-full max-w-[420px] [--ring-divider:var(--card)] ${narrow ? "" : "-mx-2 w-[calc(100%+1rem)] max-w-[436px]"}`}>
-        <PortfolioRingCard segments={segments} responsive hideMarks pctDigits={0} sideExtra={narrow ? 0 : 120} hideLabels={narrow} />
+        <PortfolioRingCard segments={segments} responsive hideMarks trueArcs pctDigits={0} sideExtra={narrow ? 0 : 120} hideLabels={narrow} />
       </div>
       {narrow && (
         <ul data-testid="story-sector-legend" className="flex flex-col gap-1">

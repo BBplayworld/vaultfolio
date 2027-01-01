@@ -30,7 +30,7 @@ const MARKERS: Record<PurposeKind, RegExp> = {
   ask: /궁금|물어|질문|여쭤|알려|묻고|어떻게|의견|어떠|어때/,
 };
 /** 글 쓰는 행위를 말하는 메타 도입('글을 쓰게 되었어요'·'글을 올려요'·'적어 봐요') — 바로 목적(고민이에요/공유해요)으로 시작한다 */
-export const META_RE = /글을\s?(?:쓰|써|씁|적|올리|남기)|쓰게\s?(?:되|됐)|적어\s?(?:보|봐|볼게)|올려요|올립니다|올릴게|남겨요|남깁니다|게시/;
+export const META_RE = /글을\s?(?:쓰|써|씁|적|올리|남기)|글(?:도)?\s?써\s?(?:봐|봤|볼|보)|쓰게\s?(?:되|됐)|적어\s?(?:보|봐|볼게)|올려요|올립니다|올릴게|남겨요|남깁니다|게시/;
 export const firstSentenceOk = (kind: PurposeKind, first: string): boolean => MARKERS[kind].test(first) || (kind === "ask" && /[?？]\s*$/.test(first));
 
 /** 사실 문장(비중·보유·구성 서술) 판별 — % 숫자·구성 말·종목 이름이 든 문장 */

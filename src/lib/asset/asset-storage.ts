@@ -859,8 +859,15 @@ let archiveListener: ((e: ArchiveSavedEvent) => void) | null = null;
 let archiveEventQueue: ArchiveSavedEvent[] = [];
 const archiveNotified = new Set<ArchiveReason>();
 
+let archiveNoticeMuted = false;
+/** 자산과 무관해 보이는 저장(이야기 댓글의 닉네임 저장)에서 보관 알림만 끈다 — 보관 자체는 그대로 */
+export function withoutArchiveNotice<T>(fn: () => T): T {
+  archiveNoticeMuted = true;
+  try { return fn(); } finally { archiveNoticeMuted = false; }
+}
+
 function emitArchiveSaved(reason: ArchiveReason): void {
-  if (!NOTIFY_REASONS.includes(reason) || archiveNotified.has(reason)) return;
+  if (archiveNoticeMuted || !NOTIFY_REASONS.includes(reason) || archiveNotified.has(reason)) return;
   archiveNotified.add(reason);
   const e: ArchiveSavedEvent = { reason };
   if (archiveListener) archiveListener(e);

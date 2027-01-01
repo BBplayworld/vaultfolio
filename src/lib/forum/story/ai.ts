@@ -85,14 +85,30 @@ export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, 
   return { ok: true, body: { p: persona, issue: b.issue.replace(/[.。]\s*$/, ""), pros: b.pros.map(noDot), cons: b.cons.map(noDot), question: b.question, ...(notes ? { notes } : {}) } };
 }
 
+// 첫 댓글 AI는 보유 구성이 없다 — 자기 보유·계좌·경험 서술은 모두 지어낸 말
+const OWN_CLAIM = /저도[^.?!]{0,30}(?:담|넣|두고|뒀|채[워우웠]|들고|갖고|가지고|보유|골랐|샀|모[으아았])|(?:저|제)[^.?!]{0,8}비슷한\s?(?:비율|비중|구성)|비슷한\s?(?:비율|비중|구성)(?:으)?로|제\s?(?:구성|비중|계좌|포트|보유)|(?:저는|전)\s[^.?!]{0,30}(?:담고|담았|넣고|넣었|채워|들고|갖고|보유|두고 있)/;
+// 본문·첨부에 없으면 꺼내지 않는 주제어
+const REPLY_TOPICS = ["환율", "환차", "금리", "업황", "실적", "수출", "내수", "원재료", "계절", "공시", "경기", "경쟁", "배당", "세금", "과세", "절세", "채권", "국채", "현금", "리츠", "원자재", "골드", "지수", "커버드콜", "수수료", "변동성", "물가"];
+// 계좌 자격 — IRP·연금저축은 개별 종목 불가, 해외 개별 종목은 ISA도 불가
+const BAD_ACCT = /(?:IRP|연금\s?저축)[^.?!]{0,24}(?:개별\s?(?:주|종목)|해외\s?(?:개별|주식|종목)|미국\s?주식)|(?:개별\s?(?:주|종목)|해외\s?주식|미국\s?주식)[^.?!]{0,24}(?:IRP|연금\s?저축)|ISA[^.?!]{0,24}(?:해외\s?(?:개별|주식|종목)|미국\s?주식)|(?:해외\s?주식|해외\s?개별\s?주식|미국\s?주식)[^.?!]{0,24}ISA/;
+
 /** 첫 댓글·종합 후보 1개 검사 — 정기 글과 같은 말투 검사(checkVoice)에 숫자·종목명 0·글쓴이 지칭 0·입력 복사 0을 더한다 */
-export function checkReply(cand: unknown, kind: "first" | "summary", persona: PersonaId, inputs: string[]): AiCheck {
+export function checkReply(cand: unknown, kind: "first" | "summary", persona: PersonaId, inputs: string[], attached: string[] = []): AiCheck {
   const src = inputs.join(" ");
   // 답글은 입력 글에 나온 계좌·전략·대가·자산 유형 말만 쓸 수 있다(없는 계좌 자격·카드에 없는 채권·현금·배당 말하기 금지)
   const allow = { account: ACCOUNT_TOKENS.filter((t) => src.includes(t)), strategy: STRATEGY_TOKENS.filter((t) => src.includes(t)), mentor: MENTOR_TOKENS.filter((t) => src.includes(t)), free: ["채권", "국채", "현금", "리츠", "원자재", "골드", "금", "배당"].filter((t) => src.includes(t)) };
   const r = checkVoice(cand, { persona, names: [], nums: [], periods: [], ratio: [], allow });
   if (!r.ok) return { ok: false, code: r.code, ...(r.hit ? { hit: r.hit } : {}) };
   const t = r.text;
+  const own = kind === "first" ? t.match(OWN_CLAIM)?.[0] : undefined;
+  if (own) return { ok: false, code: "own", hit: own.slice(0, 20) };
+  const watch = t.match(/더라고|더라구|더군요|던데/)?.[0];
+  if (watch) return { ok: false, code: "obs", hit: watch };
+  const ground = `${src} ${attached.join(" ")}`;
+  const off = REPLY_TOPICS.find((w) => t.includes(w) && !ground.includes(w));
+  if (off) return { ok: false, code: "topic", hit: off };
+  const ba = t.match(BAD_ACCT)?.[0];
+  if (ba) return { ok: false, code: "acct", hit: ba.slice(0, 20) };
   if (AUTHOR_REF.test(normalizeText(t)) || AUTHOR_REF.test(strip(t))) return { ok: false, code: "author" };
   if (stockNameHit(t)) return { ok: false, code: "name" };
   if (overlapsInput([t], inputs)) return { ok: false, code: "overlap" };
@@ -121,7 +137,7 @@ export interface AiDeps {
   rand?: () => number;
 }
 /** 초안 1건 — 예약 → 호출 → 검사. 정기 글은 최대 3회, 첫 댓글·종합은 2회. 재시도에는 직전에 걸린 낱말을 알려 준다(AI 출력 낱말뿐). 실패는 null(폐기) */
-async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: Budget): Promise<AiBody | null> {
+async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: Budget, attached: string[] = []): Promise<AiBody | null> {
   const tries = kind === "post" ? 3 : 2;
   let hint: string | undefined;
   for (let attempt = 0; attempt < tries; attempt++) {
@@ -134,7 +150,7 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
       if (cands) { // 새 형식(1인칭 구어체 댓글 후보 3개) — 첫 통과안을 쓰고 실패 사유는 묶어 다음 힌트로 준다
         const hints: string[] = [];
         for (const cand of cands) {
-          const rr = checkReply(cand, kind as "first" | "summary", persona, texts);
+          const rr = checkReply(cand, kind as "first" | "summary", persona, texts, attached);
           if (rr.ok) return rr.body;
           note(budget, kind, rr.code, rr.hit);
           hints.push(`${rr.code}|${(rr.hit ?? "").slice(0, 20)}`);
@@ -181,7 +197,7 @@ export async function runFirstComment(deps: AiDeps, postId: string, budget: Budg
   const kind: TargetKind = p.attach?.kind === "sector" || p.attach?.kind === "holdings" ? p.attach.kind : "none";
   const persona = personaForKind(kind);
   const input = buildFirstInput(p.topic, sectorsOf(p), p.body, kind);
-  const ai = await makeDraft(deps, "first", persona, input, [p.body], budget);
+  const ai = await makeDraft(deps, "first", persona, input, [p.body], budget, sectorsOf(p));
   if (!ai) return false;
   return mutateSnapshot(deps.st, deps.ns, deps.now(), (s) => {
     const cur = s.posts.find((x) => x.id === postId);
@@ -217,7 +233,7 @@ export async function runSummaries(deps: AiDeps, budget: Budget = { calls: 0 }, 
     const kind: TargetKind = p.attach?.kind === "sector" || p.attach?.kind === "holdings" ? p.attach.kind : "none";
     const input = buildSummaryInput(p.topic, sectorsOf(p), p.body, humans.map((c) => c.body as string), kind);
     const texts = [p.body, ...humans.map((c) => c.body as string)];
-    const ai = await makeDraft(deps, "summary", personaForKind(kind), input, texts, budget);
+    const ai = await makeDraft(deps, "summary", personaForKind(kind), input, texts, budget, sectorsOf(p));
     if (!ai) continue;
     const ok = await mutateSnapshot(deps.st, deps.ns, deps.now(), (s) => {
       const live = new Set(s.comments.filter((c) => c.pid === p.id && c.st === "shown").map((c) => c.id));

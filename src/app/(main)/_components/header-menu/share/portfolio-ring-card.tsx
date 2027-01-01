@@ -328,9 +328,10 @@ function spreadVertically(items: Placed[], gap: number = MIN_LABEL_GAP): Placed[
   return sorted.map((it) => ({ ...it, ly: Math.min(max, Math.max(min, it.ly + shift)) }));
 }
 
-export function PortfolioRingCard({ segments, responsive, hideMarks, pctDigits = 1, sideExtra: sideExtraProp, hideLabels }: { segments: RingSegment[]; responsive?: boolean; hideMarks?: boolean; pctDigits?: number; sideExtra?: number; hideLabels?: boolean }) {
+export function PortfolioRingCard({ segments, responsive, hideMarks, pctDigits = 1, sideExtra: sideExtraProp, hideLabels, trueArcs }: { segments: RingSegment[]; responsive?: boolean; hideMarks?: boolean; pctDigits?: number; sideExtra?: number; hideLabels?: boolean; trueArcs?: boolean }) {
   // sideExtra: 프리뷰 좌우 라벨 여유(기본 64) · hideLabels: 링 밖 라벨 생략(좁은 폭 — 호출 쪽이 범례를 따로 그림)
   // hideMarks: 조각 안 로고 생략(이야기 분야 링 — 분야에는 로고가 없다) · pctDigits: 라벨 % 소수 자릿수(기본 1 = 인증카드 현행)
+  // trueArcs: 최소·최대각 보정 없이 실제 비중 각도(이야기 분야 링)
   // responsive=true(화면용 프리뷰)면 링을 컨테이너 폭에 맞춰 fit-to-width 스케일(가로 스크롤 없이 도넛이 폭을 꽉 채움).
   // responsive 미전달(캡처 인스턴스)이면 VIEW_W 고정 — 저장 PNG 구도 불변.
   const outerRef = useRef<HTMLDivElement>(null);
@@ -356,10 +357,13 @@ export function PortfolioRingCard({ segments, responsive, hideMarks, pctDigits =
   if (segments.length === 0) return null;
 
   // "그 외"(subLogos 보유)는 미니 칩 3개가 들어가도록 더 큰 최소각을 요구한다
-  const arcs = computeRingArcs(
-    segments.map((s) => s.truePct),
-    segments.map((s) => (s.subLogos?.length ? ETC_MIN_ARC : MIN_ARC_DEG)),
-  );
+  const total = segments.reduce((sum, s) => sum + s.truePct, 0) || 1;
+  const arcs = trueArcs
+    ? segments.map((s) => (s.truePct / total) * 360)
+    : computeRingArcs(
+      segments.map((s) => s.truePct),
+      segments.map((s) => (s.subLogos?.length ? ETC_MIN_ARC : MIN_ARC_DEG)),
+    );
 
   // responsive 프리뷰: 링 전체가 transform:scale(<1)로 축소돼 text-[Npx] 라벨이 더 작게 렌더 → 폰트를
   //   floor/scale로 키워 상쇄(실효 항상 floor px). floor는 모바일 12(text-xs)·PC 14(text-sm) —

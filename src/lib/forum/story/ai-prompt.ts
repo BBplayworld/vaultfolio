@@ -7,7 +7,7 @@ import { AI_INPUT_MAX_CHARS, TOPIC_LABEL, type Topic } from "./constants";
 
 export type AiKind = "post" | "first" | "summary";
 export interface PostInput { persona: { id: PersonaId; viewpoint: string; tone: string; focus: string }; topic: string; sector: string; date: string; angle: string }
-export interface FirstInput { persona: { id: PersonaId; viewpoint: string; tone: string; focus: string }; topic: string; sectors: string[]; 자료: { 본문: string } }
+export interface FirstInput { persona: { id: PersonaId; tone: string }; topic: string; sectors: string[]; 자료: { 본문: string } }
 export interface SummaryInput { persona: { id: PersonaId; viewpoint: string; tone: string; focus: string }; topic: string; sectors: string[]; 자료: { 본문: string; 댓글: string[] } }
 export const INPUT_KEYS: Record<AiKind, readonly string[]> = {
   post: ["angle", "date", "persona", "sector", "topic"],
@@ -39,7 +39,8 @@ export function fitTexts(body: string, comments: string[]): { body: string; comm
   return { body: b, comments: out };
 }
 export function buildFirstInput(topic: Topic, sectors: string[], body: string, kind?: TargetKind): FirstInput {
-  return { persona: personaIn(kind ? personaForKind(kind) : personaForTopic(topic)), topic: kind ? TARGET_LABEL[kind] : TOPIC_LABEL[topic], sectors, 자료: { 본문: fitTexts(body, []).body } };
+  const { id, tone } = personaIn(kind ? personaForKind(kind) : personaForTopic(topic)); // 관점·관심사는 주지 않는다 — 글에 없는 주제가 샌다
+  return { persona: { id, tone }, topic: kind ? TARGET_LABEL[kind] : TOPIC_LABEL[topic], sectors, 자료: { 본문: fitTexts(body, []).body } };
 }
 export function buildSummaryInput(topic: Topic, sectors: string[], body: string, comments: string[], kind?: TargetKind): SummaryInput {
   const f = fitTexts(body, comments);
@@ -68,7 +69,7 @@ const KIND_RULE: Record<AiKind, string> = {
 };
 /** 첫 댓글·종합 — 정기 글과 같은 말투 규칙(SPEECH_COMMON)으로 쓰는 1인칭 구어체 댓글 후보 3개 */
 const REPLY_KIND_RULE: Record<"first" | "summary", string> = {
-  first: "- `자료.본문`을 쓴 사람의 글에 답하는 댓글 1개. 공감하거나 '저는 이렇게 생각해요·저도 비슷했어요'처럼 자기 생각·경험을 1인칭으로 말하고, 이어 말하기 좋은 짧은 물음 1개를 마지막에 붙여도 됩니다(없어도 됨). 본문 글쓴이의 자산·선택을 평가하거나 권하지 마세요.",
+  first: "- `자료.본문`을 쓴 사람의 글에 답하는 댓글 1개. 공감하거나 '저도 그 점이 궁금했어요'처럼 자기 생각만 1인칭으로 말하고, 이어 말하기 좋은 짧은 물음 1개를 마지막에 붙여도 됩니다(없어도 됨). 본문 글쓴이의 자산·선택을 평가하거나 권하지 마세요. 당신은 보유 구성이 없어요 — '저도 비슷한 비율로 담고 있어요' 같은 자기 보유·계좌·경험을 말하지 마세요. 본문이 묻는 주제와 첨부 분야만 말하고, 본문에 없는 다른 주제(환율·금리·실적 등)를 꺼내지 마세요. '~더라고요' 말투는 쓰지 마세요.",
   summary: "- `자료`의 본문과 댓글에서 나온 이야기를 짧게 모아 주는 정리 댓글 1개. '댓글을 보니 ~라는 이야기도, ~라는 이야기도 있네요'처럼 갈린 지점을 구어체로 말하고 남은 물음 1개를 붙여도 됩니다. 반응 수·비율·순위는 쓰지 마세요.",
 };
 export function buildReplyPrompt(kind: "first" | "summary", input: object): string {
