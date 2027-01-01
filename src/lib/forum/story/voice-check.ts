@@ -8,7 +8,7 @@ import {
 } from "../validate";
 import type { PersonaId } from "../types";
 import { predictMatch } from "./predict-rules";
-import { REASON_MARK } from "./content-pack";
+import { REASON_MARK, TAX_LINES } from "./content-pack";
 import { contentCheck, connDouble, DEICTIC, targetMismatch, reasonMismatch, sectorReasonMismatch, openingFrame, hasRep, endingCheck, firstSentenceOk, META_RE, NAE_RE, obsHit, vagueFeel, type PurposeKind } from "./voice-rules";
 
 export interface VoiceCtx {
@@ -51,6 +51,8 @@ export interface VoiceCtx {
   target?: boolean;
   /** 카드의 국내 또는 해외 비중이 70% 이상 — '한 나라에만 몰리지 않게' 이유와 모순 */
   lopsided?: boolean;
+  /** 코드가 쓴 세금 문장 — 정해져 있으면(정기 글) 세금 말은 이 문장에서만 허용 */
+  taxLines?: string[];
   /** 오늘 이미 쓴 글들의 첫 문장 — 같은 틀로 시작하면 폐기 */
   todayFirsts?: string[];
 }
@@ -66,6 +68,9 @@ const SEEN_BAN = /한눈에\s?(?:들어|보이|보여)|다가[와오왔옵]/;
 const NATION_REASON = /한\s?나라에만|국내와\s?해외를\s?(?:같이|함께|나눠)/;
 // 계좌는 넣는 곳이지 분야·종목을 고른 이유가 아니다
 const ACCT_AS_WHY = /(?:계좌|ISA|IRP|연금저축|해외직투)[^.?!]{0,16}(?:싶어서|려고|라서|때문에|위해)[^.?!]{0,24}(?:골랐|잡았|선택|고른|정했|담았)/;
+const CODE_TAX = new Set(Object.values(TAX_LINES).map((t) => t.line));
+const TAX_WORD = /세금|과세|양도세|소득세|절세|세율|세제|공제|세액/;
+const TAX_ADVICE = /절세|유리|이득|아끼|아낄|아껴/;
 const BAD_FIRST_ACT = /(?:살|사|팔|담|늘리|늘릴|줄이|줄일|바꾸|바꿀|옮기|옮길|정리|처분)(?:려고|려구|고싶(?!어서.{0,8}(?:했|골랐|넣었|샀|담았|모았|채웠|시작|만들))|볼까|을까|ㄹ까|까해|까싶|겠|ㄹ게|을게|을생각|을계획|ㄹ생각|ㄹ계획|생각이|계획이|예정)|더(?:살|사|담|늘|줄)|비중을(?:늘|줄|키|낮|높|조절)|(?:정리|처분|교체|조정)(?:해볼까|할까|하려|할생각|할계획)/;
 const BAD_SECOND = /세요|여러분|권해|추천|드립니다|하시길|해보시|보시길|하셔야|하시면/;
 const BAD_EVAL = /좋다|좋은|좋아|좋을|좋겠|싸다|싼|저렴|기회|확실|확신|자신있|유망|괜찮|훌륭|최고|탄탄/;
@@ -157,6 +162,12 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   for (const sen of sentences) { // 근거 없는 포트폴리오 평가('잘 분산되어'·'크게 치우쳐'·'균형 잡혀') — 고민·물음·의도 형태는 허용
     const ev = sen.match(PF_EVAL)?.[0];
     if (ev && !PF_EVAL_OK.test(sen) && !(/[?？]/.test(text) && text.includes(`${sen}?`))) return { ok: false, code: "eval", hit: ev };
+  }
+  if (ctx.taxLines) {
+    const adv = text.match(TAX_ADVICE)?.[0];
+    if (adv) return { ok: false, code: "tax", hit: adv };
+    const bad = sentences.find((x) => TAX_WORD.test(x) && !ctx.taxLines!.some((t) => x.replace(/[.!?\s]+$/, "").trim() === t));
+    if (bad) return { ok: false, code: "tax", hit: bad.slice(0, 24) };
   }
   if (ctx.target) {
     for (const sen of sentences) {
@@ -281,7 +292,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (META_RE.test(text) && !SK("meta")) return { ok: false, code: "meta", hit: text.match(META_RE)?.[0] };
   if (ctx.material?.length) { const tx = stripText(text); for (const m of ctx.material) { const ms = stripText(m); for (let i = 0; i + 10 <= ms.length; i++) { const w = ms.slice(i, i + 10); if (tx.includes(w) && !SK("copy")) return { ok: false, code: "copy", hit: "소재" }; } } }
   if (ctx.reason) { // 글마다 '내 이유' 문장 1개 필수 — 소재 이름(토큰)이 빠지면 하드 폐기, 이유 표지만 빠지면 검토자가 고치게 힌트(why0m)로 넘기되 고쳐지지 않으면 글을 쓰지 않는다
-    const tokOk = ctx.reason.tokens.length === 0 || ctx.reason.tokens.some((t) => text.includes(t)), markOk = REASON_MARK.test(text);
+    const tokOk = ctx.reason.tokens.length === 0 || ctx.reason.tokens.some((t) => text.includes(t)), markOk = REASON_MARK.test(text) || !!ctx.taxLines?.some((t) => text.includes(t)); // 코드 세금 문장도 이유 문장이다
     if (!tokOk) return { ok: false, code: "why0", hit: `${ctx.reason.tokens[0] ?? "이유"}/토큰` };
     if (!markOk && !SK("why0m")) return { ok: false, code: "why0", hit: `${ctx.reason.tokens[0] ?? "이유"}/표지` };
   }
@@ -311,7 +322,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (/항목/.test(text)) return { ok: false, code: "item", hit: "항목" }; // 입력 라벨의 '항목'을 본문에 노출하지 않는다('환율 같은 항목은')
   if (/\d/.test(mt) || /\d/.test(mq)) return { ok: false, code: "num" };
   if (ctx.recent && ctx.recent.length) { // 다양성 — 최근 글과 첫 어절이 같거나 마지막 어미가 둘 이상 같으면 다시
-    const stripF = (t: string): string => (t.match(/[^.?!]+[.?!]?/g) ?? [t]).filter((x) => !CODE_FACT_RE.test(x.trim())).join(" ").trim() || t; // 코드가 만든 사실 문장(정해진 틀)은 중복 비교에서 뺀다
+    const stripF = (t: string): string => (t.match(/[^.?!]+[.?!]?/g) ?? [t]).filter((x) => !CODE_FACT_RE.test(x.trim()) && !CODE_TAX.has(x.trim().replace(/[.!?]+$/, ""))).join(" ").trim() || t; // 코드가 만든 사실 문장(정해진 틀)은 중복 비교에서 뺀다
     const fw = firstWordOf(text), en = endingOf(stripF(text));
     const key = (t: string): string => (GENERIC_FIRST.has(firstWordOf(t)) ? t.trim().split(/\s+/).slice(0, 2).join(" ") : firstWordOf(t)); // '제'·'요즘' 같은 흔한 첫 어절은 두 어절째까지 비교(공유 글이 모두 '제 …'로 시작)
     if (ctx.recent.some((r) => key(r) === key(text))) return { ok: false, code: "same", hit: fw };

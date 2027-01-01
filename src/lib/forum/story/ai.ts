@@ -13,7 +13,7 @@ import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, bu
 import { SECTOR_KEYS } from "./attach";
 import { purposeKindOf, shortenRepeats, PURPOSE_RULE, type ReasonKind } from "./voice-rules";
 import { factSentence, josaEunNeun, josaEulReul } from "./compose-ai";
-import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens } from "./content-pack";
+import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens, TYPE_WHY, targetTypeOf, taxLineFor } from "./content-pack";
 import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, topicFits, isLopsided, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice, type VoiceCtx } from "./voice-check";
 import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
@@ -86,7 +86,7 @@ export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, 
 }
 
 // 첫 댓글 AI는 보유 구성이 없다 — 자기 보유·계좌·경험 서술은 모두 지어낸 말
-const OWN_CLAIM = /저도[^.?!]{0,30}(?:담|넣|두고|뒀|채[워우웠]|들고|갖고|가지고|보유|골랐|샀|모[으아았])|(?:저|제)[^.?!]{0,8}비슷한\s?(?:비율|비중|구성)|비슷한\s?(?:비율|비중|구성)(?:으)?로|제\s?(?:구성|비중|계좌|포트|보유)|(?:저는|전)\s[^.?!]{0,30}(?:담고|담았|넣고|넣었|채워|들고|갖고|보유|두고 있)/;
+const OWN_CLAIM = /저도\s?(?:이|그)\s?(?:비중|구성|비율)[^.?!]{0,20}(?:맞[출추]|정[할하]|조절|고민\s?중)|저도[^.?!]{0,30}(?:담|넣|두고|뒀|채[워우웠]|들고|갖고|가지고|보유|골랐|샀|모[으아았])|(?:저|제)[^.?!]{0,8}비슷한\s?(?:비율|비중|구성)|비슷한\s?(?:비율|비중|구성)(?:으)?로|제\s?(?:구성|비중|계좌|포트|보유)|(?:저는|전)\s[^.?!]{0,30}(?:담고|담았|넣고|넣었|채워|들고|갖고|보유|두고 있)/;
 // 본문·첨부에 없으면 꺼내지 않는 주제어
 const REPLY_TOPICS = ["환율", "환차", "금리", "업황", "실적", "수출", "내수", "원재료", "계절", "공시", "경기", "경쟁", "배당", "세금", "과세", "절세", "채권", "국채", "현금", "리츠", "원자재", "골드", "지수", "커버드콜", "수수료", "변동성", "물가"];
 // 계좌 자격 — IRP·연금저축은 개별 종목 불가, 해외 개별 종목은 ISA도 불가
@@ -283,12 +283,21 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
     ...(f2 ? [{ tag: "{사실2}", subj: f2.subj, sentence: factSentence(f2, rnd), desc: `${f2.subj} 비중을 말하는 한 문장` }] : []),
     ...(acctItem && acctId ? [{ tag: "{계좌}", subj: acctItem.name, token: ACCOUNTS[acctId].token, sentence: `${acctItem.name}${josaEunNeun(acctItem.name)} ${ACCOUNTS[acctId].token}에 넣었어요`, desc: `${ACCOUNTS[acctId].label}에 넣은 대상을 말하는 한 문장` }] : []),
   ];
-  const base = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, contentLines(comp.content, persona, acctNames, directKind, acctItem && STOCK_META[acctItem.key]?.etf ? "etf" : "stock"), Object.fromEntries(slots.map((x) => [x.tag, x.desc ?? ""])));
+  // 세금 이유 문장(코드 고정 문구) — 계좌·대상 유형에 맞는 것만. 계좌 글은 그 계좌 대상, 아니면 첫 사실의 개별 종목
+  const taxItem = persona === "doam" ? undefined : acctItem ?? (acctId ? undefined : items.find((i) => i.name === f1?.subj));
+  const tax = taxItem ? taxLineFor(acctItem && acctId ? acctId : "none", targetTypeOf(taxItem.key, STOCK_META[taxItem.key]), recent) : undefined;
+  if (tax) slots.push({ tag: "{세금}", sentence: tax, desc: "세금까지 따져 본 것을 말하는 한 문장" });
+  // 종목·분야를 고른 이유 — 대상 유형에 맞는 소재 하나(참고한 사람·전략·계좌 글은 각자 이유가 있다)
+  const whyKey = persona === "doam" ? undefined : items.find((i) => i.name === f1?.subj)?.key;
+  const whyType = persona === "doam" ? "sector" : whyKey ? targetTypeOf(whyKey, STOCK_META[whyKey]) : undefined;
+  const why = whyType && !acctItem && !comp.content?.mentor && !comp.content?.strategy ? TYPE_WHY[whyType][(recent.length + (f1?.pct ?? 0) / 5) % TYPE_WHY[whyType].length] : undefined;
+  const lines = [...contentLines(comp.content, persona, acctNames, directKind, acctItem && STOCK_META[acctItem.key]?.etf ? "etf" : "stock"), ...(why ? [`고른 이유(${f1?.subj ?? "구성"}): ${why}`] : [])];
+  const base = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, lines, Object.fromEntries(slots.map((x) => [x.tag, x.desc ?? ""])));
   const must = acctItem ? [] : reasonTokens(comp.content).slice(0, 1); // 참고한 사람·전략 이름은 처음부터 쓰게 알려 준다(계좌 이름은 {계좌} 문장이 담당)
   const input = { ...base, ...(f1 ? { 대상: f1.subj } : {}), ...(must.length ? { 필수단어: must } : {}), ...(todayFirsts.length ? { 오늘첫문장: todayFirsts } : {}) };
   const heldTokens: string[] = [];
   for (const w of comp.weights) { const k = STOCK_META[w.key]?.kind; if (k === "covered") heldTokens.push("커버드콜"); else if (k === "divgrowth") heldTokens.push("배당성장"); else if (k === "highdiv") heldTokens.push("고배당"); }
-  const ctx = { target: true, lopsided: persona !== "doam" && isLopsided(comp.weights), todayFirsts, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name), ...(acctId === "isa" ? { taxOk: !!acctItem && !!STOCK_META[acctItem.key]?.etf } : {}) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
+  const ctx = { target: true, taxLines: tax ? [tax] : [], lopsided: persona !== "doam" && isLopsided(comp.weights), todayFirsts, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name), ...(acctId === "isa" ? { taxOk: !!acctItem && !!STOCK_META[acctItem.key]?.etf } : {}) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
   let hint: string | undefined;
   let rescue: { text: string; code: string; hit?: string; ctx: typeof ctx } | undefined; // 3회 모두 하드에 걸릴 때 구제할 후보(구제 가능 코드 중 첫 후보)
   for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
@@ -357,7 +366,7 @@ const ACCT_RELATED = /계좌|ISA|IRP|연금|직투|해외\s?주식|세금|노후
 export function dedupeNeighbors(text: string): string {
   const parts = text.match(/[^.?!]+[.?!]*\s*/g);
   if (!parts) return text;
-  const plain = (x: string) => !/\d+\s?%|[?？]|넣었|려고|싶어서|라서/.test(x);
+  const plain = (x: string) => !/\d+\s?%|[?？]|넣었|려고|싶어서|라서|세금|과세|양도세|소득세/.test(x);
   const grams = (x: string) => { const t = x.replace(/[\s.,!]/g, ""); return Array.from({ length: Math.max(0, t.length - 1) }, (_, i) => t.slice(i, i + 2)); };
   for (let i = parts.length - 1; i > 0; i--) {
     const x = parts[i - 1], y = parts[i];
@@ -421,7 +430,7 @@ export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: 
   // 자리표시 대신 설명 문구를 그대로 쓰면 그 자리표시로 되돌린다(문장은 어차피 코드가 만든다)
   const t1 = slots.reduce((acc, x) => (x.desc && !acc.includes(x.tag) ? acc.split(`{${x.desc}}`).join(x.tag).split(x.desc).join(x.tag) : acc), t0);
   const t = ownFacts(t1, slots);
-  const noTags = t.replace(/\{(?:사실[12]|계좌)\}/g, "");
+  const noTags = t.replace(/\{(?:사실[12]|계좌|세금)\}/g, "");
   const noNames = [...names].sort((a, b) => b.length - a.length).reduce((acc, nm) => (nm ? acc.split(nm).join("") : acc), noTags).replace(/(?:S&P|나스닥|코스피)\s?\d{2,3}/g, "");
   if (/[0-9]/.test(noNames) || /[{}]/.test(noNames)) return { ok: false, code: "num", hit: `slot${noNames.match(/\d+\s?[%년개월주배]?/)?.[0] ?? "{}"}` }; // 모델은 숫자·%를 쓰지 않는다
   if (/비중을 말하는 한 문장|한 문장/.test(t)) return { ok: false, code: "slot", hit: "설명복사" }; // 자리표시 설명을 그대로 베낀 글
@@ -433,7 +442,8 @@ export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: 
     if (cnt === 0 && s.tag === "{계좌}" && ownAccount(t, s)) continue; // 모델이 쓴 계좌 문장이 코드 문장과 같은 사실이면 그대로 둔다(acct 검사는 그대로)
     if (cnt === 0 && !(s.tag === "{계좌}" && /(?:계좌|ISA|IRP|연금저축|직투|해외 주식)[^.?!]*(?:넣|담|모)/.test(t))) { // 자리표시를 빠뜨리면 코드가 문장 뒤(사실1은 첫 문장 뒤, 계좌는 사실1 뒤)에 직접 넣는다
       const parts = out.match(/[^.?!]+[.?!]?\s*/g) ?? [out];
-      const at = s.tag === "{계좌}" ? Math.max(0, parts.findIndex((x) => x.includes(slots[0]?.sentence ?? "\u0000"))) : 0;
+      const prev = s.tag === "{세금}" ? slots.find((x) => x.tag === "{계좌}" && out.includes(x.sentence)) ?? slots[0] : slots[0];
+      const at = s.tag === "{계좌}" || s.tag === "{세금}" ? Math.max(0, parts.findIndex((x) => x.includes(prev?.sentence ?? "\u0000"))) : 0;
       parts.splice(at + 1, 0, `${s.sentence}. `);
       out = parts.join("").trim();
       continue;
@@ -453,6 +463,12 @@ export function fillSlots(cand: unknown, slots: Slot[], names: string[]): { ok: 
     if (i1 >= 0 && i2 >= 0 && Math.abs(i1 - i2) === 1) { parts.splice(i2, 1); out = parts.join("").trim(); }
   }
   out = tidy(dedupeNeighbors(out), names, slots.find((x) => x.tag === "{사실1}")?.subj);
+  // 세금 문장이 더해져 5문장을 넘으면 모델이 덧붙인 가운데 문장을 덜어낸다(첫·끝·코드 문장 유지)
+  if (slots.some((x) => x.tag === "{세금}")) {
+    const parts = out.match(/[^.?!]+[.?!]*\s*/g) ?? [out];
+    for (let i = parts.length - 2; i > 0 && parts.length > 5; i--) if (!slots.some((x) => parts[i].includes(x.sentence))) parts.splice(i, 1);
+    out = parts.join("").trim();
+  }
   // 모델이 쓴 이름 뒤 조사 오류('엔비디아을')는 코드가 바로잡는다
   for (const nm of names) {
     if (!nm) continue;

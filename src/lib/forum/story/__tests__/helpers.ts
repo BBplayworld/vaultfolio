@@ -68,7 +68,7 @@ const OK_T: Record<string, ((n: string, r: string) => string)[]> = {
 };
 const okCount: Record<string, number> = {};
 let tailCount = 0;
-const TAILS = ["생각보다 비중이 한쪽에 많이 모였어요.", "막상 보니 분야가 꽤 쏠린 편이에요.", "아직은 처음 정한 모습과 비슷해요.", "국내랑 해외가 생각보다 크게 벌어졌어요.", "지수 쪽은 그대로인 느낌이에요.", "개별 회사가 조금 많은 것 같아요."];
+const TAILS = ["생각보다 비중이 한쪽에 많이 모였어요.", "막상 보니 분야가 꽤 쏠린 편이에요.", "아직은 처음 정한 모습과 비슷해요.", "국내랑 해외가 생각보다 크게 벌어졌어요.", "지수 쪽은 그대로인 느낌이에요.", "처음 생각보다 조금 커진 것 같아요."];
 let rsCount = 0; // 이유 문장은 전체 호출에 걸쳐 돌려 쓴다(최근 글과 3어절 구절이 겹치는 flaky 방지)
 /** 소재 줄(`계좌: 연금저축 — …`·`참고한 사람: 린치 — …`)에서 '내 이유' 문장을 만든다 — 소재의 말(label)을 넣어 검증기 why0·scope를 통과 */
 const reasonSentence = (lines: string[] | undefined, n: number): string => {
@@ -92,7 +92,7 @@ export function okVoice(input: unknown): { text: string } {
   let k = 0;
   while (k < arr.length - 1 && used.includes(openingFrame(arr[(n + k) % arr.length](subj, rs).split(/(?<=[.!?])\s+/)[0], i.구성))) k += 1;
   const raw = arr[(n + k) % arr.length](subj, rs);
-  const tags = Object.keys((i as { 자리표시?: Record<string, string> }).자리표시 ?? {});
+  const tags = Object.keys((i as { 자리표시?: Record<string, string> }).자리표시 ?? {}).filter((t) => t !== "{세금}"); // {세금}은 빠뜨려도 코드가 넣는다
   const tail = kind === "점검" && tags.length ? ` ${TAILS[tailCount++ % TAILS.length]}` : ""; // 점검 글은 결과 한 줄로 끝낸다(최근 글과 겹치지 않게 돌려 씀)
   if (!tags.length) return { text: raw.replace(/@@/g, pct) };
   // 자리표시 입력이면 %가 든 문장을 {사실1}로 바꾸고(없으면 두 번째 자리에 삽입), 나머지 자리표시는 이어 붙인다

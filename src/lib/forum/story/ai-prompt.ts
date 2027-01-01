@@ -68,6 +68,7 @@ const KIND_RULE: Record<AiKind, string> = {
   summary: "- `자료`의 본문과 댓글에서 나온 이야기를 종합하세요. issue = 나온 이야기의 핵심 쟁점('이 글과 댓글에서 갈린 ○○에 대한 쟁점이에요'처럼 무엇을 정리한 것인지 첫 줄에서 드러내기), pros·cons = 양쪽 시각, question = 남은 질문, notes = 나온 정보 1~3개(각 60자 이하). 반응 수·비율은 쓰지 마세요.",
 };
 /** 첫 댓글·종합 — 정기 글과 같은 말투 규칙(SPEECH_COMMON)으로 쓰는 1인칭 구어체 댓글 후보 3개 */
+const TAX_RULE = "- 세금·과세·절세 이야기는 직접 쓰지 마세요. 자리표시에 {세금}이 있으면 그 자리표시만 한 문장으로 두세요(코드가 문장을 씁니다). {세금} 문장이 곧 이유이므로 다른 이유 문장은 줄이고 전체 5문장 이하로 쓰세요.";
 const REPLY_KIND_RULE: Record<"first" | "summary", string> = {
   first: "- `자료.본문`을 쓴 사람의 글에 답하는 댓글 1개. 공감하거나 '저도 그 점이 궁금했어요'처럼 자기 생각만 1인칭으로 말하고, 이어 말하기 좋은 짧은 물음 1개를 마지막에 붙여도 됩니다(없어도 됨). 본문 글쓴이의 자산·선택을 평가하거나 권하지 마세요. 당신은 보유 구성이 없어요 — '저도 비슷한 비율로 담고 있어요' 같은 자기 보유·계좌·경험을 말하지 마세요. 본문이 묻는 주제와 첨부 분야만 말하고, 본문에 없는 다른 주제(환율·금리·실적 등)를 꺼내지 마세요. '~더라고요' 말투는 쓰지 마세요.",
   summary: "- `자료`의 본문과 댓글에서 나온 이야기를 짧게 모아 주는 정리 댓글 1개. '댓글을 보니 ~라는 이야기도, ~라는 이야기도 있네요'처럼 갈린 지점을 구어체로 말하고 남은 물음 1개를 붙여도 됩니다. 반응 수·비율·순위는 쓰지 마세요.",
@@ -183,7 +184,7 @@ export function buildVoicePrompt(input: VoiceInput, rand: () => number = Math.ra
   const SLOT_BONE = "- 뼈대(권장): 목적 첫 문장 → {사실1} → 내 이유 한 문장 → 느낌이나 물음 한 문장. 끝맺음은 -네요 / -거든요 / -것 같아요 / -중이에요 / -싶어요를 번갈아 쓰세요.";
   const SLOT_SHOT = "- 아래는 말투 예시 일부입니다. 예시의 종목은 이 글과 무관합니다. 예시를 베끼지 말고 말투만 참고하세요(문장 틀·단어를 그대로 쓰면 안 됩니다):";
   const rules = VOICE_RULES.map((r) => (r === "@@FEWSHOT@@" ? shots : !slotted ? r : /정확한 %로/.test(r) ? SLOT_RULE : /숫자로\(카드/.test(r) ? SLOT_BONE : r.startsWith("- 아래는 말투 예시") ? SLOT_SHOT : r));
-  const extra = [...(input.대상 ? [TARGET_RULE, PLAN_RULE] : []), ...(input.필수단어 ? [MUST_RULE] : []), ...((input.소재 ?? []).some((x) => x.startsWith("참고한 사람")) ? [MENTOR_RULE] : []), ...(input.오늘첫문장 ? [OPENING_RULE] : []), ...(slotted ? [END_RULE] : [])];
+  const extra = [...(input.대상 ? [TARGET_RULE, PLAN_RULE] : []), ...(input.자리표시?.["{세금}"] ? [TAX_RULE] : []), ...(input.필수단어 ? [MUST_RULE] : []), ...((input.소재 ?? []).some((x) => x.startsWith("참고한 사람")) ? [MENTOR_RULE] : []), ...(input.오늘첫문장 ? [OPENING_RULE] : []), ...(slotted ? [END_RULE] : [])];
   rules.splice(rules.findIndex((r) => r.startsWith("- 서로 다른 후보 3개")), 0, ...extra);
   return [...rules, "", "입력:", JSON.stringify(input, null, 2)].join("\n");
 }

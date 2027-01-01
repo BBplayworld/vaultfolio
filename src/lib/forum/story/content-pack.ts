@@ -10,7 +10,7 @@ export interface ContentPick { account?: AccountId; strategy?: StrategyId; mento
 /** 계좌·방식 — token은 본문에 나오면 이 글에서 고른 계좌인지 검사하는 말, line은 모델에 주는 이유 문장(1인칭으로 풀어쓰기) */
 export const ACCOUNTS: Record<AccountId, { token: string; label: string; line: string }> = {
   isa: { token: "ISA", label: "ISA", line: "국내 상장 주식·ETF를 한 계좌에 모아 관리·몇 년 묶이는 점이 고민" },
-  pension: { token: "연금저축", label: "연금저축", line: "세금을 나중에 냄·오래 둘 해외 지수 ETF·중간에 빼기 어려운 점" },
+  pension: { token: "연금저축", label: "연금저축", line: "노후까지 두는 돈·오래 둘 해외 지수 ETF·중간에 빼기 어려운 점" },
   irp: { token: "IRP", label: "IRP", line: "노후까지 오래 둘 돈·중간에 빼기 어려움·위험자산에 둘 수 있는 비중 제한이 신경 쓰임" },
   direct: { token: "해외직투", label: "해외직투", line: "미국 개별 기업·현지 ETF를 바로 담음·달러로 들고 있는 분산·환전 시점이 고민" },
   general: { token: "일반 계좌", label: "일반 계좌", line: "국내 개별주는 일반 계좌에서·언제든 뺄 수 있는 돈" },
@@ -20,7 +20,7 @@ export const ACCOUNTS: Record<AccountId, { token: string; label: string; line: s
 export const STRATEGIES: Record<StrategyId, { token?: string; label: string; line: string }> = {
   covered: { token: "커버드콜", label: "커버드콜", line: "변동성 큰 장에서 매달 받는 분배금이 편함·오르는 장에선 덜 따라감·분배금이 원금에서 나가는지 신경 쓰임" },
   divgrowth: { token: "배당성장", label: "배당성장", line: "배당이 해마다 느는 쪽·기술주가 오를 땐 지루했음·지수 ETF와 속이 겹치는지 궁금" },
-  highdiv: { token: "고배당", label: "국내 고배당", line: "배당 들어오는 날이 위안·국내 고배당·세제 얘기에 흔들리는 점이 불편" },
+  highdiv: { token: "고배당", label: "국내 고배당", line: "배당 들어오는 날이 위안·국내 고배당·배당 소식에 마음이 흔들리는 점이 불편" },
   semi: { label: "반도체 ETF", line: "개별 반도체 종목에 더해 ETF로도 반도체·분산인지 같은 걸 다르게 든 건지 모르겠음" },
   concentrated: { label: "개별주 집중", line: "제가 아는 회사 몇 곳에 모음·한쪽으로 몰린 건 아닌지·분산이 맞는지 고민" },
   indexdca: { label: "지수 적립", line: "매달 같은 날 지수 ETF·거의 안 들여다봄·앞으로 몇 년 더 둘지 기준이 없음" },
@@ -64,6 +64,36 @@ export const ACCOUNT_ELIGIBLE: Record<AccountId, (key: string, etf: boolean) => 
 };
 /** ISA 소재 문구 — 세금(손익 합산) 이유는 ETF 대상에만, 국내 개별 주식은 모아 관리하는 이유만 */
 export const ISA_LINES = { stock: "국내 상장 주식을 한 계좌에 모아 관리하기 편함·몇 년 묶이는 점이 고민", etf: "한 계좌 안에서 손익을 합쳐 세금 계산·국내 상장 ETF 모아 두기 편함·몇 년 묶이는 점이 고민" } as const;
+/** 대상 유형 — 이유·세금 소재는 이 유형에 맞는 것만 배정한다 */
+export type TargetType = "krStock" | "usStock" | "krEtf" | "usEtf" | "divEtf" | "sector";
+export const targetTypeOf = (key: string, meta?: { etf?: unknown; kind?: string }): TargetType => {
+  if (meta?.etf) return meta.kind === "covered" || meta.kind === "divgrowth" || meta.kind === "highdiv" ? "divEtf" : /^\d{6}$/.test(key) ? "krEtf" : "usEtf";
+  return /^\d{6}$/.test(key) ? "krStock" : "usStock";
+};
+/** 종목·분야를 고른 이유 소재(모델이 1인칭으로 풀어쓴다). 세금 말·숫자·전망 0 */
+export const TYPE_WHY: Record<TargetType, string[]> = {
+  krStock: ["사업을 설명할 수 있어서 골랐음", "국내 회사라 소식을 챙겨 보기 편함"],
+  usStock: ["서비스를 직접 써 봐서 익숙함", "해외에도 나눠 두고 싶었음"],
+  krEtf: ["종목 하나를 고르기 어려워서 묶음으로 담음", "한 번에 여러 회사를 담고 싶었음"],
+  usEtf: ["해외 회사를 한 번에 나눠 담고 싶었음", "종목 하나를 고르기 어려워서 묶음으로 담음"],
+  divEtf: ["배당이 들어오는 흐름이 좋아서", "분배금이 들어오는 날이 있으면 오래 두기 편함"],
+  sector: ["평소에 자주 접하는 분야라서", "분야 비중을 정해 두고 싶어서"],
+};
+/** 세금 이유 문장 — 코드가 그대로 쓴다(모델의 세금 서술은 폐기). 숫자·세율·금액·권유 0, 계좌 이름 0(계좌 문장과 겹치지 않게).
+ *  출처(korea.kr): 국내 상장주식 148949309 · 해외주식 148972646 · 배당 원천징수(국세청) · 종합과세 148978460 · ISA 156067884 · 연금 148957316 — dev-notes 참고 */
+export type TaxId = "krSell" | "usSell" | "krDividend" | "comprehensive" | "isa" | "pension";
+export const TAX_LINES: Record<TaxId, { accounts: (AccountId | "none")[]; types: TargetType[]; line: string }> = {
+  krSell: { accounts: ["none", "general"], types: ["krStock"], line: "대주주가 아니면 국내 주식은 팔 때 차익에 세금이 없는 점도 봤어요" },
+  usSell: { accounts: ["none", "direct"], types: ["usStock"], line: "해외 주식은 팔 때 차익에 양도세 신고가 필요한 점도 따져 봤어요" },
+  krDividend: { accounts: ["none", "general"], types: ["krStock"], line: "배당은 배당소득세를 떼고 들어온다는 점도 따져 봤어요" },
+  comprehensive: { accounts: ["none", "general"], types: ["krStock"], line: "배당과 이자가 많아지면 종합과세가 되는 점도 알아봤어요" },
+  isa: { accounts: ["isa"], types: ["krEtf", "divEtf"], line: "이 계좌는 손익을 합쳐 세금을 매기는 점을 보고 골랐어요" },
+  pension: { accounts: ["pension", "irp"], types: ["krEtf", "divEtf"], line: "이 계좌는 세금을 미뤘다가 연금으로 받을 때 내는 점을 봤어요" },
+};
+/** 대상에 맞는 세금 문장 — 오늘 글에 이미 쓴 문장은 빼고 첫 번째 */
+export function taxLineFor(account: AccountId | "none", type: TargetType, used: string[] = []): string | undefined {
+  return Object.values(TAX_LINES).find((t) => t.accounts.includes(account) && t.types.includes(type) && !used.some((u) => u.includes(t.line)))?.line;
+}
 /** 모델에 주는 소재 줄(이유 문장) — 고른 계좌·전략·대가 각 1개 */
 /** 해외직투 소재 문구는 실제 배정 대상 종류(개별주/ETF)에 맞는 것만 — 둘 다면 둘 다 */
 export const DIRECT_LINES = { stock: "미국 회사를 직접 담음·달러로 들고 있는 분산·환전 시점이 고민", etf: "현지 ETF를 바로 담음·달러로 들고 있는 분산·환전 시점이 고민", both: "미국 회사와 현지 ETF를 바로 담음·달러로 들고 있는 분산·환전 시점이 고민" } as const;

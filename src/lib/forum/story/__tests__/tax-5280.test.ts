@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { checkReply, fillSlots } from "../ai";
+import { checkVoice } from "../voice-check";
+import { TAX_LINES, TYPE_WHY, taxLineFor, targetTypeOf, type TaxId } from "../content-pack";
+
+const base = { persona: "gaon" as const, names: ["삼성전자", "애플"], nums: ["25"], periods: [] as string[], target: true };
+const check = (text: string, taxLines: string[]) => checkVoice({ text }, { ...base, taxLines, softOut: [] });
+
+describe("세금 이유 — 고정 문장만, 대상 유형에 맞게", () => {
+  it.each(Object.keys(TAX_LINES) as TaxId[])("%s 문장은 숫자·권유 없이 검사를 통과", (id) => {
+    const line = TAX_LINES[id].line;
+    expect(line).not.toMatch(/\d|절세|유리|추천|고민|걱정/);
+    expect([...line].length).toBeLessThanOrEqual(45);
+    const r = check(`제 구성을 공유해요. 애플은 25%예요. ${line}.`, [line]);
+    expect(r.ok ? "ok" : `${r.code}:${r.hit}`).toBe("ok");
+  });
+  it("목록 밖 세금 서술·절세 권유는 폐기", () => {
+    expect(check("제 구성 공유해요. 삼성전자는 세금이 없어서 좋아요.", [TAX_LINES.krSell.line])).toMatchObject({ ok: false, code: "tax" });
+    expect(check("제 구성 공유해요. 절세하려고 담았어요.", [])).toMatchObject({ ok: false, code: "tax" });
+    expect(check("제 구성 공유해요. 이렇게 두면 유리해서 담았어요.", [])).toMatchObject({ ok: false, code: "tax" });
+  });
+  it("대상 유형·계좌에 맞는 문장만 고른다", () => {
+    expect(taxLineFor("none", "krStock")).toBe(TAX_LINES.krSell.line);
+    expect(taxLineFor("direct", "usStock")).toBe(TAX_LINES.usSell.line);
+    expect(taxLineFor("isa", "krStock")).toBeUndefined();
+    expect(taxLineFor("pension", "usStock")).toBeUndefined();
+    expect(taxLineFor("irp", "krEtf")).toBe(TAX_LINES.pension.line);
+    expect(taxLineFor("none", "usEtf")).toBeUndefined();
+    expect(taxLineFor("none", "krStock", [`어제 글. ${TAX_LINES.krSell.line}.`])).toBe(TAX_LINES.krDividend.line);
+    expect(targetTypeOf("005930")).toBe("krStock");
+    expect(targetTypeOf("SCHD", { etf: true, kind: "divgrowth" })).toBe("divEtf");
+    expect(Object.values(TYPE_WHY).flat().join(" ")).not.toMatch(/세금|과세|\d/);
+  });
+  it("{세금} 자리표시를 빠뜨리면 계좌 문장 뒤에 넣는다", () => {
+    const slots = [
+      { tag: "{사실1}", subj: "애플", sentence: "애플은 25%예요" },
+      { tag: "{계좌}", subj: "애플", token: "해외직투", sentence: "애플은 해외직투에 넣었어요" },
+      { tag: "{세금}", sentence: TAX_LINES.usSell.line },
+    ];
+    const r = fillSlots({ text: "제 구성 공유해요. {사실1}. {계좌}. 서비스를 직접 써 봐서 골랐어요." }, slots, ["애플"]);
+    expect(r.ok && (r.cand as { text: string }).text).toContain(`해외직투에 넣었어요. ${TAX_LINES.usSell.line}.`);
+  });
+  it("세금 문장이 더해져 5문장을 넘으면 모델 문장을 덜어내고, 세금 문장은 이유 문장으로 본다", () => {
+    const tax = TAX_LINES.usSell.line;
+    const slots = [{ tag: "{사실1}", subj: "애플", sentence: "애플은 25%예요" }, { tag: "{세금}", sentence: tax }];
+    const r = fillSlots({ text: "제 구성 공유해요. {사실1}. {세금}. 서비스를 써 봐요. 익숙해요. 다들 어떠세요?" }, slots, ["애플"]);
+    const text = r.ok ? (r.cand as { text: string }).text : "";
+    expect(text.split(/[.?]\s*/).filter(Boolean).length).toBeLessThanOrEqual(5);
+    expect(text).toContain(tax);
+    expect(text.endsWith("다들 어떠세요?")).toBe(true);
+    expect(checkVoice({ text: `제 구성 공유해요. 애플은 25%예요. ${tax}.` }, { ...base, taxLines: [tax], reason: { tokens: [] } }).ok).toBe(true);
+  });
+  it("첫 댓글의 '저도 이 비중을 맞출지 고민 중'은 자기 보유 서술", () => {
+    expect(checkReply({ text: "저도 이 비중을 어떻게 맞출지 고민 중이에요." }, "first", "gaon", ["비중이 궁금해요"])).toMatchObject({ ok: false, code: "own" });
+  });
+});
