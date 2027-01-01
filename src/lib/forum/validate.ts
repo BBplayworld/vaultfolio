@@ -255,6 +255,9 @@ const USER_CERTAIN = new RegExp([
 // '코스닥 더 간다·나스닥은 더 간다니까요' — 띄어쓰기를 둔 문장 단위로 본다(뒤 문장과 붙으면 끝을 알 수 없다). '간다는 말'·'간다고 생각해요'는 통과
 // eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 길이 상한을 통과한 사람 글에만 적용
 const USER_INDEX_GO = /(?:코스피|코스닥|나스닥|다우|지수)(?:는|은|가|도)?\s?(?:(?:더|훨씬|쭉|계속|무조건)\s?)*(?:간다(?:니까요?|니깐요?|구요?|고요|요)?|간대요?|간답니다|갑니다|갈\s?겁니다|갈\s?거예요|갈\s?거야)(?![가-힣])/;
+// 지수에 더해 분야·업종이 주어인 '더 간다', '계속 간다고.'·'더 가요' 변형. '간다고 생각해요'와 '더 가요?'(물음)는 통과
+// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 길이 상한을 통과한 사람 글에만 적용
+const USER_GO_MORE = /(?:코스피|코스닥|나스닥|다우|지수|반도체|이차전지|2차전지|배터리|바이오|조선|방산|원전|자동차|로봇|인공지능|ai|금융|은행|제약|철강|화학|건설|섹터|업종|테마)(?:주)?(?:는|은|이|가|도)? ?(?:(?:더|훨씬|쭉|계속|무조건) ?)+(?:(?:간다(?:니까요?|니깐요?|구요?|고요|요)?|간대요?|간답니다|갑니다)(?![가-힣])|간다고(?= ?(?:[.!…]|$))|가요(?![가-힣]| ?[?？]))/;
 const sentencesOf = (s: string): string[] => s.split(/(?<=[.!?…。])|\n+/).filter((x) => x.trim());
 // 계좌·연락·링크라는 낱말 자체가 아니라 연락처·송금·외부 유도 모양만(ISA 계좌·'연락이 뜸했네요'·'카카오톡 개편'은 통과)
 const USER_CONTACT = /https?:|www\.|\.(?:com|net|kr|io|me|ly|co|app)\b|@|t\.me|텔레그램|오픈톡|단톡|채팅방|리딩방|(?:카톡|카카오톡|디엠)(?:아이디|id|주세요|주시|주면|하세요|해주|방|으로(?:연락|문의|오|와|보내))|계좌번호|계좌(?:로|에)?(?:보내|입금|송금|이체)|입금(?:해|하|주|바)|연락(?:주|해|바|처)|전화번호|전화주|문자보내|문자주|디엠|링크(?:클릭|타고|남겨|드려|드림|보내|주)/i;
@@ -276,12 +279,12 @@ export function validateUserText(text: string): ValidateResult {
   const c = commonChecks([text], USER_DICT, true, [], USER_CONTACT, false); // 숫자·전망 낱말 자체는 허용(권유·확정 예측은 문맥으로만 거절)
   if (c) return c.ok ? { ok: false, code: "dict" } : { ok: false, code: c.code };
   const stripped = stripText(text);
-  const norm = normalizeText(text);
+  const norm = normalizeText(text).replace(/[^\S\n]+/g, " "); // 연속 공백은 하나로(띄어쓰기로 우회 방지)
   if (USER_WORDS.test(norm)) return { ok: false, code: "advice" };
   if (USER_PHONE.test(text.replace(/[\s.]/g, ""))) return { ok: false, code: "contact" }; // 숫자 허용 뒤에도 전화·계좌 번호 모양은 연락처로 거절
   if (USER_ADVICE.test(stripped) || USER_ADVICE.test(norm)) return { ok: false, code: "advice" };
   if (USER_PRESSURE.test(stripped)) return { ok: false, code: "advice" };
-  if (USER_SURE.test(stripped) || USER_SURE.test(norm) || USER_CERTAIN.test(stripped) || sentencesOf(norm).some((x) => USER_INDEX_GO.test(x) || USER_CERTAIN.test(stripText(x))) || /100\s?%\s?(?:올|상승|수익|오른|오를|간다)/.test(norm)) return { ok: false, code: "predict" };
+  if (USER_SURE.test(stripped) || USER_SURE.test(norm) || USER_CERTAIN.test(stripped) || sentencesOf(norm).some((x) => USER_INDEX_GO.test(x) || USER_GO_MORE.test(x.trim()) || USER_CERTAIN.test(stripText(x))) || /100\s?%\s?(?:올|상승|수익|오른|오를|간다)/.test(norm)) return { ok: false, code: "predict" };
   if (TIME_WORDS.test(stripped) && USER_TRADE_VERBS.test(stripped)) return { ok: false, code: "timetrade" };
   if (USER_ACTION_Q.test(norm) || USER_ACTION_Q.test(stripped) || USER_ACTION_INTENT.test(stripped) || ACT_SENTENCE.test(stripped)) return { ok: false, code: "action" };
   return { ok: true };

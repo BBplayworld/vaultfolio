@@ -4,7 +4,12 @@ import { buildComment, buildDelete, buildPost, buildReport } from "../client";
 import { parseWriteBody, type WriteBody } from "../request";
 import type { StoryStorage } from "../store";
 import type { Attach } from "../types";
+import type { Drafter } from "../llm";
 import { openingFrame } from "../voice-rules";
+
+/** 댓글 판정(judge) 호출에는 모두 통과로 답하는 mock — 나머지 종류는 원래 mock */
+export const withJudge = (draft: Drafter): Drafter => async (kind, input, signal, hint) =>
+  kind === "judge" ? { 판정: (input as { 후보: { 번호: number }[] }).후보.map((c) => ({ 번호: c.번호, 답: true, 자연: true, 어미: true })) } : draft(kind, input, signal, hint);
 
 export const NOTE_OK = "배당 소식이 궁금해요";
 export const seedOf = (n: number) => toBase64(new Uint8Array(32).fill(n));

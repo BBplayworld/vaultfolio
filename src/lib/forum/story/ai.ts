@@ -145,6 +145,15 @@ export interface AiDeps {
   /** 구성·유형 난수(테스트 주입, 기본 Math.random) — 시세·시장 데이터와 무관 */
   rand?: () => number;
 }
+/** 답글 판정 1회 — 세 가지가 모두 참인 첫 후보의 위치, 없거나 호출·형식 실패면 -1(통과시키지 않는다). 호출 예약은 호출 쪽이 한다 */
+export async function judgeReplies(deps: Pick<AiDeps, "draft">, asked: string, texts: string[], signal?: AbortSignal): Promise<number> {
+  try {
+    const out = (await deps.draft("judge", { 원글: asked, 후보: texts.map((t, i) => ({ 번호: i, 댓글: t })) }, signal)) as { 판정?: { 번호?: unknown; 답?: unknown; 자연?: unknown; 어미?: unknown }[] } | null;
+    const ok = (out?.판정 ?? []).filter((x) => x.답 === true && x.자연 === true && x.어미 === true).map((x) => x.번호).filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < texts.length);
+    return ok.length ? Math.min(...ok) : -1;
+  } catch { return -1; }
+}
+
 /** 초안 1건 — 예약 → 호출 → 검사. 정기 글은 최대 3회, 첫 댓글·종합은 2회. 재시도에는 직전에 걸린 낱말을 알려 준다(AI 출력 낱말뿐). 실패는 null(폐기) */
 async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: Budget, attached: string[] = []): Promise<AiBody | null> {
   const tries = kind === "post" ? 3 : 2;
@@ -158,13 +167,26 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
       const cands = kind !== "post" && Array.isArray((out as { candidates?: unknown })?.candidates) ? ((out as { candidates: unknown[] }).candidates).slice(0, 3) : null;
       if (cands) { // 새 형식(1인칭 구어체 댓글 후보 3개) — 첫 통과안을 쓰고 실패 사유는 묶어 다음 힌트로 준다
         const hints: string[] = [];
+        const passing: AiBody[] = [];
         for (const cand of cands) {
           const rr = checkReply(cand, kind as ReplyKind, persona, texts, attached);
           const weak = rr.ok && kind === "first" ? replyProblem(rr.body.voice!.text, texts[0], `${texts.join(" ")} ${attached.join(" ")}`) : null;
-          if (rr.ok && !weak) return rr.body;
+          if (rr.ok && !weak) {
+            if (kind !== "first") return rr.body;
+            passing.push(rr.body);
+            continue;
+          }
           const code = rr.ok ? weak! : rr.code;
           note(budget, kind, code, rr.ok ? undefined : rr.hit);
           hints.push(`${code}|${rr.ok ? "답 1문장 + 되묻는 물음 1문장" : (rr.hit ?? "").slice(0, 20)}`);
+        }
+        if (passing.length) { // 첫 댓글은 판정까지 통과해야 쓴다(탈락하면 한 번 다시 생성)
+          if (!(await deps.reserve())) return null;
+          budget.calls += 1;
+          const at = await judgeReplies(deps, texts[0], passing.map((b) => b.voice!.text));
+          if (at >= 0) return passing[at];
+          note(budget, kind, "judge");
+          hints.unshift("judge|");
         }
         hint = hints.slice(0, 3).join("\n");
         continue;

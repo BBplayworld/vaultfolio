@@ -6,9 +6,9 @@ import { answers, followShape, replyProblem } from "./reply-shape";
 import { splitSentences } from "./text";
 import type { PersonaId } from "../types";
 import { stockNameHit } from "../validate";
-import { checkReply, kstDate, note, sectorsOf, sigOf, type AiDeps, type Budget } from "./ai";
+import { checkReply, judgeReplies, kstDate, note, sectorsOf, sigOf, type AiDeps, type Budget } from "./ai";
 import { buildFollowInput, personaForKind, type TargetKind } from "./ai-prompt";
-import { COMMENTS_PER_POST, FOLLOW_AI_PER_THREAD, FOLLOW_CALLS_PER_TICK, FOLLOW_COOLDOWN_SEC, FOLLOW_GIVE_UP, FOLLOW_PER_TICK, FOLLOW_WINDOW_MS, GLOBAL_USAGE_STOP, NS_LIMITS, TICK_INTERVAL_SEC, type Ns } from "./constants";
+import { COMMENTS_PER_POST, FOLLOW_AI_PER_THREAD, FOLLOW_CALLS_PER_TICK, FOLLOW_COOLDOWN_SEC, FOLLOW_GIVE_UP, FOLLOW_JUDGE_PER_THREAD, FOLLOW_PER_TICK, FOLLOW_WINDOW_MS, GLOBAL_USAGE_STOP, NS_LIMITS, TICK_INTERVAL_SEC, type Ns } from "./constants";
 import { isHidden } from "./moderation";
 import { mutateSnapshot, readSnapshot, type StoryStorage } from "./store";
 import type { SComment, SPost, StorySnapshot } from "./types";
@@ -101,21 +101,30 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
     const text = t.human.body as string;
     const input = buildFollowInput(persona, t.post.topic, sectorsOf(t.post), postText, text, t.must, !!t.post.ai);
     let hint: string | undefined;
-    let tried = false, passed = false;
-    for (let attempt = 0; attempt < 3 && res.calls < FOLLOW_CALLS_PER_TICK; attempt++) {
+    let tried = false, passed = false, judged = 0;
+    for (let attempt = 0; attempt < 3 && judged < FOLLOW_JUDGE_PER_THREAD && res.calls < FOLLOW_CALLS_PER_TICK; attempt++) {
       if (!(await deps.reserve())) return res;
       res.calls += 1; budget.calls += 1; tried = true;
       let body: ReturnType<typeof checkReply> | undefined;
       try {
         const out = (await deps.draft("followup", input, sigOf(deps, o.deadlineAt), hint)) as { candidates?: unknown[] } | null;
         const hints: string[] = [];
+        const passing: ReturnType<typeof checkReply>[] = [];
         for (const cand of (out?.candidates ?? []).slice(0, 3)) {
           const r = checkReply(cand, "followup", persona, [text, postText], sectorsOf(t.post));
           const shape = r.ok ? replyProblem(r.body.voice!.text, text, `${text} ${postText} ${sectorsOf(t.post).join(" ")}`) : null;
-          if (r.ok && !shape && t.must.some((w) => r.body.voice!.text.includes(w))) { body = r; break; }
+          if (r.ok && !shape && t.must.some((w) => r.body.voice!.text.includes(w))) { passing.push(r); continue; }
           const code = r.ok ? (shape ?? "keyword") : r.code;
           note(budget, "followup", code, r.ok ? undefined : r.hit);
           hints.push(`${code}|${r.ok ? (code === "keyword" ? t.must.join(" ") : "답 1문장 + 되묻는 물음 1문장") : (r.hit ?? "").slice(0, 20)}`);
+        }
+        // 규칙을 통과한 후보를 한 번에 판정 — 탈락하면 한 번만 다시 생성한다
+        if (passing.length && res.calls < FOLLOW_CALLS_PER_TICK) {
+          if (!(await deps.reserve())) return res;
+          res.calls += 1; budget.calls += 1; judged += 1;
+          const at = await judgeReplies(deps, text, passing.map((p) => (p.ok ? p.body.voice!.text : "")), sigOf(deps, o.deadlineAt));
+          if (at >= 0) body = passing[at];
+          else { note(budget, "followup", "judge"); hints.unshift("judge|"); }
         }
         hint = hints.join("\n");
       } catch { note(budget, "followup", "error"); hint = undefined; }

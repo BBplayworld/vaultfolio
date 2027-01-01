@@ -3,13 +3,13 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { FORUM_MODEL, FORUM_TEMPERATURE, storyModelOf } from "../constants";
 import type { Searcher } from "./issues";
 import { L3_LABELS, type Classifier } from "./l3";
-import { buildAiPrompt, buildReviewPrompt, buildTrendPrompt, buildVoicePrompt, type AiKind, type ReviewInput, type TrendInput, type VoiceInput } from "./ai-prompt";
+import { buildAiPrompt, buildJudgePrompt, buildReviewPrompt, buildTrendPrompt, buildVoicePrompt, type AiKind, type JudgeInput, type ReviewInput, type TrendInput, type VoiceInput } from "./ai-prompt";
 
 const retryNote = (hint?: string): string => (hint ? `\n\n직전 초안에서 걸린 표현: ${hint.replace(/[^가-힣A-Za-z\s]/g, "").slice(0, 12)} — 이 표현과 같은 뜻 없이 처음부터 다시 쓰세요.` : "");
 const VOICE_CODE: Record<string, string> = {
   auth: "참고한 사람을 말한 뒤 내 구성 이야기('제 …')로 돌아오지 않음",
   whyfact: "이유와 사실 문장의 대상이 안 맞음(개별 종목에 시장 전체·분산 이유, ETF에 아는 회사 이유)",
-  tax: "세금 이야기는 {세금} 자리표시 문장만 — 직접 쓰지 말기",
+  judge: "물음에 직접 답하지 않았거나 문장이 어색함 — 물은 것(크기·때·조건)에 맞춰 쉬운 말로 다시", tax: "세금 이야기는 {세금} 자리표시 문장만 — 직접 쓰지 말기",
   own: "보유 구성이 없는데 자기 보유·계좌·경험을 말함",
   topic: "글에 없는 다른 주제를 꺼냄",
   same0: "첫 문장 틀이 오늘 다른 글과 같음(다른 말로 시작)",
@@ -41,9 +41,11 @@ const TREND_HINT: Record<string, string> = {
   length: "60자 이하로 더 짧게 쓰세요.",
 };
 const trendRetry = (hint?: string): string => (hint ? `\n\n직전 문장이 규칙에 맞지 않았어요. ${TREND_HINT[hint] ?? "규칙대로 다시 쓰세요."}` : "");
-export type DraftKind = AiKind | "trend" | "voice" | "review" | "issue";
+export type DraftKind = AiKind | "trend" | "voice" | "review" | "issue" | "judge";
 /** hint: 직전 초안에서 걸린 낱말(AI 출력 낱말뿐) — 재시도 프롬프트에만 붙는다 */
 export type Drafter = (kind: DraftKind, input: object, signal?: AbortSignal, hint?: string) => Promise<unknown>;
+const BOOL = { type: Type.BOOLEAN };
+const JUDGE_SCHEMA = { type: Type.OBJECT, properties: { 판정: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { 번호: { type: Type.INTEGER }, 답: BOOL, 자연: BOOL, 어미: BOOL }, required: ["번호", "답", "자연", "어미"] } } }, required: ["판정"] };
 const VOICE_ITEM = { type: Type.OBJECT, properties: { text: { type: Type.STRING } }, required: ["text"] };
 /** 한 호출에 후보 3개 — 호출 수는 그대로, 각 후보를 따로 검증해 첫 통과안을 쓴다 */
 const REVIEW_SCHEMA = { type: Type.OBJECT, properties: { pick: { type: Type.INTEGER }, fixed: { type: Type.STRING } }, required: ["pick", "fixed"] };
@@ -118,6 +120,14 @@ export function createDrafter(apiKey: string): Drafter {
         contents: [{ role: "user", parts: [{ text: buildReviewPrompt(input as ReviewInput) }] }],
       });
       return JSON.parse(rv.text?.trim() ?? "");
+    }
+    if (kind === "judge") { // 댓글 판정 — 예·아니오 셋, 온도 0
+      const jd = await genAI.models.generateContent({
+        model: storyModelOf(process.env.FORUM_STORY_MODEL),
+        config: { thinkingConfig: { thinkingBudget: 0 }, temperature: 0, maxOutputTokens: 256, responseMimeType: "application/json", responseSchema: JUDGE_SCHEMA, abortSignal: signal },
+        contents: [{ role: "user", parts: [{ text: buildJudgePrompt(input as JudgeInput) }] }],
+      });
+      return JSON.parse(jd.text?.trim() ?? "");
     }
     if (kind === "issue") { // 이슈 글의 느낌 한 문장 후보 3개
       const o = input as { 소식: string; 대상: string };

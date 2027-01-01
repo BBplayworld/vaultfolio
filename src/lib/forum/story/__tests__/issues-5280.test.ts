@@ -5,7 +5,7 @@ import { checkVoice } from "../voice-check";
 import type { Drafter } from "../llm";
 import { executeWrite } from "../service";
 import { readSnapshot } from "../store";
-import { memStorage, okVoice, post, tid } from "./helpers";
+import { memStorage, okVoice, post, tid, withJudge } from "./helpers";
 
 const NOW = Date.parse("2026-12-30T03:00:00Z");
 const ops = { hidden: new Set<string>(), restored: new Set<string>() };
@@ -22,7 +22,7 @@ const search: Searcher = async () => ({ chunks: Object.keys(PAGES).map((uri) => 
 const article: ArticleReader = async (u) => PAGES[u];
 const pages = () => Object.values(PAGES);
 const draft: Drafter = async (k, i) => (k === "issue" ? { candidates: [{ text: "주가가 오를 것 같아요" }, { text: "반도체 생산이 어떻게 이어질지 궁금해요" }, { text: "클라우드 서비스가 어떻게 이어질지 궁금해요" }] } : k === "voice" ? okVoice(i) : k === "first" ? { candidates: [{ text: "분야가 한곳에 몰리는지를 기준으로 보는 편이에요. 어떤 기준으로 보세요?" }] } : { text: "" });
-const deps = (st = memStorage()) => ({ st, ns: "pv" as const, draft, search, article, reserve: async () => true, ops, now: () => NOW });
+const deps = (st = memStorage()) => ({ st, ns: "pv" as const, draft: withJudge(draft), search, article, reserve: async () => true, ops, now: () => NOW });
 
 describe("오늘의 이슈", () => {
   it("기사 제목 그대로만 — 날짜·주체 고유명사·표현이 확인된 것만 남긴다", () => {

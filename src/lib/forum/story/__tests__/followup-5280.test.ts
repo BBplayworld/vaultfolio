@@ -5,7 +5,7 @@ import { articleFromHtml, checkIssueText, checkMacroText, macroKind, pickMacroIs
 import type { Drafter } from "../llm";
 import { mutateSnapshot, readSnapshot } from "../store";
 import type { AiBody, SComment, SPost } from "../types";
-import { memStorage, okVoice } from "./helpers";
+import { memStorage, okVoice, withJudge } from "./helpers";
 
 const NOW = Date.parse("2026-12-30T03:00:00Z"); // KST 12:00
 const NIGHT = Date.parse("2026-12-29T20:00:00Z"); // KST 05:00
@@ -23,7 +23,7 @@ async function seed(comments: SComment[], posts: SPost[] = [aiPost]) {
   await mutateSnapshot(st, "u", NOW, (s) => { s.posts.push(...posts); s.comments.push(...comments); });
   return st;
 }
-const deps = (st: ReturnType<typeof memStorage>, draft: Drafter = reply, now = () => NOW) => ({ st, ns: "u" as const, draft, reserve: async () => true, ops, now });
+const deps = (st: ReturnType<typeof memStorage>, draft: Drafter = reply, now = () => NOW) => ({ st, ns: "u" as const, draft: withJudge(draft), reserve: async () => true, ops, now });
 const opts = { deadlineAt: NOW + 30_000 };
 
 describe("AI 이어 댓글 — 대상", () => {
@@ -50,7 +50,7 @@ describe("AI 이어 댓글 — 대상", () => {
 describe("AI 이어 댓글 — 실행", () => {
   it("사람 댓글에 답 1개(주제어 포함), 같은 AI 연속 금지, 두 번째 실행 0", async () => {
     const st = await seed([aiC("c-a", NOW - 5 * H, "gaon"), humanC("c-1", NOW - 1000)]);
-    expect(await runFollowups(deps(st), opts)).toMatchObject({ threads: 1, made: 1, calls: 1 });
+    expect(await runFollowups(deps(st), opts)).toMatchObject({ threads: 1, made: 1, calls: 2 }); // 초안 1 + 판정 1
     const added = (await readSnapshot(st, "u")).comments.filter((c) => c.ai && c.at === NOW);
     expect(added).toHaveLength(1);
     expect(added[0].ai?.p).not.toBe("gaon");

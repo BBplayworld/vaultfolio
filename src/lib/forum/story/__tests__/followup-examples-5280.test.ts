@@ -6,7 +6,7 @@ import { followTargets, runFollowups } from "../followup";
 import { copied, followShape } from "../reply-shape";
 import { mutateSnapshot, readSnapshot } from "../store";
 import type { SPost } from "../types";
-import { memStorage, tid } from "./helpers";
+import { memStorage, tid, withJudge } from "./helpers";
 
 const NOW = Date.parse("2026-12-30T03:00:00Z");
 const ops = { hidden: new Set<string>(), restored: new Set<string>() };
@@ -18,7 +18,7 @@ const EXAMPLE = "가장 큰 곳이 전체 반을 넘지 않게 두는 편이에�
 async function setup(texts: string[], comments = false) {
   const st = memStorage();
   await mutateSnapshot(st, "u", NOW, (s) => { s.posts.push(post); if (comments) s.comments.push({ id: "c-1", pid: post.id, h: "u1", body: "두 회사 비중 기준이 고민이에요", at: NOW - 1000, st: "shown" }); });
-  const deps = { st, ns: "u" as const, reserve: async () => true, ops, now: () => NOW, draft: (async () => ({ candidates: texts.map((text) => ({ text })) })) };
+  const deps = { st, ns: "u" as const, reserve: async () => true, ops, now: () => NOW, draft: withJudge(async () => ({ candidates: texts.map((text) => ({ text })) })) };
   return { st, deps };
 }
 
@@ -33,7 +33,7 @@ describe("첫 댓글 알맹이", () => {
     const { deps } = await setup([HOLLOW]);
     const b: Budget = { calls: 0 };
     for (let i = 0; i < 4; i++) expect(await runFirstComment(deps, post.id, b)).toBe(false);
-    expect(b.calls).toBe(4);
+    expect(b.calls).toBe(4) // 규칙에서 모두 탈락하면 판정 호출 0;
   });
 });
 

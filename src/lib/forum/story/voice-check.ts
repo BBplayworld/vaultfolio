@@ -90,7 +90,9 @@ const WHY_TO_ACCT = /(?:분야|비중|종목)[^.?!]{0,24}(?:싶어서|려고)[^.
 const ACCT_SAID = /(?:계좌|ISA|IRP|연금저축|해외직투)[^.?!]{0,40}(?:골랐|골라|담았|담아|넣었|넣어|두고|뒀)/;
 const ACCT_PLACE = /(?:계좌|ISA|IRP|연금저축|직투)[^.?!]{0,8}(?:에|로)[^.?!]{0,8}(?:넣|담|모|두)/;
 // 크기 판단 — 가장 큰 보유(또는 절반 이상)를 두고만 말한다
-const SIZE_SAY = /큰\s?(?:것\s?같|편)|크게\s?느껴|훨씬\s?크|많아\s?보|많이\s?(?:모였|모여|담겨)|쏠려|쏠린|쏠림|몰려|몰린|무게|묵직|무거|버거/;
+const SIZE_SAY = /큰\s?(?:것\s?같|편)|크게\s?느껴|훨씬\s?크|많아\s?보|많이\s?(?:모였|모여|담겨)|쏠려|쏠린|쏠림|몰려|몰린|무게|묵직|무거|버거|(?:제법|꽤|상당히|생각보다|너무)[^.?!]{0,6}(?:높|많|크[다네게]|커)|비중이?\s?(?:높[다네은]|많[다네은]|크[다네])|많이\s?차지/;
+// 평서형 어미에 물음표만 붙인 문장 — '듣고 싶어요?'·'~는지 궁금해요?'
+const DECL_Q = /(?:(?:듣고|알고|묻고|여쭤\s?보고|여쭙고|나누고|배우고|들어\s?보고)\s?싶(?:어요|네요|습니다|은데요?)|(?:는지|을지)(?:가|도)?\s?(?:더\s)?(?:궁금(?:해요|하네요|합니다|해지네요)|싶(?:어요|네요))|싶네요|궁금하네요|궁금합니다)\s?[?？]/;
 const SPREAD_SAY = /넓게\s?나[누눠눌]|여러\s?곳에\s?나[누눠눌]|골고루/;
 const GATHER_SAY = /한\s?(?:자리|곳)(?:로|에)\s?모[아으]/;
 const RESULT_SAY = /결과를\s?얻|점검\s?결과를/; // 번역투
@@ -262,6 +264,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   for (const sen of sentences) { const o = obsHit(sen, ctx.names); if (o) return { ok: false, code: "obs", hit: sen.slice(0, 24) }; } // 내 자산을 남 얘기하듯 말함('~더라고요'·'30%나' 등)
   if (/(?:는|은|인|던)데요$/.test(sentences[sentences.length - 1]) && !/[?？]\s*$/.test(text) && (ctx.target || !SK("dangle"))) return { ok: false, code: "dangle", hit: sentences[sentences.length - 1].slice(-14) }; // '~봤는데요.'로 끝나며 뒤에 내용이 없음
   if (/다들(?:은|이|을|의)(?![가-힣])|다들\s?분들/.test(text + " " + question) && !SK("gram")) return { ok: false, code: "gram", hit: (text + " " + question).match(/다들[은이을의]/)?.[0] ?? "다들" }; // '다들은' 같은 비문 — '다들'·'다른 분들은'
+  if (DECL_Q.test(text) || DECL_Q.test(question)) return { ok: false, code: "speech", hit: "declq" };
   if ((BLACKLIST.test(text) || BLACKLIST.test(question)) && (ctx.target || !SK("speech"))) return { ok: false, code: "speech", hit: (text + " " + question).match(BLACKLIST)?.[0] };
   if (/자산해외|포함을\s?합친|ETF\s?포함|[가-힣]포함[을를]/.test(text)) return { ok: false, code: "leak", hit: text.match(/자산해외|포함을|ETF\s?포함/)?.[0] }; // 입력 라벨 괄호 설명이 본문에 접합돼 샌 것
   if (/적립식\s?계좌|적립식에\s?(?:넣|담)|자동\s?매매/.test(text)) return { ok: false, code: "acct", hit: text.match(/적립식\s?계좌|적립식에\s?(?:넣|담)|자동\s?매매/)?.[0] }; // 적립식은 계좌 종류가 아니다 · '자동 매매'는 자동 모으기와 다른 말
