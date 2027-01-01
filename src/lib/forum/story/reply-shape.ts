@@ -86,9 +86,9 @@ export function copied(text: string): boolean {
   });
 }
 
-/** 두 글에 거의 같은 문장이 있는가(글자 두 개 묶음 겹침) */
+/** 두 글에 거의 같은 문장이 있는가(글자 두 개 묶음 겹침). 답 문장(물음 아님)은 말머리·핵심이 같고 끝만 바꾼 것도 같은 말로 본다 */
 export const saidAlready = (text: string, said: string[], min = 0.85): boolean =>
-  splitSentences(text).some((a) => said.some((x) => splitSentences(x).some((b) => overlap(grams(a), grams(b)) >= min)));
+  splitSentences(text).some((a) => said.some((x) => splitSentences(x).some((b) => overlap(grams(a), grams(b)) >= (/[?？]$/.test(a) || /[?？]$/.test(b) ? min : Math.min(min, 0.6)))));
 
 /** 검사를 통과한 후보가 없거나 판정에서 모두 탈락했을 때 코드가 쓰는 답 — 물음 종류별 여러 문장. %는 자기 규칙 5% 단위뿐 */
 const FALLBACK: [RegExp, string[]][] = [

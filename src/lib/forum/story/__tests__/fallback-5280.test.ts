@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkReply } from "../ai";
 import { runFollowups } from "../followup";
 import type { Drafter } from "../llm";
-import { fallbackReply, replyProblem, selfRulePcts } from "../reply-shape";
+import { fallbackReply, replyProblem, saidAlready, selfRulePcts } from "../reply-shape";
 import { mutateSnapshot, readSnapshot } from "../store";
 import type { SPost } from "../types";
 import { memStorage, tid } from "./helpers";
@@ -87,5 +87,13 @@ describe("말로 푼 비율", () => {
     expect(replyProblem("한 종목은 전체의 열 칸 가운데 하나 크기만큼만 잡아요. 어떤 때 지키기 어려웠나요?", q, q)).toBe("ratio");
     for (const w of ["열에 하나", "다섯에 하나", "네 개 중 하나", "세 곳 중 한", "10분의 1"]) expect(replyProblem(`한 종목은 ${w} 정도만 둬요. 어떤 때 지키기 어려웠나요?`, q, q), w).toBe("ratio");
     expect(replyProblem("겹치는 업종 가운데 하나만 남길 만큼 작게 두는 식으로 해요. 어떤 때 지키기 어려웠나요?", q, q + " 업종")).not.toBe("shape");
+  });
+});
+
+describe("같은 말 반복(실측)", () => {
+  it("답 문장의 끝만 바꾼 것은 같은 말로 본다", () => {
+    const first = "제 기준은 한 종목은 20%를 넘기지 않게 잡아요. 어떤 계기로 이 비중을 정하게 되었나요?";
+    expect(saidAlready("제 기준은 한 종목은 20%를 넘기지 않게 따로 나눠 담는 편이에요. 어떤 때 어려웠나요?", [first])).toBe(true);
+    expect(saidAlready("저는 돈을 쓸 시점부터 따져서 나눠요. 어떤 때 어려웠나요?", [first])).toBe(false);
   });
 });
