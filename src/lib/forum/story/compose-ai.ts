@@ -316,6 +316,15 @@ export function trendNoun(text: string): string | undefined {
   return noun.length >= 4 && noun.length <= 60 ? noun : undefined;
 }
 
+/** 보유와 잇지 못한 소식 — 본문이 다뤘는지는 소식 문장의 낱말(조사를 뗀 2자 이상)로 본다 */
+export function newsWords(text: string): RegExp {
+  const words = text.replace(/[.!?,'"·()]/g, " ").split(/\s+/).filter(Boolean).slice(0, -1) // 끝 낱말은 서술어
+    .map((w) => w.replace(/(?:으로|에서|에게|까지|부터|에|을|를|은|는|이|가|의|과|와|로|도)$/, ""))
+    .filter((w) => w.length >= 2 && !/^(?:관련|대한|대해|위한|위해|이번|올해|새로|및)$/.test(w));
+  return words.length ? new RegExp(words.map(escapeRe).join("|")) : /발표/; // eslint-disable-line security/detect-non-literal-regexp -- 검사를 통과한 소식 문장 낱말(이스케이프)
+}
+/** 본문이 다뤄야 하는 말 — 보유와 이어지면 갈래 말, 아니면 소식 문장의 낱말 */
+export const newsMention = (c: Composition, text: string): RegExp => (newsLink(c, text) ? newsFamily(text, c.weights, c.persona)!.re : newsWords(text));
 /** 본문이 동향(명사형) 소식을 실제로 말했는지 — 소식 첫 낱말(기관·정책 이름)이 본문에 있어야 한다 */
 export function mentionsTrend(text: string, noun: string): boolean {
   const first = noun.trim().split(/\s+/)[0] ?? "";

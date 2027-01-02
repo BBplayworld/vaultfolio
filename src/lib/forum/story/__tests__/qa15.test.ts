@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { commonChecks, validateHumanText } from "../../validate";
 import { bannedFor, runInvestorPosts, type Budget } from "../ai";
 import { farNews, shapeVoice } from "../axes";
 import { newsFamily, newsLink, type Composition } from "../compose-ai";
@@ -21,23 +22,32 @@ describe("K1 — 소식과 보유 연결", () => {
     expect(newsLink(c, "AI 지침을 냈어요")).toMatchObject({ pct: 100 });
     expect(newsLink(c, "유가 점검 결과를 알렸어요")).toBeNull();
   });
-  it("이을 수 없는 소식은 거리가 있다는 코드 글 — 소식 문장 밖의 사실·숫자 0", async () => {
-    const trend = { text: "연준이 은행 자본 요건을 유지했어요", src: "미국 연준", date: "2026-12-23" };
-    const far = farNews(trend, []);
-    expect(bodyOf(far.text).length).toBeGreaterThanOrEqual(3);
-    expect(far.text).toContain(trend.text);
-    expect(far.text).not.toMatch(/\d/);
-    const voiceCalls: unknown[] = [];
+  const trend = { text: "연준이 은행 자본 요건을 유지했어요", src: "미국 연준", date: "2026-12-23" };
+  const runNews = async (voice: (i: unknown) => unknown) => {
+    const calls: { 유형: string; 동향?: string }[] = [];
     const st = memStorage();
-    const draft = (async (k: string, i: unknown) => { if (k === "trend") return { text: trend.text }; voiceCalls.push(i); return okVoice(i); }) as never;
+    const draft = (async (k: string, i: unknown) => { if (k === "trend") return { text: trend.text }; if (k !== "voice") return {}; calls.push(i as never); return voice(i); }) as never;
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     await runInvestorPosts({ st, ns: "pv", draft, reserve: async () => true, ops, now: () => T0, trend: async () => ({ inst: "fed", item: { title: "Federal Reserve Board announces A", date: "2026-12-23" } }) }, T0 + 60_000, { calls: 0 }, { ignoreBusinessDay: true, add: 1 });
     log.mockRestore();
     const [p] = (await readSnapshot(st, "pv")).posts;
+    return { p, calls };
+  };
+  it("이을 수 없는 소식도 모델이 분산 점검 의견을 쓰고, 소식 문장은 동향 줄에 한 번만", async () => {
+    const { p, calls } = await runNews(() => ({ text: "자본 요건 소식을 읽고 분산을 다시 챙겨 봤어요. {사실1}. 제가 담은 것과 바로 이어지진 않아 고민이에요. 나눠 둔 이유를 적어 두었거든요." }));
+    expect(calls[0].동향).toBeDefined();
+    expect(calls[0].유형).toContain("분산이나 비중을 점검하는 관점");
+    expect(p.ai!.voice!.text).toContain("자본 요건 소식을 읽고");
+    expect(p.ai!.voice!.text).not.toContain(trend.text);
+    expect(p.ai!.trend?.text).toBe(trend.text);
+  });
+  it("모델이 소식 문장을 그대로 옮기거나 실패하면 코드 글 — 본문에 소식 문장 0, 숫자 0", async () => {
+    const { p } = await runNews(() => ({ text: `${trend.text}. 분산을 다시 챙겨 봤어요. 제가 담은 것과는 멀어 고민이에요.` }));
     expect(p.ai!.voice!.ax).toBe("news");
-    expect(p.ai!.trend?.text).toBe(trend.text.replace(/\.$/, ""));
-    expect(p.ai!.voice!.text).toContain("연준이 은행 자본 요건을 유지했어요");
-    expect(voiceCalls).toHaveLength(0);
+    expect(p.ai!.voice!.text).not.toContain("자본 요건");
+    expect(p.ai!.voice!.text).not.toMatch(/\d/);
+    expect(p.ai!.trend?.text).toBe(trend.text);
+    expect(bodyOf(farNews(trend, []).text).length).toBeGreaterThanOrEqual(3);
   });
   it("pv에서 소식 축을 건너뛰면 이유를 남긴다", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -94,5 +104,18 @@ describe("K5·어색한 문장", () => {
       if (p.ai!.voice!.ax === "tax") expect(n, p.ai!.voice!.text).toBeLessThanOrEqual(1);
       else expect(n, p.ai!.voice!.text).toBe(0);
     }
+  });
+});
+
+describe("예측어 '고점' — 공백을 지운 비교의 낱말 경계(사람 글 공용 검사)", () => {
+  const hit = (t: string) => commonChecks([t])?.ok === false;
+  it("앞 단어 끝 '-고'와 뒤 단어 '점'은 잡지 않는다", () => {
+    for (const t of ["보고 점검해 봤어요", "하고 점수를 매겼어요", "먹고 점심 얘기를 했어요", "읽고, 점검했어요", "보고점검했어요", "최고 점수였어요"]) {
+      expect(hit(t), t).toBe(false);
+      expect(validateHumanText(t), t).toMatchObject({ ok: true });
+    }
+  });
+  it("고점은 그대로 잡는다", () => {
+    for (const t of ["고점", "고점 매도", "지금이 고점", "지금이고점", "전고점 돌파", "최고점이에요", "고.점 같아요", "고 점 같아요", "보고 고점이라 생각했어요"]) expect(hit(t), t).toBe(true);
   });
 });

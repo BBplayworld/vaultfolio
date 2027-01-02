@@ -144,10 +144,10 @@ export function shapeVoice(text: string, s: VoiceShape, posts: SPost[]): { text:
 const FAR_OPEN = (src: string): string[] => [`${src} 발표를 하나 봤어요.`, `오늘은 ${src} 소식을 적어 둬요.`, `${src}에서 나온 소식이 눈에 들어왔어요.`];
 const FAR_MID = ["제 포트폴리오와는 거리가 있지만 알아 두려고 남겨요.", "제가 담은 것과 바로 이어지는 이야기는 아닌 것 같아요.", "내 구성과는 거리가 있어도 이런 흐름은 챙겨 두는 편이에요."];
 const FAR_TAIL = ["괜히 제 구성에 끼워 맞추지는 않으려고 해요.", "아는 만큼만 적고 더 얹지는 않을게요.", "원문은 시간 날 때 한 번 더 읽어 보려고요."];
-/** 보유와 이을 수 없는 소식 — 검사를 통과한 소식 한 문장 밖의 사실을 만들지 않는 코드 글 */
+/** 보유와 이을 수 없는 소식의 대체 글(모델 실패 때) — 소식 내용은 동향 줄에만 두고 본문은 사실을 새로 만들지 않는다 */
 export function farNews(trend: AiTrend, posts: SPost[]): { text: string; question: string } {
   const past = newestFirst(posts).slice(0, 12).map((p) => splitSentences(p.ai!.voice!.text));
   const used = past.flat();
   const question = leastUsed(ASKS.news, past.map((p) => p.at(-1) ?? ""), past.length);
-  return { text: [leastUsed(FAR_OPEN(trend.src), used), `${trend.text}.`, leastUsed(FAR_MID, used), leastUsed(FAR_TAIL, used), question].join(" "), question };
+  return { text: [leastUsed(FAR_OPEN(trend.src), used), leastUsed(FAR_MID, used), leastUsed(FAR_TAIL, used), question].join(" "), question };
 }

@@ -21,7 +21,7 @@ import { STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, history
 import { checkVoice, type VoiceCtx } from "./voice-check";
 import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
 import { VIRTUAL_PORTFOLIOS } from "./portfolio";
-import { mentionsTrend, newsFamily } from "./compose-ai";
+import { mentionsTrend, newsFamily, newsMention } from "./compose-ai";
 import { composeForAxis, farNews, nextAxis, nextType, shapeVoice, type AxisId } from "./axes";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
 import type { Drafter } from "./llm";
@@ -383,12 +383,12 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const lines = [...contentLines(comp.content, persona, acctNames, directKind, acctItem && STOCK_META[acctItem.key]?.etf ? "etf" : "stock", comp.weights.map((w) => w.key)), ...(why ? [`고른 이유(${f1?.subj ?? "구성"}): ${why}`] : [])];
   // 축 글은 머리말·끝 물음을 코드가 쓰므로 목적 문형(첫 문장 표지·마무리 물음) 대신 평서문 분량만 요청한다
   const aim = `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${axis ? `${{ worry: "고민", opinion: "공유", check: "점검" }[type as "worry"] ?? "공유"}. 여는 말과 끝 물음은 따로 붙어요. 머리말(소개·공유·궁금하다)과 물음 없이 내 얘기 평서문만 3문장 이상 4문장 이하로 쓰세요(문장 수 규칙보다 이 지시가 먼저).` : PURPOSE_RULE[pk]}`;
-  const base = buildVoiceInput(persona, `${aim}${family ? ` 글감은 \`동향\` 소식입니다. 그 소식을 보고 든 생각을 '${family.word}'라는 말이 든 % 없는 한 문장으로 꼭 말하세요(영향·전망 금지).` : ""}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), trend ? (trendNoun(trend.text) ?? trend.text) : undefined, lines, Object.fromEntries(slots.map((x) => [x.tag, x.desc ?? ""])));
+  const base = buildVoiceInput(persona, `${aim}${trend ? ` 글감은 \`동향\` 소식입니다. 그 문장은 화면에 따로 보이니 그대로 옮기지 마세요. ${family && link ? `소식을 보고 든 생각을 '${family.word}'라는 말이 든 % 없는 한 문장으로 꼭 말하세요` : `내 보유와 바로 이어지는 소식은 아니라고 보고, 분산이나 비중을 점검하는 관점의 의견을 쓰세요. 소식 속 말(${newsMention(comp, trend.text).source.split("|").slice(0, 3).join(", ")}) 하나가 든 % 없는 한 문장을 꼭 넣으세요`}(영향·전망 금지).` : ""}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), trend ? (trendNoun(trend.text) ?? trend.text) : undefined, lines, Object.fromEntries(slots.map((x) => [x.tag, x.desc ?? ""])));
   const must = acctItem ? [] : reasonTokens(comp.content).slice(0, 1); // 참고한 사람·전략 이름은 처음부터 쓰게 알려 준다(계좌 이름은 {계좌} 문장이 담당)
   const input = { ...base, ...(f1 ? { 대상: f1.subj } : {}), ...(must.length ? { 필수단어: must } : {}), ...(todayFirsts.length ? { 오늘첫문장: todayFirsts } : {}) };
   const heldTokens: string[] = [];
   for (const w of comp.weights) { const k = STOCK_META[w.key]?.kind; if (k === "covered") heldTokens.push("커버드콜"); else if (k === "divgrowth") heldTokens.push("배당성장"); else if (k === "highdiv") heldTokens.push("고배당"); }
-  const ctx = { target: true, taxLines: tax ? [tax] : [], lopsided: persona !== "doam" && isLopsided(comp.weights), todayFirsts, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name), ...(acctId === "isa" ? { taxOk: !!acctItem && !!STOCK_META[acctItem.key]?.etf } : {}) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, maxPct: Math.max(...items.map((i) => i.pct)), entities: pt.entities, recent, ...(axis ? {} : { purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)) }), ...(link ? { mustPct: link.pct } : {}), ...(family ? { newsRe: family.re } : {}), banned: bannedFor(comp, persona), ...(axis ? { minBody: MIN_BODY, targets: [...items.map((i) => i.name), ...facts.map((f) => f.subj), "분야", "지수", "국내", "해외", "배당", "커버드콜"] } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
+  const ctx = { target: true, taxLines: tax ? [tax] : [], lopsided: persona !== "doam" && isLopsided(comp.weights), todayFirsts, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name), ...(acctId === "isa" ? { taxOk: !!acctItem && !!STOCK_META[acctItem.key]?.etf } : {}) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, maxPct: Math.max(...items.map((i) => i.pct)), entities: pt.entities, recent, ...(axis ? {} : { purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)) }), ...(link ? { mustPct: link.pct } : {}), ...(trend ? { newsRe: newsMention(comp, trend.text), noCopy: trend.text } : {}), banned: bannedFor(comp, persona), ...(axis ? { minBody: MIN_BODY, targets: [...items.map((i) => i.name), ...facts.map((f) => f.subj), "분야", "지수", "국내", "해외", "배당", "커버드콜"] } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
   let hint: string | undefined;
   let rescue: { text: string; code: string; hit?: string; ctx: typeof ctx } | undefined; // 3회 모두 하드에 걸릴 때 구제할 후보(구제 가능 코드 중 첫 후보)
   for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
@@ -829,15 +829,14 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     tried.add(persona);
     const type = nextType(past);
     const recent = [...made].reverse().concat([...snap.posts].filter((p) => p.ai?.voice).sort((x, y) => y.at - x.at)).map((p) => splitSentences(p.ai?.voice?.text ?? "").slice(1, -1).join(" ")).filter(Boolean).slice(0, 5); // 최근 5글의 가운데 문장(코드가 쓴 여는 말·끝 물음 제외)
-    let shaped: { text: string; question: string };
-    if (trend && !linked) shaped = farNews(trend, past); // 사실은 검사를 통과한 소식 한 문장뿐 — 모델 호출 0
-    else {
-      const voice = await makeVoice(deps, comp, type, trend, budget, recent, deadlineAt, made.map((m) => (m.ai?.voice?.text ?? "").split(/(?<=[.!?])\s+/)[0]).filter(Boolean), ax);
-      if (!voice) { if (ax === "news") newsSkip("voice-failed"); else skip.add(ax); continue; }
-      shaped = shapeVoice(endDot(voice.text), { ax, type, persona, content: comp.content, noun, keep: family?.re }, past);
-      // 동향 줄은 본문(코드가 쓴 여는 말·끝 물음 제외)이 그 소식을 다룰 때만 — 아니면 글을 버린다
-      if (family && !splitSentences(shaped.text).slice(1, -1).some((x) => family.re.test(x) && !/\d/.test(x))) { note(budget, "voice", "news"); newsSkip("body-no-news"); continue; }
-    }
+    const about = trend ? newsMention(comp, trend.text) : undefined;
+    let shaped: { text: string; question: string } | null = null;
+    const voice = await makeVoice(deps, comp, type, trend, budget, recent, deadlineAt, made.map((m) => (m.ai?.voice?.text ?? "").split(/(?<=[.!?])\s+/)[0]).filter(Boolean), ax);
+    if (voice) shaped = shapeVoice(endDot(voice.text), { ax, type, persona, content: comp.content, noun, keep: about }, past);
+    // 동향 줄은 본문(코드가 쓴 여는 말·끝 물음 제외)이 그 소식을 다룰 때만
+    if (shaped && about && !splitSentences(shaped.text).slice(1, -1).some((x) => about.test(x) && !/\d/.test(x))) { note(budget, "voice", "news"); shaped = null; }
+    if (!shaped && trend && !linked) shaped = farNews(trend, past); // 이을 보유가 없는 소식은 모델이 실패해도 코드 글(소식 문장은 동향 줄에만)
+    if (!shaped) { if (ax === "news") newsSkip(voice ? "body-no-news" : "voice-failed"); else skip.add(ax); continue; }
     const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: shaped.question, ...(trend ? { trend } : {}), voice: { t: trend ? "news" : type, tp: comp.topic, mo: comp.months, text: shaped.text, ax } };
     if (trend && pick) usedTrend.add(trendKey(pick.item));
     tops.add(comp.top); topics.add(comp.topic);

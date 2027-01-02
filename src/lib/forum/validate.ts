@@ -132,6 +132,16 @@ export function otherNameHit(text: string, ownName: string): string | undefined 
 
 const hasAny = (text: string, words: string[]): string | undefined => words.find((w) => text.includes(w));
 
+/** '고점' 판정 — 공백을 지우면 "보고 점검"처럼 앞 단어의 '-고'와 뒤 단어의 '점'이 붙는다. '고'가 더 긴 낱말의 끝이고, 띄어 썼거나 뒤가 점검·점수 같은 다른 낱말이면 뺀다(전고점·최고점 같은 말은 붙여 쓰면 그대로 잡는다) */
+function peakHit(norm: string): boolean {
+  for (const m of norm.matchAll(/고([\s\p{P}\p{S}]*)점/gu)) {
+    const before = norm.slice(0, m.index), rest = norm.slice((m.index ?? 0) + m[0].length - 1);
+    if (!/[가-힣]$/.test(before)) return true; // '고'로 시작하는 낱말
+    const other = /^점(?:검|수|심|포|원|차|점)/.test(rest);
+    if (m[1] ? !other && /(?:전|최|초|역대|사상|단기|장중)$/.test(before) : !other || /(?:전|역대|사상|단기|장중)$/.test(before)) return true;
+  }
+  return false;
+}
 /** 문자열 목록 하나(원문형·제거형)에 공통 규칙 ①②③⑤⑥⑨ 적용 */
 export function commonChecks(raws: string[], dict: string[] = DICT, skipNum = false, predict: string[] = PREDICT, contact: RegExp = CONTACT, strict = true): ValidateResult | null {
   for (const raw of raws) {
@@ -147,7 +157,7 @@ export function commonChecks(raws: string[], dict: string[] = DICT, skipNum = fa
     for (const f of [norm, stripped]) {
       const d = hasAny(f, dict);
       if (d) return { ok: false, code: "dict", hit: d };
-      const p = hasAny(f, predict);
+      const p = predict.find((w) => f.includes(w) && (w !== "고점" || peakHit(norm)));
       if (p) return { ok: false, code: "predict", hit: p };
       if (strict && PREDICT_ASSERT.test(f)) return { ok: false, code: "predict", hit: "assert" };
       const sc = hasAny(f, strict ? SCREEN : SCREEN.filter((w) => w !== "전망"));
