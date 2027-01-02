@@ -1,7 +1,8 @@
 // 5.280 대표 지시 — AI 가상 보유 카드는 주식 목록 행 톤(이름·가상 수량·분야·비중), 가격·평가·수익률 열 0, 참고 문구는 1줄 + 자세히
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AiFootnote, VirtualHolding } from "../story-card";
+import { StockIcon } from "../../tabs/stock-tab";
+import { AiFootnote, HoldingChips, VirtualHolding } from "../story-card";
 
 describe("AI 가상 보유 행", () => {
   const html = renderToStaticMarkup(
@@ -28,4 +29,14 @@ describe("AI 참고 문구 1줄", () => {
     expect(h).toContain("min-w-0"); // 본문과의 margin(mt-2)은 PostCard 하단 줄 래퍼가 가진다
   });
   it("댓글용은 더 짧다", () => { expect(renderToStaticMarkup(<AiFootnote persona="daon" kind="comment" />)).toContain("AI 정리 · 추천 아님"); });
+});
+describe("ETF도 상세 > 주식과 같은 종목 아이콘", () => {
+  const items = [{ ticker: "069500", name: "KODEX 200", pct5: 30, sector: "ETF/펀드" }, { ticker: "SCHD", name: "SCHD", pct5: 20, sector: "ETF/펀드" }];
+  const icons = items.map((it) => renderToStaticMarkup(<StockIcon ticker={it.ticker} name={it.name} isForeign={it.ticker === "SCHD"} color="#000" />).match(/<img [^>]*src="[^"]+"|<span[^>]*>[^<]*<\/span>/)![0].match(/src="[^"]+"|>[^<]*</)![0]);
+  it("카드 칩과 보유 행 모두 — 글자 'ETF' 대체 표시 0", () => {
+    for (const html of [renderToStaticMarkup(<HoldingChips attach={{ kind: "holdings", items }} />), renderToStaticMarkup(<VirtualHolding persona="daon" attach={{ kind: "holdings", items }} />)]) {
+      for (const icon of icons) expect(html).toContain(icon);
+      expect(html).not.toContain(">ETF<");
+    }
+  });
 });

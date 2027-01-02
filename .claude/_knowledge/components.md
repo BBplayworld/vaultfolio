@@ -121,7 +121,7 @@ _components/
 
 화면 우하단 utility 버튼. 100px 스크롤 시 노출. `window.scrollTo(top:0)` 고정이라 마운트된 페이지의 스크롤 컨테이너가 `window`(일반 페이지 스크롤)일 때만 재사용 가능.
 
-- 적용처: 세금 관리 > 일정 관리 탭(`tax-calendar-view.tsx`, S-4.32) — 월별 리스트가 길어 상단 헤더+탭까지 되돌아가는 용도. 시뮬레이션 탭은 자체 상단 sticky 결과 박스가 있어 제외.
+- 적용처: 이야기 피드(5.280, `className`으로 글 쓰기 버튼 위 140px에 배치), 세금 관리 > 일정 관리 탭(`tax-calendar-view.tsx`, S-4.32) — 월별 리스트가 길어 상단 헤더+탭까지 되돌아가는 용도. 시뮬레이션 탭은 자체 상단 sticky 결과 박스가 있어 제외.
 
 - `<button>` native 태그 (shadcn Button의 outline variant `bg-background` 덮어쓰기 회피)
 - `bg-foreground/70 text-background` (선명한 무채색 회색). hover `bg-foreground/90 scale-105`

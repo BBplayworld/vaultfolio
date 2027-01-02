@@ -21,6 +21,7 @@ import { BlockedSentences, scrollToBlocked } from "./story-blocked";
 import type { FeedPost, FeedStub } from "@/lib/forum/story/types";
 import { hotIds } from "@/lib/forum/story/hot";
 import { feedScrollTarget } from "./scroll-restore";
+import { ScrollToTop } from "../../../layout/floating/scroll-to-top";
 import { markStoryVisited } from "./use-story-entry";
 import { useCappedText } from "./use-capped-text";
 import { CommentRow, PostCard, AiBlock, AiLabel, AI_NOTE } from "./story-card";
@@ -166,6 +167,8 @@ function StoryScreen() {
           <Button type="button" variant="brand" data-testid="story-write-fab" className={`pointer-events-auto h-12 gap-1.5 px-5 text-base ${BRAND_PILL}`} onClick={() => setWriteOpen(true)}><PenLine aria-hidden className="size-4" />글 쓰기</Button>
         </div>
       )}
+      {/* 맨 위로 — 글 쓰기 버튼(바닥 80px·높이 48px) 위에 */}
+      {!writeOpen && <ScrollToTop className="right-4 bottom-[calc(140px+env(safe-area-inset-bottom))] sm:bottom-[calc(140px+env(safe-area-inset-bottom))]" />}
       <WriteSheet open={writeOpen} onOpenChange={setWriteOpen} paused={paused} onPosted={afterWrite} banner={banner} />
     </div>
   );

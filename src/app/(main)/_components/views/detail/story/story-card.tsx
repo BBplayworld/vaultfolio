@@ -94,6 +94,8 @@ export function SectorRing({ attach, testId = "story-attach-sector", compact }: 
   );
 }
 
+/** 해외 종목은 영문 티커(로고 조회 방식이 다르다) */
+const isForeignTicker = (ticker: string): boolean => /^[A-Z]/.test(ticker);
 /** 해외주식은 이름 대신 티커로 보인다(표시만 — 저장값은 그대로라 예전 글에도 적용).
  * 글에는 티커만 있어 분류 대신 티커 모양으로 가른다: 지원 종목 중 국내 코드는 숫자로, 해외(USD)는 영문으로 시작한다 */
 export const holdingLabel = (ticker: string, name: string): string => (/^[A-Z]/.test(ticker) ? ticker : name);
@@ -102,8 +104,9 @@ export function HoldingChips({ attach }: { attach: Extract<FeedAttach, { kind: "
     <div data-testid="story-attach-holdings" className="flex flex-col gap-1.5">
       <span className="text-xs font-bold text-muted-foreground">종목</span>
       <div className="flex flex-wrap gap-1.5">
-        {attach.items.map((it) => (
+        {attach.items.map((it, i) => (
           <span key={it.ticker} data-testid="story-holding-chip" className="inline-flex min-h-[30px] max-w-full flex-wrap items-center gap-x-1 rounded-2xl bg-muted px-3 py-1 text-sm font-bold shadow-sm">{/* 좁으면 조각째 다음 줄로 — 조각 안에서는 끊지 않는다 */}
+            <StockIcon ticker={it.ticker} name={it.name} isForeign={isForeignTicker(it.ticker)} color={SHARE_SAFE_PALETTE[i % SHARE_SAFE_PALETTE.length]} />
             <span title={it.name} className="min-w-0 break-keep [overflow-wrap:anywhere]">{holdingLabel(it.ticker, it.name)}</span>
             {it.pct5 != null && <span className="whitespace-nowrap tabular-nums text-muted-foreground">{it.pct5}%</span>}
             {(it.qb || it.rb) && (
@@ -172,9 +175,7 @@ export function VirtualHolding({ persona, attach, months }: { persona: AiBody["p
         <ul data-testid="story-virtual-rows" className="flex flex-col divide-y divide-foreground/10">
           {attach.items.map((it) => (
             <li key={it.ticker} data-testid="story-virtual-row" className="flex items-center gap-2.5 py-2">
-              {it.sector === "ETF/펀드"
-                ? <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full text-2xs font-bold text-white sm:size-7" style={{ backgroundColor: color }}>ETF</span> /* 지수 ETF는 글자가 잘린 이니셜(코스·미국) 대신 ETF 표기 — 공용 StockIcon은 그대로 */
-                : <StockIcon ticker={it.ticker} name={it.name} isForeign={/^[A-Z]+$/.test(it.ticker)} color={color} />}
+              <StockIcon ticker={it.ticker} name={it.name} isForeign={isForeignTicker(it.ticker)} color={color} />
               <div className={`${ASSET_THEME.cardInfoLeft} min-w-0`}>
                 <span title={it.name} className={ASSET_THEME.cardInfoName}>{holdingLabel(it.ticker, it.name)}</span>
                 <div className={`${ASSET_THEME.cardInfoMeta} flex-wrap text-xs text-muted-foreground`}>
