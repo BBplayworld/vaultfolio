@@ -58,11 +58,13 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
     if (!rt.draft) return { status: "skipped", reason: "no-key" };
     const st = getCacheStorage();
     const deps = { st, ns, draft: rt.draft, reserve: aiReserve(st, ns, () => rt.reserve(ns)), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(), sources: topicSources(), search: rt.search, article: fetchArticle };
-    const budget: { calls: number; reasons: Record<string, number> } = { calls: 0, reasons: {} };
+    const budget = { calls: 0, reasons: {} as Record<string, number>, detail: {} as Record<string, number> };
     const deadline = startedAt + STORY_MAX_DURATION_MS;
     const t0 = Date.now();
     const posts = await runInvestorPosts(deps, deadline, budget);
     const tPosts = Date.now() - t0;
+    // 글을 시도하고도 0건이면 실패로 남긴다(본문 0 — 단계별 건수·탈락 코드만)
+    if (!posts && budget.calls) console.warn("[story-cron] 정기 글 0", JSON.stringify({ discards: budget.reasons, detail: budget.detail }));
     const summaries = await runSummaries(deps, budget, deadline);
     const first = await runBackfill(deps, budget, deadline);
     const follow = await runFollowups(deps, { deadlineAt: deadline, usage: usageOf(st) }, budget);

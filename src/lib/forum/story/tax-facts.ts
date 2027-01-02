@@ -48,3 +48,7 @@ export const TAX_FACTS: readonly TaxFact[] = [
   f("DIV-1", "ok", kr(148972647), "일반 계좌에서 배당금을 받아 재투자하면, 배당소득세를 떼고 남은 돈으로 사는 것이다."),
   f("DIV-2", "ok", kr(148978460), "배당이 해마다 늘면 금융소득 종합과세 기준에 가까워지는지도 같이 보게 된다."),
 ];
+/** 화면에 붙이는 출처 이름 — 허용 호스트 원문만 '확인' 등급이다 */
+export const taxSourceName = (url: string): string => (url.includes("korea.kr") ? "정책브리핑" : url.includes("fsc.go.kr") ? "금융위원회" : url.includes("fss.or.kr") ? "금융감독원" : "공개 자료");
+/** 절세 메모로 보여 줄 사실 — 저장된 ID 가운데 '확인' 등급 첫 1건 */
+export const memoFact = (ids: readonly string[] | undefined): TaxFact | undefined => TAX_FACTS.find((t) => t.grade === "ok" && !!ids?.includes(t.id));

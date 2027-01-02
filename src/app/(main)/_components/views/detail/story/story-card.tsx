@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { qbLabel } from "@/lib/forum/story/qty-band";
 import { rbLabel } from "@/lib/forum/story/return-band";
+import { memoFact, taxSourceName } from "@/lib/forum/story/tax-facts";
 import { nicknameOf } from "@/lib/forum/story/identity";
 import type { AiBody, FeedAttach, FeedComment, FeedPost } from "@/lib/forum/story/types";
 import { LOSS_CHIP, LOSS_NOTE, PORTFOLIO_ASOF, PORTFOLIO_NOTE, PROFILE_LINES, VIRTUAL_PORTFOLIOS } from "@/lib/forum/story/portfolio";
@@ -151,13 +152,22 @@ export function AiBlock({ ai }: { ai: AiBody; kind?: "post" | "summary" }) {
 }
 
 /** 동향 1줄 — 공식 기관 발표 요약(출처 기관·날짜 표기, 링크 0) */
-export function TrendLine({ t }: { t: NonNullable<AiBody["trend"]> }) {
-  const [, m, d] = t.date.split("-");
+/** 글에 붙는 참고 1줄 — 동향 줄과 절세 메모가 같은 모양 */
+function NoteLine({ testid, label, text, meta }: { testid: string; label: string; text: string; meta: string }) {
   return (
-    <p data-testid="story-trend" className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-pretty break-keep [overflow-wrap:anywhere]">
-      <span className={`mr-1.5 text-xs font-bold ${GOLD_TEXT}`}>참고한 소식</span>{t.text} <span className="whitespace-nowrap text-xs text-muted-foreground">({t.src}, {Number(m)}/{Number(d)})</span>
+    <p data-testid={testid} className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-pretty break-keep [overflow-wrap:anywhere]">
+      <span className={`mr-1.5 text-xs font-bold ${GOLD_TEXT}`}>{label}</span>{text} <span className="whitespace-nowrap text-xs text-muted-foreground">({meta})</span>
     </p>
   );
+}
+export function TrendLine({ t }: { t: NonNullable<AiBody["trend"]> }) {
+  const [, m, d] = t.date.split("-");
+  return <NoteLine testid="story-trend" label="참고한 소식" text={t.text} meta={`${t.src}, ${Number(m)}/${Number(d)}`} />;
+}
+/** 절세 메모 — 저장된 사실 ID로 팩 원문·출처·연도를 그대로 보여 준다(모델 문장 0) */
+export function TaxMemo({ ids }: { ids: string[] | undefined }) {
+  const f = memoFact(ids);
+  return f ? <NoteLine testid="story-tax-memo" label="절세 메모" text={f.text} meta={`${taxSourceName(f.url)}, ${f.year}년 자료`} /> : null;
 }
 
 /** AI 가상 보유 카드 — 상세·주식 목록 행 톤(`StockIcon` + ASSET_THEME 이름·메타 토큰 재사용): 이름 · 가상 수량·분야 · 비중.
@@ -237,6 +247,7 @@ export function PostCard({ post, mine, detail, onOpen, preview, nickname, hot }:
       </header>
       {isAi && post.ai?.trend && post.ai.voice?.t === "news" && <TrendLine t={post.ai.trend} />} {/* news 유형만 — 구 글의 본문 무관 동향은 숨김 */}
       {isAi && post.ai ? <AiBlock ai={post.ai} /> : <p className={`whitespace-pre-wrap break-keep [overflow-wrap:anywhere] text-base font-semibold leading-[1.55] text-pretty ${detail || preview ? "" : "line-clamp-3"}`}>{post.body}</p>}
+      {isAi && post.ai?.voice?.tax && <TaxMemo ids={post.ai.voice.tax} />}
       {post.attach && (
         <div data-testid="story-attach" className="mt-1">{/* 본문과 보유 구성 사이 16px(카드 gap-3 + 4px) */}
           {isAi && post.ai ? <VirtualHolding persona={post.ai.p} attach={post.attach} months={post.ai.voice?.mo} />
