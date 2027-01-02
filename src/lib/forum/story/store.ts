@@ -28,7 +28,7 @@ function capPosts(posts: SPost[], comments: SComment[], now: number): SPost[] {
   let total = comments.length, count = posts.length;
   if (count <= POST_CAP && total <= COMMENT_CAP) return posts;
   const last = (p: SPost) => Math.max(p.at, ...(byPost.get(p.id) ?? []).map((c) => c.at));
-  const hot = new Set(hotIds(posts.filter((p) => p.st === "shown").map((p) => ({ id: p.id, at: p.at, comments: (byPost.get(p.id) ?? []).filter((c) => c.st === "shown") })), now));
+  const hot = new Set(hotIds(posts.filter((p) => p.st === "shown").map((p) => ({ id: p.id, h: p.h, at: p.at, comments: (byPost.get(p.id) ?? []).filter((c) => c.st === "shown") })), now));
   const rank = (p: SPost) => (hot.has(p.id) ? 2 : now - last(p) <= HOT_WINDOW_MS ? 1 : 0);
   const drop = new Set<string>();
   for (const p of [...posts].sort((a, b) => rank(a) - rank(b) || last(a) - last(b))) {

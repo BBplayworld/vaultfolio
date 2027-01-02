@@ -8,7 +8,7 @@ import { tid } from "./helpers";
 const DAY = 86_400_000;
 const NOW = Date.parse("2027-01-01T00:00:00Z");
 const post = (n: number, age: number): SPost => ({ id: tid(n), h: "a".repeat(32), topic: "dividend", body: "가", at: NOW - age, st: "shown" });
-const addComments = (s: StorySnapshot, n: number, count: number, age: number) => { for (let i = 0; i < count; i++) s.comments.push({ id: `c-${n}-${i}`, pid: tid(n), h: "b".repeat(32), body: "나", at: NOW - age + i, st: "shown" }); };
+const addComments = (s: StorySnapshot, n: number, count: number, age: number) => { for (let i = 0; i < count; i++) s.comments.push({ id: `c-${n}-${i}`, pid: tid(n), h: String(i % 10).repeat(32), body: "나", at: NOW - age + i, st: "shown" }); };
 const ids = (s: StorySnapshot) => new Set(s.posts.map((p) => p.id));
 
 describe("prune", () => {

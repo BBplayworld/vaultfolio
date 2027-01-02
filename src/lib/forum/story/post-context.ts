@@ -7,15 +7,18 @@ import type { Attach } from "./types";
 export interface PostContext { names: string[]; sectors: string[]; period?: string; word?: string; asks: boolean; /** 검사에서 허용하는 종목 표기 */ allow: string[] }
 
 const ASKING = /[?？]|까요|궁금|어떨까|어때|어떻게|알려|고민/;
-// 보유 기간은 '5년째·3년 동안'이거나 바로 뒤에 투자·보유·모으기가 이어질 때뿐 — '30년 국채·10년 뒤·2년 전'은 기간이 아니다
-const PERIOD = /(?<![\d.])(?<!(?:만기|목표)\s?)(\d{1,2})\s?(년|개월|달)(?:\s?(째|차|동안|간)(?!\s?(?:뒤|후|전|안에))|(?=\s?(?:투자|장기\s?투자|장투|보유|모으|모아|모은|들고|적립)))/g;
+// 보유 기간은 '5년째·6개월 차'이거나, '3년 동안 모았어요'처럼 이미 해 온 행동이 바로 이어지거나, 바로 뒤가 투자·보유·모으기일 때뿐.
+// '30년 국채·10년 뒤·2년 전·5년 동안 많이 오른'은 내 보유 기간이 아니다
+// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 글자 수 상한이 있는 본문에만 적용
+const PERIOD = /(?<![\d.])(?<!(?:만기|목표)\s?)(\d{1,2})\s?(년|개월|달)(?:\s?(째|차)|\s?(동안|간)(?=\s?(?:(?:꾸준히|계속|쭉)\s?)?(?:투자해\s?왔|모았|모아\s?왔|들고\s?있|보유\s?중|적립해\s?왔|장투\s?중))|(?=\s?(?:투자|장기\s?투자|장투|보유|모으|모아|모은|들고|적립)))/g;
+const NOT_MINE = /(?:앞으로|지난|최근)[^.?!,]{0,6}$/;
 const GOAL = /^[^.?!,]{0,8}목표/;
 const FUTURE = /^[^.?!,]{0,14}(?:갈|예정|계획|려고|려\s|하려|할\s?(?:생각|거|예정)|싶)/;
 export function periodOf(body: string): string | undefined {
   for (const m of body.matchAll(PERIOD)) {
     const after = body.slice(m.index + m[0].length);
-    if (GOAL.test(after) || (m[3] !== "째" && m[3] !== "차" && FUTURE.test(after))) continue; // 앞으로의 계획·목표
-    return `${m[1]}${m[2]}${m[3] ?? ""}`;
+    if (NOT_MINE.test(body.slice(0, m.index)) || GOAL.test(after) || (!m[3] && !m[4] && FUTURE.test(after))) continue; // 남의 기간·앞으로의 계획
+    return `${m[1]}${m[2]}${m[3] ?? (m[4] === "동안" ? " 동안" : m[4] ?? "")}`;
   }
   return undefined;
 }
@@ -46,7 +49,7 @@ export function postContext(body: string, attach?: Attach): PostContext {
 
 /** 종목·분야·기간처럼 짚을 것이 분명한 글인데 댓글이 하나도 짚지 않았는가 */
 export function missesContext(text: string, c: PostContext): boolean {
-  const terms = [...c.names, ...c.allow, ...c.sectors, ...(c.period ? [c.period.replace(/(째|차|동안|간)$/, "")] : [])];
+  const terms = [...c.names, ...c.allow, ...c.sectors, ...(c.period ? [c.period.replace(/\s?(째|차|동안|간)$/, "")] : [])];
   return terms.length > 0 && !terms.some((t) => text.includes(t)) && !(c.period && /오래|장기|장투/.test(text));
 }
 
