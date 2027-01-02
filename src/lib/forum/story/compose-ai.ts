@@ -75,7 +75,11 @@ const share = (c: { key: string; pct5: number }[], f: (k: string) => boolean) =>
 /** 구성과 맞는 계좌·전략·대가 후보(자료집 5절 매핑 ∩ 구성) — 맞는 게 없으면 그 주제는 뽑지 않는다 */
 export function feasibleContent(persona: PersonaId, weights: { key: string; pct5: number }[]): { account: AccountId[]; strategy: StrategyId[]; mentor: MentorId[] } {
   const m = PERSONA_CONTENT[persona];
-  if (persona === "doam") return { account: [...m.account], strategy: m.strategy.filter((x) => x !== "concentrated"), mentor: m.mentor.filter((x) => x !== "lynch") }; // 분야 카드 — 구성 제약 없음
+  if (persona === "doam") { // 분야 카드 — 계좌·전략은 제약 없음, 대가 인용은 분야 비중으로 같은 조건(개별 종목·국내외 비중은 알 수 없어 그 조건이 필요한 인용은 안 쓴다)
+    const tech = share(weights, (k) => k.startsWith("AI")), idx = share(weights, (k) => k === "ETF/펀드");
+    const ok: Record<MentorId, boolean> = { dalio: tech <= 40, norway: false, bogle: idx >= 50, swensen: idx >= 50, lynch: false, buffett: false, nps: true };
+    return { account: [...m.account], strategy: m.strategy.filter((x) => x !== "concentrated"), mentor: m.mentor.filter((x) => ok[x]) };
+  }
   const kinds = new Set(weights.map((w) => STOCK_META[w.key]?.kind).filter(Boolean));
   const kr = share(weights, (k) => STOCK_META[k]?.region === "kr"), us = share(weights, (k) => STOCK_META[k]?.region === "us");
   const single = share(weights, (k) => !STOCK_META[k]?.etf), idx = share(weights, (k) => !!STOCK_META[k]?.index);
@@ -318,6 +322,12 @@ export function mentionsTrend(text: string, noun: string): boolean {
   return first.length >= 2 && text.includes(first);
 }
 
+/** 소식이 속한 갈래 — word는 모델에 알려 줄 말, re는 본문이 그 소식을 다뤘는지 보는 말. 갈래가 없으면 보유와 이을 수 없어 쓰지 않는다 */
+export function newsFamily(text: string): { word: string; re: RegExp } | null {
+  if (/환율|외환|달러|외국환/.test(text)) return { word: "환율", re: /환율|외환|달러/ };
+  if (/금리|통화정책|통화신용|물가|기준금리/.test(text)) return { word: "금리", re: /금리|통화정책|물가/ };
+  return /반도체/.test(text) ? { word: "반도체", re: /반도체/ } : null;
+}
 /** 소식 성격 ↔ 구성 항목 연결(news 유형은 이 연결이 있을 때만 쓴다). 환율·외환→해외 비중, 금리·통화정책→국내 비중, 반도체→해당 분야. 연결 항목 %가 0이면 null */
 export function newsLink(c: Composition, noun: string): { label: string; pct: number } | null {
   if (c.persona === "doam") return null;

@@ -38,6 +38,8 @@ export interface VoiceCtx {
   concrete?: string[];
   /** news 유형: 소식과 연결된 구성 항목의 % — 본문이 이 %를 말해야 통과 */
   mustPct?: number;
+  /** news 축: 소식 갈래 말 — %가 없는 문장 하나가 이 말로 소식을 다뤄야 통과 */
+  newsRe?: RegExp;
   /** 글 목적(고민·공유·점검·질문) — 있으면 첫 문장 표지·마무리를 검사한다 */
   purposeKind?: PurposeKind;
   /** 고민 글이 카드 %를 말해야 하는지(짚을지점에 %가 있을 때) */
@@ -271,6 +273,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (/자산해외|포함을\s?합친|ETF\s?포함|[가-힣]포함[을를]/.test(text)) return { ok: false, code: "leak", hit: text.match(/자산해외|포함을|ETF\s?포함/)?.[0] }; // 입력 라벨 괄호 설명이 본문에 접합돼 샌 것
   if (/적립식\s?계좌|적립식에\s?(?:넣|담)|자동\s?매매/.test(text)) return { ok: false, code: "acct", hit: text.match(/적립식\s?계좌|적립식에\s?(?:넣|담)|자동\s?매매/)?.[0] }; // 적립식은 계좌 종류가 아니다 · '자동 매매'는 자동 모으기와 다른 말
   if (/참고한 사람/.test(text)) return { ok: false, code: "leak", hit: "참고한 사람" }; // 소재 줄의 라벨이 본문에 샌 것
+  if (ctx.newsRe && !sentences.some((x) => ctx.newsRe!.test(x) && !/\d/.test(x))) return { ok: false, code: "news", hit: "소식 미언급" };
   if (ctx.mustPct != null && !(text.match(/(\d{1,3})\s?%/g) ?? []).some((m) => parseInt(m, 10) === ctx.mustPct)) return { ok: false, code: "link", hit: `${ctx.mustPct}%` }; // news: 소식과 연결된 항목의 %를 말해야 한다
   if (SPELLED.test(text) || SPELLED.test(question)) return { ok: false, code: "spell", hit: (text + question).match(SPELLED)?.[0] };
   if ((FORMAL_END.test(text) || QUESTION_BAN.test(question)) && !SK("speech")) return { ok: false, code: "speech", hit: "formal" };

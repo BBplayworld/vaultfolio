@@ -21,7 +21,7 @@ import { STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, history
 import { checkVoice, type VoiceCtx } from "./voice-check";
 import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
 import { VIRTUAL_PORTFOLIOS } from "./portfolio";
-import { mentionsTrend } from "./compose-ai";
+import { mentionsTrend, newsFamily } from "./compose-ai";
 import { composeForAxis, nextAxis, nextType, shapeVoice } from "./axes";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
 import type { Drafter } from "./llm";
@@ -330,7 +330,8 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const persona = comp.persona;
   const items = comp.weights.map((w) => ({ key: w.key, name: displayName(w.key, persona), pct: w.pct5 }));
   const pt = pointsOf(comp);
-  const link = type === "news" && trend ? newsLink(comp, trendNoun(trend.text) ?? "") : null;
+  const link = trend ? newsLink(comp, trend.text) : null; // 소식은 news 축에서만 넘어온다 — 말투와 무관
+  const family = trend ? newsFamily(trend.text) : null;
   if (link) { pt.points = [`소식과 연결된 항목: ${link.label} — ${link.pct}%`, ...pt.points].slice(0, 5); pt.nums = [...new Set([...pt.nums, String(link.pct)])]; }
   const pk0 = purposeKindOf(type, () => (comp.top.length % 2 ? 0.2 : 0.8)); // 고민/질문은 구성에서 정해 같은 구성이면 같은 목적
   const pk = pk0 === "concern" && !pt.points.some((x) => /\d%/.test(x)) ? "ask" : pk0; // 고민 글은 카드 %를 말해야 하는데 짚을지점에 %가 없으면(동률 구성) 질문 글로
@@ -366,12 +367,12 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const whyType = persona === "doam" ? "sector" : whyKey ? targetTypeOf(whyKey, STOCK_META[whyKey]) : undefined;
   const why = whyType && !acctItem && !comp.content?.account && !comp.content?.mentor && !comp.content?.strategy ? whyFor(whyType, recent.length + (f1?.pct ?? 0) / 5, recent) : undefined;
   const lines = [...contentLines(comp.content, persona, acctNames, directKind, acctItem && STOCK_META[acctItem.key]?.etf ? "etf" : "stock"), ...(why ? [`고른 이유(${f1?.subj ?? "구성"}): ${why}`] : [])];
-  const base = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), type === "news" ? trendNoun(trend?.text ?? "") : undefined, lines, Object.fromEntries(slots.map((x) => [x.tag, x.desc ?? ""])));
+  const base = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}${family ? ` 글감은 \`동향\` 소식입니다. 그 소식을 보고 든 생각을 '${family.word}'라는 말이 든 % 없는 한 문장으로 꼭 말하세요(영향·전망 금지).` : ""}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), trend ? (trendNoun(trend.text) ?? trend.text) : undefined, lines, Object.fromEntries(slots.map((x) => [x.tag, x.desc ?? ""])));
   const must = acctItem ? [] : reasonTokens(comp.content).slice(0, 1); // 참고한 사람·전략 이름은 처음부터 쓰게 알려 준다(계좌 이름은 {계좌} 문장이 담당)
   const input = { ...base, ...(f1 ? { 대상: f1.subj } : {}), ...(must.length ? { 필수단어: must } : {}), ...(todayFirsts.length ? { 오늘첫문장: todayFirsts } : {}) };
   const heldTokens: string[] = [];
   for (const w of comp.weights) { const k = STOCK_META[w.key]?.kind; if (k === "covered") heldTokens.push("커버드콜"); else if (k === "divgrowth") heldTokens.push("배당성장"); else if (k === "highdiv") heldTokens.push("고배당"); }
-  const ctx = { target: true, taxLines: tax ? [tax] : [], lopsided: persona !== "doam" && isLopsided(comp.weights), todayFirsts, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name), ...(acctId === "isa" ? { taxOk: !!acctItem && !!STOCK_META[acctItem.key]?.etf } : {}) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, maxPct: Math.max(...items.map((i) => i.pct)), entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
+  const ctx = { target: true, taxLines: tax ? [tax] : [], lopsided: persona !== "doam" && isLopsided(comp.weights), todayFirsts, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name), ...(acctId === "isa" ? { taxOk: !!acctItem && !!STOCK_META[acctItem.key]?.etf } : {}) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, maxPct: Math.max(...items.map((i) => i.pct)), entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(family ? { newsRe: family.re } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
   let hint: string | undefined;
   let rescue: { text: string; code: string; hit?: string; ctx: typeof ctx } | undefined; // 3회 모두 하드에 걸릴 때 구제할 후보(구제 가능 코드 중 첫 후보)
   for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
@@ -795,16 +796,16 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     if (!next) break;
     const { ax, persona } = next;
     let trend: AiTrend | undefined; let pick: TrendPick | null = null;
-    if (deps.trend) { // 동향은 가상 투자자 글에만 — 실패해도 글은 동향 줄 없이 게시
+    if (ax === "news" && deps.trend) { // 동향은 소식 축에만
       try {
         pick = await deps.trend(persona, deps.now(), usedTrend);
-        const tr = pick && ax === "news" ? await makeTrend(deps, pick, budget, persona) : null;
-        if (tr) trend = tr;
-      } catch { /* 동향 생략 */ }
+        trend = (pick ? await makeTrend(deps, pick, budget, persona) : null) ?? undefined;
+      } catch { /* 소식 축 생략 */ }
     }
-    if (ax === "news" && !trend) { skip.add(ax); continue; } // 소식이 없으면 이 축은 다음 기회에
-    const noun = trend ? (trendNoun(trend.text) ?? `${TREND_SOURCES[pick!.inst].name} 발표`) : undefined;
-    const comp = composeForAxis(ax, persona, historyOf(past), tops, rand, topics);
+    const family = trend ? newsFamily(trend.text) : null;
+    if (ax === "news" && !family) { skip.add(ax); continue; } // 소식이 없거나 보유와 이을 수 없으면 다음 기회에
+    const noun = trend && family ? (trendNoun(trend.text) ?? `${TREND_SOURCES[pick!.inst].name} ${family.word} 관련`) : undefined;
+    const comp = composeForAxis(ax, persona, historyOf(past), tops, rand, topics, trend?.text);
     if (!comp) { skip.add(ax); continue; }
     tried.add(persona);
     const type = nextType(past);
@@ -812,6 +813,8 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     const voice = await makeVoice(deps, comp, type, trend, budget, recent, deadlineAt, made.map((m) => (m.ai?.voice?.text ?? "").split(/(?<=[.!?])\s+/)[0]).filter(Boolean));
     if (!voice) { skip.add(ax); continue; }
     const shaped = shapeVoice(endDot(voice.text), { ax, type, persona, content: comp.content, noun }, past);
+    // 동향 줄은 본문(코드가 쓴 여는 말·끝 물음 제외)이 그 소식을 다룰 때만 — 아니면 글을 버린다
+    if (family && !splitSentences(shaped.text).slice(1, -1).some((x) => family.re.test(x) && !/\d/.test(x))) { note(budget, "voice", "news"); skip.add(ax); continue; }
     const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: shaped.question, ...(trend ? { trend } : {}), voice: { t: trend ? "news" : type, tp: comp.topic, mo: comp.months, text: shaped.text, ax } };
     if (trend && pick) usedTrend.add(trendKey(pick.item));
     tops.add(comp.top); topics.add(comp.topic);
