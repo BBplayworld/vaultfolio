@@ -1,5 +1,5 @@
 // AI 댓글(첫 댓글·이어 댓글)의 알맹이 검사 — 답 1~2문장 + 되묻는 물음 1문장, 빈말·하지 않은 행동·예시 베끼기 폐기
-import { shareLines, topicOfContext, type PostContext } from "./post-context";
+import { claimsPeriod, periodOf, shareLines, topicOfContext, type PostContext } from "./post-context";
 import { splitSentences } from "./text";
 import type { PersonaId } from "../types";
 import type { SPost } from "./types";
@@ -116,7 +116,7 @@ const bySector = (t: string) => TO_SECTOR.reduce((x, [a, b]) => x.split(a).join(
 /** 답글(첫 댓글·이어 댓글)의 알맹이 문제 코드 — 없으면 null */
 export function replyProblem(text: string, asked: string, ground = asked): "acting" | "empty" | "shape" | "copy" | "echo" | "target" | "ratio" | "weak" | null {
   const first = splitSentences(text)[0] ?? "";
-  const hard = followShape(text) ?? (WORD_RATIO.test(text) ? "ratio" : null) ?? (copied(text) ? "copy" : !axisOk(asked, first) || (!timeAxis(asked) && ANSWERS.slice(0, 2).some(([q, a]) => q.test(asked) && !a.test(first))) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) || wrongUnit(asked, text) ? "target" : null);
+  const hard = followShape(text) ?? (WORD_RATIO.test(text) ? "ratio" : null) ?? (copied(text) ? "copy" : !axisOk(asked, first) || (!timeAxis(asked) && ANSWERS.slice(0, 2).some(([q, a]) => q.test(asked) && !a.test(first))) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) || wrongUnit(asked, text) || (!periodOf(ground) && claimsPeriod(text)) ? "target" : null);
   return hard ?? (answers(asked, first) ? null : "weak");
 }
 

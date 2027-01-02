@@ -35,6 +35,14 @@ describe("prune", () => {
     for (const p of out.posts) expect(out.comments.filter((c) => c.pid === p.id)).toHaveLength(20);
     expect(ids(out).has(tid(n))).toBe(false);
   });
+  it("새 글 100건이 들어와도 2일 전 hot 3건은 남는다", () => {
+    const s = emptySnapshot();
+    for (let i = 1; i <= POST_CAP; i++) s.posts.push(post(i, i * 1000));
+    for (const n of [600, 601, 602]) { s.posts.push(post(n, 3 * DAY)); addComments(s, n, 2, 2 * DAY); }
+    const out = prune(s, NOW, "u");
+    expect(out.posts).toHaveLength(POST_CAP);
+    for (const n of [600, 601, 602]) expect(ids(out).has(tid(n)), String(n)).toBe(true);
+  });
   it("보호 글만으로 상한을 넘으면 활동이 오래된 것부터 지운다", () => {
     const s = emptySnapshot();
     for (let i = 1; i <= POST_CAP + 5; i++) s.posts.push(post(i, i * 60_000));

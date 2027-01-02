@@ -16,7 +16,12 @@ vi.mock("../story-write-sheet", () => ({ WriteSheet: () => null, BRAND_PILL: "" 
 vi.mock("../story-data", async (orig) => ({ ...(await orig<typeof import("../story-data")>()), useStoryFeed: () => ({ state: { status: "ready", feed: { posts, paused: null, writeOn: true } }, reload: vi.fn(), afterWrite: vi.fn() }), useMineHashes: () => new Set<string>() }));
 
 describe("hot 글", () => {
-  it("7일 안·댓글 3개 이상, 댓글 많은 순(같으면 최근 댓글) 최대 3건", () => {
+  it("AI 댓글은 hot 댓글 수에 넣지 않는다", () => {
+    const ai = { id: "a".repeat(32), at: NOW, comments: [{ at: 1, h: "ai" }, { at: 2, h: "ai" }, { at: 3, h: "x", ai: {} }, { at: 4, h: "x" }] };
+    expect(hotIds([ai], NOW)).toEqual([]);
+    expect(hotIds([{ ...ai, comments: [...ai.comments, { at: 5, h: "y" }] }], NOW)).toEqual([ai.id]);
+  });
+  it("7일 안·사람 댓글 2개 이상, 사람 댓글 많은 순(같으면 최근 댓글) 최대 3건", () => {
     expect(HOT_MAX).toBe(3);
     expect(hotIds(posts, NOW)).toEqual([posts[2].id, posts[4].id, posts[3].id]);
   });

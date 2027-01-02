@@ -1,0 +1,34 @@
+// 보유 기간은 글에 있을 때만 — 만기·미래·과거 시점의 'N년'은 기간이 아니다(QA J1·J2)
+import { describe, expect, it } from "vitest";
+import { claimsPeriod, periodOf, postContext, shareLines } from "../post-context";
+import { fallbackReply, replyProblem } from "../reply-shape";
+
+const NOT = ["30년 국채 ETF를 조금 담아 봤어요. 공유해 봐요", "30년 국채 ETF를 조금 담아 봤어요. 같이 나눠 봐요", "10년 뒤 은퇴를 목표로 배당주를 모아요", "2년 전에 산 종목을 나눠 봐요", "만기 3년 보유 상품이에요", "10년 투자 목표를 세웠어요", "5년 들고 갈 생각이에요", "3년 안에 집을 살 거예요"];
+const YES: [string, string][] = [["5년째 장투 중이에요", "5년째"], ["3년 동안 모았어요", "3년 동안"], ["5년 장기투자 중입니다", "5년"], ["2년 적립한 구성이에요", "2년"], ["6개월 차 투자자예요", "6개월차"]];
+
+describe("보유 기간", () => {
+  it("만기·미래·과거 시점은 뽑지 않고, 해 온 기간만 뽑는다", () => {
+    for (const t of NOT) expect(periodOf(t), t).toBeUndefined();
+    for (const [t, p] of YES) expect(periodOf(t)?.replace(" ", ""), t).toBe(p.replace(" ", ""));
+  });
+  it("고정 답은 없는 기간을 단정하지 않는다", () => {
+    for (const t of NOT) {
+      const c = postContext(t);
+      for (const line of [...shareLines(c), fallbackReply(t, [], "s", 0, c, true) ?? ""]) expect(claimsPeriod(line), `${t} / ${line}`).toBe(false);
+    }
+  });
+  it("기간이 없는 글에 기간을 단정한 AI 답은 폐기한다", () => {
+    for (const a of ["30년 투자를 이어 오셨군요. 처음 고를 때 어떤 점을 보셨어요?", "오래 두는 기간을 두고 모으셨네요. 처음 정할 때 어떤 점을 보셨나요?", "긴 시간을 이어 오셨군요. 어떤 계기가 있으셨어요?"]) {
+      expect(claimsPeriod(a), a).toBe(true);
+      expect(replyProblem(a, NOT[0]), a).toBe("target");
+    }
+    expect(replyProblem("5년째 이어 오셨군요. 처음 고를 때 어떤 계기가 있으셨어요?", "5년째 장투 중이에요")).toBeNull();
+    expect(claimsPeriod("국채 ETF를 담으셨네요. 오래 두실 생각이세요?")).toBe(false);
+  });
+});
+describe("종목명 경계", () => {
+  it("'카카오뱅크'는 '카카오'가 아니고, 조사가 붙은 이름은 잡는다", () => {
+    expect(postContext("카카오뱅크 통장 쓰고 있어요").names).toEqual([]);
+    for (const t of ["카카오는 어떻게 보세요?", "카카오 이야기예요", "삼성전자를 담았어요"]) expect(postContext(t).names, t).toHaveLength(1);
+  });
+});

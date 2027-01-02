@@ -20,8 +20,8 @@ export async function readSnapshot(st: Pick<ICacheStorage, "forumGet">, ns: Ns):
 export const toTombstone = (p: SPost): SPost => ({ id: p.id, h: p.h, topic: p.topic, at: p.at, st: "deleted" });
 export const toCommentTombstone = (c: SComment): SComment => ({ id: c.id, pid: c.pid, h: c.h, at: c.at, st: "deleted" });
 
-/** 상한 정리 — 글 단위(글과 그 댓글을 함께). 보호되지 않은 글 중 마지막 활동이 가장 오래된 것부터, 그다음 보호 글.
- *  보호: 목록 상단 hot 글(목록과 같은 함수)과 최근 7일 안에 작성·댓글이 있는 글. 크기 예산(상한)이 우선이다 */
+/** 상한 정리 — 글 단위(글과 그 댓글을 함께). 일반 글 → 최근 7일 안에 작성·댓글이 있는 글 → hot 글(목록과 같은 함수) 순으로,
+ *  같은 단계에서는 마지막 활동이 오래된 것부터 버린다. 크기 예산(상한)이 우선이다 */
 function capPosts(posts: SPost[], comments: SComment[], now: number): SPost[] {
   const byPost = new Map<string, SComment[]>(posts.map((p) => [p.id, []]));
   for (const c of comments) byPost.get(c.pid)?.push(c);
@@ -29,9 +29,9 @@ function capPosts(posts: SPost[], comments: SComment[], now: number): SPost[] {
   if (count <= POST_CAP && total <= COMMENT_CAP) return posts;
   const last = (p: SPost) => Math.max(p.at, ...(byPost.get(p.id) ?? []).map((c) => c.at));
   const hot = new Set(hotIds(posts.filter((p) => p.st === "shown").map((p) => ({ id: p.id, at: p.at, comments: (byPost.get(p.id) ?? []).filter((c) => c.st === "shown") })), now));
-  const kept = (p: SPost) => Number(hot.has(p.id) || now - last(p) <= HOT_WINDOW_MS);
+  const rank = (p: SPost) => (hot.has(p.id) ? 2 : now - last(p) <= HOT_WINDOW_MS ? 1 : 0);
   const drop = new Set<string>();
-  for (const p of [...posts].sort((a, b) => kept(a) - kept(b) || last(a) - last(b))) {
+  for (const p of [...posts].sort((a, b) => rank(a) - rank(b) || last(a) - last(b))) {
     if (count <= POST_CAP && total <= COMMENT_CAP) break;
     drop.add(p.id); count -= 1; total -= byPost.get(p.id)?.length ?? 0;
   }

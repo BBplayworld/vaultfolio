@@ -1,25 +1,47 @@
 // 글·댓글에서 AI 댓글이 짚을 대상(종목·분야·보유 기간·주제 낱말)을 뽑는다 — 공개로 올라간 본문·첨부만 쓴다(수량·금액 없음)
 import { tickerName } from "./attach";
 import { displayName, STOCK_META } from "./compose-ai";
+import { splitSentences } from "./text";
 import type { Attach } from "./types";
 
 export interface PostContext { names: string[]; sectors: string[]; period?: string; word?: string; asks: boolean; /** 검사에서 허용하는 종목 표기 */ allow: string[] }
 
 const ASKING = /[?？]|까요|궁금|어떨까|어때|어떻게|알려|고민/;
-const PERIOD = /(?<![\d.])(\d{1,2})\s?(년|개월|달)\s?(째|차|동안|간)?(?![\d])/;
+// 보유 기간은 '5년째·3년 동안'이거나 바로 뒤에 투자·보유·모으기가 이어질 때뿐 — '30년 국채·10년 뒤·2년 전'은 기간이 아니다
+const PERIOD = /(?<![\d.])(?<!(?:만기|목표)\s?)(\d{1,2})\s?(년|개월|달)(?:\s?(째|차|동안|간)(?!\s?(?:뒤|후|전|안에))|(?=\s?(?:투자|장기\s?투자|장투|보유|모으|모아|모은|들고|적립)))/g;
+const GOAL = /^[^.?!,]{0,8}목표/;
+const FUTURE = /^[^.?!,]{0,14}(?:갈|예정|계획|려고|려\s|하려|할\s?(?:생각|거|예정)|싶)/;
+export function periodOf(body: string): string | undefined {
+  for (const m of body.matchAll(PERIOD)) {
+    const after = body.slice(m.index + m[0].length);
+    if (GOAL.test(after) || (m[3] !== "째" && m[3] !== "차" && FUTURE.test(after))) continue; // 앞으로의 계획·목표
+    return `${m[1]}${m[2]}${m[3] ?? ""}`;
+  }
+  return undefined;
+}
+// 글에서 기간을 뽑지 못했는데 '이어 오셨·오래 모으셨'처럼 상대의 기간을 단정하는 말
+const CARRIED = /이어\s?(?:오[^.?!]{0,2}셨|오시|온)/;
+const LONG_CLAIM = /(?:오래|오랫동안|오랜|길게|긴\s?(?:시간|기간|세월)|\d+\s?(?:년|개월|달))[^.?!]{0,25}(?:셨|오시|계시|시네|시는군|두시는)/;
+export const claimsPeriod = (text: string): boolean =>
+  CARRIED.test(text) || splitSentences(text).some((s) => !/[?？]$/.test(s) && LONG_CLAIM.test(s));
+// 종목명은 낱말 경계로 — '카카오뱅크'는 '카카오'가 아니다(뒤에는 조사만)
+const JOSA = "(?:은|는|이|가|을|를|도|만|의|에|와|과|랑|로|으로|하고|부터|까지|처럼|보다|나|이나|이랑|들|좀|요|인|이란|이고|입|였|주)";
+const hasName = (body: string, name: string): boolean =>
+  // eslint-disable-next-line security/detect-non-literal-regexp -- 고정 종목 풀 이름만(특수문자 이스케이프)
+  new RegExp(`(?<![가-힣A-Za-z])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[^가-힣A-Za-z0-9]|${JOSA})`).test(body);
 const WORDS = /커버드콜|배당|반도체|리밸런싱|연금|지수|ETF|환율|현금|채권|분산|장투|장기\s?투자|적립|포트폴리오|비중/;
 const shortSector = (s: string) => s.replace(/^AI 및 /, "").replace("/펀드", "");
 
 export function postContext(body: string, attach?: Attach): PostContext {
   const tickers = attach?.kind === "holdings" ? attach.items.map((i) => i.ticker) : [];
-  const mentioned = Object.keys(STOCK_META).filter((t) => !STOCK_META[t].etf && [displayName(t, "gaon"), tickerName(t)].some((n) => body.includes(n)));
+  const mentioned = Object.keys(STOCK_META).filter((t) => !STOCK_META[t].etf && [displayName(t, "gaon"), tickerName(t)].some((n) => hasName(body, n)));
   const all = [...new Set([...tickers, ...mentioned])];
   const names = [...new Set(all.map((t) => displayName(t, "gaon")))];
   const allow = [...new Set(all.flatMap((t) => [displayName(t, "gaon"), tickerName(t)]))];
   const sectors = [...new Set([...(attach?.kind === "sector" ? attach.buckets.map((b) => b.key) : []), ...tickers.flatMap((t) => (STOCK_META[t] ? [STOCK_META[t].sector] : []))].map(shortSector))].filter((s) => s !== "기타");
-  const m = body.match(PERIOD);
+  const period = periodOf(body);
   const word = body.match(WORDS)?.[0];
-  return { names, sectors, ...(m ? { period: `${m[1]}${m[2]}${m[3] ?? ""}` } : {}), ...(word ? { word } : {}), asks: ASKING.test(body), allow };
+  return { names, sectors, ...(period ? { period } : {}), ...(word ? { word } : {}), asks: ASKING.test(body), allow };
 }
 
 /** 종목·분야·기간처럼 짚을 것이 분명한 글인데 댓글이 하나도 짚지 않았는가 */
