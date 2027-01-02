@@ -6,7 +6,7 @@ import { predictMatch } from "./predict-rules";
 import { stockNameHit } from "../validate";
 import { STOCK_META, DISPLAY_ALIAS } from "./portfolio";
 import { tickerName } from "./attach";
-import { FEED_SOURCES, STAGE_TIMEOUT_MS, TREND_SOURCES, fetchInst, fetchSource, trendKey, type FetchFn, type SourceRun, type TrendStats } from "./trend";
+import { FEED_SOURCES, FEED_STAGE_MS, TREND_SOURCES, fetchInst, fetchSource, trendKey, type FetchFn, type SourceRun, type TrendStats } from "./trend";
 import { topicWords } from "./writer";
 
 export type TopicKind = "종목" | "섹터" | "해외기업" | "제도" | "시장";
@@ -18,6 +18,8 @@ export const INTEREST_MAX = 8;
 export const PARTIAL_RETRY_MS = 30 * 60_000;
 /** 가이드·전략·유불리 기사 — 사실 소식이 아니다 */
 const GUIDE = /가이드|전략|손해|유리|꿀팁|총정리|따라하기|\[\s?\d{4}|추천|목표가|유망|살까|담아야|사야|팔아야/;
+/** 낚시성 제목 — 물음·감탄·말줄임·자극어 */
+const CLICKBAIT = /[?？!！…‥⋯]|\.{2,}|충격|결국/;
 const ADVICE = /매수\s?(?:하라|해야)|급등|급락|폭락|폭등|대박|레버리지|인버스|[?？!！]/;
 const ymd = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
 const GLOBAL = /미국|중국|일본|유럽|글로벌|해외|연준|FOMC|ECB|뉴욕|나스닥|S&P|OPEC/;
@@ -26,7 +28,7 @@ export const topicKey = (t: Pick<Topic, "date" | "fact">): string => trendKey({ 
 /** 제목을 그대로 화면에 쓰므로 가이드·전망·주가 움직임·민감 제목은 뺀다 */
 export function checkTitle(t: string): boolean {
   const n = [...t].length;
-  return n >= 8 && n <= TITLE_MAX && /[가-힣]/.test(t) && !GUIDE.test(t) && !ADVICE.test(t) && !VIOLENCE.test(t) && !MACRO_BAN.test(t) && !FORECAST.test(t) && !predictMatch(t);
+  return n >= 8 && n <= TITLE_MAX && /[가-힣]/.test(t) && !GUIDE.test(t) && !CLICKBAIT.test(t) && !ADVICE.test(t) && !VIOLENCE.test(t) && !MACRO_BAN.test(t) && !FORECAST.test(t) && !predictMatch(t);
 }
 /** 가상 보유에 있는 회사·ETF 이름(코드 상수, 사용자 데이터 0) */
 export const heldNames = (): { name: string; us: boolean; etf: boolean }[] =>
@@ -63,7 +65,7 @@ export function pickInterest(articles: (Article | null)[], now: number, dropped:
     if (!a) { dropped("fetch", "열지 못함"); continue; }
     const fact = cleanTitle(a.title);
     if (!a.host || !a.date || !ok.has(a.date)) { dropped("source", `${a.date ?? "날짜 없음"} ${a.host} ${fact}`); continue; }
-    if (!checkTitle(fact)) { dropped("text", `${a.host} ${fact}`); continue; }
+    if (!checkTitle(fact) || QUOTE.test(fact)) { dropped("text", `${a.host} ${fact}`); continue; }
     if (out.some((o) => o.fact === fact)) continue;
     out.push({ fact, src: a.host.replace(/^www\./, ""), date: a.date, region: GLOBAL.test(fact) ? "global" : "kr", group: "interest" });
     if (out.length >= INTEREST_MAX) break;
@@ -132,7 +134,7 @@ export function applyTranslation(en: Topic[], out: unknown, dropped: (why: strin
 }
 /** 기사·공시 제목 소스(GDELT, 조건부 SEC·DART) → 주제. 켠 소스가 실패해 하나도 없으면 던져서 30분 뒤 다시 모은다 */
 export async function feedTopics(o: SourceRun): Promise<Topic[]> {
-  const stage = o.stage ?? AbortSignal.timeout(STAGE_TIMEOUT_MS);
+  const stage = o.stage ?? AbortSignal.timeout(FEED_STAGE_MS);
   const runs = await Promise.all(FEED_SOURCES.map((def) => fetchSource(def, { ...o, stage })));
   const out: Topic[] = [];
   for (const i of runs.flatMap((r) => r.items)) {
@@ -144,7 +146,8 @@ export async function feedTopics(o: SourceRun): Promise<Topic[]> {
   if (!out.length && runs.some((r) => r.failed)) throw new Error("feed-fail");
   return out;
 }
-export const issueTopics = (issues: Issue[]): Topic[] => issues.map((i) => {
+/** 검색 경로 이슈도 제목 검사를 거친다 */
+export const issueTopics = (issues: Issue[]): Topic[] => issues.filter((i) => { const t = i.text.replace(/\.$/, ""); return checkTitle(t) && !QUOTE.test(t); }).map((i) => {
   const us = Object.entries(STOCK_META).some(([k, m]) => m.region === "us" && !m.etf && i.tags.includes(DISPLAY_ALIAS[k] ?? ""));
   const kind = companyKind(i.text);
   return { fact: i.text.replace(/\.$/, ""), ...(kind ? { kind } : {}), src: i.src, date: i.date, region: us || GLOBAL.test(i.text) ? "global" : "kr", group: "news" };

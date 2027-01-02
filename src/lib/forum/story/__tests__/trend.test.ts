@@ -58,7 +58,8 @@ describe("원천별 수집 결과 건수(본문 0)", () => {
     await fetchInst("fed", async () => ({ ok: false, text: async () => "" }), NOW, stats);
     await fetchInst("fed", async () => { throw new Error("x"); }, NOW, stats);
     await fetchInst("fsc", async () => ({ ok: true, text: async () => "" }), NOW, stats);
-    expect(stats.fed).toEqual({ ok: 1, empty: 1, fail: 2, skip: 0 });
+    expect(stats.fed).toMatchObject({ ok: 1, empty: 1, fail: 2, skip: 0 });
+    expect(stats.fed.why).toEqual({ empty: 1, "http-0": 1, network: 1 });
     expect(stats.fsc.skip).toBe(1);
     expect(JSON.stringify(stats)).not.toMatch(/Federal|title/);
   });

@@ -20,8 +20,12 @@ export const TREND_MAX_CHARS = 60;
 /** 서버가 부를 수 있는 호스트(이 밖은 호출 0) */
 export const ALLOWED_HOSTS: readonly string[] = ["api.gdeltproject.org", "www.federalreserve.gov", "www.bok.or.kr", "data.sec.gov", "www.sec.gov", "opendart.fss.or.kr"];
 export const CALL_TIMEOUT_MS = 4000;
+/** GDELT는 느려 4초 안에 답하지 못하는 일이 흔하다 */
+export const GDELT_TIMEOUT_MS = 8000;
 /** 재료 단계 전체 상한(함수 60초 중) */
-export const STAGE_TIMEOUT_MS = 12_000;
+export const STAGE_TIMEOUT_MS = 15_000;
+/** 제목 소스가 쓰는 상한 — 남은 3초는 영어 제목 번역 몫 */
+export const FEED_STAGE_MS = 12_000;
 export const MAX_BYTES = 256 * 1024;
 export const MAX_ITEMS = 20;
 export const MAX_AGE_MS = 48 * 3600_000;
@@ -71,27 +75,40 @@ export function pickRecent(items: TrendItem[], now: number, exclude?: ReadonlySe
   return items.find((i) => isFresh(i.at, now) && !exclude?.has(trendKey(i))) ?? null;
 }
 
-export type FetchFn = (url: string, init: { signal: AbortSignal; headers: Record<string, string>; redirect: "error" }) => Promise<{ ok: boolean; text: () => Promise<string> }>;
+export type FetchFn = (url: string, init: { signal: AbortSignal; headers: Record<string, string>; redirect: "error" }) => Promise<{ ok: boolean; status?: number; text: () => Promise<string> }>;
 
 export type SourceId = "gdelt" | "sec" | "dart";
 /** 원천별 수집 결과 건수(본문 0) — story-run 응답·cron 로그에 남긴다 */
-export type TrendStats = Record<TrendInst | SourceId, { ok: number; empty: number; fail: number; skip: number }>;
+export type TrendStats = Record<TrendInst | SourceId, { ok: number; empty: number; fail: number; skip: number; why?: Record<string, number> }>;
 const zero = () => ({ ok: 0, empty: 0, fail: 0, skip: 0 });
+type Counts = TrendStats[TrendInst];
+/** 사유 코드(timeout·http-상태·too-large·parse·redirect·network·blocked·empty·stale) — 본문·주소·키는 남기지 않는다 */
+const why = (st: Counts | undefined, code: string): void => { if (st) { st.why ??= {}; st.why[code] = (st.why[code] ?? 0) + 1; } };
 export const newTrendStats = (): TrendStats => ({ fed: zero(), bok: zero(), fsc: zero(), gdelt: zero(), sec: zero(), dart: zero() });
 
-/** 외부 호출 단일 통로 — 허용 호스트·https만, 리다이렉트 거부, 4초(단계 신호로 더 일찍), 256KB. 실패는 null(예외 0, 주소·키 로그 0) */
-export async function guardedGet(url: string, fetchFn: FetchFn, headers: Record<string, string>, stage?: AbortSignal): Promise<string | null> {
+/** 외부 호출 단일 통로 — 허용 호스트·https만, 리다이렉트 거부, 기본 4초(단계 신호로 더 일찍), 256KB. 실패는 null(예외 0) + 사유 코드 */
+export async function guardedGet(url: string, fetchFn: FetchFn, headers: Record<string, string>, stage?: AbortSignal, o: { timeoutMs?: number; fail?: (code: string) => void } = {}): Promise<string | null> {
   const ctl = new AbortController();
   const stop = () => ctl.abort();
-  const timer = setTimeout(stop, CALL_TIMEOUT_MS);
+  const timer = setTimeout(stop, o.timeoutMs ?? CALL_TIMEOUT_MS);
   stage?.addEventListener("abort", stop, { once: true });
+  const fail = (code: string): null => { o.fail?.(code); return null; };
   try {
     const u = new URL(url);
-    if (u.protocol !== "https:" || u.username || u.port || !ALLOWED_HOSTS.includes(u.hostname) || stage?.aborted) return null;
-    const aborted = new Promise<null>((done) => ctl.signal.addEventListener("abort", () => done(null), { once: true }));
-    const read = async () => { const res = await fetchFn(url, { signal: ctl.signal, headers, redirect: "error" }); return res.ok ? (await res.text()).slice(0, MAX_BYTES) : null; };
+    if (u.protocol !== "https:" || u.username || u.port || !ALLOWED_HOSTS.includes(u.hostname)) return fail("blocked");
+    if (stage?.aborted) return fail("timeout");
+    const aborted = new Promise<null>((done) => ctl.signal.addEventListener("abort", () => done(fail("timeout")), { once: true }));
+    const read = async () => {
+      const res = await fetchFn(url, { signal: ctl.signal, headers, redirect: "error" });
+      if (!res.ok) return fail(`http-${res.status ?? 0}`);
+      const text = (await res.text()).slice(0, MAX_BYTES);
+      return text.trim() ? text : fail("empty");
+    };
     return await Promise.race([read(), aborted]);
-  } catch { return null; } finally { clearTimeout(timer); stage?.removeEventListener("abort", stop); }
+  } catch (e) {
+    const err = e as { name?: string; message?: string; cause?: { message?: string } };
+    return ctl.signal.aborted ? fail("timeout") : fail(/redirect/i.test(`${err.message} ${err.cause?.message}`) ? "redirect" : "network");
+  } finally { clearTimeout(timer); stage?.removeEventListener("abort", stop); }
 }
 
 /** 기관 피드 1개 수집 — 허용 호스트·https·크기 상한·타임아웃. 실패는 null(동향 줄 생략) */
@@ -99,10 +116,14 @@ export async function fetchInst(inst: TrendInst, fetchFn: FetchFn, now: number, 
   const src = TREND_SOURCES[inst];
   const st = stats?.[inst];
   if (!src.url) { if (st) st.skip++; return null; }
-  const text = new URL(src.url).hostname === src.host ? await guardedGet(src.url, fetchFn, { accept: "application/rss+xml, application/xml, text/xml" }) : null;
-  if (text === null) { if (st) st.fail++; return null; }
-  const item = pickRecent(parseFeed(text), now, exclude);
+  let code = "blocked";
+  const text = new URL(src.url).hostname === src.host ? await guardedGet(src.url, fetchFn, { accept: "application/rss+xml, application/xml, text/xml" }, undefined, { fail: (c) => { code = c; } }) : null;
+  if (text === null) { why(st, code); if (st) { if (code === "empty") st.empty++; else st.fail++; } return null; }
+  const items = parseFeed(text);
+  if (!items.length && !/<(?:rss|feed|rdf)/i.test(text)) { why(st, "parse"); if (st) st.fail++; return null; }
+  const item = pickRecent(items, now, exclude);
   if (st) { if (item) st.ok++; else st.empty++; }
+  if (!item) why(st, items.length ? "stale" : "empty"); // stale: 발표는 있으나 48시간 이내가 없음(주말·연휴)
   return item ? { inst, item: { ...item, url: linkOf(item.url, src.host) } } : null;
 }
 
@@ -139,7 +160,7 @@ export const toTrend = (text: string, p: TrendPick): AiTrend => ({ text, src: TR
 export interface FeedItem { title: string; at: number; outlet: string; url?: string; /** 보유 종목 제목인가(아니면 관심 제목) */ held: boolean }
 export type SourceEnv = Record<string, string | undefined>;
 export interface SourceRequest { url: string; headers: Record<string, string>; parse: (body: string) => FeedItem[] }
-export interface SourceDef { id: SourceId; host: string; enabled: (env: SourceEnv) => boolean; gapMs: number; requests: (now: number, env: SourceEnv) => SourceRequest[] }
+export interface SourceDef { id: SourceId; host: string; enabled: (env: SourceEnv) => boolean; gapMs: number; timeoutMs?: number; requests: (now: number, env: SourceEnv) => SourceRequest[] }
 
 // 검색어 — 코드 상수만(AI 인물 보유 종목·ETF와 공용 인기 낱말). 사용자 글·보유·닉네임 0
 export const HELD_KO: readonly string[] = ["삼성전자", "SK하이닉스", "카카오", "네이버", "한화에어로스페이스", "KODEX 200", "TIGER 미국S&P500", "TIGER 미국나스닥100", "엔비디아", "애플", "마이크로소프트", "알파벳"];
@@ -148,9 +169,13 @@ export const POPULAR_KO: readonly string[] = ["코스피", "ETF", "배당"];
 const US_HELD: readonly [string, string][] = [["NVDA", "엔비디아"], ["AAPL", "애플"], ["MSFT", "마이크로소프트"], ["GOOGL", "알파벳"]];
 const KR_CORP: readonly string[] = ["삼성전자", "SK하이닉스", "카카오", "NAVER", "한화에어로스페이스"];
 export const GDELT_GAP_MS = 5000;
+// GDELT DOC 2.0은 모든 언어 기사를 영어로 기계 번역해 검색한다 — 한국어 매체도 검색어는 영어, 돌려주는 제목은 원문.
+// OR 묶음은 괄호, 여러 낱말만 따옴표(짧은 따옴표 구절·짧은 낱말은 거절된다)
+export const SEARCH_KR: readonly string[] = ["Samsung Electronics", "SK Hynix", "Kakao", "Naver", "Hanwha Aerospace", "Nvidia", "Apple", "Microsoft", "Alphabet", "KOSPI", "dividend"];
+const term = (t: string): string => (t.includes(" ") ? `"${t}"` : t);
 export const gdeltQueries = (): string[] => [
-  `(${[...HELD_KO, ...POPULAR_KO].map((t) => `"${t}"`).join(" OR ")}) sourcelang:korean`,
-  `(${HELD_EN.map((t) => `"${t}"`).join(" OR ")}) sourcelang:english`,
+  `(${SEARCH_KR.map(term).join(" OR ")}) sourcelang:korean`,
+  `(${HELD_EN.map(term).join(" OR ")}) sourcelang:english`,
 ];
 const has = (title: string, terms: readonly string[]) => terms.some((t) => title.toLowerCase().includes(t.toLowerCase()));
 /** GDELT 시각(YYYYMMDDTHHMMSSZ) — 형식이 아니면 NaN */
@@ -178,7 +203,7 @@ export function parseDart(body: string): FeedItem[] {
   });
 }
 export const FEED_SOURCES: readonly SourceDef[] = [
-  { id: "gdelt", host: "api.gdeltproject.org", enabled: () => true, gapMs: GDELT_GAP_MS,
+  { id: "gdelt", host: "api.gdeltproject.org", enabled: () => true, gapMs: GDELT_GAP_MS, timeoutMs: GDELT_TIMEOUT_MS,
     requests: () => gdeltQueries().map((q) => ({ url: `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=ArtList&format=json&timespan=48h&maxrecords=${MAX_ITEMS}&sort=DateDesc`, headers: { accept: "application/json" }, parse: parseGdelt })) },
   { id: "sec", host: "www.sec.gov", enabled: (env) => !!env.SEC_UA_CONTACT, gapMs: 200,
     requests: (_now, env) => US_HELD.map(([ticker, name]) => ({ url: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${ticker}&type=8-K&output=atom&count=5`, headers: { accept: "application/atom+xml", "user-agent": `SecretAsset ${env.SEC_UA_CONTACT}` }, parse: (x: string) => parseSec(x, name) })) },
@@ -193,14 +218,21 @@ export async function fetchSource(def: SourceDef, o: SourceRun): Promise<{ items
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
   const requests = def.requests(o.now, o.env);
   const per = Math.ceil(MAX_ITEMS / requests.length);
-  const results = await Promise.all(requests.map(async (r, i) => {
+  let limited = false; // 429를 받으면 이번 실행에서는 더 부르지 않는다
+  const results = await Promise.all(requests.map(async (r, i): Promise<{ items: FeedItem[]; code?: string }> => {
     if (i && def.gapMs) await sleep(def.gapMs * i); // 요청 시작 간격
-    const body = await guardedGet(r.url, o.fetchFn, r.headers, o.stage);
-    try { if (body !== null) return r.parse(body).filter((x) => isFresh(x.at, o.now)).slice(0, per); } catch { /* 형식 오류 — 아래에서 실패로 센다 */ }
-    return null;
+    if (limited) return { items: [] };
+    let code = "network";
+    const body = await guardedGet(r.url, o.fetchFn, r.headers, o.stage, { timeoutMs: def.timeoutMs, fail: (c) => { code = c; } });
+    if (body === null) { if (code === "http-429") limited = true; return { items: [], code }; }
+    try {
+      const all = r.parse(body), fresh = all.filter((x) => isFresh(x.at, o.now)).slice(0, per);
+      return fresh.length ? { items: fresh } : { items: [], code: all.length ? "stale" : "empty" };
+    } catch { return { items: [], code: body.length >= MAX_BYTES ? "too-large" : "parse" }; }
   }));
-  const items = results.flatMap((x) => x ?? []).slice(0, MAX_ITEMS);
-  const failed = results.some((x) => x === null);
+  const items = results.flatMap((x) => x.items).slice(0, MAX_ITEMS);
+  const failed = results.some((x) => x.code && x.code !== "empty" && x.code !== "stale");
+  results.forEach((x) => x.code && why(st, x.code));
   if (st) { if (items.length) st.ok++; else if (!failed) st.empty++; if (failed) st.fail++; }
   return { items, failed };
 }

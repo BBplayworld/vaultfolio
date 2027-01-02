@@ -2,8 +2,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { loadTopics, runInvestorPosts, type Budget } from "../ai";
 import { readSnapshot } from "../store";
-import { ALLOWED_HOSTS, CALL_TIMEOUT_MS, FEED_SOURCES, GDELT_GAP_MS, HELD_EN, HELD_KO, MAX_BYTES, POPULAR_KO, fetchSource, gdeltQueries, guardedGet, linkOf, newTrendStats, type FetchFn, type SourceDef } from "../trend";
-import { TRANSLATE_MAX, applyTranslation, faithful, feedTopics, pickTopic, type Topic } from "../topics";
+import { ALLOWED_HOSTS, CALL_TIMEOUT_MS, FEED_SOURCES, GDELT_GAP_MS, GDELT_TIMEOUT_MS, HELD_EN, HELD_KO, MAX_BYTES, SEARCH_KR, fetchSource, gdeltQueries, guardedGet, linkOf, newTrendStats, type FetchFn, type SourceDef } from "../trend";
+import { TRANSLATE_MAX, applyTranslation, faithful, feedTopics, issueTopics, pickInterest, pickTopic, type Topic } from "../topics";
 import { DISPLAY_ALIAS, VIRTUAL_PORTFOLIOS } from "../portfolio";
 import { tickerName } from "../attach";
 import { memStorage, okVoice } from "./helpers";
@@ -46,8 +46,10 @@ describe("공용 fetch", () => {
 describe("GDELT·SEC·DART", () => {
   it("검색어는 코드 상수만, 요청 2회를 5초 간격으로", async () => {
     expect(gdeltQueries).toHaveLength(0); // 입력을 받지 않는다
-    const terms = gdeltQueries().flatMap((q) => [...q.matchAll(/"([^"]+)"/g)].map((m) => m[1]));
-    expect(terms.sort()).toEqual([...HELD_KO, ...POPULAR_KO, ...HELD_EN].sort());
+    const queries = gdeltQueries();
+    expect(queries.map((q) => q.replace(/^\(|\) sourcelang:\w+$/g, "").split(" OR ").map((x) => x.replace(/"/g, "")))).toEqual([[...SEARCH_KR], [...HELD_EN]]);
+    expect(queries.map((q) => q.split(" ").pop())).toEqual(["sourcelang:korean", "sourcelang:english"]);
+    for (const q of queries) { expect(q).toMatch(/^\(.* OR .*\) sourcelang:\w+$/); expect(q).not.toMatch(/[가-힣]|"[^" ]+"/); } // 영어 검색, 한 낱말은 따옴표 없음
     const held = new Set(Object.values(VIRTUAL_PORTFOLIOS).flatMap((p) => p.items.map((i) => i.ticker)));
     for (const ticker of held) { const name = DISPLAY_ALIAS[ticker] ?? tickerName(ticker); expect(HELD_KO, name).toContain(name === "NAVER" ? "네이버" : name); }
     const f = vi.fn(gdelt()), slept: number[] = [];
@@ -103,6 +105,53 @@ describe("GDELT·SEC·DART", () => {
     expect(made).toBeGreaterThanOrEqual(1);
     expect((await readSnapshot(st, "pv")).posts.length).toBe(made);
     expect(stats.gdelt.fail).toBe(1);
+  });
+});
+
+describe("실패 사유 코드(QA 재확인 23)", () => {
+  const run = async (fetchFn: FetchFn) => { const stats = newTrendStats(); await fetchSource(def("gdelt"), { fetchFn, now: NOW, env: {}, stats, sleep }); return stats.gdelt; };
+  it.each([
+    ["http-503", async () => ({ ok: false, status: 503, text: async () => "본문" })],
+    ["redirect", async () => { throw Object.assign(new TypeError("fetch failed"), { cause: { message: "unexpected redirect" } }); }],
+    ["network", async () => { throw new TypeError("fetch failed"); }],
+    ["parse", res("Your search was too short")],
+    ["too-large", res("{".repeat(MAX_BYTES + 1))],
+    ["empty", res("  ")],
+    ["empty", res("{}")],
+    ["stale", gdelt(art("삼성전자 예전 공장 소식", { seendate: "20261220T010000Z" }))],
+  ] as [string, FetchFn][])("%s", async (code, fetchFn) => {
+    const s = await run(fetchFn);
+    expect(s.why).toEqual({ [code]: 2 });
+    expect(s.fail).toBe(code === "empty" || code === "stale" ? 0 : 1);
+    expect(JSON.stringify(s)).not.toMatch(/본문|삼성|http:|gdeltproject/);
+  });
+  it("GDELT는 8초까지 기다리고 timeout으로 남긴다", async () => {
+    vi.useFakeTimers();
+    try {
+      const p = run(() => new Promise(() => {}));
+      await vi.advanceTimersByTimeAsync(GDELT_TIMEOUT_MS - 1);
+      let done = false; void p.then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect((await p).why).toEqual({ timeout: 2 });
+    } finally { vi.useRealTimers(); }
+  });
+  it("429를 받으면 다음 요청을 보내지 않는다", async () => {
+    const f = vi.fn<FetchFn>(async () => ({ ok: false, status: 429, text: async () => "" }));
+    const stats = newTrendStats();
+    await fetchSource(def("gdelt"), { fetchFn: f, now: NOW, env: {}, stats, sleep: () => new Promise((done) => setTimeout(done, 5)) });
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(stats.gdelt).toMatchObject({ fail: 1, why: { "http-429": 1 } });
+  });
+  it("낚시성·시세 제목은 검색 경로에서도 버린다", () => {
+    const a = (title: string) => ({ title, desc: "", host: "www.example.com", date: "2026-12-30" });
+    const bad = ["삼성전자 새 공장, 어디에 짓나?", "삼성전자 새 공장 착공!", "삼성전자, 결국 새 공장 착공", "충격적인 삼성전자 새 공장 소식", "삼성전자…새 공장 착공", "삼성전자 새 공장 착공에 주가 상승"];
+    for (const t of bad) {
+      expect(pickInterest([a(t)], NOW), t).toEqual([]);
+      expect(issueTopics([{ text: t, title: t, src: "example.com", date: "2026-12-30", tags: [] }]), t).toEqual([]);
+    }
+    expect(pickInterest([a("삼성전자 새 반도체 공장 착공")], NOW)).toHaveLength(1);
   });
 });
 

@@ -132,7 +132,7 @@ const split = (t: string): string[] => t.split(/(?<=[.!?？])\s+/).map((x) => x.
 /** 해요체가 아닌 문장(반말·합니다체)의 끝 */
 const notPolite = (sentences: string[]): string | undefined => sentences.find((x) => !/[요죠]$/.test(x.replace(/[^가-힣A-Za-z0-9]+$/u, "")))?.slice(-8);
 /** 본문·물음에 쓸 수 없는 세금 처리 낱말(닫힌 목록) — 세금 사실은 절세 메모만 말한다 */
-const TAX_TERMS = /세금|세액|과세|세율|공제|이연|원천징수|건보료|건강보험료|종소세|종합소득|절세/;
+const TAX_TERMS = /세금|세액|과세|세율|공제|이연|원천징수|건보료|건강보험료|종소세|종합소득|절세|면세|면제|떼(?:이|여|였|인|일|고|지\s?않|지도\s?않)|안\s?떼/;
 // 중개형·신탁형·일임형·서민형은 ISA, IRP·DC형·DB형은 연금 계좌를 가리키는 말
 const ACCOUNT_WORDS: [Account, RegExp][] = [["ISA", /ISA|중개형|신탁형|일임형|서민형/], ["연금", /IRP|DC형|DB형|(?<!국민)연금/]];
 /** 시장 지표 낱말(닫힌 목록) — 동향 줄 제목이나 보유 정보에 없으면 출처 없는 전제다 */
