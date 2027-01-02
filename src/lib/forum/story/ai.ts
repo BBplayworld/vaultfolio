@@ -129,7 +129,7 @@ export interface ReviewStats { called: number; picked: number; adopted: number; 
 export interface RescueStats { called: number; adopted: number; failed: number }
 /** preview 수동 실행 진단 — 후보별 결과(AI 출력과 코드뿐). stage: rule 규칙 폐기 · judge 판정 탈락 · judge-error 판정 호출·형식 오류 · call-error 초안 호출 오류 */
 export interface Trace { kind: string; stage: "rule" | "judge" | "judge-error" | "call-error" | "ok" | "giveup"; code?: string; text?: string }
-export interface Budget { trace?: Trace[]; force?: boolean; calls: number; reasons?: Record<string, number>; detail?: Record<string, number>; review?: ReviewStats; rescue?: RescueStats }
+export interface Budget { trace?: Trace[]; force?: boolean; /** preview 진단 — 저장하지 않고 첫 댓글 후보만 만든다 */ dry?: boolean; calls: number; reasons?: Record<string, number>; detail?: Record<string, number>; review?: ReviewStats; rescue?: RescueStats }
 const bump = (m: Record<string, number> | undefined, k: string) => { if (m) m[k] = (m[k] ?? 0) + 1; };
 export const note = (b: Budget, kind: string, code: string, hit?: string) => { bump(b.reasons, `${kind}.${code}`); if (hit) bump(b.detail, `${kind}.${code}:${hit}`); };
 
@@ -236,7 +236,7 @@ export async function runFirstComment(deps: AiDeps, postId: string, budget: Budg
   const p = snap.posts.find((x) => x.id === postId);
   if (!p || p.st !== "shown" || p.ai || !p.body || isHidden(snap, p.id, deps.now(), deps.ops)) return false;
   const id = await aiCommentId(p.id);
-  if (snap.comments.some((c) => c.id === id)) return false;
+  if (!budget.dry && snap.comments.some((c) => c.id === id)) return false;
   const kind: TargetKind = p.attach?.kind === "sector" || p.attach?.kind === "holdings" ? p.attach.kind : "none";
   const persona = personaForKind(kind);
   const min = personaMax(snap.posts, persona);
@@ -250,6 +250,7 @@ export async function runFirstComment(deps: AiDeps, postId: string, budget: Budg
   const held = att?.kind === "holdings" ? att.items.map((i) => ({ name: STOCK_META[i.ticker] && !STOCK_META[i.ticker].etf ? displayName(i.ticker, "gaon") : "", sector: STOCK_META[i.ticker]?.sector ?? "", pct: i.pct5 ?? 1 })) : att?.kind === "sector" ? att.buckets.map((b) => ({ name: "", sector: b.key, pct: b.pct5 })) : [];
   const news = held.length ? matchIssue(await loadIssues(deps, budget, false), held) : undefined;
   if (news && ai.voice) ai.voice.text = `${endDot(ai.voice.text)} ${commentLine(news.issue)}`;
+  if (budget.dry) { budget.trace?.push({ kind: "first", stage: "ok", code: drafted ? "llm" : "fallback", text: ai.voice?.text }); return true; }
   return mutateSnapshot(deps.st, deps.ns, deps.now(), (s) => {
     const cur = s.posts.find((x) => x.id === postId);
     if (!cur || cur.st !== "shown" || s.comments.some((c) => c.id === id)) return false;

@@ -6,7 +6,7 @@ import { isCronAuthorized } from "@/lib/push/cron-run";
 import { currentNs, hiddenIds, restoredIds } from "./ops";
 import { defaultTrendFetcher, makeTrendFetcher, newTrendStats, type TrendStats } from "./trend";
 import { fetchArticle } from "./issues";
-import { loadIssues, runBackfill, runInvestorPosts, runSummaries, type Trace } from "./ai";
+import { loadIssues, runBackfill, runFirstComment, runInvestorPosts, runSummaries, type Trace } from "./ai";
 import { getStoryRuntime } from "./runtime";
 import { aiReserve, runFollowups, runTick } from "./followup";
 import type { Ns } from "./constants";
@@ -120,9 +120,15 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
     }
   }
   const trendStats = newTrendStats();
+  const dry = q.get("dry"); // preview 진단 — 그 글의 첫 댓글을 저장 없이 다시 만들어 후보별 결과를 돌려준다
   const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: aiReserve(st, "pv", () => rt.reserve("pv")), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats), search: rt.search, article: fetchArticle };
   const budget = { calls: 0, reasons: {} as Record<string, number>, detail: {} as Record<string, number> };
   const t0 = Date.now();
+  if (dry) {
+    const diag = { ...budget, dry: true, trace: [] as Trace[] };
+    await runFirstComment(deps, dry, diag);
+    return { trace: diag.trace, posts: 0, summaries: 0, first: 0, llmCalls: diag.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail };
+  }
   if (reply) {
     // 수동 진단 — 빠진 첫 댓글과 이어 댓글을 포기 상태와 상관없이 다시 시도하고 후보별 결과를 돌려준다
     const diag = { ...budget, force: true, trace: [] as Trace[] };
