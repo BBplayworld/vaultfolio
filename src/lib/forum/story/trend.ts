@@ -15,9 +15,6 @@ export const TREND_SOURCES: Record<TrendInst, TrendSource> = {
   // 금융위 보도자료 RSS(안내 https://www.fsc.go.kr/ut060101, 원문 http://www.fsc.go.kr/about/fsc_bbs_rss/?fid=0111)는 서버가 503 '현재 RSS 서비스 점검 중입니다'를 돌려줘(5.280 QA·직접 호출 확인) 호출하지 않는다 — 점검이 끝나면 url에 https 주소를 넣는다(redirect:"error")
   fsc: { inst: "fsc", name: "금융위원회", url: null, host: "www.fsc.go.kr" },
 };
-/** 페르소나별 기관 우선순위 — 첫 번째로 유효한 최근 발표 1건을 쓴다 */
-export const TREND_PREF: Record<PersonaId, readonly TrendInst[]> = { daon: ["fsc", "bok", "fed"], haram: ["bok", "fsc", "fed"], gaon: ["fed", "bok", "fsc"], doam: ["fsc", "bok", "fed"] };
-
 export const TREND_MAX_AGE_DAYS = 14;
 export const TREND_MAX_CHARS = 60;
 const MAX_BYTES = 512 * 1024;
@@ -84,25 +81,14 @@ export async function fetchInst(inst: TrendInst, fetchFn: FetchFn, now: number, 
 }
 
 export interface TrendPick { inst: TrendInst; item: TrendItem }
-/** 페르소나에 맞는 동향 원재료 1건 */
-export async function pickTrendSource(persona: PersonaId, fetchFn: FetchFn, now: number, stats?: TrendStats, exclude?: ReadonlySet<string>): Promise<TrendPick | null> {
-  for (const inst of TREND_PREF[persona]) {
-    const r = await fetchInst(inst, fetchFn, now, stats, exclude);
-    if (r) return r;
-  }
-  return null;
-}
-/** 기본 수집기(전역 fetch) — 테스트는 FetchFn을 주입한다 */
-export const makeTrendFetcher = (stats?: TrendStats) => (persona: PersonaId, now: number, exclude?: ReadonlySet<string>): Promise<TrendPick | null> =>
-  pickTrendSource(persona, (url, init) => fetch(url, init), now, stats, exclude);
-export const defaultTrendFetcher = makeTrendFetcher();
+/** 정기 글 재료(연준) 수집기(전역 fetch) — 테스트는 FetchFn을 주입한다 */
+export const makeTrendFetcher = (stats?: TrendStats) => (now: number): Promise<TrendPick | null> =>
+  fetchInst("fed", (url, init) => fetch(url, init), now, stats);
 
 const PAST_END = /(?:았|었|였|했|렸|혔|겼|냈)어요\.?$/;
 const FORECAST = /전망|예상|예정|기대|것으로|할\s*것|될\s*것|보인다|전해|우려|가능성|예측/;
 /** 동향 text 검사 — 과거형 사실 1문장 ≤60자, 숫자·URL·전망·권유 0, 원문 제목과 12자 연속 일치 0 */
-/** 도담 동향은 분야·종목·시장 이야기를 붙이지 않는다(제도·일정 사실만) */
-export const TREND_AVOID_DOAM = /반도체|소프트웨어|ETF|펀드|방산|우주|자율주행|모빌리티|증시|주식|주가|코스피|나스닥/;
-export function checkTrendText(text: unknown, sourceTitle: string, avoid?: RegExp): { ok: true; text: string } | { ok: false; code: string } {
+export function checkTrendText(text: unknown, sourceTitle: string): { ok: true; text: string } | { ok: false; code: string } {
   if (typeof text !== "string") return { ok: false, code: "schema" };
   const t = text.normalize("NFC").trim();
   if (!t || [...t].length > TREND_MAX_CHARS) return { ok: false, code: "length" };
@@ -113,7 +99,6 @@ export function checkTrendText(text: unknown, sourceTitle: string, avoid?: RegEx
   if (/[.!?]\s*\S/.test(t.replace(/[.!?]$/, ""))) return { ok: false, code: "multi" };
   if (!PAST_END.test(t)) return { ok: false, code: "tense" };
   if (FORECAST.test(n)) return { ok: false, code: "forecast" };
-  if (avoid?.test(t)) return { ok: false, code: "scope" };
   const hay = stripText(sourceTitle), o = stripText(t);
   for (let i = 0; i + AI_OVERLAP_CHARS <= o.length; i++) if (hay.includes(o.slice(i, i + AI_OVERLAP_CHARS))) return { ok: false, code: "overlap" };
   return { ok: true, text: t.replace(/\.$/, "") };

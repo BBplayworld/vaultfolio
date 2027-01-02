@@ -1,6 +1,8 @@
 # 상태 관리 & 유틸 함수 참조
 
-- `lib/forum/story/axes.ts`: AI 정기 글 이야기 축 — `nextAxis`·`nextType`(누적 AI 글 기준 안 쓴 것 우선)·`composeForAxis`(보유 매칭)·`shapeVoice`(여는 말·끝 물음·비중 문장 조절).
+- `lib/forum/story/writer.ts`: AI 정기 글 — `buildWriterInput`·`buildWriterPrompt`·`checkPost`(안전·사실·숫자 검사)·`buildPostJudgePrompt`. 문장 틀 없음.
+- `lib/forum/story/topics.ts`: 정기 글 재료 — `pickInterest`(검색 근거 기사)·`policyTopics`·`bokTopics`·`pickTopics`(국내·해외 혼합, 업종 목록 없이 분산). 수집은 `ai.loadTopics`(날짜 캐시). 새 수집원은 `TopicSource`로 `run.ts`에 추가.
+- `lib/forum/story/tax-facts.ts`: 인용 가능한 절세 사실(ID·등급·연도·출처). 2차는 숫자 없이. 값 변경은 여기만.
 
 > 마지막 업데이트: 2026-08-01 (원인분해 income/cash 분리·deposit 신설·기간 하이브리드 합성)
 

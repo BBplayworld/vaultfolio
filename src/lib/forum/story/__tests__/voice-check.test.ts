@@ -168,17 +168,6 @@ describe("새 형식(질문 칸 없음) — 대표 말투 12-30", () => {
   });
 });
 
-describe("few-shot 예시는 검증기를 통과한다(말투 기준 고정)", () => {
-  it("VOICE_FEWSHOT 9개 전부 ok", async () => {
-    const { VOICE_FEWSHOT } = await import("../ai-prompt");
-    expect(VOICE_FEWSHOT.length).toBeGreaterThanOrEqual(8);
-    for (const f of VOICE_FEWSHOT) {
-      const persona = f.label.startsWith("다온") ? "daon" : f.label.startsWith("하람") ? "haram" : f.label.startsWith("가온") ? "gaon" : "doam";
-      const c = { ...ctx(persona as never), names: ["삼성전자", "코스피200 추종 ETF"], ratio: [] as string[], nums: ["35", "70", "30", "60", "25", "20"], periods: ["4년"], qKeys: ["지수", "분야", "환율", "처음", "오래", "구성", "업황", "해외", "개별", "항목", "비중", "ETF", "종목", "국내", "점검", "손실", "앱", "기준", "배당", "ETF"], topOk: ["ETF/펀드", "삼성전자"], entities: ["ETF/펀드"] };
-      expect(checkVoice({ text: f.text }, { ...c, purposeKind: f.kind, needPct: true, reason: { tokens: [] }, allow: { account: ["연금저축", "일반 계좌"], strategy: ["커버드콜"], mentor: ["린치"] } }), f.label).toMatchObject({ ok: true });
-    }
-  });
-});
 
 describe("종목 이름 한글 풀어쓰기 폐기·이름 속 숫자 허용", () => {
   const c = { ...ctx("daon"), names: ["코스피200 추종 ETF"], qKeys: ["지수", "분야", "구성"], ratio: ["셋 중 하나쯤"] };
@@ -250,13 +239,6 @@ describe("라벨 접합 유출·news 연결 항목", () => {
     const cc = { ...c, mustPct: 35 };
     expect(checkVoice({ text: "환율 소식을 봤는데요. 해외 비중이 35%예요." }, cc)).toMatchObject({ ok: true });
     expect(checkVoice({ text: "환율 소식을 봤는데요. 구성을 다시 봤어요." }, cc)).toMatchObject({ ok: false, code: "link" });
-  });
-  it("newsLink: 환율→해외, 금리→국내, 연결 항목 0이면 null", async () => {
-    const { newsLink } = await import("../compose-ai");
-    const comp = { persona: "gaon" as const, weights: [{ key: "AAPL", pct5: 35 }, { key: "000660", pct5: 65 }], months: 12, topic: "fx", top: "000660" };
-    expect(newsLink(comp as never, "환율 변동성 점검")).toMatchObject({ pct: 35 });
-    expect(newsLink(comp as never, "통화신용정책 운영방향 공개")).toMatchObject({ pct: 65 });
-    expect(newsLink(comp as never, "금융안정 보고서 발간")).toBeNull();
   });
 });
 

@@ -102,7 +102,8 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
     const persona = followPersona(t);
     const min = personaMax(snap.posts, persona);
     const news = t.post.ai?.trend?.text;
-    const postText = t.post.body ?? [t.post.ai?.voice?.text ?? t.post.ai?.issue ?? "", news ? `참고 기사: ${news}` : ""].filter(Boolean).join(" ");
+    const said0 = t.post.ai?.voice?.text ?? t.post.ai?.issue ?? "", q = t.post.ai?.voice && !said0.includes(t.post.ai.question) ? t.post.ai.question : ""; // 새 정기 글은 물음이 본문 밖에 있다
+    const postText = t.post.body ?? [said0, q, news ? `참고 기사: ${news}` : ""].filter(Boolean).join(" ");
     const text = t.human.body as string;
     const input = { ...buildFollowInput(persona, t.post.topic, sectorsOf(t.post), postText, text, t.must, !!t.post.ai), ...(min && !timeAxis(text) ? { 내최대비중: `${min}%` } : {}), ...axisGuide(text) };
     let hint: string | undefined;

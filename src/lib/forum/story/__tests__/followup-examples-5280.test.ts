@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkReply, mergeAccountFact, runFirstComment, type Budget } from "../ai";
+import { checkReply, runFirstComment, type Budget } from "../ai";
 import { buildAiPrompt } from "../ai-prompt";
 import { FOLLOW_COOLDOWN_SEC, TICK_INTERVAL_SEC } from "../constants";
 import { followTargets, runFollowups } from "../followup";
@@ -57,14 +57,5 @@ describe("이어 댓글 예시·간격·포기", () => {
     await mutateSnapshot(st, "u", NOW, (s) => { s.comments.push({ id: "c-2", pid: post.id, h: "u1", body: "두 회사 비중 기준을 다시 생각해요", at: NOW + 500, st: "shown" }); });
     expect(followTargets(await readSnapshot(st, "u"), NOW, ops, 0)).toHaveLength(1);
     expect(await runFollowups(deps, { deadlineAt: NOW + 30_000, cooldown: false })).toMatchObject({ calls: 3 });
-  });
-});
-
-describe("계좌·비중 문장 합치기", () => {
-  it("같은 대상을 두 번 말하면 한 문장으로", () => {
-    const slots = [{ tag: "{계좌}", subj: "국내 고배당 ETF", token: "ISA", sentence: "국내 고배당 ETF는 ISA에 넣었어요" }];
-    expect(mergeAccountFact("국내 고배당 ETF는 ISA에 넣었어요. 국내 고배당 ETF를 30% 담고 있어요. 배당을 보고 골랐어요.", slots)).toBe("국내 고배당 ETF는 30% 비중으로 ISA에 넣었어요. 배당을 보고 골랐어요.");
-    const other = "국내 고배당 ETF는 ISA에 넣었어요. 애플은 25%예요.";
-    expect(mergeAccountFact(other, slots)).toBe(other);
   });
 });

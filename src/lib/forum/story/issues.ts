@@ -28,9 +28,9 @@ const named = (text: string, name: string): boolean => (ALIAS[name] ? ALIAS[name
 const OTHER_ENTITY = /TSMC|ASML|마이크론|인텔|AMD|퀄컴|브로드컴|오라클|IBM|아마존|메타|테슬라|오픈AI|앤트로픽|팔란티어|현대차|현대모비스|기아|LG|SK|삼성|네이버|카카오|한화|LIG|KAI|한국항공우주|현대로템|스페이스X|블루오리진|보잉|록히드|웨이모|모빌아이|BYD|CATL/;
 export const hasSubject = (text: string): boolean => OTHER_ENTITY.test(text) || companyTags().some((n) => named(text, n));
 const SENSITIVE = /선거|대통령|정당|국회|정부|전쟁|공습|군사|사망|사고|재난|지진|화재|테러|시위|파업|범죄|수사|재판|소송|탄핵|제재|해킹|유출|해고|감원|부상|숨[져진졌]|추락|붕괴|폭발|중상|경상|산재|중대재해|감전|끼임|질식|논란|갑질|횡령|배임|압수|구속|기소|적발|과징금|리콜|결함|피해|사기|비리|징계|갈등|분쟁/;
-const FORECAST = /전망|예상|예측|기대|가능성|우려|것으로|할\s?것|될\s?것|보인다|수혜|호재|악재|추진할|예정|되나|할까|될까|바라본|바라봐|내다|넘본|눈앞|목표|노린다|간다|(?:올|될|할|날)\s?수(?:도|\s?있)/;
+export const FORECAST = /전망|예상|예측|기대|가능성|우려|것으로|할\s?것|될\s?것|보인다|수혜|호재|악재|추진할|예정|되나|할까|될까|바라본|바라봐|내다|넘본|눈앞|목표|노린다|간다|(?:올|될|할|날)\s?수(?:도|\s?있)/;
 const PRICE = /주가|가격|급등|급락|상승|하락|올랐|내렸|수익률|시세|목표가|시가총액|시총|매수|매도|주식|종목|증시|투자자/;
-const HYPE = /대박|폭발|충격|쇼크|질주|돌풍|훨훨|웃었|울었|[?？!！]/;
+export const HYPE = /대박|폭발|충격|쇼크|질주|돌풍|훨훨|웃었|울었|[?？!！]/;
 const ymd = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
 
 // 주가·등락률·수익률·환율 수치 — 제목에 있으면 버린다(투자 금액·연도 같은 숫자는 제목 그대로 인용)
@@ -127,8 +127,8 @@ export function macroPrompt(now: number): string {
   ].join("\n");
 }
 /** 사상자·폭력 묘사 — 제목·설명 어디에든 있으면 기사를 버린다 */
-const VIOLENCE = /사망|사상자|부상|숨[져진졌]|희생|학살|살해|참사|시신|유혈|공습|폭격|폭발|피격|테러|미사일|드론\s?공격|전사자|교전|포격|살상|붕괴|추락|사고|재난|지진|화재|전투/;
-const MACRO_BAN = /선거|대통령|정당|국회|탄핵|시위|범죄|수사|재판|소송|논란|비리|횡령|압수|구속|기소/;
+export const VIOLENCE = /사망|사상자|부상|숨[져진졌]|희생|학살|살해|참사|시신|유혈|공습|폭격|폭발|피격|테러|미사일|드론\s?공격|전사자|교전|포격|살상|붕괴|추락|사고|재난|지진|화재|전투/;
+export const MACRO_BAN = /선거|대통령|정당|국회|탄핵|시위|범죄|수사|재판|소송|논란|비리|횡령|압수|구속|기소/;
 // 공식 발표된 지표·결정 수치(기준금리·물가·고용·수출입·관세)는 허용(팀 결정 01-01). 시장 가격(주가·지수·환율·유가 시세)·등락률·수익률·목표가·전망치는 폐기
 const MACRO_MARKET = /주가|주식|종목|증시|코스피|코스닥|나스닥|다우|(?<!물가|생산|심리)지수|(?:환율|유가)[^.]{0,20}\d|원유\s?가격|배럴|휘발유|경유|금값|시세|국채|채권\s?금리|수익률|목표가|시총|시가총액|투자자|매수|매도|급등|급락|폭등|폭락|돌파|신고가|최고가|최저가|껑충|[↑↓▲▼]|\d\s?(?:포인트|선(?![가-힣]))|컨센서스|추정치/;
 const MACRO_AMOUNT = /\d[\d,.]*\s?(?:조|억|만)?\s?(?:달러|원(?![가-힣])|엔(?![가-힣])|위안|유로)|\$\s?\d/;
@@ -165,13 +165,6 @@ export function pickMacroIssues(articles: (Article | null)[], now: number, dropp
   }
   return out;
 }
-/** 거시 글의 도입 — 구성 연결 문장(비중)은 이 뒤에 코드가 붙인다 */
-export const MACRO_INTRO: Record<MacroKind, string> = {
-  rate: "금리 소식이라 제 구성부터 다시 열어 봤어요.",
-  fx: "환율 소식을 보고 제 해외 비중이 먼저 떠올랐어요.",
-  cycle: "경제 지표 쪽 소식이라 제 구성을 다시 살펴봤어요.",
-};
-
 /** 구성에 맞는 이슈 1건 — 종목 태그 우선, 없으면 분야 합계 */
 export function matchIssue(issues: Issue[], items: { name: string; sector: string; pct: number }[]): { issue: Issue; subj: string; pct: number; single: boolean } | undefined {
   for (const issue of issues) {
@@ -187,37 +180,4 @@ export function matchIssue(issues: Issue[], items: { name: string; sector: strin
   return undefined;
 }
 
-// 모델의 느낌 한 문장 검사 — 사실 추가·전망·평가·권유·행동 계획 0
-const REACTION_BAN = /오를|내릴|올라|내려|떨어|반등|지켜보게|좋[아은을]|나쁘|기회|위험|사세요|파세요|담아야|늘려|줄여|늘릴|줄일|더\s?담|살까|팔까|사야|팔아|추천|더라고|던데|습니다|합니다/;
-// 비중·숫자는 코드 문장이 말한다
-const NO_SHARE = /비중|비율|퍼센트|프로\b|뼛|잘나가|잘\s?나가|대단|[일이삼사오육칠팔구]십/;
-// 느낌 문장은 궁금 어미로만 끝난다
-const QUESTION_END = /궁금(?:해요|하네요)[.?？]?$/;
-// 1인칭은 보유·구성을 말할 때만 — 그 밖의 '저는·제·내'(내 작업·제 회사 같은 생활 지어내기)는 폐기
-// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 60자 이하 문장에만 적용
-const HOLD_SELF = /(?:제가|저도|저는)\s?(?:가진|담은|담고\s?있는|보유(?:한|하고\s?있는|\s?중인))|(?<![가-힣])제\s?(?:보유(?:\s?종목)?|구성)/g;
-// '제가 가진·담은' 뒤에는 보유 대상(종목·회사·분야)만 — '제가 가진 소프트웨어 개발' 같은 지어내기 폐기
-// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 60자 이하 문장에만 적용
-const HELD_NEXT = /^(?:\S+\s)?(?:종목|주식|회사|기업|분야|구성)/;
-const holdsOther = (s: string): boolean => [...s.matchAll(HOLD_SELF)].some((m) => !/구성|종목/.test(m[0]) && !((rest) => HELD_NEXT.test(rest) || companyTags().some((n) => rest.startsWith(n)))(s.slice(m.index + m[0].length).trimStart()));
-const SELF_WORD = /(?<![가-힣])(?:저는|저도|제가|내가|나는|저|제|내|나)(?![가-힣])/;
-const NOUN_STOP = /^(?:위해|통해|대한|관련|새로|올해|내년|이번|오늘|어제|함께|지난|최초|처음|있는|없는|것을|것이)|(?:다|했|한|된|하는|해요|어요)$/;
-const JOSA = /(?:에서|에게|으로|까지|부터|은|는|이|가|을|를|의|에|와|과|로|도|만)$/;
-/** 기사 문장의 주체 이름·핵심 낱말 */
-export function issueNouns(text: string): string[] {
-  const words = (text.match(/[가-힣A-Za-z]{2,}/g) ?? []).map((w) => (w.length > 2 ? w.replace(JOSA, "") : w)).filter((w) => w.length >= 2 && !NOUN_STOP.test(w));
-  return [...new Set([...companyTags().filter((n) => named(text, n)), ...words])];
-}
-export const ISSUE_FALLBACK = ["이 소식이 제 구성에는 어떻게 닿을지 궁금해요.", "앞으로 어떤 이야기가 더 나올지 궁금해요.", "다른 분들은 이 소식을 어떻게 보셨는지 궁금해요."];
-const FEEL_HYPE = /(?<![가-힣])내\s|작업|업무|직장|차분|대상|흐름|뭉클|감동|자랑|반갑|반가|설레|뿌듯|세상|우리/;
-const FACT_ADD = /발표|출시|인수|합병|계약|수주|실적|매출|이익|증가|감소|확대|축소|규제|관세|금리|환율|공장|투자/;
-export function checkReaction(t: string, issueText: string): boolean {
-  const s = t.trim();
-  if (!s || [...s].length > 60 || (s.match(/[.?!？](?=\s|$)/g)?.length ?? 0) > 1 || /\d|%/.test(s.replace(/[A-Za-z]+\d+[A-Za-z0-9]*/g, (w) => (issueText.includes(w) ? "" : w)))) return false; // 기사에 있는 제품 이름(K9A2·HBM4)의 숫자는 이름이다
-  if (NO_SHARE.test(s) || !QUESTION_END.test(s) || SELF_WORD.test(s.replace(HOLD_SELF, "")) || holdsOther(s) || !issueNouns(issueText).some((n) => s.includes(n)) || FEEL_HYPE.test(s) || REACTION_BAN.test(s) || FORECAST.test(s) || PRICE.test(s) || SENSITIVE.test(s) || predictMatch(s)) return false;
-  const add = s.match(FACT_ADD)?.[0];
-  if (add && !issueText.includes(add)) return false;
-  return !companyTags().some((n) => s.includes(n) && !issueText.includes(n));
-}
-export const ISSUE_INTRO = ["이 소식을 보고 제 구성을 다시 봤어요.", "이 소식을 읽고 제 보유 구성이 떠올랐어요.", "소식을 보다가 제 구성도 한번 열어 봤어요."];
 export const commentLine = (i: Issue): string => { const [, m, d] = i.date.split("-"); return `참고한 기사예요. 「${i.text.replace(/\.$/, "")}」 (${i.src}, ${Number(m)}/${Number(d)})`; };

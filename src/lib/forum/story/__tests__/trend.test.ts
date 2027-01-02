@@ -5,7 +5,7 @@ import { projectFeed } from "../project";
 import { runInvestorPosts } from "../ai";
 import { readSnapshot } from "../store";
 import { PORTFOLIO_DISCLAIMER, VIRTUAL_PORTFOLIOS } from "../portfolio";
-import { newTrendStats, TREND_PREF, TREND_SOURCES, checkTrendText, fetchInst, parseFeed, pickRecent, pickTrendSource, type FetchFn } from "../trend";
+import { newTrendStats, TREND_SOURCES, checkTrendText, fetchInst, parseFeed, pickRecent, type FetchFn } from "../trend";
 import type { FeedPost } from "../types";
 import { memStorage, okVoice } from "./helpers";
 
@@ -46,13 +46,7 @@ describe("수집 가드", () => {
     expect(await fetchInst("fed", async () => { throw new Error("net"); }, NOW)).toBeNull();
     for (const s of Object.values(TREND_SOURCES)) if (s.url) { expect(new URL(s.url).protocol).toBe("https:"); expect(new URL(s.url).hostname).toBe(s.host); }
   });
-  it("페르소나 우선순위대로 첫 유효 기관, 전부 실패면 null", async () => {
-    const calls: string[] = [];
-    const f: FetchFn = async (url) => { calls.push(url); return url.includes("federalreserve") ? { ok: true, text: async () => FED } : { ok: false, text: async () => "" }; };
-    expect((await pickTrendSource("daon", f, NOW))?.inst).toBe("fed");
-    expect(TREND_PREF.gaon[0]).toBe("fed");
-    expect(await pickTrendSource("daon", async () => ({ ok: false, text: async () => "" }), NOW)).toBeNull();
-  });
+
 });
 
 describe("원천별 수집 결과 건수(본문 0)", () => {
@@ -90,7 +84,7 @@ describe("가상 투자자 글: 글마다 새 구성 attach + 동향 줄", () =>
   const ops = { hidden: new Set<string>(), restored: new Set<string>() };
   const base = (st: ReturnType<typeof memStorage>, draft: (k: string, i: unknown) => unknown, trend = true) => ({
     st, ns: "u" as const, draft: (async (k: string, i: unknown) => draft(k, i)) as never, reserve: async () => true, ops, now: () => T0,
-    ...(trend ? { trend: async (_p: unknown, _n: number, ex?: ReadonlySet<string>) => { const items = [{ title: "Federal Reserve Board announces A", date: "2026-12-23" }, { title: "Federal Reserve Board announces B", date: "2026-12-22" }, { title: "Federal Reserve Board announces C", date: "2026-12-21" }]; const item = items.find((x) => !ex?.has(`${x.date}|${x.title}`)); return item ? { inst: "fed" as const, item } : null; } } : {}),
+    ...(trend ? { trend: async () => ({ inst: "fed" as const, item: { title: "Federal Reserve Board announces A", date: "2026-12-23" } }) } : {}),
   });
   const drafts = (k: string, i: unknown) => (k === "trend" ? { text: "연준이 대형 은행의 자본 요건을 유지한다고 밝혔어요" } : okVoice(i));
   it("4~6종목·5% 단위·각 10~40%·합 100, voice·trend 저장, 응답은 ETF 실제 종목명·분야·이유·가나다순", async () => {

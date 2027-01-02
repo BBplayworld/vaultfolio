@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { checkStoryText, reasonLine } from "../text";
 import { BODY_MAX, COMMENT_MAX } from "../constants";
 import { parseAttach, projectAiAttach, projectAttach } from "../attach";
-import { drawComposition, pointsOf, purposeOf, trendNoun, toAttach, VOICE_TYPES } from "../compose-ai";
+import { drawComposition, pointsOf, purposeOf, toAttach, VOICE_TYPES } from "../compose-ai";
 import { checkVoice } from "../voice-check";
 import { buildPost } from "../client";
 import { parseWriteBody } from "../request";
@@ -153,23 +153,10 @@ describe("정기 글 모델 선택·괄호·샘플", () => {
 });
 
 describe("동향 명사형 전달·종결형 이어붙임 폐기", () => {
-  it("과거형 종결 → 명사형, 못 바꾸면 undefined", () => {
-    expect(trendNoun("금융통화위원회 의사록을 공개했어요")).toBe("금융통화위원회 의사록 공개");
-    expect(trendNoun("연준이 자본 요건을 유지한다")).toBeUndefined();
-    expect(trendNoun("한국은행이 점검을 알렸어요")).toBeUndefined();
-  });
   const c = { persona: "daon" as const, names: ["삼성전자", "코스피200 추종 ETF"], nums: [], periods: [], qKeys: ["지수", "개별"] };
   it("'~했어요 소식' 이어붙임은 폐기, 명사 연결은 통과", () => {
     const Qx = "지수 상품과 개별 회사를 따로 보세요, 합쳐서 보세요?";
     expect(checkVoice({ text: "금융통화위원회 의사록을 공개했어요 소식을 들으며 지수 상품을 떠올렸어요. 개별 회사와 나눠 볼지 궁금해요.", question: Qx }, c)).toMatchObject({ ok: false, code: "join" });
     expect(checkVoice({ text: "금융통화위원회 의사록 공개 소식을 보며 지수 상품을 떠올렸어요. 개별 회사와 나눠 볼지 궁금해요.", question: Qx }, c)).toMatchObject({ ok: true });
-  });
-});
-
-describe("동향 줄 저장 조건(5.280)", () => {
-  it("mentionsTrend: 소식 첫 낱말이 본문에 있어야 한다", async () => {
-    const { mentionsTrend } = await import("../compose-ai");
-    expect(mentionsTrend("금융통화위원회 의사록 공개 소식을 봤는데요.", "금융통화위원회 의사록 공개")).toBe(true);
-    expect(mentionsTrend("오래 둔 구성을 훑어봤어요.", "금융통화위원회 의사록 공개")).toBe(false);
   });
 });

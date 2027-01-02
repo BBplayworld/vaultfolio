@@ -10,7 +10,6 @@ import { SECTOR_KEYS, koSort } from "../attach";
 import { DOAM_BAN, validateDraft } from "../../validate";
 import type { FeedPost } from "../types";
 import { TOPICS } from "../constants";
-import { TREND_AVOID_DOAM, checkTrendText } from "../trend";
 import { memStorage, okVoice } from "./helpers";
 
 describe("도담 순환·규모", () => {
@@ -52,7 +51,7 @@ describe("도담 글 생성·투영", () => {
     return { n, am, snap: await readSnapshot(st, "u"), T };
   };
   it("도담이 쉬지 않는 날(화): 도담 글은 분야 모양(종목 0)·가나다순, 하루 4글", async () => {
-    const { n, snap, T } = await run("2026-12-29T07:00:00Z", (k, i) => (k === "voice" ? okVoice(i) : GOOD)); // 화요일(휴식=하람)
+    const { n, snap, T } = await run("2026-12-29T07:00:00Z", (k, i) => (k === "voice" || k === "postjudge" ? okVoice(i) : GOOD)); // 화요일(휴식=하람)
     expect(n).toBe(4);
     expect(snap.posts.map((p) => p.ai?.p).sort()).toEqual(["daon", "doam", "gaon", "haram"]);
     const feed = projectFeed(snap, { now: T + 60_000, ops, switchOn: true, paused: null, resumeAfter: null });
@@ -66,7 +65,7 @@ describe("도담 글 생성·투영", () => {
     expect(JSON.stringify(doam)).not.toMatch(/ticker|005930/);
   });
   it("도담이 쉬는 순번인 날(목): 오전 2글에 도담 없음, 오후 맨 뒤 순번", async () => {
-    const { am } = await run("2026-12-24T07:00:00Z", (k, i) => (k === "voice" ? okVoice(i) : GOOD));
+    const { am } = await run("2026-12-24T07:00:00Z", (k, i) => (k === "voice" || k === "postjudge" ? okVoice(i) : GOOD));
     expect(am).toHaveLength(2);
     expect(am).not.toContain("doam");
   });
@@ -76,9 +75,5 @@ describe("도담 글 생성·투영", () => {
     for (const w of ["본전", "회복", "반등", "바닥", "탈출", "버티", "만회", "복구", "더 사", "추가로", "기다리면", "물렸", "존버", "폭락", "패닉", "공포", "지금이라도", "손실 확정", "털고"]) expect(DOAM_BAN.test(`그 ${w} 이야기`)).toBe(true);
     for (const ok of ["처음 세운 이유를 다시 보는 시각이 있어요", "기다리는 기간에도 비용이 든다는 시각이 있어요", "분산 정도를 따져 보는 시각이 있어요", "처음 가격에 묶이는 마음을 짚는 시각이 있어요"]) expect(DOAM_BAN.test(ok)).toBe(false);
   });
-  it("도담 동향은 분야·시장 말이 들어가면 폐기", () => {
-    const title = "Federal Reserve Board announces schedule";
-    expect(checkTrendText("연준이 다음 회의 일정을 알렸어요", title, TREND_AVOID_DOAM).ok).toBe(true);
-    expect(checkTrendText("연준이 반도체 증시 일정을 알렸어요", title, TREND_AVOID_DOAM).ok).toBe(false);
-  });
+
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkReply, fillSlots } from "../ai";
+import { checkReply } from "../ai";
 import { checkVoice } from "../voice-check";
 import { TAX_LINES, TYPE_WHY, WHY_MARK, taxLineFor, targetTypeOf, whyFor, type TaxId } from "../content-pack";
 
@@ -30,42 +30,6 @@ describe("세금 이유 — 고정 문장만, 대상 유형에 맞게", () => {
     expect(targetTypeOf("005930")).toBe("krStock");
     expect(targetTypeOf("SCHD", { etf: true, kind: "divgrowth" })).toBe("divEtf");
     expect(Object.values(TYPE_WHY).flat().join(" ")).not.toMatch(/세금|과세|\d/);
-  });
-  it("{세금} 자리표시를 빠뜨리면 계좌 문장 뒤에 넣는다", () => {
-    const slots = [
-      { tag: "{사실1}", subj: "애플", sentence: "애플은 25%예요" },
-      { tag: "{계좌}", subj: "애플", token: "해외직투", sentence: "애플은 해외직투에 넣었어요" },
-      { tag: "{세금}", sentence: TAX_LINES.usSell.line },
-    ];
-    const r = fillSlots({ text: "제 구성 공유해요. {사실1}. {계좌}. 서비스를 직접 써 봐서 골랐어요." }, slots, ["애플"]);
-    expect(r.ok && (r.cand as { text: string }).text).toContain(`해외직투에 넣었어요. ${TAX_LINES.usSell.line}.`);
-  });
-  it("세금 문장이 더해져 5문장을 넘으면 모델 문장을 덜어내고, 세금 문장은 이유 문장으로 본다", () => {
-    const tax = TAX_LINES.usSell.line;
-    const slots = [{ tag: "{사실1}", subj: "애플", sentence: "애플은 25%예요" }, { tag: "{세금}", sentence: tax }];
-    const r = fillSlots({ text: "제 구성 공유해요. {사실1}. {세금}. 서비스를 써 봐요. 익숙해요. 다들 어떠세요?" }, slots, ["애플"]);
-    const text = r.ok ? (r.cand as { text: string }).text : "";
-    expect(text.split(/[.?]\s*/).filter(Boolean).length).toBeLessThanOrEqual(5);
-    expect(text).toContain(tax);
-    expect(text.endsWith("다들 어떠세요?")).toBe(true);
-    expect(checkVoice({ text: `제 구성 공유해요. 애플은 25%예요. ${tax}.` }, { ...base, taxLines: [tax], reason: { tokens: [] } }).ok).toBe(true);
-  });
-  it("공유 글은 세금 문장이 더해져도 끝맺음 검사에 걸리지 않고, 끼운 문장 뒤는 띄어 쓴다", () => {
-    const tax = TAX_LINES.usSell.line;
-    const text = `제 포트폴리오 공유해요. 애플은 25%예요. ${tax}. 서비스를 직접 써 봐서 골랐어요. 오래 두고 있어요.`;
-    const r = checkVoice({ text }, { ...base, taxLines: [tax], purposeKind: "share", softOut: [] });
-    expect(r.ok ? "ok" : r.code).not.toBe("pend");
-    const f = fillSlots({ text: "제 구성 공유해요. {사실1}." }, [{ tag: "{사실1}", subj: "애플", sentence: "애플은 25%예요" }, { tag: "{세금}", sentence: tax }], ["애플"]);
-    expect(f.ok && (f.cand as { text: string }).text).not.toMatch(/\.[가-힣]/);
-  });
-  it("세금 문장은 사실 문장 뒤로 옮기고, 사실보다 앞서면 폐기", () => {
-    const tax = TAX_LINES.usSell.line;
-    const slots = [{ tag: "{사실1}", subj: "애플", sentence: "애플은 25%예요" }, { tag: "{세금}", sentence: tax }];
-    const r = fillSlots({ text: "제 구성 공유해요. {세금}. 제 이유를 말해요. {사실1}. 오래 두려고 골랐어요" }, slots, ["애플"]);
-    const text = r.ok ? (r.cand as { text: string }).text : "";
-    expect(text).toContain(`애플은 25%예요. ${tax}.`);
-    expect(text.endsWith(".")).toBe(true);
-    expect(checkVoice({ text: `제 구성 공유해요. ${tax}. 애플은 25%예요.` }, { ...base, taxLines: [tax], softOut: [] })).toMatchObject({ ok: false, code: "tax" });
   });
   it("'X 중심'은 X가 최대 비중일 때만, '담았네요'는 폐기", () => {
     const c = { ...base, topOk: ["애플"], softOut: [] as string[] };

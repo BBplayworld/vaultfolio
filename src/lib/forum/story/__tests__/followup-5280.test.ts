@@ -158,7 +158,7 @@ describe("거시 이슈", () => {
     const st = memStorage();
     let fail = true;
     let voices = 0;
-    const draft: Drafter = async (k, i) => (k === "voice" ? (fail && (voices += 1) > 1 ? {} : okVoice(i)) : {});
+    const draft: Drafter = async (k, i) => (k === "voice" ? (fail && (voices += 1) > 1 ? {} : okVoice(i)) : k === "postjudge" ? okVoice(i) : {});
     let n = 0; // 구성 난수 고정 — 무작위면 stub 문장이 구성에 따라 검사에 걸려 간헐 실패
     const d = { st, ns: "pv" as const, draft, reserve: async () => true, ops, now: () => NOW, rand: () => ((n += 1) * 0.37) % 1 };
     const run = () => runInvestorPosts(d, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
@@ -168,20 +168,18 @@ describe("거시 이슈", () => {
     expect(await run()).toBe(0);
     expect((await readSnapshot(st, "pv")).posts).toHaveLength(2);
   });
-  it("거시 글: 가온이 쓰고 구성 연결 문장은 코드, 이슈 글은 종류별 하루 1개(최대 2)", async () => {
+  it("수집한 거시 소식은 재료로 들어가고, 글이 실제로 다룬 소식만 출처와 함께 붙는다", async () => {
     const st = memStorage();
     const pages: Record<string, Article> = { m1: art("한국은행, 기준금리 동결 결정"), c1: art("삼성전자, 차세대 메모리 반도체 생산 시작") };
     let draws = 0;
-    const draft: Drafter = async (k, i) => (k === "voice" ? okVoice(i) : k === "issue" ? { candidates: [] } : {});
+    const draft: Drafter = async (k, i) => (k === "voice" || k === "postjudge" ? okVoice(i) : {});
     const at = (now: number) => ({ st, ns: "pv" as const, draft, search: async (p: string) => ({ chunks: [{ uri: p.includes("경제 기사") ? "m1" : "c1" }] }), article: async (u: string) => pages[u], reserve: async () => true, ops, now: () => now, rand: () => ((draws += 1) * 0.37) % 1 });
     const budget: Budget = { calls: 0 };
     await loadIssues(at(NOW), budget, true);
-    for (const t of [NOW, NOW + 4 * H]) await runInvestorPosts(at(t), t + 60_000, budget, { ignoreBusinessDay: true });
-    const news = (await readSnapshot(st, "pv")).posts.filter((p) => p.ai?.trend?.src === "example.com");
-    const macro = news.filter((p) => p.ai?.trend?.text.startsWith("한국은행"));
-    expect(macro).toHaveLength(1);
-    expect(macro[0].ai?.p).toBe("gaon");
-    expect(macro[0].ai?.voice?.text).toMatch(/^금리 소식이라 제 구성부터 다시 열어 봤어요\. .*\d+%/);
-    expect(news.length).toBeLessThanOrEqual(2);
+    await runInvestorPosts(at(NOW), NOW + 60_000, budget, { ignoreBusinessDay: true });
+    const posts = (await readSnapshot(st, "pv")).posts;
+    expect(posts.length).toBeGreaterThan(0);
+    for (const p of posts) if (p.ai?.trend) expect(p.ai.trend).toMatchObject({ src: "example.com", date: "2026-12-30" });
+    expect(posts.some((p) => p.ai?.trend)).toBe(true);
   });
 });
