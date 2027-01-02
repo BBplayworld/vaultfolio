@@ -106,8 +106,10 @@ export function HoldingChips({ attach }: { attach: Extract<FeedAttach, { kind: "
       <div className="flex flex-wrap gap-1.5">
         {attach.items.map((it, i) => (
           <span key={it.ticker} data-testid="story-holding-chip" className="inline-flex min-h-[30px] max-w-full flex-wrap items-center gap-x-1 rounded-2xl bg-muted px-3 py-1 text-sm font-bold shadow-sm">{/* 좁으면 조각째 다음 줄로 — 조각 안에서는 끊지 않는다 */}
-            <StockIcon ticker={it.ticker} name={it.name} isForeign={isForeignTicker(it.ticker)} color={SHARE_SAFE_PALETTE[i % SHARE_SAFE_PALETTE.length]} />
-            <span title={it.name} className="min-w-0 break-keep [overflow-wrap:anywhere]">{holdingLabel(it.ticker, it.name)}</span>
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <StockIcon ticker={it.ticker} name={it.name} isForeign={isForeignTicker(it.ticker)} color={SHARE_SAFE_PALETTE[i % SHARE_SAFE_PALETTE.length]} />
+              <span title={it.name} className="min-w-0 break-keep [overflow-wrap:anywhere]">{holdingLabel(it.ticker, it.name)}</span>
+            </span>
             {it.pct5 != null && <span className="whitespace-nowrap tabular-nums text-muted-foreground">{it.pct5}%</span>}
             {(it.qb || it.rb) && (
               <span className="inline-flex flex-wrap gap-x-1 text-xs font-normal tabular-nums text-muted-foreground">

@@ -99,6 +99,8 @@ export function checkTrendText(text: unknown, sourceTitle: string): { ok: true; 
   if (/https?:|www\.|\.com|\.kr|\/\//i.test(t)) return { ok: false, code: "url" };
   if (/[.!?]\s*\S/.test(t.replace(/[.!?]$/, ""))) return { ok: false, code: "multi" };
   if (!pastEnd(t)) return { ok: false, code: "tense" };
+  // 목적어가 있는데 주어 조사가 없으면 비문('연준 의사록을 공개했어요')
+  if (/[가-힣A-Za-z][을를]\s/.test(t) && !/[가-힣A-Za-z)](?:이|가|은|는|에서|께서|도)(?=\s)/.test(t)) return { ok: false, code: "subject" };
   if (FORECAST.test(n)) return { ok: false, code: "forecast" };
   const hay = stripText(sourceTitle), o = stripText(t);
   for (let i = 0; i + AI_OVERLAP_CHARS <= o.length; i++) if (hay.includes(o.slice(i, i + AI_OVERLAP_CHARS))) return { ok: false, code: "overlap" };

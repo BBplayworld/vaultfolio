@@ -5,7 +5,7 @@ import { GEMINI_SERVER_DAILY_LIMIT, getCacheStorage } from "@/lib/cache-storage"
 import { isCronAuthorized } from "@/lib/push/cron-run";
 import { currentNs, hiddenIds, restoredIds } from "./ops";
 import { makeTrendFetcher, newTrendStats, type TrendStats } from "./trend";
-import { bokTopics, policyTopics, type TopicSource } from "./topics";
+import { bokTopics, type TopicSource } from "./topics";
 import { fetchArticle } from "./issues";
 import { loadIssues, loadTopics, runBackfill, runFirstComment, runInvestorPosts, runSummaries, type Trace } from "./ai";
 import { getStoryRuntime } from "./runtime";
@@ -14,7 +14,7 @@ import type { Ns } from "./constants";
 
 export const STORY_MAX_DURATION_MS = 60_000;
 /** 정기 글 재료 수집기(공개 RSS, 키 0). 공공데이터포털 주식시세는 대표 결정 뒤 여기에 하나 더 넣는다(키가 없으면 빼면 된다) */
-const topicSources = (stats?: TrendStats): TopicSource[] => [(now) => policyTopics((u, i) => fetch(u, i), now), (now) => bokTopics((u, i) => fetch(u, i), now, stats)];
+const topicSources = (stats?: TrendStats): TopicSource[] => [(now) => bokTopics((u, i) => fetch(u, i), now, stats)];
 /** 끄기 — env `FORUM_AI_ENABLED=off` 또는 운영 상수 `FORUM_AI_ON=false`면 AI 단계만 건너뛴다(푸시 그대로) */
 export const forumEnabled = (): boolean => process.env.FORUM_AI_ENABLED !== "off" && FORUM_AI_ON;
 
