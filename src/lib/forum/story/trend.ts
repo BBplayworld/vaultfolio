@@ -85,7 +85,8 @@ export interface TrendPick { inst: TrendInst; item: TrendItem }
 export const makeTrendFetcher = (stats?: TrendStats) => (now: number): Promise<TrendPick | null> =>
   fetchInst("fed", (url, init) => fetch(url, init), now, stats);
 
-const PAST_END = /(?:았|었|였|했|렸|혔|겼|냈)어요\.?$/;
+/** '~어요' 앞 음절 받침이 ㅆ이면 과거형(왔·됐·갔 포함) — '있·겠'은 과거가 아니다 */
+const pastEnd = (t: string): boolean => { const m = /([가-힣])어요\.?$/.exec(t); return !!m && (m[1].charCodeAt(0) - 0xac00) % 28 === 20 && m[1] !== "있" && m[1] !== "겠"; };
 const FORECAST = /전망|예상|예정|기대|것으로|할\s*것|될\s*것|보인다|전해|우려|가능성|예측/;
 /** 동향 text 검사 — 과거형 사실 1문장 ≤60자, 숫자·URL·전망·권유 0, 원문 제목과 12자 연속 일치 0 */
 export function checkTrendText(text: unknown, sourceTitle: string): { ok: true; text: string } | { ok: false; code: string } {
@@ -97,7 +98,7 @@ export function checkTrendText(text: unknown, sourceTitle: string): { ok: true; 
   if (/\d|%/.test(n.replace(/\d{1,4}\s*(?:년|월|일|차|회|기|분기|호|번째)(?!\s*(?:퍼센트|원|달러))/g, "")) || /[일이삼사오육칠팔구십백천만억]\s*(?:퍼센트|원|달러|조|명|개|분기|번)/.test(n)) return { ok: false, code: "number" };
   if (/https?:|www\.|\.com|\.kr|\/\//i.test(t)) return { ok: false, code: "url" };
   if (/[.!?]\s*\S/.test(t.replace(/[.!?]$/, ""))) return { ok: false, code: "multi" };
-  if (!PAST_END.test(t)) return { ok: false, code: "tense" };
+  if (!pastEnd(t)) return { ok: false, code: "tense" };
   if (FORECAST.test(n)) return { ok: false, code: "forecast" };
   const hay = stripText(sourceTitle), o = stripText(t);
   for (let i = 0; i + AI_OVERLAP_CHARS <= o.length; i++) if (hay.includes(o.slice(i, i + AI_OVERLAP_CHARS))) return { ok: false, code: "overlap" };

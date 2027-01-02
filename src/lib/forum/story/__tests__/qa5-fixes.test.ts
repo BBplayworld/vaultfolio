@@ -122,7 +122,7 @@ describe("해외 종목 한국어 통칭·시각 문장 마침표·동향 재시
   const GOOD = { issue: "사업 구성을 어떻게 볼지가 쟁점이에요", pros: ["여러 회사의 사업 구성을 함께 살펴본다는 점을 중요하게 보는 쪽이 있어요.", "개별 회사 소식에 덜 흔들린다는 점을 중요하게 보는 쪽이 있어요."], cons: ["회사마다 사정이 달라 구성이 다르다고 보는 쪽이 있어요.", "비용 구조를 따로 살펴본다는 점을 짚는 쪽이 있어요."], question: "사업 구성은 어떻게 보시나요?" };
   it("AI 카드는 해외 종목을 한국어 통칭으로(Inc.·Corporation 0), 이름은 한글 먼저 가나다·영문 시작은 뒤", async () => {
     const st = memStorage();
-    await runInvestorPosts({ st, ns: "u", reserve: async () => true, ops, now: () => T0, draft: (async (k: string, i: unknown) => (k === "voice" || k === "postjudge" ? okVoice(i) : GOOD)) as never, rand: seqRand }, T0 + 60_000);
+    await runInvestorPosts({ st, ns: "u", reserve: async () => true, ops, now: () => T0, draft: (async (k: string, i: unknown) => (k === "voice" || k === "postjudge" || k === "topics" ? okVoice(i) : GOOD)) as never, rand: seqRand }, T0 + 60_000);
     const snap = await readSnapshot(st, "u");
     const feed = projectFeed(snap, { now: T0 + 70_000, ops, switchOn: true, paused: null, resumeAfter: null });
     for (const p of feed.posts as FeedPost[]) {

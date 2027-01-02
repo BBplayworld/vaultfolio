@@ -48,7 +48,7 @@ describe("정기 글 끝 물음", () => {
     const st = memStorage();
     let n = 0;
     const d = { st, ns: "pv" as const, reserve: async () => true, ops: { hidden: new Set<string>(), restored: new Set<string>() }, now: () => Date.parse("2026-12-30T03:00:00Z"), rand: () => ((n += 1) * 0.37) % 1,
-      draft: (async (k: string, i: unknown) => (k === "voice" || k === "postjudge" ? okVoice(i) : {})) };
+      draft: (async (k: string, i: unknown) => (k === "voice" || k === "postjudge" || k === "topics" ? okVoice(i) : {})) };
     for (let i = 0; i < 3; i++) await runInvestorPosts(d, d.now() + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
     const posts = (await readSnapshot(st, "pv")).posts;
     expect(posts.length).toBeGreaterThan(0);

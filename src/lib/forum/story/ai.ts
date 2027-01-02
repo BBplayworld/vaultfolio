@@ -20,7 +20,7 @@ import { checkVoice } from "./voice-check";
 import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
 import { VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
-import { interestPrompt, issueTopics, pickInterest, pickTopics, topicKey, type Topic, type TopicSource } from "./topics";
+import { PARTIAL_RETRY_MS, applySummaries, interestPrompt, issueTopics, pickInterest, pickTopic, topicKey, type SummaryItem, type Topic, type TopicSource } from "./topics";
 import { POST_JUDGE_KEYS, buildWriterInput, checkPost, pickTaxFacts, type PostJudgeInput, type WriteContext, type Written, type WriterInput } from "./writer";
 import type { Drafter } from "./llm";
 import { isHidden, type OpsSets } from "./moderation";
@@ -359,15 +359,18 @@ export async function loadIssues(deps: AiDeps, budget: Budget, collect: boolean,
 }
 const ISSUE_TIMEOUT_MS = 12_000;
 const ISSUE_MIN_MS = 40_000; // 남은 시간이 이보다 적으면 수집하지 않는다(정기 글 우선)
-/** 오늘의 재료 — 날짜 키 캐시(하루 1회). 기업·거시 소식(첫 댓글도 쓴다) + 한국 투자자 관심사 + 제도 발표 + 중앙은행 발표. collect=false면 캐시만 */
-const topicsKey = (ns: Ns, day: string) => `forum:${ns}:topics:v1:${day}`;
+/** 오늘의 재료 — 날짜 키 캐시. 실패가 섞인 수집(partial)은 30분 뒤 다시 모은다. collect=false면 캐시만 */
+const topicsKey = (ns: Ns, day: string) => `forum:${ns}:topics:v2:${day}`;
+interface TopicCache { at: number; partial: boolean; list: Topic[] }
 export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean, force = false): Promise<Topic[]> {
   const day = kstDate(deps.now());
   try {
-    const cached = await deps.st.forumGet<Topic[]>(topicsKey(deps.ns, day));
-    if (cached && !force) return cached;
-    if (!collect) return issueTopics(await loadIssues(deps, budget, false));
-    const failed = (what: string, why: string) => { bump(budget.detail, `topics.${what}:${why}`); if (deps.ns === "pv") console.log(`[story] 재료 수집 실패 ${what}: ${why}`); };
+    const cached = await deps.st.forumGet<TopicCache>(topicsKey(deps.ns, day));
+    const fresh = !!cached && !force && (!cached.partial || deps.now() - cached.at < PARTIAL_RETRY_MS);
+    if (cached && (fresh || !collect)) return cached.list;
+    if (!collect) return [];
+    let partial = false;
+    const failed = (what: string, why: string) => { partial = true; bump(budget.detail, `topics.${what}:${why}`); if (deps.ns === "pv") console.log(`[story] 재료 수집 실패 ${what}: ${why}`); };
     const interest = async (): Promise<Topic[]> => {
       if (!deps.search || !(await deps.reserve())) { failed("interest", deps.search ? "budget" : "no-search"); return []; }
       budget.calls += 1;
@@ -380,14 +383,25 @@ export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean,
     const fed = async (): Promise<Topic[]> => {
       const pick = await deps.trend?.(deps.now());
       const t = pick ? await makeTrend(deps, pick, budget) : null;
-      return t ? [{ fact: t.text, src: t.src, date: t.date, region: "global", group: "news" }] : [];
+      return t ? [{ fact: t.text, src: t.src, date: t.date, region: "global", group: "news", kind: "시장" }] : [];
     };
-    const safe = async (what: string, run: () => Promise<Topic[]>): Promise<Topic[]> => { try { return await run(); } catch (e) { failed(what, (e as Error).name); return []; } };
+    const safe = async (what: string, run: () => Promise<Topic[]>): Promise<Topic[]> => { try { return await run(); } catch (e) { failed(what, (e as Error).message.slice(0, 40) || (e as Error).name); return []; } };
     // 60초 함수 안에서 글 쓸 시간이 남도록 수집은 모두 나란히
-    const lists = await Promise.all([safe("interest", interest), safe("fed", fed), ...(deps.sources ?? []).map((src, i) => safe(`source${i}`, () => src(deps.now()))), safe("issues", async () => issueTopics(await loadIssues(deps, budget, true, force)))]);
-    const all = lists.flat();
-    await deps.st.forumSet(topicsKey(deps.ns, day), all, 2 * 86_400);
-    return all;
+    const [fedList, ...titled] = await Promise.all([safe("fed", fed), safe("interest", interest), ...(deps.sources ?? []).map((src, i) => safe(`source${i}`, () => src(deps.now()))), safe("issues", async () => issueTopics(await loadIssues(deps, budget, true, force)))]);
+    // 제목을 그대로 쓰지 않는다 — 한 번의 호출로 중립 한 줄로 옮기고 검사를 통과한 것만 남긴다
+    const raw = titled.flat();
+    const neutral = await safe("summary", async () => {
+      if (!raw.length || !(await deps.reserve())) return [];
+      budget.calls += 1;
+      const out = (await deps.draft("topics", { 제목: raw.map((t, i) => ({ 번호: i, 제목: t.fact })) }, AbortSignal.timeout(ISSUE_TIMEOUT_MS))) as { items?: SummaryItem[] } | null;
+      const list = applySummaries(raw, out?.items ?? []);
+      if (!list.length) failed("summary", "kept 0");
+      return list;
+    });
+    const list = [...neutral, ...fedList];
+    bump(budget.detail, `topics.kept:interest ${list.filter((t) => t.group === "interest").length}/news ${list.filter((t) => t.group === "news").length}/raw ${raw.length}`);
+    await deps.st.forumSet(topicsKey(deps.ns, day), { at: deps.now(), partial, list } satisfies TopicCache, 2 * 86_400);
+    return list;
   } catch { return []; }
 }
 
@@ -410,7 +424,7 @@ async function writePost(deps: AiDeps, input: WriterInput, ctx: WriteContext, bu
       if (passed.length) {
         if (!(await deps.reserve())) return null;
         budget.calls += 1;
-        const ask: PostJudgeInput = { 보유: input.보유.map((h) => `${h.이름} ${h.비중}`), 소식: Object.values(ctx.topics).map((t) => t.fact), 절세사실: ctx.taxes.map((t) => t.text), 최근글: ctx.recent, 후보: passed.map((p, i) => ({ 번호: i, 글: p.text, 물음: p.question })) };
+        const ask: PostJudgeInput = { 보유: input.보유배경.map((h) => `${h.이름} ${h.비중}`), 소식: ctx.topic ? [ctx.topic.fact] : [], 절세사실: ctx.taxes.map((t) => t.text), 최근글: ctx.recent, 후보: passed.map((p, i) => ({ 번호: i, 글: p.text, 물음: p.question })) };
         const verdict = (await deps.draft("postjudge", ask, sigOf(deps, deadlineAt))) as { 판정?: Record<string, unknown>[] } | null;
         const ok = (verdict?.판정 ?? []).find((v) => POST_JUDGE_KEYS.every((k) => v[k] === true) && passed[Number(v.번호)]);
         if (ok) return passed[Number(ok.번호)];
@@ -441,7 +455,8 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
   const todays = hist.filter((h) => kstDate(h.at) === today);
   const made: SPost[] = [];
   const aiPosts = [...snap.posts].filter((p) => p.ai?.voice).sort((x, y) => y.at - x.at);
-  const usedTopics = new Set<string>(aiPosts.slice(0, RECENT_TOPICS).map((p) => p.ai?.trend?.k ?? "").filter(Boolean));
+  const usedTopics = aiPosts.slice(0, RECENT_TOPICS).map((p) => p.ai?.trend?.k ?? "").filter(Boolean);
+  let prevTopic: Topic | undefined;
   const tops = new Set<string>(todays.map((h) => h.top)); // 오늘 글들의 최대 비중 종목(서로 달라야 한다)
   const kinds = new Set<string>(todays.map((h) => h.topic));
   const rest = restingPersona(new Date(`${today}T00:00:00Z`).getUTCDay()); // 요일별 1명은 맨 뒤 순서(오후 실행 몫)
@@ -465,13 +480,12 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     const { input, ctx } = buildWriterInput({
       persona, months: comp.months, monthsText: monthsLabel(comp.months), loss: VIRTUAL_PORTFOLIOS[persona].status === "loss",
       holdings: comp.weights.map((w) => ({ key: w.key, name: displayName(w.key, persona), pct: w.pct5 })),
-      ...pickTopics(topics, usedTopics, recent, rand), taxes: pickTaxFacts(usedTax, rand), recent,
+      topic: (prevTopic = pickTopic(topics, usedTopics, recent, prevTopic, rand)), taxes: pickTaxFacts(usedTax, rand), recent,
     });
+    if (ctx.topic) usedTopics.push(topicKey(ctx.topic)); // 못 만든 주제도 이번 실행에서는 다음 순서로
     const got = await writePost(deps, input, ctx, budget, deadlineAt);
     if (!got) continue;
-    const used = got.topics.map((id) => ctx.topics[id]);
-    used.forEach((t) => usedTopics.add(topicKey(t)));
-    const lead = used[0]; // 동향 줄은 실제로 다룬 소식에만(출처 표기)
+    const lead = ctx.topic; // 주제를 다룬 글만 통과하므로 동향 줄 = 배정 주제(출처 표기)
     const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: got.question, ...(lead ? { trend: { text: lead.fact, src: lead.src, date: lead.date, k: topicKey(lead) } } : {}), voice: { t: lead ? "news" : "talk", tp: comp.topic, mo: comp.months, text: got.text, ...(got.tax.length ? { tax: got.tax } : {}) } };
     tops.add(comp.top); kinds.add(comp.topic);
     const id = (await sha256Hex(add ? `ai-add|${now}|${made.length}|${persona}` : `ai-post|${today}|${persona}`)).slice(0, 32);

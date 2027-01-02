@@ -106,7 +106,7 @@ export function whyFor(type: TargetType, turn: number, used: string[] = []): str
   return free.length ? free[turn % free.length] : undefined;
 }
 /** 세금 이유 문장 — 코드가 그대로 쓴다(모델의 세금 서술은 폐기). 숫자·세율·금액·권유 0, 계좌 이름 0(계좌 문장과 겹치지 않게).
- *  출처(korea.kr): 국내 상장주식 148949309 · 해외주식 148972646 · 배당 원천징수(국세청) · 종합과세 148978460 · 배당 148782263 · ISA 156067884 (연금 과세이연은 직접 근거를 못 찾아 제외) — dev-notes 참고 */
+ *  출처(korea.kr): 국내 상장주식 148949309 · 해외주식 148972647 · 배당 원천징수(국세청) · 종합과세 148978460 · 배당 148782263 · ISA 156067884 (연금 과세이연은 직접 근거를 못 찾아 제외) — dev-notes 참고 */
 export type TaxId = "krSell" | "usSell" | "krDividend" | "comprehensive" | "isa";
 export const TAX_LINES: Record<TaxId, { accounts: (AccountId | "none")[]; types: TargetType[]; line: string }> = {
   krSell: { accounts: ["none", "general"], types: ["krStock"], line: "대주주가 아니면 국내 주식은 팔 때 차익에 세금이 없는 점도 봤어요" },

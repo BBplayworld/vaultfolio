@@ -134,7 +134,7 @@ describe("첫 댓글·종합·가상 투자자", () => {
     const st = memStorage();
     const seen: object[] = [];
     let a = 20270101; const rand = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // 난수 고정(flaky 제거)
-    const d = { ...deps(st, async (k, i) => { seen.push(i); return k === "voice" || k === "postjudge" ? okVoice(i) : GOOD; }), rand };
+    const d = { ...deps(st, async (k, i) => { seen.push(i); return k === "voice" || k === "postjudge" || k === "topics" ? okVoice(i) : GOOD; }), rand };
     expect(await runInvestorPosts(d, T0 + 60_000)).toBe(2);
     expect(await runInvestorPosts(d, T0 + 60_000)).toBe(0);
     const PM = T0 + 4 * 3600_000; // KST 16:00 — 오후 실행
@@ -146,7 +146,7 @@ describe("첫 댓글·종합·가상 투자자", () => {
     expect(JSON.stringify(seen)).not.toMatch(/ticker|pct5|quantity|avgPrice/);
     const st2 = memStorage();
     const hol = Date.parse("2026-12-31T03:00:00Z"); // KRX 휴장
-    expect(await runInvestorPosts({ ...deps(st2, async (k, i) => (k === "voice" || k === "postjudge" ? okVoice(i) : GOOD)), now: () => hol }, hol + 60_000)).toBe(0);
+    expect(await runInvestorPosts({ ...deps(st2, async (k, i) => (k === "voice" || k === "postjudge" || k === "topics" ? okVoice(i) : GOOD)), now: () => hol }, hol + 60_000)).toBe(0);
   });
   it("backfill: 첫 댓글이 빠진 3분 지난 글만 보충", async () => {
     const st = memStorage();

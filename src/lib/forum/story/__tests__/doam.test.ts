@@ -51,7 +51,7 @@ describe("도담 글 생성·투영", () => {
     return { n, am, snap: await readSnapshot(st, "u"), T };
   };
   it("도담이 쉬지 않는 날(화): 도담 글은 분야 모양(종목 0)·가나다순, 하루 4글", async () => {
-    const { n, snap, T } = await run("2026-12-29T07:00:00Z", (k, i) => (k === "voice" || k === "postjudge" ? okVoice(i) : GOOD)); // 화요일(휴식=하람)
+    const { n, snap, T } = await run("2026-12-29T07:00:00Z", (k, i) => (k === "voice" || k === "postjudge" || k === "topics" ? okVoice(i) : GOOD)); // 화요일(휴식=하람)
     expect(n).toBe(4);
     expect(snap.posts.map((p) => p.ai?.p).sort()).toEqual(["daon", "doam", "gaon", "haram"]);
     const feed = projectFeed(snap, { now: T + 60_000, ops, switchOn: true, paused: null, resumeAfter: null });
@@ -65,7 +65,7 @@ describe("도담 글 생성·투영", () => {
     expect(JSON.stringify(doam)).not.toMatch(/ticker|005930/);
   });
   it("도담이 쉬는 순번인 날(목): 오전 2글에 도담 없음, 오후 맨 뒤 순번", async () => {
-    const { am } = await run("2026-12-24T07:00:00Z", (k, i) => (k === "voice" || k === "postjudge" ? okVoice(i) : GOOD));
+    const { am } = await run("2026-12-24T07:00:00Z", (k, i) => (k === "voice" || k === "postjudge" || k === "topics" ? okVoice(i) : GOOD));
     expect(am).toHaveLength(2);
     expect(am).not.toContain("doam");
   });
