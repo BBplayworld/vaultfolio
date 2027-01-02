@@ -42,6 +42,12 @@ describe("AI 이어 댓글 — 대상", () => {
     expect(await t([...Array.from({ length: 6 }, (_, i) => aiC(`c-a${i}`, NOW - 10 * H + i)), humanC("c-1", NOW - 1000)])).toBe(0);
     expect(await t([humanC("c-1", NOW - 1000, "좋아요 저도요")])).toBe(0);
   });
+  it("물음 뒤에 '저도 궁금해요'가 달려도 앞의 물음에 답한다", async () => {
+    const cs = [aiC("c-a", NOW - 5 * H), humanC("c-1", NOW - 3 * H, "다들 얼마나 자주 확인하세요?"), { ...humanC("c-2", NOW - 2 * H, "저도 궁금해요"), h: "u2" }];
+    const found = followTargets(await readSnapshot(await seed(cs), "u"), NOW, ops);
+    expect(found.map((t) => t.human.id)).toEqual(["c-1"]);
+    expect(followTargets(await readSnapshot(await seed([...cs, aiC("c-b", NOW - H)]), "u"), NOW, ops, 0)).toEqual([]);
+  });
   it("주제어 = 서술어·접속어·종목명을 뺀 낱말", () => {
     expect(topicWords("저도 배당 때문에 삼성전자를 담았어요. 세금은 어떻게 하세요?")).toEqual(["배당", "세금"]);
   });

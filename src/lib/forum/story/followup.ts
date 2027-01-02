@@ -66,11 +66,12 @@ export function followTargets(snap: StorySnapshot, now: number, ops: AiDeps["ops
     if (list.length >= COMMENTS_PER_POST) continue;
     const ais = list.filter((c) => c.ai);
     if (ais.length >= FOLLOW_AI_PER_THREAD) continue;
-    const human = list.filter((c) => !c.ai && c.body && !isHidden(snap, c.id, now, ops)).at(-1);
     const ai = ais.at(-1);
-    if (!human || now - human.at > FOLLOW_WINDOW_MS || (ai && (human.at <= ai.at || now - ai.at < cooldownMs))) continue;
+    // 마지막 AI 댓글 뒤의 사람 댓글 중 주제어가 있는 가장 최근 것 — '저도 궁금해요'가 덧달려도 앞 물음에 답한다
+    const human = list.filter((c) => !c.ai && c.body && (!ai || c.at > ai.at) && !isHidden(snap, c.id, now, ops) && topicWords(c.body).length).at(-1);
+    if (!human || now - human.at > FOLLOW_WINDOW_MS || (ai && now - ai.at < cooldownMs)) continue;
     const must = topicWords(human.body as string);
-    if (must.length) out.push({ post, human, ...(ai?.ai ? { lastAi: ai.ai.p } : {}), must, said: ais.map((c) => c.ai?.voice?.text ?? "").filter(Boolean) });
+    out.push({ post, human, ...(ai?.ai ? { lastAi: ai.ai.p } : {}), must, said: ais.map((c) => c.ai?.voice?.text ?? "").filter(Boolean) });
   }
   return out.sort((a, b) => b.human.at - a.human.at);
 }

@@ -7,18 +7,15 @@ import type { Attach } from "./types";
 export interface PostContext { names: string[]; sectors: string[]; period?: string; word?: string; asks: boolean; /** 검사에서 허용하는 종목 표기 */ allow: string[] }
 
 const ASKING = /[?？]|까요|궁금|어떨까|어때|어떻게|알려|고민/;
-// 보유 기간은 '5년째·6개월 차'이거나, '3년 동안 모았어요'처럼 이미 해 온 행동이 바로 이어지거나, 바로 뒤가 투자·보유·모으기일 때뿐.
-// '30년 국채·10년 뒤·2년 전·5년 동안 많이 오른'은 내 보유 기간이 아니다
+// 보유 기간은 확실한 화이트리스트일 때만 뽑고 나머지는 모두 '기간 없음' — 'N년째·N년차', 'N년 (넘게) 투자 중·해 왔', 'N년 동안 모았·들고 있'.
+// 그 형태여도 같은 문장에 남의 말·조건·상품 설명·계획을 뜻하는 말이 있으면 뽑지 않는다(애매하면 일반 공유 문장이 낫다)
 // eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 글자 수 상한이 있는 본문에만 적용
-const PERIOD = /(?<![\d.])(?<!(?:만기|목표)\s?)(\d{1,2})\s?(년|개월|달)(?:\s?(째|차)|\s?(동안|간)(?=\s?(?:(?:꾸준히|계속|쭉)\s?)?(?:투자해\s?왔|모았|모아\s?왔|들고\s?있|보유\s?중|적립해\s?왔|장투\s?중))|(?=\s?(?:투자|장기\s?투자|장투|보유|모으|모아|모은|들고|적립)))/g;
-const NOT_MINE = /(?:앞으로|지난|최근)[^.?!,]{0,6}$/;
-const GOAL = /^[^.?!,]{0,8}목표/;
-const FUTURE = /^[^.?!,]{0,14}(?:갈|예정|계획|려고|려\s|하려|할\s?(?:생각|거|예정)|싶)/;
+const PERIOD = /(?<![\d.])(\d{1,2})\s?(년|개월|달)(?:\s?(째|차)|\s?(?:(?:넘게|이상|가까이)\s?)?(?:(?:장기\s?)?(?:장투|투자)|보유|적립)(?:을|를)?\s?(?:하고\s?있|해\s?왔|해\s?오|중이|중인|중입)|\s?(동안)\s?(?:(?:꾸준히|계속|쭉)\s?)?(?:모았|모아\s?왔|들고\s?있|해\s?왔))/;
+const NOT_OWN = /대|래|다고|분들|시|면|해야|상품|수익률|시작|처음|예정|계획|목표|앞으로|지난|최근/;
 export function periodOf(body: string): string | undefined {
-  for (const m of body.matchAll(PERIOD)) {
-    const after = body.slice(m.index + m[0].length);
-    if (NOT_MINE.test(body.slice(0, m.index)) || GOAL.test(after) || (!m[3] && !m[4] && FUTURE.test(after))) continue; // 남의 기간·앞으로의 계획
-    return `${m[1]}${m[2]}${m[3] ?? (m[4] === "동안" ? " 동안" : m[4] ?? "")}`;
+  for (const s of splitSentences(body)) {
+    const m = s.match(PERIOD);
+    if (m && !NOT_OWN.test(s)) return `${m[1]}${m[2]}${m[3] ?? (m[4] ? " 동안" : "")}`;
   }
   return undefined;
 }
