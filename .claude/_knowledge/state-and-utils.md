@@ -1,5 +1,7 @@
 # 상태 관리 & 유틸 함수 참조
 
+- `lib/forum/story/axes.ts`: AI 정기 글 이야기 축 — `nextAxis`·`nextType`(누적 AI 글 기준 안 쓴 것 우선)·`composeForAxis`(보유 매칭)·`shapeVoice`(여는 말·끝 물음·비중 문장 조절).
+
 > 마지막 업데이트: 2026-08-01 (원인분해 income/cash 분리·deposit 신설·기간 하이브리드 합성)
 
 ## AssetDataContext (`src/contexts/asset-data-context.tsx`)

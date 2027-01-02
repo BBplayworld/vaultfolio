@@ -95,10 +95,12 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
   // reset=1: pv 스냅샷의 글·댓글·종합 전부(사람 글 포함)를 지우고 AI 정기 글을 다시 만든다 — preview 전용, 별도 일 100회 한도(이야기 완성 전까지 여유)(운영 경로 0)
   const reset = q.get("reset") === "1";
   const reply = q.get("reply") === "1"; // 이어 댓글 수동 틱 — 글 재생성 없이 이어 댓글만(시간대·60분 간격·쿨다운 생략)
-  const regen = !reply && (reset || q.get("regen") === "1");
+  // add=N: 지우지 않고 AI 글 N건(≤12)을 더 올린다 — pv 전용(이 함수는 preview에서만 돌고 이름공간도 pv 고정)
+  const add = Math.min(12, Math.max(0, Math.floor(Number(q.get("add"))) || 0));
+  const regen = !reply && !add && (reset || q.get("regen") === "1");
   await take(`rl:forum:pv:manual:h:${kst.slice(0, 13).replace(/\D/g, "")}`, MANUAL_LIMITS.hour, 7_500);
-  if (reset && !reply) await take(`rl:forum:pv:manual:reset:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.resetDay, 90_000);
-  else if (regen) await take(`rl:forum:pv:manual:regen:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.regenDay, 90_000);
+  if (reset && !reply && !add) await take(`rl:forum:pv:manual:reset:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.resetDay, 90_000);
+  else if (regen || add) await take(`rl:forum:pv:manual:regen:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.regenDay, 90_000);
   else await take(`rl:forum:pv:manual:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.day, 90_000);
   const rt = getStoryRuntime(req);
   if (!rt.draft) throw new StoryError("write-off", 503);
@@ -112,7 +114,7 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
       delete s.aiDay; delete s.aiSlot; delete s.aiWho; delete s.aiIss; delete s.aiN; delete s.aiTry;
     });
   }
-  if (reset && !reply) { // 확인용 빈 한도로 시작 — pv의 오늘 글·댓글·이어 댓글 카운터만 0으로(키에 pv가 고정돼 운영 영향 0)
+  if (reset && !reply && !add) { // 확인용 빈 한도로 시작 — pv의 오늘 글·댓글·이어 댓글 카운터만 0으로(키에 pv가 고정돼 운영 영향 0)
     const day = kst.slice(0, 10), hour = kst.slice(0, 13).replace(/\D/g, "");
     for (const k of [`rl:forum:pv:post:${day}`, `rl:forum:pv:post:h:${hour}`, `rl:forum:pv:comment:${day}`, `rl:forum:pv:follow:${day}`]) {
       const used = await st.incrementCounter(k, 0, 90_000);
@@ -124,6 +126,10 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
   const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: aiReserve(st, "pv", () => rt.reserve("pv")), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats), search: rt.search, article: fetchArticle };
   const budget = { calls: 0, reasons: {} as Record<string, number>, detail: {} as Record<string, number> };
   const t0 = Date.now();
+  if (add) {
+    const made = await runInvestorPosts(deps, t0 + 55_000, budget, { ignoreBusinessDay: true, add });
+    return { posts: made, summaries: 0, first: 0, llmCalls: budget.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: GEMINI_SERVER_DAILY_LIMIT, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail };
+  }
   if (dry) {
     const diag = { ...budget, dry: true, trace: [] as Trace[] };
     await runFirstComment(deps, dry, diag);

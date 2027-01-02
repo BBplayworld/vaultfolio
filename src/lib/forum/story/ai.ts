@@ -8,6 +8,7 @@ import { MAX_LLM_CALLS_PER_DAY, MIN_TIME_BUDGET_MS, PERSONA_ORDER, PERSONA_SECTO
 import type { PersonaId } from "../types";
 import { stripText } from "../text-guard";
 import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
+import { splitSentences } from "./text";
 import { missesContext, postContext, type PostContext } from "./post-context";
 import { AI_OVERLAP_CHARS, MAX_POSTS_PER_RUN, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
 import { ISSUE_FALLBACK, ISSUE_INTRO, ISSUE_LINKS_MAX, MACRO_INTRO, checkReaction, commentLine, issuePrompt, macroPrompt, matchIssue, pickIssues, pickMacroIssues, type ArticleReader, type Issue, type Searcher } from "./issues";
@@ -16,11 +17,12 @@ import { SECTOR_KEYS } from "./attach";
 import { purposeKindOf, shortenRepeats, PURPOSE_RULE, type ReasonKind } from "./voice-rules";
 import { factSentence, josaEunNeun, josaEulReul } from "./compose-ai";
 import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens, targetTypeOf, taxLineFor, whyFor } from "./content-pack";
-import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, topicFits, isLopsided, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
+import { STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, topicFits, isLopsided, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice, type VoiceCtx } from "./voice-check";
 import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
 import { VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { mentionsTrend } from "./compose-ai";
+import { composeForAxis, nextAxis, nextType, shapeVoice } from "./axes";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
 import type { Drafter } from "./llm";
 import { isHidden, type OpsSets } from "./moderation";
@@ -318,6 +320,7 @@ export async function runSummaries(deps: AiDeps, budget: Budget = { calls: 0 }, 
 /** 가상 투자자 글 — 영업일 1회, 하루 ≤3글. 입력은 {페르소나·주제·관심 분야 1개·날짜·각도}뿐(사용자 데이터 0) */
 /** 새 정기 글 본문 1건 — 최대 3회, 재시도에는 직전에 걸린 낱말만 알려 준다. 실패는 null(그 투자자의 오늘 글 없음) */
 /** 정기 글 시도 횟수 — 5회. 일 호출 최악 3글×5 + 동향 3×2 + 첫 댓글·종합 ≤12 ≈ 33회로 운영 u gemini 300·실행당 상한(MAX_LLM_CALLS_PER_DAY×10=60) 안 */
+const ADD_MAX = 12;
 const VOICE_TRIES = 3; // 검토자(고르기+최소 수정)와 소프트 규칙 덕에 통과 후보가 늘어 5→3(시간 예산: 푸시와 60초 공유)
 const REVIEW_MIN_MS = 10_000; // 남은 시간이 이보다 적으면 검토 없이 원안
 export const sigOf = (deps: AiDeps, deadlineAt?: number): AbortSignal | undefined => (deadlineAt ? AbortSignal.timeout(Math.max(2_000, Math.min(20_000, deadlineAt - deps.now() - 3_000))) : undefined); // LLM 호출이 남은 시간을 넘기지 않게
@@ -512,8 +515,6 @@ export function mergeAccountFact(text: string, slots: Slot[]): string {
   return parts.join(" ");
 }
 /** 끝 문장부호 보정 */
-const CLOSING_ASKS = ["다들 이런 구성은 어떻게 보세요?", "다른 분들은 어떤 기준으로 나누세요?", "다들 점검할 때 어떤 점을 먼저 보세요?"];
-const withoutClosing = (t: string): string => CLOSING_ASKS.reduce((acc, q) => acc.replace(q, "").trim(), t);
 export const endDot = (t: string): string => (/[.?!？…~]$/.test(t.trim()) || !t.trim() ? t.trim() : `${t.trim()}.`);
 /** 세금 문장은 그 대상의 사실(%·계좌) 문장 바로 뒤에만 — 사실 문장이 없으면 뺀다 */
 export function placeTax(text: string, slots: Slot[]): string {
@@ -742,7 +743,7 @@ async function postIssue(deps: AiDeps, issues: Issue[], done: IssueKind[], first
       if (!hit) continue;
       const text = await makeIssueText(deps, hit, budget, rand, deadlineAt);
       const today = kstDate(deps.now());
-      const post: SPost = { id: (await sha256Hex(`ai-issue|${today}|${kind}`)).slice(0, 32), h: "ai", topic: TOPIC_OF[comp.topic] ?? "sector", ai: { p: persona, issue: "", pros: [], cons: [], question: "", trend: { text: hit.issue.text, src: hit.issue.src, date: hit.issue.date }, voice: { t: "news", tp: hit.issue.macro ?? comp.topic, mo: comp.months, text } }, ...(STOCK_META[comp.top]?.sector ? { sector: STOCK_META[comp.top]?.sector } : {}), attach: toAttach(comp), at: deps.now(), st: "shown" };
+      const post: SPost = { id: (await sha256Hex(`ai-issue|${today}|${kind}`)).slice(0, 32), h: "ai", topic: TOPIC_OF[comp.topic] ?? "sector", ai: { p: persona, issue: "", pros: [], cons: [], question: "", trend: { text: hit.issue.text, src: hit.issue.src, date: hit.issue.date }, voice: { t: "news", tp: hit.issue.macro ?? comp.topic, mo: comp.months, text, ax: "news" } }, ...(STOCK_META[comp.top]?.sector ? { sector: STOCK_META[comp.top]?.sector } : {}), attach: toAttach(comp), at: deps.now(), st: "shown" };
       await save(post, kind);
       return post;
     }
@@ -750,16 +751,17 @@ async function postIssue(deps: AiDeps, issues: Issue[], done: IssueKind[], first
   return undefined;
 }
 
-export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget: Budget = { calls: 0 }, opts: { ignoreBusinessDay?: boolean; /** 이번 회차의 모자란 글만 채운다(운영 읽기 틱) */ fillOnly?: boolean } = {}): Promise<number> {
+export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget: Budget = { calls: 0 }, opts: { ignoreBusinessDay?: boolean; /** 이번 회차의 모자란 글만 채운다(운영 읽기 틱) */ fillOnly?: boolean; /** preview(pv) 전용 — 기존 글을 두고 N건 더(하루·회차 제한 없음). 다른 이름공간에서는 무시 */ add?: number } = {}): Promise<number> {
   const now = deps.now();
   const today = kstDate(now);
+  const add = deps.ns === "pv" ? Math.min(ADD_MAX, Math.max(0, Math.floor(opts.add ?? 0) || 0)) : 0;
   if (!opts.ignoreBusinessDay && !isKrBusinessDay(new Date(`${today}T00:00:00Z`))) return 0; // preview 수동 실행만 영업일을 무시한다
   const slot = new Date(now + 9 * 3600_000).getUTCHours() < 16 ? "am" : "pm"; // 하루 2회(09:00·16:00 KST cron)
   const snap = await readSnapshot(deps.st, deps.ns);
   // 같은 회차: 정기 글이 목표(2)보다 적으면 1회만 더 실행해 채운다. 기록이 없는 이전 실행분은 채우지 않는다(구간 없음 = 오전)
   const fill = snap.aiDay === today && (snap.aiSlot ?? "am") === slot;
-  if (fill && ((snap.aiN ?? MAX_POSTS_PER_RUN) >= MAX_POSTS_PER_RUN || (snap.aiTry ?? 1) >= 2)) return 0;
-  if (opts.fillOnly && !fill) return 0;
+  if (!add && fill && ((snap.aiN ?? MAX_POSTS_PER_RUN) >= MAX_POSTS_PER_RUN || (snap.aiTry ?? 1) >= 2)) return 0;
+  if (!add && opts.fillOnly && !fill) return 0;
   const who = snap.aiDay === today ? (snap.aiWho ?? []) : [];
   const issueDone = (snap.aiDay === today ? (snap.aiIss ?? []) : []) as IssueKind[];
   const rand = deps.rand ?? Math.random;
@@ -778,43 +780,49 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     if (s.aiDay !== today || s.aiSlot !== slot) s.aiN = 0;
     s.aiDay = today; s.aiSlot = slot; s.aiTry = fill ? 2 : 1; mark(s);
   });
-  const news = fill ? undefined : await postIssue(deps, issues, issueDone, slot === "am" ? "mac" : "co", hist, budget, deadlineAt, (post, kind) => save(post, (s) => { s.aiIss = [...(s.aiIss ?? []), kind]; }));
-  let voiced = fill ? (snap.aiN ?? 0) : 0;
+  const news = fill || add ? undefined : await postIssue(deps, issues, issueDone, slot === "am" ? "mac" : "co", hist, budget, deadlineAt, (post, kind) => save(post, (s) => { s.aiIss = [...(s.aiIss ?? []), kind]; }));
+  let voiced = fill && !add ? (snap.aiN ?? 0) : 0;
   const before = voiced;
-  // 통과 글만 게시 — 실행당 정기 글 ≤2, 하루에 같은 투자자는 1글
-  for (const persona of [...PERSONA_ORDER.filter((p) => p !== rest), rest].filter((p) => !who.includes(p))) {
-    if (voiced >= MAX_POSTS_PER_RUN) break;
+  // 통과 글만 게시 — 실행당 정기 글 ≤2, 하루에 같은 투자자는 1글. 이야기 축은 안 쓴 것부터 돌리고, 쉬는 투자자는 맨 뒤
+  const limit = add || MAX_POSTS_PER_RUN;
+  const skip = new Set<string>(); // 이번 실행에서 못 만든 축
+  const tried = new Set<PersonaId>();
+  for (let n = 0; voiced < limit && n < limit + 8; n++) {
     if (deadlineAt - deps.now() < MIN_TIME_BUDGET_MS) break;
-    const comp = drawComposition(persona, hist, tops, rand, topics);
+    const past = [...made, ...snap.posts, ...(news ? [news] : [])];
+    const open = PERSONA_ORDER.filter((p) => add || (!who.includes(p) && !tried.has(p)));
+    const next = (add ? null : nextAxis(past, open.filter((p) => p !== rest), skip)) ?? nextAxis(past, open, skip);
+    if (!next) break;
+    const { ax, persona } = next;
     let trend: AiTrend | undefined; let pick: TrendPick | null = null;
     if (deps.trend) { // 동향은 가상 투자자 글에만 — 실패해도 글은 동향 줄 없이 게시
       try {
         pick = await deps.trend(persona, deps.now(), usedTrend);
-        const tr = pick ? await makeTrend(deps, pick, budget, persona) : null;
+        const tr = pick && ax === "news" ? await makeTrend(deps, pick, budget, persona) : null;
         if (tr) trend = tr;
       } catch { /* 동향 생략 */ }
     }
-    const types = VOICE_TYPES.filter((t) => (t !== "news" || (!!trend && !!trendNoun(trend.text) && persona !== "doam" && !!newsLink(comp, trendNoun(trend.text) ?? ""))));
-    const type = typeOfContentTopic(comp.topic, rand) ?? types[Math.floor(rand() * types.length)];
-    const recent = [...made.map((m) => m.ai?.voice?.text ?? "").reverse(), ...[...snap.posts].filter((p) => p.ai?.voice).sort((x, y) => y.at - x.at).map((p) => p.ai!.voice!.text)].map(withoutClosing).filter(Boolean).slice(0, 5); // 최근 5글(오늘 쓴 것 먼저, 코드가 붙인 끝 물음은 겹침 비교에서 뺀다)
+    if (ax === "news" && !trend) { skip.add(ax); continue; } // 소식이 없으면 이 축은 다음 기회에
+    const noun = trend ? (trendNoun(trend.text) ?? `${TREND_SOURCES[pick!.inst].name} 발표`) : undefined;
+    const comp = composeForAxis(ax, persona, historyOf(past), tops, rand, topics);
+    if (!comp) { skip.add(ax); continue; }
+    tried.add(persona);
+    const type = nextType(past);
+    const recent = [...made].reverse().concat([...snap.posts].filter((p) => p.ai?.voice).sort((x, y) => y.at - x.at)).map((p) => splitSentences(p.ai?.voice?.text ?? "").slice(1, -1).join(" ")).filter(Boolean).slice(0, 5); // 최근 5글의 가운데 문장(코드가 쓴 여는 말·끝 물음 제외)
     const voice = await makeVoice(deps, comp, type, trend, budget, recent, deadlineAt, made.map((m) => (m.ai?.voice?.text ?? "").split(/(?<=[.!?])\s+/)[0]).filter(Boolean));
-    if (!voice) continue;
-    if (voice) voice.text = endDot(voice.text); // 검토·구제 경로까지 끝 문장부호 보정
-    // 정기 글은 물음으로 끝난다 — 점검·공유 글처럼 물음 없이 끝나면 코드가 짧은 물음 1개를 붙인다
-    if (!voice.question && !/[?？]$/.test(voice.text)) voice.text = `${voice.text} ${CLOSING_ASKS[voice.text.length % CLOSING_ASKS.length]}`;
-    // 동향 줄은 news 유형이고 본문이 그 소식을 실제로 말할 때만 저장한다(대표 지적: 본문과 무관한 동향 표시 금지). 제목은 원문 명사형
-    const noun = trend ? trendNoun(trend.text) : undefined;
-    const keepTrend = !!trend && type === "news" && !!noun && mentionsTrend(voice.text, noun);
-    const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: voice.question, ...(keepTrend && trend ? { trend: { ...trend, text: noun as string } } : {}), voice: { t: type, tp: comp.topic, mo: comp.months, text: voice.text } };
-    if (keepTrend && pick) usedTrend.add(trendKey(pick.item));
+    if (!voice) { skip.add(ax); continue; }
+    const shaped = shapeVoice(endDot(voice.text), { ax, type, persona, content: comp.content, noun }, past);
+    const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: shaped.question, ...(trend ? { trend } : {}), voice: { t: trend ? "news" : type, tp: comp.topic, mo: comp.months, text: shaped.text, ax } };
+    if (trend && pick) usedTrend.add(trendKey(pick.item));
     tops.add(comp.top); topics.add(comp.topic);
-    const id = (await sha256Hex(`ai-post|${today}|${persona}`)).slice(0, 32);
+    const id = (await sha256Hex(add ? `ai-add|${now}|${made.length}|${persona}` : `ai-post|${today}|${persona}`)).slice(0, 32);
     const sector = persona === "doam" ? comp.top : STOCK_META[comp.top]?.sector;
     const post: SPost = { id, h: "ai", topic: TOPIC_OF[comp.topic] ?? "sector", ai, ...(sector ? { sector } : {}), attach: toAttach(comp), at: now + made.length, st: "shown" };
     made.push(post); voiced += 1;
-    await save(post, (s) => { s.aiWho = [...(s.aiWho ?? []), persona]; s.aiN = (s.aiN ?? 0) + 1; });
+    if (add) await mutateSnapshot(deps.st, deps.ns, deps.now(), (s: StorySnapshot) => { s.posts.push(post); }); // 추가분은 오늘 회차 기록을 건드리지 않는다
+    else await save(post, (s) => { s.aiWho = [...(s.aiWho ?? []), persona]; s.aiN = (s.aiN ?? 0) + 1; });
   }
-  if (fill && voiced === before) await mutateSnapshot(deps.st, deps.ns, deps.now(), (s: StorySnapshot) => { s.aiTry = 2; });
+  if (!add && fill && voiced === before) await mutateSnapshot(deps.st, deps.ns, deps.now(), (s: StorySnapshot) => { s.aiTry = 2; });
   return made.length + (news ? 1 : 0);
 }
 
