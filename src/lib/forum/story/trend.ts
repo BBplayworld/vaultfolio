@@ -177,7 +177,7 @@ export const toTrend = (text: string, p: TrendPick): AiTrend => ({ text, src: TR
 export interface FeedItem { title: string; at: number; outlet: string; url?: string; /** 보유 종목 제목인가(아니면 관심 제목) */ held: boolean }
 export type SourceEnv = Record<string, string | undefined>;
 export interface SourceRequest { url: string; headers: Record<string, string>; parse: (body: string, dropped?: (why: string) => void) => FeedItem[] }
-export interface SourceDef { id: SourceId; host: string; enabled: (env: SourceEnv) => boolean; gapMs: number; timeoutMs?: number; /** 소스당 항목 상한(기본 MAX_ITEMS) */ maxItems?: number; requests: (now: number, env: SourceEnv) => SourceRequest[] }
+export interface SourceDef { id: SourceId; host: string; enabled: (env: SourceEnv) => boolean; gapMs: number; timeoutMs?: number; /** 429면 간격만큼 쉬고 한 번 더 */ retry429?: boolean; /** 소스당 항목 상한(기본 MAX_ITEMS) */ maxItems?: number; requests: (now: number, env: SourceEnv) => SourceRequest[] }
 
 // 검색어 — 코드 상수만(AI 인물 보유 종목·ETF와 공용 인기 낱말). 사용자 글·보유·닉네임 0
 export const HELD_KO: readonly string[] = ["삼성전자", "SK하이닉스", "카카오", "네이버", "한화에어로스페이스", "KODEX 200", "TIGER 미국S&P500", "TIGER 미국나스닥100", "엔비디아", "애플", "마이크로소프트", "알파벳"];
@@ -186,6 +186,9 @@ export const POPULAR_KO: readonly string[] = ["코스피", "ETF", "배당"];
 const US_HELD: readonly [string, string][] = [["NVDA", "엔비디아"], ["AAPL", "애플"], ["MSFT", "마이크로소프트"], ["GOOGL", "알파벳"]];
 const KR_CORP: readonly string[] = ["삼성전자", "SK하이닉스", "카카오", "NAVER", "한화에어로스페이스"];
 export const GDELT_GAP_MS = 5000;
+/** 제목 대조용 별칭(검색어 아님) — 보유·인기 종목의 영문명과 국문 약칭 */
+export const ALIAS_HELD: readonly string[] = ["Samsung", "SK Hynix", "Hynix", "Google", "Kakao", "Naver", "Hanwha Aerospace", "삼전", "하닉", "구글"];
+export const ALIAS_POPULAR: readonly string[] = ["KOSPI", "Tesla", "테슬라"];
 // GDELT DOC 2.0은 모든 언어 기사를 영어로 기계 번역해 검색한다 — 한국어 매체도 검색어는 영어, 돌려주는 제목은 원문.
 // OR 묶음은 괄호, 여러 낱말만 따옴표(짧은 따옴표 구절·짧은 낱말은 거절된다)
 export const SEARCH_KR: readonly string[] = ["Samsung Electronics", "SK Hynix", "Kakao", "Naver", "Hanwha Aerospace", "Nvidia", "Apple", "Microsoft", "Alphabet", "KOSPI", "dividend"];
@@ -201,8 +204,8 @@ export function parseGdelt(body: string, dropped: (why: string) => void = () => 
   const list = (JSON.parse(body) as { articles?: { url?: unknown; title?: unknown; seendate?: unknown; domain?: unknown }[] }).articles ?? [];
   return list.flatMap((a) => {
     const title = decode(String(a.title ?? "")).slice(0, 300), outlet = String(a.domain ?? "").replace(/^www\./, "").slice(0, 60);
-    const held = has(title, HELD_KO) || has(title, HELD_EN);
-    if (!(title && outlet && (held || has(title, POPULAR_KO)))) { dropped("no-term"); return []; } // 제목에 보유·인기 낱말이 없음
+    const held = has(title, HELD_KO) || has(title, HELD_EN) || has(title, ALIAS_HELD);
+    if (!(title && outlet && (held || has(title, POPULAR_KO) || has(title, ALIAS_POPULAR)))) { dropped("no-term"); return []; } // 제목에 보유·인기 낱말이 없음
     return [{ title, at: gdeltTime(a.seendate), outlet, url: linkOf(String(a.url ?? ""), outlet), held }];
   });
 }
@@ -223,7 +226,7 @@ export function parseDart(body: string): FeedItem[] {
 /** GDELT 기본값 — Vercel에서 닿지 않는 것으로 확정되면 false. 환경변수 `FORUM_GDELT`=on·off가 우선한다 */
 export const GDELT_DEFAULT_ON = true;
 export const FEED_SOURCES: readonly SourceDef[] = [
-  { id: "gdelt", host: "api.gdeltproject.org", enabled: (env) => (env.FORUM_GDELT ? env.FORUM_GDELT === "on" : GDELT_DEFAULT_ON), gapMs: GDELT_GAP_MS, timeoutMs: GDELT_TIMEOUT_MS, maxItems: GDELT_MAX_RECORDS * 2,
+  { id: "gdelt", host: "api.gdeltproject.org", enabled: (env) => (env.FORUM_GDELT ? env.FORUM_GDELT === "on" : GDELT_DEFAULT_ON), gapMs: GDELT_GAP_MS, timeoutMs: GDELT_TIMEOUT_MS, retry429: true, maxItems: GDELT_MAX_RECORDS * 2,
     requests: () => gdeltQueries().map((q) => ({ url: `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=ArtList&format=json&timespan=48h&maxrecords=${GDELT_MAX_RECORDS}&sort=DateDesc`, headers: { accept: "application/json" }, parse: parseGdelt })) },
   { id: "sec", host: "www.sec.gov", enabled: (env) => !!env.SEC_UA_CONTACT, gapMs: 200,
     requests: (_now, env) => US_HELD.map(([ticker, name]) => ({ url: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${ticker}&type=8-K&output=atom&count=5`, headers: { accept: "application/atom+xml", "user-agent": `SecretAsset ${env.SEC_UA_CONTACT}` }, parse: (x: string) => parseSec(x, name) })) },
@@ -243,7 +246,9 @@ export async function fetchSource(def: SourceDef, o: SourceRun): Promise<{ items
     if (i && def.gapMs) await sleep(def.gapMs * i); // 요청 시작 간격
     if (limited) return { items: [] };
     let code = "network";
-    const body = await guardedGet(r.url, o.fetchFn, r.headers, o.stage, { timeoutMs: def.timeoutMs, fail: (c) => { code = c; }, meta: called(st) });
+    const call = () => guardedGet(r.url, o.fetchFn, r.headers, o.stage, { timeoutMs: def.timeoutMs, fail: (c) => { code = c; }, meta: called(st) });
+    let body = await call();
+    if (body === null && code === "http-429" && def.retry429) { await sleep(def.gapMs); body = await call(); } // 429는 한 번만 다시
     if (body === null) { if (code === "http-429") limited = true; return { items: [], code }; }
     try {
       const all = r.parse(body, o.dropped), recent = all.filter((x) => isFresh(x.at, o.now)), fresh = recent.slice(0, per);

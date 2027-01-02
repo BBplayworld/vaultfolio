@@ -44,7 +44,7 @@ const VOICE_SCHEMA = { type: Type.OBJECT, properties: { candidates: { type: Type
 const TREND_SCHEMA = { type: Type.OBJECT, properties: { text: { type: Type.STRING } }, required: ["text"] };
 
 const NAME_PAIR = { type: Type.OBJECT, properties: { 한글: { type: Type.STRING }, 원문: { type: Type.STRING } }, required: ["한글", "원문"] };
-const TRANSLATE_SCHEMA = { type: Type.OBJECT, properties: { items: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { 번호: { type: Type.INTEGER }, 번역: { type: Type.STRING }, 이름: { type: Type.ARRAY, items: NAME_PAIR } }, required: ["번호", "번역", "이름"] } } }, required: ["items"] };
+const TRANSLATE_SCHEMA = { type: Type.OBJECT, properties: { items: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { 번호: { type: Type.INTEGER }, 번역: { type: Type.STRING }, 이름: { type: Type.ARRAY, items: NAME_PAIR }, 핵심: { type: Type.ARRAY, items: NAME_PAIR } }, required: ["번호", "번역", "이름", "핵심"] } } }, required: ["items"] };
 
 const DRAFT_SCHEMA = {
   type: Type.OBJECT,
@@ -107,7 +107,7 @@ export function createDrafter(apiKey: string): Drafter {
     if (kind === "translate") { // 영어 기사 제목 번역 — 온도 0
       const tr = await genAI.models.generateContent({
         model: FORUM_MODEL,
-        config: { thinkingConfig: { thinkingBudget: 0 }, temperature: 0, maxOutputTokens: 2048, responseMimeType: "application/json", responseSchema: TRANSLATE_SCHEMA, abortSignal: signal },
+        config: { thinkingConfig: { thinkingBudget: 0 }, temperature: 0, maxOutputTokens: 4096, responseMimeType: "application/json", responseSchema: TRANSLATE_SCHEMA, abortSignal: signal },
         contents: [{ role: "user", parts: [{ text: buildTranslatePrompt(input) }] }],
       });
       return JSON.parse(tr.text?.trim() ?? "");

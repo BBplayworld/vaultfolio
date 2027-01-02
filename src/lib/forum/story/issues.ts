@@ -63,7 +63,7 @@ export function pickIssues(articles: (Article | null)[], now: number, dropped: (
     const tags = [...companyTags().filter((n) => named(text, n)), ...Object.keys(SECTOR_WORDS).filter((k) => SECTOR_WORDS[k].test(text))];
     if (!tags.length) { dropped("tag", `${a.host} ${title}`); continue; }
     if (out.some((o) => o.text === text)) continue;
-    out.push({ text, src: a.host, date: a.date, tags, title: a.title });
+    out.push({ text, src: a.host, date: a.date, tags, title: a.title, ...(a.url ? { url: a.url } : {}) });
     if (out.length >= ISSUE_MAX) break;
   }
   return out;
@@ -161,7 +161,7 @@ export function pickMacroIssues(articles: (Article | null)[], now: number, dropp
     const text = [title, firstSentence(a.desc)].find((x) => checkMacroText(x) && MACRO_SUBJECT.test(x) && !!macroKind(x));
     if (!text) { dropped("text", `${a.host} ${title}`); continue; }
     if (out.some((i) => i.text === text)) continue;
-    out.push({ text, src: a.host.replace(/^www\./, ""), date: a.date, tags: [], title, macro: macroKind(text) });
+    out.push({ text, src: a.host.replace(/^www\./, ""), date: a.date, tags: [], title, macro: macroKind(text), ...(a.url ? { url: a.url } : {}) });
     if (out.length >= ISSUE_MAX) break;
   }
   return out;

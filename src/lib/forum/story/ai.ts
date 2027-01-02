@@ -20,7 +20,7 @@ import { checkVoice } from "./voice-check";
 import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
 import { VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { isFresh, COLLECT_STAGE_MS, FEED_STAGE_MS, STAGE_TIMEOUT_MS, TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
-import { taxTitle, TRANSLATE_MAX, applyTranslation, PARTIAL_RETRY_MS, companyKind, holdingPrompt, interestPrompt, isCompany, sameSubject, issueTopics, pickInterest, pickTopic, topicKey, type Topic, type TopicSource } from "./topics";
+import { wordReject, TRANSLATE_MAX, applyTranslation, PARTIAL_RETRY_MS, companyKind, holdingPrompt, interestPrompt, isCompany, sameSubject, issueTopics, pickInterest, pickTopic, topicKey, type Topic, type TopicSource } from "./topics";
 import { POST_JUDGE_KEYS, buildWriterInput, checkPost, pickTaxFacts, type PostJudgeInput, type WriteContext, type Written, type WriterInput } from "./writer";
 import type { Drafter } from "./llm";
 import { isHidden, type OpsSets } from "./moderation";
@@ -407,7 +407,8 @@ export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean,
   const base = await loadSearched(deps, budget, collect, force);
   const feeds = await readFeeds(deps);
   bump(budget.detail, `topics.feeds-cached ${feeds.length}`); // 수집 단계가 둔 제목 수(QA 확인용)
-  return dedupe([...feeds, ...base]).filter((t) => !taxTitle(t.fact)); // 동향 줄로 나가는 모든 제목에서 세금 말을 뺀다
+  // 동향 줄로 나가는 모든 제목에서 매수·매도·세금 말을 뺀다
+  return dedupe([...feeds, ...base]).filter((t) => { const bad = wordReject(t.fact); if (bad) bump(budget.detail, `title.merged:${bad}`); return !bad; });
 }
 
 /** 오늘의 재료 — 날짜 키 캐시. 실패가 섞인 수집(partial)은 30분 뒤 다시 모은다. collect=false면 캐시만 */
@@ -427,7 +428,7 @@ async function loadSearched(deps: AiDeps, budget: Budget, collect: boolean, forc
       budget.calls += 1;
       const found = await deps.search(prompt, AbortSignal.timeout(ISSUE_TIMEOUT_MS));
       const uris = [...new Set(found.chunks.map((c) => c.uri).filter((u): u is string => !!u))].slice(0, ISSUE_LINKS_MAX);
-      const list = pickInterest(deps.article ? await Promise.all(uris.map(deps.article)) : [], deps.now(), (why, line) => bump(budget.detail, `interest.${why}:${line.slice(0, 90)}`));
+      const list = pickInterest(deps.article ? await Promise.all(uris.map(deps.article)) : [], deps.now(), (why, line) => { bump(budget.detail, `interest.${why}:${line.slice(0, 90)}`); if (why !== "fetch" && why !== "source") bump(budget.detail, `title.interest:${why}`); });
       bump(budget.detail, `${what}.links ${found.chunks.length}/kept ${list.length}`); // 수집 단계별 건수(QA 확인용)
       if (!list.length) failed(what, `links ${uris.length}/kept 0`);
       return list;

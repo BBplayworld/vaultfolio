@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 import { makeFeedFetch, CONNECT_OPTIONS } from "../feed-fetch";
 import { titleReject } from "../topics";
+import { issuePrompt, macroPrompt, pickIssues, pickMacroIssues } from "../issues";
 import { GDELT_MAX_RECORDS, COLLECT_STAGE_MS, FEED_STAGE_MS } from "../trend";
 import { collectFeeds, loadTopics, runInvestorPosts, type Budget } from "../ai";
 import { readSnapshot } from "../store";
@@ -145,12 +146,22 @@ describe("실패 사유 코드(QA 재확인 23)", () => {
       expect(s.calls).toEqual([{ ms: GDELT_TIMEOUT_MS, headers: false, status: null }, { ms: GDELT_TIMEOUT_MS, headers: false, status: null }]);
     } finally { vi.useRealTimers(); }
   });
-  it("429를 받으면 다음 요청을 보내지 않는다", async () => {
+  it("429면 요청마다 5초 뒤 한 번만 다시 부른다", async () => {
     const f = vi.fn<FetchFn>(async () => ({ ok: false, status: 429, text: async () => "" }));
+    const stats = newTrendStats(), slept: number[] = [];
+    await fetchSource(def("gdelt"), { fetchFn: f, now: NOW, env: {}, stats, sleep: async (ms) => { slept.push(ms); } });
+    expect(f).toHaveBeenCalledTimes(4);
+    expect(slept).toEqual([GDELT_GAP_MS, GDELT_GAP_MS, GDELT_GAP_MS]); // 둘째 요청 시작 간격 + 재시도 2번
+    expect(stats.gdelt).toMatchObject({ fail: 1, why: { "http-429": 2 } });
+  });
+  it("429 뒤 다시 부른 응답이 오면 쓴다", async () => {
+    let n = 0;
+    const ok = gdelt(art("삼성전자 새 공장 착공"));
+    const f: FetchFn = async (u, i) => (n++ === 0 ? { ok: false, status: 429, text: async () => "" } : ok(u, i));
     const stats = newTrendStats();
-    await fetchSource(def("gdelt"), { fetchFn: f, now: NOW, env: {}, stats, sleep: () => new Promise((done) => setTimeout(done, 5)) });
-    expect(f).toHaveBeenCalledTimes(1);
-    expect(stats.gdelt).toMatchObject({ fail: 1, why: { "http-429": 1 } });
+    const { items } = await fetchSource(def("gdelt"), { fetchFn: f, now: NOW, env: {}, stats, sleep });
+    expect(items.length).toBeGreaterThan(0);
+    expect(stats.gdelt).toMatchObject({ ok: 1, fail: 0 });
   });
   it("낚시성·시세 제목은 검색 경로에서도 버린다", async () => {
     const a = (title: string) => ({ title, desc: "", host: "www.example.com", date: "2026-12-30" });
@@ -185,9 +196,10 @@ describe("영어 제목 번역", () => {
     ["짝 없이 들어온 종목", "엔비디아와 카카오가 새 공장에 투자", names],
   ])("%s — 폐기", (_n, ko, pairs) => expect(faithful(src, ko, pairs)).toBe(false));
 
+  const CORE = [{ 한글: "새 공장", 원문: "new Taiwan plant" }, { 한글: "대만", 원문: "Taiwan" }];
   const en: Topic = { fact: src, src: "example.com", date: "2026-12-30", region: "global", group: "interest", via: "held", en: true };
   it("번역 결과도 제목 검사를 거친다", () => {
-    const run = (번역: string) => applyTranslation([en], { items: [{ 번호: 0, 번역, 이름: names }] });
+    const run = (번역: string) => applyTranslation([en], { items: [{ 번호: 0, 번역, 이름: names, 핵심: CORE }] });
     expect(run("엔비디아, 대만에 새 공장을 짓기로").map((t) => t.fact)).toEqual(["엔비디아, 대만에 새 공장을 짓기로"]);
     expect(run("엔비디아 주가가 대만 공장 소식에 상승")).toEqual([]);
     expect(run(src)).toEqual([]); // 번역하지 않은 영어
@@ -201,7 +213,7 @@ describe("영어 제목 번역", () => {
   };
   it("실행당 1회 호출에 최대 10개, 통과한 것만 재료가 되고 출처에 '원문: 영어'가 붙는다", async () => {
     const calls: number[] = [];
-    const translate = (i: unknown) => { const list = (i as { 제목: unknown[] }).제목; calls.push(list.length); return { items: [{ 번호: 0, 번역: "엔비디아, 새 연구 거점 문을 열어", 이름: names }] }; };
+    const translate = (i: unknown) => { const list = (i as { 제목: unknown[] }).제목; calls.push(list.length); return { items: [{ 번호: 0, 번역: "엔비디아, 새 연구 거점 문을 열어", 이름: names, 핵심: [{ 한글: "연구 거점", 원문: "research center" }] }] }; };
     const d = deps((k, i) => (k === "translate" ? translate(i) : okVoice(i)));
     const budget: Budget = { calls: 0 };
     await collectFeeds(d, budget);
@@ -356,5 +368,48 @@ describe("재료 확보·세금 제목·링크(QA 재확인 26)", () => {
     const list = await loadTopics(d, budget, true);
     expect(list.map((t) => [t.fact, t.url])).toEqual([["삼성전자 새 반도체 공장 착공", "https://www.example.com/a"]]);
     expect(budget.detail?.["title.search:no-link"]).toBeGreaterThan(0);
+  });
+});
+
+describe("검색 이슈 링크·매수매도 제목·번역 대응·별칭(QA 재확인 27)", () => {
+  const a = (title: string, path: string) => ({ title, desc: "", host: "www.example.com", date: "2026-12-30", url: `https://www.example.com/${path}` });
+  it("pickIssues·pickMacroIssues가 원문 주소를 넘기고 검색 이슈가 링크 필터를 통과한다", async () => {
+    const company = a("삼성전자, 새 반도체 공장 착공 계획 확정", "c"), macro = a("한국은행, 기준금리를 그대로 두기로 결정", "m");
+    expect(pickIssues([company], NOW).map((i) => i.url)).toEqual([company.url]);
+    expect(pickMacroIssues([macro], NOW).map((i) => i.url)).toEqual([macro.url]);
+    const pages: Record<string, ReturnType<typeof a>> = { c: company, m: macro };
+    const d = { st: memStorage(), ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, search: (async (p: string) => ({ chunks: [{ uri: p === macroPrompt(NOW) ? "m" : p === issuePrompt(NOW) ? "c" : "x" }] })) as never, article: async (u: string) => pages[u] ?? null, draft: (async () => ({})) as never };
+    const list = await loadTopics(d, { calls: 0 }, true);
+    expect(list.map((t) => t.url).sort()).toEqual([company.url, macro.url].sort());
+  });
+  it.each(["외국인 순매도 상위에 오른 회사", "개인 순매수가 몰린 해운 업종", "지금 팔아라 말하는 곳", "이 회사를 사라 권한 곳"])("매수·매도 제목 '%s'은 trade로 뺀다", (t) => {
+    expect(titleReject(t)).toBe("trade");
+  });
+  it("'사라진'은 매매 말이 아니고, 캐시에 든 매매 제목도 뺀다", async () => {
+    expect(titleReject("동네에서 사라진 은행 창구 이야기")).toBeUndefined();
+    const budget: Budget = { calls: 0, detail: {} };
+    const d = { st: memStorage(), ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, sources: [async () => [{ fact: "외국인 순매도 상위에 오른 회사", src: "example.com", date: "2026-12-30", region: "kr" as const, group: "interest" as const }]], draft: (async () => ({})) as never };
+    expect(await loadTopics(d, budget, true)).toEqual([]);
+    expect(budget.detail?.["title.merged:trade"]).toBe(1);
+  });
+  it.each(["Should you own Apple stock now", "What it means for Nvidia investors", "Best Nvidia rivals to buy in January", "How to invest in Microsoft", "Is it time to revisit Alphabet", "Why funds sell Nvidia shares"])("영어 조언·가이드 제목 '%s'은 번역 전에 뺀다", async (t) => {
+    const drops: string[] = [];
+    await expect(feedTopics({ fetchFn: gdelt(art(t)), now: NOW, env: {}, sleep, dropped: (w) => drops.push(w) })).resolves.toEqual([]);
+    expect(drops).toContain("advice");
+  });
+  it("핵심 명사구 절반 미만 대응·빈 어구로 끝나는 번역은 폐기", () => {
+    const src: Topic = { fact: "Nvidia unveils robotics platform for factory automation partners", src: "example.com", date: "2026-12-30", region: "global", group: "interest", en: true };
+    const drops: string[] = [];
+    const run = (번역: string, 핵심: object[]) => applyTranslation([src], { items: [{ 번호: 0, 번역, 이름: [{ 한글: "엔비디아", 원문: "Nvidia" }], 핵심 }] }, (w) => drops.push(w));
+    const core = [{ 한글: "로봇 플랫폼", 원문: "robotics platform" }, { 한글: "공장 자동화", 원문: "factory automation" }, { 한글: "협력사", 원문: "partners" }];
+    expect(run("엔비디아, 공장 자동화 협력사를 위한 로봇 플랫폼 공개", core)).toHaveLength(1);
+    expect(run("엔비디아, 새 소식을 내놓아", core)).toEqual([]);
+    expect(run("엔비디아 로봇 플랫폼 공장 자동화 협력사 내용은", core)).toEqual([]);
+    expect(run("엔비디아 로봇 플랫폼과 공장 자동화 협력사, 다음과 같습니다", core)).toEqual([]);
+    expect(drops).toEqual(["coverage", "empty-end", "empty-end"]);
+  });
+  it("영문명·국문 약칭 별칭은 보유 종목 제목으로 본다", async () => {
+    const { items } = await fetchSource(def("gdelt"), { fetchFn: gdelt(art("Google opens a data center"), art("Samsung opens a new line"), art("삼전 새 공장 착공"), art("하닉 새 공장 착공"), art("Tesla opens a plant"), art("Some company opens a plant")), now: NOW, env: {}, sleep });
+    expect([...new Set(items.map((i) => `${i.title}|${i.held}`))]).toEqual(["Google opens a data center|true", "Samsung opens a new line|true", "삼전 새 공장 착공|true", "하닉 새 공장 착공|true", "Tesla opens a plant|false"]);
   });
 });
