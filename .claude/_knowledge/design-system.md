@@ -303,6 +303,8 @@
 > 5.215: 카드 아이콘 버튼 히트 40px는 인접 버튼과 겹치지 않게 비대칭 `after:-inset-*`(components.md 접근성 항목). 이름 포함 aria-label 필수.
 > 5.231: 보이는 크기를 유지한 채 히트 40x40 확장 = 버튼 `relative` + `after:absolute after:-inset-N after:content-['']`(N = (40-보이는 크기)/2, 24→`-inset-2`, 28→`-inset-1.5`, 30→`-inset-[5px]`, 32→`-inset-1`). 이웃 버튼·입력과 겹치지 않는지 간격을 확인하고, 아이콘 전용 버튼은 대상 포함 aria-label 필수. 적용: 거래 삭제 3종·주식 항목 삭제·주소검색 닫기·동기화 코드 복사.
 
+- **이야기 화면 전용(5.280 #616, `views/detail/story/`)**: ① 글 카드 = 소프트 카드(테두리 0·radius 20·소프트 그림자, 다크 7% 링), AI 글은 `AI 투자자` 반전 알약(이니셜 원 0) + 주제색 틴트·글로우, AI 종합은 gold 글로우 ② 스크롤 연동(>64px 헤더 `글 쓰기` 숨김·떠 있는 `글 쓰기`·sticky 날짜 헤더 `top-14`·카드 stagger 40ms, 전부 `motion-safe`) ③ 블록 선택(주제 8·구성 3, `aria-pressed`/`radiogroup`, 선택 = brand 면). 색은 `MAIN_PALETTE`·`SHARE_ETC_COLOR`·성적표 amber(gold `#f59e0b`, 글자 amber-700/400)만, 신규 hex 0, 확인·제출 버튼은 brand 유지.
+
 ## 7. 접근성 · 터치
 
 - 클릭 가능 요소는 `<button>`/`<a>` (onClick만 단 `<div>/<span>` 금지 — 키보드·스크린리더 불가).
@@ -460,3 +462,15 @@ function Hint({ children }: { children: ReactNode }) {
 ---
 
 _최종 정의: 2026-06-25 · 색 토큰(블랙/화이트/순자산 주황·브랜드 인디고)·간격/반경/고도·컴포넌트 규약·모션 폴리시(UI 디테일)·정보 설계 휴리스틱(구 ui-design-guidelines.md 흡수)·접근성 종합. **단일 출처**._
+
+
+### 이야기 AI 카드 규약(5.280)
+- 가상 보유·종목 목록은 새 레이아웃을 만들지 않고 상세·주식 행 토큰(`ASSET_THEME.cardInfo*`·`StockIcon`)을 재사용한다. 수량은 구간(`10~49주`)만, 가격·평가·손익 열은 두지 않는다.
+- 참고·면책 문구는 본문 아래 1줄(작은 muted) + `자세히` 펼침, 본문과 위 여백(`mt-2`)으로 구분한다. 승인된 문장은 지우지 않고 펼침 안으로 옮긴다.
+- 글자 수 상한은 입력창 아래 `n / 최대` 카운터로 명시한다(숫자 입력 검사와 별개). 입력은 IME 안전 절단(`useCappedText`).
+
+- 이야기 하위 규약(5.280 v8): 작성형 전면 다이얼로그 — <768 전체 화면·≥768 상단 중앙 640, 주 버튼은 머리(다음/올리기), 하단 푸터 0. 홈 소개 줄 `HomeStoryLine` = `bg-muted/50` 48px 줄, brand 면·주황 0, 닫기 40px. 글 카드 간격 gap-5·카드 안 gap-3.
+- 이야기 HOT 배지: 머리줄 끝의 `bg-orange-500/10 text-orange-700 dark:text-orange-400` 작은 알약(`새` 칩 규약과 같음), hot 글에만.
+- 이야기 종목 칩(보유·수익률 범위): `flex-wrap max-w-full rounded-2xl`, 조각은 `whitespace-nowrap`(이름만 긴 경우 줄바꿈), 보유·수익률 범위는 한 묶음. 범위는 muted 글자만(손익색·부호·화살표 0). 해외주식은 이름 대신 티커(`holdingLabel`, 쓰기 화면·AI 가상 보유 행 공통), 전체 이름은 `title`.
+
+- 이야기 규약(v9): 상시 ring 0(비선택 `bg-muted/45`, 선택 골드 면, 초점 ring-2 brand), brand 버튼은 pill+인디고 그림자·비활성 면색, 글쓰기 대상 카드 `SOFT_CARD`+선택 `ring-2 ring-amber-500`.

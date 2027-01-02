@@ -82,6 +82,12 @@ _components/
 ### StockPageView · PriceChart (`views/detail/stock-page/stock-page-view.tsx`·`price-chart.tsx`, #4.81 #157)
 종목 한 장(`#detail/stocks-item`). 머리 카드 `stock-page-head`(이름·(티커·시장)·분류 배지·평가 text-2xl·`내 수익` 금액(%)·총 N주(종목 한 장 머리는 유지), `buildStockGroupHead`) + 가격 흐름 카드 `stock-page-chart-card`(`N년 주가 등락`+`stock-page-change`, `InlineSelector` 1년|5년 `stock-page-range`, 차트 박스 `stock-page-chart[data-state=loading|ready|error|empty]` 고정 높이 h-48/52/64, 상태 줄 슬롯: 선택 점 `stock-page-buy-detail` > `stock-page-no-trades` > `stock-page-outside`, 정의 줄 `stock-page-basis`, 링크 `stock-page-trades-link`). `StockPageBody`는 테스트용 export. 대상은 `useStockPageStore`(메모리, 해시에 종목명 없음), 비면 상세·주식으로 `replaceState` 이동. `PriceChart`는 recharts 없이 SVG 1장(면적선·평단선 라벨 칩 `stock-page-avg-line[data-clamped]`·매수 점 `stock-page-buy-dot`(빨강 원)·매도 점 `stock-page-sell-dot`(파랑 마름모, 4.84)·같은 봉 매수+매도 ±6px·히트 반경 10~20 이웃(매수+매도) 거리 반분·빈 곳 탭 해제·드래그 읽기, 4.84: 우측 가격 칸 눈금·현재가 태그(`PriceAxisLayer`)·평단 칩 폴백 `stock-page-avg-chip[data-mode]`(`placeAvgChip`)·범례 `chart-legend`). 진입 링크: `stock-tab.tsx` 펼침 머리 `stock-page-entry`(`종목 보기 ›`, 분할·비분할 같은 자리), `MarketList`의 `stockLink` prop(종목 줄만 버튼·`ChevronRight`). 가격 표기는 `number-utils` `formatPriceByCurrency`(4.85, 구 `stock-trades-view.formatPrice` 삭제).
 
+### 이야기 (`views/detail/story/` — story-view·story-card·story-write-sheet·story-tile·story-data·story-theme, 5.280 #616)
+- 입구 `StoryTile`(상세·주식 `내 주식 도구` 2열 둘째, `storyVisible()`일 때만 — 팀 모드는 DOM 0·1열 유지). 화면 탭 `stocks-story`.
+- `StoryView`(목록: 큰 제목·규칙 카드·sticky 날짜 헤더·떠 있는 `글 쓰기`·빈/오류/정지 상태 / 상세: 본문·AI 종합·댓글·입력·신고·삭제), `PostCard`(목록·상세·미리보기 공용, AI 라벨·주제색), `SectorBar`·`HoldingChips`, `VirtualHolding`(AI 가상 보유 카드: 칩 'AI 가상 보유'·손실 구간 가정 칩·구성(종목 또는 분야)·기준·면책/손실 문구·프로필 1줄, AI 정기 글에만), `TrendLine`(동향 1줄: 기관·날짜, 링크 0), `WriteSheet`(글+주제 → 구성 → 미리보기 3단계).
+- `BlockedSentences`(story-blocked.tsx): 올리지 못한 글·댓글의 걸린 문장 강조+이유 한 줄(`body`·`at`·`why`).
+- 색은 `story-theme.ts`(`TOPIC_COLOR`·`PERSONA_COLOR`·`barColor`·`SOFT_CARD`) — MAIN_PALETTE·SHARE_ETC_COLOR·성적표 gold만, 신규 hex 0.
+- **5.280 후속 공용 조각**: `VirtualHolding`(AI 가상 보유 — 상세·주식 목록 행 톤: `StockIcon`+`ASSET_THEME.cardInfoLeft/Name/Meta/AmountMain` 재사용, 이름·`가상 {qb 구간}`·분야·비중, 가격·평가·수익률·평단 열 없음, 도담은 분야 행·종목 수량 0) · `AiFootnote({persona, kind:"voice"|"post"|"comment"})`(참고 문구 1줄 `AI 가상 구성 · 실제 보유·추천 아님` + `<details>` `자세히`, 승인 문장은 펼침 안, 위 여백 `mt-2`·작은 muted) · `HoldingChips`(사람 글 종목 칩, 동의한 글만 `qb` 구간 보조 텍스트) · `use-capped-text.ts`(`useCappedText(max)` → `{text,setText,bind,count}`: `n / 최대` 카운터, maxLength 속성 대신 직접 절단 — IME 조합 중에는 자르지 않고 조합 종료 시 1회) · 쓰기 시트 `보유 범위 함께 보이기` 스위치(기본 OFF, 글마다 초기화)+동의 체크(`write-qty-consent`, 체크 전 올리기 비활성).
 ### NavigationProvider (`layout/navigation/navigation-context.tsx`)
 - (#4.81) `DetailTab`에 `stocks-item`. 순수 함수 `guardStockPageView`(store 비면 stocks)·`tradesBackAction`·`stockPageBackAction`, `getBackLabel(view, stockPageOrigin?)`(시장 비교 진입 `뒤로`).
 - (#5.134) 체험 가드 순수 함수 `swipeOrderOf(trial)`(체험이면 `home·detail·activity`, 아니면 `PAGE_ORDER`)·`guardTrialView(view, trial)`(체험 중 `more`·`settings` → home, 그 밖·비체험은 같은 참조). 초기 해시·popstate에 `guardStockPageView` 뒤 적용, 바뀌면 `replaceState`.
@@ -115,7 +121,7 @@ _components/
 
 화면 우하단 utility 버튼. 100px 스크롤 시 노출. `window.scrollTo(top:0)` 고정이라 마운트된 페이지의 스크롤 컨테이너가 `window`(일반 페이지 스크롤)일 때만 재사용 가능.
 
-- 적용처: 세금 관리 > 일정 관리 탭(`tax-calendar-view.tsx`, S-4.32) — 월별 리스트가 길어 상단 헤더+탭까지 되돌아가는 용도. 시뮬레이션 탭은 자체 상단 sticky 결과 박스가 있어 제외.
+- 적용처: 이야기 피드(5.280, `className`으로 글 쓰기 버튼 위 140px에 배치), 세금 관리 > 일정 관리 탭(`tax-calendar-view.tsx`, S-4.32) — 월별 리스트가 길어 상단 헤더+탭까지 되돌아가는 용도. 시뮬레이션 탭은 자체 상단 sticky 결과 박스가 있어 제외.
 
 - `<button>` native 태그 (shadcn Button의 outline variant `bg-background` 덮어쓰기 회피)
 - `bg-foreground/70 text-background` (선명한 무채색 회색). hover `bg-foreground/90 scale-105`
@@ -672,3 +678,8 @@ getProfitLossColor(value)  // 빨강(이익) / 파랑(손실)
 - (5.261 #582) `NotifyDialogs`(`header-menu/notify-dialogs.tsx`) — 알림 켜기·종류 변경 대화 공용(enable·denied·targets). 부모가 `mode`·`seed{key,sel,cond}`를 쥐고 열 때마다 `seed.key`를 바꿔 새로 시작, `gaMethod?`(`context_settle|context_tax`)는 화면 입구에서만 push_on에 method 추가. `NotifySection`이 쓰며 `TopicChecks`·`CondRadios`·`NotifyPreview`도 이 파일(`CondRadios`는 notify-section에서 re-export). 설정 미리보기는 오늘 기준(`buildSettleMessage`·`expectedCloseDate`). 결산·세금 화면 입구 줄·홈 Hero 강조(M1)는 보류.
 
 - (5.265 #591) `PwaConnectPrompt`(`pwa/pwa-connect-prompt.tsx`): 주 버튼 `pwa-connect-start-empty`(brand) → 보조 `pwa-connect-paste`(secondary) → 실패 시에만 펼침 `pwa-connect-manual`(입력 `pwa-connect-code-input`·`pwa-connect-import`, 닫힘 inert). Android 미노출, 판정 `lib/pwa/connect-prompt-policy.ts`(`shouldShowConnectPrompt`·`classifyPastedCode`·`nextManualOpen`).
+
+- `SectorRing`(story-card.tsx): 이야기 분야 비중 링 — `PortfolioRingCard`에 `hideMarks`(조각 로고 생략)·`pctDigits`(라벨 % 소수 자릿수, 기본 1) 선택 prop. `StoryEntryButton`·`HomeStoryLine`(story-entry.tsx): 홈 이야기 진입. 쓰기 스위치는 `ui/switch` 재사용.
+
+- `KindBadge`·`kindOf`(story-card.tsx): 이야기 카테고리 배지(attach.kind). `SectorRing compact`(글쓰기 대상 카드용 링+범례). `BRAND_PILL`(story-write-sheet.tsx): brand pill 버튼 클래스.
+- (5.280) 이야기 `AiLabel`은 인자 없는 `AI 투자자` 라벨(이름은 옆에 글자로), `PostCard`의 `hot`이면 HOT 배지.

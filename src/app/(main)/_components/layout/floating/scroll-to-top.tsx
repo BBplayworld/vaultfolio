@@ -6,7 +6,8 @@ import { Z_LAYER } from "@/config/theme";
 import { cn } from "@/lib/utils";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
 
-export function ScrollToTop() {
+/** className은 다른 하단 플로팅 버튼과 겹치지 않게 위치만 바꿀 때 쓴다 */
+export function ScrollToTop({ className }: { className?: string }) {
   const [isVisible, setIsVisible] = useState(false);
   const { isStandalone } = usePWAInstall();
 
@@ -27,7 +28,7 @@ export function ScrollToTop() {
   const scrollToTop = () => {
     window.scrollTo({
       top: 0,
-      behavior: "smooth",
+      behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
   };
 
@@ -36,12 +37,13 @@ export function ScrollToTop() {
       type="button"
       onClick={scrollToTop}
       className={cn(
-        "fixed right-6 size-10 rounded-full shadow-md transition-[opacity,transform] duration-300",
+        "fixed right-6 size-10 rounded-full shadow-md motion-safe:transition-[opacity,transform] motion-safe:duration-300",
         // PWA standalone은 하단 네비(BottomNav)에 가려지지 않도록 그 위로 띄운다 — 브라우저 탭은 하단 네비가 없어 기존 값 유지
         isStandalone ? "bottom-[calc(8rem+env(safe-area-inset-bottom))]" : "bottom-18 sm:bottom-22",
         "inline-flex items-center justify-center",
         "bg-foreground/60 text-background hover:bg-foreground/90 hover:scale-105",
-        isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10 pointer-events-none"
+        isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10 pointer-events-none",
+        className
       )}
       aria-label="맨 위로 가기"
       style={{ zIndex: Z_LAYER.nav }}

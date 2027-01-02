@@ -6,6 +6,7 @@ import { BrandLockup } from "@/components/brand-lockup";
 import { cn } from "@/lib/utils";
 import { useAssetData } from "@/contexts/asset-data-context";
 import { ShareCardIcon } from "./share-card-icon";
+import { StoryEntryButton } from "../views/detail/story/story-entry";
 import { HEADER_ENTRY_BTN_BRAND, HEADER_ENTRY_BTN_GHOST, HEADER_ICON_BTN } from "./menu-styles";
 import { ShareScreenshotDialog } from "./share/share-menu";
 import { recordVisit } from "@/lib/feature-usage";
@@ -194,6 +195,7 @@ export function TopBar() {
         <div className="contents pwa-hide-actions">
           {showInstall && <PwaInstallButton />}
         </div>
+        {view.type === "home" && !trial && <StoryEntryButton />}
         {showShare && <ShareScreenshotButton />}
         {/* 더보기 아이콘은 PWA에서도 보인다(하단 칸이 투자로 바뀜, #263) */}
         {showMore && <MoreButton />}

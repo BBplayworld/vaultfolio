@@ -1,5 +1,6 @@
 "use client";
 
+import { clearForumIdentity } from "@/lib/forum/story/identity";
 import { useEffect, useState, useRef } from "react";
 import { track, trackThemeMode } from "@/lib/analytics/ga";
 import { Moon, RefreshCw, Trash2, ShieldCheck } from "lucide-react";
@@ -153,6 +154,7 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
     clearPhysicalAssets(); // 분리 키(secretasset. 접두)는 clearAssetData에 걸리지 않으므로 명시 삭제
     clearStockLabels(); // 주식 이름표(#239)도 분리 키 — 전체 삭제에서만 함께 지운다
     clearCashTxTags(); // 현금 거래 분류 표시(#329)도 분리 키 — 전체 삭제에서 함께 지운다
+    clearForumIdentity(); // 종목 이야기 익명 식별 키(5.279)도 분리 키 — 전체 삭제에서만 지운다(이전 글 삭제 권한은 사라진다)
     // clearAssetData는 백업 시각을 보존하지만(가져오기 경로 보호), 전체 삭제는 사용자의
     // 명시적 의도이므로 여기서만 함께 지운다 — 남은 데이터가 없으니 "백업함" 상태도 무의미.
     clearBackupStatus();
@@ -160,6 +162,8 @@ export function SettingsPage({ focus }: { focus?: "notify" }) {
     clearAssetRefreshStatus();
     // 기능 팁 해제 기록은 clearAssetData가 보존하므로(#147 A3) 전체 삭제에서만 함께 지운다
     try { localStorage.removeItem(STORAGE_KEYS.featureUsage); } catch { /* 무시 */ }
+    // 이야기 진입 표식(5.280)은 접두 삭제·가져오기·동기화에 걸리지 않는 UI 표식(값 "1") — 전체 삭제에서만 지워 처음 상태로 돌린다
+    try { localStorage.removeItem(STORAGE_KEYS.storyPromoSeen); localStorage.removeItem(STORAGE_KEYS.storyVisited); } catch { /* 무시 */ }
     if (success) {
       refreshData();
       toast.success("모든 자산 데이터가 삭제되었습니다.");

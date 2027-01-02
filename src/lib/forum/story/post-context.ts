@@ -1,0 +1,87 @@
+// 글·댓글에서 AI 댓글이 짚을 대상(종목·분야·보유 기간·주제 낱말)을 뽑는다 — 공개로 올라간 본문·첨부만 쓴다(수량·금액 없음)
+import { tickerName } from "./attach";
+import { displayName, STOCK_META } from "./compose-ai";
+import { splitSentences } from "./text";
+import type { Attach } from "./types";
+
+export interface PostContext { names: string[]; sectors: string[]; period?: string; word?: string; asks: boolean; /** 검사에서 허용하는 종목 표기 */ allow: string[] }
+
+const ASKING = /[?？]|까요|궁금|어떨까|어때|어떻게|알려|고민/;
+// 보유 기간은 확실한 화이트리스트일 때만 뽑고 나머지는 모두 '기간 없음' — 'N년째·N년차', 'N년 (넘게) 투자 중·해 왔', 'N년 동안 모았·들고 있'.
+// 그 형태여도 같은 문장에 남의 말·조건·상품 설명·계획을 뜻하는 말이 있으면 뽑지 않는다(애매하면 일반 공유 문장이 낫다)
+// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 글자 수 상한이 있는 본문에만 적용
+const PERIOD = /(?<![\d.])(\d{1,2})\s?(년|개월|달)(?:\s?(째|차)|\s?(?:(?:넘게|이상|가까이)\s?)?(?:(?:장기\s?)?(?:장투|투자)|보유|적립)(?:을|를)?\s?(?:하고\s?있|해\s?왔|해\s?오|중이|중인|중입)|\s?(동안)\s?(?:(?:꾸준히|계속|쭉)\s?)?(?:모았|모아\s?왔|들고\s?있|해\s?왔))/;
+const NOT_OWN = /대|래|다고|분들|시|면|해야|상품|수익률|시작|처음|예정|계획|목표|앞으로|지난|최근|친구|가족|아버지|어머니|부모님|남편|아내|다들|사람들/;
+export function periodOf(body: string): string | undefined {
+  for (const s of splitSentences(body)) {
+    const m = s.match(PERIOD);
+    if (m && !/[?？]$/.test(s) && !NOT_OWN.test(s)) return `${m[1]}${m[2]}${m[3] ?? (m[4] ? " 동안" : "")}`;
+  }
+  return undefined;
+}
+// 상대의 보유 기간·지속 단정 = 상대를 높이는 과거·지속 말(셨·시네·계시) + 기간 말. AI 자신의 말('저는 오래 두는 편이에요')은 높임이 없어 걸리지 않고,
+// 묻는 말('얼마나 들고 계셨어요?')은 허용한다 — 단 '…오셨는데·들고 계시다니'처럼 전제로 깔면 단정이다
+const HONOR = /셨|시네|시는[군데]|시군|계시|오시|(?:긴|오랜)\s?(?:시간|기간|세월)[^.?!]{0,8}(?:이네|이었|이군|였|겠)/;
+const DURATION = /이어|꾸준|오래|오랫동안|오랜|긴\s?(?:시간|기간|세월)|길게|장투|장기|꽤\s?(?:되|됐)|계속|쭉|해\s?동안|\d+\s?(?:년|개월|달)/;
+const PREMISE = /^.*(?:셨|시)(?:는데|으니|다니|던데)/;
+const SPAN = /(\d+)\s?(년|개월|달)/g;
+// 글을 올려 준 행동('장기투자 이야기를 꺼내 주셨네요')의 높임은 보유 단정이 아니다
+const POSTED = /(?:올려|꺼내|나눠|공유해|적어|남겨)\s?주(?:셨|시)/g;
+const spans = (t: string): string[] => [...t.matchAll(SPAN)].map((m) => `${m[1]}${m[2]}`);
+/** period: 글에서 뽑은 상대의 보유 기간. 없으면 단정 자체를, 있으면 그 기간과 다른 숫자를 말한 단정을 잡는다 */
+export function claimsPeriod(text: string, period?: string): boolean {
+  return splitSentences(text).some((s) => {
+    const said = /[?？]$/.test(s) ? s.match(PREMISE)?.[0] : s;
+    if (!said || !HONOR.test(said.replace(POSTED, "")) || !DURATION.test(said)) return false;
+    return !period || spans(said).some((n) => !spans(period).includes(n));
+  });
+}
+// 종목명은 낱말 경계로 — '카카오뱅크'는 '카카오'가 아니다(뒤에는 조사만)
+const JOSA = "(?:은|는|이|가|을|를|도|만|의|에|와|과|랑|로|으로|하고|부터|까지|처럼|보다|나|이나|이랑|들|좀|요|인|이란|이고|입|였|주)";
+const hasName = (body: string, name: string): boolean =>
+  // eslint-disable-next-line security/detect-non-literal-regexp -- 고정 종목 풀 이름만(특수문자 이스케이프)
+  new RegExp(`(?<![가-힣A-Za-z])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[^가-힣A-Za-z0-9]|${JOSA})`).test(body);
+const WORDS = /커버드콜|배당|반도체|리밸런싱|연금|지수|ETF|환율|현금|채권|분산|장투|장기\s?투자|적립|포트폴리오|비중/;
+const shortSector = (s: string) => s.replace(/^AI 및 /, "").replace("/펀드", "");
+
+export function postContext(body: string, attach?: Attach): PostContext {
+  const tickers = attach?.kind === "holdings" ? attach.items.map((i) => i.ticker) : [];
+  const mentioned = Object.keys(STOCK_META).filter((t) => !STOCK_META[t].etf && [displayName(t, "gaon"), tickerName(t)].some((n) => hasName(body, n)));
+  const all = [...new Set([...tickers, ...mentioned])];
+  const names = [...new Set(all.map((t) => displayName(t, "gaon")))];
+  const allow = [...new Set(all.flatMap((t) => [displayName(t, "gaon"), tickerName(t)]))];
+  const sectors = [...new Set([...(attach?.kind === "sector" ? attach.buckets.map((b) => b.key) : []), ...tickers.flatMap((t) => (STOCK_META[t] ? [STOCK_META[t].sector] : []))].map(shortSector))].filter((s) => s !== "기타");
+  const period = periodOf(body);
+  const word = body.match(WORDS)?.[0];
+  return { names, sectors, ...(period ? { period } : {}), ...(word ? { word } : {}), asks: ASKING.test(body), allow };
+}
+
+/** 종목·분야·기간처럼 짚을 것이 분명한 글인데 댓글이 하나도 짚지 않았는가 */
+export function missesContext(text: string, c: PostContext): boolean {
+  const terms = [...c.names, ...c.allow, ...c.sectors, ...(c.period ? [c.period.replace(/\s?(째|차|동안|간)$/, "")] : [])];
+  return terms.length > 0 && !terms.some((t) => text.includes(t)) && !(c.period && /오래|장기|장투/.test(text));
+}
+
+const list = (a: string[]) => a.slice(0, 3).join(", ");
+/** 코드가 쓰는 답에 끼워 넣을 대상 말 — 없으면 undefined */
+export const topicOfContext = (c: PostContext): string | undefined => (c.names.length ? list(c.names) : c.sectors.length ? list(c.sectors) : c.period ? `${c.period} 이어 온` : c.word);
+
+/** 물음 없는 글(공유)의 첫 댓글 틀 — 본문·첨부에 있는 것만 말한다(평가·권유·숫자 추가 0) */
+export function shareLines(c: PostContext): string[] {
+  const since = c.period ? `${c.period} 투자를 이어 오셨군요.` : undefined;
+  if (c.names.length) {
+    const n = list(c.names);
+    return [
+      ...(since ? [`${since} 올려 주신 ${n} 중에 처음 고른 곳은 어디예요?`, `${since} ${n} 조합은 어떤 점을 보고 고르셨어요?`] : []),
+      `${n} 조합으로 올려 주셨네요. 처음 고를 때 어떤 점을 보셨어요?`,
+      `${n} 구성을 나눠 주셨네요. 이 중에 요즘 가장 눈이 가는 곳은 어디예요?`,
+    ];
+  }
+  if (c.sectors.length) {
+    const s = list(c.sectors);
+    return [...(since ? [`${since} ${s} 분야는 어떤 계기로 고르셨어요?`] : []), `${s} 분야가 담긴 구성이네요. 어떤 계기로 이 분야를 고르셨어요?`, `${s} 분야를 나눠 주셨네요. 요즘 가장 눈이 가는 분야는 어디예요?`];
+  }
+  if (c.period) return [`${since} 그동안 생각이 가장 달라진 건 어떤 점이에요?`, `${since} 처음과 지금은 어떤 점이 달라졌어요?`];
+  if (c.word) return [`${c.word} 이야기를 꺼내 주셨네요. 어떤 계기로 생각하게 되셨어요?`, `${c.word} 이야기를 나눠 주셨네요. 요즘 어떤 점을 가장 살펴보세요?`];
+  return ["저는 이렇게 나눠 주시는 이야기가 반가워요. 어떤 계기로 올리게 되셨어요?", "저는 이런 공유 글이 반가워요. 요즘 가장 마음이 가는 점은 어떤 거예요?"]; // 짚을 대상이 없는 공유 글
+}

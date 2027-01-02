@@ -291,7 +291,7 @@ export const RATIO_POOL = { name: "ratio", dailyLimit: 60 } as const;
 export const STOCK_TOTAL_POOL = { name: "stock-total", dailyLimit: 60 } as const;
 
 export interface GeminiPool {
-  name: "ratio" | "stock-total";
+  name: "ratio" | "stock-total" | "forum" | "forum-pv" | "forum-audit";
   dailyLimit: number;
 }
 
@@ -325,7 +325,9 @@ export async function reserveGeminiCalls(
   const today = kstDateStr(now);
   const ttl = secondsUntilKstMidnight(now);
 
-  const hourKey = `rl:gemini:global:${new Date(now + 9 * 3600 * 1000).toISOString().slice(0, 13).replace(/\D/g, "")}`;
+  // 이야기 preview(forum-pv)는 운영과 같은 저장소를 써도 전역 시간·일 한도를 깎지 않게 따로 센다(일 상한은 pool)
+  const preview = pool?.name === "forum-pv";
+  const hourKey = `rl:gemini${preview ? "-pv" : ""}:global:${new Date(now + 9 * 3600 * 1000).toISOString().slice(0, 13).replace(/\D/g, "")}`;
   const poolKey = pool ? `rl:gemini-${pool.name}:${today}` : "";
   const done: { key: string; ttl: number }[] = [];
   const rollback = async () => {
@@ -346,6 +348,7 @@ export async function reserveGeminiCalls(
       return tooMany(ttl, limitMessage);
     }
   }
+  if (preview) return null;
   const reserved = await storage.reserveGeminiDaily(today, n, GEMINI_SERVER_DAILY_LIMIT);
   if (reserved === null) {
     await rollback();

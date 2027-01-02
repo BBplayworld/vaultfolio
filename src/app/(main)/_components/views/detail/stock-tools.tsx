@@ -10,12 +10,14 @@ import { useMemo } from "react";
 import { Microscope } from "lucide-react";
 import type { Stock } from "@/types/asset";
 import type { ExchangeRates } from "@/lib/finance/finance-service";
+import { storyVisible } from "@/lib/forum/story/audit-flag";
 import { pickXrayTile } from "@/lib/xray/stock-xray";
 import { useXrayClassifications } from "@/lib/xray/use-xray-classifications";
 import { useXrayViewStore } from "@/stores/xray-view-store";
 import { groupStocksByTicker, mergeStockGroup } from "./asset-detail-tabs";
 import { useAssetNavigation } from "../../layout/navigation/navigation-context";
 import { ToolTile } from "../../layout/ui/tool-tile";
+import { StoryTile } from "./story/story-tile";
 
 export function StockToolTiles({ stocks, exchangeRates }: { stocks: Stock[]; exchangeRates?: ExchangeRates }) {
   const { navigate } = useAssetNavigation();
@@ -34,13 +36,15 @@ export function StockToolTiles({ stocks, exchangeRates }: { stocks: Stock[]; exc
   if (stocks.length === 0) return null;
 
   // 5.171 #343: X-Ray 1개 — 전체 폭(요약 카드와 좌우 끝 맞춤)
+  // 이야기 입구(5.280) — 공개 범위가 team이면 실측 표식(?story-audit=1)이 있는 탭에서만. 그 밖은 타일 0(기존 1열 그대로)
+  const story = storyVisible();
   return (
     <div
       data-testid="stock-tools"
       role="group"
       aria-label="내 주식 도구"
       data-screenshot-hide
-      className="grid grid-cols-1 gap-2"
+      className={story ? "grid grid-cols-2 gap-2" : "grid grid-cols-1 gap-2"}
     >
       <ToolTile
         icon={Microscope}
@@ -60,6 +64,7 @@ export function StockToolTiles({ stocks, exchangeRates }: { stocks: Stock[]; exc
           ) : "분야·지역 비중 보기"}
         </span>
       </ToolTile>
+      {story && <StoryTile />}
     </div>
   );
 }
