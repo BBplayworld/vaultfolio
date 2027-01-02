@@ -119,4 +119,4 @@ export function checkTrendText(text: unknown, sourceTitle: string, avoid?: RegEx
   return { ok: true, text: t.replace(/\.$/, "") };
 }
 
-export const toTrend = (text: string, p: TrendPick): AiTrend => ({ text, src: TREND_SOURCES[p.inst].name, date: p.item.date });
+export const toTrend = (text: string, p: TrendPick): AiTrend => ({ text, src: TREND_SOURCES[p.inst].name, date: p.item.date, k: trendKey(p.item) });

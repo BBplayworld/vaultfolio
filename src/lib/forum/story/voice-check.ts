@@ -44,6 +44,8 @@ export interface VoiceCtx {
   newsRe?: RegExp;
   /** 화면에 따로 보이는 동향 문장 — 본문이 그대로 옮기면 두 번 보이므로 폐기 */
   noCopy?: string;
+  /** 소식 글: %가 없고 이 말(보유·분산) 중 하나가 든 생각 문장이 있어야 한다 */
+  thought?: string[];
   /** 정기 글: 가운데 문장(머리말·물음 제외) 최소 수와 그 안에 있어야 하는 대상 말 */
   minBody?: number;
   targets?: string[];
@@ -289,6 +291,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.targets?.length && !body.some((x) => ctx.targets!.some((t) => x.includes(t)))) return { ok: false, code: "short", hit: "대상 없음" };
   }
   if (ctx.noCopy) { const a = stripText(text), b = stripText(ctx.noCopy); for (let i = 0; i + Math.min(AI_OVERLAP_CHARS, b.length) <= b.length; i++) if (b && a.includes(b.slice(i, i + AI_OVERLAP_CHARS))) return { ok: false, code: "copy", hit: "동향" }; }
+  if (ctx.thought && !bodyOf(text, ctx.newsRe).some((x) => !/\d/.test(x) && ctx.thought!.some((t) => x.includes(t)))) return { ok: false, code: "news", hit: "내 보유 생각 없음" };
   if (ctx.newsRe && !sentences.some((x) => ctx.newsRe!.test(x) && !/\d/.test(x))) return { ok: false, code: "news", hit: "소식 미언급" };
   if (ctx.mustPct != null && !(text.match(/(\d{1,3})\s?%/g) ?? []).some((m) => parseInt(m, 10) === ctx.mustPct)) return { ok: false, code: "link", hit: `${ctx.mustPct}%` }; // news: 소식과 연결된 항목의 %를 말해야 한다
   if (SPELLED.test(text) || SPELLED.test(question)) return { ok: false, code: "spell", hit: (text + question).match(SPELLED)?.[0] };
@@ -363,7 +366,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     if (ctx.persona === "haram" && HARAM_BAN.test(stripped)) return { ok: false, code: "persona" };
     if (ctx.persona === "gaon" && GAON_BAN.test(norm)) return { ok: false, code: "persona" };
   }
-  if (ctx.qKeys && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 3).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
+  if (ctx.qKeys && !ctx.newsRe && ![...ctx.qKeys, ...PURPOSE_EXTRA].some((k) => sentences.slice(0, 3).some((s) => s.includes(k)))) return { ok: false, code: "purpose", hit: sentences[0].slice(0, 30) }; // 첫 두 문장 안에 글의 목적(구성·분야·주제 말)이 보여야 한다. hit = 실패 문장 앞 30자(preview 상세 응답용)
   { const pc = (text.match(/\d+\s?%/g) ?? []).map((x) => x.replace(/\s/g, "")); const dup = pc.find((x, i) => pc.indexOf(x) !== i); if (dup && (ctx.target || !SK("dup"))) return { ok: false, code: "dup", hit: dup }; } // 같은 % 숫자를 한 글에서 두 번 말하지 않는다
   { const lastS = sentences[sentences.length - 1] ?? ""; if (EMPTY_END.test(lastS) && !SK("vague")) return { ok: false, code: "vague", hit: lastS.slice(-14) }; } // '명확해졌어요'·'한눈에 들어와요' 같은 내용 없는 소감 종결
   { const sb = text.match(SEEN_BAN)?.[0]; if (sb) return { ok: false, code: "speech", hit: sb }; }

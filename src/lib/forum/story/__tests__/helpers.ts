@@ -74,7 +74,7 @@ const OK_T: Record<string, ((n: string, r: string) => string)[]> = {
 };
 const okCount: Record<string, number> = {};
 let tailCount = 0;
-const TAILS = ["생각보다 비중이 한쪽에 많이 모였어요.", "막상 보니 분야가 꽤 쏠린 편이에요.", "아직은 처음 정한 모습과 비슷해요.", "국내랑 해외가 생각보다 크게 벌어졌어요.", "지수 쪽은 그대로인 느낌이에요.", "처음 생각보다 조금 커진 것 같아요."];
+const TAILS = ["아직은 처음 정한 모습과 비슷해요.", "지수 쪽은 그대로인 느낌이에요.", "분야 구성은 그대로 두고 봤어요.", "해외 쪽도 이유는 그대로예요.", "국내 쪽 메모도 다시 맞춰 봤어요.", "개별 회사 이유는 아직 맞아요."];
 let rsCount = 0; // 이유 문장은 전체 호출에 걸쳐 돌려 쓴다(최근 글과 3어절 구절이 겹치는 flaky 방지)
 /** 소재 줄(`계좌: 연금저축 — …`·`참고한 사람: 린치 — …`)에서 '내 이유' 문장을 만든다 — 소재의 말(label)을 넣어 검증기 why0·scope를 통과 */
 const reasonSentence = (lines: string[] | undefined, n: number): string => {
@@ -97,7 +97,7 @@ export function okVoice(input: unknown): { text: string } {
   return { text: sens.join(" ") };
 }
 function baseVoice(input: unknown): { text: string } {
-  const i = input as { 구성: string[]; 유형?: string; 짚을지점?: string[]; 소재?: string[] };
+  const i = input as { 구성: string[]; 자리표시?: Record<string, string>; 유형?: string; 짚을지점?: string[]; 소재?: string[] };
   const pct = i.짚을지점?.join(" ").match(/(\d+)%/)?.[1] ?? "30";
   const kind = i.유형?.match(/이 글의 목적 — (고민|공유|점검|질문)/)?.[1] ?? "고민";
   const arr = OK_T[kind];
@@ -111,6 +111,8 @@ function baseVoice(input: unknown): { text: string } {
   const raw = arr[(n + k) % arr.length](subj, rs);
   const tags = Object.keys((i as { 자리표시?: Record<string, string> }).자리표시 ?? {}).filter((t) => t !== "{세금}"); // {세금}은 빠뜨려도 코드가 넣는다
   const tail = kind === "점검" && tags.length ? ` ${TAILS[tailCount++ % TAILS.length]}` : ""; // 점검 글은 결과 한 줄로 끝낸다(최근 글과 겹치지 않게 돌려 씀)
+  // 비중 숫자를 받지 않은 정기 글 입력이면 % 문장 없이 쓴다
+  if ((i as { 유형?: string }).유형?.includes("3문장 이상") && !i.자리표시?.["{사실1}"] && !/\d\s?%/.test(i.짚을지점?.join(" ") ?? "")) return { text: [...raw.split(/(?<=[.!?])\s+/).filter((x) => !x.includes("@@")), `${(i as { 대상?: string }).대상 ?? i.구성[0]}부터 ${FILL[fillCount++ % FILL.length]}`, ...tags.map((x) => `${x}.`)].join(" ") };
   if (!tags.length) return { text: raw.replace(/@@/g, pct) };
   // 자리표시 입력이면 %가 든 문장을 {사실1}로 바꾸고(없으면 두 번째 자리에 삽입), 나머지 자리표시는 이어 붙인다
   const sens = raw.match(/[^.?!]+[.?!]/g) ?? [raw];

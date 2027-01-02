@@ -138,6 +138,7 @@ function peakHit(norm: string): boolean {
     const before = norm.slice(0, m.index), rest = norm.slice((m.index ?? 0) + m[0].length - 1);
     if (!/[가-힣]$/.test(before)) return true; // '고'로 시작하는 낱말
     const other = /^점(?:검|수|심|포|원|차|점)/.test(rest);
+    if (m[1] && /^점(?=$|[\s\p{P}\p{S}]|이|은|는|을|에|인|일|야|같|부근|근처|대|매|권)/u.test(rest)) return true; // '여기가고 점'처럼 붙여 쓰고 띄운 우회 — 뒤가 홀로 선 '점'이면 잡는다
     if (m[1] ? !other && /(?:전|최|초|역대|사상|단기|장중)$/.test(before) : !other || /(?:전|역대|사상|단기|장중)$/.test(before)) return true;
   }
   return false;

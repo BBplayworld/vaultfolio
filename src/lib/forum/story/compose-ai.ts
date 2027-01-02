@@ -323,8 +323,17 @@ export function newsWords(text: string): RegExp {
     .filter((w) => w.length >= 2 && !/^(?:관련|대한|대해|위한|위해|이번|올해|새로|및)$/.test(w));
   return words.length ? new RegExp(words.map(escapeRe).join("|")) : /발표/; // eslint-disable-line security/detect-non-literal-regexp -- 검사를 통과한 소식 문장 낱말(이스케이프)
 }
-/** 본문이 다뤄야 하는 말 — 보유와 이어지면 갈래 말, 아니면 소식 문장의 낱말 */
-export const newsMention = (c: Composition, text: string): RegExp => (newsLink(c, text) ? newsFamily(text, c.weights, c.persona)!.re : newsWords(text));
+/** 소식 판정에는 발표 기관도 본다 */
+export const newsText = (t: { src: string; text: string }): string => `${t.src} ${t.text}`;
+/** 본문이 다뤄야 하는 말 — 소식 문장의 낱말, 보유와 이어지면 갈래 말도 */
+export const newsMention = (c: Composition, t: { src: string; text: string }): RegExp =>
+  new RegExp([...(newsLink(c, newsText(t)) ? NEWS_FAMILIES.filter((f) => f.re.test(newsText(t))).map((f) => f.re.source) : []), newsWords(t.text).source].join("|")); // eslint-disable-line security/detect-non-literal-regexp -- 코드 상수·이스케이프한 낱말
+/** 여는 말에 쓰는 짧은 주제어 — 동향 문장을 옮기지 않는다 */
+export function newsTopic(t: { src: string; text: string }): string {
+  const who = /연준/.test(t.src) ? "연준" : /한국은행/.test(t.src) ? "한은" : "금융위";
+  const word = ["의사록", "금리", "환율", "배당", "연금", "반도체", "세제", "관세", "유가"].find((w) => t.text.includes(w)) ?? "발표";
+  return `${who} ${word}`;
+}
 /** 본문이 동향(명사형) 소식을 실제로 말했는지 — 소식 첫 낱말(기관·정책 이름)이 본문에 있어야 한다 */
 export function mentionsTrend(text: string, noun: string): boolean {
   const first = noun.trim().split(/\s+/)[0] ?? "";
@@ -333,13 +342,15 @@ export function mentionsTrend(text: string, noun: string): boolean {
 
 /** 소식 갈래 — word는 모델에 알려 줄 말, re는 본문이 그 소식을 다뤘는지 보는 말, has는 그 소식과 이어지는 보유(없으면 잇지 않는다) */
 const NEWS_FAMILIES: { word: string; re: RegExp; subj?: string; label?: string; has?: (k: string) => boolean }[] = [
-  { word: "환율", re: /환율|외환|외국환|달러/, subj: "해외 쪽", label: "해외에 투자하는 자산을 합친 비중", has: (k) => STOCK_META[k]?.region === "us" },
-  { word: "금리", re: /금리|통화정책|통화신용|물가/, subj: "국내 쪽", label: "국내에 투자하는 자산을 합친 비중", has: (k) => STOCK_META[k]?.region === "kr" },
   { word: "반도체", re: /반도체/, subj: "AI·반도체 쪽", label: "AI 및 반도체 분야를 합친 비중", has: (k) => STOCK_META[k]?.sector === "AI 및 반도체" },
   { word: "AI", re: /AI|인공지능|빅테크/, subj: "AI 분야 쪽", label: "AI 관련 분야를 합친 비중", has: (k) => !!STOCK_META[k]?.sector.startsWith("AI") },
   { word: "배당", re: /배당/, subj: "배당 ETF 쪽", label: "배당·분배금 ETF를 합친 비중", has: (k) => ["divgrowth", "highdiv", "covered"].includes(STOCK_META[k]?.kind ?? "") },
   { word: "방산", re: /방산|방위산업|우주/, subj: "방산 쪽", label: "방산 및 우주항공 분야를 합친 비중", has: (k) => STOCK_META[k]?.sector === "방산 및 우주항공" },
   { word: "연금", re: /연금|퇴직/, subj: "지수 상품 쪽", label: "지수 상품을 합친 비중", has: (k) => !!STOCK_META[k]?.index },
+  { word: "연준", re: /연준|FOMC|연방공개|연방준비/, subj: "미국 자산 쪽", label: "미국 자산을 합친 비중", has: (k) => STOCK_META[k]?.region === "us" },
+  { word: "한은", re: /한국은행|한은|금융통화|금통위/, subj: "국내 쪽", label: "국내에 투자하는 자산을 합친 비중", has: (k) => STOCK_META[k]?.region === "kr" },
+  { word: "환율", re: /환율|외환|외국환|달러/, subj: "해외 쪽", label: "해외에 투자하는 자산을 합친 비중", has: (k) => STOCK_META[k]?.region === "us" },
+  { word: "금리", re: /금리|통화정책|통화신용|물가/, subj: "국내 쪽", label: "국내에 투자하는 자산을 합친 비중", has: (k) => STOCK_META[k]?.region === "kr" },
   { word: "세제", re: /세제|세법|세금|과세|세율/ }, { word: "유가", re: /유가|원유/ }, { word: "관세", re: /관세|무역/ },
 ];
 export interface NewsFamily { word: string; re: RegExp; subj?: string; label?: string; has?: (k: string) => boolean }
@@ -350,7 +361,8 @@ export function newsFamily(text: string, weights: { key: string }[] = [], person
     const name = displayName(w.key, persona);
     if (name.length >= 2 && text.includes(name)) return { word: name, re: new RegExp(escapeRe(name)), subj: name, label: name, has: (k) => k === w.key }; // eslint-disable-line security/detect-non-literal-regexp -- 코드 상수 종목명
   }
-  return NEWS_FAMILIES.find((f) => f.re.test(text)) ?? null;
+  const hit = NEWS_FAMILIES.filter((f) => f.re.test(text));
+  return hit.find((f) => f.has && weights.some((w) => f.has!(w.key))) ?? hit[0] ?? null;
 }
 /** 소식 성격 ↔ 구성 항목 연결(news 축은 이 연결이 있으면 모델이 쓰고, 없으면 '거리가 있지만' 코드 글). 연결 항목 %가 0이면 null */
 export function newsLink(c: Composition, noun: string): { label: string; pct: number; subj: string } | null {

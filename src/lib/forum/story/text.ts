@@ -50,5 +50,5 @@ export const isTooLong = (body: string, max: number): boolean => [...body].lengt
 
 /** 정기 글 가운데 문장 — 코드가 따로 쓰는 끝 물음과, 머리말(소개·공유·궁금한 게 있어요)은 본문으로 세지 않는다 */
 // eslint-disable-next-line security/detect-unsafe-regex -- 짧은 글 본문 검사, 중첩 반복 없음
-export const META_LEAD = /(?:소개|공유)(?:해|드|할|를)|점검해\s?(?:봤|보았)|제 생각을 담아|궁금한\s?(?:게|것|점)|물어볼|여쭤|질문이\s?있|(?:얘기|이야기)\s?(?:를\s?)?나누|나눠\s?보고\s?싶/;
+export const META_LEAD = /(?:소개|공유)(?:해|드|할|를)|점검해\s?(?:봤|보았)|제 생각을 담아|궁금한\s?(?:게|것|점)|물어볼|여쭤|질문이\s?있|(?:얘기|이야기)\s?(?:를\s?)?나누|나눠\s?보고\s?싶|(?:생각|고민)을\s?(?:좀\s?)?해\s?(?:봤|보게)[^.?!]*[.!]?$/; // 내용 없는 생각 문장도 본문이 아니다
 export const bodyOf = (text: string, keep?: RegExp): string[] => splitSentences(text).filter((x) => !/[?？]$/.test(x) && (!META_LEAD.test(x) || !!keep?.test(x))); // keep: 머리말 꼴이어도 남길 문장(소식을 말한 문장)

@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { commonChecks, validateHumanText } from "../../validate";
 import { bannedFor, runInvestorPosts, type Budget } from "../ai";
-import { farNews, shapeVoice } from "../axes";
-import { newsFamily, newsLink, type Composition } from "../compose-ai";
+import { newsOpeners, shapeVoice } from "../axes";
+import { newsFamily, newsLink, newsText, newsTopic, type Composition } from "../compose-ai";
 import { contentLines, strategyLabel } from "../content-pack";
 import { readSnapshot } from "../store";
-import { bodyOf, splitSentences } from "../text";
+import { splitSentences } from "../text";
 import { checkVoice, type VoiceCtx } from "../voice-check";
+import { predictMatch } from "../predict-rules";
 import { memStorage, okVoice } from "./helpers";
 
 const T0 = Date.parse("2026-12-24T07:00:00Z");
@@ -22,13 +23,13 @@ describe("K1 — 소식과 보유 연결", () => {
     expect(newsLink(c, "AI 지침을 냈어요")).toMatchObject({ pct: 100 });
     expect(newsLink(c, "유가 점검 결과를 알렸어요")).toBeNull();
   });
-  const trend = { text: "연준이 은행 자본 요건을 유지했어요", src: "미국 연준", date: "2026-12-23" };
+  const trend = { text: "금융위가 은행 자본 요건을 유지했어요", src: "금융위원회", date: "2026-12-23" };
   const runNews = async (voice: (i: unknown) => unknown) => {
     const calls: { 유형: string; 동향?: string }[] = [];
     const st = memStorage();
     const draft = (async (k: string, i: unknown) => { if (k === "trend") return { text: trend.text }; if (k !== "voice") return {}; calls.push(i as never); return voice(i); }) as never;
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    await runInvestorPosts({ st, ns: "pv", draft, reserve: async () => true, ops, now: () => T0, trend: async () => ({ inst: "fed", item: { title: "Federal Reserve Board announces A", date: "2026-12-23" } }) }, T0 + 60_000, { calls: 0 }, { ignoreBusinessDay: true, add: 1 });
+    await runInvestorPosts({ st, ns: "pv", draft, reserve: async () => true, ops, now: () => T0, trend: async () => ({ inst: "fsc", item: { title: "Federal Reserve Board announces A", date: "2026-12-23" } }) }, T0 + 60_000, { calls: 0 }, { ignoreBusinessDay: true, add: 1 });
     log.mockRestore();
     const [p] = (await readSnapshot(st, "pv")).posts;
     return { p, calls };
@@ -41,13 +42,36 @@ describe("K1 — 소식과 보유 연결", () => {
     expect(p.ai!.voice!.text).not.toContain(trend.text);
     expect(p.ai!.trend?.text).toBe(trend.text);
   });
-  it("모델이 소식 문장을 그대로 옮기거나 실패하면 코드 글 — 본문에 소식 문장 0, 숫자 0", async () => {
-    const { p } = await runNews(() => ({ text: `${trend.text}. 분산을 다시 챙겨 봤어요. 제가 담은 것과는 멀어 고민이에요.` }));
-    expect(p.ai!.voice!.ax).toBe("news");
-    expect(p.ai!.voice!.text).not.toContain("자본 요건");
-    expect(p.ai!.voice!.text).not.toMatch(/\d/);
-    expect(p.ai!.trend?.text).toBe(trend.text);
-    expect(bodyOf(farNews(trend, []).text).length).toBeGreaterThanOrEqual(3);
+  it("모델이 소식 문장을 옮기거나 생각이 없거나 지시가 새면 글을 만들지 않는다(고정 대체 글 0)", async () => {
+    for (const text of [`${trend.text}. 분산을 다시 챙겨 봤어요. 제가 담은 것과는 멀어 고민이에요.`, "자본 요건 소식을 보면서 생각을 해봤는데요. {사실1}. 생각을 좀 해 봤어요.", "자본 요건 소식을 읽었어요. {사실1}. 제 구성에 끼워 맞추지는 않으려고요. 분산은 그대로 두려는 이유를 적었거든요."]) {
+      const { p } = await runNews(() => ({ text }));
+      expect(p?.ai?.voice?.ax, text).not.toBe("news");
+    }
+  });
+  it("FOMC·연준은 미국 자산, 한은은 국내 자산과 잇는다", () => {
+    const c = comp("gaon", [["005930", 20], ["JEPI", 25], ["000660", 20], ["133690", 35]]);
+    const fed = { src: "미국 연준", text: "2026년 12월 연방공개시장위원회 의사록을 공개했어요" };
+    expect(newsLink(c, newsText(fed))).toMatchObject({ subj: "미국 자산 쪽", pct: 60 });
+    expect(newsLink(c, newsText({ src: "한국은행", text: "통화정책 결정문을 냈어요" }))).toMatchObject({ subj: "국내 쪽", pct: 40 });
+    expect(newsTopic(fed)).toBe("연준 의사록");
+    for (const o of newsOpeners(newsTopic(fed)).flat()) expect(o).not.toContain("공개");
+  });
+  it("같은 소식은 다시 쓰지 않는다", async () => {
+    const st = memStorage();
+    const items = [{ title: "Federal Reserve Board announces A", date: "2026-12-23" }];
+    const asked: number[] = [];
+    const deps = { st, ns: "pv" as const, reserve: async () => true, ops, now: () => T0,
+      draft: (async (k: string, i: { 동향?: string }) => (k === "trend" ? { text: trend.text } : k !== "voice" ? {} : i.동향 ? { text: "자본 요건 소식을 읽었어요. {사실1}. 분산을 다시 챙겨 본 이유를 적었거든요. 나눠 둔 비중이 고민이에요." } : okVoice(i))) as never,
+      trend: async (_p: unknown, _n: number, ex?: ReadonlySet<string>) => { asked.push(ex?.size ?? 0); const item = items.find((x) => !ex?.has(`${x.date}|${x.title}`)); return item ? { inst: "fed" as const, item } : null; } };
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    await runInvestorPosts(deps, T0 + 60_000, { calls: 0 }, { ignoreBusinessDay: true, add: 1 });
+    const snap = await readSnapshot(st, "pv");
+    expect(snap.posts[0].ai!.trend?.k).toBe("2026-12-23|Federal Reserve Board announces A");
+    for (let k = 1; k <= 40; k++) await runInvestorPosts({ ...deps, now: () => T0 + k * 60_000 }, T0 + k * 60_000 + 60_000, { calls: 0 }, { ignoreBusinessDay: true, add: 1 });
+    log.mockRestore();
+    expect(asked.length).toBeGreaterThan(1);
+    expect(asked.at(-1)).toBe(1);
+    expect((await readSnapshot(st, "pv")).posts.filter((p) => p.ai!.trend).length).toBe(1);
   });
   it("pv에서 소식 축을 건너뛰면 이유를 남긴다", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -79,10 +103,17 @@ describe("K3·K4 — 라벨과 이유", () => {
 
 describe("K5·어색한 문장", () => {
   const prev = { ai: { p: "daon", voice: { t: "opinion", tp: "", mo: 0, text: "저는 그래요. 삼성전자는 30%예요." } }, at: 1 } as never;
-  it("비중을 빼도 대상은 남고, 머리말 문장은 본문에서 뺀다", () => {
-    const r = shapeVoice("마이크로소프트 비율에 대해 궁금한 게 있어요. 마이크로소프트는 20% 비중으로 해외직투에 넣었어요. JEPI는 30%예요. SK하이닉스를 25% 담고 있어요.", { ax: "direct", type: "worry", persona: "gaon" }, [prev]);
-    expect(r.text).not.toMatch(/\d|궁금한 게/);
-    for (const name of ["마이크로소프트는 해외직투에 넣었어요", "JEPI도 담고 있어요", "SK하이닉스도 담고 있어요"]) expect(r.text).toContain(name);
+  it("%를 뺄 때 문장을 바꿔 쓰지 않는다 — '도 담고 있어요' 0, 3문장이 안 남으면 그대로", () => {
+    const text = "저는 아는 회사를 골랐어요. 삼성전자는 20%예요. 실적을 직접 확인하거든요. 삼성전자 소식을 챙겨 봐요.";
+    const cut = shapeVoice(text, { ax: "single", type: "check", persona: "haram", targets: ["삼성전자"] }, [prev]);
+    expect(cut.text).not.toMatch(/\d|도 담고 있어요/);
+    const keep = shapeVoice("저는 아는 회사를 골랐어요. 삼성전자는 20%예요. 실적을 직접 확인하거든요.", { ax: "single", type: "check", persona: "haram", targets: ["삼성전자"] }, [prev]);
+    expect(keep.text).toContain("삼성전자는 20%예요");
+  });
+  it("계좌 문장은 숫자 구절만 빼고 머리말 문장은 본문에서 뺀다", () => {
+    const r = shapeVoice("마이크로소프트 비율에 대해 궁금한 게 있어요. 마이크로소프트는 20% 비중으로 해외직투에 넣었어요. JEPI는 30%예요. 환전이 늘 신경 쓰여요. 달러로 들고 있는 게 편해서 골랐어요.", { ax: "direct", type: "worry", persona: "gaon", targets: ["마이크로소프트", "JEPI"] }, [prev]);
+    expect(r.text).not.toMatch(/\d|궁금한 게|도 담고/);
+    expect(r.text).toContain("마이크로소프트는 해외직투에 넣었어요");
     expect(splitSentences(r.text)).toHaveLength(5);
   });
   it("가운데 문장이 3개 미만이면 폐기", () => {
@@ -117,5 +148,16 @@ describe("예측어 '고점' — 공백을 지운 비교의 낱말 경계(사람
   });
   it("고점은 그대로 잡는다", () => {
     for (const t of ["고점", "고점 매도", "지금이 고점", "지금이고점", "전고점 돌파", "최고점이에요", "고.점 같아요", "고 점 같아요", "보고 고점이라 생각했어요"]) expect(hit(t), t).toBe(true);
+  });
+});
+
+describe("예측어 — '기대는(의지하다)' 오탐과 '고점' 우회", () => {
+  it("의지한다는 뜻은 통과, 기대(예측)는 그대로 잡는다", () => {
+    for (const t of ["한 분야에 기대는 편이에요", "분야에 크게 기대고 있어요", "회사 몇 곳에 기대서 마음이 쓰여요"]) expect(predictMatch(t), t).toBeNull();
+    for (const t of ["기대돼요", "기대하고 있어요", "실적에 기대가 커요", "다음 해가 기대되는 종목이에요", "상승에 기대를 걸어요"]) expect(predictMatch(t)?.name, t).toBe("assert");
+  });
+  it("붙여 쓰고 띄운 '고 점'도 잡는다", () => {
+    for (const t of ["여기가고 점", "여기가고 점이에요", "지금이고 점 같아요", "여기가고 점 매도"]) expect(commonChecks([t])?.ok, t).toBe(false);
+    for (const t of ["보고 점검했어요", "하고 점수를 냈어요", "가고 점심을 먹었어요"]) expect(commonChecks([t]), t).toBeNull();
   });
 });

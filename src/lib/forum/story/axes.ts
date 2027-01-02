@@ -5,7 +5,7 @@ import { drawComposition, feasibleContent, newsLink, reasonContent, type Composi
 import { MENTORS, type ContentPick } from "./content-pack";
 import { STOCK_META } from "./portfolio";
 import { bodyOf, splitSentences } from "./text";
-import type { AiTrend, SPost } from "./types";
+import type { SPost } from "./types";
 
 export const AXES = ["news", "direct", "covered", "loss", "highdiv", "tax", "pension", "divgrowth", "isa", "mentor", "single", "fund", "why"] as const;
 export type AxisId = (typeof AXES)[number];
@@ -103,10 +103,10 @@ const mentorOpeners = (name: string): Opens => [
   [`저는 ${name} 이야기를 기준 삼아 보는 편이에요.`, `저한테는 ${name} 원칙이 생각을 잡아 줘요.`],
   [`${name} 원칙에 제 구성을 비춰 봤어요.`, `${name} 이야기를 다시 읽고 제 틀을 확인했어요.`],
 ];
-export const newsOpeners = (noun: string): Opens => [
-  [`${noun} 소식을 보고 어떻게 받아들일지 고민이에요.`, `${noun} 소식이 나와서 생각이 많아졌어요.`],
-  [`${noun} 소식을 계기로 제 생각을 남겨요.`, `저는 ${noun} 소식을 눈여겨보는 편이에요.`],
-  [`${noun} 소식을 보고 담은 이유를 다시 살펴봤어요.`, `${noun} 소식을 읽고 제 구성을 확인했어요.`],
+export const newsOpeners = (topic: string): Opens => [
+  [`${topic} 얘기가 나와서 생각이 많아졌어요.`, `${topic} 얘기를 듣고 어떻게 볼지 고민이에요.`],
+  [`${topic} 얘기가 나와서요.`, `저는 ${topic} 얘기를 눈여겨보는 편이에요.`],
+  [`${topic} 얘기를 듣고 제 구성을 확인했어요.`, `${topic} 얘기가 나와서 담은 이유를 다시 봤어요.`],
 ];
 export const ASKS: Record<AxisId, string[]> = {
   direct: ["환전은 언제 하는 편이세요?", "해외직투는 어떤 점이 제일 번거로우세요?", "해외직투를 시작할 때 무엇이 제일 궁금하셨어요?", "환율은 얼마나 신경 쓰세요?", "해외 종목은 얼마나 자주 확인하세요?"],
@@ -127,27 +127,22 @@ const leastUsed = (list: readonly string[], used: string[], prefer = 0): string 
   const n = (x: string) => used.filter((u) => u === x).length;
   return [list[prefer % list.length], ...list].sort((a, b) => n(a) - n(b))[0];
 };
-export interface VoiceShape { ax: AxisId; type: VoiceType; persona: PersonaId; content?: ContentPick; noun?: string; keep?: RegExp }
-/** 비중 문장에서 %만 빼고 대상은 남긴다 */
-const noPct = (x: string): string => x.replace(/\s?\d+%\s?비중으로/, "").replace(/^(.+?)(?:(?:은|는|을|를)| 비중은)\s?\d{1,3}%(?:예요| 담고 있어요)([.!]?)$/, "$1도 담고 있어요$2");
+export interface VoiceShape { ax: AxisId; type: VoiceType; persona: PersonaId; content?: ContentPick; noun?: string; keep?: RegExp; targets?: string[] }
+const PCT = /\d\s?%/;
+/** 비중 문장은 통째로 뺀다(문장을 바꿔 쓰지 않는다). 계좌 문장은 숫자 구절만 뺀다. 빼고 나서 3문장·대상이 남지 않으면 그대로 둔다 */
+function withoutPct(body: string[], targets: readonly string[]): string[] {
+  const out = body.map((x) => x.replace(/\s?\d+%\s?비중으로/, "")).filter((x) => !PCT.test(x));
+  return out.length >= 3 && (!targets.length || out.some((x) => targets.some((t) => x.includes(t)))) ? out : body;
+}
 /** 모델 글의 여는 말·끝 물음을 축에 맞는 문장으로 바꾼다. 직전 글에 %가 있었으면 이번에는 %를 뺀다(대상은 남긴다) */
 export function shapeVoice(text: string, s: VoiceShape, posts: SPost[]): { text: string; question: string } {
   const past = newestFirst(posts).slice(0, 12).map((p) => splitSentences(p.ai!.voice!.text));
-  const dropPct = s.ax !== "news" && /\d\s?%/.test((past[0] ?? []).join(" "));
-  const body = bodyOf(text, s.keep).map((x) => (dropPct ? noPct(x) : x));
+  const dropPct = s.ax !== "news" && s.ax !== "tax" && /\d\s?%/.test((past[0] ?? []).join(" "));
+  const own = bodyOf(text, s.keep);
+  const body = dropPct ? withoutPct(own, s.targets ?? []) : own;
   const open = s.ax === "news" && s.noun ? newsOpeners(s.noun) : s.ax === "mentor" && s.content?.mentor ? mentorOpeners(MENTORS[s.content.mentor].label) : OPENERS[s.ax === "news" || s.ax === "mentor" ? "why" : s.ax];
   const first = leastUsed(open[Math.max(0, TYPES.indexOf(s.type))], past.map((p) => p[0]));
   const question = leastUsed(ASKS[s.ax], past.map((p) => p.at(-1) ?? ""), past.length);
   return { text: [first, ...body.slice(0, 5), question].join(" "), question };
 }
 
-const FAR_OPEN = (src: string): string[] => [`${src} 발표를 하나 봤어요.`, `오늘은 ${src} 소식을 적어 둬요.`, `${src}에서 나온 소식이 눈에 들어왔어요.`];
-const FAR_MID = ["제 포트폴리오와는 거리가 있지만 알아 두려고 남겨요.", "제가 담은 것과 바로 이어지는 이야기는 아닌 것 같아요.", "내 구성과는 거리가 있어도 이런 흐름은 챙겨 두는 편이에요."];
-const FAR_TAIL = ["괜히 제 구성에 끼워 맞추지는 않으려고 해요.", "아는 만큼만 적고 더 얹지는 않을게요.", "원문은 시간 날 때 한 번 더 읽어 보려고요."];
-/** 보유와 이을 수 없는 소식의 대체 글(모델 실패 때) — 소식 내용은 동향 줄에만 두고 본문은 사실을 새로 만들지 않는다 */
-export function farNews(trend: AiTrend, posts: SPost[]): { text: string; question: string } {
-  const past = newestFirst(posts).slice(0, 12).map((p) => splitSentences(p.ai!.voice!.text));
-  const used = past.flat();
-  const question = leastUsed(ASKS.news, past.map((p) => p.at(-1) ?? ""), past.length);
-  return { text: [leastUsed(FAR_OPEN(trend.src), used), leastUsed(FAR_MID, used), leastUsed(FAR_TAIL, used), question].join(" "), question };
-}
