@@ -1,4 +1,4 @@
-// 최신 동향(5.280, 대표 결정 12-29) — 공식 기관(연준·한국은행·금융위) 보도자료 목록을 서버가 공개 RSS로 수집한다. 비밀값·사용자 데이터 0, 허용 호스트 고정, 실패하면 동향 줄만 생략한다.
+// 재료 소스(5.280) — 공식 기관 RSS(연준·한국은행)와 기사·공시 제목(GDELT, 조건부 SEC·OpenDART). 모든 외부 호출은 guardedGet 한 곳을 지난다. 사용자 데이터 0, 허용 호스트 고정, 실패한 소스는 건너뛴다.
 // 수집한 제목은 LLM에 `자료`(데이터 블록)로만 넘기고, 출력(과거형 사실 1문장 ≤60자·숫자/URL/전망 0·원문 12자 연속 일치 폐기)이 검사를 통과해야 글에 붙는다. date·src는 시스템이 채운다(LLM 0).
 import type { PersonaId } from "../types";
 import { AI_OVERLAP_CHARS } from "./constants";
@@ -15,14 +15,32 @@ export const TREND_SOURCES: Record<TrendInst, TrendSource> = {
   // 금융위 보도자료 RSS(안내 https://www.fsc.go.kr/ut060101, 원문 http://www.fsc.go.kr/about/fsc_bbs_rss/?fid=0111)는 서버가 503 '현재 RSS 서비스 점검 중입니다'를 돌려줘(5.280 QA·직접 호출 확인) 호출하지 않는다 — 점검이 끝나면 url에 https 주소를 넣는다(redirect:"error")
   fsc: { inst: "fsc", name: "금융위원회", url: null, host: "www.fsc.go.kr" },
 };
-export const TREND_MAX_AGE_DAYS = 14;
 export const TREND_MAX_CHARS = 60;
-const MAX_BYTES = 512 * 1024;
-const FETCH_TIMEOUT_MS = 4000;
 
-export interface TrendItem { title: string; date: string } // date = KST YYYY-MM-DD
+/** 서버가 부를 수 있는 호스트(이 밖은 호출 0) */
+export const ALLOWED_HOSTS: readonly string[] = ["api.gdeltproject.org", "www.federalreserve.gov", "www.bok.or.kr", "data.sec.gov", "www.sec.gov", "opendart.fss.or.kr"];
+export const CALL_TIMEOUT_MS = 4000;
+/** 재료 단계 전체 상한(함수 60초 중) */
+export const STAGE_TIMEOUT_MS = 12_000;
+export const MAX_BYTES = 256 * 1024;
+export const MAX_ITEMS = 20;
+export const MAX_AGE_MS = 48 * 3600_000;
+export const LINK_MAX = 300;
 
-const decode = (s: string) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+export interface TrendItem { title: string; date: string; /** 발행 시각(ms) */ at?: number; url?: string } // date = KST YYYY-MM-DD
+
+/** https이고 출처 호스트(또는 그 하위)일 때만 링크로 쓴다 */
+export function linkOf(url: string | null | undefined, host: string): string | undefined {
+  try {
+    const u = new URL(url ?? "");
+    const h = host.replace(/^www\./, "");
+    return u.protocol === "https:" && !u.username && u.href.length <= LINK_MAX && (u.hostname === h || u.hostname.endsWith(`.${h}`)) ? u.href : undefined;
+  } catch { return undefined; }
+}
+/** 발행 시각이 48시간 이내(시계 오차 1시간) — 시각이 없으면 버린다 */
+export const isFresh = (at: number | undefined, now: number): boolean => at !== undefined && Number.isFinite(at) && now - at <= MAX_AGE_MS && at - now <= 3600_000;
+
+export const decode = (s: string) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 const TAGS = ["title", "pubDate", "published", "updated", "dc:date"] as const;
 const tag = (block: string, name: (typeof TAGS)[number]): string | null => {
   const m = block.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, "i")); // eslint-disable-line security/detect-non-literal-regexp -- 고정 태그 이름
@@ -30,54 +48,62 @@ const tag = (block: string, name: (typeof TAGS)[number]): string | null => {
 };
 const kstDate = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
 
-/** RSS 2.0(`item/pubDate`)·Atom(`entry/updated|published`) 공통 파서 — 제목과 KST 날짜만 남긴다(본문·링크 버림) */
+/** RSS 2.0(`item/pubDate`)·Atom(`entry/updated|published`) 공통 파서 — 제목·발행 시각·링크만 남긴다(본문 버림), 최신 20건 */
 export function parseFeed(xml: string): TrendItem[] {
   const out: TrendItem[] = [];
-  // eslint-disable-next-line security/detect-unsafe-regex -- 입력은 512KB 상한·고정 패턴
+  // eslint-disable-next-line security/detect-unsafe-regex -- 입력은 256KB 상한·고정 패턴
   const blocks = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)].map((m) => m[2]);
   for (const b of blocks) {
     const title = tag(b, "title");
     const raw = tag(b, "pubDate") ?? tag(b, "published") ?? tag(b, "updated") ?? tag(b, "dc:date");
     const ms = raw ? Date.parse(raw) : NaN;
     if (!title || !Number.isFinite(ms)) continue;
-    out.push({ title: title.slice(0, 300), date: kstDate(ms) });
+    const link = tag(b, "link" as (typeof TAGS)[number]) || /<link\s[^>]*href="([^"]+)"/i.exec(b)?.[1];
+    out.push({ title: title.slice(0, 300), date: kstDate(ms), at: ms, ...(link ? { url: decode(link) } : {}) });
   }
-  return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  return out.sort((x, y) => y.at! - x.at!).slice(0, MAX_ITEMS);
 }
 
-/** 가장 최근(≤14일) 발표 1건 — 없으면 null */
+/** 가장 최근(≤48시간) 발표 1건 — 없으면 null */
 export const trendKey = (i: TrendItem): string => `${i.date}|${i.title}`;
 /** exclude: 오늘 이미 다른 글이 쓴 동향 키 — 같은 날 같은 동향이 반복되지 않도록 다음 발표를 고른다 */
 export function pickRecent(items: TrendItem[], now: number, exclude?: ReadonlySet<string>): TrendItem | null {
-  const min = kstDate(now - TREND_MAX_AGE_DAYS * 86_400_000), max = kstDate(now);
-  return items.find((i) => i.date >= min && i.date <= max && !exclude?.has(trendKey(i))) ?? null;
+  return items.find((i) => isFresh(i.at, now) && !exclude?.has(trendKey(i))) ?? null;
 }
 
 export type FetchFn = (url: string, init: { signal: AbortSignal; headers: Record<string, string>; redirect: "error" }) => Promise<{ ok: boolean; text: () => Promise<string> }>;
 
-/** 원천별 수집 결과 건수(본문 0) — preview story-run 응답으로 BOK·FSC 실제 응답 확인용 */
-export type TrendStats = Record<TrendInst, { ok: number; empty: number; fail: number; skip: number }>;
-export const newTrendStats = (): TrendStats => ({ fed: { ok: 0, empty: 0, fail: 0, skip: 0 }, bok: { ok: 0, empty: 0, fail: 0, skip: 0 }, fsc: { ok: 0, empty: 0, fail: 0, skip: 0 } });
+export type SourceId = "gdelt" | "sec" | "dart";
+/** 원천별 수집 결과 건수(본문 0) — story-run 응답·cron 로그에 남긴다 */
+export type TrendStats = Record<TrendInst | SourceId, { ok: number; empty: number; fail: number; skip: number }>;
+const zero = () => ({ ok: 0, empty: 0, fail: 0, skip: 0 });
+export const newTrendStats = (): TrendStats => ({ fed: zero(), bok: zero(), fsc: zero(), gdelt: zero(), sec: zero(), dart: zero() });
+
+/** 외부 호출 단일 통로 — 허용 호스트·https만, 리다이렉트 거부, 4초(단계 신호로 더 일찍), 256KB. 실패는 null(예외 0, 주소·키 로그 0) */
+export async function guardedGet(url: string, fetchFn: FetchFn, headers: Record<string, string>, stage?: AbortSignal): Promise<string | null> {
+  const ctl = new AbortController();
+  const stop = () => ctl.abort();
+  const timer = setTimeout(stop, CALL_TIMEOUT_MS);
+  stage?.addEventListener("abort", stop, { once: true });
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" || u.username || u.port || !ALLOWED_HOSTS.includes(u.hostname) || stage?.aborted) return null;
+    const aborted = new Promise<null>((done) => ctl.signal.addEventListener("abort", () => done(null), { once: true }));
+    const read = async () => { const res = await fetchFn(url, { signal: ctl.signal, headers, redirect: "error" }); return res.ok ? (await res.text()).slice(0, MAX_BYTES) : null; };
+    return await Promise.race([read(), aborted]);
+  } catch { return null; } finally { clearTimeout(timer); stage?.removeEventListener("abort", stop); }
+}
 
 /** 기관 피드 1개 수집 — 허용 호스트·https·크기 상한·타임아웃. 실패는 null(동향 줄 생략) */
 export async function fetchInst(inst: TrendInst, fetchFn: FetchFn, now: number, stats?: TrendStats, exclude?: ReadonlySet<string>): Promise<{ inst: TrendInst; item: TrendItem } | null> {
   const src = TREND_SOURCES[inst];
   const st = stats?.[inst];
   if (!src.url) { if (st) st.skip++; return null; }
-  try {
-    const u = new URL(src.url);
-    if (u.protocol !== "https:" || u.hostname !== src.host) { if (st) st.fail++; return null; }
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), FETCH_TIMEOUT_MS);
-    try {
-      const res = await fetchFn(src.url, { signal: ctl.signal, headers: { accept: "application/rss+xml, application/xml, text/xml" }, redirect: "error" });
-      if (!res.ok) { if (st) st.fail++; return null; }
-      const text = (await res.text()).slice(0, MAX_BYTES);
-      const item = pickRecent(parseFeed(text), now, exclude);
-      if (st) { if (item) st.ok++; else st.empty++; }
-      return item ? { inst, item } : null;
-    } finally { clearTimeout(timer); }
-  } catch { if (st) st.fail++; return null; }
+  const text = new URL(src.url).hostname === src.host ? await guardedGet(src.url, fetchFn, { accept: "application/rss+xml, application/xml, text/xml" }) : null;
+  if (text === null) { if (st) st.fail++; return null; }
+  const item = pickRecent(parseFeed(text), now, exclude);
+  if (st) { if (item) st.ok++; else st.empty++; }
+  return item ? { inst, item: { ...item, url: linkOf(item.url, src.host) } } : null;
 }
 
 export interface TrendPick { inst: TrendInst; item: TrendItem }
@@ -108,3 +134,73 @@ export function checkTrendText(text: unknown, sourceTitle: string): { ok: true; 
 }
 
 export const toTrend = (text: string, p: TrendPick): AiTrend => ({ text, src: TREND_SOURCES[p.inst].name, date: p.item.date, k: trendKey(p.item) });
+
+// ── 기사·공시 제목 소스 — 제목·발행 시각·매체·링크만 받는다 ──
+export interface FeedItem { title: string; at: number; outlet: string; url?: string; /** 보유 종목 제목인가(아니면 관심 제목) */ held: boolean }
+export type SourceEnv = Record<string, string | undefined>;
+export interface SourceRequest { url: string; headers: Record<string, string>; parse: (body: string) => FeedItem[] }
+export interface SourceDef { id: SourceId; host: string; enabled: (env: SourceEnv) => boolean; gapMs: number; requests: (now: number, env: SourceEnv) => SourceRequest[] }
+
+// 검색어 — 코드 상수만(AI 인물 보유 종목·ETF와 공용 인기 낱말). 사용자 글·보유·닉네임 0
+export const HELD_KO: readonly string[] = ["삼성전자", "SK하이닉스", "카카오", "네이버", "한화에어로스페이스", "KODEX 200", "TIGER 미국S&P500", "TIGER 미국나스닥100", "엔비디아", "애플", "마이크로소프트", "알파벳"];
+export const HELD_EN: readonly string[] = ["Nvidia", "Apple", "Microsoft", "Alphabet"];
+export const POPULAR_KO: readonly string[] = ["코스피", "ETF", "배당"];
+const US_HELD: readonly [string, string][] = [["NVDA", "엔비디아"], ["AAPL", "애플"], ["MSFT", "마이크로소프트"], ["GOOGL", "알파벳"]];
+const KR_CORP: readonly string[] = ["삼성전자", "SK하이닉스", "카카오", "NAVER", "한화에어로스페이스"];
+export const GDELT_GAP_MS = 5000;
+export const gdeltQueries = (): string[] => [
+  `(${[...HELD_KO, ...POPULAR_KO].map((t) => `"${t}"`).join(" OR ")}) sourcelang:korean`,
+  `(${HELD_EN.map((t) => `"${t}"`).join(" OR ")}) sourcelang:english`,
+];
+const has = (title: string, terms: readonly string[]) => terms.some((t) => title.toLowerCase().includes(t.toLowerCase()));
+/** GDELT 시각(YYYYMMDDTHHMMSSZ) — 형식이 아니면 NaN */
+const gdeltTime = (v: unknown): number => { const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(String(v)); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : NaN; };
+export function parseGdelt(body: string): FeedItem[] {
+  const list = (JSON.parse(body) as { articles?: { url?: unknown; title?: unknown; seendate?: unknown; domain?: unknown }[] }).articles ?? [];
+  return list.flatMap((a) => {
+    const title = decode(String(a.title ?? "")).slice(0, 300), outlet = String(a.domain ?? "").replace(/^www\./, "").slice(0, 60);
+    const held = has(title, HELD_KO) || has(title, HELD_EN);
+    return title && outlet && (held || has(title, POPULAR_KO)) ? [{ title, at: gdeltTime(a.seendate), outlet, url: linkOf(String(a.url ?? ""), outlet), held }] : [];
+  });
+}
+/** SEC 8-K Atom — 공시 제목이 양식 이름뿐이라 회사 이름과 양식을 코드가 한 줄로 만든다 */
+export function parseSec(xml: string, name: string): FeedItem[] {
+  return parseFeed(xml).map((i) => ({ title: `${name}, 미국 증권거래위원회에 8-K 수시 공시 제출`, at: i.at!, outlet: "SEC", url: linkOf(i.url, "sec.gov"), held: true }));
+}
+/** OpenDART 당일 공시 — 보유 국내 종목만. 접수 시각이 없어 접수일 00:00(KST)로 본다 */
+export function parseDart(body: string): FeedItem[] {
+  const out = JSON.parse(body) as { status?: string; list?: { corp_name?: string; report_nm?: string; rcept_dt?: string; rcept_no?: string }[] };
+  if (out.status === "013") return []; // 조회 결과 없음
+  if (out.status !== "000") throw new Error("dart-status");
+  return (out.list ?? []).filter((d) => KR_CORP.includes(d.corp_name ?? "")).map((d) => {
+    const day = /^(\d{4})(\d{2})(\d{2})$/.exec(d.rcept_dt ?? "");
+    return { title: decode(`${d.corp_name} ${d.report_nm ?? ""}`).trim(), at: day ? Date.parse(`${day[1]}-${day[2]}-${day[3]}T00:00:00+09:00`) : NaN, outlet: "DART", url: linkOf(`https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${encodeURIComponent(d.rcept_no ?? "")}`, "dart.fss.or.kr"), held: true };
+  });
+}
+export const FEED_SOURCES: readonly SourceDef[] = [
+  { id: "gdelt", host: "api.gdeltproject.org", enabled: () => true, gapMs: GDELT_GAP_MS,
+    requests: () => gdeltQueries().map((q) => ({ url: `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=ArtList&format=json&timespan=48h&maxrecords=${MAX_ITEMS}&sort=DateDesc`, headers: { accept: "application/json" }, parse: parseGdelt })) },
+  { id: "sec", host: "www.sec.gov", enabled: (env) => !!env.SEC_UA_CONTACT, gapMs: 200,
+    requests: (_now, env) => US_HELD.map(([ticker, name]) => ({ url: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${ticker}&type=8-K&output=atom&count=5`, headers: { accept: "application/atom+xml", "user-agent": `SecretAsset ${env.SEC_UA_CONTACT}` }, parse: (x: string) => parseSec(x, name) })) },
+  { id: "dart", host: "opendart.fss.or.kr", enabled: (env) => !!env.OPENDART_API_KEY, gapMs: 0,
+    requests: (now, env) => { const ymd = kstDate(now).replace(/-/g, ""); return [{ url: `https://opendart.fss.or.kr/api/list.json?crtfc_key=${encodeURIComponent(env.OPENDART_API_KEY!)}&bgn_de=${ymd}&end_de=${ymd}&page_count=100`, headers: { accept: "application/json" }, parse: parseDart }]; } },
+];
+export interface SourceRun { fetchFn: FetchFn; now: number; env: SourceEnv; stats?: TrendStats; stage?: AbortSignal; sleep?: (ms: number) => Promise<void> }
+/** 소스 1개 — 꺼져 있으면 호출 0, 실패한 요청은 건너뛴다. 48시간 이내, 소스당 20항목 */
+export async function fetchSource(def: SourceDef, o: SourceRun): Promise<{ items: FeedItem[]; failed: boolean }> {
+  const st = o.stats?.[def.id];
+  if (!def.enabled(o.env)) { if (st) st.skip++; return { items: [], failed: false }; }
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+  const requests = def.requests(o.now, o.env);
+  const per = Math.ceil(MAX_ITEMS / requests.length);
+  const results = await Promise.all(requests.map(async (r, i) => {
+    if (i && def.gapMs) await sleep(def.gapMs * i); // 요청 시작 간격
+    const body = await guardedGet(r.url, o.fetchFn, r.headers, o.stage);
+    try { if (body !== null) return r.parse(body).filter((x) => isFresh(x.at, o.now)).slice(0, per); } catch { /* 형식 오류 — 아래에서 실패로 센다 */ }
+    return null;
+  }));
+  const items = results.flatMap((x) => x ?? []).slice(0, MAX_ITEMS);
+  const failed = results.some((x) => x === null);
+  if (st) { if (items.length) st.ok++; else if (!failed) st.empty++; if (failed) st.fail++; }
+  return { items, failed };
+}

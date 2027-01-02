@@ -153,16 +153,16 @@ export function AiBlock({ ai }: { ai: AiBody; kind?: "post" | "summary" }) {
 
 /** 동향 1줄 — 공식 기관 발표 요약(출처 기관·날짜 표기, 링크 0) */
 /** 글에 붙는 참고 1줄 — 동향 줄과 절세 메모가 같은 모양 */
-function NoteLine({ testid, label, text, meta }: { testid: string; label: string; text: string; meta: string }) {
+function NoteLine({ testid, label, text, meta, href }: { testid: string; label: string; text: string; meta: string; href?: string }) {
   return (
     <p data-testid={testid} className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-pretty break-keep [overflow-wrap:anywhere]">
-      <span className={`mr-1.5 text-xs font-bold ${GOLD_TEXT}`}>{label}</span>{text} <span className="whitespace-nowrap text-xs text-muted-foreground">({meta})</span>
+      <span className={`mr-1.5 text-xs font-bold ${GOLD_TEXT}`}>{label}</span>{text} <span className="whitespace-nowrap text-xs text-muted-foreground">({href ? <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/50">{meta}</a> : meta})</span>
     </p>
   );
 }
 export function TrendLine({ t }: { t: NonNullable<AiBody["trend"]> }) {
   const [, m, d] = t.date.split("-");
-  return <NoteLine testid="story-trend" label="참고한 소식" text={t.text} meta={`${t.src}, ${Number(m)}/${Number(d)}`} />;
+  return <NoteLine testid="story-trend" label="참고한 소식" text={t.text} meta={`${t.src}, ${Number(m)}/${Number(d)}`} href={t.url?.startsWith("https://") ? t.url : undefined} />;
 }
 /** 절세 메모 — 저장된 사실 ID로 팩 원문·출처·연도를 그대로 보여 준다(모델 문장 0) */
 export function TaxMemo({ ids }: { ids: string[] | undefined }) {

@@ -1,15 +1,15 @@
-// AI 정기 글의 오늘 재료(5.280) — 한국 투자자 관심사(검색 그라운딩 기사 제목)·거시·기업 소식. 정책브리핑 RSS는 주소가 404라 뺐다. 주제·업종 목록을 코드에 두지 않는다.
+// AI 정기 글의 오늘 재료(5.280) — 한국 투자자 관심사(검색 그라운딩 기사 제목)·거시·기업 소식. 주제·업종 목록을 코드에 두지 않는다.
 // 사실 한 줄은 출처의 제목 그대로(요약 단계 0 — 영어인 연준만 요약 검사를 거친다). 보내는 값은 코드 상수와 날짜뿐(사용자 데이터 0), 커뮤니티 크롤링 0.
 // data.krx.co.kr 화면 수집은 약관 위반 소지로 쓰지 않는다. 공공데이터포털 주식시세는 대표 결정 뒤 `TopicSource`를 하나 더 넘기면 붙는다(지금은 키·호출 0).
 import { MACRO_BAN, VIOLENCE, FORECAST, HYPE, cleanTitle, type Article, type Issue } from "./issues";
 import { predictMatch } from "./predict-rules";
 import { STOCK_META, DISPLAY_ALIAS } from "./portfolio";
 import { tickerName } from "./attach";
-import { TREND_SOURCES, fetchInst, trendKey, type FetchFn, type TrendStats } from "./trend";
+import { FEED_SOURCES, STAGE_TIMEOUT_MS, TREND_SOURCES, fetchInst, fetchSource, trendKey, type FetchFn, type SourceRun, type TrendStats } from "./trend";
 import { topicWords } from "./writer";
 
 export type TopicKind = "종목" | "섹터" | "해외기업" | "제도" | "시장";
-export interface Topic { /** 출처 제목 그대로(연준만 영어라 요약) */ fact: string; kind?: TopicKind; /** 출처(매체·기관) */ src: string; date: string; region: "kr" | "global"; group: "interest" | "news" }
+export interface Topic { /** 출처 제목 그대로(연준만 영어라 요약) */ fact: string; kind?: TopicKind; /** 출처(매체·기관) */ src: string; date: string; region: "kr" | "global"; group: "interest" | "news"; /** 제목 소스: held 보유 종목 제목, feed 관심 제목. 없으면 공식 거시·검색 */ via?: "held" | "feed"; url?: string }
 export type TopicSource = (now: number) => Promise<Topic[]>;
 
 export const TITLE_MAX = 120;
@@ -72,7 +72,22 @@ export function pickInterest(articles: (Article | null)[], now: number, dropped:
 /** 한은 보도자료 1건(제목 그대로) — 연준은 영어라 호출 쪽이 요약한다 */
 export async function bokTopics(fetchFn: FetchFn, now: number, stats?: TrendStats): Promise<Topic[]> {
   const r = await fetchInst("bok", fetchFn, now, stats);
-  return r && checkTitle(r.item.title) ? [{ fact: r.item.title, src: "한국은행", date: r.item.date, region: "kr", group: "news" }] : [];
+  return r && checkTitle(r.item.title) ? [{ fact: r.item.title, src: "한국은행", date: r.item.date, region: "kr", group: "news", ...(r.item.url ? { url: r.item.url } : {}) }] : [];
+}
+/** 시세·등락률·목표가가 든 제목 */
+const QUOTE = /%|퍼센트|[↑↓▲▼]|등락|신고가|최고가|최저가|신저가|돌파|급등|급락|폭등|폭락|껑충|상승|하락|올랐|내렸|마감|주가|시세|시총|시가총액|목표가|\d+선|\d[\d,]*\s?원(?:선|대|에)/;
+/** 기사·공시 제목 소스(GDELT, 조건부 SEC·DART) → 주제. 켠 소스가 실패해 하나도 없으면 던져서 30분 뒤 다시 모은다 */
+export async function feedTopics(o: SourceRun): Promise<Topic[]> {
+  const stage = o.stage ?? AbortSignal.timeout(STAGE_TIMEOUT_MS);
+  const runs = await Promise.all(FEED_SOURCES.map((def) => fetchSource(def, { ...o, stage })));
+  const out: Topic[] = [];
+  for (const i of runs.flatMap((r) => r.items)) {
+    const fact = cleanTitle(i.title.replace(/\s+([,.…])/g, "$1")).slice(0, TITLE_MAX);
+    if (!checkTitle(fact) || QUOTE.test(fact) || out.some((t) => t.fact === fact)) continue;
+    out.push({ fact, src: i.outlet, date: ymd(i.at), region: GLOBAL.test(fact) || heldNames().some((h) => h.us && !h.etf && fact.includes(h.name)) ? "global" : "kr", group: "interest", via: i.held ? "held" : "feed", ...(i.url ? { url: i.url } : {}) });
+  }
+  if (!out.length && runs.some((r) => r.failed)) throw new Error("feed-fail");
+  return out;
 }
 export const issueTopics = (issues: Issue[]): Topic[] => issues.map((i) => {
   const us = Object.entries(STOCK_META).some(([k, m]) => m.region === "us" && !m.etf && i.tags.includes(DISPLAY_ALIAS[k] ?? ""));
@@ -94,12 +109,14 @@ export interface PickOptions {
   /** 이전 회차 글의 소식 키 — 덜 쓴 것부터, 같은 투자자(own)에게는 다시 주지 않는다 */ past: string[]; own: string[];
   holds: string[]; recent: string[]; prev?: Topic; rand: () => number;
 }
-/** 투자자 1명에게 줄 오늘 주제 1개 — 안 쓴 것 먼저, 그 안에서 보유 종목 소식 → 관심사 → 공식 거시. 같은 단계에서는 종목·기업, 최근 글과 덜 겹치는 것, 직전과 다른 국내외부터(업종 목록 0) */
+/** 재료 순서 — 보유 종목 제목 → 관심 제목 → 공식 거시 → 검색(Gemini) */
+const tierOf = (t: Topic, holds: string[]): number => (t.via === "held" ? (holds.some((n) => t.fact.includes(n)) ? 0 : 0.5) : t.via === "feed" ? 1 : isOfficial(t) ? 2 : holds.some((n) => t.fact.includes(n)) ? 3 : 3.5);
+/** 투자자 1명에게 줄 오늘 주제 1개 — 안 쓴 것 먼저, 그 안에서 재료 순서(tierOf). 같은 단계에서는 종목·기업, 최근 글과 덜 겹치는 것, 직전과 다른 국내외부터(업종 목록 0) */
 export function pickTopic(all: Topic[], o: PickOptions): Topic | undefined {
   const seen = o.recent.join(" ");
   const rank = (t: Topic): [number, number, number] => [
     o.past.filter((k) => k === topicKey(t)).length,
-    o.holds.some((n) => t.fact.includes(n)) ? 0 : isOfficial(t) ? 2 : 1,
+    tierOf(t, o.holds),
     words(t.fact).filter((w) => seen.includes(w)).length * 3 + (isCompany(t) ? 0 : 2) + (o.prev ? Number(t.region === o.prev.region) : 0) + o.rand(),
   ];
   return all

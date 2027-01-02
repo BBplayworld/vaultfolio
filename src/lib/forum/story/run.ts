@@ -5,16 +5,20 @@ import { GEMINI_SERVER_DAILY_LIMIT, getCacheStorage } from "@/lib/cache-storage"
 import { isCronAuthorized } from "@/lib/push/cron-run";
 import { currentNs, hiddenIds, restoredIds } from "./ops";
 import { makeTrendFetcher, newTrendStats, type TrendStats } from "./trend";
-import { bokTopics, type TopicSource } from "./topics";
+import { bokTopics, feedTopics, type TopicSource } from "./topics";
 import { fetchArticle } from "./issues";
-import { clearMaterial, loadIssues, loadTopics, runBackfill, runFirstComment, runInvestorPosts, runSummaries, type Trace } from "./ai";
+import { clearMaterial, loadIssues, loadTopics, runBackfill, runFirstComment, dayShortfall, runInvestorPosts, runSummaries, type Trace } from "./ai";
 import { getStoryRuntime } from "./runtime";
 import { aiReserve, runFollowups, runTick } from "./followup";
 import type { Ns } from "./constants";
+import { MIN_POSTS_PER_DAY } from "../constants";
 
 export const STORY_MAX_DURATION_MS = 60_000;
 /** 정기 글 재료 수집기(공개 RSS, 키 0). 공공데이터포털 주식시세는 대표 결정 뒤 여기에 하나 더 넣는다(키가 없으면 빼면 된다) */
-const topicSources = (stats?: TrendStats): TopicSource[] => [(now) => bokTopics((u, i) => fetch(u, i), now, stats)];
+const topicSources = (stats?: TrendStats): TopicSource[] => [
+  (now) => feedTopics({ fetchFn: (u, i) => fetch(u, i), now, env: process.env, stats }),
+  (now) => bokTopics((u, i) => fetch(u, i), now, stats),
+];
 /** 끄기 — env `FORUM_AI_ENABLED=off` 또는 운영 상수 `FORUM_AI_ON=false`면 AI 단계만 건너뛴다(푸시 그대로) */
 export const forumEnabled = (): boolean => process.env.FORUM_AI_ENABLED !== "off" && FORUM_AI_ON;
 
@@ -57,7 +61,8 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
     const rt = getStoryRuntime(req);
     if (!rt.draft) return { status: "skipped", reason: "no-key" };
     const st = getCacheStorage();
-    const deps = { st, ns, draft: rt.draft, reserve: aiReserve(st, ns, () => rt.reserve(ns)), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(), sources: topicSources(), search: rt.search, article: fetchArticle };
+    const sourceStats = newTrendStats();
+    const deps = { st, ns, draft: rt.draft, reserve: aiReserve(st, ns, () => rt.reserve(ns)), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(sourceStats), sources: topicSources(sourceStats), search: rt.search, article: fetchArticle };
     const budget = { calls: 0, reasons: {} as Record<string, number>, detail: {} as Record<string, number> };
     const deadline = startedAt + STORY_MAX_DURATION_MS;
     const t0 = Date.now();
@@ -65,11 +70,13 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
     const tPosts = Date.now() - t0;
     // 글을 시도하고도 0건이면 실패로 남긴다(본문 0 — 단계별 건수·탈락 코드만)
     if (!posts && budget.calls) console.warn("[story-cron] 정기 글 0", JSON.stringify({ discards: budget.reasons, detail: budget.detail }));
+    const short = dayShortfall((await readSnapshot(st, ns)).posts, Date.now());
+    if (short !== null) console.warn("[story-cron] 하루 정기 글 목표 미달", JSON.stringify({ posts: short, min: MIN_POSTS_PER_DAY }));
     const summaries = await runSummaries(deps, budget, deadline);
     const first = await runBackfill(deps, budget, deadline);
     const follow = await runFollowups(deps, { deadlineAt: deadline, usage: usageOf(st) }, budget);
     // 운영 관측(본문 0): 글 수·폐기 코드 집계·검토 수정 채택 여부·단계별 시간(ms) — cron 60초 예산 확인용
-    console.info("[story-cron]", JSON.stringify({ posts, summaries, first, follow, calls: budget.calls, discards: budget.reasons, ms: { posts: tPosts, total: Date.now() - t0, sincePushStart: Date.now() - startedAt } }));
+    console.info("[story-cron]", JSON.stringify({ posts, summaries, first, follow, sources: sourceStats, calls: budget.calls, discards: budget.reasons, ms: { posts: tPosts, total: Date.now() - t0, sincePushStart: Date.now() - startedAt } }));
     return { status: "ran", posts, summaries, first };
   } catch {
     return { status: "skipped", reason: "error" }; // 본문·입력 로그 0
@@ -80,7 +87,7 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
 // VERCEL_ENV==='preview'에서만 동작(그 밖은 404), 비밀값·CRON_SECRET 0, 이름공간 pv 고정. 같은 함수 재사용(영업일만 무시, 나머지 규칙·검사·하루 1회 동일).
 import { StoryError } from "./errors";
 import { NS_LIMITS } from "./constants";
-import { mutateSnapshot } from "./store";
+import { mutateSnapshot, readSnapshot } from "./store";
 
 export const MANUAL_LIMITS = { hour: 30, day: 100, regenDay: 100, resetDay: 100 } as const; // 대표 지시: 이야기 완성 전까지 preview 수동 실행 여유 한도(운영 영향 0)
 export interface ManualResult { posts: number; summaries: number; first: number; llmCalls: number; discarded: number; geminiDailyLimit: number; trend: TrendStats; discards: Record<string, number>; discardDetail: Record<string, number>; ms?: { posts: number; total: number }; /** 오늘의 이슈(공개 뉴스 요약) */ issues?: import("./issues").Issue[]; /** ?reply=1 수동 틱 건수 */ reply?: import("./followup").FollowResult; /** ?reply=1 후보별 결과(preview 진단) */ trace?: import("./ai").Trace[] }

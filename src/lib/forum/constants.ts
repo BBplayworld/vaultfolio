@@ -34,15 +34,17 @@ export const SEASONS = ["연초", "결산 시즌"] as const; // `배당 시즌` 
 export const FORUM_MODEL = "gemini-2.5-flash-lite";
 export const FORUM_TEMPERATURE = 0.5;
 /** 정기 글(본문+질문) 전용 모델 — 환경변수 `FORUM_STORY_MODEL`이 허용 목록(flash-lite·flash)일 때만 쓰고, 아니면 기본 flash. 첫 댓글·종합·동향·L3는 항상 FORUM_MODEL.
- *  비용·한도: flash는 flash-lite보다 호출당 비용이 높다. 일 호출 수는 변하지 않는다(정기 글 최악 3글×5회 + 동향 6 + 첫 댓글·종합 ≤12 ≈ 33회 ≤ 운영 u gemini 300). 기본값 flash는 대표 결정(12-30, 통과율 약 10%·문구 한계) — 환경변수 flash-lite로 되돌릴 수 있다. */
+ *  비용·한도: flash는 flash-lite보다 호출당 비용이 높다. 일 호출 수는 변하지 않는다(실행당 상한 40회 × 하루 2회 = 80회 ≤ 운영 u gemini 300). 기본값 flash는 대표 결정(12-30, 통과율 약 10%·문구 한계) — 환경변수 flash-lite로 되돌릴 수 있다. */
 export const STORY_MODEL_DEFAULT = "gemini-2.5-flash";
 export const STORY_MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"] as const;
 export const storyModelOf = (env?: string): string => ((STORY_MODELS as readonly string[]).includes(env ?? "") ? (env as string) : STORY_MODEL_DEFAULT);
 
-// 하루 상한 — 가상 투자자 글 ≤3, 글당 LLM ≤2회(재시도 포함 ≤6)
-/** 하루 글 수 상한 3 유지(피드 AI 비중 — LEARNINGS 15). 투자자가 늘어도 하루 3명만 쓴다 */
-export const MAX_POSTS_PER_DAY = 3;
-export const MAX_LLM_CALLS_PER_DAY = MAX_POSTS_PER_DAY * 2;
+// 하루 생성 목표 — 가상 투자자 글 2~4건(대표 승인 5.280). 하루 2회 × 회당 ≤2건, 투자자마다 하루 1글
+export const MAX_POSTS_PER_DAY = 4;
+/** 이보다 적게 올라간 영업일은 목표 미달로 로그에 남긴다 */
+export const MIN_POSTS_PER_DAY = 2;
+/** cron·틱 한 번의 LLM 호출 상한(수집·작성·판정·첫 댓글·종합 포함) — 하루 2회 80 ≤ 운영 aiCalls 150 */
+export const MAX_LLM_CALLS_PER_RUN = 40;
 export const MIN_TIME_BUDGET_MS = 25_000; // 남은 시간이 이보다 적으면 AI 단계 건너뜀(5.277 CEO D3 조건 2)
 
 /** 관심 분야 이름(X-Ray 분야 라벨, 5~8개) — 종목·비중·수익률 0. 하루 1개를 번갈아 입력한다 */

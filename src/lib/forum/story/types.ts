@@ -8,7 +8,7 @@ export type Attach =
   | { kind: "holdings"; items: { ticker: string; pct5?: number; /** 보유 수량 구간 코드(동의한 글만·AI 가상 구성) — 정확한 수량은 저장하지 않는다 */ qb?: string; /** 수익률 구간 코드(동의한 사람 글만) */ rb?: string }[]; otherPct5?: number };
 
 /** AI 구조 글(1-a 출력 형식) — issue·pros×2·cons×2·question, 종합은 notes ≤3 추가 */
-export interface AiTrend { text: string; src: string; date: string; /** 원본 발표 키(공개 제목·날짜) — 같은 소식을 두 번 쓰지 않는 데만 쓴다 */ k?: string } // 동향 1줄(공식 기관 발표 기반) — text는 검사 통과 요약, src 기관명, date는 시스템이 채운 YYYY-MM-DD
+export interface AiTrend { text: string; src: string; date: string; /** 원본 발표 키(공개 제목·날짜) — 같은 소식을 두 번 쓰지 않는 데만 쓴다 */ k?: string; /** 원문 링크(https·출처 호스트만) */ url?: string } // 동향 1줄(공식 기관 발표 기반) — text는 검사 통과 요약, src 기관명, date는 시스템이 채운 YYYY-MM-DD
 /** 새 정기 글(재설계) — 1인칭 본문 text(2~4문장)와 코드가 정한 유형 t·주제 tp·가상 보유 기간 mo(개월). 이 글은 issue=""·pros·cons=[] 이고 question만 쓴다(구 글·첫 댓글·종합은 기존 형식) */
 export interface AiVoice { t: string; tp: string; mo: number; text: string; /** 구 정기 글의 이야기 축(저장된 값 읽기 호환) */ ax?: string; /** 인용한 절세 사실 ID(tax-facts.ts) — 반복 회피·대조용 */ tax?: string[] }
 export interface AiBody { p: PersonaId; issue: string; pros: string[]; cons: string[]; question: string; notes?: string[]; trend?: AiTrend; voice?: AiVoice }

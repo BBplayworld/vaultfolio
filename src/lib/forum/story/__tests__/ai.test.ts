@@ -4,12 +4,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildFirstInput, buildPostInput, buildSummaryInput, fitTexts, INPUT_KEYS } from "../ai-prompt";
-import { checkAiOutput, overlapsInput, runBackfill, runFirstComment, runInvestorPosts, runSummaries } from "../ai";
+import { checkAiOutput, overlapsInput, runBackfill, runFirstComment, dayShortfall, runInvestorPosts, runSummaries } from "../ai";
 import { projectFeed } from "../project";
 import { executeWrite } from "../service";
 import { readSnapshot } from "../store";
 import type { FeedPost } from "../types";
 import { comment, del, memStorage, okVoice, post, tid, topicSource } from "./helpers";
+import { MAX_LLM_CALLS_PER_RUN, MAX_POSTS_PER_DAY, MIN_POSTS_PER_DAY } from "../../constants";
+import { NS_LIMITS } from "../constants";
 
 const GOOD = {
   issue: "여러 회사를 묶은 상품에서 분배금을 어떻게 볼지가 쟁점이에요",
@@ -147,6 +149,19 @@ describe("첫 댓글·종합·가상 투자자", () => {
     const st2 = memStorage();
     const hol = Date.parse("2026-12-31T03:00:00Z"); // KRX 휴장
     expect(await runInvestorPosts({ ...deps(st2, async (k, i) => (k === "voice" || k === "postjudge" ? okVoice(i) : GOOD)), now: () => hol }, hol + 60_000)).toBe(0);
+  });
+  it("실행당 LLM 상한에 닿으면 더 쓰지 않고, 오후 뒤 2건 미만인 영업일만 미달로 센다", async () => {
+    const st = memStorage();
+    const d = deps(st, async (k, i) => (k === "voice" || k === "postjudge" ? okVoice(i) : GOOD));
+    expect(await runInvestorPosts(d, T0 + 60_000, { calls: MAX_LLM_CALLS_PER_RUN })).toBe(0);
+    const PM = T0 + 4 * 3600_000;
+    const ai = (at: number) => ({ at, ai: { voice: {} } }) as never;
+    expect(dayShortfall([ai(T0)], PM)).toBe(1);
+    expect(dayShortfall([], PM)).toBe(0);
+    expect(dayShortfall([ai(T0), ai(PM)], PM)).toBeNull();
+    expect(dayShortfall([], T0)).toBeNull(); // 오전 회차 뒤에는 세지 않는다
+    expect(dayShortfall([], Date.parse("2026-12-31T07:00:00Z"))).toBeNull(); // 휴장일
+    expect([MIN_POSTS_PER_DAY, MAX_POSTS_PER_DAY, MAX_LLM_CALLS_PER_RUN * 2 <= NS_LIMITS.u.aiCalls]).toEqual([2, 4, true]);
   });
   it("backfill: 첫 댓글이 빠진 3분 지난 글만 보충", async () => {
     const st = memStorage();

@@ -4,7 +4,7 @@ import { predictHit, predictMatch } from "./predict-rules";
 export { predictHit, predictMatch, PREDICT_RULES } from "./predict-rules";
 import { sha256Hex } from "@/lib/cloud-sync/crypto";
 import { isKrBusinessDay } from "@/lib/finance/kr-holidays";
-import { MAX_LLM_CALLS_PER_DAY, MIN_TIME_BUDGET_MS, PERSONA_ORDER, PERSONA_SECTORS, restingPersona } from "../constants";
+import { MAX_LLM_CALLS_PER_RUN, MIN_POSTS_PER_DAY, MIN_TIME_BUDGET_MS, PERSONA_ORDER, PERSONA_SECTORS, restingPersona } from "../constants";
 import type { PersonaId } from "../types";
 import { stripText } from "../text-guard";
 import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
@@ -19,7 +19,7 @@ import { STOCK_META, TOPIC_OF, displayName, drawComposition, historyOf, monthsLa
 import { checkVoice } from "./voice-check";
 import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
 import { VIRTUAL_PORTFOLIOS } from "./portfolio";
-import { TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
+import { STAGE_TIMEOUT_MS, TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
 import { PARTIAL_RETRY_MS, companyKind, holdingPrompt, interestPrompt, isCompany, sameSubject, issueTopics, pickInterest, pickTopic, topicKey, type Topic, type TopicSource } from "./topics";
 import { POST_JUDGE_KEYS, buildWriterInput, checkPost, pickTaxFacts, type PostJudgeInput, type WriteContext, type Written, type WriterInput } from "./writer";
 import type { Drafter } from "./llm";
@@ -171,7 +171,7 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
   const tries = kind === "post" ? 3 : 2;
   let hint: string | undefined;
   for (let attempt = 0; attempt < tries; attempt++) {
-    if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null; // 한 번의 실행당 상한(전역은 forum 풀이 막는다)
+    if (budget.calls >= MAX_LLM_CALLS_PER_RUN) return null; // 한 번의 실행당 상한(전역은 forum 풀이 막는다)
     if (!(await deps.reserve())) return null;
     budget.calls += 1;
     try {
@@ -222,7 +222,7 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
 async function makeTrend(deps: AiDeps, pick: TrendPick, budget: Budget) {
   let hint: string | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
-    if (budget.calls >= MAX_LLM_CALLS_PER_DAY * 10) return null;
+    if (budget.calls >= MAX_LLM_CALLS_PER_RUN) return null;
     if (!(await deps.reserve())) return null;
     budget.calls += 1;
     try {
@@ -383,11 +383,15 @@ export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean,
     const fed = async (): Promise<Topic[]> => {
       const pick = await deps.trend?.(deps.now());
       const t = pick ? await makeTrend(deps, pick, budget) : null;
-      return t ? [{ fact: t.text, src: t.src, date: t.date, region: "global", group: "news", kind: "시장" }] : [];
+      return t ? [{ fact: t.text, src: t.src, date: t.date, region: "global", group: "news", kind: "시장", ...(pick?.item.url ? { url: pick.item.url } : {}) }] : [];
     };
     // 4xx는 다시 불러도 같은 결과라 partial로 두지 않는다(하루 캐시)
+    // 재료 단계 전체 12초 — 넘긴 수집은 버린다
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("stage-timeout")), STAGE_TIMEOUT_MS); });
+    late.catch(() => {});
     const safe = async (what: string, run: () => Promise<Topic[]>): Promise<Topic[]> => {
-      try { return await run(); } catch (e) {
+      try { return await Promise.race([run(), late]); } catch (e) {
         const why = (e as Error).message.slice(0, 40) || (e as Error).name, before = partial;
         failed(what, why);
         if (/http-4\d\d/.test(why)) partial = before;
@@ -402,9 +406,10 @@ export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean,
       safe("issues", async () => issueTopics(await loadIssues(deps, budget, true, force))),
       ...(deps.sources ?? []).map((src, i) => safe(`source${i}`, () => src(deps.now()))),
     ]);
+    clearTimeout(timer);
     const named = (t: Topic): Topic => { const kind = companyKind(t.fact) ?? t.kind; return kind ? { ...t, kind } : t; };
     // 같은 소식은 하나만
-    const list = [...holding, ...interest, ...issueList, ...fedList, ...official.flat()].map(named).reduce<Topic[]>((acc, t) => (acc.some((x) => x.fact === t.fact || sameSubject(x.fact, t.fact)) ? acc : [...acc, t]), []);
+    const list = [...official.flat().filter((t) => t.via), ...fedList, ...official.flat().filter((t) => !t.via), ...holding, ...interest, ...issueList].map(named).reduce<Topic[]>((acc, t) => (acc.some((x) => x.fact === t.fact || sameSubject(x.fact, t.fact)) ? acc : [...acc, t]), []);
     bump(budget.detail, `topics.stage:holding ${holding.length}/interest ${interest.length}/issues ${issueList.length}/official ${fedList.length + official.flat().length}/kept ${list.length}/company ${list.filter(isCompany).length}`);
     await deps.st.forumSet(topicsKey(deps.ns, day), { at: deps.now(), partial, list } satisfies TopicCache, 2 * 86_400);
     return list;
@@ -418,7 +423,7 @@ export async function clearMaterial(st: AiDeps["st"], ns: Ns, now: number): Prom
 
 /** 정기 글 1건 — 작성 1회(후보 3개) → 코드의 안전·사실 검사 → 판정 1회. 통과 글만 게시(고정 대체 글 0), 판정 호출이 실패해도 게시하지 않는다 */
 async function writePost(deps: AiDeps, input: WriterInput, ctx: WriteContext, budget: Budget, deadlineAt: number): Promise<Written | null> {
-  if (deadlineAt - deps.now() < ATTEMPT_MIN_MS || budget.calls >= MAX_LLM_CALLS_PER_DAY * 10 || !(await deps.reserve())) return null;
+  if (deadlineAt - deps.now() < ATTEMPT_MIN_MS || budget.calls >= MAX_LLM_CALLS_PER_RUN || !(await deps.reserve())) return null;
   budget.calls += 1;
   try {
     const out = (await deps.draft("voice", input, sigOf(deps, deadlineAt))) as { candidates?: unknown[] } | null;
@@ -438,6 +443,14 @@ async function writePost(deps: AiDeps, input: WriterInput, ctx: WriteContext, bu
     note(budget, "voice", "judge", POST_JUDGE_KEYS.filter((k) => (verdict?.판정 ?? []).some((v) => v[k] !== true)).join(","));
   } catch (e) { note(budget, "voice", "error", (e as Error).name); }
   return null;
+}
+
+/** 오후 회차 뒤에도 오늘(KST) 정기 글이 최소 목표보다 적은 영업일이면 오늘 글 수, 아니면 null */
+export function dayShortfall(posts: SPost[], now: number): number | null {
+  const today = kstDate(now);
+  if (new Date(now + 9 * 3600_000).getUTCHours() < 16 || !isKrBusinessDay(new Date(`${today}T00:00:00Z`))) return null;
+  const n = posts.filter((p) => p.ai?.voice && kstDate(p.at) === today).length;
+  return n < MIN_POSTS_PER_DAY ? n : null;
 }
 
 export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget: Budget = { calls: 0 }, opts: { ignoreBusinessDay?: boolean; /** 이번 회차의 모자란 글만 채운다(운영 읽기 틱) */ fillOnly?: boolean; /** preview(pv) 전용 — 기존 글을 두고 N건 더(하루·회차 제한 없음). 다른 이름공간에서는 무시 */ add?: number } = {}): Promise<number> {
@@ -470,7 +483,7 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
   const before = voiced;
   const limit = add || MAX_POSTS_PER_RUN;
   const tried = new Set<PersonaId>();
-  // 통과 글만 게시 — 실행당 ≤2, 하루에 같은 투자자는 1글. 글이 적은 투자자부터, 쉬는 투자자는 맨 뒤
+  // 통과 글만 게시 — 실행당 1~2건(하루 2~4건), 하루에 같은 투자자는 1글. 글이 적은 투자자부터, 쉬는 투자자는 맨 뒤
   const count = (p: PersonaId) => [...snap.posts, ...made].filter((x) => x.ai?.voice && x.ai.p === p).length;
   for (let n = 0; voiced < limit && n < limit + 4; n++) {
     if (deadlineAt - deps.now() < MIN_TIME_BUDGET_MS) break;
@@ -497,7 +510,7 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     if (!got) continue;
     if (!topic) plain = true;
     // 동향 줄 = 배정한 소식 제목(출처 표기)
-    const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: got.question, ...(topic ? { trend: { text: topic.fact, src: topic.src, date: topic.date, k: topicKey(topic) } } : {}), voice: { t: topic ? "news" : "talk", tp: comp.topic, mo: comp.months, text: got.text, ...(memo ? { tax: [memo] } : {}) } };
+    const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: got.question, ...(topic ? { trend: { text: topic.fact, src: topic.src, date: topic.date, k: topicKey(topic), ...(topic.url ? { url: topic.url } : {}) } } : {}), voice: { t: topic ? "news" : "talk", tp: comp.topic, mo: comp.months, text: got.text, ...(memo ? { tax: [memo] } : {}) } };
     tops.add(comp.top); kinds.add(comp.topic);
     const id = (await sha256Hex(add ? `ai-add|${now}|${made.length}|${persona}` : `ai-post|${today}|${persona}`)).slice(0, 32);
     const sector = persona === "doam" ? comp.top : STOCK_META[comp.top]?.sector;

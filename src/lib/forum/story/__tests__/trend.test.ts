@@ -11,7 +11,7 @@ import { memStorage, okVoice, topicSource } from "./helpers";
 
 // 연준: 실제 press_all.xml 형식(CDATA·GMT pubDate) 발췌
 const FED = `<?xml version="1.0" encoding="utf-8" ?><rss version="2.0"><channel><title>FRB</title>
-<item><title>Federal Reserve Board announces that its additional capital requirement will be maintained at 2026 levels</title><link><![CDATA[https://www.federalreserve.gov/x.htm]]></link><description><![CDATA[x]]></description><pubDate><![CDATA[Mon, 21 Dec 2026 21:00:00 GMT]]></pubDate></item>
+<item><title>Federal Reserve Board announces that its additional capital requirement will be maintained at 2026 levels</title><link><![CDATA[https://www.federalreserve.gov/x.htm]]></link><description><![CDATA[x]]></description><pubDate><![CDATA[Mon, 28 Dec 2026 21:00:00 GMT]]></pubDate></item>
 <item><title>Federal Reserve Board invites comment on proposal to update thresholds</title><pubDate><![CDATA[Fri, 11 Dec 2026 15:00:00 GMT]]></pubDate></item>
 <item><title>오래된 발표</title><pubDate>Mon, 01 Jun 2026 00:00:00 GMT</pubDate></item></channel></rss>`;
 // 한국은행·금융위: RSS 2.0 일반 형식(실제 피드는 미검증 — 파서 호환 확인용 합성 fixture)
@@ -22,17 +22,18 @@ const NOW = Date.parse("2026-12-29T03:00:00Z"); // 수 KST 12:00
 describe("피드 파서", () => {
   it("연준 RSS: 제목·KST 날짜만, 최신순", () => {
     const r = parseFeed(FED);
-    expect(r.map((x) => x.date)).toEqual(["2026-12-22", "2026-12-12", "2026-06-01"]);
+    expect(r.map((x) => x.date)).toEqual(["2026-12-29", "2026-12-12", "2026-06-01"]);
     expect(r[0].title).toContain("Federal Reserve Board announces");
-    expect(JSON.stringify(r)).not.toMatch(/https?:|link|description/);
+    expect(JSON.stringify(r)).not.toMatch(/description/);
+    expect(r[0].url).toBe("https://www.federalreserve.gov/x.htm");
   });
   it("한국은행 RSS·금융위 Atom", () => {
-    expect(parseFeed(BOK)).toEqual([{ title: "금융안정 상황 점검 결과", date: "2026-12-29" }]);
-    expect(parseFeed(FSC_ATOM)).toEqual([{ title: "배당 절차 개선 방안 발표", date: "2026-12-28" }]);
+    expect(parseFeed(BOK)).toMatchObject([{ title: "금융안정 상황 점검 결과", date: "2026-12-29" }]);
+    expect(parseFeed(FSC_ATOM)).toMatchObject([{ title: "배당 절차 개선 방안 발표", date: "2026-12-28" }]);
   });
   it("깨진·빈 피드는 빈 배열", () => { expect(parseFeed("")).toEqual([]); expect(parseFeed("<rss><item><title>x</title></item></rss>")).toEqual([]); });
-  it("최근 14일 안만 고른다", () => {
-    expect(pickRecent(parseFeed(FED), NOW)?.date).toBe("2026-12-22");
+  it("48시간 안만 고른다", () => {
+    expect(pickRecent(parseFeed(FED), NOW)?.date).toBe("2026-12-29");
     expect(pickRecent(parseFeed(FED), NOW + 40 * 86_400_000)).toBeNull();
   });
 });
@@ -40,7 +41,7 @@ describe("피드 파서", () => {
 describe("수집 가드", () => {
   const ok = (xml: string): FetchFn => async () => ({ ok: true, text: async () => xml });
   it("허용 호스트·https만, url 미확정(금융위)·HTTP 오류·예외는 null", async () => {
-    expect((await fetchInst("fed", ok(FED), NOW))?.item.date).toBe("2026-12-22");
+    expect((await fetchInst("fed", ok(FED), NOW))?.item.date).toBe("2026-12-29");
     expect(await fetchInst("fsc", ok(FSC_ATOM), NOW)).toBeNull(); // 금융위 RSS 점검 중(503) — url null이라 호출 0
     expect(await fetchInst("fed", async () => ({ ok: false, text: async () => "" }), NOW)).toBeNull();
     expect(await fetchInst("fed", async () => { throw new Error("net"); }, NOW)).toBeNull();

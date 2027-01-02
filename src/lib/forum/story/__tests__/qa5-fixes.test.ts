@@ -71,7 +71,7 @@ describe("권유 검사 한정·재시도 피드백·상세 사유", () => {
 });
 
 describe("같은 날 동향 중복 제외", () => {
-  const items = [{ title: "A 발표", date: "2026-12-28" }, { title: "B 발표", date: "2026-12-27" }];
+  const items = [{ title: "A 발표", date: "2026-12-28", at: Date.parse("2026-12-28T03:00:00Z") }, { title: "B 발표", date: "2026-12-27", at: Date.parse("2026-12-27T03:00:00Z") }];
   const NOW = Date.parse("2026-12-29T03:00:00Z");
   it("이미 쓴 발표는 건너뛰고 다음 발표를 고른다", () => {
     expect(pickRecent(items, NOW)?.title).toBe("A 발표");

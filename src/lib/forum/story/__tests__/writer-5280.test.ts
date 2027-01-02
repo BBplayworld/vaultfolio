@@ -40,7 +40,7 @@ describe("기존 안전 검사", () => {
   const base = "저는 삼성전자를 담고 있어요.";
   it.each([
     ["권유", `${base} 지금은 다들 적립부터 채우시길 바라요.`, "advice"],
-    ["예측", `${base} 반도체는 곧 주가가 오를 것 같아요.`, "predict"],
+    ["예측", `${base} 반도체는 곧 더 오를 것 같아요.`, "predict"],
     ["평가", `${base} 지금이 확실한 기회라고 봐요.`, "eval"],
     ["매매 계획", `${base} 이번 주에 더 사려고 마음먹었어요.`, "act"],
     ["지시 새어 나옴", `${base} 입력에 있는 K1 소식을 봤어요.`, "leak"],
@@ -61,7 +61,7 @@ describe("기존 안전 검사", () => {
     expect(code("다들 지금 매수하세요. 삼성전자를 담고 있어요.")).not.toBe("ok");
   });
   it("국내·해외 합계 비중은 통과, 길이·물음 형식은 폐기", () => {
-    expect(code("환율 이야기가 남 일 같지 않았어요. 제 구성은 해외 쪽이 65%거든요.")).toBe("ok");
+    expect(code("그 이야기가 남 일 같지 않았어요. 제 구성은 해외 쪽이 65%거든요.")).toBe("ok");
     expect(code(`${"가나다라 ".repeat(30)}. 저도 그래요.`)).toBe("long");
     expect(code("삼성전자를 담고 있어요. 요즘 생각이 많아요.", { question: "궁금해요" })).toBe("schema");
   });
@@ -69,7 +69,7 @@ describe("기존 안전 검사", () => {
     expect(code("메모장을 펼쳤어. 마음이 조급해졌지.")).toBe("tone");
     expect(code("방식을 찬찬히 봤어요. 다시 확인하게 됩니다.")).toBe("tone");
     expect(code("환율이 궁금했어요. 계좌를 열었어요.", { question: "판단이 궁금해?" })).toBe("tone");
-    expect(code("환율이 궁금했죠. 계좌를 열었어요!")).toBe("ok");
+    expect(code("그게 궁금했죠. 계좌를 열었어요!")).toBe("ok");
   });
   it("문체는 폐기하지 않는다 — 정확히 같은 첫 문장만 폐기, 나머지는 판정 힌트", () => {
     const prev = "저는 조선 쪽 얘기가 궁금했어요. 지수로만 따라가고 있거든요.";
@@ -117,6 +117,28 @@ describe("세금·계좌 — 닫힌 목록과 계좌·종목 짝", () => {
   });
 });
 
+describe("출처 없는 전제·해외 상장 계좌(QA 재확인 22)", () => {
+  const minutes = ctx({ topic: topic("금융통화위원회 의사록(2026년 제24차)(2026.12.10)", { group: "news" }) });
+  it("제목·보유 정보에 없는 시장 낱말은 본문·물음 어디든 폐기", () => {
+    expect(code("금통위 의사록이 나왔더라고요. 요즘 환율이 흔들릴 때마다 생각이 많아요.", {}, minutes)).toBe("premise");
+    expect(code("금통위 의사록이 나왔더라고요. 저도 눈이 갔어요.", { question: "금리 얘기는 어떻게 보세요?" }, minutes)).toBe("premise");
+    for (const w of ["유가", "물가", "증시", "주가", "국채"]) expect(code(`${w} 얘기가 남 일 같지 않았어요. 저도 눈이 갔어요.`, {}, minutes), w).toBe("premise");
+  });
+  it("제목에 있는 낱말·보유 이름 속 지수·지수 ETF의 '지수'는 통과", () => {
+    expect(code("환율 얘기가 남 일 같지 않았어요. 저도 눈이 갔어요.", {}, ctx({ topic: topic("원·달러 환율이 마감했어요") }))).toBe("ok");
+    expect(code("지수로만 따라가고 있어요. TIGER 미국S&P500을 담고 있거든요.", {}, minutes)).toBe("ok");
+    const stock = ctx({ holdings: [{ key: "005930", name: "삼성전자", pct: 100 }] });
+    expect(code("지수로만 따라가고 있어요. 그래서 편해요.", {}, stock)).toBe("premise");
+  });
+  it("계좌 종류 낱말은 해외 상장 종목과 한 문장이면 폐기", () => {
+    const h = [{ key: "JEPI", name: "JEPI", pct: 40 }, { key: "005930", name: "삼성전자", pct: 30 }, { key: "069500", name: "KODEX 200", pct: 30 }];
+    const c = ctx({ holdings: h });
+    for (const w of ["중개형 계좌", "신탁형", "일임형", "서민형", "ISA", "IRP", "연금저축", "DC형"]) expect(code(`JEPI는 ${w}에 넣어 두었어요. 그래서 마음이 편해요.`, {}, c), w).toBe("acct");
+    expect(code("삼성전자는 중개형 계좌에 넣어 두었어요. 그래서 마음이 편해요.", {}, c)).toBe("ok");
+    expect(code("중개형 계좌를 새로 열었어요. 그래서 마음이 편해요.", {}, c)).toBe("acct");
+  });
+});
+
 describe("절세 메모 — 코드가 팩 원문 1건", () => {
   const usable = TAX_FACTS.filter((t) => t.grade === "ok");
   it("메모 문장은 TAX_FACTS 원문 그대로이고 '확인' 등급만, 출처·연도가 붙는다", () => {
@@ -125,7 +147,8 @@ describe("절세 메모 — 코드가 팩 원문 1건", () => {
       if (t.grade === "ok") { expect(f!.text).toBe(t.text); expect(taxSourceName(f!.url)).not.toBe("공개 자료"); expect(f!.year).toBeGreaterThanOrEqual(2021); }
       else expect(f, t.id).toBeUndefined();
     }
-    expect(usable.length).toBe(17);
+    expect(usable.length).toBe(16);
+    expect(usable.map((f) => f.id)).not.toContain("DIV-2"); // 원문에 없는 문장
     expect(memoFact(undefined)).toBeUndefined();
   });
   it("보유에 맞는 1건만 — 해외 상장만 가지면 계좌 사실 0, 분야만 가지면 메모 0", () => {
@@ -174,7 +197,7 @@ describe("재료 — 보유 종목 소식 → 관심사 → 공식 거시 → �
     expect(Object.keys(budget.detail!).some((k) => k.startsWith("topics.stage:holding 1/interest 1/"))).toBe(true);
   });
   it("순서: 안 쓴 것 → 보유 종목 소식 → 관심사 → 공식 거시, 같은 소식은 한 회차에 한 번", () => {
-    const all = [topic("연준이 회의록을 냈어요", { src: "미국 연준", group: "news" }), topic("해운 거래가 늘었어요"), topic("NAVER가 공시를 냈어요", { kind: "종목" })];
+    const all = [topic("연준이 회의록을 냈어요", { src: "미국 연준", group: "news" }), topic("해운 거래가 늘었어요", { via: "feed" }), topic("NAVER가 공시를 냈어요", { kind: "종목", via: "held" })];
     expect(pickTopic(all, opts({ holds: ["NAVER"] }))!.fact).toContain("NAVER");
     expect(pickTopic(all, opts({ run: [all[2].fact] }))!.fact).toContain("해운");
     expect(pickTopic(all, opts({ run: [all[2].fact, all[1].fact] }))!.src).toBe("미국 연준");

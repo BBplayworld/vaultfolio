@@ -15,7 +15,7 @@ import { memStorage, okVoice, topicSource } from "./helpers";
 describe("도담 순환·규모", () => {
   it("4명 중 요일별 1명이 쉬고 하루 상한은 3", () => {
     expect(PERSONA_ORDER).toHaveLength(4);
-    expect(MAX_POSTS_PER_DAY).toBe(3);
+    expect(MAX_POSTS_PER_DAY).toBe(4);
     expect([1, 2, 3, 4, 5].map(restingPersona)).toEqual(["daon", "haram", "gaon", "doam", "daon"]);
   });
   it("도담은 글 주제 배정에서 나오지 않는다(첫 댓글·종합 0)", () => {

@@ -1,7 +1,7 @@
 // 5.280 — 라우트: 이름공간 격리(preview pv / 운영 team audit / public u)·데드맨·L3·읽기 영향 0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // 정기 글 재료 — 한은 RSS 대신 테스트 소식(재료가 없으면 글을 쓰지 않는다)
-vi.mock("../topics", async (orig) => ({ ...(await orig<typeof import("../topics")>()), bokTopics: async () => (await import("./helpers")).topicSource() }));
+vi.mock("../topics", async (orig) => ({ ...(await orig<typeof import("../topics")>()), bokTopics: async () => (await import("./helpers")).topicSource(), feedTopics: async () => [] }));
 import { buildPost } from "../client";
 import { memStorage, okVoice, seedOf, tid } from "./helpers";
 

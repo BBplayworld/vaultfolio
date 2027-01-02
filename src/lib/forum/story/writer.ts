@@ -28,7 +28,7 @@ export interface Written { text: string; question: string }
 export const CHARACTER: Record<PersonaId, string> = {
   daon: "느긋한 편. 오래 가져가는 것을 좋아하고 큰 회사와 지수에 마음이 가요.",
   haram: "회사가 무엇으로 돈을 버는지에 관심이 많은 편이에요.",
-  gaon: "산업과 환율·금리 이야기에 관심이 많은 편이에요.",
+  gaon: "산업 흐름 이야기에 관심이 많은 편이에요.",
   doam: "조심스러운 편. 지금 손실 중이라 처음 산 이유를 자주 생각해요.",
 };
 
@@ -76,11 +76,12 @@ export function buildWriterPrompt(input: object): string {
   return [
     "당신은 '이야기' 게시판에 글을 올리는 AI 가상 투자자입니다. `성격`의 사람처럼 해요체로, 게시판에 수다 떨듯 씁니다.",
     "- 모든 문장과 물음은 해요체입니다.",
-    "- `오늘주제`가 있으면 그 일을 알고 난 뒤 든 자기 생각·경험·궁금증을 씁니다. 제목은 화면에 따로 보이니 그대로 옮기지 마세요.",
+    "- `오늘주제`가 있으면 그 일을 알고 난 뒤 든 자기 생각·경험·궁금증을 씁니다. 제목은 화면에 따로 보이니 그대로 옮기지 마세요. 제목에 적힌 사실만 알고 있으니 기사 내용·원인·시장 상황을 추측해 말하지 마세요.",
     "- `오늘주제`가 없으면 가진 것에 대한 평소 생각만 쓰고, 소식·기사·발표·시장 상황은 말하지 마세요.",
+    "- 환율·금리·유가·지수·물가·증시·주가 같은 시장 낱말은 `오늘주제.제목`이나 `보유배경`에 있는 것만 쓰세요. 제목에 없는 시장 상황('요즘 환율이 흔들려서' 등)은 전제하지 마세요.",
     "- 적힌 것 밖의 사건·수치·원인·영향·전망을 만들지 마세요.",
     "- 세금 이야기는 쓰지 마세요(세금·과세·비과세·세율·공제·이연·원천징수·건보료·절세 같은 말 금지). `메모주제`가 있으면 글 아래에 절세 메모가 따로 붙습니다.",
-    "- 계좌 이름(ISA·연금저축·IRP)은 같은 문장에 그 계좌에 `담을수있는계좌`인 보유 종목 이름이 있을 때만 쓰고, 담을 수 없는 종목과 한 문장에 두지 마세요.",
+    "- 계좌 이름(ISA·연금저축·IRP)은 같은 문장에 그 계좌에 `담을수있는계좌`인 보유 종목 이름이 있을 때만 쓰고, 담을 수 없는 종목과 한 문장에 두지 마세요. 중개형·신탁형 같은 계좌 종류도 같고, `해외 상장` 종목 문장에는 계좌 종류를 쓰지 마세요.",
     "- `보유배경`은 배경입니다. 늘어놓지 말고 이야기와 닿는 것만 스치듯 말하세요. 닿지 않으면 억지로 잇지 마세요.",
     "- 사고팔라는 권유, 내 매매 계획, 오를지 내릴지 예측, 좋다·유리하다 같은 평가는 쓰지 마세요.",
     "- `text`는 3~5문장(한 문장 70자 이하), `question`은 이 이야기에서 이어지는 물음 한 문장('?'로 끝, text에는 넣지 않기).",
@@ -132,7 +133,15 @@ const split = (t: string): string[] => t.split(/(?<=[.!?？])\s+/).map((x) => x.
 const notPolite = (sentences: string[]): string | undefined => sentences.find((x) => !/[요죠]$/.test(x.replace(/[^가-힣A-Za-z0-9]+$/u, "")))?.slice(-8);
 /** 본문·물음에 쓸 수 없는 세금 처리 낱말(닫힌 목록) — 세금 사실은 절세 메모만 말한다 */
 const TAX_TERMS = /세금|세액|과세|세율|공제|이연|원천징수|건보료|건강보험료|종소세|종합소득|절세/;
-const ACCOUNT_WORDS: [Account, RegExp][] = [["ISA", /ISA/], ["연금", /IRP|(?<!국민)연금/]];
+// 중개형·신탁형·일임형·서민형은 ISA, IRP·DC형·DB형은 연금 계좌를 가리키는 말
+const ACCOUNT_WORDS: [Account, RegExp][] = [["ISA", /ISA|중개형|신탁형|일임형|서민형/], ["연금", /IRP|DC형|DB형|(?<!국민)연금/]];
+/** 시장 지표 낱말(닫힌 목록) — 동향 줄 제목이나 보유 정보에 없으면 출처 없는 전제다 */
+const MARKET_TERMS = /환율|금리|유가|지수|물가|증시|주가|코스피|코스닥|국채|달러|엔화|인플레|CPI|PPI|GDP|고용|실업|관세|경기\s?(?:침체|둔화|회복|부진)/g;
+function unsourced(text: string, ctx: WriteContext, names: string[]): string | undefined {
+  const metas = ctx.holdings.flatMap((h) => (STOCK_META[h.key] ? [STOCK_META[h.key]] : []));
+  const info = [ctx.topic?.fact ?? "", ...ctx.holdings.map((h) => h.name), ...metas.map((m) => m.sector), ...(metas.some((m) => m.index) ? ["지수"] : [])].join(" ");
+  return (mask(text, names).replace(INDEX_NAMES, "").match(MARKET_TERMS) ?? []).find((w) => !info.includes(w));
+}
 /** 계좌 이름은 같은 문장에 그 계좌에 담을 수 있는 보유 종목이 있고, 담을 수 없는 보유 종목이 없을 때만 */
 function badAccount(sentences: string[], holdings: Holding[]): string | undefined {
   for (const x of sentences) for (const [account, re] of ACCOUNT_WORDS) {
@@ -185,6 +194,8 @@ export function checkPost(cand: unknown, ctx: WriteContext): PostCheck {
   if (taxTerm) return bad("tax", taxTerm);
   const account = badAccount(sentences, ctx.holdings);
   if (account) return bad("acct", account);
+  const premise = unsourced(all, ctx, known);
+  if (premise) return bad("premise", premise);
 
   // 숫자 — 비중은 보유 값, 그 밖은 배정한 소식 제목에 있는 숫자와 보유 기간만
   if (KOREAN_AMOUNT.test(mask(all, known))) return bad("number", "한글 수량");
