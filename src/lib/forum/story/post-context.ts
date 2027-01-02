@@ -11,11 +11,11 @@ const ASKING = /[?？]|까요|궁금|어떨까|어때|어떻게|알려|고민/;
 // 그 형태여도 같은 문장에 남의 말·조건·상품 설명·계획을 뜻하는 말이 있으면 뽑지 않는다(애매하면 일반 공유 문장이 낫다)
 // eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 글자 수 상한이 있는 본문에만 적용
 const PERIOD = /(?<![\d.])(\d{1,2})\s?(년|개월|달)(?:\s?(째|차)|\s?(?:(?:넘게|이상|가까이)\s?)?(?:(?:장기\s?)?(?:장투|투자)|보유|적립)(?:을|를)?\s?(?:하고\s?있|해\s?왔|해\s?오|중이|중인|중입)|\s?(동안)\s?(?:(?:꾸준히|계속|쭉)\s?)?(?:모았|모아\s?왔|들고\s?있|해\s?왔))/;
-const NOT_OWN = /대|래|다고|분들|시|면|해야|상품|수익률|시작|처음|예정|계획|목표|앞으로|지난|최근/;
+const NOT_OWN = /대|래|다고|분들|시|면|해야|상품|수익률|시작|처음|예정|계획|목표|앞으로|지난|최근|친구|가족|아버지|어머니|부모님|남편|아내|다들|사람들/;
 export function periodOf(body: string): string | undefined {
   for (const s of splitSentences(body)) {
     const m = s.match(PERIOD);
-    if (m && !NOT_OWN.test(s)) return `${m[1]}${m[2]}${m[3] ?? (m[4] ? " 동안" : "")}`;
+    if (m && !/[?？]$/.test(s) && !NOT_OWN.test(s)) return `${m[1]}${m[2]}${m[3] ?? (m[4] ? " 동안" : "")}`;
   }
   return undefined;
 }
@@ -25,12 +25,14 @@ const HONOR = /셨|시네|시는[군데]|시군|계시|오시|(?:긴|오랜)\s?(
 const DURATION = /이어|꾸준|오래|오랫동안|오랜|긴\s?(?:시간|기간|세월)|길게|장투|장기|꽤\s?(?:되|됐)|계속|쭉|해\s?동안|\d+\s?(?:년|개월|달)/;
 const PREMISE = /^.*(?:셨|시)(?:는데|으니|다니|던데)/;
 const SPAN = /(\d+)\s?(년|개월|달)/g;
+// 글을 올려 준 행동('장기투자 이야기를 꺼내 주셨네요')의 높임은 보유 단정이 아니다
+const POSTED = /(?:올려|꺼내|나눠|공유해|적어|남겨)\s?주(?:셨|시)/g;
 const spans = (t: string): string[] => [...t.matchAll(SPAN)].map((m) => `${m[1]}${m[2]}`);
 /** period: 글에서 뽑은 상대의 보유 기간. 없으면 단정 자체를, 있으면 그 기간과 다른 숫자를 말한 단정을 잡는다 */
 export function claimsPeriod(text: string, period?: string): boolean {
   return splitSentences(text).some((s) => {
     const said = /[?？]$/.test(s) ? s.match(PREMISE)?.[0] : s;
-    if (!said || !HONOR.test(said) || !DURATION.test(said)) return false;
+    if (!said || !HONOR.test(said.replace(POSTED, "")) || !DURATION.test(said)) return false;
     return !period || spans(said).some((n) => !spans(period).includes(n));
   });
 }
