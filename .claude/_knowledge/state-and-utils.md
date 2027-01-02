@@ -1361,3 +1361,6 @@ computePriceChange(points) → % | null
 
 ### forum/story 보관 정리(5.280) — `store.prune`·`hot.ts`
 글은 작성 후 최대 90일(pv 1일, audit 72시간). 상한(글 100·댓글 140)을 넘으면 보호되지 않은 글부터 마지막 활동이 오래된 순으로 글과 댓글을 함께 지운다. 보호: hot 글(`hotIds`, 목록과 공용)·7일 안 활동 글.
+
+### forum/story/return-band.ts (5.280) — 수익률 범위
+`rbOf(rate)`(6구간 `l30`·`l5`·`z`·`p5`·`p30`·`p100`, 경계는 0에서 먼 쪽)·`rbLabel`·`isRb`·`RB_CODES`. `composeHoldings(..., showRb)`에서만 계산(`buildStockGroupHead().profitRate`), 서버에는 코드만.

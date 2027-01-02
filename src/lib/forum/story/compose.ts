@@ -1,10 +1,12 @@
 // 구성 첨부 어댑터(5.280, spec 3절) — 기기 안에서 내 주식 데이터 → 금액 없는 구간값(`Attach`). 자산 데이터를 읽는 유일한 이야기 모듈이며 네트워크 import 0.
 // 전송 모듈(client·request·service)은 이 모듈을 import하지 않고 `Attach` 타입 값만 받는다. 원래 비율은 이 함수 안에서만 쓰이고 반환값에 없다.
+import { buildStockGroupHead, groupStocksByRowTicker } from "@/lib/finance/stock-page";
 import type { Stock } from "@/types/asset";
 import type { ExchangeRates } from "@/lib/finance/finance-service";
 import { computeBreakdown } from "@/lib/xray/stock-xray";
 import { bucketize5 } from "./bucket";
 import { qbOf } from "./qty-band";
+import { rbOf } from "./return-band";
 import type { Attach } from "./types";
 
 /** 데이터 출처 — '이 기기의 현재 내 데이터'만 구성을 붙일 수 있다(공유받은 포트폴리오·체험·데모·보관 기록은 throw) */
@@ -50,7 +52,7 @@ export function composeSector(input: { source: DataSource; stocks: Stock[]; rate
 }
 
 /** 종목·비중 — 사용자가 고른 1~5개. 비중 보이기가 꺼져 있으면 종목 코드만(pct5 필드 0), 켜면 전체 주식 대비 5% 구간 + 그 외. 순서는 무작위로 섞는다 */
-export function composeHoldings(input: { source: DataSource; stocks: Stock[]; rates?: ExchangeRates }, chosen: string[], showPct: boolean, shuffle: (a: string[]) => string[] = defaultShuffle, showQty = false): ComposeResult {
+export function composeHoldings(input: { source: DataSource; stocks: Stock[]; rates?: ExchangeRates }, chosen: string[], showPct: boolean, shuffle: (a: string[]) => string[] = defaultShuffle, showQty = false, showRb = false): ComposeResult {
   assertMine(input.source);
   const supported = new Set(supportedHoldings(input).map((h) => h.ticker));
   const picks = [...new Set(chosen)].filter((t) => supported.has(t));
@@ -60,7 +62,14 @@ export function composeHoldings(input: { source: DataSource; stocks: Stock[]; ra
   // 보유 수량 구간 — 글마다 동의한 경우만. 같은 종목(증권사별 분리 항목)은 합산한 뒤 구간 코드로만 바꾼다(정확한 수량은 반환값에 없다)
   const qtyOf = new Map<string, number>();
   if (showQty) for (const s of input.stocks) { const t = (s.ticker ?? "").toUpperCase(); if (t) qtyOf.set(t, (qtyOf.get(t) ?? 0) + (Number(s.quantity) || 0)); }
-  const qbItem = (ticker: string) => { const b = showQty ? qbOf(qtyOf.get(ticker) ?? 0) : undefined; return b ? { qb: b } : {}; };
+  // 수익률 구간 — 글마다 동의한 경우만. 상세·주식 행과 같은 계산(증권사별 항목 합산), 매입가·현재가가 없거나 1주 미만이면 생략
+  const rbOfTicker = (ticker: string): string | undefined => {
+    const group = showRb && input.rates ? groupStocksByRowTicker(input.stocks, ticker) : [];
+    if (!group.length) return undefined;
+    const head = buildStockGroupHead(group, input.rates!, "KRW");
+    return head.quantity >= 1 && head.merged.averagePrice > 0 && head.merged.currentPrice > 0 ? rbOf(head.profitRate) : undefined;
+  };
+  const qbItem = (ticker: string) => { const b = showQty ? qbOf(qtyOf.get(ticker) ?? 0) : undefined; const r = rbOfTicker(ticker); return { ...(b ? { qb: b } : {}), ...(r ? { rb: r } : {}) }; };
   if (!showPct) return { ok: true, attach: { kind: "holdings", items: shuffle(picks).map((ticker) => ({ ticker, ...qbItem(ticker) })) }, names };
   const r = computeBreakdown("currency", input.stocks, input.rates); // 전체 주식 대비 비율(지원 밖 종목은 그 외로)
   const val = new Map<string, number>();

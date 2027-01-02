@@ -32,6 +32,7 @@ type Mode = Kind;
 /** 서버가 요구하는 topic(enum) — 대상에서 자동으로 채운다. 화면 카테고리는 topic이 아니라 attach.kind로 계산한다 */
 export const TARGET_TOPIC: Record<Mode, Topic> = { sector: "sector", holdings: "industry", none: "cycle" };
 const PLACEHOLDER: Record<Mode, string> = { sector: "이 구성에서 고민되는 점을 적어 주세요", holdings: "이 종목들을 두고 궁금한 점을 적어 주세요", none: "이야기하고 싶은 것을 적어 주세요" };
+const RB_NOTE = "수익률이 '수익 5~30%'처럼 범위로 공개돼요 · 정확한 수익률·매입가·금액은 보내지 않아요";
 const QTY_NOTE = "보유 수량이 '10~49주'처럼 범위로 공개돼요 · 정확한 수량·금액은 보내지 않아요";
 // 링 0 규약(v9): 비선택 = 면 색, 선택 = 골드 면. 초점만 ring-2(brand)
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand";
@@ -51,7 +52,8 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const [picked, setPicked] = useState<string[]>([]);
   const [showPct, setShowPct] = useState(false);
   const [showQty, setShowQty] = useState(false); // 보유 범위 함께 보이기 — 글마다 OFF에서 시작
-  const [qtyConsent, setQtyConsent] = useState(false);
+  const [showRb, setShowRb] = useState(false); // 수익률 범위 함께 보이기 — 글마다 OFF에서 시작
+  const [consent, setConsent] = useState(false); // 보유 범위·수익률 범위 공개 동의(한 칸)
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState<{ body: string; why: WhyCode; at: Blocked[] } | null>(null); // 서버가 거절한 글의 걸린 문장(본문이 바뀌면 숨김)
   const [error, setError] = useState<string | null>(null);
@@ -87,25 +89,28 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
   const nickOk = anon || nickCheck.ok;
   const nickLine = anon ? null : !nickname ? "닉네임을 정해 주세요" : nickCheck.ok ? null : NICK_LINE[nickCheck.code];
 
-  useEffect(() => { if (!open) return; setStep(1); setError(null); setBlocked(null); setPrep(null); setShowMore(false); setShowQty(false); setQtyConsent(false); }, [open]);
+  useEffect(() => { if (!open) return; setStep(1); setError(null); setBlocked(null); setPrep(null); setShowMore(false); setShowQty(false); setShowRb(false); setConsent(false); }, [open]);
 
   // 구성 결과(기기 안 계산) — 미리보기·올리기가 같은 값을 쓴다
   const composed = useMemo(() => {
     if (mode === "sector" && sector?.ok) return { attach: sector.attach as Attach, names: undefined as Record<string, string> | undefined };
     if (mode === "holdings") {
-      const r = composeHoldings(input, picked, showPct, undefined, showQty);
+      const r = composeHoldings(input, picked, showPct, undefined, showQty, showRb);
       return r.ok ? { attach: r.attach, names: r.names } : null;
     }
     return null;
-  }, [mode, sector, input, picked, showPct, showQty]);
+  }, [mode, sector, input, picked, showPct, showQty, showRb]);
   const qtyOn = mode === "holdings" && showQty && !!composed && composed.attach.kind === "holdings" && composed.attach.items.some((i) => i.qb);
-  const qtyBlock = qtyOn && !qtyConsent; // 동의 체크 전에는 올릴 수 없다
+  const rbOn = mode === "holdings" && showRb && !!composed && composed.attach.kind === "holdings" && composed.attach.items.some((i) => i.rb);
+  const needConsent = qtyOn || rbOn;
+  const qtyBlock = needConsent && !consent; // 동의 체크 전에는 올릴 수 없다
+  const consentWhat = [qtyOn ? "보유 범위" : "", rbOn ? "수익률 범위" : ""].filter(Boolean).join("·");
   const attachInvalid = (mode === "sector" && !sectorOk) || (mode === "holdings" && !composed);
 
   const feedAttach: FeedAttach | undefined = useMemo(() => {
     const a = composed?.attach;
     if (a?.kind === "sector") return a;
-    if (a?.kind === "holdings") return { kind: "holdings", otherPct5: a.otherPct5, items: a.items.map((i) => ({ ticker: i.ticker, pct5: i.pct5, qb: i.qb, name: composed?.names?.[i.ticker] ?? i.ticker })) };
+    if (a?.kind === "holdings") return { kind: "holdings", otherPct5: a.otherPct5, items: a.items.map((i) => ({ ticker: i.ticker, pct5: i.pct5, qb: i.qb, rb: i.rb, name: composed?.names?.[i.ticker] ?? i.ticker })) };
     return undefined;
   }, [composed]);
   const preview: FeedPost | null = useMemo(() => {
@@ -126,7 +131,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
     setBusy(false);
   };
   const submit = async () => {
-    if (!prep || busy || paused || !nickOk || !guard.current.open()) return;
+    if (!prep || busy || paused || !nickOk || qtyBlock || !guard.current.open()) return;
     setBusy(true); setError(null); setBlocked(null);
     const r = await storyActions.post({ threadId: prep.threadId, topic, body, attach: composed?.attach, nick: anon || !nickCheck.ok ? undefined : nickCheck.nick });
     setBusy(false);
@@ -139,7 +144,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
     setNickDraft(null);
     track("feature_use", { category: "story_write" });
     toast.success("올렸어요");
-    setText(""); setPick(null); setPicked([]); setShowPct(false); setShowQty(false); setQtyConsent(false);
+    setText(""); setPick(null); setPicked([]); setShowPct(false); setShowQty(false); setShowRb(false); setConsent(false);
     onOpenChange(false);
     onPosted();
   };
@@ -244,9 +249,14 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                       <p className="text-xs text-muted-foreground">켜도 5% 단위 구간으로만 보여요</p>
                       <label className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/45 px-3">
                         <span className="min-w-0 flex-1 break-keep text-sm font-bold">보유 범위 함께 보이기</span>
-                        <Switch className="shrink-0" data-testid="write-qty-toggle" checked={showQty} onCheckedChange={(v) => { setShowQty(v); setQtyConsent(false); }} />
+                        <Switch className="shrink-0" data-testid="write-qty-toggle" checked={showQty} onCheckedChange={(v) => { setShowQty(v); setConsent(false); }} />
                       </label>
                       {showQty && <p data-testid="write-qty-note" className="text-xs font-bold">{QTY_NOTE}</p>}
+                      <label className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/45 px-3">
+                        <span className="min-w-0 flex-1 break-keep text-sm font-bold">수익률 범위 함께 보이기</span>
+                        <Switch className="shrink-0" data-testid="write-rb-toggle" checked={showRb} onCheckedChange={(v) => { setShowRb(v); setConsent(false); }} />
+                      </label>
+                      {showRb && <p data-testid="write-rb-note" className="text-xs font-bold">{RB_NOTE}</p>}
                       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
                     </div>
                   ) : undefined)}
@@ -283,10 +293,10 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
             <>
               {serverHit}
               <p data-testid="write-confirm" className="text-xs font-bold">아래 미리보기 내용만 공개 글로 저장돼요.</p>
-              {qtyOn && (
+              {needConsent && (
                 <label data-testid="write-qty-consent" className="flex items-start gap-2.5 rounded-2xl bg-muted/45 p-3 text-sm font-bold">
-                  <input type="checkbox" checked={qtyConsent} onChange={(e) => setQtyConsent(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]" />
-                  <span>이 글에 보유 범위를 공개하는 데 동의해요<span className="mt-0.5 block text-xs font-normal text-muted-foreground">{QTY_NOTE}</span></span>
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]" />
+                  <span>이 글에 {consentWhat}를 공개하는 데 동의해요{qtyOn && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{QTY_NOTE}</span>}{rbOn && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{RB_NOTE}</span>}</span>
                 </label>
               )}
               <div data-testid="write-preview" className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-dashed border-foreground/30 p-3">
@@ -307,8 +317,8 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                 )}
               </div>
               <div className="flex flex-wrap gap-2 text-xs font-bold">
-                <span data-testid="write-chip-public" className="rounded-full bg-brand px-3 py-1.5 text-white">공개되는 것: 닉네임 · 글{mode === "sector" ? " · 분야 비중" : mode === "holdings" ? " · 종목" : ""}{qtyOn ? " · 보유 범위" : ""}</span>
-                <span data-testid="write-chip-private" className="rounded-full bg-muted px-3 py-1.5">저장되지 않는 것: 금액 · 정확한 수량 · 매입가 · 수익률 · 계좌</span>
+                <span data-testid="write-chip-public" className="rounded-full bg-brand px-3 py-1.5 text-white">공개되는 것: 닉네임 · 글{mode === "sector" ? " · 분야 비중" : mode === "holdings" ? " · 종목" : ""}{qtyOn ? " · 보유 범위" : ""}{rbOn ? " · 수익률 범위" : ""}</span>
+                <span data-testid="write-chip-private" className="rounded-full bg-muted px-3 py-1.5">저장되지 않는 것: 금액 · 정확한 수량 · 매입가 · {rbOn ? "정확한 수익률" : "수익률"} · 계좌</span>
               </div>
               <button type="button" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)} className={`${FOCUS} tap-row min-h-10 self-start text-sm font-bold underline underline-offset-2`}>자세히</button>
               {showMore && (

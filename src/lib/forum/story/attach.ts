@@ -1,4 +1,5 @@
 // 구성 첨부(5.280 spec 3절) — 5% 구간화(기기)와 strict 검증(서버). 금액·수량·원래 비율은 이 모듈 밖으로 나가지 않는다.
+import { isRb } from "./return-band";
 import { isQb } from "./qty-band";
 import { SECTOR_ENUM } from "@/lib/xray/classification-store";
 import { KR_CODES, KR_CODE_TO_NAME } from "@/lib/finance/kr-master";
@@ -41,13 +42,14 @@ export function parseAttach(raw: unknown): Attach {
     if (!Array.isArray(o.items) || o.items.length < 1 || o.items.length > 5) return bad();
     const seen = new Set<string>();
     const items = o.items.map((it) => {
-      if (!it || typeof it !== "object" || Object.keys(it).some((k) => k !== "ticker" && k !== "pct5" && k !== "qb")) return bad();
-      const { ticker, pct5, qb } = it as { ticker: unknown; pct5?: unknown; qb?: unknown };
+      if (!it || typeof it !== "object" || Object.keys(it).some((k) => k !== "ticker" && k !== "pct5" && k !== "qb" && k !== "rb")) return bad();
+      const { ticker, pct5, qb, rb } = it as { ticker: unknown; pct5?: unknown; qb?: unknown; rb?: unknown };
+      if (rb !== undefined && !isRb(rb)) return bad(); // 수익률도 구간 코드만
       if (qb !== undefined && !isQb(qb)) return bad(); // 구간 코드 enum만 — 정확한 수량·가격 필드는 없다
       if (typeof ticker !== "string" || !isSupportedTicker(ticker) || seen.has(ticker)) return bad();
       seen.add(ticker);
       if (pct5 !== undefined && (!isPct5(pct5) || pct5 < 5)) return bad();
-      return { ticker, ...(pct5 !== undefined ? { pct5 } : {}), ...(qb !== undefined ? { qb } : {}) };
+      return { ticker, ...(pct5 !== undefined ? { pct5 } : {}), ...(qb !== undefined ? { qb } : {}), ...(rb !== undefined ? { rb } : {}) };
     });
     const withPct = items.filter((i) => i.pct5 !== undefined).length;
     if (withPct !== 0 && withPct !== items.length) return bad();
@@ -83,5 +85,5 @@ export function projectAiAttach(a: Attach | undefined): FeedAttach | undefined {
 export function projectAttach(a: Attach | undefined): FeedAttach | undefined {
   if (!a) return undefined;
   if (a.kind === "sector") return a;
-  return { kind: "holdings", items: a.items.map((i) => ({ ticker: i.ticker, name: tickerName(i.ticker), ...(i.pct5 !== undefined ? { pct5: i.pct5 } : {}), ...(i.qb ? { qb: i.qb } : {}) })), ...(a.otherPct5 !== undefined ? { otherPct5: a.otherPct5 } : {}) };
+  return { kind: "holdings", items: a.items.map((i) => ({ ticker: i.ticker, name: tickerName(i.ticker), ...(i.pct5 !== undefined ? { pct5: i.pct5 } : {}), ...(i.qb ? { qb: i.qb } : {}), ...(isRb(i.rb) ? { rb: i.rb } : {}) })), ...(a.otherPct5 !== undefined ? { otherPct5: a.otherPct5 } : {}) };
 }

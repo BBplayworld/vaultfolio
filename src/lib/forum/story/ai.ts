@@ -91,6 +91,7 @@ export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, 
 // 첫 댓글 AI는 보유 구성이 없다 — 자기 보유·계좌·경험 서술은 모두 지어낸 말
 // 근거 없는 보유 주장만 — '저도 궁금해서 생각하고 있어요' 같은 소감은 통과
 const OWN_CLAIM = /저도\s?(?:이|그)\s?(?:비중|구성|비율)[^.?!]{0,30}(?:본\s?적|었던\s?적|였던\s?적)|저도[^.?!]{0,40}지켜보(?:고\s?있|는\s?중)|저도\s?(?:이|그)\s?(?:비중|구성|비율)[^.?!]{0,20}(?:맞[출추]|정[할하]|조절|고민\s?중)|저도[^.?!]{0,30}(?:담|넣|두고|뒀|채[워우웠]|들고|갖고|가지고|보유|골랐|샀|모[으아았])|(?:저|제)[^.?!]{0,8}비슷한\s?(?:비율|비중|구성)|비슷한\s?(?:비율|비중|구성)(?:으)?로|제\s?(?:구성|비중|계좌|포트|보유)|(?:저는|전)\s[^.?!]{0,30}(?:담고|담았|넣고|넣었|채워|들고|갖고|보유|두고 있)/;
+const RETURN_TALK = /수익률|(?:수익|손실)[^.?!]{0,10}(?:%|퍼센트|구간|범위)|(?:수익|손실)\s?(?:이|을|은)?\s?(?:나|났|내|냈|중)/;
 // 본문·첨부에 없으면 꺼내지 않는 주제어
 const REPLY_TOPICS = ["환율", "환차", "금리", "업황", "실적", "수출", "내수", "원재료", "계절", "공시", "경기", "경쟁", "배당", "세금", "과세", "절세", "채권", "국채", "현금", "리츠", "원자재", "골드", "지수", "커버드콜", "수수료", "변동성", "물가"];
 // 계좌 자격 — IRP·연금저축은 개별 종목 불가, 해외 개별 종목은 ISA도 불가
@@ -110,6 +111,8 @@ export function checkReply(cand: unknown, kind: ReplyKind, persona: PersonaId, i
   const r = checkVoice(cand, { persona, names, nums: rule.nums, periods, ratio: [], allow, reply: kind !== "summary" });
   if (!r.ok) return { ok: false, code: r.code, ...(r.hit ? { hit: r.hit } : {}) };
   const t = r.text;
+  const ret = t.match(RETURN_TALK)?.[0]; // 수익률·손익 상태는 말하지 않는다(사람 글의 범위 칩을 평가·위로·축하하지 않는다)
+  if (ret) return { ok: false, code: "eval", hit: ret };
   const own = kind !== "summary" ? t.match(OWN_CLAIM)?.[0] : undefined;
   if (own) return { ok: false, code: "own", hit: own.slice(0, 20) };
   const praise = kind === "followup" ? t.match(/(?:선택|구성|결정|전략|포트폴리오)(?:이네요|이군요|이시네요|하셨네요|하셨군요)/)?.[0] : undefined; // 상대·자기 선택을 품평하는 말
