@@ -27,6 +27,9 @@ describe("보유 기간 물음과 점검 주기 물음", () => {
     expect(answers(HOLD, "저는 5년 넘게 두고 해마다 다시 봐요.")).toBe(true);
     expect(answers("얼마나 오래 담아 두세요?", "저는 몇 해는 두려고 해요.")).toBe(true); // 크기(%)를 요구하지 않는다
   });
+  it("'쓸 돈이 생기기 전까지'도 기간 답이다(preview 원문)", () => {
+    for (const t of ["필요한 자금이 생기기 전까지 그대로 두는 편이에요.", "목돈이 필요해질 때까지는 길게 가져가려고 해요.", "쓸 일이 생기기 전까지는 두려고 해요."]) expect(answers(HOLD, t), t).toBe(true);
+  });
   it("고정 답도 물음 유형에 맞고, 모두 규칙을 통과한다", () => {
     for (const asked of [HOLD, FREQ]) {
       const said: string[] = [];

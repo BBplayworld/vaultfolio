@@ -40,7 +40,7 @@ export function axisGuide(asked: string): { 답하는법: string } | Record<stri
 // 주기 표현('일 년에 한 번·해마다')은 기간이 아니다 — 지운 뒤에 기간 말을 찾는다
 // eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 500자 이하 댓글에만 적용
 const CADENCE = /(?:(?:[일한두세]|\d+)\s?)?(?:년|해|달|주|분기|개월)(?:에\s?(?:[한두세]|\d+)\s?번|마다)(?:쯤|씩|은|만)?|매(?:년|달|주|일|해)/g;
-const HOLD_SAY = /(?:\d+|[일이삼오십]|몇|여러|수)\s?(?:년|해(?![야서도])|개월)|[한두세네]\s?해|평생|은퇴|(?:쓸|필요할|생길)\s?[^.?!]{0,8}때까지|오래|장기|길게/;
+const HOLD_SAY = /(?:\d+|[일이삼오십]|몇|여러|수)\s?(?:년|해(?![야서도])|개월)|[한두세네]\s?해|평생|은퇴|(?:쓸|필요할|필요해질|생길)\s?[^.?!]{0,8}때까지|(?:돈|자금|일)[^.?!]{0,12}전까지|오래|장기|길게/;
 const FREQ_SAY = /(?:[한두세]|\d+)\s?번|번[쯤씩]|마다|자주|매(?:일|주|달|년)|분기|가끔|때만|거의\s?안|날에/;
 const axisOk = (asked: string, first: string): boolean => {
   const axis = timeAxis(asked);
