@@ -21,7 +21,7 @@ import { BlockedSentences, scrollToBlocked } from "./story-blocked";
 import type { Attach, FeedAttach, FeedPost } from "@/lib/forum/story/types";
 import { useCappedText } from "./use-capped-text";
 import { createStepGuard, lockMsFor } from "./step-guard";
-import { PostCard, SectorRing } from "./story-card";
+import { PostCard, SectorRing, holdingLabel } from "./story-card";
 import { storyActions } from "./story-data";
 import { KIND_COLOR, KIND_LABEL, SOFT_CARD, STORY_GOLD, type Kind } from "./story-theme";
 import { nicknameOf } from "@/lib/forum/story/identity";
@@ -232,14 +232,14 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                 {card("sector", !sectorOk, sectorHint, <PieChart aria-hidden className="size-5" />, "내 포트폴리오", "주식 분야 비중이 자동으로 붙어요",
                   sectorAttach && <SectorRing attach={sectorAttach} compact testId="write-sector-preview" />)}
                 {card("holdings", !holdingsOk, source === "mine" && !holdingsOk ? "지원 종목이 있을 때 고를 수 있어요" : null, <List aria-hidden className="size-5" />, "종목 · 비중", "종목 1~5개를 골라 이야기해요",
-                  <span className="flex flex-wrap gap-1.5 text-xs font-bold">{holdings.slice(0, 3).map((h) => <span key={h.ticker} className="max-w-full truncate rounded-full bg-muted/60 px-2.5 py-1">{h.name}</span>)}{holdings.length > 3 && <span className="rounded-full bg-muted/60 px-2.5 py-1">+{holdings.length - 3}</span>}</span>,
+                  <span className="flex flex-wrap gap-1.5 text-xs font-bold">{holdings.slice(0, 3).map((h) => <span key={h.ticker} title={h.name} className="max-w-full truncate rounded-full bg-muted/60 px-2.5 py-1">{holdingLabel(h.ticker, h.name)}</span>)}{holdings.length > 3 && <span className="rounded-full bg-muted/60 px-2.5 py-1">+{holdings.length - 3}</span>}</span>,
                   detail ? (
                     <div className="flex min-w-0 flex-col gap-3">
                       <p className="text-sm font-bold">종목 고르기 · <span data-testid="write-pick-count" className="tabular-nums">{picked.length} / 5 선택</span></p>
                       <div className="flex flex-wrap gap-x-2 gap-y-2.5 py-1">
                         {holdings.map((h) => {
                           const on = picked.includes(h.ticker);
-                          return <button key={h.ticker} type="button" aria-pressed={on} aria-disabled={!on && picked.length >= 5} onClick={() => togglePick(h.ticker)} className={`${FOCUS} tap min-h-11 max-w-full truncate rounded-full px-4 text-sm font-bold ${on ? ON : OFF} ${!on && picked.length >= 5 ? "opacity-50" : ""}`}>{on && "✓ "}{h.name}</button>;
+                          return <button key={h.ticker} type="button" title={h.name} aria-pressed={on} aria-disabled={!on && picked.length >= 5} onClick={() => togglePick(h.ticker)} className={`${FOCUS} tap min-h-11 max-w-full truncate rounded-full px-4 text-sm font-bold ${on ? ON : OFF} ${!on && picked.length >= 5 ? "opacity-50" : ""}`}>{on && "✓ "}{holdingLabel(h.ticker, h.name)}</button>;
                         })}
                       </div>
                       <div className="flex flex-col gap-1.5">
@@ -282,7 +282,7 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                 {mode === "sector" && sectorAttach && <SectorRing attach={sectorAttach} compact testId="write-attached-sector" />}
                 {mode === "holdings" && <span className="flex flex-wrap gap-1.5 text-xs font-bold">{holdings.filter((h) => picked.includes(h.ticker)).map((h) => {
                   const pct = composed?.attach.kind === "holdings" ? composed.attach.items.find((i) => i.ticker === h.ticker)?.pct5 : undefined;
-                  return <span key={h.ticker} className="max-w-full truncate rounded-full bg-muted/60 px-2.5 py-1">{h.name}{pct != null ? ` ${pct}%` : ""}</span>;
+                  return <span key={h.ticker} title={h.name} className="max-w-full truncate rounded-full bg-muted/60 px-2.5 py-1">{holdingLabel(h.ticker, h.name)}{pct != null ? ` ${pct}%` : ""}</span>;
                 })}</span>}
               </div>
               <div className="flex flex-col gap-1">

@@ -15,6 +15,29 @@ const HOLLOW = /제\s?생각을|(?:방식|관점|부분|흐름)을?\s?(?:먼저\
 const CRITERION = /상한|(?:한\s?(?:종목|곳|분야|업종|회사|쪽)|가장\s?큰\s?(?:곳|종목|것|분야|쪽))[^.?!]{0,20}(?:넘|이하|안에서|까지|정도|몰)|(?:지수|묶음)[^.?!]{0,20}(?:개별|회사|종목)|(?:개별|회사)[^.?!]{0,20}(?:지수|묶음)|보유\s?기간|(?:들고|가져|묶어)\s?(?:갈|둘)\s?(?:수\s?있|기간)|(?:몇|여러)\s?해|오래\s?(?:들고|가져|둘|갈)|(?:쓸|필요한)\s?(?:돈|시점|때|일)|(?:돈|자금)[^.?!]{0,10}(?:쓸|쓰|필요)|겹치|몰리|치우치|(?:흔들|내려|떨어)[^.?!]{0,20}(?:버틸|견딜|감당|잠)|배당[^.?!]{0,15}(?:꾸준|유지|이어|줄지)|이해(?:할\s?수\s?있|하는|되는)[^.?!]{0,10}(?:회사|사업|곳|상품)|사업[^.?!]{0,20}이해|기간[^.?!]{0,12}(?:길|짧|따라)|현금\s?흐름|변동[^.?!]{0,10}(?:크|작|감당)/;
 // 비중·크기를 '어느 정도'로 묻는 말
 const SIZE_ASK = /^(?=[\s\S]*(?:비중|비율|퍼|프로|담|두는|두세|둘|까지))[\s\S]*(?:어느 정도|얼마나(?!\s?자주)|어디까지|몇\s?(?:퍼|프로))/;
+// 때를 묻는 두 축 — 보유 기간(얼마나 오래)과 점검 주기(얼마나 자주). 물음 문장에서만 본다
+const QUESTION_END = /[?？]$|(?:까요|나요|세요|가요|죠|니까)[.~!]*$/;
+// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 500자 이하 댓글에만 적용
+const HOLD_STRONG = /얼마나\s?(?:더\s?)?오래|언제까지|몇\s?(?:년|해)|보유\s?기간/;
+const HOLD_WEAK = /장기|들고\s?(?:가|갈|계)/;
+const OTHER_ASK = /어떤|무슨|어떻게|무엇|뭘|왜|어디|어느|비중|기준|얼마/; // 약한 신호는 다른 것을 묻는 말이 없을 때만
+// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 500자 이하 댓글에만 적용
+const FREQ_ASK = /얼마나\s?자주|몇\s?번|주기|자주\s?(?:확인|보|열|들여다)|확인(?:을\s?)?(?:하|해)/;
+export function timeAxis(asked: string): "hold" | "freq" | null {
+  const q = splitSentences(asked).filter((s) => QUESTION_END.test(s));
+  const hold = q.some((s) => HOLD_STRONG.test(s) || (HOLD_WEAK.test(s) && !OTHER_ASK.test(s) && !FREQ_ASK.test(s)));
+  const freq = q.some((s) => FREQ_ASK.test(s));
+  return hold === freq ? null : hold ? "hold" : "freq";
+}
+// 주기 표현('일 년에 한 번·해마다')은 기간이 아니다 — 지운 뒤에 기간 말을 찾는다
+// eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 500자 이하 댓글에만 적용
+const CADENCE = /(?:(?:[일한두세]|\d+)\s?)?(?:년|해|달|주|분기|개월)(?:에\s?(?:[한두세]|\d+)\s?번|마다)(?:쯤|씩|은|만)?|매(?:년|달|주|일|해)/g;
+const HOLD_SAY = /(?:\d+|[일이삼오십]|몇|여러|수)\s?(?:년|해(?![야서도])|개월)|[한두세네]\s?해|평생|은퇴|(?:쓸|필요할|생길)\s?[^.?!]{0,8}때까지|오래|장기|길게/;
+const FREQ_SAY = /(?:[한두세]|\d+)\s?번|번[쯤씩]|마다|자주|매(?:일|주|달|년)|분기|가끔|때만|거의\s?안|날에/;
+const axisOk = (asked: string, first: string): boolean => {
+  const axis = timeAxis(asked);
+  return axis === "hold" ? HOLD_SAY.test(first.replace(CADENCE, " ")) : axis === "freq" ? FREQ_SAY.test(first) : true;
+};
 // 물음 종류별로 답에 있어야 하는 말 — 주기는 때, 정도는 크기, 기준은 구체적인 조건
 const ANSWERS: [RegExp, RegExp][] = [
   [/주기|얼마나 자주|얼마나 오래|몇\s?년|언제/, /해|년|동안|오래|분기|한 달|매달|달에|개월|해에|해마다|일 년|년에|주에|주마다|때마다|때만|때\s|번/],
@@ -26,7 +49,7 @@ const LIMIT_WORD = /상한|하한|규칙/;
 // '기준' 물음의 낱말 확인은 참고용 — 낱말이 없어도 판정이 통과시키면 쓴다(weak). 크기·때를 물은 경우는 낱말이 없으면 폐기
 const APPLIED = /넘(?:기)?지|않게|않도록|넘으면|넘기면|안에서|이하로|까지만|나머지|보다\s?(?:커|크|많)/;
 export const answers = (comment: string, first: string): boolean =>
-  ANSWERS.every(([q, a]) => !q.test(comment) || a.test(first)) && (!/기준/.test(comment) || !LIMIT_WORD.test(first) || APPLIED.test(first));
+  axisOk(comment, first) && ANSWERS.every(([q, a], i) => (i < 2 && timeAxis(comment)) || !q.test(comment) || a.test(first)) && (!/기준/.test(comment) || !LIMIT_WORD.test(first) || APPLIED.test(first));
 // 답글에 쓰지 않는 말(금액·수량)과, 상대 글·댓글에 나온 적이 있어야 되물을 수 있는 대상
 const AMOUNT = /금액|액수|수량|원금|투자금|몇\s?주(?![가-힣])|얼마(?:씩|어치)/;
 const SUBJECTS = ["환율", "금리", "배당", "세금", "채권", "현금", "실적", "계좌", "지수", "매수", "매도", "수익", "손실", "해외", "국내"];
@@ -85,7 +108,7 @@ const bySector = (t: string) => TO_SECTOR.reduce((x, [a, b]) => x.split(a).join(
 /** 답글(첫 댓글·이어 댓글)의 알맹이 문제 코드 — 없으면 null */
 export function replyProblem(text: string, asked: string, ground = asked): "acting" | "empty" | "shape" | "copy" | "echo" | "target" | "ratio" | "weak" | null {
   const first = splitSentences(text)[0] ?? "";
-  const hard = followShape(text) ?? (WORD_RATIO.test(text) ? "ratio" : null) ?? (copied(text) ? "copy" : ANSWERS.slice(0, 2).some(([q, a]) => q.test(asked) && !a.test(first)) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) || wrongUnit(asked, text) ? "target" : null);
+  const hard = followShape(text) ?? (WORD_RATIO.test(text) ? "ratio" : null) ?? (copied(text) ? "copy" : !axisOk(asked, first) || (!timeAxis(asked) && ANSWERS.slice(0, 2).some(([q, a]) => q.test(asked) && !a.test(first))) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) || wrongUnit(asked, text) ? "target" : null);
   return hard ?? (answers(asked, first) ? null : "weak");
 }
 
@@ -140,10 +163,25 @@ const FALLBACK: [RegExp, string[]][] = [
     "저는 새 이야기를 들으면 담은 이유와 맞는지부터 맞춰 봐요. 요즘 눈여겨보는 부분은 어디세요?",
   ]],
 ];
+const TIME_FALLBACK: Record<"hold" | "freq", string[]> = {
+  hold: [
+    "저는 적어도 몇 해는 두고 보려고 해요. 중간에 마음이 흔들리는 건 어떤 때세요?",
+    "저는 담을 때 십 년쯤 길게 보는 편이에요. 오래 가져가기로 한 계기가 있으셨어요?",
+    "저는 그 돈을 쓸 일이 생길 때까지 두는 편이에요. 쓸 계획은 따로 잡아 두셨어요?",
+    "제 경우에는 은퇴할 때까지 오래 가져갈 생각이에요. 그 사이에 지키고 싶은 원칙이 있으세요?",
+  ],
+  freq: [
+    "저는 달마다 한 번 몰아서 보는 편이에요. 중간에 다시 열어 보는 건 어떤 때세요?",
+    "제 경우에는 석 달에 한 번쯤을 정해 두고 봐요. 그 사이에 궁금해질 때는 어떻게 하세요?",
+    "저는 새로 돈을 넣는 날마다 같이 살펴보는 편이에요. 어떤 날을 기준으로 삼으세요?",
+    "저는 큰 소식이 있을 때만 다시 보는 편이에요. 평소에는 어떤 때 열어 보세요?",
+  ],
+};
 /** 같은 글에 이미 있는 문장(said)을 피해 고른다. min: 글쓴 AI의 가장 큰 보유 % — 그보다 작은 상한은 말하지 않는다. 남는 문장이 없으면 null */
 // ctx: 글·댓글에서 뽑은 대상. share: 물음 없는 글의 첫 댓글(대상 틀), 그 밖은 "○○ 이야기네요."를 앞에 붙인다. 대상이 없거나 이미 쓴 말이면 일반 문장
 export function fallbackReply(asked: string, said: string[] = [], seed = "", min = 0, ctx?: PostContext, share = false): string | null {
-  const list = FALLBACK.find(([q]) => q.test(asked))![1];
+  const axis = timeAxis(asked);
+  const list = axis ? TIME_FALLBACK[axis] : FALLBACK.find(([q]) => q.test(asked))![1];
   const from = [...seed].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0) % list.length;
   const all = [...list.slice(from), ...list.slice(0, from)];
   if (min > 0 && min <= 95 && all.some((t) => selfRulePcts(t).nums.length)) all.push(`저는 가장 큰 곳도 ${min}% 안에서만 두려고 해요. 그 선은 어떻게 보이세요?`); // 보유가 커서 남는 문장이 없을 때

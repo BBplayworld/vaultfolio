@@ -471,6 +471,6 @@ _최종 정의: 2026-06-25 · 색 토큰(블랙/화이트/순자산 주황·브�
 
 - 이야기 하위 규약(5.280 v8): 작성형 전면 다이얼로그 — <768 전체 화면·≥768 상단 중앙 640, 주 버튼은 머리(다음/올리기), 하단 푸터 0. 홈 소개 줄 `HomeStoryLine` = `bg-muted/50` 48px 줄, brand 면·주황 0, 닫기 40px. 글 카드 간격 gap-5·카드 안 gap-3.
 - 이야기 HOT 배지: 머리줄 끝의 `bg-orange-500/10 text-orange-700 dark:text-orange-400` 작은 알약(`새` 칩 규약과 같음), hot 글에만.
-- 이야기 종목 칩(보유·수익률 범위): `flex-wrap max-w-full rounded-2xl`, 조각은 `whitespace-nowrap`(이름만 긴 경우 줄바꿈), 보유·수익률 범위는 한 묶음. 범위는 muted 글자만(손익색·부호·화살표 0).
+- 이야기 종목 칩(보유·수익률 범위): `flex-wrap max-w-full rounded-2xl`, 조각은 `whitespace-nowrap`(이름만 긴 경우 줄바꿈), 보유·수익률 범위는 한 묶음. 범위는 muted 글자만(손익색·부호·화살표 0). 해외주식은 이름 대신 티커(`holdingLabel`, 쓰기 화면·AI 가상 보유 행 공통), 전체 이름은 `title`.
 
 - 이야기 규약(v9): 상시 ring 0(비선택 `bg-muted/45`, 선택 골드 면, 초점 ring-2 brand), brand 버튼은 pill+인디고 그림자·비활성 면색, 글쓰기 대상 카드 `SOFT_CARD`+선택 `ring-2 ring-amber-500`.
