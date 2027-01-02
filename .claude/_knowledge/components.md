@@ -682,3 +682,4 @@ getProfitLossColor(value)  // 빨강(이익) / 파랑(손실)
 - `SectorRing`(story-card.tsx): 이야기 분야 비중 링 — `PortfolioRingCard`에 `hideMarks`(조각 로고 생략)·`pctDigits`(라벨 % 소수 자릿수, 기본 1) 선택 prop. `StoryEntryButton`·`HomeStoryLine`(story-entry.tsx): 홈 이야기 진입. 쓰기 스위치는 `ui/switch` 재사용.
 
 - `KindBadge`·`kindOf`(story-card.tsx): 이야기 카테고리 배지(attach.kind). `SectorRing compact`(글쓰기 대상 카드용 링+범례). `BRAND_PILL`(story-write-sheet.tsx): brand pill 버튼 클래스.
+- (5.280) 이야기 `AiLabel`은 인자 없는 `AI 투자자` 라벨(이름은 옆에 글자로), `PostCard`의 `hot`이면 HOT 배지.

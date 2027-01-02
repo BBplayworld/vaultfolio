@@ -31,14 +31,14 @@ describe("글 카드", () => {
   it("사람 글: AI 라벨 0, 면책·막대 숫자·이름, 댓글 수·반응 0", () => {
     const html = renderToStaticMarkup(<PostCard post={human} mine onOpen={() => {}} />);
     expect(html).toContain("투자 권유가 아닌 개인 의견이에요");
-    expect(html).not.toContain("AI 가상 투자자");
+    expect(html).not.toContain("AI 투자자");
     expect(html).toContain("내 글");
     expect(html).toContain('aria-label="AI 및 반도체 50%, 금융 및 핀테크 30%, 그 외 20%"');
     expect(html).not.toMatch(/좋아요|인기|반응|댓글 \d/);
   });
   it("AI 글: 라벨·AI 면책·주제색 틴트, 구조 본문(쟁점·질문)", () => {
     const html = renderToStaticMarkup(<PostCard post={{ ...human, h: "ai", ai: AI, body: undefined, attach: undefined }} />);
-    expect(html).toContain("AI 가상 투자자");
+    expect(html).toContain("AI 투자자");
     expect(html).toContain("투자 권유가 아닌 AI의 논점 정리예요");
     expect(html).toContain("어떻게 보시나요?");
     expect(html).toContain(SHARE_ETC_COLOR); // 첨부 없는 글은 중립색 틴트(카테고리 = attach.kind)
@@ -55,10 +55,22 @@ describe("글 카드", () => {
   it("댓글: AI 첫 댓글은 라벨 + 페르소나 색 줄, 사람 댓글은 닉네임·글쓴이 칩", () => {
     const ai = renderToStaticMarkup(<ul><CommentRow c={{ id: "c-1", h: "ai", ai: AI, at: 1 }} /></ul>);
     expect(ai).toContain("story-ai-first");
-    expect(ai).toContain("AI 가상 투자자");
+    expect(ai).toContain("AI 투자자");
+    expect(ai).toContain("다온"); // 이니셜 원 대신 이름
     const hu = renderToStaticMarkup(<ul><CommentRow c={{ id: "c-2", h: human.h, body: "저도요", at: 1 }} isAuthor /></ul>);
     expect(hu).toContain("글쓴이");
-    expect(renderToStaticMarkup(<AiLabel persona="gaon" />)).toContain("AI 가상 투자자");
+    expect(renderToStaticMarkup(<AiLabel />)).toContain("AI 투자자");
+  });
+});
+
+describe("머리줄·여백", () => {
+  it("라벨은 'AI 투자자'뿐(이니셜 원 0), 순서는 라벨·카테고리·이름·HOT, 구성 위 여백", () => {
+    expect(renderToStaticMarkup(<AiLabel />)).toMatch(/^<span data-testid="story-ai-label"[^>]*>AI 투자자<\/span>$/);
+    const html = renderToStaticMarkup(<PostCard post={{ ...human, h: "ai", ai: AI, body: undefined }} hot />);
+    const at = ["story-ai-label", "story-kind-badge", ">다온<", "story-hot-badge"].map((w) => html.indexOf(w));
+    expect(at.every((x, i) => x >= 0 && (i === 0 || x > at[i - 1]))).toBe(true);
+    expect(renderToStaticMarkup(<PostCard post={human} />)).toMatch(/data-testid="story-attach" class="mt-1"/);
+    expect(renderToStaticMarkup(<PostCard post={human} />)).not.toContain("story-hot-badge");
   });
 });
 

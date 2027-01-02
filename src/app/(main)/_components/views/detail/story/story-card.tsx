@@ -13,7 +13,7 @@ import { PortfolioRingCard, type RingSegment } from "../../../header-menu/share/
 import { StockIcon } from "../tabs/stock-tab";
 import { GOLD_TEXT, KIND_COLOR, KIND_LABEL, personaColor, PERSONA_NAME, SOFT_CARD, onColor, type Kind } from "./story-theme";
 
-export const AI_LABEL = "AI 가상 투자자";
+export const AI_LABEL = "AI 투자자";
 export const HUMAN_NOTE = "투자 권유가 아닌 개인 의견이에요";
 export const AI_NOTE = "투자 권유가 아닌 AI의 논점 정리예요";
 export const AI_VOICE_NOTE = "투자 권유가 아닌 AI의 가상 이야기예요";
@@ -30,14 +30,8 @@ export function timeText(at: number, now = Date.now()): string {
   return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
 }
 
-export function AiLabel({ persona }: { persona: AiBody["p"] }) {
-  const c = personaColor(persona);
-  return (
-    <span data-testid="story-ai-label" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-foreground py-0.5 pl-0.5 pr-2 text-xs font-bold text-background">
-      <span aria-hidden className="grid size-[18px] place-items-center rounded-full text-xs" style={{ background: c, color: onColor(c) }}>{PERSONA_NAME[persona][0]}</span>
-      {AI_LABEL}
-    </span>
-  );
+export function AiLabel() {
+  return <span data-testid="story-ai-label" className="inline-flex shrink-0 items-center rounded-full bg-foreground px-2 py-0.5 text-xs font-bold text-background">{AI_LABEL}</span>;
 }
 
 /** 카테고리 배지 — v9: 화면 카테고리는 topic이 아니라 첨부 종류(attach.kind). 첨부가 없으면 렌더 0 */
@@ -213,26 +207,27 @@ export function AiFootnote({ persona, kind }: { persona: AiBody["p"]; kind: "voi
 }
 const monthsText = (mo: number): string => (mo < 12 ? `${mo}개월` : mo % 12 === 0 ? `${mo / 12}년` : `${Math.floor(mo / 12)}년 ${mo % 12}개월`);
 
-export function PostCard({ post, mine, detail, onOpen, preview, nickname }: { post: FeedPost; mine?: boolean; detail?: boolean; onOpen?: () => void; preview?: boolean; nickname?: string }) {
+export function PostCard({ post, mine, detail, onOpen, preview, nickname, hot }: { hot?: boolean; post: FeedPost; mine?: boolean; detail?: boolean; onOpen?: () => void; preview?: boolean; nickname?: string }) {
   const isAi = !!post.ai;
   const tc = KIND_COLOR[kindOf(post)];
   const style: CSSProperties | undefined = isAi ? { backgroundImage: `linear-gradient(135deg, ${tc}17, transparent 60%)`, boxShadow: `0 10px 28px ${tc}47` } : undefined;
   return (
     <article data-testid={isAi ? "story-ai-post" : "story-post"} className={`flex flex-col gap-3 p-4 ${SOFT_CARD}`} style={style}>
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {isAi && post.ai && <AiLabel persona={post.ai.p} />}
+        {isAi && post.ai && <AiLabel />}
         <KindBadge kind={kindOf(post)} />
         <span className="text-sm font-bold">{isAi ? (post.ai ? PERSONA_NAME[post.ai.p] : "") : nickname ?? post.nick ?? nicknameOf(post.h)}</span>
+        {hot && <span data-testid="story-hot-badge" className="shrink-0 rounded-full bg-orange-500/10 px-2 py-0.5 text-xs font-bold text-orange-700 dark:text-orange-400">HOT</span>}
         {!preview && <span className="text-xs text-muted-foreground">{timeText(post.at)}</span>}
         {mine && <span data-testid="story-mine-chip" className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-amber-500/50 ${GOLD_TEXT}`}>내 글</span>}
       </header>
       {isAi && post.ai?.trend && post.ai.voice?.t === "news" && <TrendLine t={post.ai.trend} />} {/* news 유형만 — 구 글의 본문 무관 동향은 숨김 */}
       {isAi && post.ai ? <AiBlock ai={post.ai} /> : <p className={`whitespace-pre-wrap break-keep [overflow-wrap:anywhere] text-base font-semibold leading-[1.55] text-pretty ${detail || preview ? "" : "line-clamp-3"}`}>{post.body}</p>}
-      {post.attach && isAi && post.ai ? <VirtualHolding persona={post.ai.p} attach={post.attach} months={post.ai.voice?.mo} /> : (
-        <>
-          {post.attach?.kind === "sector" && <SectorRing attach={post.attach} />}
-          {post.attach?.kind === "holdings" && <HoldingChips attach={post.attach} />}
-        </>
+      {post.attach && (
+        <div data-testid="story-attach" className="mt-1">{/* 본문과 보유 구성 사이 16px(카드 gap-3 + 4px) */}
+          {isAi && post.ai ? <VirtualHolding persona={post.ai.p} attach={post.attach} months={post.ai.voice?.mo} />
+            : post.attach.kind === "sector" ? <SectorRing attach={post.attach} /> : <HoldingChips attach={post.attach} />}
+        </div>
       )}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-x-2">
         <div className="min-w-0 flex-1 basis-48">
@@ -254,7 +249,7 @@ export function CommentRow({ c, mine, isAuthor, pendingId }: { c: FeedComment; m
   return (
     <li data-testid={ai ? "story-ai-first" : "story-comment"} data-pending-id={pendingId} className={`flex flex-col gap-1.5 py-3 ${ai ? "border-l-[5px] pl-3" : ""}`} style={ai ? { borderLeftColor: color } : undefined}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {ai ? <AiLabel persona={ai.p} /> : <span className="text-sm font-bold">{c.nick ?? nicknameOf(c.h)}</span>}
+        {ai ? <><AiLabel /><span className="text-sm font-bold">{PERSONA_NAME[ai.p]}</span></> : <span className="text-sm font-bold">{c.nick ?? nicknameOf(c.h)}</span>}
         {isAuthor && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">글쓴이</span>}
         {mine && !ai && <span className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-amber-500/50 ${GOLD_TEXT}`}>내 댓글</span>}
         <span className="text-xs text-muted-foreground">{timeText(c.at)}</span>

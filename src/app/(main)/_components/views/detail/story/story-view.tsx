@@ -1,6 +1,6 @@
 "use client";
 
-// 이야기 화면(5.280, ui v7) — 세로 스크롤 한 줄기: 목록 → 글 상세 → 쓰기 시트. 탭·필터·정렬·인기·반응 0, 모두 시간순.
+// 이야기 화면(5.280, ui v7) — 세로 스크롤 한 줄기: 목록 → 글 상세 → 쓰기 시트. 탭·필터·반응 0. 목록은 hot 글(최대 3)을 위에 두고 나머지는 등록순(최신 먼저, 날짜 묶음).
 // 입구는 상세·주식 `이야기` 타일 1곳. 팀 모드(audience=team)에서는 실측 표식 없이 열면 DOM 0. 자산 데이터는 쓰기 시트의 구성 붙이기에서만 읽는다(이 파일은 읽지 않음).
 import { ArrowLeft, MoreHorizontal, PenLine } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -19,6 +19,7 @@ import { withoutArchiveNotice } from "@/lib/asset/asset-storage";
 import { checkStoryText, locateRule, normBody, whyOf, type Blocked, type WhyCode } from "@/lib/forum/story/text";
 import { BlockedSentences, scrollToBlocked } from "./story-blocked";
 import type { FeedPost, FeedStub } from "@/lib/forum/story/types";
+import { hotIds } from "@/lib/forum/story/hot";
 import { feedScrollTarget } from "./scroll-restore";
 import { markStoryVisited } from "./use-story-entry";
 import { useCappedText } from "./use-capped-text";
@@ -86,13 +87,15 @@ function StoryScreen() {
     lastOpen.current = null;
   });
   const open = openId ? posts.find((p) => p.id === openId) : undefined;
+  const hot = hotIds(posts.filter(isPost), Date.now());
   if (openId && open && isPost(open)) {
-    return <StoryDetail post={open} mine={mine} onBack={closePost} onChanged={reload} onSent={afterWrite} paused={paused} />;
+    return <StoryDetail hot={hot.includes(open.id)} post={open} mine={mine} onBack={closePost} onChanged={reload} onSent={afterWrite} paused={paused} />;
   }
 
-  // 날짜별 묶음 — 시간순(최신 먼저)
+  const hotPosts = hot.flatMap((id) => posts.filter(isPost).filter((p) => p.id === id));
+  // 나머지는 날짜별 묶음 — 시간순(최신 먼저)
   const groups: { day: string; items: (FeedPost | FeedStub)[] }[] = [];
-  for (const p of [...posts].sort((a, b) => b.at - a.at)) {
+  for (const p of posts.filter((x) => !hot.includes(x.id)).sort((a, b) => b.at - a.at)) {
     const day = dayLabel(p.at);
     const g = groups.at(-1);
     if (g && g.day === day) g.items.push(p); else groups.push({ day, items: [p] });
@@ -106,7 +109,7 @@ function StoryScreen() {
       <div className="flex items-start justify-between gap-3">
         <div data-testid="story-mast" className="flex min-w-0 flex-col gap-1">
           <h1 className="text-3xl font-black leading-tight tracking-tight">이야기</h1>
-          <p className="text-sm text-balance break-keep text-muted-foreground">사람과 AI가 함께 쓰는 공개 글 · 모두 시간순</p>
+          <p className="text-sm text-balance break-keep text-muted-foreground">사람과 AI가 함께 쓰는 공개 이야기예요</p>
         </div>
         <span className={`motion-safe:transition-[opacity,transform] motion-safe:duration-150 ${scrolled ? "pointer-events-none scale-90 opacity-0" : ""}`}>{writeBtn("", "story-write")}</span>
       </div>
@@ -140,6 +143,11 @@ function StoryScreen() {
           {writeBtn("mt-1", "story-empty-write")}
         </div>
       )}
+      {hotPosts.length > 0 && (
+        <section data-testid="story-hot" aria-label="지금 댓글이 많은 글" className="flex flex-col gap-5">
+          {hotPosts.map((p) => <div key={p.id} data-post-id={p.id}><PostCard post={p} hot mine={mine.has(p.h)} onOpen={() => openPost(p.id)} /></div>)}
+        </section>
+      )}
       {groups.map((g) => (
         <section key={g.day} className="flex flex-col gap-5">
           <h2 data-testid="story-date-header" className="sticky top-[max(var(--trial-bar-h,0px),env(safe-area-inset-top,0px))] z-10 -mx-3 flex items-center gap-2 bg-background px-3 py-1 text-xs font-bold text-muted-foreground"><span>{g.day}</span><span aria-hidden className="h-px flex-1 bg-foreground/10" /></h2>
@@ -163,7 +171,7 @@ function StoryScreen() {
   );
 }
 
-function StoryDetail({ post, mine, onBack, onChanged, onSent, paused }: { post: FeedPost; mine: Set<string>; onBack: () => void; onChanged: () => void; onSent: () => void; paused: boolean }) {
+function StoryDetail({ post, hot, mine, onBack, onChanged, onSent, paused }: { hot?: boolean; post: FeedPost; mine: Set<string>; onBack: () => void; onChanged: () => void; onSent: () => void; paused: boolean }) {
   const { text, setText, bind, count } = useCappedText(COMMENT_MAX);
   // 댓글 칸 자동 높이 — 내용만큼 44px(min-h-11)에서 112px(max-h-28)까지, 비우면 원래 높이
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -250,10 +258,10 @@ function StoryDetail({ post, mine, onBack, onChanged, onSent, paused }: { post: 
           )}
         </div>
       </div>
-      <PostCard post={post} detail mine={isMine} />
+      <PostCard post={post} hot={hot} detail mine={isMine} />
       {post.summary && (
         <section data-testid="story-ai-summary" className="flex flex-col gap-2 rounded-[20px] bg-card p-4" style={{ boxShadow: `0 10px 28px ${STORY_GOLD}40` }}>
-          <div className="flex items-center gap-2"><AiLabel persona={post.summary.ai.p} /><span className={`text-sm font-bold ${GOLD_TEXT}`}>AI 종합 · 댓글 {humans.length}개 기준</span></div>
+          <div className="flex items-center gap-2"><AiLabel /><span className={`text-sm font-bold ${GOLD_TEXT}`}>AI 종합 · 댓글 {humans.length}개 기준</span></div>
           <AiBlock ai={post.summary.ai} kind="summary" />
           <p className="break-keep text-xs text-muted-foreground [overflow-wrap:anywhere]">{AI_NOTE}</p>
         </section>
