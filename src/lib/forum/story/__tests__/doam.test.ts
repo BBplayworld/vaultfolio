@@ -10,7 +10,7 @@ import { SECTOR_KEYS, koSort } from "../attach";
 import { DOAM_BAN, validateDraft } from "../../validate";
 import type { FeedPost } from "../types";
 import { TOPICS } from "../constants";
-import { memStorage, okVoice } from "./helpers";
+import { memStorage, okVoice, topicSource } from "./helpers";
 
 describe("도담 순환·규모", () => {
   it("4명 중 요일별 1명이 쉬고 하루 상한은 3", () => {
@@ -44,7 +44,7 @@ describe("도담 글 생성·투영", () => {
   const run = async (iso: string, draft: (k: string, i: unknown) => unknown) => {
     const st = memStorage();
     const T = Date.parse(iso);
-    const one = (t: number) => runInvestorPosts({ st, ns: "u", draft: (async (k: string, i: unknown) => draft(k, i)) as never, reserve: async () => true, ops, now: () => t }, t + 60_000);
+    const one = (t: number) => runInvestorPosts({ st, ns: "u", draft: (async (k: string, i: unknown) => draft(k, i)) as never, reserve: async () => true, sources: [topicSource], ops, now: () => t }, t + 60_000);
     const n1 = await one(T - 7 * 3600_000);
     const am = (await readSnapshot(st, "u")).posts.map((p) => p.ai!.p);
     const n = n1 + (await one(T));

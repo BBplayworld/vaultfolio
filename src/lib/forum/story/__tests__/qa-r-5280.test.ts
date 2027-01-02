@@ -3,7 +3,7 @@ import { runInvestorPosts } from "../ai";
 import { followShape, offTarget, replyProblem } from "../reply-shape";
 import { readSnapshot } from "../store";
 import { checkStoryText } from "../text";
-import { memStorage, okVoice } from "./helpers";
+import { memStorage, okVoice, topicSource } from "./helpers";
 
 // QA 재확인 R1~R4와 정기 글 끝 물음
 describe("R1 지수 단언은 뒤에 문장이 붙어도 차단", () => {
@@ -47,7 +47,7 @@ describe("정기 글 끝 물음", () => {
   it("물음 없이 끝난 글에는 코드가 물음을 붙인다", async () => {
     const st = memStorage();
     let n = 0;
-    const d = { st, ns: "pv" as const, reserve: async () => true, ops: { hidden: new Set<string>(), restored: new Set<string>() }, now: () => Date.parse("2026-12-30T03:00:00Z"), rand: () => ((n += 1) * 0.37) % 1,
+    const d = { st, ns: "pv" as const, reserve: async () => true, sources: [topicSource], ops: { hidden: new Set<string>(), restored: new Set<string>() }, now: () => Date.parse("2026-12-30T03:00:00Z"), rand: () => ((n += 1) * 0.37) % 1,
       draft: (async (k: string, i: unknown) => (k === "voice" || k === "postjudge" || k === "topics" ? okVoice(i) : {})) };
     for (let i = 0; i < 3; i++) await runInvestorPosts(d, d.now() + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
     const posts = (await readSnapshot(st, "pv")).posts;

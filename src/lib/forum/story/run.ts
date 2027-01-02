@@ -7,7 +7,7 @@ import { currentNs, hiddenIds, restoredIds } from "./ops";
 import { makeTrendFetcher, newTrendStats, type TrendStats } from "./trend";
 import { bokTopics, type TopicSource } from "./topics";
 import { fetchArticle } from "./issues";
-import { loadIssues, loadTopics, runBackfill, runFirstComment, runInvestorPosts, runSummaries, type Trace } from "./ai";
+import { clearMaterial, loadIssues, loadTopics, runBackfill, runFirstComment, runInvestorPosts, runSummaries, type Trace } from "./ai";
 import { getStoryRuntime } from "./runtime";
 import { aiReserve, runFollowups, runTick } from "./followup";
 import type { Ns } from "./constants";
@@ -107,6 +107,7 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
   else await take(`rl:forum:pv:manual:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.day, 90_000);
   const rt = getStoryRuntime(req);
   if (!rt.draft) throw new StoryError("write-off", 503);
+  if (reset && regen) await clearMaterial(st, "pv", now);
   if (regen) {
     await mutateSnapshot(st, "pv", now, (s) => {
       const gone = new Set(s.posts.filter((p) => reset || p.h === "ai").map((p) => p.id));

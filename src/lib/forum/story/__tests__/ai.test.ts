@@ -9,7 +9,7 @@ import { projectFeed } from "../project";
 import { executeWrite } from "../service";
 import { readSnapshot } from "../store";
 import type { FeedPost } from "../types";
-import { comment, del, memStorage, okVoice, post, tid } from "./helpers";
+import { comment, del, memStorage, okVoice, post, tid, topicSource } from "./helpers";
 
 const GOOD = {
   issue: "여러 회사를 묶은 상품에서 분배금을 어떻게 볼지가 쟁점이에요",
@@ -83,7 +83,7 @@ describe("입력 계약(spec 4절) — 소스·키 집합 단언", () => {
 });
 
 function deps(st: ReturnType<typeof memStorage>, draft: (k: string, i: object) => Promise<unknown>, now = () => T0 + 5000) {
-  return { st, ns: "u" as const, draft: draft as never, reserve: async () => true, ops, now };
+  return { st, ns: "u" as const, draft: draft as never, reserve: async () => true, sources: [topicSource], ops, now };
 }
 const write = async (st: ReturnType<typeof memStorage>, body: Awaited<ReturnType<typeof post>>, now: number) => executeWrite(st, "u", body, { now, ops, resumeAfter: null });
 

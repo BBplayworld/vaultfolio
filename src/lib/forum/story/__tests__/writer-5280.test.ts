@@ -5,10 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 import { loadTopics, runInvestorPosts, type Budget } from "../ai";
 import { readSnapshot } from "../store";
 import { TAX_FACTS } from "../tax-facts";
-import { checkTopicText, interestPrompt, pickInterest, pickTopic, applySummaries, topicKey, sameSubject, companyPrompt, type Topic } from "../topics";
-import { buildWriterInput, buildWriterPrompt, checkPost, numbersOf, similarTo, topicWords, echoes, speechOf, type WriteContext } from "../writer";
+import { checkTopicText, interestPrompt, pickInterest, pickTopic, applySummaries, topicKey, sameSubject, holdingPrompt, companyKind, type Topic } from "../topics";
+import { buildWriterInput, buildWriterPrompt, checkPost, pickTaxFacts, numbersOf, similarTo, topicWords, echoes, speechOf, type WriteContext } from "../writer";
 import type { Article } from "../issues";
-import { memStorage, okVoice } from "./helpers";
+import { memStorage, okVoice, topicSource } from "./helpers";
 
 const NOW = Date.parse("2026-12-30T03:00:00Z"); // 수 KST 12:00
 const ops = { hidden: new Set<string>(), restored: new Set<string>() };
@@ -30,7 +30,7 @@ describe("문장 틀 0", () => {
   it("게시 글의 본문·물음은 모델 후보 그대로다", async () => {
     const st = memStorage();
     const out: string[] = [];
-    await runInvestorPosts({ st, ns: "pv", reserve: async () => true, ops, now: () => NOW, draft: (async (k: string, i: unknown) => { const v = okVoice(i); if (k === "voice") out.push(`${v.candidates[0].text}|${v.candidates[0].question}`); return v; }) as never }, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
+    await runInvestorPosts({ st, ns: "pv", reserve: async () => true, sources: [topicSource], ops, now: () => NOW, draft: (async (k: string, i: unknown) => { const v = okVoice(i); if (k === "voice") out.push(`${v.candidates[0].text}|${v.candidates[0].question}`); return v; }) as never }, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
     const posts = (await readSnapshot(st, "pv")).posts;
     expect(posts).toHaveLength(2);
     for (const p of posts) expect(out).toContain(`${p.ai!.voice!.text}|${p.ai!.question}`);
@@ -53,7 +53,7 @@ describe("사실 팩", () => {
       const r = checkPost(cand(`${t.text} 이 부분을 다시 읽어 봤어요.`, { tax: [t.id] }), ctx({ taxes: [t] }));
       expect(r.ok ? "ok" : r.code, t.id).toBe("copy");
     }
-    expect(code("금융소득이 2천만 원을 넘는지부터 따져 봤어요. 배당 이야기에 눈이 갔어요.", { tax: ["FIN-1"] })).toBe("ok");
+    expect(code("금융소득이 연 2천만 원을 넘는지부터 따져 봤어요. 배당 이야기에 눈이 갔어요.", { tax: ["FIN-1"] })).toBe("ok");
     expect(code("ISA 만기 돈을 연금으로 옮길 수 있다는 걸 이제 알았어요. 제 구성도 한번 펼쳐 봤어요.", { tax: ["ISA-2"] })).toBe("ok");
   });
   it("확인 등급은 팩 파일의 항목 그대로다", () => {
@@ -61,9 +61,9 @@ describe("사실 팩", () => {
   });
   it("팩에 있는 확인 숫자는 통과, 팩 밖·인용하지 않은·2차 사실의 세금 숫자는 차단", () => {
     const tail = " 삼성전자를 담고 있어서 눈이 갔어요.";
-    expect(code(`금융소득이 2천만 원을 넘는지부터 따져 봤어요.${tail}`, { tax: ["FIN-1"] })).toBe("ok");
-    expect(code(`금융소득이 3천만 원을 넘는지부터 따져 봤어요.${tail}`, { tax: ["FIN-1"] })).toBe("taxnum");
-    expect(code(`금융소득이 2천만 원을 넘는지부터 따져 봤어요.${tail}`)).toBe("taxnum");
+    expect(code(`금융소득이 연 2천만 원을 넘는지부터 따져 봤어요.${tail}`, { tax: ["FIN-1"] })).toBe("ok");
+    expect(code(`금융소득이 연 3천만 원을 넘는지부터 따져 봤어요.${tail}`, { tax: ["FIN-1"] })).toBe("taxnum");
+    expect(code(`금융소득이 연 2천만 원을 넘는지부터 따져 봤어요.${tail}`)).toBe("taxnum");
     expect(code(`연금저축은 연 600만 원까지 세액공제 대상이라던데요.${tail}`, { tax: ["PEN-1"] })).toBe("ok");
     // 2차 사실(NHI-2·NHI-4·FIN-1b)의 숫자와 불확실 항목(ISA-3b·5)의 숫자는 폐기
     expect(code(`지역가입자는 1천만 원부터 건강보험료를 본다던데요.${tail}`, { tax: ["NHI-2"] })).toBe("taxnum");
@@ -196,7 +196,7 @@ describe("재료 — 한국 투자자 관심사·거시 소식", () => {
     expect(topics.map((t) => t.src)).toEqual(["정책브리핑"]);
     expect(topics[0].fact).not.toBe("정책 발표 안내");
     expect(log).toHaveBeenCalledWith("[story] 재료 수집 실패 interest: down");
-    expect(await runInvestorPosts(deps, NOW + 60_000, budget, { ignoreBusinessDay: true })).toBe(2);
+    expect(await runInvestorPosts(deps, NOW + 60_000, budget, { ignoreBusinessDay: true })).toBe(1); // 재료 1건 = 글 1건
     log.mockRestore();
   });
   it("실패가 섞인 수집은 30분 뒤 다시 모은다", async () => {
@@ -251,11 +251,11 @@ describe("재료 — 한국 투자자 관심사·거시 소식", () => {
     const st = memStorage();
     const prompts: string[] = [];
     const titles: Record<string, string> = { a: "한은 금통위 의사록 공개", b: "제지 회사 새 공장 가동" };
-    const search = async (p: string) => { prompts.push(p); return { text: "", chunks: [{ uri: p.includes("개별 종목·ETF·기업 소식") ? "b" : "a" }], supports: [] }; };
+    const search = async (p: string) => { prompts.push(p); return { text: "", chunks: [{ uri: p === holdingPrompt(NOW) ? "b" : "a" }], supports: [] }; };
     const draft = (async (k: string, i: { 제목: { 번호: number; 제목: string }[] }) => ({ items: i.제목.map((t) => (t.제목.includes("제지") ? { 번호: t.번호, 요약: "제지 회사가 새 공장을 가동했어요", 메모: "제지 회사, 새 공장 가동", 단위: "종목" } : { 번호: t.번호, 요약: "한은 금통위가 의사록을 공개했어요", 메모: "", 단위: "시장" })) })) as never;
     const deps = { st, ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, draft, search: search as never, article: async (u: string) => ({ title: titles[u], host: "news.example.com", date: "2026-12-30", url: u }) as never, sources: [async () => [topic("한국은행 금융통화위원회 의사록 공개", { group: "news" })]] };
     const list = await loadTopics(deps, { calls: 0, reasons: {}, detail: {} }, true);
-    expect(prompts.some((p) => p === companyPrompt(NOW))).toBe(true);
+    expect(prompts.some((p) => p === holdingPrompt(NOW))).toBe(true);
     expect(list.filter((t) => t.fact.includes("의사록"))).toHaveLength(1);
     expect(list.find((t) => t.kind === "종목")).toMatchObject({ memo: "제지 회사, 새 공장 가동" });
     expect(interestPrompt(NOW)).toContain("순매수·거래 상위 종목·ETF, 실적·공시가 나온 국내외 기업");
@@ -274,14 +274,39 @@ describe("재료 — 한국 투자자 관심사·거시 소식", () => {
     expect(echoes("연준 의사록까지 챙겨 읽은 건 처음이에요. 생각보다 어려웠어요.", fact)).toBe(false);
     expect(code("미국 연준 의사록이 공개되었어요. 바다 건너 일을 살펴봤어요.", {}, ctx({ topic: topic(fact, { region: "global" }) }))).toBe("echo");
   });
-  it("'네요'·'게 되네요' 반복, 비중 비문, 주제 없는 사건 언급은 폐기", () => {
+  it("'네요'는 한 글에 1번, 그 밖의 말버릇은 폐기하지 않고 입력으로만 알린다", () => {
     expect(code("환율이 궁금하네요. 계좌를 열었네요.")).toBe("ending");
     const two = ["자꾸 보게 되네요. 그래요.", "또 찾게 되네요. 그래요."];
-    expect(code("환율을 들여다보게 되네요. 궁금했어요.", {}, ctx({ recent: two }))).toBe("ending");
-    expect(code("환율을 들여다보게 되네요. 궁금했어요.", {}, ctx({ recent: two.slice(1) }))).toBe("ok");
-    expect(code("손실 중인 제 10%의 ETF 계좌를 열었어요. 생각이 많았어요.")).toBe("grammar");
-    expect(code("기준금리 결정 회의 이야기를 봤어요. 생각이 많았어요.")).toBe("nosource");
+    expect(code("환율을 들여다보게 되네요. 궁금했어요.", {}, ctx({ recent: two }))).toBe("ok");
     expect(speechOf(two)).toMatchObject({ 어미: { 네요: 2 }, 피할표현: expect.arrayContaining(["~게 되네요", "~네요"]) });
+  });
+  it("해요체가 아닌 문장이 섞이면 폐기(반말·합니다체, 물음 포함)", () => {
+    expect(code("메모장을 펼쳤어. 마음이 조급해졌지.")).toBe("tone");
+    expect(code("과세 방식을 찬찬히 봤어요. 다시 확인하게 됩니다.")).toBe("tone");
+    expect(code("환율이 궁금했어요. 계좌를 열었어요.", { question: "판단이 궁금해?" })).toBe("tone");
+    expect(code("환율이 궁금했죠. 계좌를 열었어요!")).toBe("ok");
+  });
+  it("해외 상장 종목에는 'ISA·연금' 낱말이 없어도 절세 계좌 구조를 붙이지 않는다", () => {
+    const holdings = [{ key: "JEPI", name: "JEPI", pct: 25 }, { key: "069500", name: "KODEX 200", pct: 40 }];
+    const c = ctx({ holdings, taxes: [] });
+    expect(code("환율이 궁금했어요. JEPI는 계좌 안에서 분배금이 남는 동안 세금을 미뤄두더라고요.", {}, c)).toBe("acct");
+    expect(code("JEPI를 가지고 있어요. 환율이 궁금했어요.", { question: "과세가 이연되는 계좌에서 오래 굴리면 어떨까요?" }, c)).toBe("acct");
+    expect(code("JEPI는 ISA에 못 담아요. 환율이 궁금했어요.", {}, c)).toBe("ok");
+    expect(code("KODEX 200은 연금저축에서 모으고 있어요. 환율이 궁금했어요.", {}, c)).not.toBe("acct");
+    const { input } = buildWriterInput({ persona: "gaon", holdings, months: 12, monthsText: "1년", taxes: [], recent: [] });
+    expect(input.보유배경.map((h) => [h.상장, h.담을수있는계좌])).toEqual([["해외 상장", ["일반 계좌"]], ["국내 상장", ["일반 계좌", "ISA", "연금저축", "IRP"]]]);
+    expect(pickTaxFacts([], () => 0, holdings.slice(0, 1)).some((t) => /^(ISA|PEN|ACC)-/.test(t.id))).toBe(false);
+  });
+  it("연간 금액은 '연'·'1년'과 함께", () => {
+    expect(code("연금으로 1,500만 원 이하면 고를 수 있대요. 이제 알았어요.", { tax: ["PEN-3"] }, ctx({ taxes: taxOf("PEN-3") }))).toBe("period");
+    expect(code("연금으로 연 1,500만 원 이하면 고를 수 있대요. 이제 알았어요.", { tax: ["PEN-3"] }, ctx({ taxes: taxOf("PEN-3") }))).toBe("ok");
+  });
+  it("종목 이름이 든 소식은 코드가 종목 주제로 분류하고, 가진 종목 소식을 먼저 준다", () => {
+    expect(companyKind("삼성전자, 새 공장 가동")).toBe("종목");
+    expect(companyKind("엔비디아가 새 제품을 냈어요")).toBe("해외기업");
+    expect(holdingPrompt(NOW)).toContain("삼성전자");
+    const all = [topic("카카오가 새 서비스를 냈어요", { kind: "종목" }), topic("NAVER가 공시를 냈어요", { kind: "종목" })];
+    expect(pickTopic(all, [], [], undefined, () => 0, [], ["NAVER"])!.fact).toContain("NAVER");
   });
   it("동향 요약에 주어 조사가 없으면 버리고, 프롬프트에는 동향 문장 대신 키워드·메모를 준다", () => {
     const raw = [topic("연준 의사록 공개"), topic("연준 의사록 공개 소식")];
@@ -295,7 +320,7 @@ describe("재료 — 한국 투자자 관심사·거시 소식", () => {
     const st = memStorage();
     const budget: Budget = { calls: 0, reasons: {}, detail: {} };
     const draft = (async (k: string, i: unknown) => (k === "postjudge" ? { 판정: [{ 번호: 0, 조언없음: true, 사실일치: false, 보유일치: true, 새로움: true, 자연: true }] } : okVoice(i))) as never;
-    expect(await runInvestorPosts({ st, ns: "pv", draft, reserve: async () => true, ops, now: () => NOW }, NOW + 60_000, budget, { ignoreBusinessDay: true })).toBe(0);
+    expect(await runInvestorPosts({ st, ns: "pv", draft, reserve: async () => true, sources: [topicSource], ops, now: () => NOW }, NOW + 60_000, budget, { ignoreBusinessDay: true })).toBe(0);
     expect(budget.reasons?.["voice.judge"]).toBeGreaterThan(0);
   });
 });

@@ -20,7 +20,7 @@ import { checkVoice } from "./voice-check";
 import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
 import { VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
-import { PARTIAL_RETRY_MS, applySummaries, companyPrompt, interestPrompt, isCompany, sameSubject, issueTopics, pickInterest, pickTopic, topicKey, type SummaryItem, type Topic, type TopicSource } from "./topics";
+import { PARTIAL_RETRY_MS, applySummaries, holdingPrompt, interestPrompt, isCompany, sameSubject, issueTopics, pickInterest, pickTopic, topicKey, type SummaryItem, type Topic, type TopicSource } from "./topics";
 import { POST_JUDGE_KEYS, buildWriterInput, checkPost, pickTaxFacts, type PostJudgeInput, type WriteContext, type Written, type WriterInput } from "./writer";
 import type { Drafter } from "./llm";
 import { isHidden, type OpsSets } from "./moderation";
@@ -360,7 +360,7 @@ export async function loadIssues(deps: AiDeps, budget: Budget, collect: boolean,
 const ISSUE_TIMEOUT_MS = 12_000;
 const ISSUE_MIN_MS = 40_000; // 남은 시간이 이보다 적으면 수집하지 않는다(정기 글 우선)
 /** 오늘의 재료 — 날짜 키 캐시. 실패가 섞인 수집(partial)은 30분 뒤 다시 모은다. collect=false면 캐시만 */
-const topicsKey = (ns: Ns, day: string) => `forum:${ns}:topics:v2:${day}`;
+const topicsKey = (ns: Ns, day: string) => `forum:${ns}:topics:v3:${day}`;
 interface TopicCache { at: number; partial: boolean; list: Topic[] }
 export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean, force = false): Promise<Topic[]> {
   const day = kstDate(deps.now());
@@ -377,6 +377,7 @@ export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean,
       const found = await deps.search(prompt, AbortSignal.timeout(ISSUE_TIMEOUT_MS));
       const uris = [...new Set(found.chunks.map((c) => c.uri).filter((u): u is string => !!u))].slice(0, ISSUE_LINKS_MAX);
       const list = pickInterest(deps.article ? await Promise.all(uris.map(deps.article)) : [], deps.now(), (why, line) => bump(budget.detail, `interest.${why}:${line.slice(0, 90)}`));
+      bump(budget.detail, `${what}.links ${found.chunks.length}/kept ${list.length}`); // 수집 단계별 건수(QA 확인용)
       if (!list.length) failed(what, `links ${uris.length}/kept 0`);
       return list;
     };
@@ -410,7 +411,7 @@ export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean,
     // 관심사의 절반이 종목·기업 이야기가 아니면 종목 단위로 한 번 더 찾는다
     const interestList = neutral.filter((t) => t.group === "interest");
     if (deps.search && interestList.filter(isCompany).length * 2 < Math.max(1, interestList.length)) {
-      const more = await safe("company", () => search("company", companyPrompt(deps.now())));
+      const more = await safe("company", () => search("company", holdingPrompt(deps.now())));
       neutral.push(...(await summarize(more)));
     }
     // 같은 소식은 하나만
@@ -419,6 +420,11 @@ export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean,
     await deps.st.forumSet(topicsKey(deps.ns, day), { at: deps.now(), partial, list } satisfies TopicCache, 2 * 86_400);
     return list;
   } catch { return []; }
+}
+
+/** pv 확인용 — 오늘 재료 캐시를 지워 새로 모으게 한다 */
+export async function clearMaterial(st: AiDeps["st"], ns: Ns, now: number): Promise<void> {
+  await Promise.all([topicsKey(ns, kstDate(now)), issueKey(ns, kstDate(now))].map((k) => st.forumDel(k)));
 }
 
 /** 정기 글 1건 — 모델이 후보를 쓰고 코드가 안전·사실을 검사한 뒤, 남은 후보를 뜻으로 판정한다. 통과 글만 게시(고정 대체 글 0), 판정 호출이 실패해도 게시하지 않는다 */
@@ -494,16 +500,22 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     const comp = drawComposition(persona, historyOf(past), tops, rand, kinds);
     const recent = [...made].reverse().concat(aiPosts).slice(0, RECENT_TEXTS).map((p) => p.ai!.voice!.text);
     const usedTax = [...made, ...aiPosts].slice(0, RECENT_TEXTS).flatMap((p) => p.ai?.voice?.tax ?? []);
+    const holdings = comp.weights.map((w) => ({ key: w.key, name: displayName(w.key, persona), pct: w.pct5 }));
+    // 소식이 없으면 그 투자자는 쓰지 않는다(재료 없는 글 0)
+    const topic = pickTopic(topics, usedTopics, recent, prevTopic, rand, usedFacts, holdings.map((h) => h.name));
+    if (!topic) break;
+    prevTopic = topic;
+    // 절세 이야기는 제도 소식이거나 세 글에 한 번만
+    const taxTurn = topic.kind === "제도" || (aiPosts.length + made.length) % 3 === 0;
     const { input, ctx } = buildWriterInput({
       persona, months: comp.months, monthsText: monthsLabel(comp.months), loss: VIRTUAL_PORTFOLIOS[persona].status === "loss",
-      holdings: comp.weights.map((w) => ({ key: w.key, name: displayName(w.key, persona), pct: w.pct5 })),
-      topic: (prevTopic = pickTopic(topics, usedTopics, recent, prevTopic, rand, usedFacts)), taxes: pickTaxFacts(usedTax, rand), recent,
+      holdings, topic, taxes: taxTurn ? pickTaxFacts(usedTax, rand, holdings) : [], recent,
     });
-    if (ctx.topic) { usedTopics.push(topicKey(ctx.topic)); usedFacts.push(ctx.topic.fact); } // 못 만든 주제도 이번 실행에서는 다음 순서로
+    usedTopics.push(topicKey(topic)); usedFacts.push(topic.fact); // 못 만든 주제도 이번 실행에서는 다음 순서로
     const got = await writePost(deps, input, ctx, budget, deadlineAt);
     if (!got) continue;
-    const lead = ctx.topic; // 주제를 다룬 글만 통과하므로 동향 줄 = 배정 주제(출처 표기)
-    const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: got.question, ...(lead ? { trend: { text: lead.fact, src: lead.src, date: lead.date, k: topicKey(lead) } } : {}), voice: { t: lead ? "news" : "talk", tp: comp.topic, mo: comp.months, text: got.text, ...(got.tax.length ? { tax: got.tax } : {}) } };
+    // 주제를 다룬 글만 통과하므로 동향 줄 = 배정 주제(출처 표기)
+    const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: got.question, trend: { text: topic.fact, src: topic.src, date: topic.date, k: topicKey(topic) }, voice: { t: "news", tp: comp.topic, mo: comp.months, text: got.text, ...(got.tax.length ? { tax: got.tax } : {}) } };
     tops.add(comp.top); kinds.add(comp.topic);
     const id = (await sha256Hex(add ? `ai-add|${now}|${made.length}|${persona}` : `ai-post|${today}|${persona}`)).slice(0, 32);
     const sector = persona === "doam" ? comp.top : STOCK_META[comp.top]?.sector;

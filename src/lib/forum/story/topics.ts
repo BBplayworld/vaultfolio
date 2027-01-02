@@ -4,6 +4,7 @@
 import { MACRO_BAN, VIOLENCE, FORECAST, HYPE, cleanTitle, type Article, type Issue } from "./issues";
 import { predictMatch } from "./predict-rules";
 import { STOCK_META, DISPLAY_ALIAS } from "./portfolio";
+import { tickerName } from "./attach";
 import { checkTrendText, fetchInst, trendKey, type FetchFn, type TrendStats } from "./trend";
 import { topicWords } from "./writer";
 
@@ -38,7 +39,7 @@ export function applySummaries(raw: Topic[], items: SummaryItem[]): Topic[] {
     const it = items.find((x) => Number(x.번호) === i);
     const r = checkTrendText(it?.요약, t.fact);
     if (!r.ok || !checkTopicText(r.text)) return [];
-    const kind = KINDS.find((k) => k === it?.단위);
+    const kind = companyKind(t.fact) ?? KINDS.find((k) => k === it?.단위);
     const memo = typeof it?.메모 === "string" ? it.메모.normalize("NFC").trim() : "";
     const note = memo && memo !== r.text && [...memo].length <= 40 && !/\d/.test(memo) && checkTopicText(memo) ? memo : "";
     return [{ ...t, fact: r.text, ...(note ? { memo: note } : {}), ...(kind ? { kind } : {}) }];
@@ -56,13 +57,22 @@ export function buildTopicsPrompt(input: object): string {
     JSON.stringify(input),
   ].join("\n");
 }
-export function companyPrompt(now: number): string {
+/** 가상 보유에 있는 회사·ETF 이름(코드 상수, 사용자 데이터 0) */
+export const heldNames = (): { name: string; us: boolean; etf: boolean }[] =>
+  Object.entries(STOCK_META).map(([k, m]) => ({ name: DISPLAY_ALIAS[k] ?? tickerName(k), us: m.region === "us", etf: m.etf === true })).filter((x) => x.name);
+/** 검색이 종목·기업을 돌려주지 않을 때 — 가상 보유 회사·ETF의 오늘 소식을 대상별로 찾는다 */
+export function holdingPrompt(now: number): string {
   return [
-    `${ymd(now)}(KST) 오늘과 어제의 개별 종목·ETF·기업 소식을 Google 검색으로 찾으세요.`,
-    "한국 개인투자자의 순매수·거래 상위 종목과 ETF, 실적 발표·공시가 나온 국내외 기업 위주로 서로 다른 회사 8곳 안팎. 업종은 정해 두지 않습니다.",
-    "언론 기사·공시 보도만 근거로 하고, 커뮤니티 글·광고·종목 추천·전망 기사는 빼세요.",
-    "회사마다 한 줄씩 '회사: 기사 내용' 형식으로 적으세요. 검색으로 확인하지 못한 것은 적지 마세요.",
+    `${ymd(now)}(KST) 오늘과 어제의 소식입니다. 아래 대상마다 따로 Google 검색을 해서(예: "대상 이름 실적 공시 배당") 한국어 기사를 찾으세요.`,
+    `대상: ${heldNames().map((x) => x.name).join(", ")}`,
+    "실적 발표, 공시, 배당·분배금, 출시·계약처럼 실제로 있었던 일만. 주가·전망·추천 기사는 빼세요.",
+    "대상마다 한 줄씩 '대상: 기사 내용' 형식으로 적으세요. 검색으로 확인하지 못한 대상은 건너뛰세요.",
   ].join("\n");
+}
+/** 제목에 보유 회사·ETF 이름이 있으면 모델 분류와 상관없이 종목 주제 */
+export function companyKind(title: string): TopicKind | undefined {
+  const hit = heldNames().find((x) => title.includes(x.name));
+  return hit ? (hit.us && !hit.etf ? "해외기업" : "종목") : undefined;
 }
 export function interestPrompt(now: number): string {
   return [
@@ -96,7 +106,8 @@ export async function bokTopics(fetchFn: FetchFn, now: number, stats?: TrendStat
 }
 export const issueTopics = (issues: Issue[]): Topic[] => issues.map((i) => {
   const us = Object.entries(STOCK_META).some(([k, m]) => m.region === "us" && !m.etf && i.tags.includes(DISPLAY_ALIAS[k] ?? ""));
-  return { fact: i.text.replace(/\.$/, ""), src: i.src, date: i.date, region: us || GLOBAL.test(i.text) ? "global" : "kr", group: "news" };
+  const kind = companyKind(i.text);
+  return { fact: i.text.replace(/\.$/, ""), ...(kind ? { kind } : {}), src: i.src, date: i.date, region: us || GLOBAL.test(i.text) ? "global" : "kr", group: "news" };
 });
 
 const words = (t: string): string[] => [...new Set((t.match(/[가-힣A-Za-z]{2,}/g) ?? []).map((w) => (w.length > 2 ? w.replace(/(?:은|는|이|가|을|를|의|에|와|과|도|로)$/, "") : w)))];
@@ -107,10 +118,11 @@ const subjectWords = (t: string): string[] => [...new Set(topicWords(SAME_WORD.r
 /** 같은 소식인가 — 핵심 낱말이 2개 이상 겹치면(줄임말은 풀어서 비교) */
 export const sameSubject = (a: string, b: string): boolean => { const y = subjectWords(b); return subjectWords(a).filter((w) => y.includes(w)).length >= 2; };
 /** 투자자 1명에게 줄 오늘 주제 1개(이미 쓴 소식은 다시 주지 않는다, 다 썼으면 주제 없이) — 종목·기업 이야기를 두 번에 한 번 이상, 최근 글과 덜 겹치는 것, 직전과 다른 묶음·국내외부터(업종 목록 0) */
-export function pickTopic(all: Topic[], used: string[], recent: string[], prev: Topic | undefined, rand: () => number, usedFacts: string[] = []): Topic | undefined {
+export function pickTopic(all: Topic[], used: string[], recent: string[], prev: Topic | undefined, rand: () => number, usedFacts: string[] = [], holds: string[] = []): Topic | undefined {
   const seen = recent.join(" ");
   const score = (t: Topic): number =>
-    words(t.fact).filter((w) => seen.includes(w)).length * 3 +
+    words(t.fact).filter((w) => seen.includes(w)).length * 3 -
+    (holds.some((n) => t.fact.includes(n)) ? 5 : 0) +
     (!(prev && isCompany(prev)) && !isCompany(t) ? 10 : 0) +
     (prev ? Number(t.group === prev.group) * 2 + Number(t.region === prev.region) : 0) +
     rand();

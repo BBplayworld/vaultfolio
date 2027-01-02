@@ -7,7 +7,7 @@ import { projectFeed } from "../project";
 import type { FeedPost } from "../types";
 import { readSnapshot } from "../store";
 import { checkTrendText, pickRecent, trendKey } from "../trend";
-import { memStorage, okVoice } from "./helpers";
+import { memStorage, okVoice, topicSource } from "./helpers";
 
 describe("약한 예측 형태 폐기 + 정상 문장 과차단 0", () => {
   const WEAK = ["최근 실적을 바탕으로 투자하는 것이 좋다는 시각이 있어요", "장기적인 성장성을 보고 투자해야 한다는 의견도 있어요", "더 사야 한다는 쪽이 있어요", "팔아야 한다는 시각이 있어요", "이 분야가 좋다는 쪽이 있어요", "비중이 늘어난다고 보는 쪽이 있어요", "앞으로 커질 거라고 보는 시각이 있어요", "값이 떨어질 수 있다고 보는 쪽이 있어요", "상황이 좋아진다고 보는 쪽이 있어요", "부담이 줄어든다고 보는 시각이 있어요", "원금을 지킬 수 있다고 보는 쪽이 있어요", "타이밍이 좋다고 보는 시각이 있어요", "금액이 떨어진다는 관점이 있어요", "좋아질 것이라는 쪽이 있어요", "줄어들 수 있다는 시각이 있어요"];
@@ -52,13 +52,13 @@ describe("권유 검사 한정·재시도 피드백·상세 사유", () => {
     const T0 = Date.parse("2026-12-24T07:00:00Z");
     let n = 0;
     let seed = 20261224; const rand = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // 난수 고정(flaky 제거)
-    await runInvestorPosts({ st: memStorage(), ns: "u", rand, reserve: async () => true, ops, now: () => T0,
+    await runInvestorPosts({ st: memStorage(), ns: "u", rand, reserve: async () => true, sources: [topicSource], ops, now: () => T0,
       draft: (async (k: string, i: unknown, _s?: AbortSignal, h?: string) => {
         if (k === "postjudge") return okVoice(i);
-        if (k !== "voice") return {};
+        if (k !== "voice") return k === "topics" ? okVoice(i) : {};
         hints.push(h); n += 1;
         const ok = okVoice(i).candidates[0];
-        return { candidates: [n % 2 === 1 ? { ...ok, text: ok.text.replace(/^[^.?!]+[.?!]/, "장기적인 성장성을 보고 투자해야 한다고 생각해요.") } : ok] };
+        return { candidates: [n % 2 === 1 ? { ...ok, text: `장기적인 성장성을 보고 투자해야 한다고 생각해요. ${ok.text}` } : ok] };
       }) as never }, T0 + 60_000, budget);
     expect(hints[0]).toBeUndefined();
     expect(hints[1]).toMatch(/^predict\|advice/);
@@ -122,7 +122,7 @@ describe("해외 종목 한국어 통칭·시각 문장 마침표·동향 재시
   const GOOD = { issue: "사업 구성을 어떻게 볼지가 쟁점이에요", pros: ["여러 회사의 사업 구성을 함께 살펴본다는 점을 중요하게 보는 쪽이 있어요.", "개별 회사 소식에 덜 흔들린다는 점을 중요하게 보는 쪽이 있어요."], cons: ["회사마다 사정이 달라 구성이 다르다고 보는 쪽이 있어요.", "비용 구조를 따로 살펴본다는 점을 짚는 쪽이 있어요."], question: "사업 구성은 어떻게 보시나요?" };
   it("AI 카드는 해외 종목을 한국어 통칭으로(Inc.·Corporation 0), 이름은 한글 먼저 가나다·영문 시작은 뒤", async () => {
     const st = memStorage();
-    await runInvestorPosts({ st, ns: "u", reserve: async () => true, ops, now: () => T0, draft: (async (k: string, i: unknown) => (k === "voice" || k === "postjudge" || k === "topics" ? okVoice(i) : GOOD)) as never, rand: seqRand }, T0 + 60_000);
+    await runInvestorPosts({ st, ns: "u", reserve: async () => true, sources: [topicSource], ops, now: () => T0, draft: (async (k: string, i: unknown) => (k === "voice" || k === "postjudge" || k === "topics" ? okVoice(i) : GOOD)) as never, rand: seqRand }, T0 + 60_000);
     const snap = await readSnapshot(st, "u");
     const feed = projectFeed(snap, { now: T0 + 70_000, ops, switchOn: true, paused: null, resumeAfter: null });
     for (const p of feed.posts as FeedPost[]) {
@@ -135,7 +135,7 @@ describe("해외 종목 한국어 통칭·시각 문장 마침표·동향 재시
   it("동향 재시도에는 직전 폐기 코드에 맞는 안내가 붙는다", async () => {
     const seen: (string | undefined)[] = [];
     const st = memStorage();
-    await runInvestorPosts({ st, ns: "u", reserve: async () => true, ops, now: () => T0,
+    await runInvestorPosts({ st, ns: "u", reserve: async () => true, sources: [topicSource], ops, now: () => T0,
       draft: (async (k: string, _i: object, _s?: AbortSignal, h?: string) => { if (k === "trend") { seen.push(h); return { text: "금융안정 상황 점검 결과 및 향후 과제를 한국은행이 알렸어요" }; } if (k === "voice") return okVoice(_i); return GOOD; }) as never,
       trend: async () => ({ inst: "bok", item: { title: "금융안정 상황 점검 결과 및 향후 과제", date: "2026-12-23" } }) }, T0 + 60_000);
     expect(seen.slice(0, 2)).toEqual([undefined, "overlap"]);
@@ -150,10 +150,10 @@ describe("정기 글 후보 3개 — 첫 통과안 채택·실패 사유 묶음 
     const T0 = Date.parse("2026-12-24T07:00:00Z");
     let n = 0;
     const bad = { text: "제 가상 구성을 보면 장기적인 성장성을 보고 투자해야 한다고 생각해요. 그래서 고민이 돼요.", question: "어떻게 보시나요?" };
-    const made = await runInvestorPosts({ st: memStorage(), ns: "u", reserve: async () => true, ops, now: () => T0,
+    const made = await runInvestorPosts({ st: memStorage(), ns: "u", reserve: async () => true, sources: [topicSource], ops, now: () => T0,
       draft: (async (k: string, i: unknown, _s?: AbortSignal, h?: string) => {
         if (k === "postjudge") return okVoice(i);
-        if (k !== "voice") return {};
+        if (k !== "voice") return k === "topics" ? okVoice(i) : {};
         hints.push(h); n += 1;
         return n === 1 ? { candidates: [bad, bad, bad] } : { candidates: [bad, okVoice(i).candidates[0], bad] };
       }) as never }, T0 + 60_000, budget);

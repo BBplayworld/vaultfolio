@@ -7,7 +7,7 @@ import { readSnapshot } from "../store";
 import { PORTFOLIO_DISCLAIMER, VIRTUAL_PORTFOLIOS } from "../portfolio";
 import { newTrendStats, TREND_SOURCES, checkTrendText, fetchInst, parseFeed, pickRecent, type FetchFn } from "../trend";
 import type { FeedPost } from "../types";
-import { memStorage, okVoice } from "./helpers";
+import { memStorage, okVoice, topicSource } from "./helpers";
 
 // 연준: 실제 press_all.xml 형식(CDATA·GMT pubDate) 발췌
 const FED = `<?xml version="1.0" encoding="utf-8" ?><rss version="2.0"><channel><title>FRB</title>
@@ -83,7 +83,7 @@ describe("가상 투자자 글: 글마다 새 구성 attach + 동향 줄", () =>
   const T0 = Date.parse("2026-12-24T07:00:00Z"); // 목요일 — 도담 휴식
   const ops = { hidden: new Set<string>(), restored: new Set<string>() };
   const base = (st: ReturnType<typeof memStorage>, draft: (k: string, i: unknown) => unknown, trend = true) => ({
-    st, ns: "u" as const, draft: (async (k: string, i: unknown) => draft(k, i)) as never, reserve: async () => true, ops, now: () => T0,
+    st, ns: "u" as const, draft: (async (k: string, i: unknown) => draft(k, i)) as never, reserve: async () => true, sources: [topicSource], ops, now: () => T0,
     ...(trend ? { trend: async () => ({ inst: "fed" as const, item: { title: "Federal Reserve Board announces A", date: "2026-12-23" } }) } : {}),
   });
   const drafts = (k: string, i: unknown) => (k === "trend" ? { text: "연준이 대형 은행의 자본 요건을 유지한다고 밝혔어요" } : okVoice(i));
@@ -101,13 +101,13 @@ describe("가상 투자자 글: 글마다 새 구성 attach + 동향 줄", () =>
         expect(w.reduce((a, b) => a + b, 0)).toBe(100);
       }
       // 동향 줄은 news 유형이고 본문이 그 소식을 말할 때만 저장된다(5.280 대표 지적). 그 외 글은 trend 없음
-      if (p.ai?.trend) { expect(p.ai.voice?.t).toBe("news"); expect(p.ai.trend.src).toBe("미국 연준"); } else expect(p.ai?.voice?.t).not.toBe(undefined);
+      expect(p.ai?.voice?.t).toBe("news"); expect(["미국 연준", "example.com"]).toContain(p.ai?.trend?.src); // 모든 정기 글은 배정한 소식이 있다
       expect(p.ai?.voice?.text.length).toBeGreaterThan(10);
       expect(p.ai?.voice?.mo).toBeGreaterThanOrEqual(3);
       expect(p.ai?.pros).toEqual([]);
     }
-    const dates = snap.posts.map((p) => p.ai?.trend?.date).filter(Boolean);
-    expect(new Set(dates).size).toBe(dates.length); // 같은 날 동향 중복 0
+    const keys = snap.posts.map((p) => p.ai!.trend!.k);
+    expect(new Set(keys).size).toBe(keys.length); // 같은 소식 중복 0
     const feed = projectFeed(snap, { now: T0 + 70_000, ops, switchOn: true, paused: null, resumeAfter: null });
     for (const p of feed.posts as FeedPost[]) {
       if (p.attach?.kind !== "holdings") throw new Error("attach");
@@ -118,12 +118,10 @@ describe("가상 투자자 글: 글마다 새 구성 attach + 동향 줄", () =>
     }
     expect(JSON.stringify(feed)).not.toMatch(/quantity|avgPrice|"sig"/);
   });
-  it("동향 수집 실패면 trend 없이 글만 게시(구성은 유지)", async () => {
+  it("재료가 하나도 없으면 글을 쓰지 않는다(주제 없는 글 0)", async () => {
     const st = memStorage();
-    await runInvestorPosts(base(st, drafts, false), T0 + 60_000);
-    const snap = await readSnapshot(st, "u");
-    expect(snap.posts).toHaveLength(2);
-    expect(snap.posts.every((p) => !p.ai?.trend && p.attach)).toBe(true);
+    expect(await runInvestorPosts({ ...base(st, drafts, false), sources: [] }, T0 + 60_000)).toBe(0);
+    expect((await readSnapshot(st, "u")).posts).toHaveLength(0);
   });
   it("가상 구성 상수에 사용자 데이터 0(구성 상수·기관 제목뿐)", () => {
     expect(PORTFOLIO_DISCLAIMER).toContain("추천이 아니에요");

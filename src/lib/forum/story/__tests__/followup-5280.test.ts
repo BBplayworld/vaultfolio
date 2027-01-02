@@ -5,7 +5,7 @@ import { articleFromHtml, checkIssueText, checkMacroText, macroKind, pickMacroIs
 import type { Drafter } from "../llm";
 import { mutateSnapshot, readSnapshot } from "../store";
 import type { AiBody, SComment, SPost } from "../types";
-import { memStorage, okVoice, withJudge } from "./helpers";
+import { memStorage, okVoice, withJudge, topicSource } from "./helpers";
 
 const NOW = Date.parse("2026-12-30T03:00:00Z"); // KST 12:00
 const NIGHT = Date.parse("2026-12-29T20:00:00Z"); // KST 05:00
@@ -158,9 +158,9 @@ describe("거시 이슈", () => {
     const st = memStorage();
     let fail = true;
     let voices = 0;
-    const draft: Drafter = async (k, i) => (k === "voice" ? (fail && (voices += 1) > 1 ? {} : okVoice(i)) : k === "postjudge" ? okVoice(i) : {});
+    const draft: Drafter = async (k, i) => (k === "voice" ? (fail && (voices += 1) > 1 ? {} : okVoice(i)) : k === "postjudge" || k === "topics" ? okVoice(i) : {});
     let n = 0; // 구성 난수 고정 — 무작위면 stub 문장이 구성에 따라 검사에 걸려 간헐 실패
-    const d = { st, ns: "pv" as const, draft, reserve: async () => true, ops, now: () => NOW, rand: () => ((n += 1) * 0.37) % 1 };
+    const d = { st, ns: "pv" as const, draft, reserve: async () => true, sources: [topicSource], ops, now: () => NOW, rand: () => ((n += 1) * 0.37) % 1 };
     const run = () => runInvestorPosts(d, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
     expect(await run()).toBe(1);
     fail = false;
@@ -173,7 +173,7 @@ describe("거시 이슈", () => {
     const pages: Record<string, Article> = { m1: art("한국은행, 기준금리 동결 결정"), c1: art("삼성전자, 차세대 메모리 반도체 생산 시작") };
     let draws = 0;
     const draft: Drafter = async (k, i) => (k === "voice" || k === "postjudge" || k === "topics" ? okVoice(i) : {});
-    const at = (now: number) => ({ st, ns: "pv" as const, draft, search: async (p: string) => ({ chunks: [{ uri: p.includes("경제 기사") ? "m1" : "c1" }] }), article: async (u: string) => pages[u], reserve: async () => true, ops, now: () => now, rand: () => ((draws += 1) * 0.37) % 1 });
+    const at = (now: number) => ({ st, ns: "pv" as const, draft, search: async (p: string) => ({ chunks: [{ uri: p.includes("경제 기사") ? "m1" : "c1" }] }), article: async (u: string) => pages[u], reserve: async () => true, sources: [topicSource], ops, now: () => now, rand: () => ((draws += 1) * 0.37) % 1 });
     const budget: Budget = { calls: 0 };
     await loadIssues(at(NOW), budget, true);
     await runInvestorPosts(at(NOW), NOW + 60_000, budget, { ignoreBusinessDay: true });

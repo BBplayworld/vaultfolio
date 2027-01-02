@@ -24,7 +24,7 @@ const voiceRetry = (hint?: string): string => {
 };
 /** 정기 글 재시도 힌트 — 검사 코드와 뜻만(이름·숫자 0) */
 const POST_CODE: Record<string, string> = {
-  long: "길이(3~5문장, 문장 70자 이하)", number: "입력에 없는 숫자", weight: "보유와 다른 비중", taxnum: "절세사실에 없는 세금 숫자", taxid: "목록에 없는 절세사실", name: "보유·소식에 없는 종목", holding: "가지지 않은 것을 가진 것처럼 말함", acct: "계좌에 담을 수 없는 종목", advice: "권유·유불리 말", predict: "앞날 예측", eval: "좋다·나쁘다 평가", act: "매매 계획", leak: "지시문·번호가 글에 드러남", same: "최근 글과 겹치는 문장", judge: "뜻 검수 탈락", "persona-copy": "성격 설명·상투 대조 문형을 옮겨 적음", copy: "절세 사실 문장을 그대로 붙임(자기 상황에 녹여 말하기)", topic: "오늘주제를 말하지 않음", opener: "'저는'으로 시작함(주제 이야기로 시작)", pct: "비중 숫자를 두 번 이상 말함", ending: "'네요'·'게 되네요' 반복", echo: "동향 줄 문장을 되풀이함(자기 생각으로 시작)", grammar: "비중 표현이 비문", nosource: "주제 없이 사건·발표를 말함", subject: "주어 조사가 빠짐",
+  long: "길이(3~5문장, 문장 70자 이하)", number: "입력에 없는 숫자", weight: "보유와 다른 비중", taxnum: "절세사실에 없는 세금 숫자", taxid: "목록에 없는 절세사실", name: "보유·소식에 없는 종목", holding: "가지지 않은 것을 가진 것처럼 말함", acct: "계좌에 담을 수 없는 종목", advice: "권유·유불리 말", predict: "앞날 예측", eval: "좋다·나쁘다 평가", act: "매매 계획", leak: "지시문·번호가 글에 드러남", same: "최근 글과 겹치는 문장", judge: "뜻 검수 탈락", "persona-copy": "성격 설명·상투 대조 문형을 옮겨 적음", copy: "절세 사실 문장을 그대로 붙임(자기 상황에 녹여 말하기)", topic: "오늘주제를 말하지 않음", opener: "'저는'으로 시작함(주제 이야기로 시작)", pct: "비중 숫자를 두 번 이상 말함", ending: "'네요' 반복", echo: "동향 줄 문장을 되풀이함(자기 생각으로 시작)", tone: "해요체가 아닌 문장이 있음", period: "연간 금액에 '연'·'1년'이 빠짐", subject: "주어 조사가 빠짐",
 };
 const postRetry = (hint?: string): string => (hint ? `\n\n직전 후보들이 걸린 이유: ${[...new Set(hint.split("\n").map((h) => POST_CODE[h.split("|")[0]] ?? "표현 규칙"))].slice(0, 3).join(", ")} — 소재와 말투를 바꿔 다시 쓰세요.` : "");
 const TREND_HINT: Record<string, string> = {
