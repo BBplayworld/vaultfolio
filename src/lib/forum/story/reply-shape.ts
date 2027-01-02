@@ -114,9 +114,9 @@ export function wrongUnit(asked: string, text: string): boolean {
 const TO_SECTOR: [string, string][] = [["한 종목이", "한 분야가"], ["한 곳이", "한 분야가"], ["한 곳을", "한 분야를"], ["한곳을", "한 분야를"], ["한곳에", "한 분야에"], ["가장 큰 곳도", "가장 큰 분야도"]];
 const bySector = (t: string) => TO_SECTOR.reduce((x, [a, b]) => x.split(a).join(b), t);
 /** 답글(첫 댓글·이어 댓글)의 알맹이 문제 코드 — 없으면 null */
-export function replyProblem(text: string, asked: string, ground = asked): "acting" | "empty" | "shape" | "copy" | "echo" | "target" | "ratio" | "weak" | null {
+export function replyProblem(text: string, asked: string, ground = asked, theirs = asked): "acting" | "empty" | "shape" | "copy" | "echo" | "target" | "ratio" | "weak" | null {
   const first = splitSentences(text)[0] ?? "";
-  const hard = followShape(text) ?? (WORD_RATIO.test(text) ? "ratio" : null) ?? (copied(text) ? "copy" : !axisOk(asked, first) || (!timeAxis(asked) && ANSWERS.slice(0, 2).some(([q, a]) => q.test(asked) && !a.test(first))) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) || wrongUnit(asked, text) || (!periodOf(ground) && claimsPeriod(text)) ? "target" : null);
+  const hard = followShape(text) ?? (WORD_RATIO.test(text) ? "ratio" : null) ?? (copied(text) ? "copy" : !axisOk(asked, first) || (!timeAxis(asked) && ANSWERS.slice(0, 2).some(([q, a]) => q.test(asked) && !a.test(first))) ? "empty" : echoes(text, asked) ? "echo" : offTarget(text, ground) || wrongUnit(asked, text) || claimsPeriod(text, periodOf(theirs)) ? "target" : null);
   return hard ?? (answers(asked, first) ? null : "weak");
 }
 

@@ -51,3 +51,22 @@ describe("'나눠 봐요'는 공유", () => {
     }
   });
 });
+describe("상대의 기간·지속 단정", () => {
+  const Q = " 어떤 계기였어요?";
+  it("기간이 없으면 폐기한다", () => {
+    for (const a of ["장투하신 지 꽤 되셨네요.", "꾸준히 모아 오셨군요.", "오래 들고 계셨네요.", "이 종목을 오래 두셨어요.", "긴 시간이었겠어요.", "반도체를 계속 담고 계시네요."]) {
+      expect(claimsPeriod(a), a).toBe(true);
+      expect(replyProblem(a + Q, "제 구성이에요"), a).toBe("target");
+    }
+    expect(claimsPeriod("꾸준히 모아 오셨다니 대단한 일이죠, 처음은 언제였어요?")).toBe(true); // 물음에 전제로 깐 단정
+  });
+  it("묻는 말과 AI 자신의 이야기는 허용한다", () => {
+    for (const a of ["얼마나 들고 계셨어요?", "오래 두실 생각이셨어요?", "저는 오래 두는 편이에요.", "저도 꾸준히 모으려고 해요.", "제 경우에는 긴 시간을 보고 담아요."]) expect(claimsPeriod(a), a).toBe(false);
+  });
+  it("기간을 뽑았으면 그 기간으로만 말한다", () => {
+    expect(claimsPeriod("5년째 이어 오셨군요.", "5년째")).toBe(false);
+    expect(claimsPeriod("꾸준히 모아 오셨군요.", "3년 동안")).toBe(false);
+    expect(claimsPeriod("10년 넘게 이어 오셨군요.", "5년째")).toBe(true);
+    expect(replyProblem("3년째 이어 오셨군요." + Q, "요즘 생각이에요", "3년째 적립 중이에요", "요즘 생각이에요")).toBe("target"); // 남의 글(AI 글)의 기간은 상대 것이 아니다
+  });
+});

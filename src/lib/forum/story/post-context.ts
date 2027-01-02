@@ -22,11 +22,21 @@ export function periodOf(body: string): string | undefined {
   }
   return undefined;
 }
-// 글에서 기간을 뽑지 못했는데 '이어 오셨·오래 모으셨'처럼 상대의 기간을 단정하는 말
-const CARRIED = /이어\s?(?:오[^.?!]{0,2}셨|오시|온)/;
-const LONG_CLAIM = /(?:오래|오랫동안|오랜|길게|긴\s?(?:시간|기간|세월)|\d+\s?(?:년|개월|달))[^.?!]{0,25}(?:셨|오시|계시|시네|시는군|두시는)/;
-export const claimsPeriod = (text: string): boolean =>
-  CARRIED.test(text) || splitSentences(text).some((s) => !/[?？]$/.test(s) && LONG_CLAIM.test(s));
+// 상대의 보유 기간·지속 단정 = 상대를 높이는 과거·지속 말(셨·시네·계시) + 기간 말. AI 자신의 말('저는 오래 두는 편이에요')은 높임이 없어 걸리지 않고,
+// 묻는 말('얼마나 들고 계셨어요?')은 허용한다 — 단 '…오셨는데·들고 계시다니'처럼 전제로 깔면 단정이다
+const HONOR = /셨|시네|시는[군데]|시군|계시|오시|(?:긴|오랜)\s?(?:시간|기간|세월)[^.?!]{0,8}(?:이네|이었|이군|였|겠)/;
+const DURATION = /이어|꾸준|오래|오랫동안|오랜|긴\s?(?:시간|기간|세월)|길게|장투|장기|꽤\s?(?:되|됐)|계속|쭉|해\s?동안|\d+\s?(?:년|개월|달)/;
+const PREMISE = /^.*(?:셨|시)(?:는데|으니|다니|던데)/;
+const SPAN = /(\d+)\s?(년|개월|달)/g;
+const spans = (t: string): string[] => [...t.matchAll(SPAN)].map((m) => `${m[1]}${m[2]}`);
+/** period: 글에서 뽑은 상대의 보유 기간. 없으면 단정 자체를, 있으면 그 기간과 다른 숫자를 말한 단정을 잡는다 */
+export function claimsPeriod(text: string, period?: string): boolean {
+  return splitSentences(text).some((s) => {
+    const said = /[?？]$/.test(s) ? s.match(PREMISE)?.[0] : s;
+    if (!said || !HONOR.test(said) || !DURATION.test(said)) return false;
+    return !period || spans(said).some((n) => !spans(period).includes(n));
+  });
+}
 // 종목명은 낱말 경계로 — '카카오뱅크'는 '카카오'가 아니다(뒤에는 조사만)
 const JOSA = "(?:은|는|이|가|을|를|도|만|의|에|와|과|랑|로|으로|하고|부터|까지|처럼|보다|나|이나|이랑|들|좀|요|인|이란|이고|입|였|주)";
 const hasName = (body: string, name: string): boolean =>

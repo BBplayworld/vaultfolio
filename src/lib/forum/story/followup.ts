@@ -135,7 +135,8 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
         const passing: ReturnType<typeof checkReply>[] = [], weakOnly: ReturnType<typeof checkReply>[] = [];
         for (const cand of (out?.candidates ?? []).slice(0, 3)) {
           const r = checkReply(cand, "followup", persona, [text, postText], [...sectorsOf(t.post), ...whole.sectors], [...said.allow, ...whole.allow]);
-          const shape = r.ok ? replyProblem(r.body.voice!.text, text, `${text} ${postText} ${sectorsOf(t.post).join(" ")}`) : null;
+          const shape = r.ok ? replyProblem(r.body.voice!.text, text, `${text} ${postText} ${sectorsOf(t.post).join(" ")}`, !t.post.ai && t.human.h === t.post.h ? `${text} ${postText}` : text) // 상대의 기간은 상대가 쓴 글에서만(AI 글의 기간은 AI 것)
+          : null;
           const clash = !r.ok ? null : saidAlready(r.body.voice!.text, t.said) ? "copy" : belowOwn(r.body.voice!.text, min) ? "ratio" : null;
           const keyed = r.ok && t.must.some((w) => r.body.voice!.text.includes(w));
           if (r.ok && !clash && !shape && keyed) { passing.push(r); continue; }
