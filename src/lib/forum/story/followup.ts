@@ -7,6 +7,7 @@ import { splitSentences } from "./text";
 import type { PersonaId } from "../types";
 import { stockNameHit } from "../validate";
 import { checkReply, judgeReplies, kstDate, note, sectorsOf, sigOf, type AiDeps, type Budget } from "./ai";
+import { postContext, topicOfContext } from "./post-context";
 import { buildFollowInput, personaForKind, type TargetKind } from "./ai-prompt";
 import { COMMENTS_PER_POST, FOLLOW_AI_PER_THREAD, FOLLOW_CALLS_PER_TICK, FOLLOW_COOLDOWN_SEC, FOLLOW_GIVE_UP, FOLLOW_JUDGE_PER_THREAD, FOLLOW_PER_TICK, FOLLOW_WINDOW_MS, GLOBAL_USAGE_STOP, NS_LIMITS, TICK_INTERVAL_SEC, type Ns } from "./constants";
 import { isHidden } from "./moderation";
@@ -117,8 +118,11 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
       if (saved) { res.made += 1; await deps.st.incrementCounter(dayKey, 1, DAY_TTL); }
       return saved;
     };
+    // 댓글에 나온 대상, 없으면 글의 대상
+    const said = postContext(text), whole = postContext(postText, t.post.attach);
+    const about = topicOfContext(said) ? said : whole;
     const fallback = async (): Promise<boolean> => {
-      const line = fallbackReply(text, t.said, `${t.post.id}|${t.human.id}`, min);
+      const line = fallbackReply(text, t.said, `${t.post.id}|${t.human.id}`, min, about);
       return !!line && save({ p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: "follow", tp: "", mo: 0, text: line } });
     };
     for (let attempt = 0; attempt < 3 && judged < FOLLOW_JUDGE_PER_THREAD && res.calls < FOLLOW_CALLS_PER_TICK; attempt++) {
@@ -130,7 +134,7 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
         const hints: string[] = [];
         const passing: ReturnType<typeof checkReply>[] = [], weakOnly: ReturnType<typeof checkReply>[] = [];
         for (const cand of (out?.candidates ?? []).slice(0, 3)) {
-          const r = checkReply(cand, "followup", persona, [text, postText], sectorsOf(t.post));
+          const r = checkReply(cand, "followup", persona, [text, postText], [...sectorsOf(t.post), ...whole.sectors], [...said.allow, ...whole.allow]);
           const shape = r.ok ? replyProblem(r.body.voice!.text, text, `${text} ${postText} ${sectorsOf(t.post).join(" ")}`) : null;
           const clash = !r.ok ? null : saidAlready(r.body.voice!.text, t.said) ? "copy" : belowOwn(r.body.voice!.text, min) ? "ratio" : null;
           const keyed = r.ok && t.must.some((w) => r.body.voice!.text.includes(w));

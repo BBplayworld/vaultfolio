@@ -24,6 +24,8 @@ export interface VoiceCtx {
   recent?: string[];
   /** 코드가 넘긴 비율 표현 토큰(공백 제거) — 본문의 비율어는 이 안에서만 허용. 없으면 검사 생략 */
   ratio?: string[];
+  /** 답글 — 상대의 구성을 '~셨네요/~군요'로 짚는 것은 남 얘기 검사 대상이 아니다 */
+  reply?: boolean;
   /** '가장 큰/많은' 대상으로 허용되는 이름(실제 1위) */
   topOk?: string[];
   /** 가장 큰 보유(종목·분야)의 % — 있으면 크기 판단은 그만큼 큰 대상에만 */
@@ -261,7 +263,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (/[가-힣]지\s[^.?!]*까요/.test(text) && !SK("gram")) return { ok: false, code: "gram", hit: "지~까요" }; // '~볼지 ~볼까요' 혼합 비문
   if (NAE_RE.test(text) && !SK("gram")) return { ok: false, code: "gram", hit: text.match(NAE_RE)?.[0] }; // '내 포트폴리오'·'내가' — 해요체 1인칭은 '제'
   for (const sen of sentences) if (connDouble(sen) && !SK("conn")) return { ok: false, code: "conn", hit: sen.slice(0, 24) }; // 한 문장에 '~라서 ~라' 이중 연결
-  for (const sen of sentences) { const o = obsHit(sen, ctx.names); if (o) return { ok: false, code: "obs", hit: sen.slice(0, 24) }; } // 내 자산을 남 얘기하듯 말함('~더라고요'·'30%나' 등)
+  for (const sen of ctx.reply ? [] : sentences) { const o = obsHit(sen, ctx.names); if (o) return { ok: false, code: "obs", hit: sen.slice(0, 24) }; } // 내 자산을 남 얘기하듯 말함('~더라고요'·'30%나' 등)
   if (/(?:는|은|인|던)데요$/.test(sentences[sentences.length - 1]) && !/[?？]\s*$/.test(text) && (ctx.target || !SK("dangle"))) return { ok: false, code: "dangle", hit: sentences[sentences.length - 1].slice(-14) }; // '~봤는데요.'로 끝나며 뒤에 내용이 없음
   if (/다들(?:은|이|을|의)(?![가-힣])|다들\s?분들/.test(text + " " + question) && !SK("gram")) return { ok: false, code: "gram", hit: (text + " " + question).match(/다들[은이을의]/)?.[0] ?? "다들" }; // '다들은' 같은 비문 — '다들'·'다른 분들은'
   if (DECL_Q.test(text) || DECL_Q.test(question)) return { ok: false, code: "speech", hit: "declq" };
@@ -286,7 +288,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
       if (QUESTION_BAN.test(qEff) && !SK("speech")) return { ok: false, code: "speech", hit: "formal" };
     } else qEff = "";
   }
-  if (qEff && !Q_FORM.test(qEff) && !SK("qform")) return { ok: false, code: "qform" };
+  if (qEff && !ctx.reply && !Q_FORM.test(qEff) && !SK("qform")) return { ok: false, code: "qform" };
 
   if (/어요\s*소식|습니다\s*소식|[했한]다는?\s*소식/.test(text) && !SK("join")) return { ok: false, code: "join", hit: text.match(/.{0,8}소식/)?.[0] }; // 동향 종결형을 '소식'에 그대로 이어 붙인 비문
   if (ctx.ratio) { // 비율어는 코드가 넘긴 표현을 그대로 쓴 경우만(변형 폐기)
@@ -310,7 +312,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
     }
   }
   for (const sen of sentences) { // 종목 이름 나열(한 문장에 3개 이상) 폐기 — 구성은 카드에 있다
-    if (ctx.names.filter((n) => n && sen.includes(n)).length >= 3 && (ctx.target || !SK("list"))) return { ok: false, code: "list" };
+    if (!ctx.reply && ctx.names.filter((n) => n && sen.includes(n)).length >= 3 && (ctx.target || !SK("list"))) return { ok: false, code: "list" };
   }
   // '제 계좌는 ~' 같은 일상 말은 허용하고 '계좌번호'만 연락처 규칙으로 거절한다
   const mask = (x: string): string => { const m = maskNumbers(maskNames(x, ctx), ctx); return m.replace(/계좌(?!\s?번호)/g, "○").replace(/회사(?=라|만)/g, "회○").replace(/포트폴리오/g, "포트폴리○"); }; // "회사라서"·"회사만"이 사라(권유)·사만(수)으로 오탐되지 않게

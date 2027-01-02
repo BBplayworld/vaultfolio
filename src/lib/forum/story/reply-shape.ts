@@ -1,4 +1,5 @@
 // AI 댓글(첫 댓글·이어 댓글)의 알맹이 검사 — 답 1~2문장 + 되묻는 물음 1문장, 빈말·하지 않은 행동·예시 베끼기 폐기
+import { shareLines, topicOfContext, type PostContext } from "./post-context";
 import { splitSentences } from "./text";
 import type { PersonaId } from "../types";
 import type { SPost } from "./types";
@@ -138,10 +139,16 @@ const FALLBACK: [RegExp, string[]][] = [
   ]],
 ];
 /** 같은 글에 이미 있는 문장(said)을 피해 고른다. min: 글쓴 AI의 가장 큰 보유 % — 그보다 작은 상한은 말하지 않는다. 남는 문장이 없으면 null */
-export function fallbackReply(asked: string, said: string[] = [], seed = "", min = 0): string | null {
+// ctx: 글·댓글에서 뽑은 대상. share: 물음 없는 글의 첫 댓글(대상 틀), 그 밖은 "○○ 이야기네요."를 앞에 붙인다. 대상이 없거나 이미 쓴 말이면 일반 문장
+export function fallbackReply(asked: string, said: string[] = [], seed = "", min = 0, ctx?: PostContext, share = false): string | null {
   const list = FALLBACK.find(([q]) => q.test(asked))![1];
   const from = [...seed].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0) % list.length;
   const all = [...list.slice(from), ...list.slice(0, from)];
   if (min > 0 && min <= 95 && all.some((t) => selfRulePcts(t).nums.length)) all.push(`저는 가장 큰 곳도 ${min}% 안에서만 두려고 해요. 그 선은 어떻게 보이세요?`); // 보유가 커서 남는 문장이 없을 때
-  return (asksSector(asked) ? all.map(bySector) : all).find((t) => !saidAlready(t, said, 0.75) && !belowOwn(t, min)) ?? null;
+  const general = asksSector(asked) ? all.map(bySector) : all;
+  const topic = ctx ? topicOfContext(ctx) : undefined;
+  const targeted = !ctx || !topic ? [] : share && !ctx.asks ? shareLines(ctx) : general.map((t) => `${topic} 이야기네요. ${t}`);
+  const usable = (t: string) => !saidAlready(t, said, 0.75) && !belowOwn(t, min);
+  const turn = targeted.length ? from % targeted.length : 0;
+  return [...targeted.slice(turn), ...targeted.slice(0, turn)].find(usable) ?? general.find(usable) ?? null;
 }

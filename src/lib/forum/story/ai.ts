@@ -8,6 +8,7 @@ import { MAX_LLM_CALLS_PER_DAY, MIN_TIME_BUDGET_MS, PERSONA_ORDER, PERSONA_SECTO
 import type { PersonaId } from "../types";
 import { stripText } from "../text-guard";
 import { normalizeText, stockNameHit, validateDraft, validateHumanText } from "../validate";
+import { missesContext, postContext, type PostContext } from "./post-context";
 import { AI_OVERLAP_CHARS, MAX_POSTS_PER_RUN, SUMMARY_MIN_COMMENTS, type Ns, type Topic } from "./constants";
 import { ISSUE_FALLBACK, ISSUE_INTRO, ISSUE_LINKS_MAX, MACRO_INTRO, checkReaction, commentLine, issuePrompt, macroPrompt, matchIssue, pickIssues, pickMacroIssues, type ArticleReader, type Issue, type Searcher } from "./issues";
 import { buildFirstInput, buildPostInput, buildSummaryInput, buildTrendInput, buildVoiceInput, personaForKind, VOICE_TYPE_RULE, type AiKind, type ReplyKind, type TargetKind } from "./ai-prompt";
@@ -96,13 +97,17 @@ const REPLY_TOPICS = ["환율", "환차", "금리", "업황", "실적", "수출"
 const BAD_ACCT = /(?:IRP|연금\s?저축)[^.?!]{0,24}(?:개별\s?(?:주|종목)|해외\s?(?:개별|주식|종목)|미국\s?주식)|(?:개별\s?(?:주|종목)|해외\s?주식|미국\s?주식)[^.?!]{0,24}(?:IRP|연금\s?저축)|ISA[^.?!]{0,24}(?:해외\s?(?:개별|주식|종목)|미국\s?주식)|(?:해외\s?주식|해외\s?개별\s?주식|미국\s?주식)[^.?!]{0,24}ISA/;
 
 /** 첫 댓글·종합 후보 1개 검사 — 정기 글과 같은 말투 검사(checkVoice)에 숫자·종목명 0·글쓴이 지칭 0·입력 복사 0을 더한다 */
-export function checkReply(cand: unknown, kind: ReplyKind, persona: PersonaId, inputs: string[], attached: string[] = []): AiCheck {
+/** names: 그 글의 본문·첨부에 있는 종목 표기 — 댓글이 짚어 말할 수 있다(그 밖의 종목명은 계속 폐기) */
+export function checkReply(cand: unknown, kind: ReplyKind, persona: PersonaId, inputs: string[], attached: string[] = [], names: string[] = []): AiCheck {
   const src = inputs.join(" ");
   // 답글은 입력 글에 나온 계좌·전략·대가·자산 유형 말만 쓸 수 있다(없는 계좌 자격·카드에 없는 채권·현금·배당 말하기 금지)
   const allow = { account: ACCOUNT_TOKENS.filter((t) => src.includes(t)), strategy: STRATEGY_TOKENS.filter((t) => src.includes(t)), mentor: MENTOR_TOKENS.filter((t) => src.includes(t)), free: ["채권", "국채", "현금", "리츠", "원자재", "골드", "금", "배당"].filter((t) => src.includes(t)) };
   const rule = kind === "summary" ? { nums: [] } : selfRulePcts(String((cand as { text?: unknown } | null)?.text ?? "")); // %는 자기 규칙 문장에서만
   if (rule.bad) return { ok: false, code: "num", hit: rule.bad };
-  const r = checkVoice(cand, { persona, names: [], nums: rule.nums, periods: [], ratio: [], allow });
+  const periods = [...new Set((src.match(/(?<![\d.])\d{1,2}\s?(?:년|개월|달)(?:째|차|동안|간)?/g) ?? []).flatMap((x) => [x, x.replace(/(?:째|차|동안|간)$/, "")]))];
+  // 첨부 종목 수만큼의 개수 말('세 곳')은 글에 있는 사실이다
+  if (names.length) for (const w of ["한", "두", "세", "네", "다섯"]) periods.push(...["곳", "종목", "회사", "기업"].map((u) => `${w} ${u}`)); // 글에 적힌 기간은 그대로 말할 수 있다
+  const r = checkVoice(cand, { persona, names, nums: rule.nums, periods, ratio: [], allow, reply: kind !== "summary" });
   if (!r.ok) return { ok: false, code: r.code, ...(r.hit ? { hit: r.hit } : {}) };
   const t = r.text;
   const own = kind !== "summary" ? t.match(OWN_CLAIM)?.[0] : undefined;
@@ -117,8 +122,8 @@ export function checkReply(cand: unknown, kind: ReplyKind, persona: PersonaId, i
   const ba = t.match(BAD_ACCT)?.[0];
   if (ba) return { ok: false, code: "acct", hit: ba.slice(0, 20) };
   if (AUTHOR_REF.test(normalizeText(t)) || AUTHOR_REF.test(strip(t))) return { ok: false, code: "author" };
-  if (stockNameHit(t)) return { ok: false, code: "name" };
-  if (overlapsInput([t], inputs)) return { ok: false, code: "overlap" };
+  if (stockNameHit([...names].sort((a, b) => b.length - a.length).reduce((x, n) => x.split(n).join("○"), t))) return { ok: false, code: "name" };
+  if (overlapsInput([[...names].reduce((x, n) => x.split(n).join("○"), t)], inputs)) return { ok: false, code: "overlap" };
   return { ok: true, body: { p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: kind === "first" ? "reply" : kind === "followup" ? "follow" : "sum", tp: "", mo: 0, text: askPhrase(t) } } };
 }
 
@@ -161,7 +166,7 @@ export async function judgeReplies(deps: Pick<AiDeps, "draft">, asked: string, t
 }
 
 /** 초안 1건 — 예약 → 호출 → 검사. 정기 글은 최대 3회, 첫 댓글·종합은 2회. 재시도에는 직전에 걸린 낱말을 알려 준다(AI 출력 낱말뿐). 실패는 null(폐기) */
-async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: Budget, attached: string[] = [], min = 0): Promise<AiBody | null> {
+async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: object, texts: string[], budget: Budget, attached: string[] = [], min = 0, ctx?: PostContext): Promise<AiBody | null> {
   const tries = kind === "post" ? 3 : 2;
   let hint: string | undefined;
   for (let attempt = 0; attempt < tries; attempt++) {
@@ -175,8 +180,10 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
         const hints: string[] = [];
         const passing: AiBody[] = [], weakOnly: AiBody[] = [];
         for (const cand of cands) {
-          const rr = checkReply(cand, kind as ReplyKind, persona, texts, attached);
-          const weak = rr.ok && kind === "first" ? (belowOwn(rr.body.voice!.text, min) ? "ratio" : null) ?? replyProblem(rr.body.voice!.text, texts[0], `${texts.join(" ")} ${attached.join(" ")}`) : null;
+          const rr = checkReply(cand, kind as ReplyKind, persona, texts, attached, ctx?.allow);
+          // 물음 없는 글에 자기 % 규칙을 꺼내거나, 글에 있는 종목·분야·기간을 하나도 짚지 않으면 글과 무관한 답
+          const off = rr.ok && kind === "first" && ctx ? ((!ctx.asks && /\d\s?(?:%|퍼센트)/.test(rr.body.voice!.text)) || (!ctx.asks && missesContext(rr.body.voice!.text, ctx)) ? "target" : null) : null;
+          const weak = rr.ok && kind === "first" ? off ?? (belowOwn(rr.body.voice!.text, min) ? "ratio" : null) ?? replyProblem(rr.body.voice!.text, texts[0], `${texts.join(" ")} ${attached.join(" ")}`) : null;
           if (rr.ok && !weak) {
             if (kind !== "first") return rr.body;
             passing.push(rr.body);
@@ -192,7 +199,7 @@ async function makeDraft(deps: AiDeps, kind: AiKind, persona: PersonaId, input: 
         if (pool.length) { // 첫 댓글은 판정까지 — 탈락하면 한 번 다시 생성, 판정 호출이 실패하면 규칙 통과 후보를 쓴다
           if (!(await deps.reserve())) return passing[0] ?? null; // 판정 전 예산 소진 — 탈락한 것이 아니다
           budget.calls += 1;
-          const at = await judgeReplies(deps, texts[0], pool.map((b) => b.voice!.text), AbortSignal.timeout(6_000), budget.trace, kind);
+          const at = await judgeReplies(deps, ctx ? withAttach(texts[0], ctx) : texts[0], pool.map((b) => b.voice!.text), AbortSignal.timeout(6_000), budget.trace, kind);
           if (at >= 0) return pool[at];
           if (at === -2 && passing[0]) return passing[0]; // 판정 호출 실패일 때만 규칙 통과 후보를 그대로 쓴다(탈락 후보는 쓰지 않는다)
           note(budget, kind, "judge");
@@ -227,6 +234,10 @@ async function makeTrend(deps: AiDeps, pick: TrendPick, budget: Budget, persona:
   }
   return null;
 }
+const withAttach = (body: string, c: PostContext): string => {
+  const extra = [c.names.length ? `첨부 종목 ${c.names.join(", ")}` : "", c.sectors.length ? `분야 ${c.sectors.join(", ")}` : ""].filter(Boolean).join(" / ");
+  return extra ? `${body}\n[${extra}]` : body;
+};
 export const sectorsOf = (p: SPost): string[] => (p.attach?.kind === "sector" ? p.attach.buckets.map((b) => b.key) : []);
 const aiCommentId = async (pid: string) => `c-${(await sha256Hex(`ai-first|${pid}`)).slice(0, 12)}`;
 
@@ -240,10 +251,12 @@ export async function runFirstComment(deps: AiDeps, postId: string, budget: Budg
   const kind: TargetKind = p.attach?.kind === "sector" || p.attach?.kind === "holdings" ? p.attach.kind : "none";
   const persona = personaForKind(kind);
   const min = personaMax(snap.posts, persona);
-  const input = { ...buildFirstInput(p.topic, sectorsOf(p), p.body, kind), ...(min ? { 내최대비중: `${min}%` } : {}) };
-  const drafted = await makeDraft(deps, "first", persona, input, [p.body], budget, sectorsOf(p), min);
+  const ctx = postContext(p.body, p.attach);
+  const base = buildFirstInput(p.topic, sectorsOf(p), p.body, kind);
+  const input = { ...base, 자료: { ...base.자료, 첨부종목: ctx.names, 첨부분야: ctx.sectors, ...(ctx.period ? { 보유기간: ctx.period } : {}) }, 글의물음: ctx.asks ? "있음" : "없음", ...(min ? { 내최대비중: `${min}%` } : {}) };
+  const drafted = await makeDraft(deps, "first", persona, input, [p.body], budget, [...sectorsOf(p), ...ctx.sectors, ...ctx.names], min, ctx);
   // 첫 댓글은 반드시 단다 — 쓸 후보가 없거나 판정에서 모두 탈락하면 코드가 쓴 답
-  const ai: AiBody = drafted ?? { p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: "reply", tp: "", mo: 0, text: fallbackReply(p.body, [], p.id, min)! } };
+  const ai: AiBody = drafted ?? { p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: "reply", tp: "", mo: 0, text: fallbackReply(p.body, [], p.id, min, ctx, true)! } };
   if (!drafted) budget.trace?.push({ kind: "first", stage: "ok", code: "fallback" });
   // 첨부 종목·분야와 태그가 맞는 오늘 이슈가 있을 때만 출처를 붙인 한 줄을 덧붙인다(캐시만 읽는다)
   const att = p.attach;

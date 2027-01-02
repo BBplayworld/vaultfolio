@@ -1355,3 +1355,6 @@ computePriceChange(points) → % | null
 - (5.267 #382) `lib/finance/dividend-year.ts` — `mergeDomesticYearPayouts(thisYear, prevYear, year)`·`dropEstimatesInConfirmedMonths`. `/api/finance/dividend` 국내 응답 = 합친 확정 행 + 추정(확정 달 제외), 빈도·추정은 합치기 전 행, 캐시 키 `-v16`.
 
 - `use-story-entry.ts`(이야기 홈 진입 표식): `useStoryEntryFlags`·`markStoryVisited`·`markStoryFromHome`/`storyEnteredFromHome`. 키 `story_promo_seen`·`story_visited`(STORAGE_KEYS, 값 "1"). `pickFewshot`(ai-prompt.ts): AI 말투 예시 무작위 2~3개.
+
+### forum/story/post-context.ts (5.280) — AI 댓글이 짚을 대상
+`postContext(body, attach)` → `{names, sectors, period, word, asks, allow}` · `missesContext`(종목·분야·기간을 하나도 안 짚었는가) · `shareLines`(물음 없는 글의 고정 답 틀) · `topicOfContext`.
