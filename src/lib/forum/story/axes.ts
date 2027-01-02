@@ -4,8 +4,8 @@ import type { PersonaId } from "../types";
 import { drawComposition, feasibleContent, newsLink, reasonContent, type Composition, type History, type VoiceType } from "./compose-ai";
 import { MENTORS, type ContentPick } from "./content-pack";
 import { STOCK_META } from "./portfolio";
-import { splitSentences } from "./text";
-import type { SPost } from "./types";
+import { bodyOf, splitSentences } from "./text";
+import type { AiTrend, SPost } from "./types";
 
 export const AXES = ["news", "direct", "covered", "loss", "highdiv", "tax", "pension", "divgrowth", "isa", "mentor", "single", "fund", "why"] as const;
 export type AxisId = (typeof AXES)[number];
@@ -87,7 +87,7 @@ export function nextType(posts: SPost[]): VoiceType {
 type Opens = [string[], string[], string[]];
 export const OPENERS: Record<Exclude<AxisId, "news" | "mentor">, Opens> = {
   direct: [["해외직투는 환전을 언제 할지가 늘 고민이에요.", "해외직투는 챙길 게 많아서 아직 망설일 때가 있어요."], ["저는 해외 상장 종목을 직접 담는 쪽이 맞더라고요.", "저한테는 해외직투가 생각보다 잘 맞았어요."], ["해외직투로 담은 부분부터 다시 살펴봤어요.", "해외직투 계좌를 오랜만에 열어 확인했어요."]],
-  covered: [["커버드콜은 분배금과 덜 오르는 점 사이에서 아직 고민이에요.", "커버드콜을 계속 같은 크기로 둘지 요즘 생각이 많아요."], ["저는 매달 들어오는 분배금 때문에 커버드콜을 두고 있어요.", "저한테 커버드콜은 현금 흐름을 보는 자리예요."], ["커버드콜 분배금이 어디서 나오는지 다시 확인해 봤어요.", "커버드콜을 왜 두었는지 이번에 다시 따져 봤어요."]],
+  covered: [["커버드콜은 분배금과 덜 오르는 점 사이에서 아직 고민이에요.", "커버드콜을 계속 같은 크기로 둘지 요즘 생각이 많아요."], ["저는 커버드콜을 구성 한쪽에 두는 편이에요.", "저한테 커버드콜은 성격이 다른 자리예요."], ["커버드콜 분배금이 어디서 나오는지 다시 확인해 봤어요.", "커버드콜을 왜 두었는지 이번에 다시 따져 봤어요."]],
   loss: [["산 시점 때문에 지금은 손실 구간이라 마음이 편하지 않아요.", "손실 구간이 길어지니 처음 생각이 자꾸 흔들려요."], ["손실 구간일수록 저는 처음 이유를 더 붙들게 돼요.", "손실 구간이어도 저는 성급하게 결론 내지 않으려는 편이에요."], ["손실 구간에서 처음 이유가 아직 맞는지 적어 봤어요.", "손실 구간이라 무엇이 달라졌는지 차분히 확인했어요."]],
   highdiv: [["배당이 들어올 때마다 마음이 흔들리는 게 요즘 고민이에요.", "고배당을 어디까지 믿어도 될지 아직 헷갈려요."], ["저는 배당이 꾸준히 들어오는 쪽이 마음 편해요.", "저한테는 배당이 버티게 해 주는 힘이에요."], ["배당을 보고 담은 부분을 다시 들여다봤어요.", "배당 내역을 모아 놓고 다시 읽어 봤어요."]],
   tax: [["세금을 어디까지 따져야 할지가 요즘 고민이에요.", "세금 생각만 하면 계좌 고르기가 어려워져요."], ["저는 담기 전에 세금부터 따져 보는 편이에요.", "저는 세금이 생각보다 중요하다고 느껴요."], ["세금이 어떻게 붙는지 다시 정리해 봤어요.", "세금 쪽을 놓친 게 없는지 확인해 봤어요."]],
@@ -123,24 +123,31 @@ export const ASKS: Record<AxisId, string[]> = {
   fund: ["비율을 정해 두고 지키시는 편이세요?", "정한 비율에서 벗어나면 어떻게 하세요?", "비율은 얼마나 자주 확인하세요?", "비율을 처음 정할 때 무엇을 보셨어요?", "정해 둔 틀이 답답했던 적 있으세요?"],
   why: ["처음 담은 이유를 적어 두시는 편이세요?", "담은 이유가 바뀐 적 있으세요?", "구성을 고를 때 무엇이 제일 컸어요?", "고른 이유를 다시 확인하는 때가 있으세요?", "설명하기 어려운 보유가 있으면 어떻게 하세요?"],
 };
-const TAX_EXTRA: Partial<Record<PersonaId, string>> = { haram: "해외 주식은 팔 때 차익에 양도세 신고가 필요해서 더 헷갈려요.", daon: "배당은 세금을 떼고 들어와서 생각보다 신경 쓰여요." };
-
 const leastUsed = (list: readonly string[], used: string[], prefer = 0): string => {
   const n = (x: string) => used.filter((u) => u === x).length;
   return [list[prefer % list.length], ...list].sort((a, b) => n(a) - n(b))[0];
 };
-const GENERIC_OPEN = /(?:소개|공유)(?:해|드|할|를)|점검해\s?(?:봤|보았)|제 생각을 담아/;
-export interface VoiceShape { ax: AxisId; type: VoiceType; persona: PersonaId; content?: ContentPick; noun?: string }
-/** 모델 글의 여는 말·끝 물음을 축에 맞는 문장으로 바꾼다. 직전 글에 %가 있었으면 이번에는 비중 문장을 뺀다(비중 문장은 필수가 아니다) */
+export interface VoiceShape { ax: AxisId; type: VoiceType; persona: PersonaId; content?: ContentPick; noun?: string; keep?: RegExp }
+/** 비중 문장에서 %만 빼고 대상은 남긴다 */
+const noPct = (x: string): string => x.replace(/\s?\d+%\s?비중으로/, "").replace(/^(.+?)(?:(?:은|는|을|를)| 비중은)\s?\d{1,3}%(?:예요| 담고 있어요)([.!]?)$/, "$1도 담고 있어요$2");
+/** 모델 글의 여는 말·끝 물음을 축에 맞는 문장으로 바꾼다. 직전 글에 %가 있었으면 이번에는 %를 뺀다(대상은 남긴다) */
 export function shapeVoice(text: string, s: VoiceShape, posts: SPost[]): { text: string; question: string } {
   const past = newestFirst(posts).slice(0, 12).map((p) => splitSentences(p.ai!.voice!.text));
   const dropPct = s.ax !== "news" && /\d\s?%/.test((past[0] ?? []).join(" "));
-  let body = splitSentences(text).filter((x) => !/[?？]$/.test(x) && !GENERIC_OPEN.test(x));
-  if (dropPct) body = body.map((x) => x.replace(/\s?\d+%\s?비중으로/, "")).filter((x) => !/\d\s?%|비중|치우|쏠|몰/.test(x));
-  if (s.ax === "tax") body = body.filter((x) => !/세금|과세|양도세|소득세/.test(x));
+  const body = bodyOf(text, s.keep).map((x) => (dropPct ? noPct(x) : x));
   const open = s.ax === "news" && s.noun ? newsOpeners(s.noun) : s.ax === "mentor" && s.content?.mentor ? mentorOpeners(MENTORS[s.content.mentor].label) : OPENERS[s.ax === "news" || s.ax === "mentor" ? "why" : s.ax];
   const first = leastUsed(open[Math.max(0, TYPES.indexOf(s.type))], past.map((p) => p[0]));
   const question = leastUsed(ASKS[s.ax], past.map((p) => p.at(-1) ?? ""), past.length);
-  const extra = s.ax === "tax" ? TAX_EXTRA[s.persona] : undefined;
-  return { text: [first, ...(extra ? [extra] : []), ...body.slice(0, 3), question].join(" "), question };
+  return { text: [first, ...body.slice(0, 5), question].join(" "), question };
+}
+
+const FAR_OPEN = (src: string): string[] => [`${src} 발표를 하나 봤어요.`, `오늘은 ${src} 소식을 적어 둬요.`, `${src}에서 나온 소식이 눈에 들어왔어요.`];
+const FAR_MID = ["제 포트폴리오와는 거리가 있지만 알아 두려고 남겨요.", "제가 담은 것과 바로 이어지는 이야기는 아닌 것 같아요.", "내 구성과는 거리가 있어도 이런 흐름은 챙겨 두는 편이에요."];
+const FAR_TAIL = ["괜히 제 구성에 끼워 맞추지는 않으려고 해요.", "아는 만큼만 적고 더 얹지는 않을게요.", "원문은 시간 날 때 한 번 더 읽어 보려고요."];
+/** 보유와 이을 수 없는 소식 — 검사를 통과한 소식 한 문장 밖의 사실을 만들지 않는 코드 글 */
+export function farNews(trend: AiTrend, posts: SPost[]): { text: string; question: string } {
+  const past = newestFirst(posts).slice(0, 12).map((p) => splitSentences(p.ai!.voice!.text));
+  const used = past.flat();
+  const question = leastUsed(ASKS.news, past.map((p) => p.at(-1) ?? ""), past.length);
+  return { text: [leastUsed(FAR_OPEN(trend.src), used), `${trend.text}.`, leastUsed(FAR_MID, used), leastUsed(FAR_TAIL, used), question].join(" "), question };
 }

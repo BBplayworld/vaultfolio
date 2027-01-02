@@ -1,3 +1,4 @@
+import { STOCK_META } from "./portfolio";
 // AI 글 내용 보강(5.280, 대표 12-31 지시, business-pm 자료집 5.280-content-pack.md) — 계좌·전략·참고 대가 '이유 문장' 상수와 페르소나 매핑.
 // 이유 문장에는 숫자(세율·한도·금액·수익률·분배율)를 넣지 않는다. 운용사명·티커·보유 공시·권위 단정 0. 이 모듈은 자산 데이터·네트워크를 import하지 않는다.
 import type { PersonaId } from "../types";
@@ -16,15 +17,22 @@ export const ACCOUNTS: Record<AccountId, { token: string; label: string; line: s
   general: { token: "일반 계좌", label: "일반 계좌", line: "국내 개별주는 일반 계좌에서·언제든 뺄 수 있는 돈" },
   dca: { token: "적립식", label: "적립식", line: "언제 살지 고민하기 싫음·정해진 날 같은 만큼씩·앱 자동 모으기라 덜 들여다봄" },
 };
-/** 전략 — token이 없으면(개별주 집중·지수 적립) 본문 단어 검사는 하지 않는다 */
-export const STRATEGIES: Record<StrategyId, { token?: string; label: string; line: string }> = {
-  covered: { token: "커버드콜", label: "커버드콜", line: "변동성 큰 장에서 매달 받는 분배금이 편함·오르는 장에선 덜 따라감·분배금이 원금에서 나가는지 신경 쓰임" },
-  divgrowth: { token: "배당성장", label: "배당성장", line: "배당이 해마다 느는 쪽·기술주가 오를 땐 지루했음·지수 ETF와 속이 겹치는지 궁금" },
-  highdiv: { token: "고배당", label: "국내 고배당", line: "배당 들어오는 날이 위안·국내 고배당·배당 소식에 마음이 흔들리는 점이 불편" },
-  semi: { label: "반도체 ETF", line: "개별 반도체 종목에 더해 ETF로도 반도체·분산인지 같은 걸 다르게 든 건지 모르겠음" },
-  concentrated: { label: "개별주 집중", line: "제가 아는 회사 몇 곳에 모음·한쪽으로 몰린 건 아닌지·분산이 맞는지 고민" },
-  indexdca: { label: "지수 적립", line: "매달 같은 날 지수 ETF·거의 안 들여다봄·앞으로 몇 년 더 둘지 기준이 없음" },
+/** 전략 — token이 없으면(개별주 집중·지수 적립) 본문 단어 검사는 하지 않는다. pros는 담은 이유에만, cons는 고민에만 쓴다. 국내·미국 말은 라벨에 박지 않고 실제 보유에서 만든다(strategyLabel) */
+export const STRATEGIES: Record<StrategyId, { token?: string; label: string; pros: string; cons: string }> = {
+  covered: { token: "커버드콜", label: "커버드콜", pros: "매달 받는 분배금이 편함", cons: "오르는 장에선 덜 따라감·분배금이 원금에서 나가는지 신경 쓰임" },
+  divgrowth: { token: "배당성장", label: "배당성장", pros: "배당이 해마다 느는 쪽", cons: "기술주가 오를 땐 지루했음·지수 ETF와 속이 겹치는지 헷갈림" },
+  highdiv: { token: "고배당", label: "고배당", pros: "배당 들어오는 날이 위안", cons: "배당 소식에 마음이 흔들리는 점이 불편" },
+  semi: { label: "반도체 ETF", pros: "ETF로도 반도체를 같이 담아 둠", cons: "분산인지 같은 걸 다르게 든 건지 모르겠음" },
+  concentrated: { label: "개별주 집중", pros: "제가 아는 회사 몇 곳에 모음", cons: "한쪽으로 몰린 건 아닌지·분산이 맞는지 고민" },
+  indexdca: { label: "지수 적립", pros: "매달 같은 날 지수 ETF·손이 덜 감", cons: "앞으로 몇 년 더 둘지 기준이 없음" },
 };
+const STRATEGY_KIND: Partial<Record<StrategyId, string>> = { covered: "covered", divgrowth: "divgrowth", highdiv: "highdiv", semi: "semi" };
+/** 전략 라벨 — 그 전략에 해당하는 실제 보유가 모두 국내(국내 상장 국내 자산)거나 모두 해외(미국) 자산일 때만 앞에 붙인다 */
+export function strategyLabel(id: StrategyId, held: readonly string[] = []): string {
+  const regions = new Set(held.filter((k) => STOCK_META[k]?.kind === STRATEGY_KIND[id] && !!STRATEGY_KIND[id]).map((k) => STOCK_META[k].region));
+  const pre = regions.size === 1 ? (regions.has("us") ? "미국 " : "국내 ") : "";
+  return `${pre}${STRATEGIES[id].label}`;
+}
 /** 참고 대가·기관 — 이름 1명 + 원칙 한 줄까지만 쓰고 바로 내 고민으로 돌아온다(원칙을 결론의 근거로 쓰지 않는다) */
 export const MENTORS: Record<MentorId, { token: string; label: string; line: string }> = {
   buffett: { token: "버핏", label: "버핏", line: "설명할 수 있는 회사만 들기·가족 몫은 저비용 지수펀드" },
@@ -114,13 +122,13 @@ export function taxLineFor(account: AccountId | "none", type: TargetType, used: 
 /** 모델에 주는 소재 줄(이유 문장) — 고른 계좌·전략·대가 각 1개 */
 /** 해외직투 소재 문구는 실제 배정 대상 종류(개별주/ETF)에 맞는 것만 — 둘 다면 둘 다 */
 export const DIRECT_LINES = { stock: "미국 회사를 직접 담음·달러로 들고 있는 분산·환전 시점이 고민", etf: "현지 ETF를 바로 담음·달러로 들고 있는 분산·환전 시점이 고민", both: "미국 회사와 현지 ETF를 바로 담음·달러로 들고 있는 분산·환전 시점이 고민" } as const;
-export function contentLines(c: ContentPick | undefined, persona?: PersonaId, acctNames?: string[], directKind?: keyof typeof DIRECT_LINES, isaKind: keyof typeof ISA_LINES = "stock"): string[] {
+export function contentLines(c: ContentPick | undefined, persona?: PersonaId, acctNames?: string[], directKind?: keyof typeof DIRECT_LINES, isaKind: keyof typeof ISA_LINES = "stock", held: readonly string[] = []): string[] {
   if (!c) return [];
   return [
     ...(c.reason ? [`내 구성 이유: ${PERSONA_REASON[persona ?? "daon"][c.rk ?? "plain"]}`] : []),
     ...(c.account ? [`계좌: ${ACCOUNTS[c.account].label} — ${c.account === "direct" && directKind ? DIRECT_LINES[directKind] : c.account === "isa" ? ISA_LINES[isaKind] : ACCOUNTS[c.account].line}`] : []),
     ...(c.account && acctNames?.length ? [`계좌 대상: ${acctNames.join("·")} (이 계좌에 넣은 대상 — 같은 문장에 말하고, 전체 포트폴리오를 한 계좌로 말하지 않기. 문장 틀 예: "${acctNames[0]}은 ${ACCOUNTS[c.account].label}에 넣었어요")`] : []),
-    ...(c.strategy ? [`전략: ${STRATEGIES[c.strategy].label} — ${STRATEGIES[c.strategy].line}`] : []),
+    ...(c.strategy ? [`전략: ${strategyLabel(c.strategy, held)} — 담은 이유(이것만 이유로): ${STRATEGIES[c.strategy].pros} / 고민(이유로 말하지 않기): ${STRATEGIES[c.strategy].cons}`] : []),
     ...(c.mentor ? [`참고한 사람: ${MENTORS[c.mentor].label} — ${MENTORS[c.mentor].line}`] : []),
   ];
 }

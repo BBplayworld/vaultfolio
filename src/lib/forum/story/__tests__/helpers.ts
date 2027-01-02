@@ -1,3 +1,4 @@
+import { bodyOf } from "../text";
 // 이야기 테스트 공용 — 메모리 저장소·서명된 body 생성
 import { toBase64 } from "@/lib/cloud-sync/crypto";
 import { buildComment, buildDelete, buildPost, buildReport } from "../client";
@@ -84,7 +85,18 @@ const reasonSentence = (lines: string[] | undefined, n: number): string => {
   return [`${label}에는 ETF를 제가 마음 편해서 넣었어요.`, `${label}에는 ETF를 제가 오래 두려고 담았어요.`, `제가 ETF를 ${label}에 넣은 건 단순해서예요.`, `${label}에는 ETF를 제가 편하게 쓰려고 넣었어요.`, `제가 ETF는 ${label}에 따로 두려고 모아 뒀어요.`, `${label}에 ETF를 제가 깔끔하게 두려고 넣었어요.`][n % 6];
 };
 /** 새 형식 모의 출력 — 입력 `유형`의 목적(고민·공유·점검·질문)에 맞는 템플릿을 돌려 쓴다(다양성 검사 통과) */
+const FILL = ["메모장에 이유를 적어 두었거든요.", "주말에 천천히 읽어 보는 중이에요.", "가족에게 설명하듯 정리해 봤어요.", "처음 적은 기록과 나란히 놓고 봤어요.", "커피 마시면서 한 줄씩 챙겨 봤어요.", "마음이 급해지지 않게 천천히 보려고요.", "달력에 확인할 날을 표시해 두었어요.", "손으로 표를 그려 가며 따져 봤어요.", "잊기 전에 생각을 남겨 두려고요.", "퇴근길에 문득 떠올라서 열어 봤어요.", "예전 노트를 꺼내서 비교해 봤어요.", "아침마다 조금씩 읽어 두는 편이에요.", "설명이 막히는 부분을 골라 적었어요.", "혼자 정한 약속을 다시 떠올렸어요."];
+let fillCount = 0;
+/** 정기 글(가운데 평서문 3문장 이상 요청)이면 겹치지 않는 문장을 끝 문장 앞에 채운다 */
 export function okVoice(input: unknown): { text: string } {
+  const v = baseVoice(input);
+  if (!(input as { 유형?: string }).유형?.includes("3문장 이상")) return v;
+  const sens = v.text.split(/(?<=[.!?])\s+/);
+  const own = () => bodyOf(sens.filter((x) => !x.includes("{사실2}")).join(" ")).length;
+  while (own() < 4 && sens.length < 5) sens.splice(Math.max(1, sens.length - 1), 0, FILL[fillCount++ % FILL.length]); // 계좌·사실 문장은 후처리에서 합쳐질 수 있어 한 문장 넉넉히
+  return { text: sens.join(" ") };
+}
+function baseVoice(input: unknown): { text: string } {
   const i = input as { 구성: string[]; 유형?: string; 짚을지점?: string[]; 소재?: string[] };
   const pct = i.짚을지점?.join(" ").match(/(\d+)%/)?.[1] ?? "30";
   const kind = i.유형?.match(/이 글의 목적 — (고민|공유|점검|질문)/)?.[1] ?? "고민";

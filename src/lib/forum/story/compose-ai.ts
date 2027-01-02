@@ -322,19 +322,32 @@ export function mentionsTrend(text: string, noun: string): boolean {
   return first.length >= 2 && text.includes(first);
 }
 
-/** 소식이 속한 갈래 — word는 모델에 알려 줄 말, re는 본문이 그 소식을 다뤘는지 보는 말. 갈래가 없으면 보유와 이을 수 없어 쓰지 않는다 */
-export function newsFamily(text: string): { word: string; re: RegExp } | null {
-  if (/환율|외환|달러|외국환/.test(text)) return { word: "환율", re: /환율|외환|달러/ };
-  if (/금리|통화정책|통화신용|물가|기준금리/.test(text)) return { word: "금리", re: /금리|통화정책|물가/ };
-  return /반도체/.test(text) ? { word: "반도체", re: /반도체/ } : null;
+/** 소식 갈래 — word는 모델에 알려 줄 말, re는 본문이 그 소식을 다뤘는지 보는 말, has는 그 소식과 이어지는 보유(없으면 잇지 않는다) */
+const NEWS_FAMILIES: { word: string; re: RegExp; subj?: string; label?: string; has?: (k: string) => boolean }[] = [
+  { word: "환율", re: /환율|외환|외국환|달러/, subj: "해외 쪽", label: "해외에 투자하는 자산을 합친 비중", has: (k) => STOCK_META[k]?.region === "us" },
+  { word: "금리", re: /금리|통화정책|통화신용|물가/, subj: "국내 쪽", label: "국내에 투자하는 자산을 합친 비중", has: (k) => STOCK_META[k]?.region === "kr" },
+  { word: "반도체", re: /반도체/, subj: "AI·반도체 쪽", label: "AI 및 반도체 분야를 합친 비중", has: (k) => STOCK_META[k]?.sector === "AI 및 반도체" },
+  { word: "AI", re: /AI|인공지능|빅테크/, subj: "AI 분야 쪽", label: "AI 관련 분야를 합친 비중", has: (k) => !!STOCK_META[k]?.sector.startsWith("AI") },
+  { word: "배당", re: /배당/, subj: "배당 ETF 쪽", label: "배당·분배금 ETF를 합친 비중", has: (k) => ["divgrowth", "highdiv", "covered"].includes(STOCK_META[k]?.kind ?? "") },
+  { word: "방산", re: /방산|방위산업|우주/, subj: "방산 쪽", label: "방산 및 우주항공 분야를 합친 비중", has: (k) => STOCK_META[k]?.sector === "방산 및 우주항공" },
+  { word: "연금", re: /연금|퇴직/, subj: "지수 상품 쪽", label: "지수 상품을 합친 비중", has: (k) => !!STOCK_META[k]?.index },
+  { word: "세제", re: /세제|세법|세금|과세|세율/ }, { word: "유가", re: /유가|원유/ }, { word: "관세", re: /관세|무역/ },
+];
+export interface NewsFamily { word: string; re: RegExp; subj?: string; label?: string; has?: (k: string) => boolean }
+const escapeRe = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** 보유 종목 이름이 소식에 직접 나오면 그 종목, 아니면 갈래 말. 갈래가 없으면 null */
+export function newsFamily(text: string, weights: { key: string }[] = [], persona: PersonaId = "gaon"): NewsFamily | null {
+  for (const w of weights) {
+    const name = displayName(w.key, persona);
+    if (name.length >= 2 && text.includes(name)) return { word: name, re: new RegExp(escapeRe(name)), subj: name, label: name, has: (k) => k === w.key }; // eslint-disable-line security/detect-non-literal-regexp -- 코드 상수 종목명
+  }
+  return NEWS_FAMILIES.find((f) => f.re.test(text)) ?? null;
 }
-/** 소식 성격 ↔ 구성 항목 연결(news 유형은 이 연결이 있을 때만 쓴다). 환율·외환→해외 비중, 금리·통화정책→국내 비중, 반도체→해당 분야. 연결 항목 %가 0이면 null */
-export function newsLink(c: Composition, noun: string): { label: string; pct: number } | null {
+/** 소식 성격 ↔ 구성 항목 연결(news 축은 이 연결이 있으면 모델이 쓰고, 없으면 '거리가 있지만' 코드 글). 연결 항목 %가 0이면 null */
+export function newsLink(c: Composition, noun: string): { label: string; pct: number; subj: string } | null {
   if (c.persona === "doam") return null;
-  const w = c.weights;
-  const pick = (label: string, f: (k: string) => boolean) => { const pct = share(w, f); return pct > 0 ? { label, pct } : null; };
-  if (/환율|외환|달러|외국환/.test(noun)) return pick("해외에 투자하는 자산을 합친 비중", (k) => STOCK_META[k]?.region === "us");
-  if (/금리|통화정책|통화신용|물가|기준금리/.test(noun)) return pick("국내에 투자하는 자산을 합친 비중", (k) => STOCK_META[k]?.region === "kr");
-  if (/반도체/.test(noun)) return pick("AI 및 반도체 분야를 합친 비중", (k) => STOCK_META[k]?.sector === "AI 및 반도체");
-  return null;
+  const f = newsFamily(noun, c.weights, c.persona);
+  if (!f?.has || !f.label) return null;
+  const pct = share(c.weights, f.has);
+  return pct > 0 ? { label: f.label, pct, subj: f.subj ?? f.label } : null;
 }

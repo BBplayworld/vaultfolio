@@ -1,3 +1,4 @@
+import { bodyOf } from "./text";
 // 새 정기 글(1인칭 본문 + 기준 질문 1개) 검증기(5.280 재설계, CEO 조건 E1~E3·E5) — 자기 가상 구성 말하기와 고민·느낌은 허용하고
 // 앞으로의 행동 의도·남에게 권하기·예측·평가 단정·가격 변동 감정·보유 근거 판단·시스템이 넘기지 않은 숫자는 폐기한다.
 // 재검 4~6에서 폐기된 문장은 전부 이 검증기에서도 폐기되어야 한다(voice-check.test.ts 회귀).
@@ -40,6 +41,11 @@ export interface VoiceCtx {
   mustPct?: number;
   /** news 축: 소식 갈래 말 — %가 없는 문장 하나가 이 말로 소식을 다뤄야 통과 */
   newsRe?: RegExp;
+  /** 정기 글: 가운데 문장(머리말·물음 제외) 최소 수와 그 안에 있어야 하는 대상 말 */
+  minBody?: number;
+  targets?: string[];
+  /** 이 글에서 사실과 어긋나는 말 */
+  banned?: RegExp[];
   /** 글 목적(고민·공유·점검·질문) — 있으면 첫 문장 표지·마무리를 검사한다 */
   purposeKind?: PurposeKind;
   /** 고민 글이 카드 %를 말해야 하는지(짚을지점에 %가 있을 때) */
@@ -197,7 +203,7 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (legacy) text = cleanBody(text, question); // 구 형식: 물음표 문장·질문 되풀이 문장은 코드가 제거
   if (!text || [...text].length > 400) return { ok: false, code: "schema", hit: "text" };
   const sentences = text.split(/[.!?？]+\s*/).map((x) => x.trim()).filter(Boolean);
-  if (sentences.length < 1 || sentences.length > 5) return { ok: false, code: "schema", hit: "sentences" };
+  if (sentences.length < 1 || sentences.length > (ctx.minBody ? 6 : 5)) return { ok: false, code: "schema", hit: "sentences" }; // 정기 글(minBody)은 머리말·물음이 빠지므로 한 문장 여유
   if (sentences.some((x) => [...x].length > 60) && !SK("long")) return { ok: false, code: "long", hit: sentences.find((x) => [...x].length > 60)?.slice(0, 30) }; // 한 문장 60자 이하(문어체 장문 폐기)
   if ((SPEECH_BAN.test(text) || (text.match(/제 구성에서/g) ?? []).length >= 2) && (ctx.target || !SK("speech"))) return { ok: false, code: "speech", hit: text.match(SPEECH_BAN)?.[0] ?? "제 구성에서" }; // 대표 반려 문형
   for (const sen of sentences) { // 근거 없는 포트폴리오 평가('잘 분산되어'·'크게 치우쳐'·'균형 잡혀') — 고민·물음·의도 형태는 허용
@@ -273,6 +279,12 @@ export function checkVoice(draft: unknown, ctx: VoiceCtx): VoiceCheck {
   if (/자산해외|포함을\s?합친|ETF\s?포함|[가-힣]포함[을를]/.test(text)) return { ok: false, code: "leak", hit: text.match(/자산해외|포함을|ETF\s?포함/)?.[0] }; // 입력 라벨 괄호 설명이 본문에 접합돼 샌 것
   if (/적립식\s?계좌|적립식에\s?(?:넣|담)|자동\s?매매/.test(text)) return { ok: false, code: "acct", hit: text.match(/적립식\s?계좌|적립식에\s?(?:넣|담)|자동\s?매매/)?.[0] }; // 적립식은 계좌 종류가 아니다 · '자동 매매'는 자동 모으기와 다른 말
   if (/참고한 사람/.test(text)) return { ok: false, code: "leak", hit: "참고한 사람" }; // 소재 줄의 라벨이 본문에 샌 것
+  { const b = ctx.banned?.map((r) => text.match(r)?.[0]).find(Boolean); if (b) return { ok: false, code: "whyfact", hit: b.slice(0, 24) }; }
+  if (ctx.minBody) {
+    const body = bodyOf(text);
+    if (body.length < ctx.minBody) return { ok: false, code: "short", hit: `본문 ${body.length}문장` };
+    if (ctx.targets?.length && !body.some((x) => ctx.targets!.some((t) => x.includes(t)))) return { ok: false, code: "short", hit: "대상 없음" };
+  }
   if (ctx.newsRe && !sentences.some((x) => ctx.newsRe!.test(x) && !/\d/.test(x))) return { ok: false, code: "news", hit: "소식 미언급" };
   if (ctx.mustPct != null && !(text.match(/(\d{1,3})\s?%/g) ?? []).some((m) => parseInt(m, 10) === ctx.mustPct)) return { ok: false, code: "link", hit: `${ctx.mustPct}%` }; // news: 소식과 연결된 항목의 %를 말해야 한다
   if (SPELLED.test(text) || SPELLED.test(question)) return { ok: false, code: "spell", hit: (text + question).match(SPELLED)?.[0] };

@@ -13,7 +13,7 @@ const lcg = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) % 429
 
 describe("소재 상수", () => {
   it("이유 문장에는 숫자·브랜드·권유어가 없다", () => {
-    const all = [...Object.values(ACCOUNTS), ...Object.values(STRATEGIES), ...Object.values(MENTORS)].map((x) => x.line).join(" ");
+    const all = [...[...Object.values(ACCOUNTS), ...Object.values(MENTORS)].map((x) => x.line), ...Object.values(STRATEGIES).flatMap((x) => [x.pros, x.cons])].join(" ");
     expect(all).not.toMatch(/\d/);
     expect(all).not.toMatch(/KODEX|TIGER|SCHD|QQQ|추천|안전|꼭 |유리/);
   });

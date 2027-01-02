@@ -22,7 +22,7 @@ import { checkVoice, type VoiceCtx } from "./voice-check";
 import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
 import { VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { mentionsTrend, newsFamily } from "./compose-ai";
-import { composeForAxis, nextAxis, nextType, shapeVoice } from "./axes";
+import { composeForAxis, farNews, nextAxis, nextType, shapeVoice, type AxisId } from "./axes";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
 import type { Drafter } from "./llm";
 import { isHidden, type OpsSets } from "./moderation";
@@ -325,13 +325,25 @@ const VOICE_TRIES = 3; // 검토자(고르기+최소 수정)와 소프트 규칙
 const REVIEW_MIN_MS = 10_000; // 남은 시간이 이보다 적으면 검토 없이 원안
 export const sigOf = (deps: AiDeps, deadlineAt?: number): AbortSignal | undefined => (deadlineAt ? AbortSignal.timeout(Math.max(2_000, Math.min(20_000, deadlineAt - deps.now() - 3_000))) : undefined); // LLM 호출이 남은 시간을 넘기지 않게
 const ATTEMPT_MIN_MS = 15_000; // 남은 시간이 이보다 적으면(60초 함수에서 45초 경과) 새 시도를 하지 않는다
+const MIN_BODY = 3; // 정기 글 가운데 문장 최소 수(여는 말·끝 물음 제외)
+/** 구성·논리와 어긋나는 말 — 단점을 담은 이유로, 없는 국내 배당, 분야 카드의 '이 상품', 작은 비중의 쏠림, 정리하겠다는 말 */
+export function bannedFor(comp: Composition, persona: PersonaId): RegExp[] {
+  const krDiv = comp.weights.some((w) => STOCK_META[w.key]?.region === "kr" && ["divgrowth", "highdiv"].includes(STOCK_META[w.key]?.kind ?? ""));
+  return [
+    /(?:덜\s?따라|원금에서|지루|겹치는\s?(?:게|것|점)|불편|마음에\s?걸)[^.?!]*(?:담았|골랐|넣었|골라|담게|넣게)/,
+    /정리할\s?필요/,
+    ...(krDiv ? [] : [/국내\s?(?:고)?배당/]),
+    ...(persona === "doam" ? [/이\s?(?:상품|종목|ETF|회사)/] : []),
+    ...(Math.max(...comp.weights.map((w) => w.pct5)) <= 20 ? [/(?:몰려|쏠려|치우쳐)\s?있/] : []),
+  ];
+}
 const CONCRETE_ITEMS = ["분야", "국내", "해외", "지수", "개별", "처음", "이유", "비중"]; // 점검·기록 글이 직접 말해야 하는 항목 말
-async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend: AiTrend | undefined, budget: Budget, recent: string[], deadlineAt?: number, todayFirsts: string[] = []): Promise<{ text: string; question: string } | null> {
+async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend: AiTrend | undefined, budget: Budget, recent: string[], deadlineAt?: number, todayFirsts: string[] = [], axis?: AxisId): Promise<{ text: string; question: string } | null> {
   const persona = comp.persona;
   const items = comp.weights.map((w) => ({ key: w.key, name: displayName(w.key, persona), pct: w.pct5 }));
   const pt = pointsOf(comp);
   const link = trend ? newsLink(comp, trend.text) : null; // 소식은 news 축에서만 넘어온다 — 말투와 무관
-  const family = trend ? newsFamily(trend.text) : null;
+  const family = trend ? newsFamily(trend.text, comp.weights, persona) : null;
   if (link) { pt.points = [`소식과 연결된 항목: ${link.label} — ${link.pct}%`, ...pt.points].slice(0, 5); pt.nums = [...new Set([...pt.nums, String(link.pct)])]; }
   const pk0 = purposeKindOf(type, () => (comp.top.length % 2 ? 0.2 : 0.8)); // 고민/질문은 구성에서 정해 같은 구성이면 같은 목적
   const pk = pk0 === "concern" && !pt.points.some((x) => /\d%/.test(x)) ? "ask" : pk0; // 고민 글은 카드 %를 말해야 하는데 짚을지점에 %가 없으면(동률 구성) 질문 글로
@@ -346,11 +358,13 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
   const directKind = acctId === "direct" && eligEtf.length ? (eligEtf.every(Boolean) ? "etf" : eligEtf.some(Boolean) ? "both" : "stock") as "etf" | "both" | "stock" : undefined;
   // 사실 문장은 코드가 만든다(대표 지시 직접형) — 모델은 {사실1}·{사실2}·{계좌} 자리표시만 쓰고 숫자·%는 쓰지 않는다
   const rnd = deps.rand ?? Math.random;
-  const facts = [...(link ? [{ subj: /^해외/.test(link.label) ? "해외 쪽" : /^국내/.test(link.label) ? "국내 쪽" : "AI·반도체 쪽", pct: link.pct, single: false }] : []), ...pt.facts];
+  const facts = [...(link ? [{ subj: link.subj, pct: link.pct, single: false }] : []), ...pt.facts];
   // 사실 문장의 대상을 글의 주제·계좌에 맞춘다(환율 주제 → 해외 쪽, 계좌 글 → 그 계좌에 넣은 대상) — 첫 문장·사실·물음이 처음부터 한 대상이 되게
   const acctItem = acctId && acctId !== "dca" && persona !== "doam" && acctNames.length ? (() => { const fit = items.filter((i) => elig(i) && topicFits(comp.topic, i.key)).map((i) => i.name); const pool = fit.length ? fit : acctNames; const nm = pool[Math.floor(rnd() * pool.length)]; return items.find((i) => i.name === nm)!; })() : undefined;
   const wanted = acctItem ? null : reasonKindOf(comp);
-  const lead = link ? undefined : acctItem ? { subj: acctItem.name, pct: acctItem.pct, single: true } : leadFact(comp, pt.all, items);
+  // 세금 축은 세금 문장이 붙는 대상을 첫 사실로 — 세금 문장은 세금 축 글에만
+  const taxLead = axis === "tax" && persona !== "doam" ? items.find((i) => taxLineFor("none", targetTypeOf(i.key, STOCK_META[i.key]), recent)) : undefined;
+  const lead = link ? undefined : taxLead ? { subj: taxLead.name, pct: taxLead.pct, single: true } : acctItem ? { subj: acctItem.name, pct: acctItem.pct, single: true } : leadFact(comp, pt.all, items);
   if (lead) facts.splice(0, facts.length, lead, ...facts.filter((f) => f.subj !== lead.subj));
   const f1 = facts[0], f2 = facts.find((f, i) => i > 0 && f1 && f.pct !== f1.pct && f.subj !== f1.subj && (!wanted || fitsReason(wanted, f, items)));
   const slots: Slot[] = [
@@ -359,20 +373,22 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
     ...(acctItem && acctId ? [{ tag: "{계좌}", subj: acctItem.name, token: ACCOUNTS[acctId].token, sentence: `${acctItem.name}${josaEunNeun(acctItem.name)} ${ACCOUNTS[acctId].token}에 넣었어요`, desc: `${ACCOUNTS[acctId].label}에 넣은 대상을 말하는 한 문장` }] : []),
   ];
   // 세금 이유 문장(코드 고정 문구) — 계좌·대상 유형에 맞는 것만. 계좌 글은 그 계좌 대상, 아니면 첫 사실의 개별 종목
-  const taxItem = persona === "doam" ? undefined : acctItem ?? (acctId ? undefined : items.find((i) => i.name === f1?.subj));
+  const taxItem = persona === "doam" || (axis && axis !== "tax") ? undefined : taxLead ?? acctItem ?? (acctId ? undefined : items.find((i) => i.name === f1?.subj));
   const tax = taxItem ? taxLineFor(acctItem && acctId ? acctId : "none", targetTypeOf(taxItem.key, STOCK_META[taxItem.key]), recent) : undefined;
   if (tax) slots.push({ tag: "{세금}", sentence: tax, desc: "세금까지 따져 본 것을 말하는 한 문장" });
   // 종목·분야를 고른 이유 — 대상 유형에 맞는 소재 하나(참고한 사람·전략·계좌 글은 각자 이유가 있다)
   const whyKey = persona === "doam" ? undefined : items.find((i) => i.name === f1?.subj)?.key;
   const whyType = persona === "doam" ? "sector" : whyKey ? targetTypeOf(whyKey, STOCK_META[whyKey]) : undefined;
   const why = whyType && !acctItem && !comp.content?.account && !comp.content?.mentor && !comp.content?.strategy ? whyFor(whyType, recent.length + (f1?.pct ?? 0) / 5, recent) : undefined;
-  const lines = [...contentLines(comp.content, persona, acctNames, directKind, acctItem && STOCK_META[acctItem.key]?.etf ? "etf" : "stock"), ...(why ? [`고른 이유(${f1?.subj ?? "구성"}): ${why}`] : [])];
-  const base = buildVoiceInput(persona, `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}${family ? ` 글감은 \`동향\` 소식입니다. 그 소식을 보고 든 생각을 '${family.word}'라는 말이 든 % 없는 한 문장으로 꼭 말하세요(영향·전망 금지).` : ""}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), trend ? (trendNoun(trend.text) ?? trend.text) : undefined, lines, Object.fromEntries(slots.map((x) => [x.tag, x.desc ?? ""])));
+  const lines = [...contentLines(comp.content, persona, acctNames, directKind, acctItem && STOCK_META[acctItem.key]?.etf ? "etf" : "stock", comp.weights.map((w) => w.key)), ...(why ? [`고른 이유(${f1?.subj ?? "구성"}): ${why}`] : [])];
+  // 축 글은 머리말·끝 물음을 코드가 쓰므로 목적 문형(첫 문장 표지·마무리 물음) 대신 평서문 분량만 요청한다
+  const aim = `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${axis ? `${{ worry: "고민", opinion: "공유", check: "점검" }[type as "worry"] ?? "공유"}. 여는 말과 끝 물음은 따로 붙어요. 머리말(소개·공유·궁금하다)과 물음 없이 내 얘기 평서문만 3문장 이상 4문장 이하로 쓰세요(문장 수 규칙보다 이 지시가 먼저).` : PURPOSE_RULE[pk]}`;
+  const base = buildVoiceInput(persona, `${aim}${family ? ` 글감은 \`동향\` 소식입니다. 그 소식을 보고 든 생각을 '${family.word}'라는 말이 든 % 없는 한 문장으로 꼭 말하세요(영향·전망 금지).` : ""}`, TOPIC_HINT[comp.topic], names, f1 ? [f1, ...(f2 ? [f2] : [])].map((f) => f.subj) : pt.points, purposeOf(comp.topic, type), trend ? (trendNoun(trend.text) ?? trend.text) : undefined, lines, Object.fromEntries(slots.map((x) => [x.tag, x.desc ?? ""])));
   const must = acctItem ? [] : reasonTokens(comp.content).slice(0, 1); // 참고한 사람·전략 이름은 처음부터 쓰게 알려 준다(계좌 이름은 {계좌} 문장이 담당)
   const input = { ...base, ...(f1 ? { 대상: f1.subj } : {}), ...(must.length ? { 필수단어: must } : {}), ...(todayFirsts.length ? { 오늘첫문장: todayFirsts } : {}) };
   const heldTokens: string[] = [];
   for (const w of comp.weights) { const k = STOCK_META[w.key]?.kind; if (k === "covered") heldTokens.push("커버드콜"); else if (k === "divgrowth") heldTokens.push("배당성장"); else if (k === "highdiv") heldTokens.push("고배당"); }
-  const ctx = { target: true, taxLines: tax ? [tax] : [], lopsided: persona !== "doam" && isLopsided(comp.weights), todayFirsts, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name), ...(acctId === "isa" ? { taxOk: !!acctItem && !!STOCK_META[acctItem.key]?.etf } : {}) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, maxPct: Math.max(...items.map((i) => i.pct)), entities: pt.entities, recent, purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)), ...(link ? { mustPct: link.pct } : {}), ...(family ? { newsRe: family.re } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
+  const ctx = { target: true, taxLines: tax ? [tax] : [], lopsided: persona !== "doam" && isLopsided(comp.weights), todayFirsts, allow: allowedTokens(comp.content, heldTokens), reason: { tokens: reasonTokens(comp.content) }, ...(acctId && acctId !== "dca" && persona !== "doam" ? { acct: { token: ACCOUNTS[acctId].token, okNames: acctNames, badNames: items.filter((i) => !elig(i)).map((i) => i.name), ...(acctId === "isa" ? { taxOk: !!acctItem && !!STOCK_META[acctItem.key]?.etf } : {}) } } : {}), material: contentLines(comp.content, persona).map((l) => l.slice(l.indexOf(" — ") >= 0 ? l.indexOf(" — ") + 3 : l.indexOf(": ") + 2)), persona, names: items.map((i) => i.name), nums: pt.nums, periods: [], ratio: [], qKeys: pt.qKeys, topOk: pt.topOk, maxPct: Math.max(...items.map((i) => i.pct)), entities: pt.entities, recent, ...(axis ? {} : { purposeKind: pk, needPct: pt.points.some((x) => /\d%/.test(x)) }), ...(link ? { mustPct: link.pct } : {}), ...(family ? { newsRe: family.re } : {}), banned: bannedFor(comp, persona), ...(axis ? { minBody: MIN_BODY, targets: [...items.map((i) => i.name), ...facts.map((f) => f.subj), "분야", "지수", "국내", "해외", "배당", "커버드콜"] } : {}), ...(type === "check" || comp.topic === "aged" ? { concrete: CONCRETE_ITEMS } : {}) };
   let hint: string | undefined;
   let rescue: { text: string; code: string; hit?: string; ctx: typeof ctx } | undefined; // 3회 모두 하드에 걸릴 때 구제할 후보(구제 가능 코드 중 첫 후보)
   for (let attempt = 0; attempt < VOICE_TRIES; attempt++) {
@@ -403,7 +419,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
         if (!hints.some((h) => h.startsWith(`${r.code}|`))) hints.push(`${r.code}|${sen}`);
       }
       if (passed.length) {
-        const rv = await reviewPick(deps, passed, items.map((i) => `${i.name} ${i.pct}%`), `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, budget, deadlineAt, slots.map((x) => x.sentence).filter((x) => passed.every((c) => c.text.includes(x))));
+        const rv = await reviewPick(deps, passed, items.map((i) => `${i.name} ${i.pct}%`), aim, budget, deadlineAt, slots.map((x) => x.sentence).filter((x) => passed.every((c) => c.text.includes(x))));
         if (rv) { // 최종 본문(검토 뒤)을 하드 규칙(대상 일치 포함)으로 다시 검사
           const fin = { text: endDot(mergeAccountFact(placeTax(shortenRepeats(tidy(honorific(rv.text), rv.ctx.names), rv.ctx.names), slots), slots)), question: honorific(rv.question) };
           const tmp: string[] = [];
@@ -425,7 +441,7 @@ async function makeVoice(deps: AiDeps, comp: Composition, type: VoiceType, trend
     if (!(await deps.reserve())) return null;
     budget.calls += 1; st.called += 1;
     const need = `${RESCUABLE[rescue.code]}${rescue.code === "target" && f1 ? ` (대상: ${f1.subj})` : ""}${rescue.code === "acct" && acctNames[0] && ctx.acct ? ` (예: ${acctNames[0]}은 ${ctx.acct.token}에 넣었어요)` : ""}${rescue.code === "why0" && ctx.reason?.tokens[0] ? ` (필요한 이름: ${ctx.reason.tokens[0]})` : ""}`;
-    const out = (await deps.draft("review", { 목적: `${VOICE_TYPE_RULE[type]} 이 글의 목적 — ${PURPOSE_RULE[pk]}`, 구성: items.map((i) => `${i.name} ${i.pct}%`), 후보: [{ 번호: 0, 본문: rescue.text, 문체참고: [] }], 수정요청: need, ...(slots.length ? { 고정문장: slots.map((x) => x.sentence).filter((x) => rescue!.text.includes(x)) } : {}) }, sigOf(deps, deadlineAt))) as { fixed?: unknown } | null;
+    const out = (await deps.draft("review", { 목적: aim, 구성: items.map((i) => `${i.name} ${i.pct}%`), 후보: [{ 번호: 0, 본문: rescue.text, 문체참고: [] }], 수정요청: need, ...(slots.length ? { 고정문장: slots.map((x) => x.sentence).filter((x) => rescue!.text.includes(x)) } : {}) }, sigOf(deps, deadlineAt))) as { fixed?: unknown } | null;
     const fixed = typeof out?.fixed === "string" ? out.fixed.trim() : "";
     const softOut: string[] = [];
     const r = fixed ? checkVoice({ text: honorific(fixed) }, { ...rescue.ctx, softOut }) : null;
@@ -796,25 +812,32 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     if (!next) break;
     const { ax, persona } = next;
     let trend: AiTrend | undefined; let pick: TrendPick | null = null;
-    if (ax === "news" && deps.trend) { // 동향은 소식 축에만
+    const newsSkip = (why: string) => { skip.add("news"); bump(budget.detail, `news.skip.${why}`); if (deps.ns === "pv") console.log(`[story] 소식 축 건너뜀: ${why}`); };
+    if (ax === "news") { // 동향은 소식 축에만
       try {
-        pick = await deps.trend(persona, deps.now(), usedTrend);
+        pick = (await deps.trend?.(persona, deps.now(), usedTrend)) ?? null;
         trend = (pick ? await makeTrend(deps, pick, budget, persona) : null) ?? undefined;
       } catch { /* 소식 축 생략 */ }
+      if (!trend) { newsSkip(pick ? "summary-rejected" : "no-news"); continue; }
     }
-    const family = trend ? newsFamily(trend.text) : null;
-    if (ax === "news" && !family) { skip.add(ax); continue; } // 소식이 없거나 보유와 이을 수 없으면 다음 기회에
-    const noun = trend && family ? (trendNoun(trend.text) ?? `${TREND_SOURCES[pick!.inst].name} ${family.word} 관련`) : undefined;
-    const comp = composeForAxis(ax, persona, historyOf(past), tops, rand, topics, trend?.text);
+    let comp = composeForAxis(ax, persona, historyOf(past), tops, rand, topics, trend?.text);
+    const linked = !!trend && !!comp;
+    if (!comp && ax === "news") comp = composeForAxis("why", persona, historyOf(past), tops, rand, topics); // 이을 보유가 없는 소식
     if (!comp) { skip.add(ax); continue; }
+    const family = linked ? newsFamily(trend!.text, comp.weights, persona) : null;
+    const noun = trend ? (trendNoun(trend.text) ?? `${TREND_SOURCES[pick!.inst].name} ${family?.word ?? "발표"}${family ? " 관련" : ""}`) : undefined;
     tried.add(persona);
     const type = nextType(past);
     const recent = [...made].reverse().concat([...snap.posts].filter((p) => p.ai?.voice).sort((x, y) => y.at - x.at)).map((p) => splitSentences(p.ai?.voice?.text ?? "").slice(1, -1).join(" ")).filter(Boolean).slice(0, 5); // 최근 5글의 가운데 문장(코드가 쓴 여는 말·끝 물음 제외)
-    const voice = await makeVoice(deps, comp, type, trend, budget, recent, deadlineAt, made.map((m) => (m.ai?.voice?.text ?? "").split(/(?<=[.!?])\s+/)[0]).filter(Boolean));
-    if (!voice) { skip.add(ax); continue; }
-    const shaped = shapeVoice(endDot(voice.text), { ax, type, persona, content: comp.content, noun }, past);
-    // 동향 줄은 본문(코드가 쓴 여는 말·끝 물음 제외)이 그 소식을 다룰 때만 — 아니면 글을 버린다
-    if (family && !splitSentences(shaped.text).slice(1, -1).some((x) => family.re.test(x) && !/\d/.test(x))) { note(budget, "voice", "news"); skip.add(ax); continue; }
+    let shaped: { text: string; question: string };
+    if (trend && !linked) shaped = farNews(trend, past); // 사실은 검사를 통과한 소식 한 문장뿐 — 모델 호출 0
+    else {
+      const voice = await makeVoice(deps, comp, type, trend, budget, recent, deadlineAt, made.map((m) => (m.ai?.voice?.text ?? "").split(/(?<=[.!?])\s+/)[0]).filter(Boolean), ax);
+      if (!voice) { if (ax === "news") newsSkip("voice-failed"); else skip.add(ax); continue; }
+      shaped = shapeVoice(endDot(voice.text), { ax, type, persona, content: comp.content, noun, keep: family?.re }, past);
+      // 동향 줄은 본문(코드가 쓴 여는 말·끝 물음 제외)이 그 소식을 다룰 때만 — 아니면 글을 버린다
+      if (family && !splitSentences(shaped.text).slice(1, -1).some((x) => family.re.test(x) && !/\d/.test(x))) { note(budget, "voice", "news"); newsSkip("body-no-news"); continue; }
+    }
     const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: shaped.question, ...(trend ? { trend } : {}), voice: { t: trend ? "news" : type, tp: comp.topic, mo: comp.months, text: shaped.text, ax } };
     if (trend && pick) usedTrend.add(trendKey(pick.item));
     tops.add(comp.top); topics.add(comp.topic);
