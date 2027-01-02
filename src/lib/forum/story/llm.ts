@@ -5,7 +5,7 @@ import type { Searcher } from "./issues";
 import { L3_LABELS, type Classifier } from "./l3";
 import { buildAiPrompt, buildJudgePrompt, buildTrendPrompt, type AiKind, type JudgeInput, type TrendInput } from "./ai-prompt";
 import { buildTranslatePrompt } from "./topics";
-import { POST_JUDGE_KEYS, buildPostJudgePrompt, buildWriterPrompt } from "./writer";
+import { POST_JUDGE_KEYS, buildPostJudgePrompt, buildWriterPrompt, writerRetry } from "./writer";
 
 const retryNote = (hint?: string): string => (hint ? `\n\n직전 초안에서 걸린 표현: ${hint.replace(/[^가-힣A-Za-z\s]/g, "").slice(0, 12)} — 이 표현과 같은 뜻 없이 처음부터 다시 쓰세요.` : "");
 const VOICE_CODE: Record<string, string> = {
@@ -100,7 +100,7 @@ export function createDrafter(apiKey: string): Drafter {
       const r = await genAI.models.generateContent({
         model: storyModelOf(process.env.FORUM_STORY_MODEL),
         config: { thinkingConfig: { thinkingBudget: 0 }, temperature: write ? FORUM_TEMPERATURE : 0, maxOutputTokens: write ? 2048 : 512, responseMimeType: "application/json", responseSchema: write ? POST_SCHEMA : POST_JUDGE_SCHEMA, abortSignal: signal },
-        contents: [{ role: "user", parts: [{ text: write ? buildWriterPrompt(input) : buildPostJudgePrompt(input) }] }],
+        contents: [{ role: "user", parts: [{ text: write ? buildWriterPrompt(input) + writerRetry(hint) : buildPostJudgePrompt(input) }] }],
       });
       return JSON.parse(r.text?.trim() ?? "");
     }

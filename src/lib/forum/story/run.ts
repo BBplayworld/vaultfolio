@@ -7,7 +7,7 @@ import { currentNs, hiddenIds, restoredIds } from "./ops";
 import { makeTrendFetcher, newTrendStats, type TrendStats } from "./trend";
 import { bokTopics, feedTopics, type TopicSource } from "./topics";
 import { fetchArticle } from "./issues";
-import { clearMaterial, loadIssues, loadTopics, runBackfill, runFirstComment, dayShortfall, runInvestorPosts, runSummaries, type Trace } from "./ai";
+import { clearMaterial, collectFeeds, loadIssues, loadTopics, runBackfill, runFirstComment, dayShortfall, runInvestorPosts, runSummaries, type FeedCollector, type Trace } from "./ai";
 import { getStoryRuntime } from "./runtime";
 import { aiReserve, runFollowups, runTick } from "./followup";
 import type { Ns } from "./constants";
@@ -15,10 +15,8 @@ import { MIN_POSTS_PER_DAY } from "../constants";
 
 export const STORY_MAX_DURATION_MS = 60_000;
 /** 정기 글 재료 수집기(공개 RSS, 키 0). 공공데이터포털 주식시세는 대표 결정 뒤 여기에 하나 더 넣는다(키가 없으면 빼면 된다) */
-const topicSources = (stats?: TrendStats): TopicSource[] => [
-  (now) => feedTopics({ fetchFn: (u, i) => fetch(u, i), now, env: process.env, stats }),
-  (now) => bokTopics((u, i) => fetch(u, i), now, stats),
-];
+const topicSources = (stats?: TrendStats): TopicSource[] => [(now) => bokTopics((u, i) => fetch(u, i), now, stats)];
+const feedCollector = (stats?: TrendStats): FeedCollector => (now, dropped, stage) => feedTopics({ fetchFn: (u, i) => fetch(u, i), now, env: process.env, stats, dropped, stage });
 /** 끄기 — env `FORUM_AI_ENABLED=off` 또는 운영 상수 `FORUM_AI_ON=false`면 AI 단계만 건너뛴다(푸시 그대로) */
 export const forumEnabled = (): boolean => process.env.FORUM_AI_ENABLED !== "off" && FORUM_AI_ON;
 
@@ -62,10 +60,12 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
     if (!rt.draft) return { status: "skipped", reason: "no-key" };
     const st = getCacheStorage();
     const sourceStats = newTrendStats();
-    const deps = { st, ns, draft: rt.draft, reserve: aiReserve(st, ns, () => rt.reserve(ns)), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(sourceStats), sources: topicSources(sourceStats), search: rt.search, article: fetchArticle };
+    const deps = { st, ns, draft: rt.draft, reserve: aiReserve(st, ns, () => rt.reserve(ns)), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(sourceStats), sources: topicSources(sourceStats), feeds: feedCollector(sourceStats), search: rt.search, article: fetchArticle };
     const budget = { calls: 0, reasons: {} as Record<string, number>, detail: {} as Record<string, number> };
     const deadline = startedAt + STORY_MAX_DURATION_MS;
     const t0 = Date.now();
+    // 제목 수집은 글쓰기와 나란히 따로 돈다(글쓰기는 캐시만 읽는다) — 함수 시간 안에서 끝낸다
+    const collecting = collectFeeds(deps, budget, deadline - 3_000);
     const posts = await runInvestorPosts(deps, deadline, budget);
     const tPosts = Date.now() - t0;
     // 글을 시도하고도 0건이면 실패로 남긴다(본문 0 — 단계별 건수·탈락 코드만)
@@ -75,6 +75,7 @@ export async function runStoryAfterPush(req: Request, startedAt: number): Promis
     const summaries = await runSummaries(deps, budget, deadline);
     const first = await runBackfill(deps, budget, deadline);
     const follow = await runFollowups(deps, { deadlineAt: deadline, usage: usageOf(st) }, budget);
+    await collecting;
     // 운영 관측(본문 0): 글 수·폐기 코드 집계·검토 수정 채택 여부·단계별 시간(ms) — cron 60초 예산 확인용
     console.info("[story-cron]", JSON.stringify({ posts, summaries, first, follow, sources: sourceStats, calls: budget.calls, discards: budget.reasons, ms: { posts: tPosts, total: Date.now() - t0, sincePushStart: Date.now() - startedAt } }));
     return { status: "ran", posts, summaries, first };
@@ -116,7 +117,7 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
   else await take(`rl:forum:pv:manual:d:${kst.slice(0, 10)}`, MANUAL_LIMITS.day, 90_000);
   const rt = getStoryRuntime(req);
   if (!rt.draft) throw new StoryError("write-off", 503);
-  if (reset && regen) await clearMaterial(st, "pv", now);
+  if (reset && regen) await clearMaterial(st, "pv", now); // 제목 캐시는 남긴다(?issues=1로만 다시 모은다)
   if (regen) {
     await mutateSnapshot(st, "pv", now, (s) => {
       const gone = new Set(s.posts.filter((p) => reset || p.h === "ai").map((p) => p.id));
@@ -136,9 +137,13 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
   }
   const trendStats = newTrendStats();
   const dry = q.get("dry"); // preview 진단 — 그 글의 첫 댓글을 저장 없이 다시 만들어 후보별 결과를 돌려준다
-  const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: aiReserve(st, "pv", () => rt.reserve("pv")), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats), sources: topicSources(trendStats), search: rt.search, article: fetchArticle };
+  const deps = { st, ns: "pv" as const, draft: rt.draft, reserve: aiReserve(st, "pv", () => rt.reserve("pv")), ops: { hidden: hiddenIds(), restored: restoredIds() }, now: Date.now, trend: makeTrendFetcher(trendStats), sources: topicSources(trendStats), feeds: feedCollector(trendStats), search: rt.search, article: fetchArticle };
   const budget = { calls: 0, reasons: {} as Record<string, number>, detail: {} as Record<string, number> };
   const t0 = Date.now();
+  if (q.get("issues") === "1") { // 재료 수집만 다시(글 0) — 제목 소스(전용 35초)와 검색·공식 거시
+    await Promise.all([collectFeeds(deps, budget, t0 + 50_000), loadTopics(deps, budget, true, true)]);
+    return { issues: await loadIssues(deps, budget, false), posts: 0, summaries: 0, first: 0, llmCalls: budget.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail, ms: { posts: 0, total: Date.now() - t0 } };
+  }
   if (add) {
     const made = await runInvestorPosts(deps, t0 + 55_000, budget, { ignoreBusinessDay: true, add });
     return { posts: made, summaries: 0, first: 0, llmCalls: budget.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: GEMINI_SERVER_DAILY_LIMIT, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail };
@@ -156,10 +161,9 @@ export async function runStoryManualPreview(req: Request, now = Date.now()): Pro
     budget.calls = diag.calls;
     return { reply: r, trace: diag.trace, posts: 0, summaries: 0, first, llmCalls: budget.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail, ms: { posts: 0, total: Date.now() - t0 } };
   }
-  if (q.get("issues") === "1") await loadTopics(deps, budget, true, true); // 이슈·재료 다시 수집(확인용)
   const posts = await runInvestorPosts(deps, now + 50_000, budget, { ignoreBusinessDay: true });
   const tPosts = Date.now() - t0;
   const summaries = await runSummaries(deps, budget, now + 50_000);
   const first = await runBackfill(deps, budget, now + 50_000);
-  return { ...(q.get("issues") === "1" ? { issues: await loadIssues(deps, budget, false) } : {}), posts, summaries, first, llmCalls: budget.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail, ms: { posts: tPosts, total: Date.now() - t0 } };
+  return { posts, summaries, first, llmCalls: budget.calls, discarded: Object.values(budget.reasons).reduce((a, b) => a + b, 0), geminiDailyLimit: NS_LIMITS.pv.gemini, trend: trendStats, discards: budget.reasons, discardDetail: budget.detail, ms: { posts: tPosts, total: Date.now() - t0 } };
 }

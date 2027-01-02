@@ -19,7 +19,7 @@ import { STOCK_META, TOPIC_OF, displayName, drawComposition, historyOf, monthsLa
 import { checkVoice } from "./voice-check";
 import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
 import { VIRTUAL_PORTFOLIOS } from "./portfolio";
-import { STAGE_TIMEOUT_MS, TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
+import { COLLECT_STAGE_MS, FEED_STAGE_MS, STAGE_TIMEOUT_MS, TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
 import { TRANSLATE_MAX, applyTranslation, PARTIAL_RETRY_MS, companyKind, holdingPrompt, interestPrompt, isCompany, sameSubject, issueTopics, pickInterest, pickTopic, topicKey, type Topic, type TopicSource } from "./topics";
 import { POST_JUDGE_KEYS, buildWriterInput, checkPost, pickTaxFacts, type PostJudgeInput, type WriteContext, type Written, type WriterInput } from "./writer";
 import type { Drafter } from "./llm";
@@ -148,6 +148,8 @@ export interface AiDeps {
   trend?: (now: number) => Promise<TrendPick | null>;
   /** 정기 글 재료 — 그 밖의 공개 수집기(정책브리핑·한은). 실패하면 그 묶음만 빠진다 */
   sources?: TopicSource[];
+  /** 제목 소스(GDELT 등) — 작성과 떨어진 수집 단계(collectFeeds)에서만 부른다 */
+  feeds?: FeedCollector;
   /** 오늘의 이슈 검색(Gemini 그라운딩) — 없으면 이슈 글·댓글 없이 기존대로 */
   search?: Searcher;
   /** 근거 기사 읽기 — 게시 소식은 기사 제목·설명에서만 나온다 */
@@ -358,10 +360,53 @@ export async function loadIssues(deps: AiDeps, budget: Budget, collect: boolean,
 }
 const ISSUE_TIMEOUT_MS = 12_000;
 const ISSUE_MIN_MS = 40_000; // 남은 시간이 이보다 적으면 수집하지 않는다(정기 글 우선)
+export type FeedCollector = (now: number, dropped: (why: string) => void, stage: AbortSignal) => Promise<Topic[]>;
+const feedsKey = (ns: Ns, day: string) => `forum:${ns}:feeds:v1:${day}`;
+const FEEDS_MAX = 30;
+/** 같은 소식은 앞의 것만 */
+const dedupe = (all: Topic[]): Topic[] => all.reduce<Topic[]>((acc, t) => (acc.some((x) => x.fact === t.fact || sameSubject(x.fact, t.fact)) ? acc : [...acc, t]), []);
+const named = (t: Topic): Topic => { const kind = companyKind(t.fact) ?? t.kind; return kind ? { ...t, kind } : t; };
+const readFeeds = async (deps: AiDeps): Promise<Topic[]> => { try { return (await deps.st.forumGet<Topic[]>(feedsKey(deps.ns, kstDate(deps.now())))) ?? []; } catch { return []; } };
+
+/** 제목 소스 수집 — 글쓰기와 따로 전체 35초 안에서 모으고 영어 제목은 한 번에 번역해 하루 캐시에 둔다. 글쓰기는 캐시만 읽는다 */
+export async function collectFeeds(deps: AiDeps, budget: Budget, until = deps.now() + COLLECT_STAGE_MS): Promise<number> {
+  const ms = Math.min(COLLECT_STAGE_MS, until - deps.now());
+  if (!deps.feeds || ms <= 0) return 0;
+  const stage = AbortSignal.timeout(ms);
+  const late = new Promise<never>((_, reject) => stage.addEventListener("abort", () => reject(new Error("stage-timeout")), { once: true }));
+  late.catch(() => {});
+  const failed = (what: string, e: unknown) => { const why = (e as Error).message.slice(0, 40) || (e as Error).name; bump(budget.detail, `topics.${what}:${why}`); if (deps.ns === "pv") console.log(`[story] 재료 수집 실패 ${what}: ${why}`); };
+  let raw: Topic[];
+  try { raw = await Promise.race([deps.feeds(deps.now(), (why) => bump(budget.detail, `title.feed:${why}`), AbortSignal.timeout(Math.min(ms, FEED_STAGE_MS))), late]); }
+  catch (e) { failed("feeds", e); return 0; }
+  // 영어 제목은 한 번에 번역한다(실행당 1회). 실패하면 영어 제목만 빼고 계속
+  const en = raw.filter((t) => t.en).slice(0, TRANSLATE_MAX);
+  let translated: Topic[] = [];
+  if (en.length) try {
+    if (budget.calls >= MAX_LLM_CALLS_PER_RUN || !(await deps.reserve())) throw new Error("budget");
+    budget.calls += 1;
+    const out = await Promise.race([deps.draft("translate", { 제목: en.map((t, i) => ({ 번호: i, 제목: t.fact })) }, AbortSignal.timeout(ISSUE_TIMEOUT_MS)), late]);
+    translated = applyTranslation(en, out, (why) => bump(budget.detail, `translate.${why}`));
+    bump(budget.detail, `translate.sent ${en.length}/kept ${translated.length}`);
+  } catch (e) { failed("translate", e); }
+  const fresh = [...raw.filter((t) => !t.en), ...translated].map(named);
+  bump(budget.detail, `feeds.kept ${fresh.length}`);
+  if (fresh.length) try { await deps.st.forumSet(feedsKey(deps.ns, kstDate(deps.now())), dedupe([...fresh, ...(await readFeeds(deps))]).slice(0, FEEDS_MAX), 2 * 86_400); } catch (e) { failed("feeds-cache", e); }
+  return fresh.length;
+}
+
+/** 작성 단계의 재료 — 수집 단계가 둔 제목 캐시를 앞에 두고 나머지(공식 거시·검색)를 잇는다 */
+export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean, force = false): Promise<Topic[]> {
+  const base = await loadSearched(deps, budget, collect, force);
+  const feeds = await readFeeds(deps);
+  bump(budget.detail, `topics.feeds-cached ${feeds.length}`); // 수집 단계가 둔 제목 수(QA 확인용)
+  return dedupe([...feeds, ...base]);
+}
+
 /** 오늘의 재료 — 날짜 키 캐시. 실패가 섞인 수집(partial)은 30분 뒤 다시 모은다. collect=false면 캐시만 */
 const topicsKey = (ns: Ns, day: string) => `forum:${ns}:topics:v4:${day}`;
 interface TopicCache { at: number; partial: boolean; list: Topic[] }
-export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean, force = false): Promise<Topic[]> {
+async function loadSearched(deps: AiDeps, budget: Budget, collect: boolean, force: boolean): Promise<Topic[]> {
   const day = kstDate(deps.now());
   try {
     const cached = await deps.st.forumGet<TopicCache>(topicsKey(deps.ns, day));
@@ -403,25 +448,14 @@ export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean,
       safe("holding", () => search("holding", holdingPrompt(deps.now()))),
       safe("interest", () => search("interest", interestPrompt(deps.now()))),
       safe("fed", fed),
-      safe("issues", async () => issueTopics(await loadIssues(deps, budget, true, force))),
+      safe("issues", async () => issueTopics(await loadIssues(deps, budget, true, force), (why) => bump(budget.detail, `title.issue:${why}`))),
       ...(deps.sources ?? []).map((src, i) => safe(`source${i}`, () => src(deps.now()))),
     ]);
-    // 영어 제목은 한 번에 번역한다(실행당 1회). 실패하면 영어 제목만 빼고 계속
-    const raw = official.flat(), en = raw.filter((t) => t.en).slice(0, TRANSLATE_MAX);
-    const translated = en.length ? await safe("translate", async () => {
-      if (budget.calls >= MAX_LLM_CALLS_PER_RUN || !(await deps.reserve())) throw new Error("budget");
-      budget.calls += 1;
-      const out = await deps.draft("translate", { 제목: en.map((t, i) => ({ 번호: i, 제목: t.fact })) }, AbortSignal.timeout(ISSUE_TIMEOUT_MS));
-      const ok = applyTranslation(en, out, (why) => bump(budget.detail, `translate.${why}`));
-      bump(budget.detail, `translate.sent ${en.length}/kept ${ok.length}`);
-      return ok;
-    }) : [];
-    const titles = [...raw.filter((t) => !t.en), ...translated];
     clearTimeout(timer);
-    const named = (t: Topic): Topic => { const kind = companyKind(t.fact) ?? t.kind; return kind ? { ...t, kind } : t; };
     // 같은 소식은 하나만
-    const list = [...titles.filter((t) => t.via), ...fedList, ...titles.filter((t) => !t.via), ...holding, ...interest, ...issueList].map(named).reduce<Topic[]>((acc, t) => (acc.some((x) => x.fact === t.fact || sameSubject(x.fact, t.fact)) ? acc : [...acc, t]), []);
-    bump(budget.detail, `topics.stage:holding ${holding.length}/interest ${interest.length}/issues ${issueList.length}/official ${fedList.length + titles.length}/kept ${list.length}/company ${list.filter(isCompany).length}`);
+    const officials = official.flat();
+    const list = dedupe([...fedList, ...officials, ...holding, ...interest, ...issueList].map(named));
+    bump(budget.detail, `topics.stage:holding ${holding.length}/interest ${interest.length}/issues ${issueList.length}/official ${fedList.length + officials.length}/kept ${list.length}/company ${list.filter(isCompany).length}`);
     await deps.st.forumSet(topicsKey(deps.ns, day), { at: deps.now(), partial, list } satisfies TopicCache, 2 * 86_400);
     return list;
   } catch { return []; }
@@ -432,28 +466,35 @@ export async function clearMaterial(st: AiDeps["st"], ns: Ns, now: number): Prom
   await Promise.all([topicsKey(ns, kstDate(now)), issueKey(ns, kstDate(now))].map((k) => st.forumDel(k)));
 }
 
-/** 정기 글 1건 — 작성 1회(후보 3개) → 코드의 안전·사실 검사 → 판정 1회. 통과 글만 게시(고정 대체 글 0), 판정 호출이 실패해도 게시하지 않는다 */
-async function writePost(deps: AiDeps, input: WriterInput, ctx: WriteContext, budget: Budget, deadlineAt: number): Promise<Written | null> {
-  if (deadlineAt - deps.now() < ATTEMPT_MIN_MS || budget.calls >= MAX_LLM_CALLS_PER_RUN || !(await deps.reserve())) return null;
+const WRITE_TRIES = 3;
+/** 정기 글 1번 시도 — 작성 1회(후보 3개) → 코드의 안전·사실 검사 → 판정 1회. 통과 글만 게시(고정 대체 글 0), 판정 호출이 실패해도 게시하지 않는다. why는 탈락 코드, stop은 시간·예산이 없음 */
+async function writePost(deps: AiDeps, input: WriterInput, ctx: WriteContext, budget: Budget, deadlineAt: number, hint?: string): Promise<{ post: Written | null; why: string[]; stop?: boolean }> {
+  const why: string[] = [];
+  const no = (stop?: boolean) => ({ post: null, why, ...(stop ? { stop } : {}) });
+  if (deadlineAt - deps.now() < ATTEMPT_MIN_MS || budget.calls >= MAX_LLM_CALLS_PER_RUN || !(await deps.reserve())) return no(true);
   budget.calls += 1;
   try {
-    const out = (await deps.draft("voice", input, sigOf(deps, deadlineAt))) as { candidates?: unknown[] } | null;
+    const out = (await deps.draft("voice", input, sigOf(deps, deadlineAt), hint)) as { candidates?: unknown[] } | null;
     const passed: Written[] = [];
     for (const cand of (out?.candidates ?? []).slice(0, 3)) {
       const r = checkPost(cand, ctx);
       if (r.ok) { passed.push({ text: honorific(r.value.text), question: honorific(r.value.question) }); continue; }
+      why.push(r.code);
       note(budget, "voice", r.code, r.hit);
       budget.trace?.push({ kind: "voice", stage: "rule", code: r.code, text: String((cand as { text?: unknown })?.text ?? "") });
     }
-    if (!passed.length || !(await deps.reserve())) return null;
+    if (!passed.length) return no();
+    if (budget.calls >= MAX_LLM_CALLS_PER_RUN || !(await deps.reserve())) return no(true);
     budget.calls += 1;
     const ask: PostJudgeInput = { 보유: input.보유배경.map((h) => `${h.이름} ${h.비중}`), 소식: ctx.topic ? [ctx.topic.fact] : [], 최근글: ctx.recent, 후보: passed.map((p, i) => ({ 번호: i, 글: p.text, 물음: p.question })) };
     const verdict = (await deps.draft("postjudge", ask, sigOf(deps, deadlineAt))) as { 판정?: Record<string, unknown>[] } | null;
     const ok = (verdict?.판정 ?? []).find((v) => POST_JUDGE_KEYS.every((k) => v[k] === true) && passed[Number(v.번호)]);
-    if (ok) return passed[Number(ok.번호)];
-    note(budget, "voice", "judge", POST_JUDGE_KEYS.filter((k) => (verdict?.판정 ?? []).some((v) => v[k] !== true)).join(","));
+    if (ok) return { post: passed[Number(ok.번호)], why };
+    const bad = POST_JUDGE_KEYS.filter((k) => (verdict?.판정 ?? []).some((v) => v[k] !== true));
+    why.push(...bad);
+    note(budget, "voice", "judge", bad.join(","));
   } catch (e) { note(budget, "voice", "error", (e as Error).name); }
-  return null;
+  return no();
 }
 
 /** 오후 회차 뒤에도 오늘(KST) 정기 글이 최소 목표보다 적은 영업일이면 오늘 글 수, 아니면 null */
@@ -483,9 +524,9 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
   const aiPosts = [...snap.posts].filter((p) => p.ai?.voice).sort((x, y) => y.at - x.at);
   const pastKeys = aiPosts.slice(0, RECENT_TOPICS).map((p) => p.ai?.trend?.k ?? "").filter(Boolean);
   let prevTopic: Topic | undefined;
-  const runFacts: string[] = []; // 이번 회차에 배정한 소식
-  // 소식 없이 보유만으로 쓴 글은 하루 1건
-  let plain = aiPosts.some((p) => !p.ai?.trend && kstDate(p.at) === today);
+  const runFacts: string[] = []; // 이번 회차에 글이 된(또는 두 번 탈락한) 소식
+  const fails = new Map<string, number>();
+  const plainBy = new Set<PersonaId>(aiPosts.filter((p) => !p.ai?.trend && kstDate(p.at) === today).map((p) => p.ai!.p)); // 오늘 보유만 쓴 글
   const tops = new Set<string>(todays.map((h) => h.top)); // 오늘 글들의 최대 비중 종목(서로 달라야 한다)
   const kinds = new Set<string>(todays.map((h) => h.topic));
   const rest = restingPersona(new Date(`${today}T00:00:00Z`).getUTCDay()); // 요일별 1명은 맨 뒤 순서(오후 실행 몫)
@@ -494,11 +535,12 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
   const before = voiced;
   const limit = add || MAX_POSTS_PER_RUN;
   const tried = new Set<PersonaId>();
+  const blocked = new Set<PersonaId>(); // 줄 재료가 없는 투자자
   // 통과 글만 게시 — 실행당 1~2건(하루 2~4건), 하루에 같은 투자자는 1글. 글이 적은 투자자부터, 쉬는 투자자는 맨 뒤
   const count = (p: PersonaId) => [...snap.posts, ...made].filter((x) => x.ai?.voice && x.ai.p === p).length;
   for (let n = 0; voiced < limit && n < limit + 4; n++) {
     if (deadlineAt - deps.now() < MIN_TIME_BUDGET_MS) break;
-    const open = PERSONA_ORDER.filter((p) => add || (!who.includes(p) && !tried.has(p)));
+    const open = PERSONA_ORDER.filter((p) => !blocked.has(p) && (add || (!who.includes(p) && !tried.has(p))));
     const persona = [...open].sort((a, b) => (add ? 0 : Number(a === rest) - Number(b === rest)) || count(a) - count(b))[0];
     if (!persona) break;
     tried.add(persona);
@@ -509,17 +551,29 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     const holdings = comp.weights.map((w) => ({ key: w.key, name: displayName(w.key, persona), pct: w.pct5 }));
     const own = aiPosts.filter((p) => p.ai?.p === persona).map((p) => p.ai?.trend?.k ?? "").filter(Boolean);
     const topic = pickTopic(topics, { run: runFacts, past: pastKeys, own, holds: holdings.map((h) => h.name), recent, prev: prevTopic, rand });
-    if (!topic && plain) continue; // 재료가 없고 오늘 보유만 쓴 글이 이미 있다
-    if (topic) { prevTopic = topic; runFacts.push(topic.fact); } // 못 만든 소식도 이번 회차에서는 다시 주지 않는다
+    // 보유만 쓴 글은 하루 1건. 재료가 2건 미만인 날은 투자자마다 1건(하루 2~4건을 채운다)
+    if (!topic && (topics.length < 2 ? plainBy.has(persona) : plainBy.size > 0)) { blocked.add(persona); continue; }
+    if (topic) prevTopic = topic;
     // 절세 메모는 다섯 글에 두 번(코드가 '확인' 등급 원문 1건을 붙인다)
     const memo = [0, 2].includes((aiPosts.length + made.length) % 5) ? pickTaxFacts(usedTax, rand, holdings)[0]?.id : undefined;
     const { input, ctx } = buildWriterInput({
       persona, months: comp.months, monthsText: monthsLabel(comp.months), loss: VIRTUAL_PORTFOLIOS[persona].status === "loss",
       holdings, topic, memo, recent,
     });
-    const got = await writePost(deps, input, ctx, budget, deadlineAt);
-    if (!got) continue;
-    if (!topic) plain = true;
+    // 투자자마다 최대 3번 — 탈락 사유를 다음 시도에 알려 준다
+    const why = new Set<string>();
+    let got: Written | null = null;
+    for (let t = 0; t < WRITE_TRIES && !got; t++) {
+      const r = await writePost(deps, input, ctx, budget, deadlineAt, [...why].join(",") || undefined);
+      if (r.stop) break;
+      got = r.post;
+      r.why.forEach((c) => why.add(c));
+    }
+    if (!got) { // 못 쓴 소식은 다른 투자자에게 다시 줄 수 있다(두 번 탈락하면 이번 회차에서 뺀다)
+      if (topic) { fails.set(topic.fact, (fails.get(topic.fact) ?? 0) + 1); if (fails.get(topic.fact)! >= 2) runFacts.push(topic.fact); }
+      continue;
+    }
+    if (topic) runFacts.push(topic.fact); else plainBy.add(persona);
     // 동향 줄 = 배정한 소식 제목(출처 표기)
     const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: got.question, ...(topic ? { trend: { text: topic.fact, src: topic.en ? `원문: 영어 · ${topic.src}` : topic.src, date: topic.date, k: topicKey(topic), ...(topic.url ? { url: topic.url } : {}) } } : {}), voice: { t: topic ? "news" : "talk", tp: comp.topic, mo: comp.months, text: got.text, ...(memo ? { tax: [memo] } : {}) } };
     tops.add(comp.top); kinds.add(comp.topic);

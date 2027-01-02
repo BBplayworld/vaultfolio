@@ -1,6 +1,6 @@
 // 5.280 — 재료 소스(CTO 추가 판정): 허용 호스트·리다이렉트 거부·실패 건너뛰기·48시간·시세 제목·상수 검색어·환경변수 없는 소스 호출 0
 import { describe, expect, it, vi } from "vitest";
-import { loadTopics, runInvestorPosts, type Budget } from "../ai";
+import { collectFeeds, loadTopics, runInvestorPosts, type Budget } from "../ai";
 import { readSnapshot } from "../store";
 import { ALLOWED_HOSTS, CALL_TIMEOUT_MS, FEED_SOURCES, GDELT_GAP_MS, GDELT_TIMEOUT_MS, HELD_EN, HELD_KO, MAX_BYTES, SEARCH_KR, fetchSource, gdeltQueries, guardedGet, linkOf, newTrendStats, type FetchFn, type SourceDef } from "../trend";
 import { TRANSLATE_MAX, applyTranslation, faithful, feedTopics, issueTopics, pickInterest, pickTopic, type Topic } from "../topics";
@@ -101,7 +101,9 @@ describe("GDELT·SEC·DART", () => {
     ["깨진 JSON", res("{깨짐")],
   ] as [string, FetchFn][])("%s — 소스를 건너뛰고 글은 1건 이상", async (_n, fetchFn) => {
     const st = memStorage(), stats = newTrendStats(), budget: Budget = { calls: 0 };
-    const made = await runInvestorPosts({ st, ns: "pv", reserve: async () => true, ops, now: () => NOW, sources: [(now) => feedTopics({ fetchFn, now, env: {}, stats, sleep })], draft: (async (_k: string, i: unknown) => okVoice(i)) as never }, NOW + 60_000, budget, { ignoreBusinessDay: true });
+    const d = { st, ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, feeds: (now: number) => feedTopics({ fetchFn, now, env: {}, stats, sleep }), draft: (async (_k: string, i: unknown) => okVoice(i)) as never };
+    await collectFeeds(d, budget);
+    const made = await runInvestorPosts(d, NOW + 60_000, budget, { ignoreBusinessDay: true });
     expect(made).toBeGreaterThanOrEqual(1);
     expect((await readSnapshot(st, "pv")).posts.length).toBe(made);
     expect(stats.gdelt.fail).toBe(1);
@@ -109,7 +111,7 @@ describe("GDELT·SEC·DART", () => {
 });
 
 describe("실패 사유 코드(QA 재확인 23)", () => {
-  const run = async (fetchFn: FetchFn) => { const stats = newTrendStats(); await fetchSource(def("gdelt"), { fetchFn, now: NOW, env: {}, stats, sleep }); return stats.gdelt; };
+  const run = async (fetchFn: FetchFn, wait = sleep) => { const stats = newTrendStats(); await fetchSource(def("gdelt"), { fetchFn, now: NOW, env: {}, stats, sleep: wait }); return stats.gdelt; };
   it.each([
     ["http-503", async () => ({ ok: false, status: 503, text: async () => "본문" })],
     ["redirect", async () => { throw Object.assign(new TypeError("fetch failed"), { cause: { message: "unexpected redirect" } }); }],
@@ -133,8 +135,10 @@ describe("실패 사유 코드(QA 재확인 23)", () => {
       let done = false; void p.then(() => { done = true; });
       await vi.advanceTimersByTimeAsync(0);
       expect(done).toBe(false);
-      await vi.advanceTimersByTimeAsync(1);
-      expect((await p).why).toEqual({ timeout: 2 });
+      await vi.advanceTimersByTimeAsync(GDELT_GAP_MS + 1);
+      const s = await p;
+      expect(s.why).toEqual({ timeout: 2 });
+      expect(s.calls).toEqual([{ ms: GDELT_TIMEOUT_MS, headers: false, status: null }, { ms: GDELT_TIMEOUT_MS, headers: false, status: null }]);
     } finally { vi.useRealTimers(); }
   });
   it("429를 받으면 다음 요청을 보내지 않는다", async () => {
@@ -144,9 +148,15 @@ describe("실패 사유 코드(QA 재확인 23)", () => {
     expect(f).toHaveBeenCalledTimes(1);
     expect(stats.gdelt).toMatchObject({ fail: 1, why: { "http-429": 1 } });
   });
-  it("낚시성·시세 제목은 검색 경로에서도 버린다", () => {
+  it("낚시성·시세 제목은 검색 경로에서도 버린다", async () => {
     const a = (title: string) => ({ title, desc: "", host: "www.example.com", date: "2026-12-30" });
-    const bad = ["삼성전자 새 공장, 어디에 짓나?", "삼성전자 새 공장 착공!", "삼성전자, 결국 새 공장 착공", "충격적인 삼성전자 새 공장 소식", "삼성전자…새 공장 착공", "삼성전자 새 공장 착공에 주가 상승"];
+    const bad = ["삼성전자 새 공장, 어디에 짓나?", "삼성전자 새 공장 착공!", "삼성전자, 결국 새 공장 착공", "충격적인 삼성전자 새 공장 소식", "삼성전자 새 공장 착공에 주가 상승"];
+    expect(pickInterest([a("삼성전자…새 반도체 공장 착공")], NOW)).toHaveLength(1);
+    const drops: string[] = [];
+    await feedTopics({ fetchFn: gdelt(art("삼성전자 새 공장 착공!"), art("삼성전자 새 공장 착공에 주가 상승")), now: NOW, env: {}, sleep, dropped: (w) => drops.push(w) });
+    issueTopics([{ text: "삼성전자 새 공장 착공!", title: "", src: "example.com", date: "2026-12-30", tags: [] }], (w) => drops.push(w));
+    expect(drops).toContain("text");
+    expect(drops.length).toBeGreaterThanOrEqual(3);
     for (const t of bad) {
       expect(pickInterest([a(t)], NOW), t).toEqual([]);
       expect(issueTopics([{ text: t, title: t, src: "example.com", date: "2026-12-30", tags: [] }]), t).toEqual([]);
@@ -183,13 +193,14 @@ describe("영어 제목 번역", () => {
   const english = Array.from({ length: 14 }, (_, i) => art(`Nvidia opens new research center number ${i}`));
   const deps = (draft: (k: string, i: unknown) => unknown, titles = english) => {
     const st = memStorage();
-    return { st, ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, sources: [(now: number) => feedTopics({ fetchFn: gdelt(art("삼성전자 새 반도체 공장 착공"), ...titles), now, env: {}, sleep })], draft: (async (k: string, i: unknown) => draft(k, i)) as never };
+    return { st, ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, feeds: (now: number) => feedTopics({ fetchFn: gdelt(art("삼성전자 새 반도체 공장 착공"), ...titles), now, env: {}, sleep }), draft: (async (k: string, i: unknown) => draft(k, i)) as never };
   };
   it("실행당 1회 호출에 최대 10개, 통과한 것만 재료가 되고 출처에 '원문: 영어'가 붙는다", async () => {
     const calls: number[] = [];
     const translate = (i: unknown) => { const list = (i as { 제목: unknown[] }).제목; calls.push(list.length); return { items: [{ 번호: 0, 번역: "엔비디아, 새 연구 거점 문을 열어", 이름: names }] }; };
     const d = deps((k, i) => (k === "translate" ? translate(i) : okVoice(i)));
     const budget: Budget = { calls: 0 };
+    await collectFeeds(d, budget);
     const list = await loadTopics(d, budget, true);
     expect(calls).toHaveLength(1);
     expect(calls[0]).toBeLessThanOrEqual(TRANSLATE_MAX);
@@ -202,10 +213,56 @@ describe("영어 제목 번역", () => {
   });
   it("번역 호출이 실패하면 영어 제목만 빼고 글은 계속 쓴다", async () => {
     const d = deps((k, i) => { if (k === "translate") throw new Error("429"); return okVoice(i); });
+    await collectFeeds(d, { calls: 0 });
     const made = await runInvestorPosts(d, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
     expect(made).toBeGreaterThanOrEqual(1);
     const facts = (await readSnapshot(d.st, "pv")).posts.map((p) => p.ai?.trend?.text ?? "");
     expect(facts).toContain("삼성전자 새 반도체 공장 착공");
     expect(facts.join()).not.toContain("Nvidia");
+  });
+});
+
+describe("탈락하면 다시 쓰기·수집 분리(QA 재확인 24)", () => {
+  const mk = (materials: Topic[], failFirst: "judge" | "rule") => {
+    const st = memStorage(), hints: (string | undefined)[] = [];
+    let judged = 0, voiced = 0;
+    const draft = async (k: string, i: unknown, _s?: AbortSignal, hint?: string) => {
+      if (k === "voice") { hints.push(hint); voiced += 1; if (failFirst === "rule" && voiced === 1) return { candidates: [{ text: "삼성전자는 곧 오를 것 같아. 두고 보자.", question: "어때?" }] }; }
+      if (k === "postjudge") { judged += 1; if (failFirst === "judge" && judged === 1) return { 판정: [{ 번호: 0, 자연: false }] }; }
+      return okVoice(i);
+    };
+    return { hints, deps: { st, ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, sources: [async () => materials], draft: draft as never } };
+  };
+  const one: Topic = { fact: "해운 회사가 새 창고를 열었어요", src: "example.com", date: "2026-12-30", region: "kr", group: "interest" };
+  it.each([[0, "judge"], [1, "judge"], [0, "rule"], [1, "rule"]] as const)("재료 %i건, 첫 시도가 %s에서 탈락해도 실행당 2건", async (n, how) => {
+    const { deps, hints } = mk(n ? [one] : [], how);
+    const budget: Budget = { calls: 0 };
+    expect(await runInvestorPosts(deps, NOW + 60_000, budget, { ignoreBusinessDay: true })).toBe(2);
+    expect(hints[0]).toBeUndefined();
+    expect(hints[1]).toBeTruthy();
+    const posts = (await readSnapshot(deps.st, "pv")).posts;
+    expect(new Set(posts.map((p) => p.ai!.p)).size).toBe(2);
+    expect(posts.filter((p) => p.ai!.trend)).toHaveLength(n);
+    expect(budget.calls).toBeLessThanOrEqual(40);
+  });
+  it("한 투자자가 3번 다 탈락한 소식은 다른 투자자에게 다시 간다", async () => {
+    let judged = 0;
+    const st = memStorage();
+    const draft = async (k: string, i: unknown) => { if (k === "postjudge" && ++judged <= 3) return { 판정: [{ 번호: 0 }] }; return okVoice(i); };
+    await runInvestorPosts({ st, ns: "pv", reserve: async () => true, ops, now: () => NOW, sources: [async () => [one]], draft: draft as never }, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
+    const posts = (await readSnapshot(st, "pv")).posts;
+    expect(posts.map((p) => p.ai!.trend?.text)).toContain(one.fact);
+    expect(posts).toHaveLength(2);
+  });
+  it("글쓰기는 제목 소스를 부르지 않고 캐시만 읽는다", async () => {
+    const feeds = vi.fn(async () => [{ ...one, via: "feed" as const }]);
+    const st = memStorage();
+    const d = { st, ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, feeds, draft: (async (_k: string, i: unknown) => okVoice(i)) as never };
+    await runInvestorPosts(d, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
+    expect(feeds).not.toHaveBeenCalled();
+    await collectFeeds(d, { calls: 0 });
+    expect((await loadTopics(d, { calls: 0 }, false)).map((t) => t.fact)).toContain(one.fact);
+    expect(await collectFeeds(d, { calls: 0 }, NOW)).toBe(0); // 남은 시간이 없으면 호출 0
+    expect(feeds).toHaveBeenCalledTimes(1);
   });
 });

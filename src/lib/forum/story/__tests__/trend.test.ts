@@ -120,10 +120,10 @@ describe("가상 투자자 글: 글마다 새 구성 attach + 동향 줄", () =>
     }
     expect(JSON.stringify(feed)).not.toMatch(/quantity|avgPrice|"sig"/);
   });
-  it("재료가 하나도 없으면 보유만 쓴 글 1건, 동향 줄 0", async () => {
+  it("재료가 하나도 없으면 투자자마다 보유만 쓴 글로 실행당 2건, 동향 줄 0", async () => {
     const st = memStorage();
-    expect(await runInvestorPosts({ ...base(st, drafts, false), sources: [] }, T0 + 60_000)).toBe(1);
-    expect((await readSnapshot(st, "u")).posts.map((p) => p.ai?.trend)).toEqual([undefined]);
+    expect(await runInvestorPosts({ ...base(st, drafts, false), sources: [] }, T0 + 60_000)).toBe(2);
+    expect((await readSnapshot(st, "u")).posts.map((p) => p.ai?.trend)).toEqual([undefined, undefined]);
   });
   it("가상 구성 상수에 사용자 데이터 0(구성 상수·기관 제목뿐)", () => {
     expect(PORTFOLIO_DISCLAIMER).toContain("추천이 아니에요");

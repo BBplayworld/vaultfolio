@@ -21,11 +21,12 @@ export const TREND_MAX_CHARS = 60;
 export const ALLOWED_HOSTS: readonly string[] = ["api.gdeltproject.org", "www.federalreserve.gov", "www.bok.or.kr", "data.sec.gov", "www.sec.gov", "opendart.fss.or.kr"];
 export const CALL_TIMEOUT_MS = 4000;
 /** GDELT는 느려 4초 안에 답하지 못하는 일이 흔하다 */
-export const GDELT_TIMEOUT_MS = 8000;
-/** 재료 단계 전체 상한(함수 60초 중) */
+export const GDELT_TIMEOUT_MS = 20_000;
+/** 작성 경로의 재료 단계 상한(함수 60초 중) */
 export const STAGE_TIMEOUT_MS = 15_000;
-/** 제목 소스가 쓰는 상한 — 남은 3초는 영어 제목 번역 몫 */
-export const FEED_STAGE_MS = 12_000;
+/** 작성과 떨어진 제목 수집 단계 — 전체 35초, 그중 소스 호출 30초(남은 5초는 영어 제목 번역) */
+export const COLLECT_STAGE_MS = 35_000;
+export const FEED_STAGE_MS = 30_000;
 export const MAX_BYTES = 256 * 1024;
 export const MAX_ITEMS = 20;
 export const MAX_AGE_MS = 48 * 3600_000;
@@ -79,7 +80,8 @@ export type FetchFn = (url: string, init: { signal: AbortSignal; headers: Record
 
 export type SourceId = "gdelt" | "sec" | "dart";
 /** 원천별 수집 결과 건수(본문 0) — story-run 응답·cron 로그에 남긴다 */
-export type TrendStats = Record<TrendInst | SourceId, { ok: number; empty: number; fail: number; skip: number; why?: Record<string, number> }>;
+export type TrendStats = Record<TrendInst | SourceId, { ok: number; empty: number; fail: number; skip: number; why?: Record<string, number>; /** 호출별 걸린 시간·응답 헤더 수신·상태 코드(본문·주소 0) */ calls?: CallMeta[] }>;
+export interface CallMeta { ms: number; headers: boolean; status: number | null }
 const zero = () => ({ ok: 0, empty: 0, fail: 0, skip: 0 });
 type Counts = TrendStats[TrendInst];
 /** 사유 코드(timeout·http-상태·too-large·parse·redirect·network·blocked·empty·stale) — 본문·주소·키는 남기지 않는다 */
@@ -87,19 +89,23 @@ const why = (st: Counts | undefined, code: string): void => { if (st) { st.why ?
 export const newTrendStats = (): TrendStats => ({ fed: zero(), bok: zero(), fsc: zero(), gdelt: zero(), sec: zero(), dart: zero() });
 
 /** 외부 호출 단일 통로 — 허용 호스트·https만, 리다이렉트 거부, 기본 4초(단계 신호로 더 일찍), 256KB. 실패는 null(예외 0) + 사유 코드 */
-export async function guardedGet(url: string, fetchFn: FetchFn, headers: Record<string, string>, stage?: AbortSignal, o: { timeoutMs?: number; fail?: (code: string) => void } = {}): Promise<string | null> {
+export async function guardedGet(url: string, fetchFn: FetchFn, headers: Record<string, string>, stage?: AbortSignal, o: { timeoutMs?: number; fail?: (code: string) => void; meta?: (m: CallMeta) => void } = {}): Promise<string | null> {
   const ctl = new AbortController();
   const stop = () => ctl.abort();
   const timer = setTimeout(stop, o.timeoutMs ?? CALL_TIMEOUT_MS);
   stage?.addEventListener("abort", stop, { once: true });
   const fail = (code: string): null => { o.fail?.(code); return null; };
+  const t0 = Date.now();
+  let status: number | null = null, got = false, sent = false;
   try {
     const u = new URL(url);
     if (u.protocol !== "https:" || u.username || u.port || !ALLOWED_HOSTS.includes(u.hostname)) return fail("blocked");
     if (stage?.aborted) return fail("timeout");
     const aborted = new Promise<null>((done) => ctl.signal.addEventListener("abort", () => done(fail("timeout")), { once: true }));
     const read = async () => {
+      sent = true;
       const res = await fetchFn(url, { signal: ctl.signal, headers, redirect: "error" });
+      got = true; status = res.status ?? null;
       if (!res.ok) return fail(`http-${res.status ?? 0}`);
       const text = (await res.text()).slice(0, MAX_BYTES);
       return text.trim() ? text : fail("empty");
@@ -108,16 +114,20 @@ export async function guardedGet(url: string, fetchFn: FetchFn, headers: Record<
   } catch (e) {
     const err = e as { name?: string; message?: string; cause?: { message?: string } };
     return ctl.signal.aborted ? fail("timeout") : fail(/redirect/i.test(`${err.message} ${err.cause?.message}`) ? "redirect" : "network");
-  } finally { clearTimeout(timer); stage?.removeEventListener("abort", stop); }
+  } finally {
+    clearTimeout(timer); stage?.removeEventListener("abort", stop);
+    if (sent) o.meta?.({ ms: Date.now() - t0, headers: got, status });
+  }
 }
 
+const called = (st: Counts | undefined) => (m: CallMeta): void => { if (st) (st.calls ??= []).push(m); };
 /** 기관 피드 1개 수집 — 허용 호스트·https·크기 상한·타임아웃. 실패는 null(동향 줄 생략) */
 export async function fetchInst(inst: TrendInst, fetchFn: FetchFn, now: number, stats?: TrendStats, exclude?: ReadonlySet<string>): Promise<{ inst: TrendInst; item: TrendItem } | null> {
   const src = TREND_SOURCES[inst];
   const st = stats?.[inst];
   if (!src.url) { if (st) st.skip++; return null; }
   let code = "blocked";
-  const text = new URL(src.url).hostname === src.host ? await guardedGet(src.url, fetchFn, { accept: "application/rss+xml, application/xml, text/xml" }, undefined, { fail: (c) => { code = c; } }) : null;
+  const text = new URL(src.url).hostname === src.host ? await guardedGet(src.url, fetchFn, { accept: "application/rss+xml, application/xml, text/xml" }, undefined, { fail: (c) => { code = c; }, meta: called(st) }) : null;
   if (text === null) { why(st, code); if (st) { if (code === "empty") st.empty++; else st.fail++; } return null; }
   const items = parseFeed(text);
   if (!items.length && !/<(?:rss|feed|rdf)/i.test(text)) { why(st, "parse"); if (st) st.fail++; return null; }
@@ -210,7 +220,7 @@ export const FEED_SOURCES: readonly SourceDef[] = [
   { id: "dart", host: "opendart.fss.or.kr", enabled: (env) => !!env.OPENDART_API_KEY, gapMs: 0,
     requests: (now, env) => { const ymd = kstDate(now).replace(/-/g, ""); return [{ url: `https://opendart.fss.or.kr/api/list.json?crtfc_key=${encodeURIComponent(env.OPENDART_API_KEY!)}&bgn_de=${ymd}&end_de=${ymd}&page_count=100`, headers: { accept: "application/json" }, parse: parseDart }]; } },
 ];
-export interface SourceRun { fetchFn: FetchFn; now: number; env: SourceEnv; stats?: TrendStats; stage?: AbortSignal; sleep?: (ms: number) => Promise<void> }
+export interface SourceRun { fetchFn: FetchFn; now: number; env: SourceEnv; stats?: TrendStats; stage?: AbortSignal; sleep?: (ms: number) => Promise<void>; /** 제목 검사 탈락 사유(건수만) */ dropped?: (why: string) => void }
 /** 소스 1개 — 꺼져 있으면 호출 0, 실패한 요청은 건너뛴다. 48시간 이내, 소스당 20항목 */
 export async function fetchSource(def: SourceDef, o: SourceRun): Promise<{ items: FeedItem[]; failed: boolean }> {
   const st = o.stats?.[def.id];
@@ -223,7 +233,7 @@ export async function fetchSource(def: SourceDef, o: SourceRun): Promise<{ items
     if (i && def.gapMs) await sleep(def.gapMs * i); // 요청 시작 간격
     if (limited) return { items: [] };
     let code = "network";
-    const body = await guardedGet(r.url, o.fetchFn, r.headers, o.stage, { timeoutMs: def.timeoutMs, fail: (c) => { code = c; } });
+    const body = await guardedGet(r.url, o.fetchFn, r.headers, o.stage, { timeoutMs: def.timeoutMs, fail: (c) => { code = c; }, meta: called(st) });
     if (body === null) { if (code === "http-429") limited = true; return { items: [], code }; }
     try {
       const all = r.parse(body), fresh = all.filter((x) => isFresh(x.at, o.now)).slice(0, per);

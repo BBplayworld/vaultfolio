@@ -72,6 +72,19 @@ export function buildWriterInput(o: { persona: PersonaId; holdings: Holding[]; m
   };
   return { input, ctx: { persona: o.persona, holdings: o.holdings, months: o.months, ...(t ? { topic: t } : {}), recent: o.recent } };
 }
+/** 직전 시도가 걸린 사유(내부 코드만) → 다시 쓸 때 붙이는 안내 */
+const RETRY_HINT: Record<string, string> = {
+  long: "본문 2~5문장, 한 문장은 짧게 쓰세요", schema: "물음은 물음표로 끝나는 한 문장으로 쓰고 본문에 되풀이하지 마세요", leak: "입력 항목 이름이나 지시문 말투를 쓰지 마세요",
+  name: "`보유배경`과 `오늘주제.제목`에 없는 회사·상품 이름을 쓰지 마세요", holding: "가지지 않은 것을 가진 것처럼 쓰지 마세요", tone: "모든 문장을 '~요'로 끝내세요", tax: "세금·절세 이야기를 빼세요",
+  acct: "계좌 이름과 계좌 종류를 쓰지 마세요", premise: "제목에 없는 환율·금리·유가·지수 같은 시장 이야기를 빼세요", number: "비중 말고는 숫자를 쓰지 마세요", weight: "비중은 `보유배경`의 값 그대로만 쓰세요",
+  predict: "앞날을 짐작하는 말을 빼세요", advice: "남에게 권하는 말을 빼세요", eval: "좋다·기회 같은 평가를 빼세요", act: "사거나 팔 계획을 말하지 마세요", same: "첫 문장을 다르게 시작하세요",
+  조언없음: "남에게 권하는 말을 빼세요", 사실일치: "제목에 없는 사실을 말하지 마세요", 보유일치: "보유 종목·비중과 맞게 쓰세요", 주제반영: "`오늘주제`를 알고 든 생각을 분명히 쓰세요", 연결: "소식과 내 생각이 말이 되게 이으세요",
+  지어냄없음: "없는 사건·원인·시장 상황을 전제하지 마세요", 비중문법: "비중 표현을 자연스럽게 고치세요", 새로움: "지난 글과 다른 이야기를 하세요", 자연: "게시판에 쓰듯 자연스럽게, 되풀이 없이 쓰세요",
+};
+export function writerRetry(hint?: string): string {
+  const lines = [...new Set((hint ?? "").split(",").flatMap((c) => RETRY_HINT[c] ?? []))];
+  return lines.length ? `\n\n직전에 쓴 글이 아래 이유로 탈락했어요. 처음부터 다시 쓰세요.\n- ${lines.join("\n- ")}` : "";
+}
 export function buildWriterPrompt(input: object): string {
   return [
     "당신은 '이야기' 게시판에 글을 올리는 AI 가상 투자자입니다. `성격`의 사람처럼 해요체로, 게시판에 수다 떨듯 씁니다.",

@@ -18,8 +18,8 @@ export const INTEREST_MAX = 8;
 export const PARTIAL_RETRY_MS = 30 * 60_000;
 /** 가이드·전략·유불리 기사 — 사실 소식이 아니다 */
 const GUIDE = /가이드|전략|손해|유리|꿀팁|총정리|따라하기|\[\s?\d{4}|추천|목표가|유망|살까|담아야|사야|팔아야/;
-/** 낚시성 제목 — 물음·감탄·말줄임·자극어 */
-const CLICKBAIT = /[?？!！…‥⋯]|\.{2,}|충격|결국/;
+/** 낚시성 제목 — 물음·감탄·자극어(말줄임은 국내 기사 제목에 흔해 허용) */
+const CLICKBAIT = /[?？!！]|충격|결국/;
 const ADVICE = /매수\s?(?:하라|해야)|급등|급락|폭락|폭등|대박|레버리지|인버스|[?？!！]/;
 const ymd = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
 const GLOBAL = /미국|중국|일본|유럽|글로벌|해외|연준|FOMC|ECB|뉴욕|나스닥|S&P|OPEC/;
@@ -140,14 +140,20 @@ export async function feedTopics(o: SourceRun): Promise<Topic[]> {
   for (const i of runs.flatMap((r) => r.items)) {
     const en = !/[가-힣]/.test(i.title); // 영어 제목은 번역 뒤에 검사한다(applyTranslation)
     const fact = cleanTitle(i.title.replace(/\s+([,.:;…%’])/g, "$1")).slice(0, en ? EN_TITLE_MAX : TITLE_MAX);
-    if (!(en ? fact.length >= 8 && out.filter((t) => t.en).length < TRANSLATE_MAX : checkTitle(fact) && !QUOTE.test(fact)) || out.some((t) => t.fact === fact)) continue;
+    const bad = en ? (fact.length < 8 ? "short" : undefined) : !checkTitle(fact) ? "text" : QUOTE.test(fact) ? "quote" : undefined;
+    if (bad) { o.dropped?.(bad); continue; }
+    if ((en && out.filter((t) => t.en).length >= TRANSLATE_MAX) || out.some((t) => t.fact === fact)) continue;
     out.push({ fact, src: i.outlet, date: ymd(i.at), region: GLOBAL.test(fact) || heldNames().some((h) => h.us && !h.etf && fact.includes(h.name)) ? "global" : "kr", group: "interest", via: i.held ? "held" : "feed", ...(i.url ? { url: i.url } : {}), ...(en ? { en } : {}) });
   }
   if (!out.length && runs.some((r) => r.failed)) throw new Error("feed-fail");
   return out;
 }
 /** 검색 경로 이슈도 제목 검사를 거친다 */
-export const issueTopics = (issues: Issue[]): Topic[] => issues.filter((i) => { const t = i.text.replace(/\.$/, ""); return checkTitle(t) && !QUOTE.test(t); }).map((i) => {
+export const issueTopics = (issues: Issue[], dropped: (why: string) => void = () => {}): Topic[] => issues.filter((i) => {
+  const t = i.text.replace(/\.$/, ""), bad = !checkTitle(t) ? "text" : QUOTE.test(t) ? "quote" : undefined;
+  if (bad) dropped(bad);
+  return !bad;
+}).map((i) => {
   const us = Object.entries(STOCK_META).some(([k, m]) => m.region === "us" && !m.etf && i.tags.includes(DISPLAY_ALIAS[k] ?? ""));
   const kind = companyKind(i.text);
   return { fact: i.text.replace(/\.$/, ""), ...(kind ? { kind } : {}), src: i.src, date: i.date, region: us || GLOBAL.test(i.text) ? "global" : "kr", group: "news" };

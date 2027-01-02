@@ -215,11 +215,11 @@ describe("재료 — 보유 종목 소식 → 관심사 → 공식 거시 → �
     expect(sameSubject("한은 금통위가 회의록을 공개했어요", "한국은행 금융통화위원회 의사록이 나왔어요")).toBe(true);
     expect(pickInterest([{ title: "제지 업종 거래대금 늘어", desc: "", host: "www.example.com", date: "2026-12-01" }], NOW)).toEqual([]);
   });
-  it("재료가 0이어도 보유만으로 쓴 글이 하루 1건 나오고, 소식 줄은 없다", async () => {
+  it("재료가 0이어도 보유만으로 쓴 글이 투자자마다 1건 나오고, 소식 줄은 없다", async () => {
     const st = memStorage();
     const seen: { 오늘주제?: unknown }[] = [];
     const deps = { st, ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, draft: (async (k: string, i: { 오늘주제?: unknown }) => { if (k === "voice") seen.push(i); return okVoice(i); }) as never };
-    expect(await runInvestorPosts(deps, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true, add: 5 })).toBe(1);
+    expect(await runInvestorPosts(deps, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true, add: 5 })).toBe(4);
     expect(await runInvestorPosts(deps, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true, add: 5 })).toBe(0);
     const [p] = (await readSnapshot(st, "pv")).posts;
     expect(p.ai!.trend).toBeUndefined();
@@ -232,13 +232,14 @@ describe("재료 — 보유 종목 소식 → 관심사 → 공식 거시 → �
     const deps = { st, ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, sources: [source], draft: (async (_k: string, i: unknown) => okVoice(i)) as never };
     for (let i = 0; i < 3; i++) expect(await runInvestorPosts(deps, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true, add: 12 })).toBeGreaterThanOrEqual(2);
   });
-  it("작성 1회·판정 1회 — 후보가 모두 걸려도 다시 부르지 않는다", async () => {
+  it("후보가 모두 걸리면 투자자마다 최대 3번 다시 쓰고 상한 안에서 멈춘다", async () => {
     const st = memStorage();
     let voice = 0;
     const budget: Budget = { calls: 0, reasons: {}, detail: {} };
     const draft = (async (k: string) => { if (k === "voice") voice += 1; return { candidates: [{ text: "메모장을 펼쳤어. 조급해졌지.", question: "궁금해?" }] }; }) as never;
     expect(await runInvestorPosts({ st, ns: "pv", draft, reserve: async () => true, ops, now: () => NOW, sources: [topicSource] }, NOW + 60_000, budget, { ignoreBusinessDay: true, add: 2 })).toBe(0);
-    expect(voice).toBeLessThanOrEqual(6); // 글 후보 1건당 1회
+    expect(voice).toBeGreaterThan(2);
+    expect(voice).toBeLessThanOrEqual(18); // 시도 6번 × 3회
     expect(budget.calls).toBe(voice);
     expect(budget.reasons?.["voice.tone"]).toBe(voice);
   });

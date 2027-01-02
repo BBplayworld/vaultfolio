@@ -46,7 +46,7 @@ describe("권유 검사 한정·재시도 피드백·상세 사유", () => {
   const BAD = { issue: "묶음 상품의 분배금을 어떻게 볼지가 쟁점이에요", pros: ["장기적인 성장성을 보고 투자해야 한다는 의견도 있어요", "개별 회사 소식에 덜 흔들린다는 점을 중요하게 보는 쪽이 있어요"], cons: ["회사마다 사정이 달라 분배금이 해마다 들쭉날쭉하다고 보는 쪽이 있어요", "운용 보수가 분배금을 조금씩 줄인다는 점을 짚는 쪽이 있어요"], question: "묶음 상품의 분배금은 어떻게 보시나요?" };
   const GOOD = { ...BAD, pros: ["여러 회사의 배당이 모여 들어온다는 점을 안정감으로 보는 쪽이 있어요", BAD.pros[1]] };
   const ops = { hidden: new Set<string>(), restored: new Set<string>() };
-  it("정기 글은 작성 1회, 걸린 후보는 상세 사유를 기록한다", async () => {
+  it("정기 글은 탈락하면 다시 쓰고, 걸린 후보는 상세 사유를 기록한다", async () => {
     const hints: (string | undefined)[] = [];
     const budget: Budget = { calls: 0, reasons: {}, detail: {} };
     const T0 = Date.parse("2026-12-24T07:00:00Z");
@@ -60,7 +60,8 @@ describe("권유 검사 한정·재시도 피드백·상세 사유", () => {
         const ok = okVoice(i).candidates[0];
         return { candidates: [n % 2 === 1 ? { ...ok, text: `장기적인 성장성을 보고 투자해야 한다고 생각해요. ${ok.text}` } : ok] };
       }) as never }, T0 + 60_000, budget);
-    expect(hints.every((h) => h === undefined)).toBe(true);
+    expect(hints[0]).toBeUndefined();
+    expect(hints[1]).toContain("predict"); // 탈락 사유를 다음 시도에 알려 준다
     expect(budget.reasons?.["voice.predict"]).toBeGreaterThan(0);
     expect(Object.keys(budget.detail ?? {})).toContain("voice.predict:advice");
     expect(JSON.stringify(budget.detail)).not.toMatch(/성장성/);
@@ -143,7 +144,7 @@ describe("해외 종목 한국어 통칭·시각 문장 마침표·동향 재시
 
 describe("정기 글 후보 3개 — 첫 통과안 채택·실패 사유 묶음 힌트", () => {
   const ops = { hidden: new Set<string>(), restored: new Set<string>() };
-  it("후보 중 하나만 통과해도 글이 되고, 모두 실패하면 다시 부르지 않고 사유만 집계한다", async () => {
+  it("후보 중 하나만 통과해도 글이 되고, 모두 실패하면 사유를 알려 다시 쓴다", async () => {
     const hints: (string | undefined)[] = [];
     const budget: Budget = { calls: 0, reasons: {}, detail: {} };
     const T0 = Date.parse("2026-12-24T07:00:00Z");
@@ -157,7 +158,8 @@ describe("정기 글 후보 3개 — 첫 통과안 채택·실패 사유 묶음 
         return n === 1 ? { candidates: [bad, bad, bad] } : { candidates: [bad, okVoice(i).candidates[0], bad] };
       }) as never }, T0 + 60_000, budget);
     expect(made).toBeGreaterThan(0);
-    expect(hints.every((h) => h === undefined)).toBe(true);
+    expect(hints[0]).toBeUndefined();
+    expect(hints[1]).toContain("predict"); // 탈락 사유를 다음 시도에 알려 준다
     expect(Object.keys(budget.reasons ?? {}).length).toBeGreaterThan(0); // 실패한 후보도 사유로 집계
   });
 });
