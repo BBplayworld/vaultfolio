@@ -71,5 +71,5 @@ export function shareLines(c: PostContext): string[] {
   }
   if (c.period) return [`${since} 그동안 생각이 가장 달라진 건 어떤 점이에요?`, `${since} 처음과 지금은 어떤 점이 달라졌어요?`];
   if (c.word) return [`${c.word} 이야기를 꺼내 주셨네요. 어떤 계기로 생각하게 되셨어요?`, `${c.word} 이야기를 나눠 주셨네요. 요즘 어떤 점을 가장 살펴보세요?`];
-  return [];
+  return ["저는 이렇게 나눠 주시는 이야기가 반가워요. 어떤 계기로 올리게 되셨어요?", "저는 이런 공유 글이 반가워요. 요즘 가장 마음이 가는 점은 어떤 거예요?"]; // 짚을 대상이 없는 공유 글
 }

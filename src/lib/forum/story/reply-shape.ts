@@ -100,7 +100,7 @@ export function selfRulePcts(text: string): { nums: string[]; bad?: string } {
   }
   return { nums };
 }
-const SIZE_TOPIC = /비중|비율|어느\s?정도|어디까지|몇\s?(?:퍼|프로)|기준|상한|나누|나눠/;
+const SIZE_TOPIC = /비중|비율|어느\s?정도|어디까지|몇\s?(?:퍼|프로)|기준|상한|^(?=[\s\S]*(?:몫|%|어떻게))[\s\S]*(?:나누|나눠|나눌)/;
 // 분야를 물었으면 분야로, 종목을 물었으면 종목으로 크기를 답한다
 const asksSector = (asked: string) => /분야|업종/.test(asked) && !/종목|회사/.test(asked);
 export function wrongUnit(asked: string, text: string): boolean {
@@ -158,7 +158,8 @@ const FALLBACK: [RegExp, string[]][] = [
     "저는 한곳을 40% 안에서만 두려고 해요. 요즘 마음이 가는 곳은 어디세요?",
     "제 상한은 한곳에 50%까지예요. 어떤 계기로 그 선을 고민하게 되셨어요?",
   ]],
-  [/기준|비중|비율|나누|나눠/, [
+  // '나눠 봐요·나눌게요'는 공유한다는 뜻 — 비중 나누기는 몫·%·어떻게와 함께일 때만(비중·기준은 그 말만으로)
+  [/기준|비중|비율|^(?=[\s\S]*(?:몫|%|어떻게))[\s\S]*(?:나누|나눠|나눌)/, [
     "저라면 한 곳이 크게 내려가도 전체를 버틸 수 있는지를 기준으로 볼 것 같아요. 어떤 부분이 가장 고민되세요?",
     "저는 그 돈을 언제 쓸지부터 따져서 나누는 편이에요. 돈을 쓸 때는 어떻게 잡아 두셨어요?",
     "제 경우에는 왜 담았는지 한 줄로 말할 수 있는지를 먼저 봐요. 그때 가장 끌린 점은 무엇이었어요?",
@@ -195,7 +196,7 @@ export function fallbackReply(asked: string, said: string[] = [], seed = "", min
   if (min > 0 && min <= 95 && all.some((t) => selfRulePcts(t).nums.length)) all.push(`저는 가장 큰 곳도 ${min}% 안에서만 두려고 해요. 그 선은 어떻게 보이세요?`); // 보유가 커서 남는 문장이 없을 때
   const general = asksSector(asked) ? all.map(bySector) : all;
   const topic = ctx ? topicOfContext(ctx) : undefined;
-  const targeted = !ctx || !topic ? [] : share && !ctx.asks ? shareLines(ctx) : general.map((t) => `${topic} 이야기네요. ${t}`);
+  const targeted = !ctx ? [] : share && !ctx.asks ? shareLines(ctx) : !topic ? [] : general.map((t) => `${topic} 이야기네요. ${t}`);
   const usable = (t: string) => !saidAlready(t, said, 0.75) && !belowOwn(t, min);
   const turn = targeted.length ? from % targeted.length : 0;
   return [...targeted.slice(turn), ...targeted.slice(0, turn)].find(usable) ?? general.find(usable) ?? null;

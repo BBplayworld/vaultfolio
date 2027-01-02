@@ -32,3 +32,22 @@ describe("종목명 경계", () => {
     for (const t of ["카카오는 어떻게 보세요?", "카카오 이야기예요", "삼성전자를 담았어요"]) expect(postContext(t).names, t).toHaveLength(1);
   });
 });
+describe("'나눠 봐요'는 공유", () => {
+  const fixed = (t: string) => fallbackReply(t, [], "p1", 0, postContext(t), true)!;
+  it("공유 뜻의 '나눠·나눠요·나눌게요'에는 비중 나누기 답을 달지 않는다", () => {
+    for (const t of ["2년 전에 산 종목을 나눠 봐요", "제 이야기를 나눠요", "요즘 생각을 나눌게요"]) {
+      for (const seed of ["a", "b", "c", "d"]) {
+        const line = fallbackReply(t, [], seed, 0, postContext(t), true)!;
+        expect(line, t).not.toMatch(/나누는 편|나눠요\.|언제 쓸지|\d+%/);
+        expect(replyProblem(line, t), line).toBeNull();
+      }
+      expect(replyProblem("한 종목은 20%를 넘기지 않게 둬요. 어떤 계기였어요?", t), t).toBe("target");
+    }
+  });
+  it("비중·몫·어떻게·기준과 함께면 비중 나누기로 본다", () => {
+    for (const t of ["다들 어떻게 나누세요?", "비중을 나눌 때 기준이 있나요?", "몫을 나눠 두시나요?"]) {
+      expect(fixed(t), t).toMatch(/나누|나눠|곳|%|기준|겹치|담았/);
+      expect(replyProblem("한 종목은 20%를 넘기지 않게 둬요. 어떤 계기였어요?", t), t).not.toBe("target");
+    }
+  });
+});
