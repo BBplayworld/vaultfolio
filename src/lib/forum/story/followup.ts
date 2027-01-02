@@ -2,7 +2,7 @@
 // 실행: 푸시 cron 뒤 story 단계 + story-feed 읽기 뒤 `after()` 틱(전역 잠금·운영 60분·KST 07~24시). 새 cron·비밀값 0. 입력은 공개 글·댓글뿐(사용자 자산 값 0).
 import { PERSONA_ORDER } from "../constants";
 import { displayName } from "./compose-ai";
-import { answers, fallbackReply, followShape, belowOwn, personaMax, replyProblem, saidAlready } from "./reply-shape";
+import { answers, axisGuide, timeAxis, fallbackReply, followShape, belowOwn, personaMax, replyProblem, saidAlready } from "./reply-shape";
 import { splitSentences } from "./text";
 import type { PersonaId } from "../types";
 import { stockNameHit } from "../validate";
@@ -103,7 +103,7 @@ export async function runFollowups(deps: AiDeps, o: FollowOpts, budget: Budget =
     const news = t.post.ai?.trend?.text;
     const postText = t.post.body ?? [t.post.ai?.voice?.text ?? t.post.ai?.issue ?? "", news ? `참고 기사: ${news}` : ""].filter(Boolean).join(" ");
     const text = t.human.body as string;
-    const input = { ...buildFollowInput(persona, t.post.topic, sectorsOf(t.post), postText, text, t.must, !!t.post.ai), ...(min ? { 내최대비중: `${min}%` } : {}) };
+    const input = { ...buildFollowInput(persona, t.post.topic, sectorsOf(t.post), postText, text, t.must, !!t.post.ai), ...(min && !timeAxis(text) ? { 내최대비중: `${min}%` } : {}), ...axisGuide(text) };
     let hint: string | undefined;
     let tried = false, passed = false, judged = 0;
     const save = async (draftBody: AiBody) => {

@@ -29,6 +29,14 @@ export function timeAxis(asked: string): "hold" | "freq" | null {
   const freq = q.some((s) => FREQ_ASK.test(s));
   return hold === freq ? null : hold ? "hold" : "freq";
 }
+/** 때를 묻는 글이면 모델 입력에 답하는 축을 알려 준다 — 없으면 % 규칙으로만 답해 전부 폐기된다 */
+export function axisGuide(asked: string): { 답하는법: string } | Record<string, never> {
+  const axis = timeAxis(asked);
+  if (!axis) return {};
+  return { 답하는법: axis === "hold"
+    ? "보유 기간을 묻습니다. 첫 문장은 '저는 몇 해는 두고 보려고 해요'·'쓸 일이 생길 때까지 두려고 해요'처럼 얼마나 오래 둘지로만 답하고 %·상한·점검 주기(한 번·마다·자주)는 말하지 마세요. 예시 문장을 그대로 베끼지 마세요."
+    : "점검 주기를 묻습니다. 첫 문장은 '저는 한 달에 한 번쯤 봐요'처럼 얼마나 자주 보는지로만 답하고 %·상한·보유 기간은 말하지 마세요. 예시 문장을 그대로 베끼지 마세요." };
+}
 // 주기 표현('일 년에 한 번·해마다')은 기간이 아니다 — 지운 뒤에 기간 말을 찾는다
 // eslint-disable-next-line security/detect-unsafe-regex -- 고정 패턴, 500자 이하 댓글에만 적용
 const CADENCE = /(?:(?:[일한두세]|\d+)\s?)?(?:년|해|달|주|분기|개월)(?:에\s?(?:[한두세]|\d+)\s?번|마다)(?:쯤|씩|은|만)?|매(?:년|달|주|일|해)/g;

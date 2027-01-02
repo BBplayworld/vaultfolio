@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { JUDGE_INSTRUCTION } from "../ai-prompt";
-import { answers, fallbackReply, replyProblem, timeAxis } from "../reply-shape";
+import { answers, axisGuide, fallbackReply, replyProblem, timeAxis } from "../reply-shape";
 
 const HOLD = "다들 얼마나 오래 들고 가세요?";
 const FREQ = "다들 계좌를 얼마나 자주 확인하세요?";
@@ -38,6 +38,11 @@ describe("보유 기간 물음과 점검 주기 물음", () => {
       }
       expect(new Set(said).size).toBe(4);
     }
+  });
+  it("때를 묻는 글만 모델 입력에 답하는 축을 넣는다", () => {
+    expect(axisGuide(HOLD).답하는법).toContain("보유 기간");
+    expect(axisGuide(FREQ).답하는법).toContain("점검 주기");
+    expect(axisGuide("비중은 어느 정도 두세요?")).toEqual({});
   });
   it("판정 지시에 축 기준이 있다", () => { expect(JUDGE_INSTRUCTION).toContain("물은 것(기간·주기·크기)과 다른 축으로 답하면 false"); });
 });

@@ -18,7 +18,7 @@ import { factSentence, josaEunNeun, josaEulReul } from "./compose-ai";
 import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOKENS, allowedTokens, contentLines, reasonTokens, targetTypeOf, taxLineFor, whyFor } from "./content-pack";
 import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, topicFits, isLopsided, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice, type VoiceCtx } from "./voice-check";
-import { belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts } from "./reply-shape";
+import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
 import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { mentionsTrend } from "./compose-ai";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
@@ -256,7 +256,7 @@ export async function runFirstComment(deps: AiDeps, postId: string, budget: Budg
   const min = personaMax(snap.posts, persona);
   const ctx = postContext(p.body, p.attach);
   const base = buildFirstInput(p.topic, sectorsOf(p), p.body, kind);
-  const input = { ...base, 자료: { ...base.자료, 첨부종목: ctx.names, 첨부분야: ctx.sectors, ...(ctx.period ? { 보유기간: ctx.period } : {}) }, 글의물음: ctx.asks ? "있음" : "없음", ...(min ? { 내최대비중: `${min}%` } : {}) };
+  const input = { ...base, 자료: { ...base.자료, 첨부종목: ctx.names, 첨부분야: ctx.sectors, ...(ctx.period ? { 보유기간: ctx.period } : {}) }, 글의물음: ctx.asks ? "있음" : "없음", ...(min && !timeAxis(p.body) ? { 내최대비중: `${min}%` } : {}), ...axisGuide(p.body) };
   const drafted = await makeDraft(deps, "first", persona, input, [p.body], budget, [...sectorsOf(p), ...ctx.sectors, ...ctx.names], min, ctx);
   // 첫 댓글은 반드시 단다 — 쓸 후보가 없거나 판정에서 모두 탈락하면 코드가 쓴 답
   const ai: AiBody = drafted ?? { p: persona, issue: "", pros: [], cons: [], question: "", voice: { t: "reply", tp: "", mo: 0, text: fallbackReply(p.body, [], p.id, min, ctx, true)! } };
