@@ -17,7 +17,7 @@ const CRITERION = /상한|(?:한\s?(?:종목|곳|분야|업종|회사|쪽)|가�
 const SIZE_ASK = /^(?=[\s\S]*(?:비중|비율|퍼|프로|담|두는|두세|둘|까지))[\s\S]*(?:어느 정도|얼마나(?!\s?자주)|어디까지|몇\s?(?:퍼|프로))/;
 // 물음 종류별로 답에 있어야 하는 말 — 주기는 때, 정도는 크기, 기준은 구체적인 조건
 const ANSWERS: [RegExp, RegExp][] = [
-  [/주기|얼마나 자주|언제/, /년|동안|오래|분기|한 달|매달|달에|개월|해에|해마다|일 년|년에|주에|주마다|때마다|때만|때\s|번/],
+  [/주기|얼마나 자주|얼마나 오래|몇\s?년|언제/, /해|년|동안|오래|분기|한 달|매달|달에|개월|해에|해마다|일 년|년에|주에|주마다|때마다|때만|때\s|번/],
   [SIZE_ASK, /\d+\s?(?:%|퍼센트)/], // 크기를 물었으면 자기 규칙을 %로 답한다('넘기지 않게'만으로는 답이 아니다)
   [/기준/, CRITERION],
 ];
@@ -69,11 +69,13 @@ export function selfRulePcts(text: string): { nums: string[]; bad?: string } {
   }
   return { nums };
 }
+const SIZE_TOPIC = /비중|비율|어느\s?정도|어디까지|몇\s?(?:퍼|프로)|기준|상한|나누|나눠/;
 // 분야를 물었으면 분야로, 종목을 물었으면 종목으로 크기를 답한다
 const asksSector = (asked: string) => /분야|업종/.test(asked) && !/종목|회사/.test(asked);
 export function wrongUnit(asked: string, text: string): boolean {
   const said = splitSentences(text).filter((s) => /\d\s?(?:%|퍼센트)/.test(s)).join(" ");
   if (!said) return false;
+  if (!SIZE_TOPIC.test(asked)) return true; // 크기·기준을 묻지 않았는데 % 규칙을 꺼내면 딴 이야기
   if (asksSector(asked)) return !/분야|업종/.test(said);
   return /종목/.test(asked) && !/분야|업종/.test(asked) && /분야|업종/.test(said) && !/종목|회사/.test(said);
 }
@@ -112,7 +114,7 @@ export const saidAlready = (text: string, said: string[], min = 0.85): boolean =
 
 /** 검사를 통과한 후보가 없거나 판정에서 모두 탈락했을 때 코드가 쓰는 답 — 물음 종류별 여러 문장. %는 자기 규칙 5% 단위뿐 */
 const FALLBACK: [RegExp, string[]][] = [
-  [/주기|얼마나\s?자주|언제/, [
+  [/주기|얼마나\s?자주|얼마나\s?오래|몇\s?년|언제/, [
     "저라면 다시 볼 날을 미리 정해 두고 그때 비중을 살필 것 같아요. 보통 어떤 때 다시 들여다보게 되세요?",
     "저는 달이 바뀔 때 한 번 몰아서 보는 편이에요. 중간에 다시 열어 보는 건 어떤 때세요?",
     "제 경우에는 석 달에 한 번쯤을 정해 두고 봐요. 그 사이에 궁금해질 때는 어떻게 하세요?",

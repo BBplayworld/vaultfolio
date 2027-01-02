@@ -65,3 +65,13 @@ describe("첫 댓글은 글 내용을 짚는다", () => {
     expect(t).toMatch(/^(저라면|저는|제 경우에는)/);
   });
 });
+
+describe("크기를 묻지 않은 물음 글", () => {
+  it("'얼마나 오래'에 % 규칙으로 답하면 폐기하고, 고정 답은 때를 말한다", () => {
+    const q = "수익률 범위도 함께 올려 봐요. 다들 얼마나 오래 들고 가세요?";
+    expect(replyProblem("한 종목은 20%를 넘기지 않게 잡아요. 처음 고를 때 어떤 기준을 두셨나요?", q, q)).not.toBeNull();
+    const t = fallbackReply(q, [], "a")!;
+    expect(t).not.toMatch(/%/);
+    expect(t).toMatch(/날|달|해|때/);
+  });
+});
