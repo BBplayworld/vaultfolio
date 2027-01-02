@@ -1358,3 +1358,6 @@ computePriceChange(points) → % | null
 
 ### forum/story/post-context.ts (5.280) — AI 댓글이 짚을 대상
 `postContext(body, attach)` → `{names, sectors, period, word, asks, allow}` · `missesContext`(종목·분야·기간을 하나도 안 짚었는가) · `shareLines`(물음 없는 글의 고정 답 틀) · `topicOfContext`.
+
+### forum/story 보관 정리(5.280) — `store.prune`·`hot.ts`
+글은 작성 후 최대 90일(pv 1일, audit 72시간). 상한(글 100·댓글 140)을 넘으면 보호되지 않은 글부터 마지막 활동이 오래된 순으로 글과 댓글을 함께 지운다. 보호: hot 글(`hotIds`, 목록과 공용)·7일 안 활동 글.

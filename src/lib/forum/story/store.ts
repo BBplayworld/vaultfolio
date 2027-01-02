@@ -2,6 +2,7 @@
 import type { ICacheStorage } from "@/lib/cache-storage";
 import { COMMENT_CAP, DAY_MS, POST_CAP, kAutopause, kFeed, kLock, kRep, NS_LIMITS, type Ns } from "./constants";
 import { StoryError } from "./errors";
+import { HOT_WINDOW_MS, hotIds } from "./hot";
 import { classifierShouldPause, hiddenBodyExpired } from "./moderation";
 import type { ClassifierStat, SComment, SPost, StorySnapshot } from "./types";
 
@@ -19,14 +20,33 @@ export async function readSnapshot(st: Pick<ICacheStorage, "forumGet">, ns: Ns):
 export const toTombstone = (p: SPost): SPost => ({ id: p.id, h: p.h, topic: p.topic, at: p.at, st: "deleted" });
 export const toCommentTombstone = (c: SComment): SComment => ({ id: c.id, pid: c.pid, h: c.h, at: c.at, st: "deleted" });
 
-/** 가지치기·상한 — 보관 기간 지난 글, 자동 숨김 본문 30일 경과, 글·댓글 상한(오래된 것부터), 고아 정리 */
+/** 상한 정리 — 글 단위(글과 그 댓글을 함께). 보호되지 않은 글 중 마지막 활동이 가장 오래된 것부터, 그다음 보호 글.
+ *  보호: 목록 상단 hot 글(목록과 같은 함수)과 최근 7일 안에 작성·댓글이 있는 글. 크기 예산(상한)이 우선이다 */
+function capPosts(posts: SPost[], comments: SComment[], now: number): SPost[] {
+  const byPost = new Map<string, SComment[]>(posts.map((p) => [p.id, []]));
+  for (const c of comments) byPost.get(c.pid)?.push(c);
+  let total = comments.length, count = posts.length;
+  if (count <= POST_CAP && total <= COMMENT_CAP) return posts;
+  const last = (p: SPost) => Math.max(p.at, ...(byPost.get(p.id) ?? []).map((c) => c.at));
+  const hot = new Set(hotIds(posts.filter((p) => p.st === "shown").map((p) => ({ id: p.id, at: p.at, comments: (byPost.get(p.id) ?? []).filter((c) => c.st === "shown") })), now));
+  const kept = (p: SPost) => Number(hot.has(p.id) || now - last(p) <= HOT_WINDOW_MS);
+  const drop = new Set<string>();
+  for (const p of [...posts].sort((a, b) => kept(a) - kept(b) || last(a) - last(b))) {
+    if (count <= POST_CAP && total <= COMMENT_CAP) break;
+    drop.add(p.id); count -= 1; total -= byPost.get(p.id)?.length ?? 0;
+  }
+  return posts.filter((p) => !drop.has(p.id));
+}
+
+/** 가지치기 — 보관 기간(작성 후 ttl) 지난 글, 자동 숨김 본문 30일 경과, 상한 초과 글 정리, 고아 정리. 살아 있는 글의 댓글은 따로 자르지 않는다 */
 export function prune(snap: StorySnapshot, now: number, ns: Ns): StorySnapshot {
   const cutoff = now - NS_LIMITS[ns].ttlSec * 1000;
-  let posts = snap.posts.filter((p) => p.at > cutoff).map((p) => (p.st === "shown" && hiddenBodyExpired(snap, p.id, now) ? toTombstone(p) : p));
-  posts = [...posts].sort((a, b) => b.at - a.at).slice(0, POST_CAP);
+  const fresh = snap.posts.filter((p) => p.at > cutoff).map((p) => (p.st === "shown" && hiddenBodyExpired(snap, p.id, now) ? toTombstone(p) : p));
+  const freshIds = new Set(fresh.map((p) => p.id));
+  const all = snap.comments.filter((c) => freshIds.has(c.pid)).map((c) => (c.st === "shown" && hiddenBodyExpired(snap, c.id, now) ? toCommentTombstone(c) : c));
+  const posts = capPosts(fresh, all, now).sort((a, b) => b.at - a.at);
   const alive = new Set(posts.map((p) => p.id));
-  let comments = snap.comments.filter((c) => alive.has(c.pid) && c.at > cutoff).map((c) => (c.st === "shown" && hiddenBodyExpired(snap, c.id, now) ? toCommentTombstone(c) : c));
-  comments = [...comments].sort((a, b) => b.at - a.at).slice(0, COMMENT_CAP);
+  const comments = all.filter((c) => alive.has(c.pid)).sort((a, b) => b.at - a.at);
   const ids = new Set([...posts.map((p) => p.id), ...comments.map((c) => c.id)]);
   const rec: StorySnapshot["rec"] = {};
   for (const [id, t] of Object.entries(snap.rec)) if (ids.has(id)) rec[id] = t.slice(0, 10);
