@@ -81,7 +81,12 @@ export type FetchFn = (url: string, init: { signal: AbortSignal; headers: Record
 export type SourceId = "gdelt" | "sec" | "dart";
 /** 원천별 수집 결과 건수(본문 0) — story-run 응답·cron 로그에 남긴다 */
 export type TrendStats = Record<TrendInst | SourceId, { ok: number; empty: number; fail: number; skip: number; why?: Record<string, number>; /** 호출별 걸린 시간·응답 헤더 수신·상태 코드(본문·주소 0) */ calls?: CallMeta[] }>;
-export interface CallMeta { ms: number; headers: boolean; status: number | null }
+export interface CallMeta { ms: number; headers: boolean; status: number | null; /** 연결 오류 코드(ENOTFOUND·ECONNRESET·CERT_* 등, 본문·주소 0) */ cause?: string }
+const causeOf = (e: unknown): string | undefined => {
+  const x = e as { code?: unknown; cause?: { code?: unknown; errors?: { code?: unknown }[] }; errors?: { code?: unknown }[] };
+  const c = x?.cause?.code ?? x?.cause?.errors?.[0]?.code ?? x?.errors?.[0]?.code ?? x?.code;
+  return typeof c === "string" && /^[A-Z0-9_]{2,60}$/.test(c) ? c : undefined;
+};
 const zero = () => ({ ok: 0, empty: 0, fail: 0, skip: 0 });
 type Counts = TrendStats[TrendInst];
 /** 사유 코드(timeout·http-상태·too-large·parse·redirect·network·blocked·empty·stale) — 본문·주소·키는 남기지 않는다 */
@@ -96,7 +101,7 @@ export async function guardedGet(url: string, fetchFn: FetchFn, headers: Record<
   stage?.addEventListener("abort", stop, { once: true });
   const fail = (code: string): null => { o.fail?.(code); return null; };
   const t0 = Date.now();
-  let status: number | null = null, got = false, sent = false;
+  let status: number | null = null, got = false, sent = false, cause: string | undefined;
   try {
     const u = new URL(url);
     if (u.protocol !== "https:" || u.username || u.port || !ALLOWED_HOSTS.includes(u.hostname)) return fail("blocked");
@@ -106,17 +111,18 @@ export async function guardedGet(url: string, fetchFn: FetchFn, headers: Record<
       sent = true;
       const res = await fetchFn(url, { signal: ctl.signal, headers, redirect: "error" });
       got = true; status = res.status ?? null;
-      if (!res.ok) return fail(`http-${res.status ?? 0}`);
+      if (!res.ok) return fail(status !== null && status >= 300 && status < 400 ? "redirect" : `http-${res.status ?? 0}`);
       const text = (await res.text()).slice(0, MAX_BYTES);
       return text.trim() ? text : fail("empty");
     };
     return await Promise.race([read(), aborted]);
   } catch (e) {
+    cause = causeOf(e);
     const err = e as { name?: string; message?: string; cause?: { message?: string } };
     return ctl.signal.aborted ? fail("timeout") : fail(/redirect/i.test(`${err.message} ${err.cause?.message}`) ? "redirect" : "network");
   } finally {
     clearTimeout(timer); stage?.removeEventListener("abort", stop);
-    if (sent) o.meta?.({ ms: Date.now() - t0, headers: got, status });
+    if (sent) o.meta?.({ ms: Date.now() - t0, headers: got, status, ...(cause ? { cause } : {}) });
   }
 }
 
@@ -212,8 +218,10 @@ export function parseDart(body: string): FeedItem[] {
     return { title: decode(`${d.corp_name} ${d.report_nm ?? ""}`).trim(), at: day ? Date.parse(`${day[1]}-${day[2]}-${day[3]}T00:00:00+09:00`) : NaN, outlet: "DART", url: linkOf(`https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${encodeURIComponent(d.rcept_no ?? "")}`, "dart.fss.or.kr"), held: true };
   });
 }
+/** GDELT 기본값 — Vercel에서 닿지 않는 것으로 확정되면 false. 환경변수 `FORUM_GDELT`=on·off가 우선한다 */
+export const GDELT_DEFAULT_ON = true;
 export const FEED_SOURCES: readonly SourceDef[] = [
-  { id: "gdelt", host: "api.gdeltproject.org", enabled: () => true, gapMs: GDELT_GAP_MS, timeoutMs: GDELT_TIMEOUT_MS,
+  { id: "gdelt", host: "api.gdeltproject.org", enabled: (env) => (env.FORUM_GDELT ? env.FORUM_GDELT === "on" : GDELT_DEFAULT_ON), gapMs: GDELT_GAP_MS, timeoutMs: GDELT_TIMEOUT_MS,
     requests: () => gdeltQueries().map((q) => ({ url: `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=ArtList&format=json&timespan=48h&maxrecords=${MAX_ITEMS}&sort=DateDesc`, headers: { accept: "application/json" }, parse: parseGdelt })) },
   { id: "sec", host: "www.sec.gov", enabled: (env) => !!env.SEC_UA_CONTACT, gapMs: 200,
     requests: (_now, env) => US_HELD.map(([ticker, name]) => ({ url: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${ticker}&type=8-K&output=atom&count=5`, headers: { accept: "application/atom+xml", "user-agent": `SecretAsset ${env.SEC_UA_CONTACT}` }, parse: (x: string) => parseSec(x, name) })) },

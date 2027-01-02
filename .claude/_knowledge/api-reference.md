@@ -123,7 +123,7 @@ GET /api/finance/market-index?period=daily|weekly|monthly&basis=sameBusinessDay|
 - 닉네임(5.280 재설계 D): 글·댓글 `nick`은 선택 필드(서명 포함, 2~8자·한글영문숫자·리딩방 신호어·AI·운영·실명형·욕설 차단, 서버 중복 키 0·모아보기·검색·멘션 0). 값은 기존 자산 닉네임(`use-nickname`) — 미설정이면 쓰기 전 입력, 종목·분야를 붙인 글은 기본으로 '이 글만 자동 별명'. 구 글은 자동 별명.
 - 이야기 글자 수(5.280): 화면에는 제한·카운터 없음(초과 시 '너무 길어요' 안내만), 서버 안전 상한 본문 `BODY_MAX` 1000자·댓글 `COMMENT_MAX` 500자·요청 `MAX_BODY_BYTES` 4096, 보관 상한 글 `POST_CAP` 100·댓글 `COMMENT_CAP` 140(크기 예산 저장 512KB 안). 댓글은 낙관적 추가(올리면 즉시 목록에 보이고 실패 시 되돌림+입력 복원).
 - 이야기 재료 외부 호스트(5.280, `story/trend.ts` `guardedGet` 한 곳): https·허용 목록·`redirect:"error"`·호출 4초(GDELT 20초)·작성 단계 15초·제목 수집 단계 35초·256KB·소스당 20항목·48시간 이내, 실패는 건너뜀. 나가는 값은 코드 상수 종목명과 날짜뿐.
-  - `api.gdeltproject.org` 기사 제목(실행당 2회, 5초 간격, 429면 중단, 검색어는 영어 — 기계 번역 색인, 키 없음). 영어 제목은 Gemini 번역 1회(최대 10개, 보내는 값은 공개 기사 제목)
+  - `api.gdeltproject.org` 기사 제목(`story/feed-fetch.ts` node:https, 연결 제한=호출 제한·IPv4 먼저, `FORUM_GDELT`=on·off / 실행당 2회, 5초 간격, 429면 중단, 검색어는 영어 — 기계 번역 색인, 키 없음). 영어 제목은 Gemini 번역 1회(최대 10개, 보내는 값은 공개 기사 제목)
   - `www.federalreserve.gov`·`www.bok.or.kr` 공식 RSS
   - `www.sec.gov` 8-K Atom — `SEC_UA_CONTACT`(연락 메일)가 있을 때만
   - `opendart.fss.or.kr` 당일 공시 — `OPENDART_API_KEY`가 있을 때만(키는 로그·응답에 0)

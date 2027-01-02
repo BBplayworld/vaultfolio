@@ -19,7 +19,7 @@ import { STOCK_META, TOPIC_OF, displayName, drawComposition, historyOf, monthsLa
 import { checkVoice } from "./voice-check";
 import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
 import { VIRTUAL_PORTFOLIOS } from "./portfolio";
-import { COLLECT_STAGE_MS, FEED_STAGE_MS, STAGE_TIMEOUT_MS, TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
+import { isFresh, COLLECT_STAGE_MS, FEED_STAGE_MS, STAGE_TIMEOUT_MS, TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
 import { TRANSLATE_MAX, applyTranslation, PARTIAL_RETRY_MS, companyKind, holdingPrompt, interestPrompt, isCompany, sameSubject, issueTopics, pickInterest, pickTopic, topicKey, type Topic, type TopicSource } from "./topics";
 import { POST_JUDGE_KEYS, buildWriterInput, checkPost, pickTaxFacts, type PostJudgeInput, type WriteContext, type Written, type WriterInput } from "./writer";
 import type { Drafter } from "./llm";
@@ -366,7 +366,14 @@ const FEEDS_MAX = 30;
 /** 같은 소식은 앞의 것만 */
 const dedupe = (all: Topic[]): Topic[] => all.reduce<Topic[]>((acc, t) => (acc.some((x) => x.fact === t.fact || sameSubject(x.fact, t.fact)) ? acc : [...acc, t]), []);
 const named = (t: Topic): Topic => { const kind = companyKind(t.fact) ?? t.kind; return kind ? { ...t, kind } : t; };
-const readFeeds = async (deps: AiDeps): Promise<Topic[]> => { try { return (await deps.st.forumGet<Topic[]>(feedsKey(deps.ns, kstDate(deps.now())))) ?? []; } catch { return []; } };
+/** 오늘과 전날의 제목 캐시 중 발행 48시간 이내 */
+const readFeeds = async (deps: AiDeps): Promise<Topic[]> => {
+  try {
+    const now = deps.now();
+    const lists = await Promise.all([now, now - 86_400_000].map((t) => deps.st.forumGet<Topic[]>(feedsKey(deps.ns, kstDate(t)))));
+    return dedupe(lists.flatMap((l) => l ?? []).filter((t) => isFresh(t.at, now)));
+  } catch { return []; }
+};
 
 /** 제목 소스 수집 — 글쓰기와 따로 전체 35초 안에서 모으고 영어 제목은 한 번에 번역해 하루 캐시에 둔다. 글쓰기는 캐시만 읽는다 */
 export async function collectFeeds(deps: AiDeps, budget: Budget, until = deps.now() + COLLECT_STAGE_MS): Promise<number> {

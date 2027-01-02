@@ -10,7 +10,7 @@ import { FEED_SOURCES, FEED_STAGE_MS, TREND_SOURCES, fetchInst, fetchSource, tre
 import { topicWords } from "./writer";
 
 export type TopicKind = "종목" | "섹터" | "해외기업" | "제도" | "시장";
-export interface Topic { /** 출처 제목 그대로(연준만 영어라 요약) */ fact: string; kind?: TopicKind; /** 출처(매체·기관) */ src: string; date: string; region: "kr" | "global"; group: "interest" | "news"; /** 제목 소스: held 보유 종목 제목, feed 관심 제목. 없으면 공식 거시·검색 */ via?: "held" | "feed"; url?: string; /** 영어 원문 — 번역 전에는 fact가 영어 제목 */ en?: boolean }
+export interface Topic { /** 출처 제목 그대로(연준만 영어라 요약) */ fact: string; kind?: TopicKind; /** 출처(매체·기관) */ src: string; date: string; region: "kr" | "global"; group: "interest" | "news"; /** 제목 소스: held 보유 종목 제목, feed 관심 제목. 없으면 공식 거시·검색 */ via?: "held" | "feed"; url?: string; /** 영어 원문 — 번역 전에는 fact가 영어 제목 */ en?: boolean; /** 발행 시각(ms) — 제목 캐시의 48시간 판정 */ at?: number }
 export type TopicSource = (now: number) => Promise<Topic[]>;
 
 export const TITLE_MAX = 120;
@@ -143,7 +143,7 @@ export async function feedTopics(o: SourceRun): Promise<Topic[]> {
     const bad = en ? (fact.length < 8 ? "short" : undefined) : !checkTitle(fact) ? "text" : QUOTE.test(fact) ? "quote" : undefined;
     if (bad) { o.dropped?.(bad); continue; }
     if ((en && out.filter((t) => t.en).length >= TRANSLATE_MAX) || out.some((t) => t.fact === fact)) continue;
-    out.push({ fact, src: i.outlet, date: ymd(i.at), region: GLOBAL.test(fact) || heldNames().some((h) => h.us && !h.etf && fact.includes(h.name)) ? "global" : "kr", group: "interest", via: i.held ? "held" : "feed", ...(i.url ? { url: i.url } : {}), ...(en ? { en } : {}) });
+    out.push({ fact, src: i.outlet, date: ymd(i.at), region: GLOBAL.test(fact) || heldNames().some((h) => h.us && !h.etf && fact.includes(h.name)) ? "global" : "kr", group: "interest", via: i.held ? "held" : "feed", at: i.at, ...(i.url ? { url: i.url } : {}), ...(en ? { en } : {}) });
   }
   if (!out.length && runs.some((r) => r.failed)) throw new Error("feed-fail");
   return out;

@@ -1,5 +1,7 @@
 // 5.280 — 재료 소스(CTO 추가 판정): 허용 호스트·리다이렉트 거부·실패 건너뛰기·48시간·시세 제목·상수 검색어·환경변수 없는 소스 호출 0
+import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
+import { makeFeedFetch, CONNECT_OPTIONS } from "../feed-fetch";
 import { collectFeeds, loadTopics, runInvestorPosts, type Budget } from "../ai";
 import { readSnapshot } from "../store";
 import { ALLOWED_HOSTS, CALL_TIMEOUT_MS, FEED_SOURCES, GDELT_GAP_MS, GDELT_TIMEOUT_MS, HELD_EN, HELD_KO, MAX_BYTES, SEARCH_KR, fetchSource, gdeltQueries, guardedGet, linkOf, newTrendStats, type FetchFn, type SourceDef } from "../trend";
@@ -255,7 +257,7 @@ describe("탈락하면 다시 쓰기·수집 분리(QA 재확인 24)", () => {
     expect(posts).toHaveLength(2);
   });
   it("글쓰기는 제목 소스를 부르지 않고 캐시만 읽는다", async () => {
-    const feeds = vi.fn(async () => [{ ...one, via: "feed" as const }]);
+    const feeds = vi.fn(async () => [{ ...one, via: "feed" as const, at: NOW }]);
     const st = memStorage();
     const d = { st, ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, feeds, draft: (async (_k: string, i: unknown) => okVoice(i)) as never };
     await runInvestorPosts(d, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
@@ -264,5 +266,57 @@ describe("탈락하면 다시 쓰기·수집 분리(QA 재확인 24)", () => {
     expect((await loadTopics(d, { calls: 0 }, false)).map((t) => t.fact)).toContain(one.fact);
     expect(await collectFeeds(d, { calls: 0 }, NOW)).toBe(0); // 남은 시간이 없으면 호출 0
     expect(feeds).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("연결(QA 재확인 25)", () => {
+  const url = "https://api.gdeltproject.org/api/v2/doc/doc";
+  /** node:https 대역 — 응답(상태·본문) 또는 연결 오류를 돌려준다 */
+  const fake = (o: { status?: number; body?: string; code?: string }) => vi.fn((_u: unknown, _opts: unknown, cb: (res: unknown) => void) => {
+    const req = new EventEmitter() as EventEmitter & { end: () => void };
+    req.end = () => queueMicrotask(() => {
+      if (o.code) { req.emit("error", Object.assign(new Error("x"), { code: o.code })); return; }
+      const res = Object.assign(new EventEmitter(), { statusCode: o.status ?? 200, destroy: () => {} });
+      cb(res);
+      res.emit("data", Buffer.from(o.body ?? ""));
+      res.emit("end");
+    });
+    return req;
+  });
+  it("IPv4 먼저·주소 자동 선택, 연결 제한은 호출 signal 하나", async () => {
+    const f = fake({ body: "본문" });
+    const signal = new AbortController().signal;
+    const out = await makeFeedFetch(f as never)(url, { signal, headers: {}, redirect: "error" });
+    expect(await out.text()).toBe("본문");
+    const opts = f.mock.calls[0][1] as Record<string, unknown>;
+    expect(opts).toMatchObject({ autoSelectFamily: true, signal, lookup: CONNECT_OPTIONS.lookup });
+    expect(opts.timeout).toBeUndefined();
+  });
+  it.each(["ENOTFOUND", "ECONNRESET", "CERT_HAS_EXPIRED", "UND_ERR_CONNECT_TIMEOUT"])("연결 오류 %s를 코드로만 남긴다", async (code) => {
+    const stats = newTrendStats();
+    await fetchSource(def("gdelt"), { fetchFn: makeFeedFetch(fake({ code }) as never), now: NOW, env: {}, stats, sleep });
+    expect(stats.gdelt.calls?.map((c) => c.cause)).toEqual([code, code]);
+    expect(stats.gdelt.why).toEqual({ network: 2 });
+    expect(JSON.stringify(stats)).not.toMatch(/gdeltproject|https/);
+  });
+  it("3xx는 따라가지 않고 redirect", async () => {
+    const stats = newTrendStats(), f = fake({ status: 301 });
+    await fetchSource(def("gdelt"), { fetchFn: makeFeedFetch(f as never), now: NOW, env: {}, stats, sleep });
+    expect(stats.gdelt.why).toEqual({ redirect: 2 });
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+  it("환경변수 FORUM_GDELT=off면 호출 0", async () => {
+    const f = vi.fn(gdelt()), stats = newTrendStats();
+    await fetchSource(def("gdelt"), { fetchFn: f, now: NOW, env: { FORUM_GDELT: "off" }, stats, sleep });
+    expect(f).not.toHaveBeenCalled();
+    expect(stats.gdelt.skip).toBe(1);
+  });
+  it("전날 수집한 제목도 발행 48시간 이내면 쓴다", async () => {
+    const st = memStorage();
+    const d = (now: number) => ({ st, ns: "pv" as const, reserve: async () => true, ops, now: () => now, feeds: (t: number) => feedTopics({ fetchFn: gdelt(art("삼성전자 새 반도체 공장 착공")), now: t, env: {}, sleep }), draft: (async (_k: string, i: unknown) => okVoice(i)) as never });
+    await collectFeeds(d(NOW), { calls: 0 });
+    const facts = async (now: number) => (await loadTopics(d(now), { calls: 0 }, false)).map((t) => t.fact);
+    expect(await facts(NOW + 24 * 3600_000)).toEqual(["삼성전자 새 반도체 공장 착공"]);
+    expect(await facts(NOW + 47 * 3600_000)).toEqual([]); // 발행 뒤 48시간이 지남
   });
 });

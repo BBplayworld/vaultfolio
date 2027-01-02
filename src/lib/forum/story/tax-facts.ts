@@ -1,14 +1,33 @@
 // AI 정기 글이 인용할 수 있는 절세 사실 팩(5.280) — 원본: 5.280-tax-facts.md 1절(business-pm, 기준일 2027-01-02, QA 재확인 18 반영 개정).
 // grade "ok"(확인, 원문에서 숫자를 직접 확인)만 숫자를 인용할 수 있고, "2nd"(2차)는 숫자 없이 성격만 적었다. '불확실'·'미확인' 항목(ISA-3b·5·6, CG-4, DIV-3, NHI-5)은 넣지 않는다.
 // url이 빈 값이면 원본 팩에도 근거 URL이 없다(2차만). 운영 반영 전 QA가 항목 ID별로 원문과 대조한다. 값을 바꿀 때는 이 파일만 고친다.
-export interface TaxFact { id: string; grade: "ok" | "2nd"; text: string; year: number; url: string }
+export interface TaxFact { id: string; grade: "ok" | "2nd"; text: string; year: number; url: string; /** 원본 팩의 적용 조건 — '확인' 사실은 반드시 있어야 메모로 나간다 */ cond?: string }
 
 const kr = (id: number) => `https://www.korea.kr/news/policyNewsView.do?newsId=${id}`;
 const F21 = "https://www.fsc.go.kr/comm/getFile?srvcId=BBSTY1&upperNo=76304&fileTy=ATTACH&fileNo=2";
 const K961 = "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156513961";
 const FSS = "https://www.fss.or.kr/fss/main/contents.do?menuNo=200974";
 const SAMSUNG = ""; // 운용사 공지(삼성자산운용 notice 66733) — 팩에 URL 없음
-const f = (id: string, grade: TaxFact["grade"], url: string, text: string, year = 2026): TaxFact => ({ id, grade, text, year, url });
+/** '확인' 사실의 적용 조건(원본 팩 '적용 조건' 칸 그대로) */
+const CONDITIONS: Record<string, string> = {
+  "ISA-1": "19세 이상, 금융소득종합과세 대상자는 가입 제외",
+  "ISA-2": "의무 가입 3년",
+  "ISA-3": "일반 ISA",
+  "PEN-1": "2023년부터",
+  "PEN-2": "2023년부터",
+  "PEN-3": "사적연금",
+  "PEN-4": "사적연금",
+  "PEN-5": "세액공제 받은 분",
+  "DIV-0": "일반 계좌",
+  "FIN-1": "종합과세 대상 이자·배당",
+  "NHI-1": "2022-09부터",
+  "NHI-3": "재산 요건 별도",
+  "CG-1": "직접 투자",
+  "CG-2": "2025-09 유지 결정",
+  "DIV-1": "일반 계좌",
+  "FIN-2": "요건 충족 상장사",
+};
+const f = (id: string, grade: TaxFact["grade"], url: string, text: string, year = 2026): TaxFact => ({ id, grade, text, year, url, ...(grade === "ok" && CONDITIONS[id] ? { cond: CONDITIONS[id] } : {}) });
 
 export const TAX_FACTS: readonly TaxFact[] = [
   f("ISA-1", "ok", F21, "ISA는 신탁형·일임형·투자중개형(증권형) 중 하나를 고르고, 주식에 직접 투자하는 건 투자중개형이다.", 2021),
@@ -39,7 +58,7 @@ export const TAX_FACTS: readonly TaxFact[] = [
   f("JOB-2", "2nd", "", "사업자는 원래 해마다 종합소득세를 신고하고, 직장인은 보통 연말정산으로 끝나지만 금융소득 종합과세 대상이 되면 따로 신고한다."),
   f("NHI-1", "ok", K961, "직장가입자는 월급 외 소득이 연간 2,000만 원을 넘으면 초과분에 보험료를 추가로 낸다.", 2022),
   f("NHI-2", "2nd", kr(148876430), "지역가입자의 금융소득에는 건강보험료를 매기는 기준 금액이 따로 있다.", 2020),
-  f("NHI-3", "ok", K961, "피부양자로 인정받는 소득 요건은 연 2,000만 원이다.", 2022),
+  f("NHI-3", "ok", K961, "피부양자로 인정받는 소득 요건은 연 2,000만 원이다(2022-09에 3,400만 원에서 낮아짐).", 2022),
   f("NHI-4", "2nd", "", "피부양자 소득 합계에 금융소득은 기준을 넘을 때만 들어간다."),
   f("CG-1", "ok", kr(148972647), "해외주식은 1년간 양도차익에서 250만 원을 기본공제하고, 초과분에 양도소득세와 지방소득세를 합쳐 22%를 낸다."),
   f("CG-1b", "2nd", "", "해외 상장 ETF도 해외주식과 같이 양도세 대상이고, 다음 해 정해진 기간에 따로 신고한다."),
@@ -50,5 +69,8 @@ export const TAX_FACTS: readonly TaxFact[] = [
 ];
 /** 화면에 붙이는 출처 이름 — 허용 호스트 원문만 '확인' 등급이다 */
 export const taxSourceName = (url: string): string => (url.includes("korea.kr") ? "정책브리핑" : url.includes("fsc.go.kr") ? "금융위원회" : url.includes("fss.or.kr") ? "금융감독원" : "공개 자료");
-/** 절세 메모로 보여 줄 사실 — 저장된 ID 가운데 '확인' 등급 첫 1건 */
-export const memoFact = (ids: readonly string[] | undefined): TaxFact | undefined => TAX_FACTS.find((t) => t.grade === "ok" && !!ids?.includes(t.id));
+/** 절세 메모로 보여 줄 사실 — 저장된 ID 가운데 '확인' 등급 첫 1건. 문장 뒤에 적용 조건을 붙이고, 조건이 없는 사실은 내지 않는다 */
+export function memoFact(ids: readonly string[] | undefined): TaxFact | undefined {
+  const t = TAX_FACTS.find((x) => x.grade === "ok" && !!x.cond && !!ids?.includes(x.id));
+  return t && { ...t, text: `${t.text} (적용 조건: ${t.cond})` };
+}
