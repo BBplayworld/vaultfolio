@@ -2,8 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { ACCOUNTS, MENTORS, STRATEGIES, PERSONA_CONTENT, contentLines, allowedTokens } from "../content-pack";
 import { checkVoice } from "../voice-check";
-import { contentOf, drawComposition, feasibleContent, pointsOf, topicOf, toAttach } from "../compose-ai";
-import { DISPLAY_ALIAS, STOCK_META } from "../portfolio";
+import { contentOf, drawComposition, feasibleContent, pointsOf, topicOf, toAttach, displayName } from "../compose-ai";
+import { STOCK_META } from "../portfolio";
 import { parseAttach } from "../attach";
 import type { VoiceCtx } from "../voice-check";
 const ctx = (p: VoiceCtx["persona"] = "haram"): VoiceCtx => ({ persona: p, names: [], nums: [], periods: [] });
@@ -30,10 +30,10 @@ describe("소재 상수", () => {
 });
 
 describe("보유 풀·일반명", () => {
-  it("일반명 ETF 4종: 분야 ETF/펀드·표시명 일반명·지원 종목", () => {
-    for (const t of ["458730", "441640", "279530", "091160"]) { expect(STOCK_META[t].sector).toBe("ETF/펀드"); expect(DISPLAY_ALIAS[t]).toMatch(/ETF$/); expect(DISPLAY_ALIAS[t]).not.toMatch(/KODEX|TIGER|SOL|ACE/); }
-    expect(DISPLAY_ALIAS["441640"]).toBe("미국 커버드콜 ETF");
-    expect(() => parseAttach({ kind: "holdings", items: [{ ticker: "441640", pct5: 50 }, { ticker: "091160", pct5: 50 }], otherPct5: 0 })).not.toThrow();
+  it("소득형·테마 ETF 4종: 분야 ETF/펀드·표시명은 실제 종목명(국내)·티커(해외)", () => {
+    for (const k of ["458730", "JEPI", "SCHD", "091160"]) expect(STOCK_META[k].sector).toBe("ETF/펀드");
+    expect(["458730", "JEPI", "SCHD", "091160"].map((k) => displayName(k, "gaon"))).toEqual(["TIGER 미국배당다우존스", "JEPI", "SCHD", "KODEX 반도체"]);
+    expect(() => parseAttach({ kind: "holdings", items: [{ ticker: "JEPI", pct5: 50 }, { ticker: "091160", pct5: 50 }], otherPct5: 0 })).not.toThrow();
   });
 });
 
@@ -41,7 +41,7 @@ describe("구성과 맞을 때만 뽑기", () => {
   it("커버드콜 ETF가 없으면 전략 후보에 covered가 없다", () => {
     const f = feasibleContent("gaon", [{ key: "360750", pct5: 50 }, { key: "GOOGL", pct5: 50 }]);
     expect(f.strategy).not.toContain("covered");
-    const g = feasibleContent("gaon", [{ key: "441640", pct5: 50 }, { key: "GOOGL", pct5: 50 }]);
+    const g = feasibleContent("gaon", [{ key: "JEPI", pct5: 50 }, { key: "GOOGL", pct5: 50 }]);
     expect(g.strategy).toContain("covered");
   });
   it("계좌 이야기는 국내·해외가 섞였을 때만", () => {
@@ -57,7 +57,7 @@ describe("구성과 맞을 때만 뽑기", () => {
         const n = Object.keys(c.content ?? {}).filter((x) => x !== "rk").length;
         expect(n).toBe(1); // 모든 정기 글은 '내 이유' 소재 1개(계좌·전략·대가·구성 이유 중 하나)
         if (["account", "strategy", "mentor"].includes(c.topic)) seen += 1;
-        if (c.content?.strategy === "covered") expect(c.weights.some((w) => w.key === "441640")).toBe(true);
+        if (c.content?.strategy === "covered") expect(c.weights.some((w) => w.key === "JEPI")).toBe(true);
         if (c.content?.account) expect(PERSONA_CONTENT[p].account).toContain(c.content.account);
         expect(contentOf("why", p, c.weights, rand)).toBeUndefined();
         expect(topicOf(p, c.weights, seq(0))).toBeTruthy();
@@ -66,8 +66,8 @@ describe("구성과 맞을 때만 뽑기", () => {
     expect(seen).toBeGreaterThan(20);
   });
   it("소득형 ETF는 짚을지점에 이름과 %로 나오고 attach는 기존 형식", () => {
-    const c = { persona: "gaon" as const, weights: [{ key: "441640", pct5: 40 }, { key: "GOOGL", pct5: 30 }, { key: "360750", pct5: 30 }], months: 12, topic: "strategy", top: "441640", content: { strategy: "covered" as const } };
-    expect(pointsOf(c).points.join(" ")).toContain("미국 커버드콜 ETF — 40%");
+    const c = { persona: "gaon" as const, weights: [{ key: "JEPI", pct5: 40 }, { key: "GOOGL", pct5: 30 }, { key: "360750", pct5: 30 }], months: 12, topic: "strategy", top: "JEPI", content: { strategy: "covered" as const } };
+    expect(pointsOf(c).points.join(" ")).toContain("JEPI — 40%");
     expect(toAttach(c).kind).toBe("holdings");
   });
 });

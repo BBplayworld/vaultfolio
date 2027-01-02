@@ -1,6 +1,7 @@
 /** AI 말투 공용 규칙 — 정기 글·첫 댓글·종합이 같은 기준을 쓰도록 한 곳에 둔다(대표 12-30: 내 자산은 1인칭 직접 서술, 글 목적은 첫 문장에). 서버 전송·저장 값 변경 0 */
 import type { VoiceType } from "./compose-ai";
 import { ACCOUNT_TOKENS, MENTOR_TOKENS, STRATEGY_TOKENS } from "./content-pack";
+import { ETF_NAME } from "./portfolio";
 
 /** 글 목적 4종 — 글마다 1개를 정하고 첫 문장이 그 목적을 직접 말한다 */
 export type PurposeKind = "concern" | "share" | "review" | "ask";
@@ -72,7 +73,7 @@ export function pointsIn(sentence: string, names: string[], sectors: string[] = 
   let s = sentence;
   const take = (word: string, point: string) => { if (word && s.includes(word)) { out.add(point); s = s.split(word).join("○"); } };
   // 이름은 'ETF'를 뗀 짧은 형태('코스피200')도 같은 지점
-  for (const [w, p] of names.flatMap((n) => [[n, n], [n.replace(/\s?ETF$/, ""), n]]).sort((a, b) => b[0].length - a[0].length)) take(w, `n:${p}`);
+  for (const [w, p] of names.flatMap((n) => [[n, n], [n.replace(/\s?ETF$|^(?:TIGER|KODEX)\s(?!\d+$)/, ""), n]]).sort((a, b) => b[0].length - a[0].length)) take(w, `n:${p}`);
   for (const x of sectors) {
     if (x === "ETF/펀드") continue;
     const short = x.replace(/^AI 및 /, "");
@@ -81,13 +82,13 @@ export function pointsIn(sentence: string, names: string[], sectors: string[] = 
   for (const [g, re] of [["국내", /국내|코스피/], ["해외", /해외|달러|환율|환전|미국/], ["지수", /지수\s?(?:상품|추종|펀드|ETF)|(?<![가-힣])지수/], ["ETF", /ETF/], ["배당", /배당/], ["커버드콜", /커버드콜/]] as const) if (re.test(s)) out.add(`g:${g}`);
   return [...out];
 }
-const INDEX_NAME = /S&P\s?500|나스닥\s?100|코스피\s?200/;
+const INDEX_NAME = /S&P\s?500|나스닥\s?100|코스피\s?200|KODEX\s?200/;
 const covers = (anchors: string[], p: string, grouped: boolean): boolean => {
   if (anchors.includes(p)) return true;
   if (!p.startsWith("g:") || grouped) return false; // '국내 쪽'·'지수 상품 쪽' 같은 묶음 말은 그 묶음의 %가 있어야 한다
   const g = p.slice(2);
   if (g === "국내" || g === "해외") return false;
-  const nameHas = anchors.some((a) => a.startsWith("n:") && (a.includes(g) || (g === "지수" && INDEX_NAME.test(a)) || (g === "ETF" && INDEX_NAME.test(a))));
+  const nameHas = anchors.some((a) => a.startsWith("n:") && (a.includes(g) || (g === "지수" && INDEX_NAME.test(a)) || (g === "ETF" && ETF_NAME.test(a.slice(2)))));
   return nameHas || (g === "ETF" && anchors.includes("g:지수"));
 };
 /** 대상 일치(5.280 하드) — 물음·고민 문장이 가리키는 지점이 사실(%)·계좌 문장의 대상에 하나도 없으면 그 문장을 돌려준다. 대상 없는 일반 물음은 허용 */
@@ -116,7 +117,7 @@ const subjKinds = (points: string[]): SubjKind[] => points.map((p): SubjKind => 
   if (p === "g:해외" || p === "g:국내" || p === "g:ETF") return "broad";
   if (p.startsWith("s:")) return "sector";
   if (p.startsWith("g:")) return "other-etf";
-  return INDEX_NAME.test(p) ? "index" : /ETF$/.test(p) ? "other-etf" : "single";
+  return INDEX_NAME.test(p) ? "index" : ETF_NAME.test(p.slice(2)) ? "other-etf" : "single";
 });
 /** 이유-사실 불일치(하드) — '시장 전체'를 말하며 개별 종목 %를 대거나, '아는 회사'를 말하며 ETF %를 대는 글. 불일치한 이유 문장을 돌려준다 */
 export function reasonMismatch(sentences: string[], names: string[], sectors: string[] = []): string | null {
@@ -150,7 +151,7 @@ export function shortenRepeats(text: string, names: string[]): string {
   for (const name of [...names].filter(Boolean).sort((a, b) => b.length - a.length)) {
     if (parts.join("").split(name).length - 1 < 3) continue;
     let seen = false;
-    const short = / 쪽$/.test(name) ? "이 비중" : /ETF$/.test(name) ? "이 ETF" : "이 종목";
+    const short = / 쪽$/.test(name) ? "이 비중" : ETF_NAME.test(name) ? "이 ETF" : "이 종목";
     const batchim = short !== "이 ETF";
     for (let i = 0; i < parts.length; i++) {
       const fact = /\d+\s?%/.test(parts[i]) || (ACCOUNT_TOKENS.some((t) => parts[i].includes(t)) && /넣[었어]/.test(parts[i]));

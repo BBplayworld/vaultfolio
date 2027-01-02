@@ -92,7 +92,7 @@ describe("시간 예산: 종합·보충은 남은 시간이 적으면 건너뛴�
 describe("qa 최종 보정 — 지수 상품 정의·답글 범위·오탐", () => {
   it("'지수 상품'은 지수 추종 ETF만(커버드콜·배당 ETF 제외), ETF 합계는 따로", async () => {
     const { pointsOf } = await import("../compose-ai");
-    const comp = { persona: "daon" as const, weights: [{ key: "360750", pct5: 30 }, { key: "441640", pct5: 25 }, { key: "458730", pct5: 20 }, { key: "005930", pct5: 25 }], months: 12, topic: "index", top: "441640" };
+    const comp = { persona: "daon" as const, weights: [{ key: "360750", pct5: 30 }, { key: "JEPI", pct5: 25 }, { key: "458730", pct5: 20 }, { key: "005930", pct5: 25 }], months: 12, topic: "index", top: "JEPI" };
     const pts = pointsOf(comp as never).points.join("|");
     expect(pts).toContain("지수 추종 ETF(S&P500·나스닥100·코스피200)를 합친 비중 — 30%");
     expect(pts).toContain("ETF를 모두 합친 비중 — 75%");

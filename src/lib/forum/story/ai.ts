@@ -19,7 +19,7 @@ import { ACCOUNT_TOKENS, ACCOUNTS, ACCOUNT_ELIGIBLE, MENTOR_TOKENS, STRATEGY_TOK
 import { typeOfContentTopic, VOICE_TYPES, STOCK_META, TOPIC_HINT, TOPIC_OF, displayName, drawComposition, historyOf, topicFits, isLopsided, pointsOf, newsLink, type Fact, purposeOf, toAttach, trendNoun, type Composition, type VoiceType } from "./compose-ai";
 import { checkVoice, type VoiceCtx } from "./voice-check";
 import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
-import { ETF_ALIAS, VIRTUAL_PORTFOLIOS } from "./portfolio";
+import { VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { mentionsTrend } from "./compose-ai";
 import { TREND_AVOID_DOAM, TREND_SOURCES, trendKey, checkTrendText, toTrend, type TrendPick } from "./trend";
 import type { Drafter } from "./llm";
@@ -71,7 +71,7 @@ export function checkAiOutput(draft: unknown, kind: AiKind, persona: PersonaId, 
     for (const t of all) for (const k of SECTOR_KEYS) if (!allowed.has(k) && t.includes(k)) return { ok: false, code: "scope" };
     // 보유에 ETF가 없는 투자자는 ETF·펀드 쟁점을 말하지 않는다(카드와 쟁점 정합)
     const vp = VIRTUAL_PORTFOLIOS[persona];
-    const holdsEtf = allowed.has("ETF/펀드") || vp.items.some((i) => ETF_ALIAS[i.ticker]);
+    const holdsEtf = allowed.has("ETF/펀드") || vp.items.some((i) => STOCK_META[i.ticker]?.etf);
     if (!holdsEtf && all.some((t) => /ETF|펀드|상장지수/i.test(t))) return { ok: false, code: "scope" };
   }
   for (const t of all) {

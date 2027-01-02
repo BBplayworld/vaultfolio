@@ -93,7 +93,7 @@ describe("가상 투자자 글: 글마다 새 구성 attach + 동향 줄", () =>
     ...(trend ? { trend: async (_p: unknown, _n: number, ex?: ReadonlySet<string>) => { const items = [{ title: "Federal Reserve Board announces A", date: "2026-12-23" }, { title: "Federal Reserve Board announces B", date: "2026-12-22" }, { title: "Federal Reserve Board announces C", date: "2026-12-21" }]; const item = items.find((x) => !ex?.has(`${x.date}|${x.title}`)); return item ? { inst: "fed" as const, item } : null; } } : {}),
   });
   const drafts = (k: string, i: unknown) => (k === "trend" ? { text: "연준이 대형 은행의 자본 요건을 유지한다고 밝혔어요" } : okVoice(i));
-  it("4~6종목·5% 단위·각 10~40%·합 100, voice·trend 저장, 응답은 ETF 성격명·분야·이유·가나다순", async () => {
+  it("4~6종목·5% 단위·각 10~40%·합 100, voice·trend 저장, 응답은 ETF 실제 종목명·분야·이유·가나다순", async () => {
     const st = memStorage();
     const n = await runInvestorPosts(base(st, drafts), T0 + 60_000);
     expect(n).toBe(2);
@@ -119,7 +119,7 @@ describe("가상 투자자 글: 글마다 새 구성 attach + 동향 줄", () =>
       if (p.attach?.kind !== "holdings") throw new Error("attach");
       const names = p.attach.items.map((i) => i.name);
       expect(names).toEqual([...names].sort(koSort));
-      expect(names.join("|")).not.toMatch(/TIGER|KODEX|Inc\.|Corporation/);
+      expect(names.join("|")).not.toMatch(/추종|(?:커버드콜|고배당) ETF|Inc\.|Corporation/);
       expect(p.attach.items.every((i) => i.sector && i.why)).toBe(true);
     }
     expect(JSON.stringify(feed)).not.toMatch(/quantity|avgPrice|"sig"/);
