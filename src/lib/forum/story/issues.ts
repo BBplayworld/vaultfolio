@@ -5,10 +5,10 @@ import { tickerName } from "./attach";
 import { predictMatch } from "./predict-rules";
 
 export type MacroKind = "rate" | "fx" | "cycle";
-export interface Issue { text: string; src: string; date: string; tags: string[]; /** 기사 원 제목(대조용) */ title: string; /** 거시 이슈 분류 — 있으면 tags는 비고 보유 일치 대신 주제로 붙인다 */ macro?: MacroKind }
+export interface Issue { text: string; src: string; date: string; url?: string; tags: string[]; /** 기사 원 제목(대조용) */ title: string; /** 거시 이슈 분류 — 있으면 tags는 비고 보유 일치 대신 주제로 붙인다 */ macro?: MacroKind }
 export interface Grounded { chunks: { uri?: string }[] }
 export type Searcher = (prompt: string, signal?: AbortSignal) => Promise<Grounded>;
-export interface Article { title: string; desc: string; date: string | null; host: string }
+export interface Article { title: string; desc: string; date: string | null; host: string; /** 기사 원문 주소(리다이렉트를 따라간 최종) */ url?: string }
 export type ArticleReader = (uri: string) => Promise<Article | null>;
 
 export const ISSUE_MAX = 5;
@@ -102,7 +102,8 @@ export const fetchArticle: ArticleReader = async (uri) => {
     await reader.cancel().catch(() => {});
     const bytes = Buffer.concat(parts);
     const charset = /charset=["']?([\w-]+)/i.exec(`${res.headers.get("content-type") ?? ""} ${bytes.subarray(0, 4_000).toString("latin1")}`)?.[1] ?? "utf-8";
-    return articleFromHtml(new TextDecoder(charset).decode(bytes), new URL(res.url).hostname);
+    const article = articleFromHtml(new TextDecoder(charset).decode(bytes), new URL(res.url).hostname);
+    return article && { ...article, url: res.url };
   } catch { return null; }
 };
 

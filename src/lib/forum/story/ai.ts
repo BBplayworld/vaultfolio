@@ -20,7 +20,7 @@ import { checkVoice } from "./voice-check";
 import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
 import { VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { isFresh, COLLECT_STAGE_MS, FEED_STAGE_MS, STAGE_TIMEOUT_MS, TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
-import { TRANSLATE_MAX, applyTranslation, PARTIAL_RETRY_MS, companyKind, holdingPrompt, interestPrompt, isCompany, sameSubject, issueTopics, pickInterest, pickTopic, topicKey, type Topic, type TopicSource } from "./topics";
+import { taxTitle, TRANSLATE_MAX, applyTranslation, PARTIAL_RETRY_MS, companyKind, holdingPrompt, interestPrompt, isCompany, sameSubject, issueTopics, pickInterest, pickTopic, topicKey, type Topic, type TopicSource } from "./topics";
 import { POST_JUDGE_KEYS, buildWriterInput, checkPost, pickTaxFacts, type PostJudgeInput, type WriteContext, type Written, type WriterInput } from "./writer";
 import type { Drafter } from "./llm";
 import { isHidden, type OpsSets } from "./moderation";
@@ -407,7 +407,7 @@ export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean,
   const base = await loadSearched(deps, budget, collect, force);
   const feeds = await readFeeds(deps);
   bump(budget.detail, `topics.feeds-cached ${feeds.length}`); // 수집 단계가 둔 제목 수(QA 확인용)
-  return dedupe([...feeds, ...base]);
+  return dedupe([...feeds, ...base]).filter((t) => !taxTitle(t.fact)); // 동향 줄로 나가는 모든 제목에서 세금 말을 뺀다
 }
 
 /** 오늘의 재료 — 날짜 키 캐시. 실패가 섞인 수집(partial)은 30분 뒤 다시 모은다. collect=false면 캐시만 */
@@ -461,7 +461,9 @@ async function loadSearched(deps: AiDeps, budget: Budget, collect: boolean, forc
     clearTimeout(timer);
     // 같은 소식은 하나만
     const officials = official.flat();
-    const list = dedupe([...fedList, ...officials, ...holding, ...interest, ...issueList].map(named));
+    // 검색 경로는 원문 링크·날짜가 있는 것만(동향 줄에서 확인할 수 있어야 한다)
+    const linked = [...holding, ...interest, ...issueList].filter((t) => { const ok = !!t.url && !!t.date; if (!ok) bump(budget.detail, "title.search:no-link"); return ok; });
+    const list = dedupe([...fedList, ...officials, ...linked].map(named));
     bump(budget.detail, `topics.stage:holding ${holding.length}/interest ${interest.length}/issues ${issueList.length}/official ${fedList.length + officials.length}/kept ${list.length}/company ${list.filter(isCompany).length}`);
     await deps.st.forumSet(topicsKey(deps.ns, day), { at: deps.now(), partial, list } satisfies TopicCache, 2 * 86_400);
     return list;

@@ -8,24 +8,24 @@ const F21 = "https://www.fsc.go.kr/comm/getFile?srvcId=BBSTY1&upperNo=76304&file
 const K961 = "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156513961";
 const FSS = "https://www.fss.or.kr/fss/main/contents.do?menuNo=200974";
 const SAMSUNG = ""; // 운용사 공지(삼성자산운용 notice 66733) — 팩에 URL 없음
-/** '확인' 사실의 적용 조건(원본 팩 '적용 조건' 칸 그대로) */
+/** '확인' 사실의 적용 조건 — 원본 팩 '적용 조건' 칸의 뜻·숫자 그대로, 화면에 읽히는 말로 */
 const CONDITIONS: Record<string, string> = {
-  "ISA-1": "19세 이상, 금융소득종합과세 대상자는 가입 제외",
-  "ISA-2": "의무 가입 3년",
+  "ISA-1": "19세 이상이 가입할 수 있고, 금융소득 종합과세 대상자는 가입할 수 없음",
+  "ISA-2": "3년은 가입을 유지해야 함",
   "ISA-3": "일반 ISA",
   "PEN-1": "2023년부터",
   "PEN-2": "2023년부터",
   "PEN-3": "사적연금",
   "PEN-4": "사적연금",
-  "PEN-5": "세액공제 받은 분",
+  "PEN-5": "세액공제를 받은 분",
   "DIV-0": "일반 계좌",
-  "FIN-1": "종합과세 대상 이자·배당",
-  "NHI-1": "2022-09부터",
-  "NHI-3": "재산 요건 별도",
-  "CG-1": "직접 투자",
-  "CG-2": "2025-09 유지 결정",
+  "FIN-1": "종합과세에 합산하는 이자·배당 기준",
+  "NHI-1": "2022년 9월부터",
+  "NHI-3": "재산 요건은 따로 있음",
+  "CG-1": "해외주식에 직접 투자한 경우",
+  "CG-2": "2025년 9월에 이 기준을 유지하기로 결정",
   "DIV-1": "일반 계좌",
-  "FIN-2": "요건 충족 상장사",
+  "FIN-2": "요건을 갖춘 상장사의 배당",
 };
 const f = (id: string, grade: TaxFact["grade"], url: string, text: string, year = 2026): TaxFact => ({ id, grade, text, year, url, ...(grade === "ok" && CONDITIONS[id] ? { cond: CONDITIONS[id] } : {}) });
 

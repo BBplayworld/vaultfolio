@@ -2,6 +2,8 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 import { makeFeedFetch, CONNECT_OPTIONS } from "../feed-fetch";
+import { titleReject } from "../topics";
+import { GDELT_MAX_RECORDS, COLLECT_STAGE_MS, FEED_STAGE_MS } from "../trend";
 import { collectFeeds, loadTopics, runInvestorPosts, type Budget } from "../ai";
 import { readSnapshot } from "../store";
 import { ALLOWED_HOSTS, CALL_TIMEOUT_MS, FEED_SOURCES, GDELT_GAP_MS, GDELT_TIMEOUT_MS, HELD_EN, HELD_KO, MAX_BYTES, SEARCH_KR, fetchSource, gdeltQueries, guardedGet, linkOf, newTrendStats, type FetchFn, type SourceDef } from "../trend";
@@ -157,7 +159,7 @@ describe("실패 사유 코드(QA 재확인 23)", () => {
     const drops: string[] = [];
     await feedTopics({ fetchFn: gdelt(art("삼성전자 새 공장 착공!"), art("삼성전자 새 공장 착공에 주가 상승")), now: NOW, env: {}, sleep, dropped: (w) => drops.push(w) });
     issueTopics([{ text: "삼성전자 새 공장 착공!", title: "", src: "example.com", date: "2026-12-30", tags: [] }], (w) => drops.push(w));
-    expect(drops).toContain("text");
+    expect(drops).toEqual(expect.arrayContaining(["clickbait", "predict"]));
     expect(drops.length).toBeGreaterThanOrEqual(3);
     for (const t of bad) {
       expect(pickInterest([a(t)], NOW), t).toEqual([]);
@@ -318,5 +320,41 @@ describe("연결(QA 재확인 25)", () => {
     const facts = async (now: number) => (await loadTopics(d(now), { calls: 0 }, false)).map((t) => t.fact);
     expect(await facts(NOW + 24 * 3600_000)).toEqual(["삼성전자 새 반도체 공장 착공"]);
     expect(await facts(NOW + 47 * 3600_000)).toEqual([]); // 발행 뒤 48시간이 지남
+  });
+});
+
+describe("재료 확보·세금 제목·링크(QA 재확인 26)", () => {
+  it("GDELT는 30초·50건, 수집 45초 안이고 48시간 기사를 20건에서 자르지 않는다", async () => {
+    expect([GDELT_TIMEOUT_MS, GDELT_GAP_MS, GDELT_MAX_RECORDS]).toEqual([30_000, 5_000, 50]);
+    expect(GDELT_GAP_MS + GDELT_TIMEOUT_MS).toBeLessThanOrEqual(FEED_STAGE_MS);
+    expect(COLLECT_STAGE_MS).toBeLessThanOrEqual(45_000);
+    const f = vi.fn<FetchFn>(gdelt(...Array.from({ length: 50 }, (_, i) => art(`삼성전자 ${i}번 새 공장 착공`))));
+    const { items } = await fetchSource(def("gdelt"), { fetchFn: f, now: NOW, env: {}, sleep });
+    expect(f.mock.calls[0][0]).toContain("maxrecords=50");
+    expect(items).toHaveLength(100);
+  });
+  it("GDELT 제목 탈락 사유를 코드별로 남긴다", async () => {
+    const drops: string[] = [];
+    await feedTopics({ fetchFn: gdelt(
+      art("상관없는 회사의 새 공장 소식"), art("삼성전자 예전 소식 공개", { seendate: "20261220T010000Z" }),
+      art("삼성전자 새 공장 착공!"), art("삼성전자 세금 혜택 이야기 공개"),
+    ), now: NOW, env: {}, sleep, dropped: (w) => drops.push(w) });
+    expect([...new Set(drops)].sort()).toEqual(["clickbait", "no-term", "stale", "tax"]);
+  });
+  it.each(["코인 과세 또 2년 미뤄진다", "비과세 계좌 가입이 늘었다", "가상자산 세금 유예 확정", "양도세 기준을 바꾼 소식", "배당소득세 개편안 공개"])("세금 말이 든 제목 '%s'은 재료가 아니다", (t) => {
+    expect(titleReject(t)).toBeDefined();
+  });
+  it("관세·증가세 같은 말은 세금 제목이 아니고, 이미 캐시에 든 세금 제목도 뺀다", async () => {
+    for (const t of ["관세 협상을 다시 시작한 두 나라", "반도체 수출 증가세가 이어진 하루"]) expect(titleReject(t), t).toBeUndefined();
+    const d = { st: memStorage(), ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, sources: [async () => [{ fact: "코인 과세 또 2년 미뤄진다", src: "example.com", date: "2026-12-30", region: "kr" as const, group: "interest" as const }]], draft: (async () => ({})) as never };
+    expect(await loadTopics(d, { calls: 0 }, true)).toEqual([]);
+  });
+  it("검색 경로 제목은 원문 링크가 없으면 내보내지 않는다", async () => {
+    const article = async (u: string) => ({ title: u === "a" ? "삼성전자 새 반도체 공장 착공" : "해운 회사가 새 창고를 열었어요", desc: "", host: "www.example.com", date: "2026-12-30", ...(u === "a" ? { url: "https://www.example.com/a" } : {}) });
+    const d = { st: memStorage(), ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, search: (async () => ({ chunks: [{ uri: "a" }, { uri: "b" }] })) as never, article, draft: (async () => ({})) as never };
+    const budget: Budget = { calls: 0, detail: {} };
+    const list = await loadTopics(d, budget, true);
+    expect(list.map((t) => [t.fact, t.url])).toEqual([["삼성전자 새 반도체 공장 착공", "https://www.example.com/a"]]);
+    expect(budget.detail?.["title.search:no-link"]).toBeGreaterThan(0);
   });
 });

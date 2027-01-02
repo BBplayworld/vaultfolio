@@ -21,12 +21,13 @@ export const TREND_MAX_CHARS = 60;
 export const ALLOWED_HOSTS: readonly string[] = ["api.gdeltproject.org", "www.federalreserve.gov", "www.bok.or.kr", "data.sec.gov", "www.sec.gov", "opendart.fss.or.kr"];
 export const CALL_TIMEOUT_MS = 4000;
 /** GDELT는 느려 4초 안에 답하지 못하는 일이 흔하다 */
-export const GDELT_TIMEOUT_MS = 20_000;
+export const GDELT_TIMEOUT_MS = 30_000;
+export const GDELT_MAX_RECORDS = 50;
 /** 작성 경로의 재료 단계 상한(함수 60초 중) */
 export const STAGE_TIMEOUT_MS = 15_000;
-/** 작성과 떨어진 제목 수집 단계 — 전체 35초, 그중 소스 호출 30초(남은 5초는 영어 제목 번역) */
-export const COLLECT_STAGE_MS = 35_000;
-export const FEED_STAGE_MS = 30_000;
+/** 작성과 떨어진 제목 수집 단계 — 전체 45초, 그중 소스 호출 40초(남은 5초는 영어 제목 번역) */
+export const COLLECT_STAGE_MS = 45_000;
+export const FEED_STAGE_MS = 40_000;
 export const MAX_BYTES = 256 * 1024;
 export const MAX_ITEMS = 20;
 export const MAX_AGE_MS = 48 * 3600_000;
@@ -175,8 +176,8 @@ export const toTrend = (text: string, p: TrendPick): AiTrend => ({ text, src: TR
 // ── 기사·공시 제목 소스 — 제목·발행 시각·매체·링크만 받는다 ──
 export interface FeedItem { title: string; at: number; outlet: string; url?: string; /** 보유 종목 제목인가(아니면 관심 제목) */ held: boolean }
 export type SourceEnv = Record<string, string | undefined>;
-export interface SourceRequest { url: string; headers: Record<string, string>; parse: (body: string) => FeedItem[] }
-export interface SourceDef { id: SourceId; host: string; enabled: (env: SourceEnv) => boolean; gapMs: number; timeoutMs?: number; requests: (now: number, env: SourceEnv) => SourceRequest[] }
+export interface SourceRequest { url: string; headers: Record<string, string>; parse: (body: string, dropped?: (why: string) => void) => FeedItem[] }
+export interface SourceDef { id: SourceId; host: string; enabled: (env: SourceEnv) => boolean; gapMs: number; timeoutMs?: number; /** 소스당 항목 상한(기본 MAX_ITEMS) */ maxItems?: number; requests: (now: number, env: SourceEnv) => SourceRequest[] }
 
 // 검색어 — 코드 상수만(AI 인물 보유 종목·ETF와 공용 인기 낱말). 사용자 글·보유·닉네임 0
 export const HELD_KO: readonly string[] = ["삼성전자", "SK하이닉스", "카카오", "네이버", "한화에어로스페이스", "KODEX 200", "TIGER 미국S&P500", "TIGER 미국나스닥100", "엔비디아", "애플", "마이크로소프트", "알파벳"];
@@ -196,12 +197,13 @@ export const gdeltQueries = (): string[] => [
 const has = (title: string, terms: readonly string[]) => terms.some((t) => title.toLowerCase().includes(t.toLowerCase()));
 /** GDELT 시각(YYYYMMDDTHHMMSSZ) — 형식이 아니면 NaN */
 const gdeltTime = (v: unknown): number => { const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(String(v)); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : NaN; };
-export function parseGdelt(body: string): FeedItem[] {
+export function parseGdelt(body: string, dropped: (why: string) => void = () => {}): FeedItem[] {
   const list = (JSON.parse(body) as { articles?: { url?: unknown; title?: unknown; seendate?: unknown; domain?: unknown }[] }).articles ?? [];
   return list.flatMap((a) => {
     const title = decode(String(a.title ?? "")).slice(0, 300), outlet = String(a.domain ?? "").replace(/^www\./, "").slice(0, 60);
     const held = has(title, HELD_KO) || has(title, HELD_EN);
-    return title && outlet && (held || has(title, POPULAR_KO)) ? [{ title, at: gdeltTime(a.seendate), outlet, url: linkOf(String(a.url ?? ""), outlet), held }] : [];
+    if (!(title && outlet && (held || has(title, POPULAR_KO)))) { dropped("no-term"); return []; } // 제목에 보유·인기 낱말이 없음
+    return [{ title, at: gdeltTime(a.seendate), outlet, url: linkOf(String(a.url ?? ""), outlet), held }];
   });
 }
 /** SEC 8-K Atom — 공시 제목이 양식 이름뿐이라 회사 이름과 양식을 코드가 한 줄로 만든다 */
@@ -221,8 +223,8 @@ export function parseDart(body: string): FeedItem[] {
 /** GDELT 기본값 — Vercel에서 닿지 않는 것으로 확정되면 false. 환경변수 `FORUM_GDELT`=on·off가 우선한다 */
 export const GDELT_DEFAULT_ON = true;
 export const FEED_SOURCES: readonly SourceDef[] = [
-  { id: "gdelt", host: "api.gdeltproject.org", enabled: (env) => (env.FORUM_GDELT ? env.FORUM_GDELT === "on" : GDELT_DEFAULT_ON), gapMs: GDELT_GAP_MS, timeoutMs: GDELT_TIMEOUT_MS,
-    requests: () => gdeltQueries().map((q) => ({ url: `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=ArtList&format=json&timespan=48h&maxrecords=${MAX_ITEMS}&sort=DateDesc`, headers: { accept: "application/json" }, parse: parseGdelt })) },
+  { id: "gdelt", host: "api.gdeltproject.org", enabled: (env) => (env.FORUM_GDELT ? env.FORUM_GDELT === "on" : GDELT_DEFAULT_ON), gapMs: GDELT_GAP_MS, timeoutMs: GDELT_TIMEOUT_MS, maxItems: GDELT_MAX_RECORDS * 2,
+    requests: () => gdeltQueries().map((q) => ({ url: `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=ArtList&format=json&timespan=48h&maxrecords=${GDELT_MAX_RECORDS}&sort=DateDesc`, headers: { accept: "application/json" }, parse: parseGdelt })) },
   { id: "sec", host: "www.sec.gov", enabled: (env) => !!env.SEC_UA_CONTACT, gapMs: 200,
     requests: (_now, env) => US_HELD.map(([ticker, name]) => ({ url: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${ticker}&type=8-K&output=atom&count=5`, headers: { accept: "application/atom+xml", "user-agent": `SecretAsset ${env.SEC_UA_CONTACT}` }, parse: (x: string) => parseSec(x, name) })) },
   { id: "dart", host: "opendart.fss.or.kr", enabled: (env) => !!env.OPENDART_API_KEY, gapMs: 0,
@@ -235,7 +237,7 @@ export async function fetchSource(def: SourceDef, o: SourceRun): Promise<{ items
   if (!def.enabled(o.env)) { if (st) st.skip++; return { items: [], failed: false }; }
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
   const requests = def.requests(o.now, o.env);
-  const per = Math.ceil(MAX_ITEMS / requests.length);
+  const max = def.maxItems ?? MAX_ITEMS, per = Math.ceil(max / requests.length);
   let limited = false; // 429를 받으면 이번 실행에서는 더 부르지 않는다
   const results = await Promise.all(requests.map(async (r, i): Promise<{ items: FeedItem[]; code?: string }> => {
     if (i && def.gapMs) await sleep(def.gapMs * i); // 요청 시작 간격
@@ -244,11 +246,12 @@ export async function fetchSource(def: SourceDef, o: SourceRun): Promise<{ items
     const body = await guardedGet(r.url, o.fetchFn, r.headers, o.stage, { timeoutMs: def.timeoutMs, fail: (c) => { code = c; }, meta: called(st) });
     if (body === null) { if (code === "http-429") limited = true; return { items: [], code }; }
     try {
-      const all = r.parse(body), fresh = all.filter((x) => isFresh(x.at, o.now)).slice(0, per);
+      const all = r.parse(body, o.dropped), recent = all.filter((x) => isFresh(x.at, o.now)), fresh = recent.slice(0, per);
+      for (let n = recent.length; n < all.length; n++) o.dropped?.("stale");
       return fresh.length ? { items: fresh } : { items: [], code: all.length ? "stale" : "empty" };
     } catch { return { items: [], code: body.length >= MAX_BYTES ? "too-large" : "parse" }; }
   }));
-  const items = results.flatMap((x) => x.items).slice(0, MAX_ITEMS);
+  const items = results.flatMap((x) => x.items).slice(0, max);
   const failed = results.some((x) => x.code && x.code !== "empty" && x.code !== "stale");
   results.forEach((x) => x.code && why(st, x.code));
   if (st) { if (items.length) st.ok++; else if (!failed) st.empty++; if (failed) st.fail++; }

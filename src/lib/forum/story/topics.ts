@@ -6,8 +6,8 @@ import { predictMatch } from "./predict-rules";
 import { stockNameHit } from "../validate";
 import { STOCK_META, DISPLAY_ALIAS } from "./portfolio";
 import { tickerName } from "./attach";
-import { FEED_SOURCES, FEED_STAGE_MS, TREND_SOURCES, fetchInst, fetchSource, trendKey, type FetchFn, type SourceRun, type TrendStats } from "./trend";
-import { topicWords } from "./writer";
+import { FEED_SOURCES, FEED_STAGE_MS, TREND_SOURCES, fetchInst, fetchSource, linkOf, trendKey, type FetchFn, type SourceRun, type TrendStats } from "./trend";
+import { TAX_TERMS, topicWords } from "./writer";
 
 export type TopicKind = "종목" | "섹터" | "해외기업" | "제도" | "시장";
 export interface Topic { /** 출처 제목 그대로(연준만 영어라 요약) */ fact: string; kind?: TopicKind; /** 출처(매체·기관) */ src: string; date: string; region: "kr" | "global"; group: "interest" | "news"; /** 제목 소스: held 보유 종목 제목, feed 관심 제목. 없으면 공식 거시·검색 */ via?: "held" | "feed"; url?: string; /** 영어 원문 — 번역 전에는 fact가 영어 제목 */ en?: boolean; /** 발행 시각(ms) — 제목 캐시의 48시간 판정 */ at?: number }
@@ -25,11 +25,19 @@ const ymd = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 1
 const GLOBAL = /미국|중국|일본|유럽|글로벌|해외|연준|FOMC|ECB|뉴욕|나스닥|S&P|OPEC/;
 
 export const topicKey = (t: Pick<Topic, "date" | "fact">): string => trendKey({ date: t.date, title: t.fact });
-/** 제목을 그대로 화면에 쓰므로 가이드·전망·주가 움직임·민감 제목은 뺀다 */
-export function checkTitle(t: string): boolean {
+/** 세금 말이 든 제목(동향 줄로 나가지 않는다) — 본문 금지 낱말 + 세목·제도 낱말. 관세는 무역 소식이라 두지 않는다 */
+const TITLE_TAX = /과세|유예|세제|세법|증세|감세|(?:양도|소득|법인|거래|상속|증여|종부|배당|보유|재산|부가)세|稅/;
+export const taxTitle = (t: string): boolean => TAX_TERMS.test(t) || TITLE_TAX.test(t);
+/** 제목을 그대로 화면에 쓰므로 가이드·전망·주가 움직임·민감·세금 제목은 뺀다 — 걸린 사유 코드(detail 집계용) */
+export function titleReject(t: string): string | undefined {
   const n = [...t].length;
-  return n >= 8 && n <= TITLE_MAX && /[가-힣]/.test(t) && !GUIDE.test(t) && !CLICKBAIT.test(t) && !ADVICE.test(t) && !VIOLENCE.test(t) && !MACRO_BAN.test(t) && !FORECAST.test(t) && !predictMatch(t);
+  const rules: [string, boolean][] = [
+    ["length", n < 8 || n > TITLE_MAX], ["hangul", !/[가-힣]/.test(t)], ["guide", GUIDE.test(t)], ["clickbait", CLICKBAIT.test(t)], ["advice", ADVICE.test(t)],
+    ["violence", VIOLENCE.test(t)], ["macro", MACRO_BAN.test(t)], ["forecast", FORECAST.test(t)], ["predict", !!predictMatch(t)], ["tax", taxTitle(t)],
+  ];
+  return rules.find(([, hit]) => hit)?.[0];
 }
+export const checkTitle = (t: string): boolean => !titleReject(t);
 /** 가상 보유에 있는 회사·ETF 이름(코드 상수, 사용자 데이터 0) */
 export const heldNames = (): { name: string; us: boolean; etf: boolean }[] =>
   Object.entries(STOCK_META).map(([k, m]) => ({ name: DISPLAY_ALIAS[k] ?? tickerName(k), us: m.region === "us", etf: m.etf === true })).filter((x) => x.name);
@@ -67,7 +75,8 @@ export function pickInterest(articles: (Article | null)[], now: number, dropped:
     if (!a.host || !a.date || !ok.has(a.date)) { dropped("source", `${a.date ?? "날짜 없음"} ${a.host} ${fact}`); continue; }
     if (!checkTitle(fact) || QUOTE.test(fact)) { dropped("text", `${a.host} ${fact}`); continue; }
     if (out.some((o) => o.fact === fact)) continue;
-    out.push({ fact, src: a.host.replace(/^www\./, ""), date: a.date, region: GLOBAL.test(fact) ? "global" : "kr", group: "interest" });
+    const url = linkOf(a.url, a.host);
+    out.push({ fact, ...(url ? { url } : {}), src: a.host.replace(/^www\./, ""), date: a.date, region: GLOBAL.test(fact) ? "global" : "kr", group: "interest" });
     if (out.length >= INTEREST_MAX) break;
   }
   return out;
@@ -140,7 +149,7 @@ export async function feedTopics(o: SourceRun): Promise<Topic[]> {
   for (const i of runs.flatMap((r) => r.items)) {
     const en = !/[가-힣]/.test(i.title); // 영어 제목은 번역 뒤에 검사한다(applyTranslation)
     const fact = cleanTitle(i.title.replace(/\s+([,.:;…%’])/g, "$1")).slice(0, en ? EN_TITLE_MAX : TITLE_MAX);
-    const bad = en ? (fact.length < 8 ? "short" : undefined) : !checkTitle(fact) ? "text" : QUOTE.test(fact) ? "quote" : undefined;
+    const bad = en ? (fact.length < 8 ? "length" : undefined) : titleReject(fact) ?? (QUOTE.test(fact) ? "quote" : undefined);
     if (bad) { o.dropped?.(bad); continue; }
     if ((en && out.filter((t) => t.en).length >= TRANSLATE_MAX) || out.some((t) => t.fact === fact)) continue;
     out.push({ fact, src: i.outlet, date: ymd(i.at), region: GLOBAL.test(fact) || heldNames().some((h) => h.us && !h.etf && fact.includes(h.name)) ? "global" : "kr", group: "interest", via: i.held ? "held" : "feed", at: i.at, ...(i.url ? { url: i.url } : {}), ...(en ? { en } : {}) });
@@ -150,13 +159,13 @@ export async function feedTopics(o: SourceRun): Promise<Topic[]> {
 }
 /** 검색 경로 이슈도 제목 검사를 거친다 */
 export const issueTopics = (issues: Issue[], dropped: (why: string) => void = () => {}): Topic[] => issues.filter((i) => {
-  const t = i.text.replace(/\.$/, ""), bad = !checkTitle(t) ? "text" : QUOTE.test(t) ? "quote" : undefined;
+  const t = i.text.replace(/\.$/, ""), bad = titleReject(t) ?? (QUOTE.test(t) ? "quote" : undefined);
   if (bad) dropped(bad);
   return !bad;
 }).map((i) => {
   const us = Object.entries(STOCK_META).some(([k, m]) => m.region === "us" && !m.etf && i.tags.includes(DISPLAY_ALIAS[k] ?? ""));
   const kind = companyKind(i.text);
-  return { fact: i.text.replace(/\.$/, ""), ...(kind ? { kind } : {}), src: i.src, date: i.date, region: us || GLOBAL.test(i.text) ? "global" : "kr", group: "news" };
+  return { fact: i.text.replace(/\.$/, ""), ...(kind ? { kind } : {}), src: i.src, date: i.date, ...(i.url ? { url: i.url } : {}), region: us || GLOBAL.test(i.text) ? "global" : "kr", group: "news" };
 });
 
 const words = (t: string): string[] => [...new Set((t.match(/[가-힣A-Za-z]{2,}/g) ?? []).map((w) => (w.length > 2 ? w.replace(/(?:은|는|이|가|을|를|의|에|와|과|도|로)$/, "") : w)))];
