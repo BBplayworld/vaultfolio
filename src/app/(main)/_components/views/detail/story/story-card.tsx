@@ -100,8 +100,15 @@ export function HoldingChips({ attach }: { attach: Extract<FeedAttach, { kind: "
       <span className="text-xs font-bold text-muted-foreground">종목</span>
       <div className="flex flex-wrap gap-1.5">
         {attach.items.map((it) => (
-          <span key={it.ticker} className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-muted px-3 text-sm font-bold shadow-sm">
-            {it.name}{it.pct5 != null && <span className="tabular-nums text-muted-foreground">{it.pct5}%</span>}{it.qb && <span data-testid="story-holding-qb" className="text-xs font-normal tabular-nums text-muted-foreground">{qbLabel(it.qb)}</span>}{it.rb && <span data-testid="story-holding-rb" className="text-xs font-normal tabular-nums text-muted-foreground">· {rbLabel(it.rb)}</span>}
+          <span key={it.ticker} data-testid="story-holding-chip" className="inline-flex min-h-[30px] max-w-full flex-wrap items-center gap-x-1 rounded-2xl bg-muted px-3 py-1 text-sm font-bold shadow-sm">{/* 좁으면 조각째 다음 줄로 — 조각 안에서는 끊지 않는다 */}
+            <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{it.name}</span>
+            {it.pct5 != null && <span className="whitespace-nowrap tabular-nums text-muted-foreground">{it.pct5}%</span>}
+            {(it.qb || it.rb) && (
+              <span className="inline-flex flex-wrap gap-x-1 text-xs font-normal tabular-nums text-muted-foreground">
+                {it.qb && <span data-testid="story-holding-qb" className="whitespace-nowrap">{qbLabel(it.qb)}</span>}
+                {it.rb && <span data-testid="story-holding-rb" className="whitespace-nowrap">· {rbLabel(it.rb)}</span>}
+              </span>
+            )}
           </span>
         ))}
         {attach.otherPct5 != null && attach.otherPct5 > 0 && <span className="inline-flex min-h-[30px] items-center rounded-full bg-muted px-3 text-sm font-bold text-muted-foreground">그 외 <span className="ml-1 tabular-nums">{attach.otherPct5}%</span></span>}

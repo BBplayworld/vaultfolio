@@ -242,21 +242,27 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                           return <button key={h.ticker} type="button" aria-pressed={on} aria-disabled={!on && picked.length >= 5} onClick={() => togglePick(h.ticker)} className={`${FOCUS} tap min-h-11 max-w-full truncate rounded-full px-4 text-sm font-bold ${on ? ON : OFF} ${!on && picked.length >= 5 ? "opacity-50" : ""}`}>{on && "✓ "}{h.name}</button>;
                         })}
                       </div>
-                      <label className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/45 px-3">
-                        <span className="min-w-0 flex-1 break-keep text-sm font-bold">비중 보이기</span>
-                        <Switch className="shrink-0" data-testid="write-weights-toggle" checked={showPct} onCheckedChange={setShowPct} />
-                      </label>
-                      <p className="text-xs text-muted-foreground">켜도 5% 단위 구간으로만 보여요</p>
-                      <label className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/45 px-3">
-                        <span className="min-w-0 flex-1 break-keep text-sm font-bold">보유 범위 함께 보이기</span>
-                        <Switch className="shrink-0" data-testid="write-qty-toggle" checked={showQty} onCheckedChange={(v) => { setShowQty(v); setConsent(false); }} />
-                      </label>
-                      {showQty && <p data-testid="write-qty-note" className="text-xs font-bold">{QTY_NOTE}</p>}
-                      <label className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/45 px-3">
-                        <span className="min-w-0 flex-1 break-keep text-sm font-bold">수익률 범위 함께 보이기</span>
-                        <Switch className="shrink-0" data-testid="write-rb-toggle" checked={showRb} onCheckedChange={(v) => { setShowRb(v); setConsent(false); }} />
-                      </label>
-                      {showRb && <p data-testid="write-rb-note" className="text-xs font-bold">{RB_NOTE}</p>}
+                      <div className="flex flex-col gap-1.5">
+                        <label className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/45 px-3">
+                          <span className="min-w-0 flex-1 break-keep text-sm font-bold">비중 보이기</span>
+                          <Switch className="shrink-0" data-testid="write-weights-toggle" checked={showPct} onCheckedChange={setShowPct} />
+                        </label>
+                        <p className="text-xs text-muted-foreground">켜도 5% 단위 구간으로만 보여요</p>
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <label className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/45 px-3">
+                          <span className="min-w-0 flex-1 break-keep text-sm font-bold">보유 범위 함께 보이기</span>
+                          <Switch className="shrink-0" data-testid="write-qty-toggle" checked={showQty} onCheckedChange={(v) => { setShowQty(v); setConsent(false); }} />
+                        </label>
+                        {showQty && <p data-testid="write-qty-note" className="text-xs font-bold">{QTY_NOTE}</p>}
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <label className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/45 px-3">
+                          <span className="min-w-0 flex-1 break-keep text-sm font-bold">수익률 범위 함께 보이기</span>
+                          <Switch className="shrink-0" data-testid="write-rb-toggle" checked={showRb} onCheckedChange={(v) => { setShowRb(v); setConsent(false); }} />
+                        </label>
+                        {showRb && <p data-testid="write-rb-note" className="text-xs font-bold">{RB_NOTE}</p>}
+                      </div>
                       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
                     </div>
                   ) : undefined)}
@@ -317,8 +323,8 @@ export function WriteSheet({ open, onOpenChange, paused, onPosted, banner }: { o
                 )}
               </div>
               <div className="flex flex-wrap gap-2 text-xs font-bold">
-                <span data-testid="write-chip-public" className="rounded-full bg-brand px-3 py-1.5 text-white">공개되는 것: 닉네임 · 글{mode === "sector" ? " · 분야 비중" : mode === "holdings" ? " · 종목" : ""}{qtyOn ? " · 보유 범위" : ""}{rbOn ? " · 수익률 범위" : ""}</span>
-                <span data-testid="write-chip-private" className="rounded-full bg-muted px-3 py-1.5">저장되지 않는 것: 금액 · 정확한 수량 · 매입가 · {rbOn ? "정확한 수익률" : "수익률"} · 계좌</span>
+                <span data-testid="write-chip-public" className="rounded-2xl bg-brand px-3 py-1.5 text-white">공개되는 것: 닉네임 · 글{mode === "sector" ? " · 분야 비중" : mode === "holdings" ? " · 종목" : ""}{qtyOn ? " · 보유 범위" : ""}{rbOn ? " · 수익률 범위" : ""}</span>
+                <span data-testid="write-chip-private" className="rounded-2xl bg-muted px-3 py-1.5">저장되지 않는 것: 금액 · 정확한 수량 · 매입가 · {rbOn ? "정확한 수익률" : "수익률"} · 계좌</span>
               </div>
               <button type="button" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)} className={`${FOCUS} tap-row min-h-10 self-start text-sm font-bold underline underline-offset-2`}>자세히</button>
               {showMore && (
