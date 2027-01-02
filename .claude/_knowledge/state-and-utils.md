@@ -2,7 +2,7 @@
 
 - `lib/forum/story/writer.ts`: AI 정기 글 — `buildWriterInput`·`buildWriterPrompt`·`checkPost`(닫힌 목록 안전·사실 검사)·`accountsOf`(종목별 담을 수 있는 계좌)·`pickTaxFacts`(절세 메모 1건)·`buildPostJudgePrompt`.
 - `lib/forum/story/trend.ts`: 외부 재료 호출 단일 통로 `guardedGet`(허용 호스트·https·리다이렉트 거부·4초·256KB)·`linkOf`·`FEED_SOURCES`·`fetchSource`. 새 외부 소스는 여기에 `SourceDef`로 추가.
-- `lib/forum/story/topics.ts`: 정기 글 재료 — `holdingPrompt`·`interestPrompt`·`pickInterest`(검색 근거 기사 제목)·`bokTopics`·`companyKind`·`sameSubject`·`feedTopics`(GDELT·SEC·DART 제목)·`pickTopic`(보유 제목 → 관심 제목 → 공식 거시 → 검색). 수집은 `ai.loadTopics`(날짜 캐시). 새 수집원은 `TopicSource`로 `run.ts`에 추가.
+- `lib/forum/story/topics.ts`: 정기 글 재료 — `holdingPrompt`·`interestPrompt`·`pickInterest`(검색 근거 기사 제목)·`bokTopics`·`companyKind`·`sameSubject`·`feedTopics`(GDELT·SEC·DART 제목)·`applyTranslation`/`faithful`(영어 제목 번역·원문 대조)·`pickTopic`(보유 제목 → 관심 제목 → 공식 거시 → 검색). 수집은 `ai.loadTopics`(날짜 캐시). 새 수집원은 `TopicSource`로 `run.ts`에 추가.
 - `lib/forum/story/tax-facts.ts`: 절세 사실 팩(ID·등급·연도·출처)·`memoFact`·`taxSourceName`. 화면 '절세 메모'(`story-card.TaxMemo`)가 '확인' 원문만 그린다. 값 변경은 여기만.
 
 > 마지막 업데이트: 2026-08-01 (원인분해 income/cash 분리·deposit 신설·기간 하이브리드 합성)

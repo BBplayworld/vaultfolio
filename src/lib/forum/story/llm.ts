@@ -4,6 +4,7 @@ import { FORUM_MODEL, FORUM_TEMPERATURE, storyModelOf } from "../constants";
 import type { Searcher } from "./issues";
 import { L3_LABELS, type Classifier } from "./l3";
 import { buildAiPrompt, buildJudgePrompt, buildTrendPrompt, type AiKind, type JudgeInput, type TrendInput } from "./ai-prompt";
+import { buildTranslatePrompt } from "./topics";
 import { POST_JUDGE_KEYS, buildPostJudgePrompt, buildWriterPrompt } from "./writer";
 
 const retryNote = (hint?: string): string => (hint ? `\n\n직전 초안에서 걸린 표현: ${hint.replace(/[^가-힣A-Za-z\s]/g, "").slice(0, 12)} — 이 표현과 같은 뜻 없이 처음부터 다시 쓰세요.` : "");
@@ -28,7 +29,7 @@ const TREND_HINT: Record<string, string> = {
   length: "60자 이하로 더 짧게 쓰세요.",
 };
 const trendRetry = (hint?: string): string => (hint ? `\n\n직전 문장이 규칙에 맞지 않았어요. ${TREND_HINT[hint] ?? "규칙대로 다시 쓰세요."}` : "");
-export type DraftKind = AiKind | "trend" | "voice" | "postjudge" | "judge";
+export type DraftKind = AiKind | "trend" | "translate" | "voice" | "postjudge" | "judge";
 /** hint: 직전 초안에서 걸린 낱말(AI 출력 낱말뿐) — 재시도 프롬프트에만 붙는다 */
 export type Drafter = (kind: DraftKind, input: object, signal?: AbortSignal, hint?: string) => Promise<unknown>;
 const BOOL = { type: Type.BOOLEAN };
@@ -41,6 +42,9 @@ const POST_JUDGE_SCHEMA = { type: Type.OBJECT, properties: { 판정: { type: Typ
 /** 한 호출에 댓글 후보 3개 */
 const VOICE_SCHEMA = { type: Type.OBJECT, properties: { candidates: { type: Type.ARRAY, items: VOICE_ITEM } }, required: ["candidates"] };
 const TREND_SCHEMA = { type: Type.OBJECT, properties: { text: { type: Type.STRING } }, required: ["text"] };
+
+const NAME_PAIR = { type: Type.OBJECT, properties: { 한글: { type: Type.STRING }, 원문: { type: Type.STRING } }, required: ["한글", "원문"] };
+const TRANSLATE_SCHEMA = { type: Type.OBJECT, properties: { items: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { 번호: { type: Type.INTEGER }, 번역: { type: Type.STRING }, 이름: { type: Type.ARRAY, items: NAME_PAIR } }, required: ["번호", "번역", "이름"] } } }, required: ["items"] };
 
 const DRAFT_SCHEMA = {
   type: Type.OBJECT,
@@ -99,6 +103,14 @@ export function createDrafter(apiKey: string): Drafter {
         contents: [{ role: "user", parts: [{ text: write ? buildWriterPrompt(input) : buildPostJudgePrompt(input) }] }],
       });
       return JSON.parse(r.text?.trim() ?? "");
+    }
+    if (kind === "translate") { // 영어 기사 제목 번역 — 온도 0
+      const tr = await genAI.models.generateContent({
+        model: FORUM_MODEL,
+        config: { thinkingConfig: { thinkingBudget: 0 }, temperature: 0, maxOutputTokens: 2048, responseMimeType: "application/json", responseSchema: TRANSLATE_SCHEMA, abortSignal: signal },
+        contents: [{ role: "user", parts: [{ text: buildTranslatePrompt(input) }] }],
+      });
+      return JSON.parse(tr.text?.trim() ?? "");
     }
     if (kind === "judge") { // 댓글 판정 — 예·아니오 셋, 온도 0
       const jd = await genAI.models.generateContent({

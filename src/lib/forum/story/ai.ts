@@ -20,7 +20,7 @@ import { checkVoice } from "./voice-check";
 import { axisGuide, belowOwn, fallbackReply, personaMax, replyProblem, selfRulePcts, timeAxis } from "./reply-shape";
 import { VIRTUAL_PORTFOLIOS } from "./portfolio";
 import { STAGE_TIMEOUT_MS, TREND_SOURCES, checkTrendText, toTrend, type TrendPick } from "./trend";
-import { PARTIAL_RETRY_MS, companyKind, holdingPrompt, interestPrompt, isCompany, sameSubject, issueTopics, pickInterest, pickTopic, topicKey, type Topic, type TopicSource } from "./topics";
+import { TRANSLATE_MAX, applyTranslation, PARTIAL_RETRY_MS, companyKind, holdingPrompt, interestPrompt, isCompany, sameSubject, issueTopics, pickInterest, pickTopic, topicKey, type Topic, type TopicSource } from "./topics";
 import { POST_JUDGE_KEYS, buildWriterInput, checkPost, pickTaxFacts, type PostJudgeInput, type WriteContext, type Written, type WriterInput } from "./writer";
 import type { Drafter } from "./llm";
 import { isHidden, type OpsSets } from "./moderation";
@@ -406,11 +406,22 @@ export async function loadTopics(deps: AiDeps, budget: Budget, collect: boolean,
       safe("issues", async () => issueTopics(await loadIssues(deps, budget, true, force))),
       ...(deps.sources ?? []).map((src, i) => safe(`source${i}`, () => src(deps.now()))),
     ]);
+    // 영어 제목은 한 번에 번역한다(실행당 1회). 실패하면 영어 제목만 빼고 계속
+    const raw = official.flat(), en = raw.filter((t) => t.en).slice(0, TRANSLATE_MAX);
+    const translated = en.length ? await safe("translate", async () => {
+      if (budget.calls >= MAX_LLM_CALLS_PER_RUN || !(await deps.reserve())) throw new Error("budget");
+      budget.calls += 1;
+      const out = await deps.draft("translate", { 제목: en.map((t, i) => ({ 번호: i, 제목: t.fact })) }, AbortSignal.timeout(ISSUE_TIMEOUT_MS));
+      const ok = applyTranslation(en, out, (why) => bump(budget.detail, `translate.${why}`));
+      bump(budget.detail, `translate.sent ${en.length}/kept ${ok.length}`);
+      return ok;
+    }) : [];
+    const titles = [...raw.filter((t) => !t.en), ...translated];
     clearTimeout(timer);
     const named = (t: Topic): Topic => { const kind = companyKind(t.fact) ?? t.kind; return kind ? { ...t, kind } : t; };
     // 같은 소식은 하나만
-    const list = [...official.flat().filter((t) => t.via), ...fedList, ...official.flat().filter((t) => !t.via), ...holding, ...interest, ...issueList].map(named).reduce<Topic[]>((acc, t) => (acc.some((x) => x.fact === t.fact || sameSubject(x.fact, t.fact)) ? acc : [...acc, t]), []);
-    bump(budget.detail, `topics.stage:holding ${holding.length}/interest ${interest.length}/issues ${issueList.length}/official ${fedList.length + official.flat().length}/kept ${list.length}/company ${list.filter(isCompany).length}`);
+    const list = [...titles.filter((t) => t.via), ...fedList, ...titles.filter((t) => !t.via), ...holding, ...interest, ...issueList].map(named).reduce<Topic[]>((acc, t) => (acc.some((x) => x.fact === t.fact || sameSubject(x.fact, t.fact)) ? acc : [...acc, t]), []);
+    bump(budget.detail, `topics.stage:holding ${holding.length}/interest ${interest.length}/issues ${issueList.length}/official ${fedList.length + titles.length}/kept ${list.length}/company ${list.filter(isCompany).length}`);
     await deps.st.forumSet(topicsKey(deps.ns, day), { at: deps.now(), partial, list } satisfies TopicCache, 2 * 86_400);
     return list;
   } catch { return []; }
@@ -510,7 +521,7 @@ export async function runInvestorPosts(deps: AiDeps, deadlineAt: number, budget:
     if (!got) continue;
     if (!topic) plain = true;
     // 동향 줄 = 배정한 소식 제목(출처 표기)
-    const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: got.question, ...(topic ? { trend: { text: topic.fact, src: topic.src, date: topic.date, k: topicKey(topic), ...(topic.url ? { url: topic.url } : {}) } } : {}), voice: { t: topic ? "news" : "talk", tp: comp.topic, mo: comp.months, text: got.text, ...(memo ? { tax: [memo] } : {}) } };
+    const ai: AiBody = { p: persona, issue: "", pros: [], cons: [], question: got.question, ...(topic ? { trend: { text: topic.fact, src: topic.en ? `원문: 영어 · ${topic.src}` : topic.src, date: topic.date, k: topicKey(topic), ...(topic.url ? { url: topic.url } : {}) } } : {}), voice: { t: topic ? "news" : "talk", tp: comp.topic, mo: comp.months, text: got.text, ...(memo ? { tax: [memo] } : {}) } };
     tops.add(comp.top); kinds.add(comp.topic);
     const id = (await sha256Hex(add ? `ai-add|${now}|${made.length}|${persona}` : `ai-post|${today}|${persona}`)).slice(0, 32);
     const sector = persona === "doam" ? comp.top : STOCK_META[comp.top]?.sector;

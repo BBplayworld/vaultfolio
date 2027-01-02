@@ -1,9 +1,9 @@
 // 5.280 — 재료 소스(CTO 추가 판정): 허용 호스트·리다이렉트 거부·실패 건너뛰기·48시간·시세 제목·상수 검색어·환경변수 없는 소스 호출 0
 import { describe, expect, it, vi } from "vitest";
-import { runInvestorPosts, type Budget } from "../ai";
+import { loadTopics, runInvestorPosts, type Budget } from "../ai";
 import { readSnapshot } from "../store";
 import { ALLOWED_HOSTS, CALL_TIMEOUT_MS, FEED_SOURCES, GDELT_GAP_MS, HELD_EN, HELD_KO, MAX_BYTES, POPULAR_KO, fetchSource, gdeltQueries, guardedGet, linkOf, newTrendStats, type FetchFn, type SourceDef } from "../trend";
-import { feedTopics, pickTopic } from "../topics";
+import { TRANSLATE_MAX, applyTranslation, faithful, feedTopics, pickTopic, type Topic } from "../topics";
 import { DISPLAY_ALIAS, VIRTUAL_PORTFOLIOS } from "../portfolio";
 import { tickerName } from "../attach";
 import { memStorage, okVoice } from "./helpers";
@@ -103,5 +103,60 @@ describe("GDELT·SEC·DART", () => {
     expect(made).toBeGreaterThanOrEqual(1);
     expect((await readSnapshot(st, "pv")).posts.length).toBe(made);
     expect(stats.gdelt.fail).toBe(1);
+  });
+});
+
+describe("영어 제목 번역", () => {
+  const src = "Nvidia to invest 5 billion dollars in new Taiwan plant";
+  const names = [{ 한글: "엔비디아", 원문: "Nvidia" }];
+  it("원문의 숫자·이름만 쓴 번역은 통과", () => {
+    expect(faithful(src, "엔비디아, 대만 새 공장에 투자하기로 했어요", names)).toBe(true);
+  });
+  it.each([
+    ["없는 숫자", "엔비디아, 대만 새 공장 3곳에 투자", names],
+    ["단위를 바꾼 숫자", "엔비디아, 대만 공장에 5억 달러 투자", names],
+    ["없는 이름(사전)", "엔비디아와 삼성, 대만 공장에 투자", names],
+    ["없는 나라", "엔비디아, 일본 새 공장에 투자", names],
+    ["없는 로마자 이름", "엔비디아와 TSMC가 새 공장에 투자", names],
+    ["짝의 원문이 제목에 없음", "엔비디아와 팔란티어가 새 공장에 투자", [...names, { 한글: "팔란티어", 원문: "Palantir" }]],
+    ["짝 없이 들어온 종목", "엔비디아와 카카오가 새 공장에 투자", names],
+  ])("%s — 폐기", (_n, ko, pairs) => expect(faithful(src, ko, pairs)).toBe(false));
+
+  const en: Topic = { fact: src, src: "example.com", date: "2026-12-30", region: "global", group: "interest", via: "held", en: true };
+  it("번역 결과도 제목 검사를 거친다", () => {
+    const run = (번역: string) => applyTranslation([en], { items: [{ 번호: 0, 번역, 이름: names }] });
+    expect(run("엔비디아, 대만에 새 공장을 짓기로").map((t) => t.fact)).toEqual(["엔비디아, 대만에 새 공장을 짓기로"]);
+    expect(run("엔비디아 주가가 대만 공장 소식에 상승")).toEqual([]);
+    expect(run(src)).toEqual([]); // 번역하지 않은 영어
+    expect(applyTranslation([en], null)).toEqual([]);
+  });
+
+  const english = Array.from({ length: 14 }, (_, i) => art(`Nvidia opens new research center number ${i}`));
+  const deps = (draft: (k: string, i: unknown) => unknown, titles = english) => {
+    const st = memStorage();
+    return { st, ns: "pv" as const, reserve: async () => true, ops, now: () => NOW, sources: [(now: number) => feedTopics({ fetchFn: gdelt(art("삼성전자 새 반도체 공장 착공"), ...titles), now, env: {}, sleep })], draft: (async (k: string, i: unknown) => draft(k, i)) as never };
+  };
+  it("실행당 1회 호출에 최대 10개, 통과한 것만 재료가 되고 출처에 '원문: 영어'가 붙는다", async () => {
+    const calls: number[] = [];
+    const translate = (i: unknown) => { const list = (i as { 제목: unknown[] }).제목; calls.push(list.length); return { items: [{ 번호: 0, 번역: "엔비디아, 새 연구 거점 문을 열어", 이름: names }] }; };
+    const d = deps((k, i) => (k === "translate" ? translate(i) : okVoice(i)));
+    const budget: Budget = { calls: 0 };
+    const list = await loadTopics(d, budget, true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toBeLessThanOrEqual(TRANSLATE_MAX);
+    expect(list.map((t) => t.fact).sort()).toEqual(["삼성전자 새 반도체 공장 착공", "엔비디아, 새 연구 거점 문을 열어"]);
+    expect(budget.calls).toBe(1);
+    await runInvestorPosts(d, NOW + 60_000, budget, { ignoreBusinessDay: true });
+    const srcs = (await readSnapshot(d.st, "pv")).posts.map((p) => p.ai?.trend?.src).filter(Boolean);
+    expect(srcs).toContain("원문: 영어 · example.co.kr");
+    expect(calls).toHaveLength(1);
+  });
+  it("번역 호출이 실패하면 영어 제목만 빼고 글은 계속 쓴다", async () => {
+    const d = deps((k, i) => { if (k === "translate") throw new Error("429"); return okVoice(i); });
+    const made = await runInvestorPosts(d, NOW + 60_000, { calls: 0 }, { ignoreBusinessDay: true });
+    expect(made).toBeGreaterThanOrEqual(1);
+    const facts = (await readSnapshot(d.st, "pv")).posts.map((p) => p.ai?.trend?.text ?? "");
+    expect(facts).toContain("삼성전자 새 반도체 공장 착공");
+    expect(facts.join()).not.toContain("Nvidia");
   });
 });

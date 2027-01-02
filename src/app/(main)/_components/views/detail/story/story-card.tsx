@@ -156,7 +156,7 @@ export function AiBlock({ ai }: { ai: AiBody; kind?: "post" | "summary" }) {
 function NoteLine({ testid, label, text, meta, href }: { testid: string; label: string; text: string; meta: string; href?: string }) {
   return (
     <p data-testid={testid} className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-pretty break-keep [overflow-wrap:anywhere]">
-      <span className={`mr-1.5 text-xs font-bold ${GOLD_TEXT}`}>{label}</span>{text} <span className="whitespace-nowrap text-xs text-muted-foreground">({href ? <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/50">{meta}</a> : meta})</span>
+      <span className={`mr-1.5 text-xs font-bold ${GOLD_TEXT}`}>{label}</span>{text} <span className="inline-block max-w-full text-xs text-muted-foreground">({href ? <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/50">{meta}</a> : meta})</span>
     </p>
   );
 }
